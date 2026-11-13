@@ -57,6 +57,29 @@ jobs:
               assert response.status == 200
               assert json.load(response) == {"status": "ok"}
           PYTHON
+      - name: Publish tested image to NCR
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          NCR_REGISTRY: ${{ vars.NCR_REGISTRY }}
+          NCR_ACCESS_KEY: ${{ secrets.NCR_ACCESS_KEY }}
+          NCR_SECRET_KEY: ${{ secrets.NCR_SECRET_KEY }}
+        run: |
+          set -euo pipefail
+          : "${NCR_REGISTRY:?NCR_REGISTRY is missing}"
+          : "${NCR_ACCESS_KEY:?NCR_ACCESS_KEY is missing}"
+          : "${NCR_SECRET_KEY:?NCR_SECRET_KEY is missing}"
+
+          trap 'docker logout "$NCR_REGISTRY" >/dev/null 2>&1 || true' EXIT
+          printf '%s' "$NCR_SECRET_KEY" |
+            docker login "$NCR_REGISTRY" \
+              --username "$NCR_ACCESS_KEY" --password-stdin
+
+          container_id=$(docker compose ps -q api)
+          image_id=$(docker inspect --format '{{.Image}}' "$container_id")
+          target="$NCR_REGISTRY/fridge-backend:$GITHUB_SHA"
+
+          docker tag "$image_id" "$target"
+          docker push "$target"
       - name: Show container logs on failure
         if: failure()
         run: docker compose logs --no-color
