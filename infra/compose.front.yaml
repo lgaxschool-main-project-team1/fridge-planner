@@ -1,3 +1,5 @@
+# 초기 Nginx·API 프록시 검증용입니다.
+# 실제 프론트엔드 빌드 산출물은 포함하지 않습니다.
 name: fridge-front
 
 services:
