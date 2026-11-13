@@ -154,9 +154,9 @@ LG전자가 추진 중인 제품과 서비스의 방향을 바탕으로, **기�
 **본인의 스킬Up을 위해 권장합니다.**
 > 
 
-[1. 영상 AI 에이전트](LG%20AX%20%EC%8B%A4%EC%A0%84%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8%20%EC%95%88%EB%82%B4/1%20%EC%98%81%EC%83%81%20AI%20%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8%20837adfcf7f30825abf2a016b27afebf6.md)
+1. [영상 AI 에이전트](1%20%E1%84%8B%E1%85%A7%E1%86%BC%E1%84%89%E1%85%A1%E1%86%BC%20AI%20%E1%84%8B%E1%85%A6%E1%84%8B%E1%85%B5%E1%84%8C%E1%85%A5%E1%86%AB%E1%84%90%E1%85%B3.md)
 
-[2. 멀티 에이전트](LG%20AX%20%EC%8B%A4%EC%A0%84%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8%20%EC%95%88%EB%82%B4/2%20%EB%A9%80%ED%8B%B0%20%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8%209ffadfcf7f30827db59201d854f0492b.md)
+2. [멀티 에이전트](2%20%E1%84%86%E1%85%A5%E1%86%AF%E1%84%90%E1%85%B5%20%E1%84%8B%E1%85%A6%E1%84%8B%E1%85%B5%E1%84%8C%E1%85%A5%E1%86%AB%E1%84%90%E1%85%B3.md)
 
 ※ 필수 구현사항을 우선 완성한 후 추가 기능 개발을 권장합니다.
 
@@ -221,22 +221,17 @@ AI 기술을 얼마나 많이 사용했는지보다 **고객의 문제를 해결
 **📅 제출 기한: 12월 14일까지**
 
 1. 기획서
-- 작성법  : [‣](https://app.notion.com/p/1211099b96d181c58bcbef9f8e9f995b?pvs=21)
-    
-    [프로젝트기획서_LG AX.hwp](LG%20AX%20%EC%8B%A4%EC%A0%84%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8%20%EC%95%88%EB%82%B4/%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8%EA%B8%B0%ED%9A%8D%EC%84%9C_LG_AX.hwp)
-    
-    [프로젝트기획서_예시1.pdf](LG%20AX%20%EC%8B%A4%EC%A0%84%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8%20%EC%95%88%EB%82%B4/%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8%EA%B8%B0%ED%9A%8D%EC%84%9C_%EC%98%88%EC%8B%9C1.pdf)
-    
-    [프로젝트기획서_예시2.pdf](LG%20AX%20%EC%8B%A4%EC%A0%84%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8%20%EC%95%88%EB%82%B4/%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8%EA%B8%B0%ED%9A%8D%EC%84%9C_%EC%98%88%EC%8B%9C2.pdf)
-    
-1. 고객 여정 카드 (CX 문제 정의 카드 참고)
-2. AI Agent 설계서
-3. 프로젝트 소스코드
-4. 팀별 표지(기획서 기반 작성) → 폼보드
-    
-    [팀별 표지_LG AX.hwp](LG%20AX%20%EC%8B%A4%EC%A0%84%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8%20%EC%95%88%EB%82%B4/%ED%8C%80%EB%B3%84_%ED%91%9C%EC%A7%80_LG_AX.hwp)
-    
-5. 발표자료 (기획·최종)
+   - 작성법: [2-2. 프로젝트 기획서](https://app.notion.com/p/1211099b96d181c58bcbef9f8e9f995b?pvs=21) (운영 자료 접근 권한 필요)
+   - 제공 양식: [프로젝트기획서_LG_AX.hwp](templates/%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8%EA%B8%B0%ED%9A%8D%EC%84%9C_LG_AX.hwp)
+   - 예시: [프로젝트기획서_예시1.pdf](templates/%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8%EA%B8%B0%ED%9A%8D%EC%84%9C_%EC%98%88%EC%8B%9C1.pdf), [프로젝트기획서_예시2.pdf](templates/%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8%EA%B8%B0%ED%9A%8D%EC%84%9C_%EC%98%88%EC%8B%9C2.pdf)
+2. 고객 여정 카드 (CX 문제 정의 카드 참고)
+3. AI Agent 설계서
+4. 프로젝트 소스코드
+5. 팀별 표지(기획서 기반 작성) → 폼보드
+   - 제공 양식: [팀별_표지_LG_AX.hwp](templates/%ED%8C%80%EB%B3%84_%ED%91%9C%EC%A7%80_LG_AX.hwp)
+6. 발표자료 (기획·최종)
+
+> 제공 양식과 예시 원본은 `templates/`에 보관한다. 작성법은 위 운영 자료 링크를 참고한다.
 
 ※ 최종 발표자료는 발표회 전날까지 수정 가능합니다.
 
