@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: ko-KR
+
+reviews:
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    drafts: false
+
+  path_instructions:
+    - path: "**/*"
+      instructions: |
+        AGENTS.md, docs/03_프로젝트현황.md,
+        docs/02_도메인규칙.md를 검토 기준으로 참고하세요.
+        확정사항과 제안을 구분하고 변경과 관련된 문제만 지적하세요.
+        API·DB·이벤트 계약 변경 시 관련 문서와 호출부 갱신을 확인하세요.
+
+    - path: "backend/**"
+      instructions: |
+        사용자별 접근 제어, 입력 검증, 비밀정보 노출을 확인하세요.
+        중복 요청으로 재고·장바구니가 중복 반영되지 않는지 확인하세요.
+        승인·결과·재개 상태의 영속화와 Worker 종료·재개를 확인하세요.
+        단위가 다른 수량의 무근거 변환과 누락 영양값의 0 처리를 지적하세요.
+
+    - path: ".github/workflows/**"
+      instructions: |
+        PR에서 배포 인증키를 사용하지 않는지 확인하세요.
+        검사한 이미지와 업로드 이미지가 같은지 확인하세요.
+        비밀정보 로그 노출과 불필요한 쓰기 권한을 확인하세요.
