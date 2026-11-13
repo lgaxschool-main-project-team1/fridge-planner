@@ -1,0 +1,13 @@
+name: fridge-backend
+
+services:
+  api:
+    image: ${BACKEND_IMAGE:?BACKEND_IMAGE is required}
+    restart: unless-stopped
+    ports:
+      - "${BACKEND_BIND_IP:?BACKEND_BIND_IP is required}:8000:8000"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
