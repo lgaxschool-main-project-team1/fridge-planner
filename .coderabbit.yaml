@@ -16,6 +16,7 @@ reviews:
     drafts: false
     base_branches:
       - "^develop$"
+      - "^main$"
 
   path_instructions:
     - path: "**/*"
