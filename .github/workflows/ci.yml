@@ -72,6 +72,9 @@ jobs:
           docker compose -f infra/compose.data.yaml up -d --wait --wait-timeout 180
           docker compose -f infra/compose.data.yaml exec -T mysql sh -ec \
             'MYSQL_PWD=$(cat /run/secrets/mysql_password) mysql --protocol=TCP -h 127.0.0.1 -u fridge_app -D fridge_planner -e "CREATE TABLE ci_probe (id INT PRIMARY KEY); INSERT INTO ci_probe VALUES (1);"'
+          root_hosts=$(docker compose -f infra/compose.data.yaml exec -T mysql sh -ec \
+            'MYSQL_PWD=$(cat /run/secrets/mysql_root_password) mysql --protocol=SOCKET -u root -Nse "SELECT Host FROM mysql.user WHERE User=0x726f6f74"')
+          [[ "$root_hosts" == localhost ]]
           docker compose -f infra/compose.data.yaml restart mysql
           docker compose -f infra/compose.data.yaml up -d --wait --wait-timeout 180
           row=$(docker compose -f infra/compose.data.yaml exec -T mysql sh -ec \

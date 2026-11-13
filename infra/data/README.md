@@ -9,12 +9,12 @@ DB는 사용자 요청에 따라 MySQL로 선택했다. 업무 스키마와 세�
 | 항목 | 초기 연결 계약 |
 | --- | --- |
 | MySQL | backend 사설 IP `10.20.2.6:3306`, DB `fridge_planner` |
-| 계정 | `root`: 컨테이너 내부 관리용. `fridge_app`: `fridge_planner` DB 범위 권한으로 초기 생성 |
+| 계정 | `root`@`localhost`: 컨테이너 내부 소켓 관리용. `fridge_app`: `fridge_planner` DB 범위 권한으로 초기 생성 |
 | Redis | backend 사설 IP `10.20.2.6:6379`, 비밀번호 인증 |
 | Redis DB 번호 | 제안: Celery Broker 0, 결과 backend가 필요하면 1. 논리 번호는 권한 격리가 아님 |
 | 영향받는 파트 | R2 Worker·재개 로직, R6 API·영속 저장. 업무 API·이벤트 계약 변경 없음 |
 
-API·Worker에는 이후 서버 비밀 설정으로 연결 정보를 전달한다. 초기 `fridge_app`은 DB 내 DDL도 가능하므로 API 연결 전에 런타임·마이그레이션 계정을 분리하고 필요한 권한만 부여한다. root는 앱에 사용하지 않으며 원격 root 허용 설정은 추가하지 않는다.
+API·Worker에는 이후 서버 비밀 설정으로 연결 정보를 전달한다. 초기 `fridge_app`은 DB 내 DDL도 가능하므로 API 연결 전에 런타임·마이그레이션 계정을 분리하고 필요한 권한만 부여한다. root는 앱에 사용하지 않는다. `MYSQL_ROOT_HOST: localhost`를 명시하여 최초 초기화 시 원격 root 계정이 생성되지 않도록 한다.
 현재 API Compose와 데이터 Compose는 별도 네트워크이다. API 연결 단계에서 사설 IP 경유 또는 공유 네트워크를 명시적으로 구성한다.
 데이터 접속은 사설 IP에만 바인딩한다. ACG 3306·6379는 Agent ACG만 허용하고 Front·외부 접근은 차단한다.
 현재 TLS는 미구성이다. VPC 제한과 비밀번호 인증을 적용하며 외부 공개 연결로 사용하지 않는다.
@@ -38,6 +38,7 @@ docker compose --env-file data.env -f compose.data.yaml ps
 이 디렉터리를 Git·공유 채팅에 올리지 않는다. 초기화 스크립트는 빈 디렉터리에서만 실행하며 기존 파일을 덮어쓰지 않는다.
 ACG의 이전 DB 포트 규칙은 서버 적용 전 API 수신·Agent 송신 모두 3306으로 변경하고 기존 불필요한 규칙을 제거한다. 클라우드 변경은 아직 미실행이다.
 `MYSQL_PASSWORD_FILE`·`MYSQL_ROOT_PASSWORD_FILE`은 빈 DB 볼륨 초기화 때 적용된다. 파일 변경만으로 기존 DB 비밀번호가 변경되지 않는다.
+`MYSQL_ROOT_HOST`도 최초 초기화에만 적용된다. 기존 볼륨이 있다면 설정 변경만으로 원격 root가 삭제되지 않으므로, 내부 소켓의 root 세션에서 `mysql.user`의 root Host 목록을 확인하고 불필요한 원격 계정을 개별 제거한다. 데이터 볼륨은 삭제하지 않는다.
 API CD는 `--no-deps api`만 교체하므로 데이터 서비스를 시작·업데이트하지 않는다.
 
 ## 확인과 운영
