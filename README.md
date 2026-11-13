@@ -34,7 +34,7 @@ python -m pytest -q
 
 ## CI
 
-PR 생성·수정, main 브랜치 push, 수동 실행 시 GitHub Actions가 실행됩니다.
+`develop`·`main` 대상 PR 생성·수정, 두 브랜치에 push, 수동 실행 시 GitHub Actions가 실행됩니다.
 
 1. Backend checks: 코드 검사, 포맷 검사, 테스트
 2. Docker build and smoke test: Compose 검증, 이미지 빌드, 컨테이너 정상 상태 대기, HTTP 확인
@@ -47,7 +47,7 @@ main에서는 검증한 백엔드 이미지를 NCR에 업로드하며 NCR 인증
 
 ## 협업
 
-기능별 브랜치에서 작업하고 PR로 main에 병합합니다.
+기능별 브랜치에서 작업하고 `develop` 대상 PR로 병합합니다. 배포할 때는 `develop` → `main` PR을 검토·병합하며, main CI 통과 후 NCR 이미지를 발행합니다. 서버 배포는 아직 수동입니다.
 현재 조직의 비공개 저장소는 요금제 제한으로 main 보호 규칙을 적용하지 못했습니다.
 팀 규칙으로 두 CI 검사 통과와 팀원 1명 검토 후 병합합니다. 요금제 변경 시 필수 검사로 설정합니다.
 `.env`, 인증키, API 키를 커밋하지 않습니다.
