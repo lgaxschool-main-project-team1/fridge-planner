@@ -1,0 +1,65 @@
+name: fridge-data
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_HOST: localhost
+      MYSQL_DATABASE: fridge_planner
+      MYSQL_USER: fridge_app
+      MYSQL_PASSWORD_FILE: /run/secrets/mysql_password
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/mysql_root_password
+    command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_0900_ai_ci]
+    secrets:
+      - mysql_password
+      - mysql_root_password
+    ports:
+      - "${DATA_BIND_IP:?Set backend private IP}:3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: [CMD-SHELL, 'MYSQL_PWD="$$(cat /run/secrets/mysql_password)" mysql --protocol=TCP -h 127.0.0.1 -u fridge_app -D fridge_planner -Nse "SELECT 1" | grep -qx 1']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+    logging: *logging
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: [redis-server, /run/secrets/redis_config]
+    secrets:
+      - redis_config
+      - redis_password
+    ports:
+      - "${DATA_BIND_IP:?Set backend private IP}:6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: [CMD-SHELL, 'REDISCLI_AUTH="$$(cat /run/secrets/redis_password)" redis-cli ping | grep -qx PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    logging: *logging
+
+secrets:
+  mysql_password:
+    file: ${DATA_SECRETS_DIR:?Set absolute secrets directory}/mysql_password
+  mysql_root_password:
+    file: ${DATA_SECRETS_DIR:?Set absolute secrets directory}/mysql_root_password
+  redis_password:
+    file: ${DATA_SECRETS_DIR:?Set absolute secrets directory}/redis_password
+  redis_config:
+    file: ${DATA_SECRETS_DIR:?Set absolute secrets directory}/redis.conf
+
+volumes:
+  mysql_data:
+  redis_data:
