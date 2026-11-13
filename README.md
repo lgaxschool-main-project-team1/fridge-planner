@@ -37,7 +37,7 @@ python -m pytest -q
 `develop`·`main` 대상 PR 생성·수정, 두 브랜치에 push, 수동 실행 시 GitHub Actions가 실행됩니다.
 
 1. Backend checks: 코드 검사, 포맷 검사, 테스트
-2. Docker build and smoke test: Compose 검증, 이미지 빌드, 컨테이너 정상 상태 대기, HTTP 확인
+2. Docker build and smoke test: CI용·배포용 Compose 검증, Nginx 설정 검사, 이미지 빌드, 컨테이너 정상 상태 대기, HTTP 확인
 
 PR에서는 인증정보 없이 코드·테스트·Docker 실행을 검증합니다.
 main에서는 검증한 백엔드 이미지를 NCR에 업로드하며 NCR 인증정보가 필요합니다.
@@ -94,3 +94,5 @@ main에서는 검증한 백엔드 이미지를 NCR에 업로드하며 NCR 인증
 설정 PR은 기존 main으로 검토·병합합니다. 이후 최신 main에서 develop을 생성합니다.
 이후부터 기능 PR의 대상을 develop으로 지정합니다. 설정 변경 전에 이미 열린 PR에는 자동 리뷰 요청이 소급되지 않으므로 최초에는 수동 지정합니다.
 `pull_request_target` 워크플로는 신뢰된 대상 브랜치 설정으로 실행하고 PR 코드를 checkout하거나 실행하지 않습니다.
+
+배포 설정 CI는 임시 이미지명·로컬 바인딩 IP로 문법을 검사하며 실제 서버에 연결하지 않습니다. Nginx 검사도 임시 컨테이너에서 수행하고, 실제 프론트 화면·HTTPS·운영망 연결은 검증하지 않습니다. 배포 설정 검사를 통과해야 main의 NCR 이미지 발행 단계로 진행합니다.
