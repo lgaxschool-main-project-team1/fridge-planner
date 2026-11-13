@@ -59,6 +59,33 @@ jobs:
         run: |
           docker compose -f infra/compose.front.yaml config --quiet
           docker compose -f infra/compose.backend.yaml config --quiet
+      - name: Verify MySQL and Redis authentication and persistence
+        env:
+          DATA_BIND_IP: 127.0.0.1
+        run: |
+          set -euo pipefail
+          export DATA_SECRETS_DIR
+          DATA_SECRETS_DIR=$(mktemp -d "$RUNNER_TEMP/data-secrets.XXXXXX")
+          trap 'docker compose -f infra/compose.data.yaml down --volumes; rm -rf "$DATA_SECRETS_DIR"' EXIT
+          python3 infra/scripts/init_data_secrets.py --directory "$DATA_SECRETS_DIR"
+          docker compose -f infra/compose.data.yaml config --quiet
+          docker compose -f infra/compose.data.yaml up -d --wait --wait-timeout 180
+          docker compose -f infra/compose.data.yaml exec -T mysql sh -ec \
+            'MYSQL_PWD=$(cat /run/secrets/mysql_password) mysql --protocol=TCP -h 127.0.0.1 -u fridge_app -D fridge_planner -e "CREATE TABLE ci_probe (id INT PRIMARY KEY); INSERT INTO ci_probe VALUES (1);"'
+          docker compose -f infra/compose.data.yaml restart mysql
+          docker compose -f infra/compose.data.yaml up -d --wait --wait-timeout 180
+          row=$(docker compose -f infra/compose.data.yaml exec -T mysql sh -ec \
+            'MYSQL_PWD=$(cat /run/secrets/mysql_password) mysql --protocol=TCP -h 127.0.0.1 -u fridge_app -D fridge_planner -Nse "SELECT id FROM ci_probe"')
+          [[ "$row" == 1 ]]
+          denied=$(docker compose -f infra/compose.data.yaml exec -T redis redis-cli ping)
+          [[ "$denied" == *NOAUTH* ]]
+          docker compose -f infra/compose.data.yaml exec -T redis sh -ec \
+            'export REDISCLI_AUTH=$(cat /run/secrets/redis_password); redis-cli SET ci:persistence ok; redis-cli SAVE'
+          docker compose -f infra/compose.data.yaml restart redis
+          docker compose -f infra/compose.data.yaml up -d --wait --wait-timeout 180
+          result=$(docker compose -f infra/compose.data.yaml exec -T redis sh -ec \
+            'REDISCLI_AUTH=$(cat /run/secrets/redis_password) redis-cli GET ci:persistence')
+          [[ "$result" == ok ]]
       - name: Validate Nginx configuration
         run: docker compose -f infra/compose.front.yaml run --rm --no-deps nginx nginx -t
       - name: Build image and wait for healthy container

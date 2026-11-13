@@ -1,5 +1,4 @@
-# 🚀 LG AX 실전프로젝트 안내
-
+# LG AX 실전프로젝트 안내
 ### LG 홈라이프 비전 AI 에이전트 서비스 개발
 
 **"고객이 사진과 함께 맡긴 일을 AI 에이전트가 스스로 판단하고 처리하는 서비스 개발"**
@@ -8,7 +7,7 @@ LG전자는 기존 가전제품 중심의 사업에서 벗어나 고객의 일�
 
 이번 프로젝트에서는 LG전자의 사업 방향과 고객 경험 과제를 바탕으로 **가전 구매·사용·생활 관리·교체 과정에서 발생하는 문제를 해결하기 위한 8개의 Vision AI Agent 서비스 개발 주제**를 제안합니다.
 
-각 팀은 제안된 주제 중 하나를 선택하거나 LG전자에서 추구하는 사업 방향 및 사업 고민에 대한 문제를 해결할 주제를 선정하여 기업의 사업 고민과 고객 문제를 구체화하고, 실제 생활환경을 이미지로 분석하여 필요한 작업을 수행하는 AI Agent 서비스를 개발합니다.
+각 팀은 제안된 주제 중 하나를 선택하여 기업의 사업 고민과 고객 문제를 구체화하고, 실제 생활환경을 이미지로 분석하여 필요한 작업을 수행하는 AI Agent 서비스를 개발합니다.
 
 ---
 
@@ -16,7 +15,7 @@ LG전자는 기존 가전제품 중심의 사업에서 벗어나 고객의 일�
 
 LG전자 멘토가 제시한 **8개 주제 중 팀별 1개를 선택**하여 개발합니다.
 
-- **운영 규모:** 총 5팀 / 8개 주제 (팀 간 중복 선택 가능)
+- **운영 규모:** 총 5팀 / 8개 주제 (팀 간 중복 가능)
 - **사업 연계:** LG전자의 사업 방향 및 사업 고민 분석
 - **문제 정의:** 고객 문제와 서비스 활용 시나리오 구체화
 - **AI Agent 개발:** 이미지 기반 고객 상황 분석 및 작업 수행
@@ -45,11 +44,11 @@ LG전자는 기존 가전제품 중심의 사업에서 벗어나 고객의 일�
 
 **📚 관련 자료**
 
-- [LG전자 Future Vision 2030 — Smart Life Solution 기업 전환](https://www.lg.com/global/newsroom/news/corporate/lg-ceo-announces-bold-vision-to-transform-lg-into-smart-life-solutions-company/?utm_source=chatgpt.com)
-- [LG전자 CX·DX 전략 — 고객 데이터 기반 숨겨진 수요 발굴](https://www.lg.com/global/business/insights/mobility/news/20230712-company-lg-ceo-vision-smart-life-solution-company/?utm_source=chatgpt.com)
-- [LG전자 CES 2026 — AI in Action 및 Zero Labor Home](https://www.lg.com/global/newsroom/news/corporate/lg-electronics-unveils-its-approach-to-ai-in-action/?utm_source=chatgpt.com)
-- [LG전자 IFA 2026 — 상황 인지 기반 AI Home 서비스 확대](https://www.lg.com/global/newsroom/news/home-appliance-solution/lg-electronics-unveils-the-next-evolution-of-ai-home-at-ifa-2026/?utm_source=chatgpt.com)
-- [LG전자 2024~2025 지속가능경영보고서](https://www.lg.com/content/dam/lge/global/sustainability/pdf/2024-2025_LGE_Sustainability_Report_English.pdf?utm_source=chatgpt.com)
+- LG전자 Future Vision 2030 — Smart Life Solution 기업 전환
+- LG전자 CX·DX 전략 — 고객 데이터 기반 숨겨진 수요 발굴
+- LG전자 CES 2026 — AI in Action 및 Zero Labor Home
+- LG전자 IFA 2026 — 상황 인지 기반 AI Home 서비스 확대
+- LG전자 2024~2025 지속가능경영보고서
 
 ### ③ 주요 내용 — LG전자에서 추진 중인 내용
 
@@ -128,14 +127,14 @@ LG전자가 추진 중인 제품과 서비스의 방향을 바탕으로, **기�
 
 | 프로젝트 주제 | LG전자 공식 관련 자료 | 주요 확인 내용 |
 | --- | --- | --- |
-| 오브제컬렉션 인테리어 코디 | [LG Objet Collection 글로벌 출시 발표](https://www.lg.com/global/newsroom/news/home-appliance-solution/lg-objet-collection-heralds-global-era-of-tailored-home-appliances/) | 고객 취향과 인테리어를 반영한 맞춤형 가전 전략 |
-| 이사 가전 플래너 | [LG전자 Fit & Max Solution 확대 발표](https://www.lg.com/global/newsroom/news/home-appliance-solution/lg-electronics-expands-fitandmax-solution-across-key-home-appliance-categories-at-ifa-2026/) | 고객의 주거 공간에 적합한 가전제품 및 공간 최적화 전략 |
-| 냉장고 식재료·식단 플래너 | [LG SIGNATURE AI 가전 및 ThinQ Food 발표](https://www.lg.com/global/newsroom/news/home-appliance-solution/lg-signature-evolves-with-ai-redefining-premium-home-appliances-at-ces-2026/) | 식재료 인식 및 AI 기반 레시피 추천 |
-| 세탁 케어 코치 | [LG전자 AI 세탁 기술 소개](https://www.lg.com/global/lg-ai-appliances/laundry/) | AI 기반 의류 특성 분석 및 세탁 자동화 |
-| 로봇청소기 청소 준비 코치 | [LG전자 AI 가전의 가사 준비 부담 감소 사례](https://www.lg.com/global/newsroom/lg-story/beyond-news/skip-the-prep-how-lg-ai-dishwasher-ai-washing-machine-and-ai-robot-vacuum-are-quietly-reshaping-the-chore-list/) | 로봇청소기 사용 전 장애물 정리 문제 및 AI 장애물 인식 |
-| 가전 교체 타이밍 어드바이저 | [LG전자 ThinQ UP 고객 경험 개선 사례](https://www.lg.com/global/newsroom/lg-story/beyond-news/upgrade-completed-lg-thinq-up-evolves-with-you-and-because-of-you/) | 제품의 지속적인 기능 개선 및 고객 경험 확대 |
-| 홈가드닝 식물 케어 코치 | [LG전자 틔운 개발 및 고객 경험 개선 사례](https://www.lg.com/global/newsroom/lg-story/beyond-news/organically-grown-innovation-lg-tiiun/) | 식물 재배 편의성 및 성장 기록 기능 |
-| 우리 집 에너지 절감 코치 | [LG전자 ThinQ 에너지 관리 전략](https://www.lg.com/global/newsroom/lg-story/beyond-news/dont-look-now-the-smart-home-revolution-is-already-here/) | 가전 에너지 사용량 확인 및 관리 |
+| 오브제컬렉션 인테리어 코디 | LG Objet Collection 글로벌 출시 발표 | 고객 취향과 인테리어를 반영한 맞춤형 가전 전략 |
+| 이사 가전 플래너 | LG전자 Fit & Max Solution 확대 발표 | 고객의 주거 공간에 적합한 가전제품 및 공간 최적화 전략 |
+| 냉장고 식재료·식단 플래너 | LG SIGNATURE AI 가전 및 ThinQ Food 발표 | 식재료 인식 및 AI 기반 레시피 추천 |
+| 세탁 케어 코치 | LG전자 AI 세탁 기술 소개 | AI 기반 의류 특성 분석 및 세탁 자동화 |
+| 로봇청소기 청소 준비 코치 | LG전자 AI 가전의 가사 준비 부담 감소 사례 | 로봇청소기 사용 전 장애물 정리 문제 및 AI 장애물 인식 |
+| 가전 교체 타이밍 어드바이저 | LG전자 ThinQ UP 고객 경험 개선 사례 | 제품의 지속적인 기능 개선 및 고객 경험 확대 |
+| 홈가드닝 식물 케어 코치 | LG전자 틔운 개발 및 고객 경험 개선 사례 | 식물 재배 편의성 및 성장 기록 기능 |
+| 우리 집 에너지 절감 코치 | LG전자 ThinQ 에너지 관리 전략 | 가전 에너지 사용량 확인 및 관리 |
 
 ---
 
@@ -154,9 +153,9 @@ LG전자가 추진 중인 제품과 서비스의 방향을 바탕으로, **기�
 **본인의 스킬Up을 위해 권장합니다.**
 > 
 
-[1. 영상 AI 에이전트](%F0%9F%9A%80%20LG%20AX%20%EC%8B%A4%EC%A0%84%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8%20%EC%95%88%EB%82%B4/1%20%EC%98%81%EC%83%81%20AI%20%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8%207c6adfcf7f3083c580e181fbe9c8fe3a.md)
+1. 영상 AI 에이전트
 
-[2. 멀티 에이전트](%F0%9F%9A%80%20LG%20AX%20%EC%8B%A4%EC%A0%84%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8%20%EC%95%88%EB%82%B4/2%20%EB%A9%80%ED%8B%B0%20%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8%20437adfcf7f3082a79e9781f0a2f87f65.md)
+2. 멀티 에이전트
 
 ※ 필수 구현사항을 우선 완성한 후 추가 기능 개발을 권장합니다.
 
@@ -221,11 +220,22 @@ AI 기술을 얼마나 많이 사용했는지보다 **고객의 문제를 해결
 **📅 제출 기한: 12월 14일까지**
 
 1. 기획서
-2. 고객 여정 카드
-3. AI Agent 설계서
-4. 프로젝트 소스코드
-5. 팀별 표지(기획서 기반 작성) → 폼보드
-6. 발표자료 (기획·최종)
+- 작성법  : 2-2. 프로젝트 기획서
+    
+    프로젝트기획서_LG AX.hwp
+    
+    프로젝트기획서_예시1.pdf
+    
+    프로젝트기획서_예시2.pdf
+    
+1. 고객 여정 카드 (CX 문제 정의 카드 참고)
+2. AI Agent 설계서
+3. 프로젝트 소스코드
+4. 팀별 표지(기획서 기반 작성) → 폼보드
+    
+    팀별 표지_LG AX.hwp
+    
+5. 발표자료 (기획·최종)
 
 ※ 최종 발표자료는 발표회 전날까지 수정 가능합니다.
 
