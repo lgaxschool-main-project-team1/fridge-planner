@@ -34,7 +34,7 @@ python -m pytest -q
 
 ## CI
 
-PR 생성·수정, main 브랜치 push, 수동 실행 시 GitHub Actions가 실행됩니다.
+`develop`·`main` 대상 PR 생성·수정, 두 브랜치에 push, 수동 실행 시 GitHub Actions가 실행됩니다.
 
 1. Backend checks: 코드 검사, 포맷 검사, 테스트
 2. Docker build and smoke test: Compose 검증, 이미지 빌드, 컨테이너 정상 상태 대기, HTTP 확인
@@ -47,7 +47,7 @@ main에서는 검증한 백엔드 이미지를 NCR에 업로드하며 NCR 인증
 
 ## 협업
 
-기능별 브랜치에서 작업하고 PR로 main에 병합합니다.
+기능별 브랜치에서 작업하고 `develop` 대상 PR로 병합합니다. 배포할 때는 `develop` → `main` PR을 검토·병합하며, main CI 통과 후 NCR 이미지를 발행합니다. 서버 배포는 아직 수동입니다.
 현재 조직의 비공개 저장소는 요금제 제한으로 main 보호 규칙을 적용하지 못했습니다.
 팀 규칙으로 두 CI 검사 통과와 팀원 1명 검토 후 병합합니다. 요금제 변경 시 필수 검사로 설정합니다.
 `.env`, 인증키, API 키를 커밋하지 않습니다.
@@ -76,3 +76,21 @@ main에서는 검증한 백엔드 이미지를 NCR에 업로드하며 NCR 인증
 - 재부팅 후 자동 시작과 실제 복구 절차는 미검증입니다.
 
 상세 구성은 [배포 설계](docs/04_배포설계.md)를 참고하세요.
+
+## 브랜치와 자동 리뷰어
+
+- 기능 브랜치는 최신 `develop`에서 만들고 `develop` 대상으로 PR을 엽니다.
+- 기능 PR은 Squash로 병합합니다. CI·CodeRabbit 검토 및 작성자 외 팀원 승인을 확인합니다.
+- 배포할 때 `develop` → `main` PR을 열고 Merge commit으로 병합합니다. 장기 브랜치는 삭제하지 않습니다.
+- main 병합 후 CI 성공 시 NCR 이미지 발행이 실행됩니다. 서버 배포는 아직 수동입니다.
+- develop push와 develop/main 대상 PR에서 CI를 실행하지만 develop에서는 NCR에 업로드하지 않습니다.
+- HJin-00 작성 PR은 parksh4622-cell, parksh4622-cell 작성 PR은 HJin-00에게 자동 리뷰 요청합니다.
+- 다른 작성자의 PR에는 PR 번호에 따라 두 사람 중 한 명에게만 요청합니다(처리량을 측정한 부하 분산은 아님). 기존 리뷰 요청은 유지하며 Draft는 Ready 전환 시 요청합니다.
+- 자동 지정은 `.github/workflows/assign-reviewers.yml`, AI 리뷰는 `.coderabbit.yaml`에서 관리합니다.
+- 자동 지정은 승인 강제가 아닙니다. 두 계정은 저장소 리뷰 요청 권한이 있어야 하며 Actions 쓰기 정책도 허용돼야 합니다.
+
+### 최초 적용
+
+설정 PR은 기존 main으로 검토·병합합니다. 이후 최신 main에서 develop을 생성합니다.
+이후부터 기능 PR의 대상을 develop으로 지정합니다. 설정 변경 전에 이미 열린 PR에는 자동 리뷰 요청이 소급되지 않으므로 최초에는 수동 지정합니다.
+`pull_request_target` 워크플로는 신뢰된 대상 브랜치 설정으로 실행하고 PR 코드를 checkout하거나 실행하지 않습니다.

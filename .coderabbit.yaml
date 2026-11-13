@@ -6,15 +6,16 @@ reviews:
   high_level_summary_placeholder: "@coderabbitai summary"
   high_level_summary_in_walkthrough: false
   high_level_summary_instructions: |
-    변경된 코드와 문서를 근거로 변경 내용과 목적을 한국어 글머리표로 요약하세요.
-    실제 실행 근거가 없는 테스트·배포·복구 성공을 추정하지 마세요.
-    미구현·제안·검증 완료를 구분하세요.
-    작성자가 기록한 연결 영향·검증 결과·배포·복구·체크리스트는 유지하세요.
+    변경 내용과 목적을 한국어로 간결하게 요약하세요.
+    실제 실행 근거가 없는 테스트·배포 성공을 추정하지 마세요.
+    작성자가 추가한 참고사항은 유지하세요.
 
   auto_review:
     enabled: true
     auto_incremental_review: true
     drafts: false
+    base_branches:
+      - "^develop$"
 
   path_instructions:
     - path: "**/*"
