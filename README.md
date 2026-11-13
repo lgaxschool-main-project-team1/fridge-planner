@@ -96,3 +96,24 @@ main에서는 검증한 백엔드 이미지를 NCR에 업로드하며 NCR 인증
 `pull_request_target` 워크플로는 신뢰된 대상 브랜치 설정으로 실행하고 PR 코드를 checkout하거나 실행하지 않습니다.
 
 배포 설정 CI는 임시 이미지명·로컬 바인딩 IP로 문법을 검사하며 실제 서버에 연결하지 않습니다. Nginx 검사도 임시 컨테이너에서 수행하고, 실제 프론트 화면·HTTPS·운영망 연결은 검증하지 않습니다. 배포 설정 검사를 통과해야 main의 NCR 이미지 발행 단계로 진행합니다.
+
+## 백엔드 자동 배포 — 적용 준비
+
+이 변경을 main에 병합한 이후 push CI가 이미지 발행에 성공하면 백엔드 배포 job이 실행됩니다.
+develop·PR·수동 CI 실행에서는 서버에 배포하지 않습니다.
+runner는 `self-hosted`, `Linux`, `X64`, `ncp-backend-deploy` 라벨이 필요합니다.
+전용 계정 `gh-runner`가 Docker를 실행하고 `/opt/fridge-planner/infra`의 Compose·`.env`를 갱신할 수 있어야 합니다.
+`.env`에는 `BACKEND_IMAGE`가 정확히 한 번, `BACKEND_BIND_IP=10.20.2.6`이 있어야 합니다.
+기존 Secrets `NCR_ACCESS_KEY`, `NCR_SECRET_KEY`와 Variable `NCR_REGISTRY`를 사용합니다.
+
+- 빌드·검증한 이미지 digest를 전달하여 pull한 뒤 API만 교체합니다. DB·Redis는 배포하지 않습니다.
+- 로컬 `/health` 확인 실패 시 직전 Compose·환경변수를 복원하고 이전 API를 다시 실행합니다.
+- 성공 시 `.previous-backend.env`, `.previous-backend.compose.yaml`에 직전 설정을 보관합니다.
+- 이미 대기 중인 오래된 main 배포는 최신 main 조회 후 생략합니다. 배포 중인 작업은 취소하지 않습니다.
+- 기존 이미지·데이터 볼륨은 삭제하지 않습니다. 배포 실패는 복구에 성공해도 CI 실패로 표시합니다.
+- 복구는 일반 명령 실패에 대응합니다. 서버 강제 종료·runner 강제 중단·전체 job timeout은 수동 복구가 필요할 수 있습니다.
+- `/health` 검사는 API 생존만 확인하며 외부 프록시·DB·Worker 정상 상태는 별도 검증 대상입니다.
+- 현재는 초안이며 로컬 모의 테스트만 수행합니다. 실제 서버 자동 배포·실패 복구는 첫 main 실행 후 검증합니다.
+
+배포 runner는 서버 관리자 수준의 Docker 권한을 갖습니다. 저장소를 비공개로 유지하고 신뢰된 관리자만 배포 workflow를 수정합니다.
+라벨과 job 조건은 악의적인 workflow 변경을 차단하는 보안 경계가 아닙니다. 신뢰할 수 없는 PR을 이 runner에 배정하지 않습니다.
