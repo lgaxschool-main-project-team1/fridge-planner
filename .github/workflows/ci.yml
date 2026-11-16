@@ -59,6 +59,8 @@ jobs:
         run: |
           docker compose -f infra/compose.front.yaml config --quiet
           docker compose -f infra/compose.backend.yaml config --quiet
+      - name: Build image and wait for healthy container
+        run: docker compose up --build --detach --wait --wait-timeout 120
       - name: Verify MySQL and Redis authentication and persistence
         env:
           DATA_BIND_IP: 127.0.0.1
@@ -66,7 +68,17 @@ jobs:
           set -euo pipefail
           export DATA_SECRETS_DIR
           DATA_SECRETS_DIR=$(mktemp -d "$RUNNER_TEMP/data-secrets.XXXXXX")
-          trap 'docker compose -f infra/compose.data.yaml down --volumes; rm -rf "$DATA_SECRETS_DIR"' EXIT
+          export WORKER_IMAGE WORKER_SECRETS_DIR REDIS_HOST
+          WORKER_IMAGE=$(docker inspect --format '{{.Image}}' "$(docker compose ps -q api)")
+          WORKER_SECRETS_DIR=$DATA_SECRETS_DIR
+          REDIS_HOST=redis
+          worker=(docker compose -f infra/compose.worker.yaml -f infra/compose.worker.ci.yaml)
+          cleanup_data() {
+            "${worker[@]}" down --remove-orphans || true
+            docker compose -f infra/compose.data.yaml down --volumes || true
+            rm -rf "$DATA_SECRETS_DIR"
+          }
+          trap cleanup_data EXIT
           python3 infra/scripts/init_data_secrets.py --directory "$DATA_SECRETS_DIR"
           docker compose -f infra/compose.data.yaml config --quiet
           docker compose -f infra/compose.data.yaml up -d --wait --wait-timeout 180
@@ -89,10 +101,11 @@ jobs:
           result=$(docker compose -f infra/compose.data.yaml exec -T redis sh -ec \
             'REDISCLI_AUTH=$(cat /run/secrets/redis_password) redis-cli GET ci:persistence')
           [[ "$result" == ok ]]
+          docker compose -f infra/compose.worker.yaml config --quiet
+          "${worker[@]}" up -d --wait --wait-timeout 120
+          "${worker[@]}" exec -T worker python -m app.worker_check smoke
       - name: Validate Nginx configuration
         run: docker compose -f infra/compose.front.yaml run --rm --no-deps nginx nginx -t
-      - name: Build image and wait for healthy container
-        run: docker compose up --build --detach --wait --wait-timeout 120
       - name: Verify HTTP response
         run: |
           python - <<'PYTHON'
