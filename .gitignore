@@ -9,3 +9,9 @@ __pycache__/
 !.env.example
 *.pem
 *.key
+
+# Server-only database/broker credentials
+secrets/
+data.env
+worker.env
+redis-tls/

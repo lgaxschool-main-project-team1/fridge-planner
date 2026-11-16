@@ -1,0 +1,86 @@
+# Celery Worker 초기 구성
+
+## 범위·담당·계약
+
+R6 인프라 연결용 `infra.ping` 작업만 제공한다. 공개 API·LangGraph 업무 태스크·DB 변경은 없다.
+`backend/app/worker.py`의 Celery 앱을 R2가 이후 업무 태스크 연결 시 사용한다.
+현재 작업 입력은 없음, 출력은 `{"status":"ok"}`이다. 큐는 `fridge-infra`만 소비한다.
+TLS 인증서 검증을 적용한 Broker는 Redis DB 0, 임시 테스트 결과는 DB 1에 300초 보관하며 CLI 검증 후 삭제한다.
+이는 초기 인프라 계약이며 업무 큐·DB 번호·재시도·멱등성·실행 시간은 R2와 합의 후 갱신한다.
+승인·결과·재개 정보 원장은 MySQL이다. Redis 결과 backend를 고객 이력 저장소로 사용하지 않는다.
+JSON만 수락하며 비밀번호는 마운트한 파일에서 읽는다. Worker에는 MySQL root 비밀번호를 전달하지 않는다.
+API 이미지와 동일 Dockerfile을 사용하지만 Worker 명령과 healthcheck는 별도이며 공개 포트는 없다.
+현재 API `/health`는 Worker 준비 상태를 보장하지 않는다. 업무 요청·진행 이벤트·승인 후 재개는 미구현이다.
+
+## 선행 단계: Redis 서버 TLS 전환 — 아직 서버에 미적용
+
+사설 IP·ACG는 암호화를 대체하지 않는다. Worker는 평문 연결로 우회하지 않고 rediss를 사용한다.
+서버 검증은 개인 CA의 신뢰 체인과 접속 IP/호스트명 모두 검사한다. 클라이언트 인증은 기존 Redis 비밀번호이며 mTLS는 사용하지 않는다.
+TLS 서버 인증서 SAN에는 `redis`, `127.0.0.1`, backend 사설 IP가 포함된다.
+
+1. 백엔드에 `compose.data.tls.yaml`과 `scripts/init_redis_tls.py`를 복사한다.
+2. 백엔드 root에서 최초 한 번 인증서를 생성한다. 기존 비밀번호와 데이터 볼륨은 유지한다.
+
+```bash
+cd /opt/fridge-planner/infra
+python3 scripts/init_redis_tls.py --directory /opt/fridge-planner/infra/redis-tls --server-ip 10.20.2.6
+```
+
+3. 서버 `data.env`에 `REDIS_TLS_DIR=/opt/fridge-planner/infra/redis-tls`를 추가한다.
+4. 아래 명령으로 Redis만 교체한다. 6379가 평문에서 TLS로 바뀌므로 기존 평문 클라이언트는 중단된다. 이번 단계에서는 아직 업무 클라이언트가 없으며, 추후에는 연결된 클라이언트의 동시 전환 계획이 필요하다.
+
+```bash
+docker compose --env-file data.env -f compose.data.yaml -f compose.data.tls.yaml config --quiet
+docker compose --env-file data.env -f compose.data.yaml -f compose.data.tls.yaml up -d --no-deps --wait redis
+docker compose --env-file data.env -f compose.data.yaml -f compose.data.tls.yaml exec -T redis sh -ec 'REDISCLI_AUTH="$(cat /run/secrets/redis_password)" redis-cli --tls --cacert /run/secrets/redis_ca ping'
+```
+
+5. 백엔드의 `redis-tls/ca.crt`만 Agent의 `/opt/fridge-planner/infra/secrets/redis-ca.crt`로 SSH 경유 복사한다. CA 인증서는 비밀키가 아니지만 위조되지 않도록 신뢰된 SSH 경로를 사용한다. **ca.key와 redis.key는 Agent에 전달하지 않는다.**
+6. 아래 Worker 배포 후 smoke와 `python -m app.worker_check reject-untrusted`를 실행한다. 전자는 정상 TLS 큐 처리, 후자는 신뢰하지 않는 CA 거부를 확인한다.
+
+CA 키는 백엔드 0700 디렉터리 안 0600 파일이다. 서버 키는 컨테이너 UID 읽기를 위해 0644이며 부모 디렉터리 0700으로 호스트 접근을 제한한다.
+서버 인증서는 90일, CA는 365일 유효하다. 만료 전에 새 디렉터리에 인증서를 발급해 새 CA를 Agent와 서버에 배포하고 REDIS_TLS_DIR을 갱신한 뒤 Redis·Worker를 재생성·검증한다. 생성기는 기존 인증서를 덮어쓰지 않는다.
+CA 교체에는 클라이언트 신뢰 전환과 중단 조율이 필요하며 자동 갱신은 미구현이다. CA 키·서버 키·암호 파일은 Git에 추가하지 않는다.
+TLS 설정을 포함한 두 Compose를 이후 Redis 관리 명령에도 함께 지정한다. 기본 Compose만으로 up을 실행하면 평문 구성으로 되돌아갈 수 있다.
+
+## Agent 서버 수동 적용 — CI 확인 및 이미지 발행 후
+
+현재 main CD는 API만 배포한다. develop PR은 이미지를 발행하지 않는다.
+검증한 변경을 main에 릴리스해 NCR 이미지 digest를 확보한 후 Agent에 별도로 적용한다.
+이전 API 전용 이미지에는 Celery가 없으므로 기존 digest를 그대로 사용하지 않는다.
+배포할 파일: `infra/compose.worker.yaml`, `infra/worker/worker.env.example`.
+Agent에서 아래 경로를 준비하고 예시를 `worker.env`로 복사한다.
+
+```bash
+cd /opt/fridge-planner/infra
+cp worker/worker.env.example worker.env
+chmod 600 worker.env
+```
+
+`worker.env`의 WORKER_IMAGE를 검증한 이미지 digest로 교체한다. REDIS_HOST는 backend 사설 IP이다.
+현재 Agent 비밀번호 파일은 root:0600이므로 UID 10001로 실행하는 컨테이너가 읽을 수 없다.
+서버 root에서 아래 권한을 적용한다. 부모 디렉터리 0700으로 호스트 접근을 제한하고, 파일은 컨테이너에서 읽도록 0644로 설정한다.
+비밀번호를 로그·채팅에 출력하지 않는다. MySQL 비밀번호는 이 Worker에서 마운트하지 않는다.
+
+```bash
+chmod 700 /opt/fridge-planner/infra/secrets
+chmod 644 /opt/fridge-planner/infra/secrets/redis_password /opt/fridge-planner/infra/secrets/redis-ca.crt
+docker compose --env-file worker.env -f compose.worker.yaml config --quiet
+docker compose --env-file worker.env -f compose.worker.yaml up -d --wait --wait-timeout 120
+docker compose --env-file worker.env -f compose.worker.yaml exec -T worker python -m app.worker_check smoke
+```
+
+사설 NCR 이미지 다운로드에는 Agent의 별도 Docker 로그인이 필요하다. 키는 Git·문서·채팅에 넣지 않는다.
+기동 확인 시 해당 Worker의 Celery ping을 검사하며 smoke는 큐에 작업을 발행하고 실행 결과를 실제로 조회한다.
+Worker 시작 시 Broker 연결 재시도는 제한하며, 기동 실패 시 로그와 health를 확인한다. restart 정책은 프로세스 종료 후 재기동하므로 서비스 전체 재시도 횟수 상한은 아니다.
+종료 시 TERM으로 진행 작업 종료를 기다리며 60초 후 강제 종료될 수 있다. 현재 20/30초 제한은 ping에만 적용한다.
+업무 태스크 추가 전에 종료·시간 제한·중복 처리와 사용자 확인 대기 시 Worker 종료 정책을 R2와 설계한다.
+
+## 검증과 한계
+
+- 단위 검사: 비밀번호 URL 인코딩·JSON 전용·빈 비밀번호 거부·다른 Worker 응답 거부·실패 시 결과 정리.
+- CI: 일회성 Redis·동일 API 이미지의 Worker를 실행하고 큐 처리·결과 조회. CI 전용 네트워크 overlay는 서버에 적용하지 않는다.
+- 서버 Redis TLS 적용·Worker 기동·Worker 재시작·Broker 단절 후 복구·API에서 발행은 아직 미검증이다.
+- 새 이미지 배포 실패 시 이전 Worker digest로 worker.env를 복원하고 동일 up 명령으로 교체한다. 데이터 볼륨을 삭제하지 않는다.
+
+공식 근거: [Celery Redis 구성](https://docs.celeryq.dev/en/stable/getting-started/backends-and-brokers/redis.html), [Worker 실행·종료](https://docs.celeryq.dev/en/stable/userguide/workers.html).
