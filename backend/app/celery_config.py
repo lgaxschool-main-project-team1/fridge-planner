@@ -2,6 +2,7 @@
 
 import os
 import re
+import ssl
 from pathlib import Path
 from urllib.parse import quote
 
@@ -21,9 +22,15 @@ def create_app(environ=None):
     )
     if not password:
         raise ValueError("Redis password file must not be empty")
-    base = f"redis://:{quote(password, safe='')}@{host}:6379"
+    ca_file = env.get("REDIS_CA_FILE", "/run/secrets/redis_ca")
+    if not Path(ca_file).is_file():
+        raise ValueError("Redis CA certificate file is required")
+    tls = {"ssl_cert_reqs": ssl.CERT_REQUIRED, "ssl_ca_certs": ca_file, "ssl_check_hostname": True}
+    base = f"rediss://:{quote(password, safe='')}@{host}:6379"
     app = Celery("fridge", broker=f"{base}/0", backend=f"{base}/1")
     app.conf.update(
+        broker_use_ssl=tls,
+        redis_backend_use_ssl=dict(tls),
         task_serializer="json",
         result_serializer="json",
         accept_content=["json"],

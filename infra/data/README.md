@@ -17,11 +17,11 @@ DB는 사용자 요청에 따라 MySQL로 선택했다. 업무 스키마와 세�
 API·Worker에는 이후 서버 비밀 설정으로 연결 정보를 전달한다. 초기 `fridge_app`은 DB 내 DDL도 가능하므로 API 연결 전에 런타임·마이그레이션 계정을 분리하고 필요한 권한만 부여한다. root는 앱에 사용하지 않는다. `MYSQL_ROOT_HOST: localhost`를 명시하여 최초 초기화 시 원격 root 계정이 생성되지 않도록 한다.
 현재 API Compose와 데이터 Compose는 별도 네트워크이다. API 연결 단계에서 사설 IP 경유 또는 공유 네트워크를 명시적으로 구성한다.
 데이터 접속은 사설 IP에만 바인딩한다. ACG 3306·6379는 Agent ACG만 허용하고 Front·외부 접근은 차단한다.
-현재 TLS는 미구성이다. VPC 제한과 비밀번호 인증을 적용하며 외부 공개 연결로 사용하지 않는다.
+서버의 기존 Redis 검증은 TLS 적용 전이다. 신규 Worker 적용 전 `compose.data.tls.yaml` overlay로 Redis를 TLS 전용으로 전환한다. MySQL TLS는 별도 미구성이다.
 
 ## 최초 서버 적용 — 사용자가 실행
 
-저장소의 `infra/compose.data.yaml`, `infra/data/data.env.example`, `infra/scripts/init_data_secrets.py`를 먼저 백엔드 서버로 복사한다.
+저장소의 `infra/compose.data.yaml`, `infra/compose.data.tls.yaml`, `infra/data/data.env.example`, `infra/scripts/init_data_secrets.py`, `infra/scripts/init_redis_tls.py`를 먼저 백엔드 서버로 복사한다.
 아래 명령은 파일이 배치된 백엔드 서버에서 root로 실행한다. 기존 `.env`(API CD)는 수정하지 않는다.
 
 ```bash
@@ -29,9 +29,10 @@ cd /opt/fridge-planner/infra
 cp data/data.env.example data.env
 chmod 600 data.env
 python3 scripts/init_data_secrets.py --directory /opt/fridge-planner/infra/secrets
-docker compose --env-file data.env -f compose.data.yaml config --quiet
-docker compose --env-file data.env -f compose.data.yaml up -d --wait --wait-timeout 180
-docker compose --env-file data.env -f compose.data.yaml ps
+python3 scripts/init_redis_tls.py --directory /opt/fridge-planner/infra/redis-tls --server-ip 10.20.2.6
+docker compose --env-file data.env -f compose.data.yaml -f compose.data.tls.yaml config --quiet
+docker compose --env-file data.env -f compose.data.yaml -f compose.data.tls.yaml up -d --wait --wait-timeout 180
+docker compose --env-file data.env -f compose.data.yaml -f compose.data.tls.yaml ps
 ```
 
 비밀번호는 서버에서 생성하며 출력하지 않는다. `secrets/`는 호스트에서 0700이고 그 안의 파일은 컨테이너 UID가 읽도록 0644이다.
@@ -44,8 +45,8 @@ API CD는 `--no-deps api`만 교체하므로 데이터 서비스를 시작·업�
 ## 확인과 운영
 
 ```bash
-docker compose --env-file data.env -f compose.data.yaml exec mysql sh -ec 'MYSQL_PWD="$(cat /run/secrets/mysql_password)" mysql --protocol=TCP -h 127.0.0.1 -u fridge_app -D fridge_planner -e "SELECT 1;"'
-docker compose --env-file data.env -f compose.data.yaml exec redis sh -ec 'REDISCLI_AUTH="$(cat /run/secrets/redis_password)" redis-cli ping'
+docker compose --env-file data.env -f compose.data.yaml -f compose.data.tls.yaml exec mysql sh -ec 'MYSQL_PWD="$(cat /run/secrets/mysql_password)" mysql --protocol=TCP -h 127.0.0.1 -u fridge_app -D fridge_planner -e "SELECT 1;"'
+docker compose --env-file data.env -f compose.data.yaml -f compose.data.tls.yaml exec redis sh -ec 'REDISCLI_AUTH="$(cat /run/secrets/redis_password)" redis-cli --tls --cacert /run/secrets/redis_ca ping'
 ```
 
 정상 결과는 SQL `1`, Redis `PONG`이다. 별도로 Agent에서 인증 연결, Front에서 접근 차단을 검증한다.
@@ -62,3 +63,5 @@ CI는 일회성 볼륨으로 기동·MySQL 인증 및 재시작 후 행 유지·
 - [MySQL 공식 이미지: 초기화·비밀번호 파일·볼륨](https://hub.docker.com/_/mysql)
 - [Redis 영속화: AOF와 복구 한계](https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/)
 - [Redis 네트워크·인증 보안](https://redis.io/docs/latest/operate/oss_and_stack/management/security/)
+
+기존 설치에서는 비밀번호 초기화를 재실행하지 않는다. Redis TLS 전환·CA 배포·갱신 절차는 `../worker/README.md`를 따른다.
