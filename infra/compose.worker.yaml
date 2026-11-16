@@ -1,0 +1,30 @@
+name: fridge-agent
+
+services:
+  worker:
+    image: ${WORKER_IMAGE:?Set verified backend image digest containing Celery}
+    restart: unless-stopped
+    init: true
+    environment:
+      REDIS_HOST: ${REDIS_HOST:?Set backend private IP}
+      REDIS_PASSWORD_FILE: /run/secrets/redis_password
+    secrets:
+      - redis_password
+    command: [celery, -A, app.worker:app, worker, --loglevel=INFO, --concurrency=2, --queues=fridge-infra, --hostname=celery@%h]
+    stop_grace_period: 60s
+    healthcheck:
+      # Override the API image's HTTP healthcheck: Worker has no HTTP port.
+      test: [CMD, python, -m, app.worker_check, health]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+secrets:
+  redis_password:
+    file: ${WORKER_SECRETS_DIR:?Set absolute secrets directory}/redis_password

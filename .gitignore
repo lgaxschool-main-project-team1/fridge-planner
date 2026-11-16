@@ -13,3 +13,4 @@ __pycache__/
 # Server-only database/broker credentials
 secrets/
 data.env
+worker.env

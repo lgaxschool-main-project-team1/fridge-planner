@@ -1,0 +1,12 @@
+# Overlay only for GitHub-hosted CI's disposable data stack.
+services:
+  worker:
+    environment:
+      REDIS_HOST: redis
+    networks:
+      - ci_data
+
+networks:
+  ci_data:
+    external: true
+    name: fridge-data_default
