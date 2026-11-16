@@ -17,7 +17,7 @@ DB는 사용자 요청에 따라 MySQL로 선택했다. 업무 스키마와 세�
 API·Worker에는 이후 서버 비밀 설정으로 연결 정보를 전달한다. 초기 `fridge_app`은 DB 내 DDL도 가능하므로 API 연결 전에 런타임·마이그레이션 계정을 분리하고 필요한 권한만 부여한다. root는 앱에 사용하지 않는다. `MYSQL_ROOT_HOST: localhost`를 명시하여 최초 초기화 시 원격 root 계정이 생성되지 않도록 한다.
 현재 API Compose와 데이터 Compose는 별도 네트워크이다. API 연결 단계에서 사설 IP 경유 또는 공유 네트워크를 명시적으로 구성한다.
 데이터 접속은 사설 IP에만 바인딩한다. ACG 3306·6379는 Agent ACG만 허용하고 Front·외부 접근은 차단한다.
-서버의 기존 Redis 검증은 TLS 적용 전이다. 신규 Worker 적용 전 `compose.data.tls.yaml` overlay로 Redis를 TLS 전용으로 전환한다. MySQL TLS는 별도 미구성이다.
+2026-11-16 사용자 보고로 `compose.data.tls.yaml` overlay 적용 후 백엔드·Agent Redis TLS 인증과 Worker 큐 처리를 확인했다. 현재 Redis는 TLS 전용 구성이며 이후 관리에도 overlay를 함께 지정한다. MySQL TLS는 별도 미구성이다.
 
 ## 최초 서버 적용 — 사용자가 실행
 

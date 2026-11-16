@@ -16,7 +16,7 @@ docker compose up --build --wait
 - 종료: `docker compose down`
 
 현재 `/health`는 API 프로세스의 생존 여부만 확인합니다.
-AI·DB·Redis·Worker·인증은 아직 구현되지 않았습니다.
+위 로컬 Compose는 API만 실행합니다. 클라우드에서는 MySQL·Redis TLS·Celery Worker의 인프라 테스트 작업을 검증했습니다. 업무 API·LangGraph·인증과의 연결은 아직 미구현입니다.
 
 ## 백엔드 검사
 
@@ -73,7 +73,8 @@ main에서는 검증한 백엔드 이미지를 NCR에 업로드하며 NCR 인증
 - 프론트는 Nginx 기본 화면과 API 프록시 검증용입니다. 실제 프론트 산출물은 포함하지 않습니다.
 - main CI에서 검증된 백엔드 이미지를 NCR에 업로드합니다.
 - 백엔드 CD 구현: main push의 검사·NCR 업로드 성공 후 자동 배포와 실패 시 복구 시도를 연결했습니다. 로컬 모의 테스트 5개와 실서버 정상 자동 배포·외부 API 응답 확인을 완료했습니다. 실제 배포 실패 시 복구는 미검증입니다.
-- 실제 프론트 화면·DB·Redis·Worker·인증·HTTPS·프론트 및 Agent 자동 배포는 미구현입니다.
+- 2026-11-16 사용자 보고: MySQL·Redis 인증, Redis TLS, Agent Worker 정상 기동·큐 처리·결과 조회·미신뢰 인증서 거부를 확인했습니다.
+- 실제 프론트 화면·업무 API·LangGraph·인증·HTTPS·프론트 및 Agent 자동 배포는 미구현입니다.
 - 재부팅 후 자동 시작과 실제 복구 절차는 미검증입니다.
 
 상세 구성은 [배포 설계](docs/04_배포설계.md)를 참고하세요.
