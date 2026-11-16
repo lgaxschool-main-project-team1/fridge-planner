@@ -36,7 +36,7 @@ docker compose --env-file data.env -f compose.data.yaml ps
 
 비밀번호는 서버에서 생성하며 출력하지 않는다. `secrets/`는 호스트에서 0700이고 그 안의 파일은 컨테이너 UID가 읽도록 0644이다.
 이 디렉터리를 Git·공유 채팅에 올리지 않는다. 초기화 스크립트는 빈 디렉터리에서만 실행하며 기존 파일을 덮어쓰지 않는다.
-ACG의 이전 DB 포트 규칙은 서버 적용 전 API 수신·Agent 송신 모두 3306으로 변경하고 기존 불필요한 규칙을 제거한다. 클라우드 변경은 아직 미실행이다.
+사용자 보고 기준 API ACG 수신·Agent ACG 송신의 DB 포트를 3306으로 변경하고 기존 DB 포트 규칙을 제거했다. 실제 인증 연결·접근 차단은 별도 검증한다.
 `MYSQL_PASSWORD_FILE`·`MYSQL_ROOT_PASSWORD_FILE`은 빈 DB 볼륨 초기화 때 적용된다. 파일 변경만으로 기존 DB 비밀번호가 변경되지 않는다.
 `MYSQL_ROOT_HOST`도 최초 초기화에만 적용된다. 기존 볼륨이 있다면 설정 변경만으로 원격 root가 삭제되지 않으므로, 내부 소켓의 root 세션에서 `mysql.user`의 root Host 목록을 확인하고 불필요한 원격 계정을 개별 제거한다. 데이터 볼륨은 삭제하지 않는다.
 API CD는 `--no-deps api`만 교체하므로 데이터 서비스를 시작·업데이트하지 않는다.
@@ -44,7 +44,7 @@ API CD는 `--no-deps api`만 교체하므로 데이터 서비스를 시작·업�
 ## 확인과 운영
 
 ```bash
-docker compose --env-file data.env -f compose.data.yaml exec mysql sh -ec 'MYSQL_PWD="$(cat /run/secrets/mysql_password)" mysql --protocol=TCP -h 127.0.0.1 -u fridge_app -D fridge_planner -e "SELECT 1;"' 
+docker compose --env-file data.env -f compose.data.yaml exec mysql sh -ec 'MYSQL_PWD="$(cat /run/secrets/mysql_password)" mysql --protocol=TCP -h 127.0.0.1 -u fridge_app -D fridge_planner -e "SELECT 1;"'
 docker compose --env-file data.env -f compose.data.yaml exec redis sh -ec 'REDISCLI_AUTH="$(cat /run/secrets/redis_password)" redis-cli ping'
 ```
 
