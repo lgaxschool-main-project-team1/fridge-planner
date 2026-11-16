@@ -14,3 +14,4 @@ __pycache__/
 secrets/
 data.env
 worker.env
+redis-tls/

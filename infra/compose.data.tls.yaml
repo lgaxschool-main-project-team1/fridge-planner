@@ -1,0 +1,32 @@
+# Apply with compose.data.yaml, preserving the existing fridge-data volumes.
+services:
+  redis:
+    command:
+      - redis-server
+      - /run/secrets/redis_config
+      - --port
+      - "0"
+      - --tls-port
+      - "6379"
+      - --tls-cert-file
+      - /run/secrets/redis_cert
+      - --tls-key-file
+      - /run/secrets/redis_key
+      - --tls-ca-cert-file
+      - /run/secrets/redis_ca
+      - --tls-auth-clients
+      - "no"
+    secrets:
+      - redis_cert
+      - redis_key
+      - redis_ca
+    healthcheck:
+      test: [CMD-SHELL, 'REDISCLI_AUTH="$$(cat /run/secrets/redis_password)" redis-cli --tls --cacert /run/secrets/redis_ca -h 127.0.0.1 ping | grep -qx PONG']
+
+secrets:
+  redis_cert:
+    file: ${REDIS_TLS_DIR:?Set server certificate directory}/redis.crt
+  redis_key:
+    file: ${REDIS_TLS_DIR:?Set server certificate directory}/redis.key
+  redis_ca:
+    file: ${REDIS_TLS_DIR:?Set server certificate directory}/ca.crt

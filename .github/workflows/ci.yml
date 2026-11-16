@@ -68,42 +68,47 @@ jobs:
           set -euo pipefail
           export DATA_SECRETS_DIR
           DATA_SECRETS_DIR=$(mktemp -d "$RUNNER_TEMP/data-secrets.XXXXXX")
-          export WORKER_IMAGE WORKER_SECRETS_DIR REDIS_HOST
+          export WORKER_IMAGE WORKER_SECRETS_DIR REDIS_HOST REDIS_TLS_DIR
           WORKER_IMAGE=$(docker inspect --format '{{.Image}}' "$(docker compose ps -q api)")
           WORKER_SECRETS_DIR=$DATA_SECRETS_DIR
           REDIS_HOST=redis
+          REDIS_TLS_DIR="$DATA_SECRETS_DIR/tls"
+          data=(docker compose -f infra/compose.data.yaml -f infra/compose.data.tls.yaml)
           worker=(docker compose -f infra/compose.worker.yaml -f infra/compose.worker.ci.yaml)
           cleanup_data() {
             "${worker[@]}" down --remove-orphans || true
-            docker compose -f infra/compose.data.yaml down --volumes || true
+            "${data[@]}" down --volumes || true
             rm -rf "$DATA_SECRETS_DIR"
           }
           trap cleanup_data EXIT
           python3 infra/scripts/init_data_secrets.py --directory "$DATA_SECRETS_DIR"
-          docker compose -f infra/compose.data.yaml config --quiet
-          docker compose -f infra/compose.data.yaml up -d --wait --wait-timeout 180
-          docker compose -f infra/compose.data.yaml exec -T mysql sh -ec \
+          python3 infra/scripts/init_redis_tls.py --directory "$REDIS_TLS_DIR" --server-ip 10.20.2.6
+          cp "$REDIS_TLS_DIR/ca.crt" "$WORKER_SECRETS_DIR/redis-ca.crt"
+          "${data[@]}" config --quiet
+          "${data[@]}" up -d --wait --wait-timeout 180
+          "${data[@]}" exec -T mysql sh -ec \
             'MYSQL_PWD=$(cat /run/secrets/mysql_password) mysql --protocol=TCP -h 127.0.0.1 -u fridge_app -D fridge_planner -e "CREATE TABLE ci_probe (id INT PRIMARY KEY); INSERT INTO ci_probe VALUES (1);"'
-          root_hosts=$(docker compose -f infra/compose.data.yaml exec -T mysql sh -ec \
+          root_hosts=$("${data[@]}" exec -T mysql sh -ec \
             'MYSQL_PWD=$(cat /run/secrets/mysql_root_password) mysql --protocol=SOCKET -u root -Nse "SELECT Host FROM mysql.user WHERE User=0x726f6f74"')
           [[ "$root_hosts" == localhost ]]
-          docker compose -f infra/compose.data.yaml restart mysql
-          docker compose -f infra/compose.data.yaml up -d --wait --wait-timeout 180
-          row=$(docker compose -f infra/compose.data.yaml exec -T mysql sh -ec \
+          "${data[@]}" restart mysql
+          "${data[@]}" up -d --wait --wait-timeout 180
+          row=$("${data[@]}" exec -T mysql sh -ec \
             'MYSQL_PWD=$(cat /run/secrets/mysql_password) mysql --protocol=TCP -h 127.0.0.1 -u fridge_app -D fridge_planner -Nse "SELECT id FROM ci_probe"')
           [[ "$row" == 1 ]]
-          denied=$(docker compose -f infra/compose.data.yaml exec -T redis redis-cli ping)
+          denied=$("${data[@]}" exec -T redis redis-cli --tls --cacert /run/secrets/redis_ca ping)
           [[ "$denied" == *NOAUTH* ]]
-          docker compose -f infra/compose.data.yaml exec -T redis sh -ec \
-            'export REDISCLI_AUTH=$(cat /run/secrets/redis_password); redis-cli SET ci:persistence ok; redis-cli SAVE'
-          docker compose -f infra/compose.data.yaml restart redis
-          docker compose -f infra/compose.data.yaml up -d --wait --wait-timeout 180
-          result=$(docker compose -f infra/compose.data.yaml exec -T redis sh -ec \
-            'REDISCLI_AUTH=$(cat /run/secrets/redis_password) redis-cli GET ci:persistence')
+          "${data[@]}" exec -T redis sh -ec \
+            'export REDISCLI_AUTH=$(cat /run/secrets/redis_password); redis-cli --tls --cacert /run/secrets/redis_ca SET ci:persistence ok; redis-cli --tls --cacert /run/secrets/redis_ca SAVE'
+          "${data[@]}" restart redis
+          "${data[@]}" up -d --wait --wait-timeout 180
+          result=$("${data[@]}" exec -T redis sh -ec \
+            'REDISCLI_AUTH=$(cat /run/secrets/redis_password) redis-cli --tls --cacert /run/secrets/redis_ca GET ci:persistence')
           [[ "$result" == ok ]]
           docker compose -f infra/compose.worker.yaml config --quiet
           "${worker[@]}" up -d --wait --wait-timeout 120
           "${worker[@]}" exec -T worker python -m app.worker_check smoke
+          "${worker[@]}" exec -T worker python -m app.worker_check reject-untrusted
       - name: Validate Nginx configuration
         run: docker compose -f infra/compose.front.yaml run --rm --no-deps nginx nginx -t
       - name: Verify HTTP response

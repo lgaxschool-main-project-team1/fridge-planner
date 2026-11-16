@@ -10,15 +10,21 @@ from app.worker_check import health, smoke
 def celery_app(tmp_path):
     secret = tmp_path / "password"
     secret.write_text("p@ss/word")
-    app = create_app({"REDIS_HOST": "redis", "REDIS_PASSWORD_FILE": str(secret)})
+    ca = tmp_path / "ca.crt"
+    ca.write_text("placeholder; unit tests do not connect")
+    app = create_app(
+        {"REDIS_HOST": "redis", "REDIS_PASSWORD_FILE": str(secret), "REDIS_CA_FILE": str(ca)}
+    )
     yield app
     app.close()
 
 
 def test_json_only_and_escaped_credentials(celery_app):
-    assert celery_app.conf.broker_url == "redis://:p%40ss%2Fword@redis:6379/0"
+    assert celery_app.conf.broker_url == "rediss://:p%40ss%2Fword@redis:6379/0"
     assert celery_app.conf.result_backend.endswith("/1")
     assert celery_app.conf.accept_content == ["json"]
+    assert celery_app.conf.broker_use_ssl["ssl_check_hostname"] is True
+    assert celery_app.conf.redis_backend_use_ssl["ssl_cert_reqs"] == 2
     assert celery_app.conf.task_publish_retry is False
     assert celery_app.tasks[TASK].apply().get() == {"status": "ok"}
 
@@ -46,3 +52,16 @@ def test_smoke_rejects_wrong_result_and_cleans_up():
     with pytest.raises(RuntimeError):
         smoke(app)
     result.forget.assert_called_once()
+
+
+def test_missing_ca_rejected(tmp_path):
+    secret = tmp_path / "password"
+    secret.write_text("password")
+    with pytest.raises(ValueError, match="CA certificate"):
+        create_app(
+            {
+                "REDIS_HOST": "redis",
+                "REDIS_PASSWORD_FILE": str(secret),
+                "REDIS_CA_FILE": str(tmp_path / "missing.crt"),
+            }
+        )
