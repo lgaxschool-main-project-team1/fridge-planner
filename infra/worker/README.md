@@ -12,7 +12,7 @@ JSON만 수락하며 비밀번호는 마운트한 파일에서 읽는다. Worker
 API 이미지와 동일 Dockerfile을 사용하지만 Worker 명령과 healthcheck는 별도이며 공개 포트는 없다.
 현재 API `/health`는 Worker 준비 상태를 보장하지 않는다. 업무 요청·진행 이벤트·승인 후 재개는 미구현이다.
 
-## 선행 단계: Redis 서버 TLS 전환 — 아직 서버에 미적용
+## 선행 단계: Redis 서버 TLS 전환
 
 사설 IP·ACG는 암호화를 대체하지 않는다. Worker는 평문 연결로 우회하지 않고 rediss를 사용한다.
 서버 검증은 개인 CA의 신뢰 체인과 접속 IP/호스트명 모두 검사한다. 클라이언트 인증은 기존 Redis 비밀번호이며 mTLS는 사용하지 않는다.
@@ -80,7 +80,8 @@ Worker 시작 시 Broker 연결 재시도는 제한하며, 기동 실패 시 로
 
 - 단위 검사: 비밀번호 URL 인코딩·JSON 전용·빈 비밀번호 거부·다른 Worker 응답 거부·실패 시 결과 정리.
 - CI: 일회성 Redis·동일 API 이미지의 Worker를 실행하고 큐 처리·결과 조회. CI 전용 네트워크 overlay는 서버에 적용하지 않는다.
-- 서버 Redis TLS 적용·Worker 기동·Worker 재시작·Broker 단절 후 복구·API에서 발행은 아직 미검증이다.
+- 2026-11-16 사용자 보고로 서버 Redis TLS·Worker healthy·smoke·reject-untrusted의 예상 결과를 확인했다. 아래 설치 명령은 최초 설치용이며 완료한 서버에서 인증서 생성 명령을 재실행하지 않는다.
+- Worker 재시작·Broker 단절 후 복구·API에서 발행은 아직 미검증이다.
 - 새 이미지 배포 실패 시 이전 Worker digest로 worker.env를 복원하고 동일 up 명령으로 교체한다. 데이터 볼륨을 삭제하지 않는다.
 
 공식 근거: [Celery Redis 구성](https://docs.celeryq.dev/en/stable/getting-started/backends-and-brokers/redis.html), [Worker 실행·종료](https://docs.celeryq.dev/en/stable/userguide/workers.html).
