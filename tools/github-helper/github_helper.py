@@ -438,6 +438,16 @@ class Helper:
             self.git("config", "--local", "user.email", email)
 
 
+def find_project(directories):
+    """Use a verified team checkout; never select an unrelated Git repository."""
+    for directory in directories:
+        try:
+            return Helper(directory).root
+        except (Stop, OSError):
+            continue
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser(description="팀 GitHub 작업 도우미")
     parser.add_argument("--path", type=Path, help="팀 저장소 폴더")
@@ -445,6 +455,8 @@ def main():
     if not shutil.which("git"):
         parser.exit(1, "Git을 먼저 설치하고 터미널을 다시 여세요.\n")
     directory = args.path
+    if directory is None:
+        directory = find_project([Path(__file__).resolve().parent, Path.cwd()])
     if directory is None:
         answer = (
             input("팀 프로젝트 폴더 전체 경로 (Enter: 현재 폴더): ").strip().strip('"')

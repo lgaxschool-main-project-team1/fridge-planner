@@ -104,6 +104,17 @@ class LocalGitTests(unittest.TestCase):
         with self.assertRaises(helper.Stop):
             self.work.commit()
 
+    def test_project_discovery_from_nested_folder_and_invalid_candidate(self):
+        nested = self.repo / "tools" / "github-helper"
+        nested.mkdir(parents=True)
+        self.assertEqual(
+            helper.find_project([self.repo / "missing", nested]), self.repo.resolve()
+        )
+
+    def test_project_discovery_does_not_accept_unrelated_origin(self):
+        self.origin_patch.stop()
+        self.assertIsNone(helper.find_project([self.repo]))
+
     def test_new_branch_uses_origin_develop_without_tracking_it(self):
         self.work.new_branch("feat/r6-test")
         self.assertEqual(self.work.branch(), "feat/r6-test")
