@@ -170,6 +170,24 @@ class LocalGitTests(unittest.TestCase):
         self.assertEqual(self.work.branch(), "develop")
         self.assertEqual(self.git(["branch", "--list", "feat/test"]), "")
 
+    def test_branch_creation_uses_checked_oid_even_if_remote_ref_changes(self):
+        original = self.git(["rev-parse", "HEAD"])
+        tree = self.git(["rev-parse", "HEAD^{tree}"])
+        newer = self.git(["commit-tree", tree, "-p", original, "-m", "new develop"])
+        (self.repo / "README.md").write_text("keep staged change")
+        self.git(["add", "README.md"])
+
+        def update_ref_while_confirming(message):
+            self.git(["update-ref", "refs/remotes/origin/develop", newer])
+            return True
+
+        with patch.object(helper, "confirm", side_effect=update_ref_while_confirming):
+            self.work.new_branch("docs/r6-race-check")
+        self.assertEqual(self.git(["rev-parse", "HEAD"]), original)
+        self.assertEqual(self.git(["rev-parse", "origin/develop"]), newer)
+        self.assertEqual(self.git(["diff", "--cached", "--name-only"]), "README.md")
+        self.assertEqual((self.repo / "README.md").read_text(), "keep staged change")
+
     def test_dirty_tree_with_different_base_is_preserved_and_blocked(self):
         path = self.repo / "new.txt"
         path.write_text("committed")

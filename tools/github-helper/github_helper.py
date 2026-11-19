@@ -274,11 +274,11 @@ class Helper:
             )
         self.git("check-ref-format", "--branch", name)
         self.git("fetch", "origin", "--prune")
+        base_oid = self.git(
+            "rev-parse", "--verify", "origin/develop^{commit}"
+        ).stdout.strip()
         if self.git("status", "--porcelain=v1", "--untracked-files=all").stdout:
-            if (
-                self.git("rev-parse", "HEAD").stdout
-                != self.git("rev-parse", "origin/develop").stdout
-            ):
+            if self.git("rev-parse", "HEAD").stdout.strip() != base_oid:
                 raise Stop(
                     "수정 중인 파일이 있고 현재 커밋이 최신 origin/develop과 다릅니다. "
                     "변경 보존과 기존 커밋 포함 여부를 확인해야 하므로 중단합니다. "
@@ -289,8 +289,8 @@ class Helper:
             )
             if not confirm("현재 변경을 새 브랜치로 가져갈까요?"):
                 return
-        self.git("switch", "--no-track", "-c", name, "origin/develop")
-        print("최신 origin/develop에서 작업 브랜치를 만들었습니다:", name)
+        self.git("switch", "--no-track", "-c", name, base_oid)
+        print("fetch 후 확인한 develop 커밋에서 작업 브랜치를 만들었습니다:", name)
 
     def commit(self):
         self.require_feature()
