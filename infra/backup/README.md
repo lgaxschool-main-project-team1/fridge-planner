@@ -5,7 +5,7 @@
 R6 운영 도구다. `fridge_planner` 스키마·데이터·트리거·루틴·이벤트를 SQL gzip으로 저장한다.
 운영 DB는 최초 조회한 컨테이너 ID로 엔진 검사와 mysqldump를 고정한다. 중간에 컨테이너가 제거되면 새 서비스로 전환하지 않고 실패한다. 운영 DB는 읽기만 하며, 복원은 새 UUID 이름의 컨테이너·볼륨에만 수행한다.
 가구 권한·확인 이력 등 업무 테이블이 추가되면 이 백업에 포함되지만 현재 업무 스키마 구현을 의미하지 않는다.
-서버 적용·실제 데이터 복원·외부 보관·자동 스케줄·보존 기간은 아직 미검증 또는 미설정이다.
+2026-11-19 사용자 실행·결과 보고 기준, 서버에서 논리 백업 생성과 새 임시 DB의 격리 복원 검사가 성공했다. 확인한 백업은 `/var/backups/fridge-planner/fridge_planner-20261119T050311Z-ef15b584.sql.gz`다. 운영 DB 덮어쓰기 복원·업무 데이터 정합성·외부 보관·자동 스케줄·서버 손실 복구는 검증하지 않았다. 보존 기간은 미확정이다.
 
 포함하지 않는 것: MySQL 계정·권한, 서버 설정·비밀번호·TLS 키, Redis, Object Storage 사진.
 사진 복구에는 객체와 이미지 메타데이터의 일관성·별도 백업/보존 정책이 필요하다.
@@ -50,3 +50,7 @@ python3 scripts/mysql_backup.py verify /var/backups/fridge-planner/생성된파�
 CI는 일회성 MySQL의 테스트 행을 포함한 DB를 백업하고 별도 컨테이너에 실제 복원한다. 실제 서버 검증과 구분한다.
 
 공식 근거: [mysqldump](https://dev.mysql.com/doc/refman/8.4/en/mysqldump.html), [SQL 백업 복원](https://dev.mysql.com/doc/refman/8.4/en/reloading-sql-format-dumps.html).
+
+## 외부 저장소 준비
+
+백업은 사진 버킷과 분리한 비공개 백업 전용 버킷으로 반출한다. 아직 반출 도구·암호화·권한·다운로드 후 격리 복원은 구현/검증 전이다. 생성 순서와 권한 설계는 [Object Storage 준비](../storage/README.md)를 따른다.
