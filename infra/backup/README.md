@@ -28,7 +28,7 @@ python3 scripts/mysql_backup.py verify /var/backups/fridge-planner/생성된파�
 ```
 
 검사기는 SHA-256·gzip을 확인하고, 원본 컨테이너와 같은 로컬 MySQL 이미지 ID로 임시 DB를 만든다.
-공개 포트·외부 네트워크·운영 볼륨 연결 없이 임시 DB에 SQL을 읽고 mysqlcheck를 실행한다.
+공개 포트·외부 네트워크·운영 볼륨 연결 없이 임시 DB에 SQL을 읽고 `CHECK TABLE`을 실행하고 상태가 OK인지 확인한다.
 성공·실패 모두 해당 임시 컨테이너와 전용 볼륨만 삭제한다. 운영 DB에 복원하는 명령이나 대상 선택 옵션은 제공하지 않는다.
 `Cleanup incomplete`가 나오면 출력된 임시 볼륨을 점검한다. 강제 프로세스 종료·서버 중단 때도 임시 자원이 남을 수 있다.
 이미지 정리 전에 복원에 필요한 MySQL 이미지 digest·버전을 보존한다. 외부 서버로 옮기면 명세의 로컬 이미지 ID가 없을 수 있으므로 이미지 확보·전송도 복구 계획에 포함한다.

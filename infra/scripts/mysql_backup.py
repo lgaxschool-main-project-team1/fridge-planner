@@ -149,6 +149,27 @@ def validate_archive(archive):
     return metadata
 
 
+def check_restored_tables(execute):
+    tables = execute(
+        'mysql --protocol=SOCKET -u root -Nse "SELECT HEX(TABLE_NAME) FROM '
+        "information_schema.tables WHERE table_schema='fridge_planner'"",
+        stdout=subprocess.PIPE,
+    ).stdout.splitlines()
+    for encoded in tables:
+        name = bytes.fromhex(encoded.decode("ascii")).decode("utf-8")
+        identifier = "`" + name.replace("`", "``") + "`"
+        response = execute(
+            f"exec mysql --protocol=SOCKET -u root --batch --skip-column-names {DATABASE}",
+            input=f"CHECK TABLE {identifier};\n".encode(), stdout=subprocess.PIPE,
+        ).stdout.splitlines()
+        # CHECK TABLE can exit zero even when its status rows report corruption.
+        if not response or response[-1].split(b"\t")[-2:] != [b"status", b"OK"]:
+            raise RuntimeError("Restored table check did not return OK")
+        if any(row.split(b"\t")[-2:-1] == [b"error"] for row in response):
+            raise RuntimeError("Restored table check reported an error")
+    return len(tables)
+
+
 def verify(archive):
     metadata = validate_archive(archive)
     name = "fridge-restore-" + uuid.uuid4().hex
@@ -228,20 +249,7 @@ def verify(archive):
                     stdout=subprocess.DEVNULL,
                 )
             phase = "check restored tables"
-            execute(
-                f"exec mysqlcheck --protocol=SOCKET -u root --check {DATABASE}",
-                stdout=subprocess.DEVNULL,
-            )
-            phase = "count restored objects"
-            tables = (
-                execute(
-                    'mysql --protocol=SOCKET -u root -Nse "SELECT COUNT(*) FROM '
-                    "information_schema.tables WHERE table_schema='fridge_planner'\"",
-                    stdout=subprocess.PIPE,
-                )
-                .stdout.decode()
-                .strip()
-            )
+            tables = check_restored_tables(execute)
             print(f"Isolated restore and table check succeeded (objects: {tables}).")
             return int(tables)
         except subprocess.CalledProcessError as error:

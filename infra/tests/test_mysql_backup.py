@@ -78,6 +78,44 @@ class MySQLBackupTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "image"):
             backup.validate_archive(archive)
 
+    def test_cli_reports_phase_and_code_without_sensitive_output(self):
+        error = subprocess.CalledProcessError(
+            1, ["mysql", "secret-command"], stderr=b"ERROR 1146: private row contents"
+        )
+        error.safe_phase = "import SQL archive"
+        with (
+            patch("sys.argv", ["mysql_backup", "verify", "backup.sql.gz"]),
+            patch.object(backup, "verify", side_effect=error),
+            patch("sys.stderr") as stderr,
+            self.assertRaises(SystemExit),
+        ):
+            backup.main()
+        message = "".join(call.args[0] for call in stderr.write.call_args_list)
+        self.assertIn("import SQL archive", message)
+        self.assertIn("1146", message)
+        self.assertNotIn("private row", message)
+        self.assertNotIn("secret-command", message)
+
+    def test_sql_table_check_quotes_identifiers_and_reads_status(self):
+        commands = []
+
+        def execute(command, **kwargs):
+            commands.append((command, kwargs))
+            if "HEX(TABLE_NAME)" in command:
+                return SimpleNamespace(stdout=b"64656d6f606e616d65\n")
+            return SimpleNamespace(stdout=b"fridge_planner.demo\tcheck\tstatus\tOK\n")
+
+        self.assertEqual(backup.check_restored_tables(execute), 1)
+        self.assertEqual(commands[1][1]["input"], b"CHECK TABLE `demo``name`;\n")
+        self.assertNotIn("mysqlcheck", commands[1][0])
+
+    def test_sql_table_error_status_is_not_success(self):
+        calls = iter([b"64656d6f\n", b"db.demo\tcheck\terror\tcorrupt\n"])
+        with self.assertRaises(RuntimeError):
+            backup.check_restored_tables(
+                lambda *args, **kwargs: SimpleNamespace(stdout=next(calls))
+            )
+
     def test_import_failure_cleans_only_isolated_resources(self):
         archive = self.create_archive()
         created = []
