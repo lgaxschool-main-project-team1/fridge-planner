@@ -115,6 +115,13 @@ class LocalGitTests(unittest.TestCase):
         self.origin_patch.stop()
         self.assertIsNone(helper.find_project([self.repo]))
 
+    def test_external_helper_falls_back_to_callers_checkout(self):
+        external = Path(self.temporary.name) / "downloaded-helper"
+        external.mkdir()
+        self.assertEqual(
+            helper.find_project([external, self.repo]), self.repo.resolve()
+        )
+
     def test_new_branch_uses_origin_develop_without_tracking_it(self):
         self.work.new_branch("feat/r6-test")
         self.assertEqual(self.work.branch(), "feat/r6-test")
