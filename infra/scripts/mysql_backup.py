@@ -152,7 +152,7 @@ def validate_archive(archive):
 def check_restored_tables(execute):
     tables = execute(
         'mysql --protocol=SOCKET -u root -Nse "SELECT HEX(TABLE_NAME) FROM '
-        "information_schema.tables WHERE table_schema='fridge_planner'"",
+        'information_schema.tables WHERE table_schema=0x6672696467655f706c616e6e6572"',
         stdout=subprocess.PIPE,
     ).stdout.splitlines()
     for encoded in tables:
@@ -160,7 +160,8 @@ def check_restored_tables(execute):
         identifier = "`" + name.replace("`", "``") + "`"
         response = execute(
             f"exec mysql --protocol=SOCKET -u root --batch --skip-column-names {DATABASE}",
-            input=f"CHECK TABLE {identifier};\n".encode(), stdout=subprocess.PIPE,
+            input=f"CHECK TABLE {identifier};\n".encode(),
+            stdout=subprocess.PIPE,
         ).stdout.splitlines()
         # CHECK TABLE can exit zero even when its status rows report corruption.
         if not response or response[-1].split(b"\t")[-2:] != [b"status", b"OK"]:
