@@ -67,15 +67,11 @@ def backup(directory, output):
         .stdout.decode()
         .strip()
     )
+    source_exec = ["docker", "exec", container, "sh", "-ec"]
     # Reject nontransactional tables: --single-transaction cannot snapshot them.
     engines = run(
-        command
+        source_exec
         + [
-            "exec",
-            "-T",
-            "mysql",
-            "sh",
-            "-ec",
             AUTH + 'mysql --protocol=SOCKET -u root -Nse "SELECT COUNT(*) FROM '
             "information_schema.tables WHERE table_schema='fridge_planner' "
             "AND table_type='BASE TABLE' AND engine <> 'InnoDB'\"",
@@ -93,13 +89,8 @@ def backup(directory, output):
         with sql.open("xb") as stream:
             os.chmod(sql, 0o600)
             run(
-                command
+                source_exec
                 + [
-                    "exec",
-                    "-T",
-                    "mysql",
-                    "sh",
-                    "-ec",
                     AUTH
                     + "exec mysqldump --protocol=SOCKET -u root --single-transaction --quick "
                     "--routines --events --triggers --no-tablespaces --set-gtid-purged=OFF "
@@ -163,12 +154,38 @@ def check_restored_tables(execute):
             input=f"CHECK TABLE {identifier};\n".encode(),
             stdout=subprocess.PIPE,
         ).stdout.splitlines()
-        # CHECK TABLE can exit zero even when its status rows report corruption.
-        if not response or response[-1].split(b"\t")[-2:] != [b"status", b"OK"]:
-            raise RuntimeError("Restored table check did not return OK")
-        if any(row.split(b"\t")[-2:-1] == [b"error"] for row in response):
-            raise RuntimeError("Restored table check reported an error")
+        # SQL command exit status alone cannot establish a successful table check.
+        fields = [row.split(b"\t") for row in response]
+        errors = sum(
+            len(row) != 4
+            or row[2] == b"error"
+            or (row[2] == b"status" and row[3] != b"OK")
+            for row in fields
+        )
+        if errors or not any(row[2:] == [b"status", b"OK"] for row in fields):
+            raise RuntimeError(f"Restored table check failed (error rows: {errors})")
     return len(tables)
+
+
+def cleanup_restore(name, volume, created):
+    targets = []
+    if created:
+        targets.append((["docker", "rm", "--force", name], "container", name))
+    targets.append((["docker", "volume", "rm", volume], "volume", volume))
+    for command, kind, resource in targets:
+        try:
+            result = subprocess.run(
+                command,
+                check=False,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=60,
+            )
+            incomplete = result.returncode != 0
+        except (subprocess.TimeoutExpired, OSError):
+            incomplete = True
+        if incomplete:
+            print(f"Cleanup incomplete; inspect temporary {kind} {resource}.")
 
 
 def verify(archive):
@@ -257,24 +274,8 @@ def verify(archive):
             error.safe_phase = phase
             raise
         finally:
-            # Only this invocation's UUID container and volume can be removed.
-            if created:
-                subprocess.run(
-                    ["docker", "rm", "--force", name],
-                    check=False,
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    timeout=60,
-                )
-            cleanup = subprocess.run(
-                ["docker", "volume", "rm", volume],
-                check=False,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                timeout=60,
-            )
-            if cleanup.returncode:
-                print(f"Cleanup incomplete; inspect temporary volume {volume}.")
+            # Both removals are attempted independently; cleanup cannot mask failure.
+            cleanup_restore(name, volume, created)
 
 
 def main():

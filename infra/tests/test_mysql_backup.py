@@ -61,6 +61,61 @@ class MySQLBackupTests(unittest.TestCase):
             backup.backup(self.directory, self.directory / "backups")
         self.assertEqual(list((self.directory / "backups").iterdir()), [])
 
+    def test_backup_exec_stays_pinned_to_initial_container(self):
+        with patch.object(backup, "run", side_effect=self.fake_source) as calls:
+            backup.backup(self.directory, self.directory / "backups")
+        exec_commands = [
+            call.args[0] for call in calls.call_args_list if "exec" in call.args[0]
+        ]
+        self.assertEqual(len(exec_commands), 2)
+        for command in exec_commands:
+            self.assertEqual(command[:3], ["docker", "exec", "production-container"])
+
+    def test_removed_initial_container_does_not_switch_services(self):
+        def removed(command, **kwargs):
+            if command[:2] == ["docker", "exec"]:
+                self.assertEqual(command[2], "production-container")
+                raise subprocess.CalledProcessError(1, command)
+            return self.fake_source(command, **kwargs)
+
+        with (
+            patch.object(backup, "run", side_effect=removed),
+            self.assertRaises(subprocess.CalledProcessError),
+        ):
+            backup.backup(self.directory, self.directory / "backups")
+        self.assertFalse(list((self.directory / "backups").glob("*.sql.gz")))
+
+    def test_cleanup_timeout_still_attempts_volume_and_reports_resources(self):
+        def timeout(command, **kwargs):
+            raise subprocess.TimeoutExpired(command, 60)
+
+        with (
+            patch.object(backup.subprocess, "run", side_effect=timeout) as calls,
+            patch("builtins.print") as output,
+        ):
+            backup.cleanup_restore(
+                "fridge-restore-test", "fridge-restore-test-data", True
+            )
+        self.assertEqual(len(calls.call_args_list), 2)
+        self.assertEqual(
+            calls.call_args_list[1].args[0][:3], ["docker", "volume", "rm"]
+        )
+        messages = " ".join(call.args[0] for call in output.call_args_list)
+        self.assertIn("container fridge-restore-test", messages)
+        self.assertIn("volume fridge-restore-test-data", messages)
+
+    def test_non_ok_status_cannot_be_hidden_by_later_ok(self):
+        calls = iter(
+            [
+                b"64656d6f\n",
+                b"db.demo\tcheck\tstatus\tcorrupt\ndb.demo\tcheck\tstatus\tOK\n",
+            ]
+        )
+        with self.assertRaises(RuntimeError):
+            backup.check_restored_tables(
+                lambda *args, **kwargs: SimpleNamespace(stdout=next(calls))
+            )
+
     def test_corruption_rejected_before_starting_docker(self):
         archive = self.create_archive()
         archive.write_bytes(b"corrupt")
