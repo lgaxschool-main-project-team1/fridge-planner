@@ -86,7 +86,15 @@ def pipeline(directory, output, secrets):
         phase("preflight")
         env = aws_environment(secrets)
         recipient = secrets / "backup_age_recipient.txt"
-        if not private_text(recipient).startswith("age1"):
+        recipients = [
+            line
+            for line in private_text(recipient).splitlines()
+            if line.strip() and not line.startswith("#")
+        ]
+        if not recipients or any(
+            not line.startswith("age1") or any(char.isspace() for char in line)
+            for line in recipients
+        ):
             raise ValueError("Expected age recipient")
         phase("backup")
         archive = mysql_backup.backup(directory, output)
@@ -155,7 +163,13 @@ def pipeline(directory, output, secrets):
             error_type=type(error).__name__,
             finished_at=datetime.now(UTC).isoformat(),
         )
-        save_status(output / "last-attempt.json", record)
+        try:
+            save_status(output / "last-attempt.json", record)
+        except OSError as status_error:
+            print(
+                "Failure status could not be saved "
+                f"(type={type(status_error).__name__}); inspect journal and previous status."
+            )
         print(
             f"Scheduled backup failed (phase={record['phase']}; type={type(error).__name__})."
         )

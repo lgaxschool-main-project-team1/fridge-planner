@@ -1,6 +1,7 @@
 """No server credentials, Docker operations or remote writes in these tests."""
 
 import importlib.util
+import io
 import json
 import os
 import shutil
@@ -113,6 +114,36 @@ class ScheduledBackupTests(unittest.TestCase):
     def test_failed_restore_does_not_encrypt_or_upload(self):
         self.assertEqual(self.run_pipeline(verify=RuntimeError("restore failed")), 1)
         self.assertEqual(self.commands, [])
+
+    def test_recipient_comments_and_blank_lines_are_allowed(self):
+        (self.secrets / "backup_age_recipient.txt").write_text(
+            "# backup recipient\n\nage1test-recipient\n\n"
+        )
+        self.assertEqual(self.run_pipeline(), 0)
+
+    def test_recipient_without_keys_or_with_invalid_entry_is_rejected(self):
+        for text in ("# comments only\n\n", "# comment\ninvalid-recipient\n", ""):
+            with self.subTest(text=text):
+                (self.secrets / "backup_age_recipient.txt").write_text(text)
+                self.assertEqual(self.run_pipeline(), 1)
+                self.assertFalse(self.archive.exists())
+                self.assertEqual(self.commands, [])
+
+    def test_failed_status_write_still_logs_phase_and_returns_failure(self):
+        captured = io.StringIO()
+        previous = self.output / "last-success.json"
+        previous.write_text("previous success")
+        with (
+            patch.object(
+                scheduled, "save_status", side_effect=OSError("private path details")
+            ),
+            patch("sys.stdout", captured),
+        ):
+            self.assertEqual(self.run_pipeline(), 1)
+        self.assertIn("phase=preflight", captured.getvalue())
+        self.assertIn("Failure status could not be saved", captured.getvalue())
+        self.assertNotIn("private path details", captured.getvalue())
+        self.assertEqual(previous.read_text(), "previous success")
 
     def test_round_trip_corruption_is_failure_not_success(self):
         def corrupt(args, **kwargs):
