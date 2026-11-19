@@ -72,3 +72,69 @@ CI는 일회성 MySQL의 테스트 행을 포함한 DB를 백업하고 별도 �
 - 검증 범위는 **업무 객체가 없는 빈 DB의 암호화 외부 보관·왕복·격리 복원 경로**다. 업무 데이터 정합성·계정/권한·사진 복구·서버 전체 손실 복구 완료를 뜻하지 않는다. 실제 업무 테이블·데이터 추가 후 재검증한다.
 - 남은 운영 준비: 개인키 별도 복구용 사본 보관, 백업 삭제·덮어쓰기 방지, 실행 스케줄·보존 정책·실패 알림, 별도 복구 담당자 자격, 신뢰할 수 있는 원본 해시/이미지 보존, 임시 복호화 파일 정리. 백업 키는 삭제 요청도 가능하므로 불변 백업이라고 표현하지 않는다.
 - 서버/Mac 임시 파일과 암호화 이전 로컬 덤프는 자동 정리하지 않았다. 저장소 객체와 검증 원본을 구분해 보존·정리하며, 개인키나 백업 버킷 전체를 삭제하는 명령을 사용하지 않는다.
+
+## 정기 실행 초안 — 로컬 구현·서버 적용 전
+
+`infra/scripts/scheduled_backup.py`는 다음 순서를 실행한다.
+
+1. 백업 전용 키·age 공개키 파일의 존재·일반 파일 여부·비공개 권한 확인
+2. 기존 `mysql_backup.backup`으로 새 덤프·명세 생성
+3. 새 임시 MySQL에서 격리 복원·테이블 검사; 실패하면 업로드 중단
+4. 덤프와 명세를 tar로 묶어 서버 공개키로 age 암호화
+5. 백업 전용 키로 비공개 버킷 업로드 후 재다운로드 SHA-256 비교
+6. 실행 상태 기록. 서버에는 개인키가 없으므로 재다운로드 파일의 복호화·DB 복원은 수행하지 않음
+
+수동으로 검증한 외부 복호화·격리 복원 절차를 대체하지 않는다. 업무 객체가 0개면 빈 DB라는 메시지를 남긴다.
+
+### 파일·자격과 실패 처리
+
+- 서버에 `scripts/mysql_backup.py`, `scripts/scheduled_backup.py`를 함께 배치한다. Python 3.12·Docker/Compose·age·AWS CLI가 필요하다.
+- 키 경로는 `/opt/fridge-planner/secrets/backup_storage_access_key`, `backup_storage_secret_key`, `backup_age_recipient.txt`다. 비밀 파일은 0600, 디렉터리는 0700으로 유지한다. 사진 키·개인키를 주입하지 않는다.
+- 기본 출력은 `/var/backups/fridge-planner`다. 덤프·명세·암호문을 보존하며 **로컬·원격 백업 자동 삭제는 하지 않는다**. 디스크·저장 용량은 운영자가 확인한다.
+- 자동 실행과 같은 스크립트의 수동 실행은 `.scheduled-backup.lock`으로 중복을 막는다. 기존 `mysql_backup.py` 단독 실행이나 DDL 작업까지 잠그지는 않으므로 백업 시간에 별도로 실행하지 않는다.
+- `last-attempt.json`은 진행 단계·성공/실패·오류 유형을, `last-success.json`은 마지막 성공을 기록한다. 실패는 종료 코드 1이며 기존 성공 기록을 지우지 않는다. 원문 오류·행 데이터·키는 로그에 출력하지 않는다.
+- 암호화 실패 시 업로드하지 않는다. 업로드 후 재다운로드 실패·체크섬 불일치면 실패로 남기고 로컬 암호문과 원격 객체를 자동 삭제하지 않는다. 원격 업로드만 끝났어도 복구 검증 성공으로 기록하지 않는다.
+- 프로세스 강제 종료·서버 장애 때 `last-attempt.json`이 running 상태로 남을 수 있다. systemd 상태·종료 코드·journal과 함께 판단한다. 임시 MySQL 자원 및 임시 평문 파일이 남았는지 점검한다.
+- 기록은 완료 당시 확인 근거이며 이후 변조·삭제를 방지하는 서명이나 불변 보관이 아니다. 개인키 별도 사본 보관·정기 복구 훈련·백업 삭제 방지는 여전히 남은 작업이다.
+
+### 서버 수동 실행을 먼저 검증
+
+이 파일들을 백엔드 서버의 `/opt/fridge-planner/infra/` 아래 동일 경로에 복사한 뒤 수행한다. GitHub API 배포는 이 호스트 스크립트를 자동 설치하지 않는다.
+
+```bash
+sudo python3 /opt/fridge-planner/infra/scripts/scheduled_backup.py
+sudo cat /var/backups/fridge-planner/last-attempt.json
+sudo cat /var/backups/fridge-planner/last-success.json
+```
+
+**제안 일정:** 매일 한국 시간 03:00~03:05. 팀 운영 시간과 서버 여유 메모리를 확인한 후 활성화한다. 스크립트의 매회 격리 복원은 추가 MySQL 메모리·CPU·디스크를 사용한다.
+
+```bash
+sudo install -m 644 /opt/fridge-planner/infra/backup/fridge-mysql-backup.service /etc/systemd/system/
+sudo install -m 644 /opt/fridge-planner/infra/backup/fridge-mysql-backup.timer /etc/systemd/system/
+sudo systemd-analyze verify /etc/systemd/system/fridge-mysql-backup.service /etc/systemd/system/fridge-mysql-backup.timer
+sudo systemctl daemon-reload
+sudo systemctl start fridge-mysql-backup.service
+sudo systemctl status fridge-mysql-backup.service --no-pager
+sudo journalctl -u fridge-mysql-backup.service -n 30 --no-pager
+```
+
+oneshot 정상 종료 후 inactive(dead)는 정상일 수 있다. `Result=success`, `ExecMainStatus=0`과 성공 기록을 함께 확인한다. 실패면 타이머를 켜지 않고 마지막 단계와 도구·권한·디스크·메모리를 확인한다.
+
+```bash
+sudo systemctl show fridge-mysql-backup.service -p Result -p ExecMainStatus
+# 수동 서비스 실행 성공과 제안 일정 확인 후에만 활성화
+sudo systemctl enable --now fridge-mysql-backup.timer
+sudo systemctl list-timers --all fridge-mysql-backup.timer
+```
+
+`Persistent=true`이므로 꺼져 있던 동안 놓친 실행은 재활성화 시 보충될 수 있다. 매일 실제 실행 결과도 journal과 마지막 성공 시각으로 확인한다. 이 구성은 실패를 **기록**하지만 외부 알림을 보내지 않는다.
+
+중단/복구: `sudo systemctl disable --now fridge-mysql-backup.timer`로 다음 예약 실행을 중단한다. 실행 중 서비스는 별도로 계속될 수 있으므로 상태를 확인한다. 정상 종료를 기다린 뒤 스크립트·unit 수정, daemon-reload, 수동 성공 확인 후 타이머를 다시 활성화한다. DB·버킷·개인키를 삭제하거나 운영 DB를 덮어쓰는 복구는 하지 않는다.
+
+### 검증 상태
+
+로컬 모의 검사: 성공·빈 DB 기록, 격리 복원/암호화 실패 시 업로드 차단, 재다운로드 손상 시 실패, 기존 성공 보존, 키 파일 권한·심볼릭 링크 거부, 환경 자격 혼입 방지, 동시 실행 거부.
+서버 자동화 수동 실행·systemd 문법 검사·예약 시각 실제 실행·재부팅 보충 실행·장애 복구는 아직 미검증이다. 서버에 적용하거나 스케줄을 켠 상태가 아니다.
+
+공식 근거: [systemd timer](https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html), [age](https://github.com/FiloSottile/age#readme).

@@ -1,0 +1,11 @@
+[Unit]
+Description=Fridge Planner daily backup (proposed 03:00 Asia/Seoul)
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 Asia/Seoul
+RandomizedDelaySec=5m
+Persistent=true
+Unit=fridge-mysql-backup.service
+
+[Install]
+WantedBy=timers.target
