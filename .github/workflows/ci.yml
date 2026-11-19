@@ -109,6 +109,13 @@ jobs:
           "${worker[@]}" up -d --wait --wait-timeout 120
           "${worker[@]}" exec -T worker python -m app.worker_check smoke
           "${worker[@]}" exec -T worker python -m app.worker_check reject-untrusted
+          backup_config="$DATA_SECRETS_DIR/backup-config"
+          mkdir -p "$backup_config"
+          cp infra/compose.data.yaml infra/compose.data.tls.yaml "$backup_config/"
+          touch "$backup_config/data.env"
+          python3 infra/scripts/mysql_backup.py backup --directory "$backup_config" --output "$DATA_SECRETS_DIR/backups"
+          archives=("$DATA_SECRETS_DIR/backups/"*.sql.gz)
+          python3 infra/scripts/mysql_backup.py verify "${archives[0]}"
       - name: Validate Nginx configuration
         run: docker compose -f infra/compose.front.yaml run --rm --no-deps nginx nginx -t
       - name: Verify HTTP response
