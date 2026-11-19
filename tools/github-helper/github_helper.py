@@ -246,7 +246,8 @@ class Helper:
         print(self.git("log", "-5", "--oneline").stdout)
 
     def new_branch(self, name=None):
-        self.require_clean()
+        self.require_idle()
+        self.branch()
         if name is None:
             kind = choose_kind()
             stored = self.git(
@@ -273,8 +274,23 @@ class Helper:
             )
         self.git("check-ref-format", "--branch", name)
         self.git("fetch", "origin", "--prune")
-        self.git("switch", "--no-track", "-c", name, "origin/develop")
-        print("최신 origin/develop에서 작업 브랜치를 만들었습니다:", name)
+        base_oid = self.git(
+            "rev-parse", "--verify", "origin/develop^{commit}"
+        ).stdout.strip()
+        if self.git("status", "--porcelain=v1", "--untracked-files=all").stdout:
+            if self.git("rev-parse", "HEAD").stdout.strip() != base_oid:
+                raise Stop(
+                    "수정 중인 파일이 있고 현재 커밋이 최신 origin/develop과 다릅니다. "
+                    "변경 보존과 기존 커밋 포함 여부를 확인해야 하므로 중단합니다. "
+                    "git status로 확인하세요. 자동 stash·reset은 하지 않습니다."
+                )
+            print(
+                "최신 develop과 같은 커밋입니다. 수정·새 파일과 stage 상태를 유지합니다."
+            )
+            if not confirm("현재 변경을 새 브랜치로 가져갈까요?"):
+                return
+        self.git("switch", "--no-track", "-c", name, base_oid)
+        print("fetch 후 확인한 develop 커밋에서 작업 브랜치를 만들었습니다:", name)
 
     def commit(self):
         self.require_feature()
