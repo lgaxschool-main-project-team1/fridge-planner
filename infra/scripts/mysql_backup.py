@@ -169,6 +169,7 @@ def verify(archive):
             )
 
         created = False
+        phase = "create isolated container"
         try:
             run(
                 [
@@ -196,7 +197,9 @@ def verify(archive):
                 stdout=subprocess.DEVNULL,
             )
             created = True
+            phase = "start isolated container"
             run(["docker", "start", name], stdout=subprocess.DEVNULL)
+            phase = "wait for isolated MySQL"
             deadline = time.monotonic() + 180
             while True:
                 try:
@@ -217,16 +220,19 @@ def verify(archive):
                 if time.monotonic() >= deadline:
                     raise TimeoutError("Isolated MySQL startup timed out")
                 time.sleep(2)
+            phase = "import SQL archive"
             with sql.open("rb") as source:
                 execute(
                     f"exec mysql --protocol=SOCKET -u root --binary-mode {DATABASE}",
                     stdin=source,
                     stdout=subprocess.DEVNULL,
                 )
+            phase = "check restored tables"
             execute(
                 f"exec mysqlcheck --protocol=SOCKET -u root --check {DATABASE}",
                 stdout=subprocess.DEVNULL,
             )
+            phase = "count restored objects"
             tables = (
                 execute(
                     'mysql --protocol=SOCKET -u root -Nse "SELECT COUNT(*) FROM '
@@ -238,6 +244,9 @@ def verify(archive):
             )
             print(f"Isolated restore and table check succeeded (objects: {tables}).")
             return int(tables)
+        except subprocess.CalledProcessError as error:
+            error.safe_phase = phase
+            raise
         finally:
             # Only this invocation's UUID container and volume can be removed.
             if created:
@@ -279,7 +288,14 @@ def main():
             verify(args.archive.resolve())
     except Exception as error:  # noqa: BLE001 - CLI must not leak SQL or credentials
         # Do not expose SQL data, subprocess output, or credentials in logs.
-        parser.exit(1, f"MySQL {args.mode} failed ({type(error).__name__}).\n")
+        detail = type(error).__name__
+        if isinstance(error, subprocess.CalledProcessError):
+            phase = getattr(error, "safe_phase", "backup command")
+            sql_code = re.search(rb"ERROR (\d+)", error.stderr or b"")
+            detail = f"{phase}; exit={error.returncode}"
+            if sql_code:
+                detail += "; MySQL error=" + sql_code.group(1).decode("ascii")
+        parser.exit(1, f"MySQL {args.mode} failed ({detail}).\n")
 
 
 if __name__ == "__main__":
