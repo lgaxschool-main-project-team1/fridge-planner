@@ -152,8 +152,29 @@ class LocalGitTests(unittest.TestCase):
             self.work.new_branch()
         self.assertEqual(self.work.branch(), "fix/r6-camera-upload")
 
-    def test_dirty_tree_blocks_branch_change_without_losing_file(self):
+    def test_dirty_tree_moves_to_new_branch_without_losing_stage_or_files(self):
         path = self.repo / "new.txt"
+        path.write_text("do not lose")
+        (self.repo / "README.md").write_text("staged change")
+        self.git(["add", "README.md"])
+        with patch.object(helper, "confirm", return_value=True):
+            self.work.new_branch("feat/test")
+        self.assertEqual(path.read_text(), "do not lose")
+        self.assertEqual(self.work.branch(), "feat/test")
+        self.assertEqual(self.git(["diff", "--cached", "--name-only"]), "README.md")
+
+    def test_dirty_branch_creation_can_be_cancelled(self):
+        (self.repo / "new.txt").write_text("keep")
+        with patch.object(helper, "confirm", return_value=False):
+            self.work.new_branch("feat/test")
+        self.assertEqual(self.work.branch(), "develop")
+        self.assertEqual(self.git(["branch", "--list", "feat/test"]), "")
+
+    def test_dirty_tree_with_different_base_is_preserved_and_blocked(self):
+        path = self.repo / "new.txt"
+        path.write_text("committed")
+        self.git(["add", "new.txt"])
+        self.git(["commit", "-m", "docs: previous work"])
         path.write_text("do not lose")
         with self.assertRaises(helper.Stop):
             self.work.new_branch("feat/test")

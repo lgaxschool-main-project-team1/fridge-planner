@@ -199,7 +199,7 @@ main 병합 후 검사·NCR 이미지 발행이 성공하면 **백엔드 API 자
 | 저장소 404·clone 권한 오류 | 팀 초대 수락·GitHub 로그인·저장소 접근 권한 확인 |
 | `git`·`python` 명령을 찾을 수 없음 | 설치 후 터미널을 새로 열기. Windows는 `py -3`도 확인 |
 | 프로젝트 폴더가 Git 저장소가 아님 | Download ZIP 폴더가 아닌 clone한 `fridge-planner` 경로 선택 |
-| 커밋하지 않은 파일 때문에 새 브랜치 생성 중단 | 필요한 변경만 먼저 커밋·정리. 자동 stash·삭제하지 않음 |
+| 수정 후 새 브랜치를 만들고 싶음 | 2번 사용. 현재 커밋이 최신 origin/develop과 같으면 확인 후 수정·새 파일·stage를 유지해 생성. 다르면 변경 보존과 기존 커밋을 확인하도록 중단하며 자동 stash·reset은 하지 않음 |
 | 이미 stage된 파일이 있음 | 터미널에서 `git diff --cached`로 확인. 직접 커밋하거나 `git restore --staged -- 파일경로` 후 3번 재실행. 수정 내용은 유지됨 |
 | PR 충돌·이력이 갈라짐 | main 직접 push·force push 금지. R6에게 `git status`와 오류 공유 |
 | 내 브랜치에 팀 변경을 반영하고 싶음 | 작업을 커밋한 후 도우미 6번. 충돌 시 `git status` → 파일 수정 → `git add` → `git merge --continue` |
