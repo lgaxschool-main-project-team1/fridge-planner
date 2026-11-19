@@ -65,3 +65,5 @@ CI는 일회성 볼륨으로 기동·MySQL 인증 및 재시작 후 행 유지·
 - [Redis 네트워크·인증 보안](https://redis.io/docs/latest/operate/oss_and_stack/management/security/)
 
 기존 설치에서는 비밀번호 초기화를 재실행하지 않는다. Redis TLS 전환·CA 배포·갱신 절차는 `../worker/README.md`를 따른다.
+
+백업·격리 복원 도구와 제한은 `../backup/README.md`를 참조한다. 실제 서버 검증 완료와 구분한다.
