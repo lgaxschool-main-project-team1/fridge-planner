@@ -21,6 +21,9 @@ from app.r3 import allergens
 from app.r3.catalog import Catalog
 from app.r3.conditions import Conditions, parse
 from app.r3.planner import COMPARED_FIELDS, active_rows, build_core, challenge_option
+from app.r3.quantities import shortage
+
+MAX_SHOPPING_ITEMS = 2
 
 HIDDEN = re.compile(r"다지|다져|갈아|섞어|섞는|섞은|숨겨|숨기|덮어|덮는|덮은|으깨")
 NEGATED = re.compile(r"(섞|덮|숨기|넣)지 않|닿지 않|섞지 말")
@@ -191,7 +194,34 @@ def check_combo(
     return issues, confirm
 
 
-def validate(plan: Any, raw_conditions: dict[str, Any], catalog: Catalog) -> dict[str, Any]:
+def check_inventory(amounts: dict[str, Any], cond: Conditions) -> tuple[list[dict], list[dict]]:
+    issues, confirm = [], []
+    limit = MAX_SHOPPING_ITEMS if cond.preferences.get("allow_shopping") else 0
+    if len(amounts["to_buy"]) > limit:
+        issues.append(
+            _entry(
+                "shopping_limit_exceeded", "inventory", {"limit": limit}, "구매 허용 재료 수 초과"
+            )
+        )
+    for row in amounts["items"]:
+        if row["status"] == "quantity_unknown":
+            confirm.append(
+                _entry(
+                    "inventory_quantity_unknown",
+                    "inventory",
+                    {"ingredient_id": row["ingredient_id"]},
+                    "필수 재료 수량 확인 필요",
+                )
+            )
+    return issues, confirm
+
+
+def validate(
+    plan: Any,
+    raw_conditions: dict[str, Any],
+    catalog: Catalog,
+    inventory: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     plan = plan if isinstance(plan, dict) else {}
     combo_id, version = plan.get("combination_id"), plan.get("combination_version")
     tried = [t for t in (plan.get("tried") or []) if isinstance(t, str)]
@@ -234,4 +264,17 @@ def validate(plan: Any, raw_conditions: dict[str, Any], catalog: Catalog) -> dic
         )
 
     more_issues, more_confirm = check_combo(combo, cond, catalog)
-    return result(issues + more_issues, confirm + more_confirm)
+    issues.extend(more_issues)
+    confirm.extend(more_confirm)
+    if inventory is None:
+        confirm.append(_entry("inventory_missing", "inventory", target, "최신 재고 확인 필요"))
+    else:
+        amounts = shortage(expected["ingredients"], inventory, catalog)
+        inventory_issues, inventory_confirm = check_inventory(amounts, cond)
+        issues.extend(inventory_issues)
+        confirm.extend(inventory_confirm)
+        if plan.get("shortage") != amounts:
+            confirm.append(
+                _entry("inventory_changed", "inventory", target, "최신 재고로 준비표 재생성 필요")
+            )
+    return result(issues, confirm)

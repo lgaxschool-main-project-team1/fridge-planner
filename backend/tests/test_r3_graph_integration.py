@@ -71,6 +71,8 @@ def test_no_combination_offers_only_preferences_then_plans(verified_catalog):
     )
     assert job.pending["kind"] == "guardian_approval"
     assert job.pending["plan"]["shortage"]["to_buy"] == ["onion"]
+    job = runner.resume(job.job_id, HOUSEHOLD, "guardian", job.version, {"approved": True})
+    assert job.status == "approved"
 
 
 def test_allergy_with_no_safe_combination_holds(verified_catalog):
@@ -86,3 +88,58 @@ def test_unparseable_allergy_holds_instead_of_crashing(verified_catalog):
     assert job.status == "held"
     found = {e["code"] for e in job.result["details"]["needs_confirmation"]}
     assert "allergy_unresolved" in found
+
+
+def test_required_unknown_quantity_holds_before_guardian_approval(verified_catalog):
+    cond = base_conditions(product_labels=all_labels(verified_catalog))
+    stock = stock_all(verified_catalog)
+    for item in stock:
+        if item["ingredient_id"] == "chicken_thigh":
+            item.update(value=None, confirmed=False)
+    _, job = run(Tools(verified_catalog, cond, stock))
+    assert job.status == "held"
+    assert job.result["reason"] == "needs_confirmation"
+    assert "inventory_quantity_unknown" in {
+        entry["code"] for entry in job.result["details"]["needs_confirmation"]
+    }
+
+
+def test_approval_holds_when_inventory_changes_after_preview(verified_catalog):
+    cond = base_conditions(product_labels=all_labels(verified_catalog))
+    tools = Tools(verified_catalog, cond, stock_all(verified_catalog))
+    runner, job = run(tools)
+    assert job.pending["kind"] == "guardian_approval"
+    tools._ctx["inventory"] = []
+
+    job = runner.resume(job.job_id, HOUSEHOLD, "guardian", job.version, {"approved": True})
+
+    assert job.status == "held"
+    assert "shopping_limit_exceeded" in {entry["code"] for entry in job.result["details"]["issues"]}
+
+
+def test_approval_holds_when_household_conditions_change_after_preview(verified_catalog):
+    cond = base_conditions(product_labels=all_labels(verified_catalog))
+    tools = Tools(verified_catalog, cond, stock_all(verified_catalog))
+    runner, job = run(tools)
+    assert job.pending["kind"] == "guardian_approval"
+    tools._ctx["conditions"] = {**cond, "allergies": ["닭고기"]}
+
+    job = runner.resume(job.job_id, HOUSEHOLD, "guardian", job.version, {"approved": True})
+
+    assert job.status == "held"
+    assert "allergen_hit" in {entry["code"] for entry in job.result["details"]["issues"]}
+
+
+def test_approval_uses_inventory_confirmed_during_current_job(verified_catalog):
+    cond = base_conditions(product_labels=all_labels(verified_catalog))
+    tools = Tools(verified_catalog, cond, [])
+    tools._ctx["inventory_fresh"] = False
+    runner, job = run(tools)
+    job = runner.resume(job.job_id, HOUSEHOLD, "guardian", job.version, {"image_id": "img-1"})
+    stock = [{"name": item["ingredient_id"], **item} for item in stock_all(verified_catalog)]
+    job = runner.resume(job.job_id, HOUSEHOLD, "guardian", job.version, {"inventory": stock})
+    assert job.pending["kind"] == "guardian_approval"
+
+    job = runner.resume(job.job_id, HOUSEHOLD, "guardian", job.version, {"approved": True})
+
+    assert job.status == "approved"

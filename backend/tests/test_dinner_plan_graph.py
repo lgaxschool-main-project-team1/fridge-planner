@@ -85,7 +85,7 @@ class MockTools:
         self._count("compose_plan")
         return PLAN
 
-    def validate_plan(self, plan, conditions):
+    def validate_plan(self, plan, conditions, inventory):
         return self._pick(self.validations, self._count("validate_plan"))
 
 

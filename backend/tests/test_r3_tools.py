@@ -141,7 +141,7 @@ def test_retired_newer_version_hides_verified_older(tmp_path, verified_catalog):
     cond = base_conditions(product_labels=all_labels(verified_catalog))
     stock = stock_all(verified_catalog)
     plan = tools.compose_plan(tools.search_allowed_combinations(cond, stock), cond, stock, None)
-    result = R3DinnerTools(catalog).validate_plan(plan, cond)
+    result = R3DinnerTools(catalog).validate_plan(plan, cond, stock_all(catalog))
     assert "combination_outdated" in codes(result, "issues")
 
 
@@ -292,8 +292,12 @@ def test_replanning_does_not_loop_between_two_combinations(seed):
     tools = R3DinnerTools(seed, statuses=("candidate",))
     cond, stock = base_conditions(challenge=None), stock_all(seed)
     combos, first = _plan(tools, cond, stock)
-    second = tools.compose_plan(combos, cond, stock, tools.validate_plan(first, cond))
-    third = tools.compose_plan(combos, cond, stock, tools.validate_plan(second, cond))
+    second = tools.compose_plan(
+        combos, cond, stock, tools.validate_plan(first, cond, stock_all(tools.catalog))
+    )
+    third = tools.compose_plan(
+        combos, cond, stock, tools.validate_plan(second, cond, stock_all(tools.catalog))
+    )
     picked = [p["combination_id"] for p in (first, second, third)]
     assert len(set(picked)) == 3 and third["tried"] == picked
 
@@ -319,7 +323,7 @@ def ready(verified_catalog):
 def test_verified_plan_with_confirmed_labels_passes(ready):
     tools, cond, plan = ready
     assert plan["combination_id"] == "C001"
-    result = tools.validate_plan(plan, cond)
+    result = tools.validate_plan(plan, cond, stock_all(tools.catalog))
     assert result["ok"] and result["issues"] == [] and result["needs_confirmation"] == []
 
 
@@ -327,20 +331,22 @@ def test_candidate_combination_cannot_be_approved(seed):
     tools = R3DinnerTools(seed, statuses=("candidate",))
     cond = base_conditions(product_labels=all_labels(seed))
     _, plan = _plan(tools, cond, stock_all(seed))
-    assert codes(tools.validate_plan(plan, cond), "needs_confirmation") == [
-        "combination_not_verified"
-    ]
+    assert codes(
+        tools.validate_plan(plan, cond, stock_all(tools.catalog)), "needs_confirmation"
+    ) == ["combination_not_verified"]
 
 
 def test_latest_conditions_win_over_the_submitted_plan(ready):
     tools, cond, plan = ready
-    soy = tools.validate_plan(plan, {**cond, "allergies": ["대두"]})
+    soy = tools.validate_plan(plan, {**cond, "allergies": ["대두"]}, stock_all(tools.catalog))
     assert "allergen_hit" in codes(soy, "issues")
     # The challenge vegetable itself is checked against the latest exclusions.
-    excluded = tools.validate_plan(plan, {**cond, "required_exclusions": ["브로콜리"]})
+    excluded = tools.validate_plan(
+        plan, {**cond, "required_exclusions": ["브로콜리"]}, stock_all(tools.catalog)
+    )
     assert "allergen_hit" in codes(excluded, "issues")
     # Appliances are re-checked at approval time.
-    no_stove = tools.validate_plan(plan, {**cond, "appliances": []})
+    no_stove = tools.validate_plan(plan, {**cond, "appliances": []}, stock_all(tools.catalog))
     assert "appliance_unavailable" in codes(no_stove, "issues")
 
 
@@ -366,36 +372,46 @@ def test_any_change_to_the_composed_plan_is_rejected(ready, name):
     tools, cond, plan = ready
     bad = copy.deepcopy(plan)
     TAMPERS[name](bad)
-    result = tools.validate_plan(bad, cond)
+    result = tools.validate_plan(bad, cond, stock_all(tools.catalog))
     assert "plan_mismatch" in codes(result, "issues") and not result["ok"]
 
 
 def test_unclear_allergy_and_labels_need_confirmation(ready):
     tools, cond, plan = ready
-    unknown = tools.validate_plan(plan, {**cond, "allergy_status": "unknown"})
+    unknown = tools.validate_plan(
+        plan, {**cond, "allergy_status": "unknown"}, stock_all(tools.catalog)
+    )
     assert "allergy_unknown" in codes(unknown, "needs_confirmation")
     missing = {k: v for k, v in cond.items() if k != "allergy_status"}
     assert "allergy_status_missing" in codes(
-        tools.validate_plan(plan, missing), "needs_confirmation"
+        tools.validate_plan(plan, missing, stock_all(tools.catalog)), "needs_confirmation"
     )
-    vague = tools.validate_plan(plan, {**cond, "allergies": ["모름"]})
+    vague = tools.validate_plan(plan, {**cond, "allergies": ["모름"]}, stock_all(tools.catalog))
     assert "allergy_unresolved" in codes(vague, "needs_confirmation")
     labels = {**cond["product_labels"], "soy_sauce": {"status": "confirmed"}}
-    partial = tools.validate_plan(plan, {**cond, "product_labels": labels})
+    partial = tools.validate_plan(
+        plan, {**cond, "product_labels": labels}, stock_all(tools.catalog)
+    )
     assert "label_unconfirmed" in codes(partial, "needs_confirmation")
-    odd = tools.validate_plan(plan, {**cond, "required_exclusions": ["땅콩버터"]})
+    odd = tools.validate_plan(
+        plan, {**cond, "required_exclusions": ["땅콩버터"]}, stock_all(tools.catalog)
+    )
     assert "exclusion_unresolved" in codes(odd, "needs_confirmation")
 
 
 def test_garbage_plan_is_rejected_not_raised(ready):
     tools, cond, _ = ready
     for plan in (None, [], {"combination_id": ["C001"], "combination_version": {}}):
-        assert codes(tools.validate_plan(plan, cond), "issues") == ["unknown_combination"]
+        assert codes(tools.validate_plan(plan, cond, stock_all(tools.catalog)), "issues") == [
+            "unknown_combination"
+        ]
 
 
 def test_portion_rule_uses_latest_servings(ready):
     tools, cond, plan = ready
-    big = tools.validate_plan(plan, {**cond, "servings": {"adults": 5, "children": 2}})
+    big = tools.validate_plan(
+        plan, {**cond, "servings": {"adults": 5, "children": 2}}, stock_all(tools.catalog)
+    )
     assert "portion_out_of_range" in codes(big, "issues")
 
 
@@ -411,7 +427,9 @@ def test_mixed_challenge_needs_a_way_to_tell_the_child(tmp_path, verified_catalo
     assert tools.search_allowed_combinations(cond, stock_all(catalog)) == []
     summary = {"id": "C001", "version": 1, "challenge_vegetable": "브로콜리"}
     plan = tools.compose_plan([summary], cond, stock_all(catalog), None)
-    assert "challenge_awareness_missing" in codes(tools.validate_plan(plan, cond), "issues")
+    assert "challenge_awareness_missing" in codes(
+        tools.validate_plan(plan, cond, stock_all(tools.catalog)), "issues"
+    )
 
 
 def test_mixed_challenge_with_awareness_is_allowed(tmp_path, verified_catalog):
@@ -430,25 +448,31 @@ def test_mixed_challenge_with_awareness_is_allowed(tmp_path, verified_catalog):
     combos_found = tools.search_allowed_combinations(cond, stock_all(catalog))
     plan = tools.compose_plan(combos_found, cond, stock_all(catalog), None)
     assert plan["challenge"]["awareness"]["method"] == "show_before_cooking"
-    assert tools.validate_plan(plan, cond)["ok"]
+    assert tools.validate_plan(plan, cond, stock_all(tools.catalog))["ok"]
     # An empty explanation is not enough.
     plan["challenge"]["awareness"]["how"] = " "
     combos[0]["challenge_slot"]["options"][0]["awareness"]["how"] = " "
     blank = R3DinnerTools(make_catalog(tmp_path, combos))
-    assert "challenge_awareness_missing" in codes(blank.validate_plan(plan, cond), "issues")
+    assert "challenge_awareness_missing" in codes(
+        blank.validate_plan(plan, cond, stock_all(tools.catalog)), "issues"
+    )
 
 
 def test_meal_rules(ready):
     tools, cond, plan = ready
     overlap = {"status": "ok", "items": [{"main_category": "닭고기", "cooking_type": "볶음"}]}
-    assert codes(tools.validate_plan(plan, {**cond, "school_meal": overlap}), "issues") == [
-        "meal_overlap"
-    ]
+    assert codes(
+        tools.validate_plan(plan, {**cond, "school_meal": overlap}, stock_all(tools.catalog)),
+        "issues",
+    ) == ["meal_overlap"]
     failed = {"status": "mapping_failed", "items": []}
     assert codes(
-        tools.validate_plan(plan, {**cond, "school_meal": failed}), "needs_confirmation"
+        tools.validate_plan(plan, {**cond, "school_meal": failed}, stock_all(tools.catalog)),
+        "needs_confirmation",
     ) == ["meal_mapping_failed"]
-    assert tools.validate_plan(plan, {**cond, "school_meal": {"status": "none"}})["ok"]
+    assert tools.validate_plan(
+        plan, {**cond, "school_meal": {"status": "none"}}, stock_all(tools.catalog)
+    )["ok"]
 
 
 # ---- round-2 review regressions ---------------------------------------------------
@@ -485,7 +509,7 @@ def test_catalog_rejects_broken_verified_combinations(tmp_path, verified_catalog
 )
 def test_malformed_conditions_are_held_not_trusted(ready, override):
     tools, cond, plan = ready
-    result = tools.validate_plan(plan, {**cond, **override})
+    result = tools.validate_plan(plan, {**cond, **override}, stock_all(tools.catalog))
     assert not result["ok"]
     assert "conditions_invalid" in codes(result, "needs_confirmation")
 
@@ -494,13 +518,15 @@ def test_legacy_allergy_flag_must_be_bool(ready):
     tools, cond, plan = ready
     legacy = {k: v for k, v in cond.items() if k != "allergy_status"} | {"allergy_unknown": None}
     assert "allergy_status_missing" in codes(
-        tools.validate_plan(plan, legacy), "needs_confirmation"
+        tools.validate_plan(plan, legacy, stock_all(tools.catalog)), "needs_confirmation"
     )
 
 
 def test_schema_field_is_compared(ready):
     tools, cond, plan = ready
-    assert "plan_mismatch" in codes(tools.validate_plan({**plan, "schema": "x"}, cond), "issues")
+    assert "plan_mismatch" in codes(
+        tools.validate_plan({**plan, "schema": "x"}, cond, stock_all(tools.catalog)), "issues"
+    )
 
 
 def test_odd_history_and_exhausted_candidates_do_not_crash(seed):
@@ -518,7 +544,56 @@ def test_rebuild_plan_returns_the_canonical_plan_for_the_server(ready):
     tools, cond, plan = ready
     tampered = copy.deepcopy(plan)
     tampered["steps"][0]["text"] = "바뀐 문장"
-    rebuilt = tools.rebuild_plan(tampered, cond, [])
+    cond = {**cond, "preferences": {"allow_shopping": True}}
+    stock = [i for i in stock_all(tools.catalog) if i["ingredient_id"] != "onion"]
+    rebuilt = tools.rebuild_plan(tampered, cond, stock)
     assert rebuilt["steps"] == plan["steps"]
-    assert tools.validate_plan(rebuilt, cond)["ok"]
+    assert tools.validate_plan(rebuilt, cond, stock)["ok"]
     assert tools.rebuild_plan({"combination_id": "nope"}, cond, []) is None
+
+
+def test_unknown_required_quantity_blocks_approval(ready):
+    tools, cond, plan = ready
+    stock = stock_all(tools.catalog)
+    for item in stock:
+        if item["ingredient_id"] == "chicken_thigh":
+            item.update(value=None, confirmed=False)
+    combos = tools.search_allowed_combinations(cond, stock)
+    assert "inventory_quantity_unknown" in combos[0]["needs_confirmation"]
+    rebuilt = tools.rebuild_plan(plan, cond, stock)
+    result = tools.validate_plan(rebuilt, cond, stock)
+    assert not result["ok"]
+    assert "inventory_quantity_unknown" in codes(result, "needs_confirmation")
+
+
+def test_latest_inventory_enforces_shopping_permission(ready):
+    tools, cond, plan = ready
+    rebuilt = tools.rebuild_plan(plan, cond, [])
+    result = tools.validate_plan(rebuilt, cond, [])
+    assert not result["ok"]
+    assert "shopping_limit_exceeded" in codes(result, "issues")
+    buying = {**cond, "preferences": {"allow_shopping": True}}
+    assert "shopping_limit_exceeded" in codes(tools.validate_plan(rebuilt, buying, []), "issues")
+
+
+def test_latest_inventory_allows_permitted_single_purchase(ready):
+    tools, cond, plan = ready
+    stock = [i for i in stock_all(tools.catalog) if i["ingredient_id"] != "onion"]
+    cond = {**cond, "preferences": {"allow_shopping": True}}
+    rebuilt = tools.rebuild_plan(plan, cond, stock)
+    assert tools.validate_plan(rebuilt, cond, stock)["ok"]
+
+
+def test_validation_without_inventory_requires_confirmation(ready):
+    tools, cond, plan = ready
+    result = tools.validate_plan(plan, cond)
+    assert not result["ok"]
+    assert "inventory_missing" in codes(result, "needs_confirmation")
+
+
+def test_submitted_shortage_is_compared_to_latest_inventory(ready):
+    tools, cond, plan = ready
+    plan["shortage"] = {"items": [], "to_buy": []}
+    result = tools.validate_plan(plan, cond, stock_all(tools.catalog))
+    assert not result["ok"]
+    assert "inventory_changed" in codes(result, "needs_confirmation")

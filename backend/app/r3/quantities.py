@@ -89,7 +89,7 @@ def shortage(
             if row["status"] == "short" and ing.get("optional"):
                 row["status"] = "optional_missing"
         else:
-            row["status"] = "quantity_unknown"  # unconfirmed or another unit
+            row["status"] = "optional_missing" if ing.get("optional") else "quantity_unknown"
         rows.append(row)
     to_buy = sorted({r["ingredient_id"] for r in rows if r["status"] in ("missing", "short")})
     return {"items": rows, "to_buy": to_buy}

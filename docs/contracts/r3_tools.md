@@ -40,7 +40,7 @@ R2 `load_context`가 채운다. 없는 키는 아래 기본값으로 처리한�
 | `suggest_condition_changes(conditions, inventory)` | 실제로 조합이 생기는 선호 조건만: `{id, condition_type: "preference", description, change, combination_count}`. id: `allow_shopping`(최대 2개 구매), `skip_challenge_today`, 둘 다 안 될 때만 `allow_shopping_and_skip_challenge` |
 | `apply_condition_change(conditions, option)` | `preferences`만 바꾼 새 conditions. 선호가 아닌 옵션은 `ValueError` |
 | `compose_plan(combinations, conditions, inventory, feedback)` | 정본 준비표(`schema: r3.plan.v1`). 이 작업에서 이미 시도한 조합(`tried`)은 건너뛰어 A→B→A 반복을 막는다. 모두 시도했으면 마지막 조합을 다시 내고, 그래프의 재시도 상한(2회)이 작업을 끝낸다 |
-| `validate_plan(plan, conditions)` | `{ok, issues, needs_confirmation, tried}` — R2 그래프 형식에 `tried`만 추가(그래프는 무시해도 됨). 잘못된 입력은 예외 대신 `unknown_combination` |
+| `validate_plan(plan, conditions, inventory)` | `{ok, issues, needs_confirmation, tried}` — R2 그래프 형식에 `tried`만 추가(그래프는 무시해도 됨). 최신 재고를 전달해야 승인 가능. 재고 인수 생략 시 `inventory_missing`으로 보류. 잘못된 조합은 `unknown_combination` |
 
 검색 제외 조건(검증의 `issues`와 같은 함수): 사용할 재료(필수·선택·선택된 도전 채소)의 알레르기·제외, 가전 미충족, 급식 겹침, 도전 채소 옵션 없음, 아이에게 알릴 방법이 없는 섞은 형태, 인원 범위 밖, 살 재료가 허용 수 초과(기본 0, `allow_shopping`이면 2, 재료 ID 기준). `needs_confirmation`만 있는 조합은 검색에 남고 승인 단계에서 보류된다.
 
@@ -71,6 +71,7 @@ R2 `load_context`가 채운다. 없는 키는 아래 기본값으로 처리한�
 | 구분 | code | 규칙 |
 | --- | --- | --- |
 | issues (재계획 가능) | `allergen_hit` | 알레르기·필수 제외 재료 포함 |
+| | `shopping_limit_exceeded` | 최신 재고 기준 구매 재료 수가 허용 범위를 초과 |
 | | `portion_out_of_range` | 조리 1회분 재료가 있는 조합에서 인원이 검수 기준 ±1 밖 |
 | | `challenge_awareness_missing` | 도전 채소가 섞이거나 다져져 안 보이는데 아이에게 알리는 방법(`awareness`)이 없음 |
 | | `challenge_unavailable` | 도전 채소의 검수 옵션이 없는 조합 |
@@ -81,6 +82,9 @@ R2 `load_context`가 채운다. 없는 키는 아래 기본값으로 처리한�
 | needs_confirmation (재시도로 해결 안 됨) | `label_unconfirmed` | 가공품 성분표 미확인(또는 product_id·allergens 누락) |
 | | `allergy_unknown` | 알레르기 '모름' 가족 + 알레르기 유발 재료 |
 | | `allergy_status_missing` · `allergy_unresolved` · `exclusion_unresolved` | 알레르기 상태 미등록, 해석 못 한 알레르기·제외 값 |
+| | `inventory_missing` | 검증 호출에 최신 재고가 전달되지 않음 |
+| | `inventory_quantity_unknown` | 필수 재료 수량 또는 비교할 단위 확인 필요 |
+| | `inventory_changed` | 제출된 부족량이 최신 재고 계산과 달라 준비표 재생성·재확인 필요 |
 | | `conditions_invalid` | 형식이 잘못된 조건(`target.fields`) |
 | | `meal_mapping_failed` | 급식 메뉴 분류 실패 |
 | | `combination_not_verified` | 조리 검수 전 후보 |
@@ -89,9 +93,9 @@ R2 `load_context`가 채운다. 없는 키는 아래 기본값으로 처리한�
 
 ## 4. R6 승인 재검사 — 제안
 
-승인 요청 시 서버는 저장된 `plan`과 **그 시점의** 가족 조건·제품 성분표·급식으로 `validate_plan`을 다시 실행하고, `ok`일 때만 저장한다(04 서비스설계 2절, 08 A절). 같은 함수를 쓰므로 그래프와 서버 판정이 갈리지 않는다. 저장·화면 표시는 제출된 사본이 아니라 `rebuild_plan(plan, conditions, inventory)`가 최신 조건·재고로 다시 만든 정본을 쓴다(부족량도 최신 재고 기준).
+승인 요청 시 서버는 저장된 `plan`과 **그 시점의** 가족 조건·제품 성분표·급식·재고로 `validate_plan(plan, conditions, inventory)`을 다시 실행하고, `ok`일 때만 저장한다(04 서비스설계 2절, 08 A절). 같은 함수를 쓰므로 그래프와 서버 판정이 갈리지 않는다. 저장·화면 표시는 제출된 사본이 아니라 `rebuild_plan(plan, conditions, inventory)`가 최신 조건·재고로 다시 만든 정본을 쓴다(부족량도 최신 재고 기준). 재생성 자체는 승인 판정이 아니며 반환된 준비표도 최신 재고를 전달해 검증해야 한다. 구매 허용 범위 초과·수량 미확인은 승인을 보류하고, 부족량이 변경되면 바뀐 준비표를 사용자에게 다시 보여 준다.
 
-현재 R2 그래프의 `await_approval`은 저장된 계획을 그대로 결과로 돌려준다. 위 재검사를 어디서 할지(그래프 승인 직후 vs R6 API) R2·R6와 정해야 한다.
+현재 R3 브랜치의 그래프는 보호자가 승인하면 가구 조건·재고를 다시 읽고, 표시한 준비표를 재검증한다. 재고가 오래됐거나 준비표가 현재 조건과 맞지 않으면 보류한다. 이 작업에서 직접 확인한 재고는 서버에 반영되기 전까지 기존 서버 재고가 그대로인 경우에 사용한다. 최종 승인 저장 시 재고·조건 버전 확인과 저장을 같은 트랜잭션에서 처리하는 것은 R6 연동 시 확정한다.
 
 ## 5. 확인 필요
 

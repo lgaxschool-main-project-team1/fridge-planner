@@ -10,7 +10,7 @@ The fields that make a 원잇 combination (공통 준비 → 분리 지점 → �
 아이 분량, 도전 채소 옵션, 가전 조건) are left as TODO for R3, and the result
 still has to be cooked and reviewed (R3·R5) before it can become ``verified``.
 
-API: http://openapi.foodsafetykorea.go.kr/api/{key}/COOKRCP01/json/{start}/{end}
+API: https://openapi.foodsafetykorea.go.kr/api/{key}/COOKRCP01/json/{start}/{end}
 The key comes from the FOODSAFETY_API_KEY environment variable and is never
 printed or stored. The provider's terms of use must be checked before release.
 
@@ -33,7 +33,7 @@ from typing import Any
 from app.r3.catalog import Catalog, load_catalog
 
 SERVICE = "COOKRCP01"
-BASE_URL = "http://openapi.foodsafetykorea.go.kr/api"
+BASE_URL = "https://openapi.foodsafetykorea.go.kr/api"
 PAGE_SIZE = 100
 DINNER_CATEGORIES = frozenset({"반찬", "일품", "국&찌개", "밥"})
 

@@ -57,13 +57,18 @@ class DinnerPlanTools(Protocol):
     ) -> dict[str, Any]:
         """Return a preparation plan built only from the given combinations."""
 
-    def validate_plan(self, plan: dict[str, Any], conditions: dict[str, Any]) -> dict[str, Any]:
+    def validate_plan(
+        self, plan: dict[str, Any], conditions: dict[str, Any], inventory: list[dict[str, Any]]
+    ) -> dict[str, Any]:
         """Return {"ok": bool, "issues": [...], "needs_confirmation": [...]}."""
 
 
 class DinnerPlanState(CommonState, total=False):
     conditions: dict[str, Any]
+    original_preferences: dict[str, Any]
     inventory: list[dict[str, Any]]
+    original_inventory: list[dict[str, Any]]
+    inventory_confirmed_in_job: bool
     inventory_fresh: bool
     image_id: str | None
     retake_count: int
@@ -94,7 +99,10 @@ def build_dinner_plan_graph(tools: DinnerPlanTools, checkpointer):
         return {
             "stage": "load_context",
             "conditions": ctx["conditions"],
+            "original_preferences": copy.deepcopy(ctx["conditions"].get("preferences") or {}),
             "inventory": ctx["inventory"],
+            "original_inventory": copy.deepcopy(ctx["inventory"]),
+            "inventory_confirmed_in_job": False,
             "inventory_fresh": ctx["inventory_fresh"],
             "retake_count": 0,
             "condition_changes": 0,
@@ -150,6 +158,7 @@ def build_dinner_plan_graph(tools: DinnerPlanTools, checkpointer):
         return {
             "stage": "confirm_inventory",
             "inventory": answer["inventory"],
+            "inventory_confirmed_in_job": True,
             "inventory_fresh": True,
         }
 
@@ -207,7 +216,7 @@ def build_dinner_plan_graph(tools: DinnerPlanTools, checkpointer):
         return {"stage": "compose_plan", "plan": plan}
 
     def validate_plan(state: DinnerPlanState) -> dict:
-        result = tools.validate_plan(state["plan"], state["conditions"])
+        result = tools.validate_plan(state["plan"], state["conditions"], state["inventory"])
         update: dict = {"stage": "validate_plan", "validation": result}
         if result.get("needs_confirmation"):
             # Unknown allergy/ingredient status cannot be fixed by retrying.
@@ -229,6 +238,46 @@ def build_dinner_plan_graph(tools: DinnerPlanTools, checkpointer):
             {"kind": "guardian_approval", "plan": state["plan"], "validation": state["validation"]}
         )
         status = "approved" if answer["approved"] else "rejected"
+        if status == "approved":
+            current = tools.load_context(state["household_id"])
+            conditions = current["conditions"]
+            inventory = current["inventory"]
+            fresh = current["inventory_fresh"]
+            # A photo confirmation can belong to this job until the server saves it.
+            if (
+                state.get("inventory_confirmed_in_job")
+                and not fresh
+                and inventory == state.get("original_inventory")
+            ):
+                inventory, fresh = state["inventory"], True
+
+            # Carry explicit choices for this dinner into the latest household conditions.
+            if state.get("condition_changes"):
+                original = state.get("original_preferences", {})
+                selected = state["conditions"].get("preferences") or {}
+                overrides = {k: v for k, v in selected.items() if original.get(k) != v}
+                preferences = conditions.get("preferences")
+                if preferences is None or isinstance(preferences, dict):
+                    conditions = {
+                        **conditions,
+                        "preferences": {**(preferences or {}), **overrides},
+                    }
+
+            validation = tools.validate_plan(state["plan"], conditions, inventory)
+            if not fresh or not validation["ok"]:
+                return {
+                    "stage": "await_approval",
+                    "validation": validation,
+                    "result": {
+                        "status": "held",
+                        "reason": "needs_confirmation",
+                        "details": {
+                            **validation,
+                            "ok": False,
+                            "inventory_stale": not fresh,
+                        },
+                    },
+                }
         return {"stage": "await_approval", "result": {"status": status, "plan": state["plan"]}}
 
     def hold(state: DinnerPlanState) -> dict:

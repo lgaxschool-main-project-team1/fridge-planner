@@ -16,7 +16,7 @@ from app.r3.conditions import parse
 from app.r3.planner import active_rows, build_core
 from app.r3.quantities import merge_amounts, shortage
 
-MAX_SHOPPING_ITEMS = 2
+MAX_SHOPPING_ITEMS = rules.MAX_SHOPPING_ITEMS
 LONG_STORED_DAYS = 5
 
 PREFERENCE_OPTIONS: dict[str, dict[str, Any]] = {
@@ -58,6 +58,8 @@ class R3DinnerTools:
             short = shortage(merge_amounts(rows, cond.servings), inventory, self.catalog)
             if len(short["to_buy"]) > limit:
                 continue
+            _, inventory_confirm = rules.check_inventory(short, cond)
+            confirm.extend(inventory_confirm)
             used = {r["ingredient_id"] for r in rows}
             long_stored = sum(1 for iid in used if stored.get(iid, 0) >= LONG_STORED_DAYS)
             found.append(
@@ -165,8 +167,13 @@ class R3DinnerTools:
         )
         return plan
 
-    def validate_plan(self, plan: dict[str, Any], conditions: dict[str, Any]) -> dict[str, Any]:
-        return rules.validate(plan, conditions, self.catalog)
+    def validate_plan(
+        self,
+        plan: dict[str, Any],
+        conditions: dict[str, Any],
+        inventory: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        return rules.validate(plan, conditions, self.catalog, inventory)
 
     def rebuild_plan(
         self, plan: dict[str, Any], conditions: dict[str, Any], inventory: list[dict[str, Any]]

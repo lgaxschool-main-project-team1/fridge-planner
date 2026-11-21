@@ -152,3 +152,7 @@ def test_spoon_abbreviations_and_equals():
     assert fs._parse_item("꿀(1Ts)", None)["amount"] == {"value": 1.0, "unit": "Ts"}
     assert fs._parse_item("소금(0.4ts)", None)["amount"] == {"value": 0.4, "unit": "ts"}
     assert fs._parse_item("물(4컵=800g)", None)["amount"] == {"value": 800.0, "unit": "g"}
+
+
+def test_api_key_is_sent_over_https():
+    assert fs.build_url("test-key", 1, 1).startswith("https://")
