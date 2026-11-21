@@ -1,0 +1,242 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram id="oneit-architecture" name="시스템 아키텍처">
+    <mxGraphModel page="1" pageWidth="1920" pageHeight="1080" background="#F8F5EF" grid="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="accent" value="" style="rounded=1;absoluteArcSize=1;arcSize=4;fillColor=#BF5C49;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="72" y="73" width="56" height="7" as="geometry" />
+        </mxCell>
+        <mxCell id="title" value="원잇 시스템 아키텍처" style="text;html=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;fontFamily=Apple SD Gothic Neo;fontSize=60;fontColor=#19392F;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="72" y="96" width="1700" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="sub" value="앱 요청과 비동기 AI 작업을 분리한 3서버 설계" style="text;html=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;fontFamily=Apple SD Gothic Neo;fontSize=31;fontColor=#516761;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="74" y="176" width="1730" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="vpc" value="" style="rounded=1;absoluteArcSize=1;arcSize=26;fillColor=#EEF3EC;strokeColor=#CDDBD1;" vertex="1" parent="1">
+          <mxGeometry x="376" y="253" width="1472" height="476" as="geometry" />
+        </mxCell>
+        <mxCell id="vpc-name" value="NAVER Cloud Platform  /  VPC" style="text;html=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;fontFamily=Apple SD Gothic Neo;fontSize=28;fontColor=#19392F;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="404" y="267" width="1320" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="public" value="" style="rounded=1;absoluteArcSize=1;arcSize=18;fillColor=#E4ECE4;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="401" y="324" width="305" height="347" as="geometry" />
+        </mxCell>
+        <mxCell id="private" value="" style="rounded=1;absoluteArcSize=1;arcSize=18;fillColor=#E4ECE4;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="735" y="324" width="1088" height="347" as="geometry" />
+        </mxCell>
+        <mxCell id="public-n" value="Public Subnet" style="text;html=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;fontFamily=Apple SD Gothic Neo;fontSize=23;fontColor=#516761;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="422" y="336" width="260" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="private-n" value="Private Subnet" style="text;html=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;fontFamily=Apple SD Gothic Neo;fontSize=23;fontColor=#516761;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="754" y="336" width="920" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="front-label" value="프론트 서버" style="text;html=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;fontFamily=Apple SD Gothic Neo;fontSize=26;fontColor=#19392F;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="422" y="373" width="290" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="api-label" value="백엔드 서버" style="text;html=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;fontFamily=Apple SD Gothic Neo;fontSize=26;fontColor=#19392F;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="754" y="373" width="290" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="agent-label" value="Agent 서버" style="text;html=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;fontFamily=Apple SD Gothic Neo;fontSize=26;fontColor=#19392F;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1427" y="373" width="290" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="app" value="" style="rounded=1;absoluteArcSize=1;arcSize=20;fillColor=#FFFFFF;strokeColor=#CDDAD1;" vertex="1" parent="1">
+          <mxGeometry x="72" y="434" width="230" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="app-logo" value="" style="shape=image;imageAspect=1;aspect=fixed;image=https://flutter.dev/assets/lockup_flutter_horizontal.549a1b7dd82615e8e9c95c1ade8cee42.svg;" vertex="1" parent="1">
+          <mxGeometry x="165" y="451" width="112" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="app-title" value="Flutter" style="text;html=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;fontFamily=Apple SD Gothic Neo;fontSize=31;fontColor=#19392F;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="91" y="448" width="200" height="37" as="geometry" />
+        </mxCell>
+        <mxCell id="app-body" value="모바일 앱" style="text;html=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;fontFamily=Apple SD Gothic Neo;fontSize=24;fontColor=#516761;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="91" y="490" width="200" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="front" value="" style="rounded=1;absoluteArcSize=1;arcSize=20;fillColor=#FFFFFF;strokeColor=#CDDAD1;" vertex="1" parent="1">
+          <mxGeometry x="422" y="434" width="260" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="front-logo" value="" style="shape=image;imageAspect=1;aspect=fixed;image=https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nginx/nginx-original.svg;" vertex="1" parent="1">
+          <mxGeometry x="621" y="451" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="front-title" value="NGINX" style="text;html=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;fontFamily=Apple SD Gothic Neo;fontSize=31;fontColor=#19392F;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="441" y="448" width="230" height="37" as="geometry" />
+        </mxCell>
+        <mxCell id="front-body" value="HTTPS · API 프록시" style="text;html=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;fontFamily=Apple SD Gothic Neo;fontSize=24;fontColor=#516761;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="441" y="490" width="230" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="api" value="" style="rounded=1;absoluteArcSize=1;arcSize=20;fillColor=#FFFFFF;strokeColor=#CDDAD1;" vertex="1" parent="1">
+          <mxGeometry x="754" y="434" width="270" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="api-logo" value="" style="shape=image;imageAspect=1;aspect=fixed;image=https://fastapi.tiangolo.com/img/favicon.png;" vertex="1" parent="1">
+          <mxGeometry x="963" y="451" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="api-title" value="FastAPI" style="text;html=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;fontFamily=Apple SD Gothic Neo;fontSize=31;fontColor=#19392F;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="773" y="448" width="240" height="37" as="geometry" />
+        </mxCell>
+        <mxCell id="api-body" value="인증 · 작업 접수" style="text;html=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;fontFamily=Apple SD Gothic Neo;fontSize=24;fontColor=#516761;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="773" y="490" width="240" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="queue" value="" style="rounded=1;absoluteArcSize=1;arcSize=20;fillColor=#FFFFFF;strokeColor=#CDDAD1;" vertex="1" parent="1">
+          <mxGeometry x="1094" y="434" width="253" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="queue-logo" value="" style="shape=image;imageAspect=1;aspect=fixed;image=https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/redis/redis-original.svg;" vertex="1" parent="1">
+          <mxGeometry x="1286" y="451" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="queue-title" value="Redis" style="text;html=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;fontFamily=Apple SD Gothic Neo;fontSize=31;fontColor=#19392F;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1113" y="448" width="223" height="37" as="geometry" />
+        </mxCell>
+        <mxCell id="queue-body" value="TLS 작업 큐" style="text;html=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;fontFamily=Apple SD Gothic Neo;fontSize=24;fontColor=#516761;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="1113" y="490" width="223" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="worker" value="" style="rounded=1;absoluteArcSize=1;arcSize=20;fillColor=#FFFFFF;strokeColor=#CDDAD1;" vertex="1" parent="1">
+          <mxGeometry x="1427" y="434" width="373" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="worker-logo" value="" style="shape=image;imageAspect=1;aspect=fixed;image=https://raw.githubusercontent.com/celery/celery/main/docs/images/celery_128.png;" vertex="1" parent="1">
+          <mxGeometry x="1739" y="451" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="worker-title" value="Celery" style="text;html=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;fontFamily=Apple SD Gothic Neo;fontSize=31;fontColor=#19392F;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1446" y="448" width="343" height="37" as="geometry" />
+        </mxCell>
+        <mxCell id="worker-body" value="비동기 Worker" style="text;html=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;fontFamily=Apple SD Gothic Neo;fontSize=24;fontColor=#516761;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="1446" y="490" width="343" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="db" value="" style="rounded=1;absoluteArcSize=1;arcSize=20;fillColor=#FFFFFF;strokeColor=#CDDAD1;" vertex="1" parent="1">
+          <mxGeometry x="754" y="573" width="270" height="91" as="geometry" />
+        </mxCell>
+        <mxCell id="db-logo" value="" style="shape=image;imageAspect=1;aspect=fixed;image=https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/mysql/mysql-original.svg;" vertex="1" parent="1">
+          <mxGeometry x="963" y="590" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="db-title" value="MySQL" style="text;html=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;fontFamily=Apple SD Gothic Neo;fontSize=31;fontColor=#19392F;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="773" y="587" width="240" height="37" as="geometry" />
+        </mxCell>
+        <mxCell id="db-body" value="작업 · 승인 · 이력" style="text;html=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;fontFamily=Apple SD Gothic Neo;fontSize=24;fontColor=#516761;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="773" y="629" width="240" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="graph" value="" style="rounded=1;absoluteArcSize=1;arcSize=20;fillColor=#FFFFFF;strokeColor=#CDDAD1;" vertex="1" parent="1">
+          <mxGeometry x="1427" y="573" width="373" height="91" as="geometry" />
+        </mxCell>
+        <mxCell id="graph-logo" value="" style="shape=image;imageAspect=1;aspect=fixed;image=https://cdn.prod.website-files.com/65b8cd72835ceeacd4449a53/6a994264a64b3afcdd880f6b_LangGraph_OSS%20Lockup_light%201.svg;" vertex="1" parent="1">
+          <mxGeometry x="1663" y="590" width="112" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="graph-title" value="LangGraph" style="text;html=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;fontFamily=Apple SD Gothic Neo;fontSize=31;fontColor=#19392F;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1446" y="587" width="343" height="37" as="geometry" />
+        </mxCell>
+        <mxCell id="graph-body" value="분기 · 대기 · 재개" style="text;html=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;fontFamily=Apple SD Gothic Neo;fontSize=24;fontColor=#516761;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="1446" y="629" width="343" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="flow0" style="edgeStyle=segmentEdgeStyle;rounded=1;endArrow=block;endFill=1;strokeWidth=3;strokeColor=#19392F;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="302" y="489" />
+            <mxPoint as="targetPoint" x="417" y="489" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="flow1" style="edgeStyle=segmentEdgeStyle;rounded=1;endArrow=block;endFill=1;strokeWidth=3;strokeColor=#19392F;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="682" y="489" />
+            <mxPoint as="targetPoint" x="749" y="489" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="flow2" style="edgeStyle=segmentEdgeStyle;rounded=1;endArrow=block;endFill=1;strokeWidth=3;strokeColor=#19392F;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="1024" y="489" />
+            <mxPoint as="targetPoint" x="1089" y="489" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="flow3" style="edgeStyle=segmentEdgeStyle;rounded=1;endArrow=block;endFill=1;strokeWidth=3;strokeColor=#19392F;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="1347" y="489" />
+            <mxPoint as="targetPoint" x="1422" y="489" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="https" value="HTTPS" style="text;html=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;fontFamily=Apple SD Gothic Neo;fontSize=20;fontColor=#516761;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="307" y="447" width="107" height="31" as="geometry" />
+        </mxCell>
+        <mxCell id="api-db" style="edgeStyle=segmentEdgeStyle;rounded=1;endArrow=block;endFill=1;strokeWidth=3;strokeColor=#19392F;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="890" y="546" />
+            <mxPoint as="targetPoint" x="890" y="569" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="worker-graph" style="edgeStyle=segmentEdgeStyle;rounded=1;endArrow=block;endFill=1;strokeWidth=3;strokeColor=#19392F;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="1610" y="546" />
+            <mxPoint as="targetPoint" x="1610" y="569" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="worker-db" style="edgeStyle=segmentEdgeStyle;rounded=1;endArrow=block;endFill=1;strokeWidth=3;strokeColor=#88A099;dashed=1;dashPattern=7 7;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="1427" y="619" />
+            <mxPoint as="targetPoint" x="1029" y="619" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="saved" value="상태·결과 저장" style="text;html=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;fontFamily=Apple SD Gothic Neo;fontSize=22;fontColor=#516761;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="1122" y="583" width="255" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="photos" value="" style="rounded=1;absoluteArcSize=1;arcSize=20;fillColor=#FFFFFF;strokeColor=#CDDAD1;" vertex="1" parent="1">
+          <mxGeometry x="754" y="783" width="396" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="photos-title" value="Object Storage" style="text;html=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;fontFamily=Apple SD Gothic Neo;fontSize=31;fontColor=#19392F;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="773" y="797" width="366" height="37" as="geometry" />
+        </mxCell>
+        <mxCell id="photos-body" value="Ncloud · 비공개 사진" style="text;html=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;fontFamily=Apple SD Gothic Neo;fontSize=24;fontColor=#516761;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="773" y="839" width="366" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="model" value="" style="rounded=1;absoluteArcSize=1;arcSize=20;fillColor=#FFFFFF;strokeColor=#CDDAD1;" vertex="1" parent="1">
+          <mxGeometry x="1427" y="783" width="373" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="model-title" value="외부 Vision · LLM" style="text;html=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;fontFamily=Apple SD Gothic Neo;fontSize=31;fontColor=#19392F;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1446" y="797" width="343" height="37" as="geometry" />
+        </mxCell>
+        <mxCell id="model-body" value="AI 모델 호출" style="text;html=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;fontFamily=Apple SD Gothic Neo;fontSize=24;fontColor=#516761;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="1446" y="839" width="343" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="api-store" style="edgeStyle=segmentEdgeStyle;rounded=1;endArrow=block;endFill=1;strokeWidth=3;strokeColor=#88A099;dashed=1;dashPattern=7 7;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="1010" y="546" />
+            <mxPoint as="targetPoint" x="1060" y="778" />
+            <Array as="points">
+              <mxPoint x="1010" y="558" />
+              <mxPoint x="1060" y="558" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="worker-store" style="edgeStyle=segmentEdgeStyle;rounded=1;endArrow=block;endFill=1;strokeWidth=3;strokeColor=#88A099;dashed=1;dashPattern=7 7;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="1427" y="646" />
+            <mxPoint as="targetPoint" x="1130" y="778" />
+            <Array as="points">
+              <mxPoint x="1378" y="646" />
+              <mxPoint x="1378" y="742" />
+              <mxPoint x="1130" y="742" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="worker-model" style="edgeStyle=segmentEdgeStyle;rounded=1;endArrow=block;endFill=1;strokeWidth=3;strokeColor=#88A099;dashed=1;dashPattern=7 7;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <mxPoint as="sourcePoint" x="1610" y="664" />
+            <mxPoint as="targetPoint" x="1610" y="778" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="photos-note" value="API 저장·삭제 / Worker 읽기" style="text;html=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;fontFamily=Apple SD Gothic Neo;fontSize=23;fontColor=#516761;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="755" y="894" width="650" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="ops" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;fillColor=#DCE9DF;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="72" y="959" width="1776" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="gha-logo" value="" style="shape=image;imageAspect=1;aspect=fixed;image=https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/githubactions/githubactions-original.svg;" vertex="1" parent="1">
+          <mxGeometry x="93" y="975" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="docker-logo" value="" style="shape=image;imageAspect=1;aspect=fixed;image=https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/docker/docker-original.svg;" vertex="1" parent="1">
+          <mxGeometry x="134" y="975" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="ops-text" value="GitHub Actions → NCR → Docker 배포" style="text;html=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;fontFamily=Apple SD Gothic Neo;fontSize=27;fontColor=#19392F;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="184" y="970" width="620" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="ops-status" value="API 자동 배포 확인 · Flutter 화면과 Agent 업무 흐름은 구현·검증 중" style="text;html=0;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;fontFamily=Apple SD Gothic Neo;fontSize=24;fontColor=#516761;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="820" y="970" width="995" height="42" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
