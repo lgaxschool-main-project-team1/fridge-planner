@@ -52,11 +52,11 @@ def test_allergen_suggestions_are_listed_for_review(drafts):
     assert peanut["suggested_allergens"] == ["peanut"]  # 땅콩 is not 대두
 
 
-def test_steps_are_cleaned_and_hidden_forms_flagged(drafts):
+def test_steps_are_cleaned_and_mixing_steps_flagged(drafts):
     steps = drafts["FS-28"]["steps"]
     assert steps[0]["text"] == "손질된 새우를 끓는 물에 데쳐 건진다."
     assert not any(s["text"].endswith(("a", "b", "c")) for s in steps)
-    assert drafts["FS-28"]["review"]["steps_with_hidden_form_words"] == [2, 3]  # 갈아, 다져
+    assert drafts["FS-28"]["review"]["steps_mixing_or_mincing"] == [2, 3]  # 갈아, 다져
     soup = drafts["FS-33"]["steps"]
     assert soup[0]["source_no"] == 2 and soup[0]["no"] == 1  # empty MANUAL01 skipped
 

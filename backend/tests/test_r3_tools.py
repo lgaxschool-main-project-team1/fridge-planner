@@ -399,17 +399,43 @@ def test_portion_rule_uses_latest_servings(ready):
     assert "portion_out_of_range" in codes(big, "issues")
 
 
-def test_hidden_form_in_reviewed_option_is_rejected(tmp_path, verified_catalog):
+def test_mixed_challenge_needs_a_way_to_tell_the_child(tmp_path, verified_catalog):
+    """Team decision: a bite counts when the child knew it was that vegetable."""
     combos = [copy.deepcopy(c) for c in verified_catalog.combos]
-    combos[0]["challenge_slot"]["options"][0]["prep"] = "잘게 다져 둔다"
+    option = combos[0]["challenge_slot"]["options"][0]
+    option.update(prep="잘게 다져 볶음에 섞는다", placement="mixed_in")
     catalog = make_catalog(tmp_path, combos)
     tools = R3DinnerTools(catalog)
     cond = base_conditions(product_labels=all_labels(catalog))
-    # Search refuses it, and validation rejects a plan built from it directly.
+    # Without awareness: search refuses it, validation rejects a plan built from it.
     assert tools.search_allowed_combinations(cond, stock_all(catalog)) == []
     summary = {"id": "C001", "version": 1, "challenge_vegetable": "브로콜리"}
     plan = tools.compose_plan([summary], cond, stock_all(catalog), None)
-    assert "form_hidden" in codes(tools.validate_plan(plan, cond), "issues")
+    assert "challenge_awareness_missing" in codes(tools.validate_plan(plan, cond), "issues")
+
+
+def test_mixed_challenge_with_awareness_is_allowed(tmp_path, verified_catalog):
+    combos = [copy.deepcopy(c) for c in verified_catalog.combos]
+    combos[0]["challenge_slot"]["options"][0].update(
+        prep="잘게 다져 볶음에 섞는다",
+        placement="mixed_in",
+        awareness={
+            "method": "show_before_cooking",
+            "how": "다지기 전에 브로콜리를 보여 주고 이름을 알려 줘요",
+        },
+    )
+    catalog = make_catalog(tmp_path, combos)
+    tools = R3DinnerTools(catalog)
+    cond = base_conditions(product_labels=all_labels(catalog))
+    combos_found = tools.search_allowed_combinations(cond, stock_all(catalog))
+    plan = tools.compose_plan(combos_found, cond, stock_all(catalog), None)
+    assert plan["challenge"]["awareness"]["method"] == "show_before_cooking"
+    assert tools.validate_plan(plan, cond)["ok"]
+    # An empty explanation is not enough.
+    plan["challenge"]["awareness"]["how"] = " "
+    combos[0]["challenge_slot"]["options"][0]["awareness"]["how"] = " "
+    blank = R3DinnerTools(make_catalog(tmp_path, combos))
+    assert "challenge_awareness_missing" in codes(blank.validate_plan(plan, cond), "issues")
 
 
 def test_meal_rules(ready):

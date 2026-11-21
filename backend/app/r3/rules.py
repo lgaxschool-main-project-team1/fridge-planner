@@ -25,6 +25,10 @@ from app.r3.planner import COMPARED_FIELDS, active_rows, build_core, challenge_o
 HIDDEN = re.compile(r"다지|다져|갈아|섞어|섞는|섞은|숨겨|숨기|덮어|덮는|덮은|으깨")
 NEGATED = re.compile(r"(섞|덮|숨기|넣)지 않|닿지 않|섞지 말")
 VISIBLE_PLACEMENTS = frozenset({"separate_on_plate", "on_top", "side_dish"})
+# Team decision 2026-11-21: a challenge bite counts when the child knew it was that
+# vegetable, not by cut size. Mixed or minced forms are allowed, but then the
+# reviewed option must say how the child is told (awareness).
+AWARENESS_METHODS = frozenset({"show_before_cooking", "cook_together", "tell_at_table"})
 
 # Team decision pending (R3 기획서 8장 #2): "main_and_type" rejects only when both
 # the main ingredient and cooking type match today's school lunch; "main_only"
@@ -38,6 +42,27 @@ def _entry(code: str, rule: str, target: dict[str, Any], message: str) -> dict[s
 
 def is_hidden_text(text: str) -> bool:
     return bool(HIDDEN.search(NEGATED.sub("", text)))
+
+
+def is_visible(option: dict[str, Any], combo: dict[str, Any]) -> bool:
+    return (
+        option["placement"] in VISIBLE_PLACEMENTS
+        and not is_hidden_text(option["form"])
+        and not is_hidden_text(option["prep"])
+        and not any(is_hidden_text(s["text"]) for s in combo["finishes"]["child"])
+    )
+
+
+def is_child_aware(option: dict[str, Any], combo: dict[str, Any]) -> bool:
+    if is_visible(option, combo):
+        return True
+    awareness = option.get("awareness")
+    return (
+        isinstance(awareness, dict)
+        and awareness.get("method") in AWARENESS_METHODS
+        and isinstance(awareness.get("how"), str)
+        and bool(awareness["how"].strip())
+    )
 
 
 def meal_overlaps(meal: dict[str, Any], main_category: str, cooking_type: str) -> bool:
@@ -143,15 +168,19 @@ def check_combo(
             )
         )
 
-    # 4) Form: the challenge vegetable must stay recognizable.
+    # 4) Awareness: the child must be able to know it is the challenge vegetable.
+    # A visible form is enough on its own; a mixed or minced form needs a reviewed
+    # way of telling the child (shown before cooking, cooked together, told at table).
     option = challenge_option(combo, cond.challenge_vegetable)
-    if option is not None and (
-        option["placement"] not in VISIBLE_PLACEMENTS
-        or is_hidden_text(option["form"])
-        or is_hidden_text(option["prep"])
-        or any(is_hidden_text(s["text"]) for s in combo["finishes"]["child"])
-    ):
-        issues.append(_entry("form_hidden", "form", target, "도전 채소가 알아볼 수 없는 형태"))
+    if option is not None and not is_child_aware(option, combo):
+        issues.append(
+            _entry(
+                "challenge_awareness_missing",
+                "form",
+                target,
+                "도전 채소가 보이지 않는데 아이에게 알리는 방법이 없음",
+            )
+        )
 
     # 5) School meal.
     if cond.school_meal.get("status") == "mapping_failed":

@@ -247,7 +247,7 @@
       "properties": {
         "recognizable": {
           "const": true,
-          "description": "형태 식별 규칙: 알아볼 수 있는 형태만. 다지기·갈기·섞기·소스로 덮기 금지"
+          "description": "도전 한 입 기준(팀 결정 2026-11-21): 아이가 그 채소인 줄 알고 먹었는지로 센다. 다지기·갈기·섞기도 허용하되, 그럴 때는 awareness(아이에게 알리는 방법)가 필수"
         },
         "options": {
           "type": "array",
@@ -290,8 +290,9 @@
               },
               "placement": {
                 "enum": [
-                  "separate_on_plate",
+                  "mixed_in",
                   "on_top",
+                  "separate_on_plate",
                   "side_dish"
                 ],
                 "description": "side_dish면 식후 사진에 옆 접시도 함께 찍도록 안내"
@@ -299,6 +300,30 @@
               "prep": {
                 "type": "string",
                 "description": "익힘·손질 방법 (화구 하나일 때 순서 포함)"
+              },
+              "awareness": {
+                "type": "object",
+                "required": [
+                  "method",
+                  "how"
+                ],
+                "additionalProperties": false,
+                "description": "아이가 그 채소인 줄 알게 하는 방법. 채소가 섞이거나(mixed_in) 다지기·갈기 등으로 모양이 안 보이면 필수",
+                "properties": {
+                  "method": {
+                    "enum": [
+                      "show_before_cooking",
+                      "cook_together",
+                      "tell_at_table"
+                    ],
+                    "description": "요리 전에 보여 주기 / 같이 손질·넣기 / 식탁에서 알려 주기"
+                  },
+                  "how": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "화면에 보여 줄 안내 문장"
+                  }
+                }
               }
             }
           }

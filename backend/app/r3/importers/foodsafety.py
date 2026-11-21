@@ -3,7 +3,10 @@
 Public source only (team decision 2026-11-21: 공공 API 레시피만 사용).
 A draft is NOT a reviewed combination. It keeps the source text and attribution,
 parses ingredients and steps, and *suggests* allergens and flags for a person to
-check. The fields that make a 원잇 combination (공통 준비 → 분리 지점 → 각자 마무리,
+check. Steps that mince or mix are flagged, not rejected: if the challenge
+vegetable is used that way, the option needs a way to tell the child (awareness),
+because a bite counts when the child knew it was that vegetable.
+The fields that make a 원잇 combination (공통 준비 → 분리 지점 → 각자 마무리,
 아이 분량, 도전 채소 옵션, 가전 조건) are left as TODO for R3, and the result
 still has to be cooked and reviewed (R3·R5) before it can become ``verified``.
 
@@ -248,14 +251,14 @@ def to_draft(row: dict[str, Any], catalog: Catalog, fetched_on: dt.date) -> dict
         "review": {
             "suggested_allergens": allergens,
             "allergens_confirmed": False,
-            "steps_with_hidden_form_words": hidden,
+            "steps_mixing_or_mincing": hidden,
             "unmatched_ingredients": unmatched,
             "servings_unknown": servings is None,
             "todo": [
                 "주재료 분류(main_category) 정하기",
                 "공통 준비와 분리 지점 정하기",
                 "어른·아이 마무리와 인원별 분량",
-                "도전 채소 옵션(알아볼 수 있는 형태)",
+                "도전 채소 옵션(섞거나 다지면 아이에게 알리는 방법 awareness 포함)",
                 "가전 조건",
                 "알레르기·가공품 확인",
                 "R3·R5 조리 검수",
