@@ -2,8 +2,9 @@
 
 Anything that cannot be interpreted safely is kept as a confirmation item instead
 of being ignored: an allergy string that is not a known code, an exclusion that
-is neither an allergen nor a known ingredient, a missing allergy status, or a
-product label without an explicit allergen list.
+is neither an allergen nor a known ingredient, a missing allergy status, a product
+label without an explicit allergen list, or a field of the wrong type. Wrong types
+never fall back to "no allergies"; they are listed in ``invalid_fields``.
 """
 
 from dataclasses import dataclass, field
@@ -14,6 +15,7 @@ from app.r3.catalog import APPLIANCES, Catalog
 
 DEFAULT_SERVINGS = {"adults": 2, "children": 1}
 ALLERGY_STATUSES = ("known", "unknown")
+BOOL_PREFERENCES = ("allow_shopping", "skip_challenge_today")
 
 
 @dataclass(frozen=True)
@@ -29,24 +31,48 @@ class Conditions:
     challenge_vegetable: str | None
     school_meal: dict[str, Any]
     labels: dict[str, frozenset[str]] = field(default_factory=dict)  # valid confirmed only
+    invalid_fields: tuple[str, ...] = ()
 
 
 def _label_codes(label: Any) -> frozenset[str] | None:
     """Allergen codes of a usable confirmed label, else None."""
     if not isinstance(label, dict) or label.get("status") != "confirmed":
         return None
-    if not label.get("product_id") or not isinstance(label.get("allergens"), list):
+    product = label.get("product_id")
+    codes = label.get("allergens")
+    if not isinstance(product, str) or not product or not isinstance(codes, list):
+        return None
+    if not all(isinstance(c, str) for c in codes):
         return None
     try:
-        return allergens.normalize_all(label["allergens"])
+        return allergens.normalize_all(codes)
     except allergens.UnknownAllergen:
         return None
 
 
-def parse(raw: dict[str, Any], catalog: Catalog) -> Conditions:
+def _str_list(raw: dict[str, Any], key: str, invalid: list[str]) -> list[str]:
+    value = raw.get(key)
+    if value is None:
+        return []
+    if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+        invalid.append(key)
+        return [v for v in value if isinstance(v, str)] if isinstance(value, list) else []
+    return value
+
+
+def _is_count(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def parse(raw: Any, catalog: Catalog) -> Conditions:
+    invalid: list[str] = []
+    if not isinstance(raw, dict):
+        invalid.append("conditions")
+        raw = {}
+
     avoid: set[str] = set()
     unresolved_allergies = []
-    for value in raw.get("allergies") or []:
+    for value in _str_list(raw, "allergies", invalid):
         try:
             avoid.add(allergens.normalize(value))
         except allergens.UnknownAllergen:
@@ -54,7 +80,7 @@ def parse(raw: dict[str, Any], catalog: Catalog) -> Conditions:
 
     excluded: set[str] = set()
     unresolved_exclusions = []
-    for value in raw.get("required_exclusions") or []:
+    for value in _str_list(raw, "required_exclusions", invalid):
         try:
             avoid.add(allergens.normalize(value))
             continue
@@ -67,25 +93,64 @@ def parse(raw: dict[str, Any], catalog: Catalog) -> Conditions:
             unresolved_exclusions.append(value)
 
     status = raw.get("allergy_status")
-    if status is None and "allergy_unknown" in raw:  # older key from early drafts
+    if status is None and isinstance(raw.get("allergy_unknown"), bool):  # early-draft key
         status = "unknown" if raw["allergy_unknown"] else "known"
     if status not in ALLERGY_STATUSES:
         status = "missing"
 
-    preferences = dict(raw.get("preferences") or {})
-    servings = {**DEFAULT_SERVINGS, **(raw.get("servings") or {})}
-    codes = raw.get("appliances")
-    appliances = None if codes is None else frozenset(APPLIANCES.get(c, c) for c in codes)
+    preferences = raw.get("preferences")
+    if preferences is None:
+        preferences = {}
+    elif not isinstance(preferences, dict) or any(
+        k in preferences and not isinstance(preferences[k], bool) for k in BOOL_PREFERENCES
+    ):
+        invalid.append("preferences")
+        preferences = {}
+    preferences = dict(preferences)
 
-    vegetable = (raw.get("challenge") or {}).get("vegetable")
+    servings = dict(DEFAULT_SERVINGS)
+    given = raw.get("servings")
+    if given is not None:
+        if isinstance(given, dict) and all(_is_count(given.get(k, 0)) for k in servings):
+            servings.update({k: given[k] for k in servings if k in given})
+        else:
+            invalid.append("servings")
+
+    codes = raw.get("appliances")
+    appliances = None
+    if codes is not None:
+        if isinstance(codes, list) and all(isinstance(c, str) for c in codes):
+            appliances = frozenset(APPLIANCES.get(c, c) for c in codes)
+        else:
+            invalid.append("appliances")
+            appliances = frozenset()  # unknown appliances: require none to be assumed
+
+    challenge = raw.get("challenge")
+    vegetable = None
+    if challenge is not None:
+        if isinstance(challenge, dict) and isinstance(
+            challenge.get("vegetable"), (str, type(None))
+        ):
+            vegetable = challenge.get("vegetable")
+        else:
+            invalid.append("challenge")
     if preferences.get("skip_challenge_today") or servings["children"] == 0:
         vegetable = None
 
-    labels = {}
-    for ingredient_id, label in (raw.get("product_labels") or {}).items():
-        codes_ = _label_codes(label)
-        if codes_ is not None:
-            labels[ingredient_id] = codes_
+    meal = raw.get("school_meal")
+    if meal is not None and not isinstance(meal, dict):
+        invalid.append("school_meal")
+        meal = {"status": "mapping_failed"}
+
+    labels: dict[str, frozenset[str]] = {}
+    given_labels = raw.get("product_labels")
+    if given_labels is not None and not isinstance(given_labels, dict):
+        invalid.append("product_labels")
+    elif given_labels:
+        for ingredient_id, label in given_labels.items():
+            label_codes = _label_codes(label)
+            if label_codes is not None:
+                labels[ingredient_id] = label_codes
 
     return Conditions(
         avoid=frozenset(avoid),
@@ -97,6 +162,7 @@ def parse(raw: dict[str, Any], catalog: Catalog) -> Conditions:
         servings=servings,
         appliances=appliances,
         challenge_vegetable=vegetable,
-        school_meal=dict(raw.get("school_meal") or {}),
+        school_meal=dict(meal or {}),
         labels=labels,
+        invalid_fields=tuple(invalid),
     )

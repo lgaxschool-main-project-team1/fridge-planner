@@ -423,3 +423,76 @@ def test_meal_rules(ready):
         tools.validate_plan(plan, {**cond, "school_meal": failed}), "needs_confirmation"
     ) == ["meal_mapping_failed"]
     assert tools.validate_plan(plan, {**cond, "school_meal": {"status": "none"}})["ok"]
+
+
+# ---- round-2 review regressions ---------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "break_it",
+    [
+        lambda c: c.update(ingredients=[i for i in c["ingredients"] if i["name"] != "브로콜리"]),
+        lambda c: c["verification"].update(cooked_by=True),
+        lambda c: c["verification"].update(photo_keys=[True]),
+        lambda c: c["verification"].update(cooked_on=None),
+    ],
+)
+def test_catalog_rejects_broken_verified_combinations(tmp_path, verified_catalog, break_it):
+    combos = [copy.deepcopy(c) for c in verified_catalog.combos]
+    break_it(combos[0])
+    with pytest.raises(CatalogError):
+        make_catalog(tmp_path, combos)
+
+
+@pytest.mark.parametrize(
+    "override",
+    [
+        {"allergies": False},
+        {"allergies": [{"code": "egg"}]},
+        {"required_exclusions": "peanut"},
+        {"servings": {"adults": "2"}},
+        {"preferences": {"allow_shopping": "yes"}},
+        {"appliances": "stove"},
+        {"challenge": "브로콜리"},
+        {"product_labels": ["soy_sauce"]},
+    ],
+)
+def test_malformed_conditions_are_held_not_trusted(ready, override):
+    tools, cond, plan = ready
+    result = tools.validate_plan(plan, {**cond, **override})
+    assert not result["ok"]
+    assert "conditions_invalid" in codes(result, "needs_confirmation")
+
+
+def test_legacy_allergy_flag_must_be_bool(ready):
+    tools, cond, plan = ready
+    legacy = {k: v for k, v in cond.items() if k != "allergy_status"} | {"allergy_unknown": None}
+    assert "allergy_status_missing" in codes(
+        tools.validate_plan(plan, legacy), "needs_confirmation"
+    )
+
+
+def test_schema_field_is_compared(ready):
+    tools, cond, plan = ready
+    assert "plan_mismatch" in codes(tools.validate_plan({**plan, "schema": "x"}, cond), "issues")
+
+
+def test_odd_history_and_exhausted_candidates_do_not_crash(seed):
+    tools = R3DinnerTools(seed, statuses=("candidate",))
+    cond, stock = base_conditions(challenge=None), stock_all(seed)
+    combos = tools.search_allowed_combinations(cond, stock)[:2]
+    plan = tools.compose_plan(combos, cond, stock, {"tried": [1, None, combos[0]["id"]]})
+    assert plan["combination_id"] == combos[1]["id"]
+    every = {"tried": [c["id"] for c in combos]}
+    again = tools.compose_plan(combos, cond, stock, every)
+    assert again["combination_id"] == combos[-1]["id"] and again["tried"] == every["tried"]
+
+
+def test_rebuild_plan_returns_the_canonical_plan_for_the_server(ready):
+    tools, cond, plan = ready
+    tampered = copy.deepcopy(plan)
+    tampered["steps"][0]["text"] = "바뀐 문장"
+    rebuilt = tools.rebuild_plan(tampered, cond, [])
+    assert rebuilt["steps"] == plan["steps"]
+    assert tools.validate_plan(rebuilt, cond)["ok"]
+    assert tools.rebuild_plan({"combination_id": "nope"}, cond, []) is None

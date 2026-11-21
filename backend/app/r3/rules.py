@@ -68,6 +68,15 @@ def check_combo(
     target = {"combination_id": combo["combo_id"], "combination_version": combo["version"]}
 
     # Conditions that could not be interpreted: never treated as "none".
+    if cond.invalid_fields:
+        confirm.append(
+            _entry(
+                "conditions_invalid",
+                "conditions",
+                {**target, "fields": list(cond.invalid_fields)},
+                "형식이 잘못된 가족 조건",
+            )
+        )
     if cond.allergy_status == "missing":
         confirm.append(_entry("allergy_status_missing", "allergy", target, "알레르기 상태 미등록"))
     for value in cond.unresolved_allergies:

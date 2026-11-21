@@ -139,8 +139,11 @@ class R3DinnerTools:
         """Canonical plan of the best combination not tried yet in this job."""
         if not combinations:
             raise ValueError("compose_plan needs at least one allowed combination")
-        tried = list((feedback or {}).get("tried") or [])
-        chosen = next((c for c in combinations if c["id"] not in tried), combinations[0])
+        history = feedback.get("tried") if isinstance(feedback, dict) else None
+        tried = [t for t in history if isinstance(t, str)] if isinstance(history, list) else []
+        # All tried: reuse the last one; the graph's retry cap then ends the job.
+        last = next((c for c in combinations if tried and c["id"] == tried[-1]), combinations[0])
+        chosen = next((c for c in combinations if c["id"] not in tried), last)
         combo = self.catalog.get(chosen["id"], chosen["version"])
         if combo is None:
             raise ValueError(f"unknown combination {chosen['id']} v{chosen['version']}")
@@ -155,10 +158,26 @@ class R3DinnerTools:
                 "shortage": shortage(plan["ingredients"], inventory, self.catalog),
                 "time": combo["time"],
                 "safety_notes": combo.get("safety_notes", []),
-                "tried": tried + [combo["combo_id"]],
+                "tried": tried
+                if tried[-1:] == [combo["combo_id"]]
+                else tried + [combo["combo_id"]],
             }
         )
         return plan
 
     def validate_plan(self, plan: dict[str, Any], conditions: dict[str, Any]) -> dict[str, Any]:
         return rules.validate(plan, conditions, self.catalog)
+
+    def rebuild_plan(
+        self, plan: dict[str, Any], conditions: dict[str, Any], inventory: list[dict[str, Any]]
+    ) -> dict[str, Any] | None:
+        """For R6 at approval: the plan to store and show, rebuilt from the reviewed
+        combination with the latest conditions and inventory (never the submitted copy)."""
+        plan = plan if isinstance(plan, dict) else {}
+        combo = self.catalog.get(plan.get("combination_id"), plan.get("combination_version"))
+        if combo is None:
+            return None
+        cond = parse(conditions or {}, self.catalog)
+        summary = {"id": combo["combo_id"], "version": combo["version"]}
+        summary["challenge_vegetable"] = cond.challenge_vegetable
+        return self.compose_plan([summary], conditions, inventory, None)

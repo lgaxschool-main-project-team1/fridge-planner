@@ -8,7 +8,7 @@
 
 - LLM 호출 없음. 준비표는 검수 조합 원문과 최신 조건으로 만든 **정본(canonical)** 하나뿐이다. `validate_plan`은 제출된 준비표를 믿지 않고 정본을 다시 만들어 비교하며, 단계·재료·분량·도전 옵션·인원 중 하나라도 다르면 `plan_mismatch`로 반려한다. 모든 안전 규칙은 정본에 적용한다.
 - 조합마다 가장 높은 버전 하나만 유효하다. 그 버전의 `status`가 허용 목록에 있을 때만 검색된다(운영 기본값 `("verified",)`). 새 버전이 `retired`·`candidate`이면 이전 `verified` 버전도 숨겨진다. 현재 시드 10개는 모두 `candidate`라 운영 설정에서는 검색 결과가 0건이다.
-- `verified` 조합은 조리 증빙(조리 여부·조리자·과거 날짜·사진·체크리스트 4항목·실측 시간)이 없으면 카탈로그 적재가 실패한다(`CatalogError`).
+- `verified` 조합은 조리 증빙(조리 여부·조리자 문자열·과거 날짜·사진 키 문자열·체크리스트 4항목·실측 시간)이 없으면 카탈로그 적재가 실패한다(`CatalogError`). 모든 조합은 도전 옵션마다 같은 이름의 도전 재료 행이 정확히 하나 있어야 적재된다(알레르기 검사가 도전 채소를 놓치지 않도록).
 - 선택 재료(“김치가 있으면 올린다”)는 빼지 않는다. 단계 원문에 남기 때문이다. 선택 재료가 알레르기·제외에 걸리면 조합 전체를 제외한다. 재고에 없으면 `optional_missing`으로 표시만 한다.
 - `candidate` 조합으로 만든 계획은 `combination_not_verified`로 승인 차단(`needs_confirmation`).
 - 알레르기·필수 제외는 검색 단계 필터와 검증 단계 재검사를 모두 한다. 대안 제시와 조건 변경에서 절대 바꾸지 않는다.
@@ -16,7 +16,7 @@
 
 ## 2. `conditions` 입력 — 제안
 
-R2 `load_context`가 채운다. 없는 키는 아래 기본값으로 처리한다.
+R2 `load_context`가 채운다. 없는 키는 아래 기본값으로 처리한다. 형식이 틀린 값(예: `allergies: false`, 목록 안의 객체, 문자열 인원)은 기본값으로 바꾸지 않고 `conditions_invalid`로 보류한다.
 
 | 키 | 형식 | 기본값 | 비고 |
 | --- | --- | --- | --- |
@@ -39,7 +39,7 @@ R2 `load_context`가 채운다. 없는 키는 아래 기본값으로 처리한�
 | `search_allowed_combinations(conditions, inventory)` | 후보 요약 목록: `id`, `version`, `name`, `status`, `main_category`, `cooking_type`, `challenge_vegetable`, `to_buy`, `long_stored_used`, `needs_confirmation`(코드 목록). 정렬: 확인 필요 없는 조합 먼저 → 살 재료 수 → 오래 보관한 재료 사용 수 → id |
 | `suggest_condition_changes(conditions, inventory)` | 실제로 조합이 생기는 선호 조건만: `{id, condition_type: "preference", description, change, combination_count}`. id: `allow_shopping`(최대 2개 구매), `skip_challenge_today`, 둘 다 안 될 때만 `allow_shopping_and_skip_challenge` |
 | `apply_condition_change(conditions, option)` | `preferences`만 바꾼 새 conditions. 선호가 아닌 옵션은 `ValueError` |
-| `compose_plan(combinations, conditions, inventory, feedback)` | 정본 준비표(`schema: r3.plan.v1`). 이 작업에서 이미 시도한 조합(`tried`)은 건너뛰어 A→B→A 반복을 막는다 |
+| `compose_plan(combinations, conditions, inventory, feedback)` | 정본 준비표(`schema: r3.plan.v1`). 이 작업에서 이미 시도한 조합(`tried`)은 건너뛰어 A→B→A 반복을 막는다. 모두 시도했으면 마지막 조합을 다시 내고, 그래프의 재시도 상한(2회)이 작업을 끝낸다 |
 | `validate_plan(plan, conditions)` | `{ok, issues, needs_confirmation, tried}` — R2 그래프 형식에 `tried`만 추가(그래프는 무시해도 됨). 잘못된 입력은 예외 대신 `unknown_combination` |
 
 검색 제외 조건(검증의 `issues`와 같은 함수): 사용할 재료(필수·선택·선택된 도전 채소)의 알레르기·제외, 가전 미충족, 급식 겹침, 도전 채소 옵션 없음, 숨긴 형태, 인원 범위 밖, 살 재료가 허용 수 초과(기본 0, `allow_shopping`이면 2, 재료 ID 기준). `needs_confirmation`만 있는 조합은 검색에 남고 승인 단계에서 보류된다.
@@ -81,6 +81,7 @@ R2 `load_context`가 채운다. 없는 키는 아래 기본값으로 처리한�
 | needs_confirmation (재시도로 해결 안 됨) | `label_unconfirmed` | 가공품 성분표 미확인(또는 product_id·allergens 누락) |
 | | `allergy_unknown` | 알레르기 '모름' 가족 + 알레르기 유발 재료 |
 | | `allergy_status_missing` · `allergy_unresolved` · `exclusion_unresolved` | 알레르기 상태 미등록, 해석 못 한 알레르기·제외 값 |
+| | `conditions_invalid` | 형식이 잘못된 조건(`target.fields`) |
 | | `meal_mapping_failed` | 급식 메뉴 분류 실패 |
 | | `combination_not_verified` | 조리 검수 전 후보 |
 
@@ -88,7 +89,9 @@ R2 `load_context`가 채운다. 없는 키는 아래 기본값으로 처리한�
 
 ## 4. R6 승인 재검사 — 제안
 
-승인 요청 시 서버는 저장된 `plan`과 **그 시점의** 가족 조건·제품 성분표·급식으로 `validate_plan`을 다시 실행하고, `ok`일 때만 저장한다(04 서비스설계 2절, 08 A절). 같은 함수를 쓰므로 그래프와 서버 판정이 갈리지 않는다.
+승인 요청 시 서버는 저장된 `plan`과 **그 시점의** 가족 조건·제품 성분표·급식으로 `validate_plan`을 다시 실행하고, `ok`일 때만 저장한다(04 서비스설계 2절, 08 A절). 같은 함수를 쓰므로 그래프와 서버 판정이 갈리지 않는다. 저장·화면 표시는 제출된 사본이 아니라 `rebuild_plan(plan, conditions, inventory)`가 최신 조건·재고로 다시 만든 정본을 쓴다(부족량도 최신 재고 기준).
+
+현재 R2 그래프의 `await_approval`은 저장된 계획을 그대로 결과로 돌려준다. 위 재검사를 어디서 할지(그래프 승인 직후 vs R6 API) R2·R6와 정해야 한다.
 
 ## 5. 확인 필요
 

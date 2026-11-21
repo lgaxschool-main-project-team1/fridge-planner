@@ -60,16 +60,20 @@ def evidence_problems(combo: dict[str, Any], today: dt.date | None = None) -> li
     problems = []
     if v.get("cooked") is not True:
         problems.append("cooked")
-    if not v.get("cooked_by"):
+    if not isinstance(v.get("cooked_by"), str) or not v["cooked_by"].strip():
         problems.append("cooked_by")
     try:
-        cooked_on = dt.date.fromisoformat(v.get("cooked_on") or "")
+        cooked_on = dt.date.fromisoformat(v.get("cooked_on"))
         if cooked_on > (today or dt.date.today()):
             problems.append("cooked_on_future")
     except (TypeError, ValueError):
         problems.append("cooked_on")
     photos = v.get("photo_keys")
-    if not isinstance(photos, list) or not photos or not all(photos):
+    if (
+        not isinstance(photos, list)
+        or not photos
+        or not all(isinstance(k, str) and k.strip() for k in photos)
+    ):
         problems.append("photo_keys")
     checklist = v.get("checklist") or {}
     if not all(checklist.get(k) is True for k in CHECKLIST):
@@ -138,6 +142,14 @@ def check(catalog: Catalog) -> None:
                 raise CatalogError(
                     f"{combo['combo_id']}: unknown ingredient {ing['ingredient_id']}"
                 )
+        # Each challenge option must be backed by exactly one challenge ingredient row,
+        # so allergy/exclusion checks always see the vegetable that is served.
+        rows = [i["name"] for i in combo["ingredients"] if i["role"] == "challenge"]
+        options = [o["vegetable"] for o in combo["challenge_slot"]["options"]]
+        if sorted(rows) != sorted(options) or len(set(rows)) != len(rows):
+            raise CatalogError(
+                f"{combo['combo_id']}: challenge options {options} != challenge rows {rows}"
+            )
 
 
 def load_catalog(combos_path: Path | None = None, ingredients_path: Path | None = None) -> Catalog:

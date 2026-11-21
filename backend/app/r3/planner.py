@@ -92,4 +92,4 @@ def build_core(combo: dict[str, Any], cond: Conditions) -> dict[str, Any]:
     }
 
 
-COMPARED_FIELDS = ("servings", "steps", "challenge", "ingredients")
+COMPARED_FIELDS = ("schema", "servings", "steps", "challenge", "ingredients")
