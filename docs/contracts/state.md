@@ -1,6 +1,6 @@
 # 작업 상태 계약 (agent_job · 체크포인트 · 멱등성)
 
-> **상태: 초안 — R2 제안, R6 승인 전.** R2·R6 둘 다 승인해야 변경한다. 승인 강제(CODEOWNERS·브랜치 보호)는 아직 설정하지 않았다.
+> **상태: 초안 — 9절 결정 사항(2026-11-21 R6 제안 → R2 수용) 외에는 R2 제안.** R2·R6 둘 다 승인해야 변경한다. 승인 강제(CODEOWNERS·브랜치 보호)는 아직 설정하지 않았다.
 > 업무 흐름은 [04_서비스설계](../04_서비스설계.md) 6절, 외부 API 형식은 [08_API명세](../08_API명세.md)를 따른다. 이 문서는 그 사이의 작업 원장·재개·중복 방지 규칙을 정한다.
 > 표기: **합의**(R2·R6 확인), **제안**(R2 초안), **확인 필요**(결정 전).
 
@@ -63,6 +63,7 @@
 | `pending_payload` | 확인 화면에 필요한 데이터(JSON). 사진은 `image_id`만. `pending_type`과 같은 규칙으로 유지 |
 | `accepted_input` | 선점에 성공한 응답 `data`(JSON). `resuming` 재등록 시 이 값으로 재개. 다음 저장 때 `null` |
 | `accepted_version` | 응답이 대상으로 한 대기 버전(`expected_version`). 재등록·되돌리기 조건에 사용 |
+| `accepted_by` · `accepted_at` | 응답한 사용자(역할·ID)와 시각(UTC). 서버가 기록 (R2 추가 제안) |
 | `allowed_roles` | 응답 가능한 역할 |
 | `deadline_at` | 응답 기한(B의 다음 날 아침 등). 없으면 `null` |
 | `result_status` | 종료 결과 (7절). 종료 전 `null` |
@@ -70,9 +71,10 @@
 | `error_code` | 실패 코드. 내부 예외 메시지·비밀 정보는 넣지 않는다 |
 | `created_at` · `updated_at` · `completed_at` | 시각(UTC) |
 
-## 5. 상태 전이 — 제안
+## 5. 상태 전이 — R6 제안 → R2 수용(2026-11-21)
 
 ```text
+queued ──(Worker 인수)──> running
 running ──(확인 필요)──> waiting ──(응답·조건부 UPDATE 성공)──> resuming ──> running
 running ──> done | failed
 waiting ──(기한 초과·schema_version 변경)──> expired
@@ -82,7 +84,10 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 
 - 모든 상태 저장은 조건부 UPDATE(`WHERE id=? AND status=? AND version=?`)로 한다. Worker의 완료·대기 저장이 0행이면 다른 전이(만료 등)가 먼저 일어난 것이므로 결과를 버리고 덮어쓰지 않는다.
 
+- 작업 생성 시 원장 상태는 `queued`이며, Worker가 작업을 인수하면 `running`으로 바꾼다(`WHERE status='queued' AND version=?`).
+- **R2 추가 제안(R6 확인 필요):** 원장 저장 후 Celery 등록이 실패하면 `queued`에도 멈출 수 있다. 일정 시간이 지난 `queued`는 `resuming`과 같은 복구 규칙(재등록)으로 처리한다.
 - 종료 상태는 `done`·`failed`·`expired`다. 승인·거절·보류는 상태가 아니라 `result_status`로 구분한다.
+- `expired` 작업은 재개할 수 없다(응답은 `409`). R4 화면은 새 작업으로 다시 시작하도록 안내한다.
 - **재개 규칙**
   1. 응답 형식·역할은 선점 전에 검사한다. 잘못된 응답은 `422`이며 같은 대기 버전으로 다시 보낼 수 있다.
   2. 조건부 UPDATE: `UPDATE agent_job SET status='resuming', version=version+1, accepted_input=?, accepted_version=? WHERE id=? AND household_id=? AND status='waiting' AND version=?` — `pending_type`·`pending_payload`는 Worker가 다음 상태를 저장할 때까지 유지한다.
@@ -92,18 +97,16 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
      - 되돌리기: `SET status='waiting', version=version+1, accepted_input=NULL, accepted_version=NULL WHERE id=? AND status='resuming' AND version=? AND accepted_version=? AND pending_type=?`. 조건 값은 되돌리기 직전에 읽은 행의 값이며 `version = accepted_version + 1`이어야 한다. 이는 선점 이후 다른 저장이 없었다는 뜻이고, `pending_type`·`pending_payload`는 Worker만 바꾸므로 원래 확인 지점 그대로다. 남아 있는 `pending_type`·`pending_payload`로 같은 확인 화면을 다시 보여준다.
 - Worker는 대기 지점에서 상태를 `waiting`으로 저장하고 태스크를 종료한다.
 
-### 08 API 상태와의 대응 — 확인 필요
-
-08 초안은 `queued`·`running`·`needs_input`·`completed`·`failed`를 제안한다. 원장 상태를 API에 아래처럼 대응하는 안을 제안한다.
+### 08 API 상태와의 대응 — R6 제안 → R2 수용(2026-11-21)
 
 | 원장 `status` | API `status` |
 | --- | --- |
-| (시작 전 큐 대기) | `queued` — 원장에도 둘지 결정 필요 |
+| `queued` | `queued` |
 | `running` · `resuming` | `running` |
 | `waiting` | `needs_input` |
-| `done` | `completed` |
+| `done` | `completed` (`result_status`와 함께 반환) |
 | `failed` | `failed` |
-| `expired` | 08에 없음 — 추가 필요 |
+| `expired` | `expired` |
 
 ## 6. 확인 종류 (A 저녁 계획) — 제안
 
@@ -114,13 +117,21 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 | `submit_fridge_image` | 사진 요청·재촬영 | `{"image_id"}` | 보호자·돌봄자 |
 | `confirm_inventory` | 재고 후보 확인·직접 입력 | `{"items": [...]}` | 보호자·돌봄자 |
 | `choose_alternative` | 조건 충돌 시 대안 선택 | `{"option_id": "<선택지 id>"}`, 거절은 `{"option_id": null}` | 보호자 |
-| `resolve_ingredients` | 알레르기·성분 미확인 해소 | 08에서 정의 필요 | 보호자 |
+| `resolve_ingredients` | 성분 미확인 보완 (아래 규칙) | `{"resolutions": [{"id", "outcome": "resolved" \| "unresolved", "data"?}]}` | 보호자 |
 | `approve_plan` | 최종 승인 | `{"approved": bool}` | 보호자 |
 
 - `choose_alternative`의 선택지에는 변경 가능한 선호 조건만 넣는다. 알레르기·필수 제외 조건은 넣지 않는다.
+- **`resolve_ingredients` — R6 제안 → R2 수용(2026-11-21)**
+  - 검증 결과의 확인 항목(`needs_confirmation`)이 모두 보호자가 제품 표시나 실제 재료로 확인할 수 있는 경우(`resolvable: true`)에만 `waiting`으로 둔다. `pending_payload`는 `{"items": [{"id", "code", "question"?}]}`다.
+  - 응답은 대기 항목마다 한 번씩 `resolved` 또는 `unresolved`로 답한다. `data`의 세부 필드는 R3 검증 Tool과 정한다(**확인 필요**).
+  - **R2 추가 제안(R6 확인 필요):** `04_서비스설계.md` 3절 "사용자 확인값은 확인자·시각·근거와 함께 저장"에 따라 `resolved` 항목은 `basis`(`product_label` | `actual_ingredient`)가 필수다. 서버가 응답에 `confirmed_by`(역할·사용자 ID)·`confirmed_at`(UTC)을 붙이며, 클라이언트가 이 키를 보내면 `422`다. 확인 기록은 결과의 `ingredient_confirmations`에 남는다.
+  - 구성원 알레르기 자체를 모르는 경우는 제품 표시로 해결할 수 없으므로 `resolvable: false`(보류)다. 알레르기 등록은 보호자의 조건 수정으로 처리한다.
+  - 모두 `resolved`이면 확인한 정보를 반영해 **같은 준비표를 재검증**한다. 보완 기회는 1회다.
+  - 확인할 수 없는 항목이 있거나, `unresolved`가 있거나, 보완 후에도 불명확하면 `done` / `held`, 사유 `needs_confirmation`으로 종료한다.
+  - 등록된 알레르기·필수 제외 조건은 보완으로 바뀌지 않는다(바뀌면 작업 실패). 성분 미확인 상태에서는 승인할 수 없다.
 - 수량은 값·단위·확인 여부를 함께 보내며 미확인은 `null`이다.
 
-## 7. 결과 `result_status` — 제안
+## 7. 결과 `result_status` — R6 제안 → R2 수용(2026-11-21)
 
 | 값 | 의미 |
 | --- | --- |
@@ -129,6 +140,8 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 | `held` | 보류. `result.reason`에 사유 |
 
 `held` 사유: `no_allowed_combination`(조건 변경 후에도 조합 없음), `no_changeable_condition`(바꿀 수 있는 선호 조건 없음), `condition_change_declined`(대안 거절), `validation_failed`(계획 재시도 2회 후에도 검증 실패), `needs_confirmation`(성분·알레르기 미확인).
+
+- `validation_failed`는 별도 대기 지점 없이 종료한다. `result.details`에 실패 사유와 확인할 조건(검증 결과의 `issues`)을 담아 보호자에게 보여준다. 보호자는 조건을 수정한 뒤 **새 작업**을 시작한다.
 
 ## 8. 작업 ID와 멱등성 — 제안
 
@@ -142,21 +155,30 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 
 ## 9. 미결 사항
 
-1. 08 상태 대응표(5절)와 `queued`·`expired` 처리
-2. `resolve_ingredients`의 흐름 — 현재 그래프는 성분 미확인 시 `held`로 종료한다. 대기 후 재개로 바꿀지 결정
-3. `resuming` 복구 시간 기준과 방식
-4. 체크포인트 삭제·보존 기간
-5. 역할별 응답 권한, 조건 변경 최대 횟수(현재 2회), 승인 거절 시 종료 여부
-6. 승인 강제 설정(CODEOWNERS·브랜치 보호)
-7. 계획 재시도 상한 후 처리 — `04_서비스설계.md` 6-1절은 "보호자에게 조건 확인을 요청"한다. 현재 그래프는 `validation_failed`로 `held` 종료한다. 보호자 조건 확인 대기 지점(필수 제외 조건·성분 미확인은 이 응답으로 승인 불가)을 둘지, 사유·응답 형식과 함께 결정
+### 결정됨 (2026-11-21 R6 제안 → R2 수용)
+
+- **작업 상태:** 원장에 `queued` 추가, Worker 인수 시 `running`. API 대응은 5절 표대로 하고 `expired`를 추가한다. 만료 작업은 재개할 수 없다.
+- **`resolve_ingredients`:** 보호자가 확인할 수 있을 때만 대기 후 재검증하고, 그 밖에는 `held` / `needs_confirmation`으로 종료한다(6절).
+- **계획 재시도 상한 후:** 대기 지점 없이 `held` / `validation_failed`로 종료하고 사유·확인 조건을 보여준다. 보호자는 조건 수정 후 새 작업을 시작한다(7절).
+
+### 남은 항목
+
+1. `queued`·`resuming` 복구 시간 기준과 방식
+2. 체크포인트 삭제·보존 기간
+3. 역할별 응답 권한, 조건 변경 최대 횟수(현재 2회), 승인 거절 시 종료 여부
+4. 승인 강제 설정(CODEOWNERS·브랜치 보호)
+5. `resolve_ingredients` 응답 `data`의 세부 필드(R3와 함께)
 
 ## 10. 현재 코드와의 차이
 
-`backend/app/graphs/`의 1주차 코드는 이 계약 이전에 작성됐다. 합의 후 다음을 맞춘다.
+`backend/app/graphs/`의 1주차 코드는 이 계약 이전에 작성됐다.
 
-- 상태 `approved`·`rejected`·`held`를 `status=done` + `result_status`로 분리하고 `resuming`·`expired`를 추가
-- 확인 종류 `photo`·`inventory_confirm`·`condition_choice`·`guardian_approval`을 6절 이름으로 변경
+**반영 완료:** `queued`·`resuming`·`expired` 상태, `done` + `result_status` 분리, 상태·버전 조건 저장(`update_if`), 만료(`expire`), `resolve_ingredients` 대기·재검증(근거 필수, 확인자·시각 기록), `validation_failed` 종료.
+
+**남은 차이 (합의 후 맞춘다):**
+
+- 확인 종류 `photo`·`inventory_confirm`·`condition_choice`·`guardian_approval`을 6절 이름으로 변경(`resolve_ingredients`는 이미 6절 이름)
 - 응답 형식을 6절에 맞춰 실행기 검사·그래프·테스트를 함께 변경
   - 재고: `{"inventory": [...]}` → `{"items": [...]}` (품목 필드명은 08의 `ingredient_id`·`quantity`·`unit` 기준으로 재정의). 수량은 0 이상 상한 이하의 유한한 숫자 또는 `null`. 상한은 체크포인트 직렬화·MySQL 64비트 범위를 넘지 않도록 현재 `1,000,000`(제안, 단위 무관)
   - 대안 거절: 현재 `{"option_id": <선택지에 없는 값>}`도 거절로 처리 → 6절과 같은 `{"option_id": null}`만 거절로 허용하고, 선택지에 없는 문자열은 `422`로 거부
-- 메모리 원장 → MySQL `agent_job`. 원자적 선점(`claim_waiting`)·최초 생성(`create_if_absent`)·버전 조건 저장(`update_if_version`)은 메모리 원장에 구현돼 있으며 조건부 UPDATE·INSERT로 옮긴다
+- 메모리 원장 → MySQL `agent_job`. 원자적 선점(`claim_waiting`)·최초 생성(`create_if_absent`)·상태·버전 조건 저장(`update_if`)·만료(`expire`)는 메모리 원장에 구현돼 있으며 조건부 UPDATE·INSERT로 옮긴다

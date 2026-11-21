@@ -1,5 +1,5 @@
 import threading
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 import pytest
@@ -88,6 +88,13 @@ class MockTools:
     def validate_plan(self, plan, conditions):
         return self._pick(self.validations, self._count("validate_plan"))
 
+    def apply_resolutions(self, conditions, resolutions):
+        self._count("apply_resolutions")
+        if self.relax_in_place:
+            conditions["allergies"].clear()
+            return conditions
+        return {**conditions, "ingredient_facts": [r["id"] for r in resolutions]}
+
 
 def make_runner(tools: MockTools) -> GraphRunner:
     graph = build_dinner_plan_graph(tools, checkpointer=InMemorySaver())
@@ -107,7 +114,7 @@ def test_fresh_inventory_skips_photo_and_waits_for_guardian_approval():
     assert "check_photo_quality" not in tools.calls
 
     job = answer(runner, job, {"approved": True})
-    assert job.status == "approved"
+    assert (job.status, job.result_status) == ("done", "approved")
     assert job.result["plan"] == PLAN
     assert job.pending is None
 
@@ -116,7 +123,7 @@ def test_guardian_rejection_ends_without_approval():
     runner = make_runner(MockTools())
     job = runner.start("job-1", HOUSEHOLD)
     job = answer(runner, job, {"approved": False})
-    assert job.status == "rejected"
+    assert (job.status, job.result_status) == ("done", "rejected")
 
 
 def test_stale_inventory_requests_photo_then_confirmation():
@@ -156,7 +163,7 @@ def test_validation_retries_then_holds():
     tools = MockTools(validations=[FAIL])
     runner = make_runner(tools)
     job = runner.start("job-1", HOUSEHOLD)
-    assert job.status == "held"
+    assert (job.status, job.result_status) == ("done", "held")
     assert job.result["reason"] == "validation_failed"
     assert tools.calls["compose_plan"] == MAX_PLAN_RETRIES + 1
 
@@ -168,11 +175,11 @@ def test_validation_recovers_on_retry():
     assert tools.calls["compose_plan"] == 2
 
 
-def test_unconfirmed_allergy_holds_without_retry_or_approval():
+def test_unresolvable_ingredient_holds_without_retry_or_approval():
     unknown = {"ok": False, "issues": [], "needs_confirmation": [{"code": "ingredient_unknown"}]}
     tools = MockTools(validations=[unknown])
     job = make_runner(tools).start("job-1", HOUSEHOLD)
-    assert job.status == "held"
+    assert (job.status, job.result_status) == ("done", "held")
     assert job.result["reason"] == "needs_confirmation"
     assert tools.calls["compose_plan"] == 1
 
@@ -199,7 +206,7 @@ def test_choosing_unoffered_option_holds():
     runner = make_runner(tools)
     job = runner.start("job-1", HOUSEHOLD)
     job = answer(runner, job, {"option_id": "egg"})
-    assert job.status == "held"
+    assert (job.status, job.result_status) == ("done", "held")
     assert job.result["reason"] == "condition_change_declined"
     assert "apply_condition_change" not in tools.calls
 
@@ -207,7 +214,7 @@ def test_choosing_unoffered_option_holds():
 def test_no_preference_option_holds():
     options = [{"id": "egg", "condition_type": "allergy", "description": "allow egg"}]
     job = make_runner(MockTools(combos=[[]], options=options)).start("job-1", HOUSEHOLD)
-    assert job.status == "held"
+    assert (job.status, job.result_status) == ("done", "held")
     assert job.result["reason"] == "no_changeable_condition"
 
 
@@ -217,7 +224,7 @@ def test_condition_change_rounds_are_capped():
     job = runner.start("job-1", HOUSEHOLD)
     job = answer(runner, job, {"option_id": "spicy"})
     job = answer(runner, job, {"option_id": "spicy"})
-    assert job.status == "held"
+    assert (job.status, job.result_status) == ("done", "held")
     assert job.result["reason"] == "no_allowed_combination"
 
 
@@ -400,3 +407,189 @@ def test_quantity_bounds_are_allowed(value):
     job = answer(runner, job, {"image_id": "img-1"})
     items = [{"name": "carrot", "value": value, "unit": "ea", "confirmed": True}]
     assert answer(runner, job, {"inventory": items}).pending["kind"] == "guardian_approval"
+
+
+# --- Agreed 2026-11-21: status model, resolve_ingredients, validation_failed ---
+
+LABEL_CHECK = {
+    "id": "nc-1",
+    "code": "ingredient_unknown",
+    "question": "check the sauce label",
+    "resolvable": True,
+}
+NEEDS_LABEL = {"ok": False, "issues": [], "needs_confirmation": [LABEL_CHECK]}
+RESOLVED = {
+    "resolutions": [
+        {"id": "nc-1", "outcome": "resolved", "basis": "product_label", "data": {"egg": False}}
+    ]
+}
+
+
+class RecordingLedger(InMemoryJobLedger):
+    def __init__(self) -> None:
+        super().__init__()
+        self.statuses: list[str] = []
+
+    def create_if_absent(self, record):
+        stored, created = super().create_if_absent(record)
+        self.statuses.append(stored.status)
+        return stored, created
+
+    def claim_waiting(self, *args):
+        claimed = super().claim_waiting(*args)
+        if claimed:
+            self.statuses.append(claimed.status)
+        return claimed
+
+    def update_if(self, record, expected_status, expected_version):
+        saved = super().update_if(record, expected_status, expected_version)
+        self.statuses.append(saved.status)
+        return saved
+
+
+def test_status_flow_queued_running_waiting_resuming_done():
+    ledger = RecordingLedger()
+    graph = build_dinner_plan_graph(MockTools(), checkpointer=InMemorySaver())
+    runner = GraphRunner(graph, "dinner_plan", ledger)
+    job = runner.start("job-1", HOUSEHOLD)
+    job = answer(runner, job, {"approved": True})
+    assert ledger.statuses == ["queued", "running", "waiting", "resuming", "running", "done"]
+    assert (job.status, job.result_status) == ("done", "approved")
+
+
+def test_expired_job_cannot_be_resumed():
+    runner = make_runner(MockTools())
+    job = runner.start("job-1", HOUSEHOLD)
+    expired = runner._ledger.expire("job-1", job.version)
+    assert expired.status == "expired"
+    with pytest.raises(JobNotWaiting):
+        runner.resume("job-1", HOUSEHOLD, "guardian", expired.version, {"approved": True})
+
+
+def test_only_waiting_or_resuming_jobs_expire():
+    runner = make_runner(MockTools())
+    job = runner.start("job-1", HOUSEHOLD)
+    job = answer(runner, job, {"approved": True})
+    assert runner._ledger.expire("job-1", job.version) is None
+    assert runner._ledger.get("job-1").status == "done"
+
+
+def test_worker_cannot_overwrite_expired_job():
+    runner = make_runner(MockTools())
+    job = runner.start("job-1", HOUSEHOLD)
+    runner._ledger.expire("job-1", job.version)
+    finished = replace(job, status="done", version=job.version + 1)
+    with pytest.raises(StaleVersion):
+        runner._ledger.update_if(finished, "waiting", job.version)
+    assert runner._ledger.get("job-1").status == "expired"
+
+
+def test_resolvable_ingredient_waits_then_revalidates():
+    tools = MockTools(validations=[NEEDS_LABEL, OK])
+    runner = make_runner(tools)
+    job = runner.start("job-1", HOUSEHOLD)
+    assert job.pending == {
+        "kind": "resolve_ingredients",
+        "items": [
+            {"id": "nc-1", "code": "ingredient_unknown", "question": "check the sauce label"}
+        ],
+    }
+    job = answer(runner, job, RESOLVED)
+    assert job.pending["kind"] == "guardian_approval"
+    assert tools.calls["validate_plan"] == 2
+    assert tools.calls["compose_plan"] == 1
+
+
+def test_unresolved_answer_holds_with_needs_confirmation():
+    runner = make_runner(MockTools(validations=[NEEDS_LABEL]))
+    job = runner.start("job-1", HOUSEHOLD)
+    job = answer(runner, job, {"resolutions": [{"id": "nc-1", "outcome": "unresolved"}]})
+    assert (job.status, job.result_status) == ("done", "held")
+    assert job.result["reason"] == "needs_confirmation"
+
+
+def test_still_unclear_after_resolution_holds():
+    tools = MockTools(validations=[NEEDS_LABEL, NEEDS_LABEL])
+    runner = make_runner(tools)
+    job = runner.start("job-1", HOUSEHOLD)
+    job = answer(runner, job, RESOLVED)
+    assert (job.status, job.result_status) == ("done", "held")
+    assert job.result["reason"] == "needs_confirmation"
+    assert tools.calls["apply_resolutions"] == 1
+
+
+def test_mixed_resolvable_items_hold_immediately():
+    mixed = {
+        "ok": False,
+        "issues": [],
+        "needs_confirmation": [LABEL_CHECK, {"id": "nc-2", "code": "allergy_unknown"}],
+    }
+    job = make_runner(MockTools(validations=[mixed])).start("job-1", HOUSEHOLD)
+    assert (job.status, job.result_status) == ("done", "held")
+
+
+def test_only_guardian_resolves_ingredients():
+    runner = make_runner(MockTools(validations=[NEEDS_LABEL, OK]))
+    job = runner.start("job-1", HOUSEHOLD)
+    with pytest.raises(JobForbidden):
+        answer(runner, job, RESOLVED, role="caregiver")
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"resolutions": []},
+        {"resolutions": [{"id": "other", "outcome": "resolved"}]},
+        {"resolutions": [{"id": "nc-1", "outcome": "maybe"}]},
+        {"resolutions": [{"id": "nc-1", "outcome": "resolved", "data": "egg"}]},
+        {"resolutions": [{"id": "nc-1", "outcome": "resolved", "basis": "product_label"}] * 2},
+        {"resolutions": [{"id": "nc-1", "outcome": "resolved"}]},
+        {"resolutions": [{"id": "nc-1", "outcome": "resolved", "basis": "guess"}]},
+        {**RESOLVED, "confirmed_by": {"role": "guardian", "id": "forged"}},
+    ],
+)
+def test_invalid_resolutions_are_rejected(bad):
+    runner = make_runner(MockTools(validations=[NEEDS_LABEL, OK]))
+    job = runner.start("job-1", HOUSEHOLD)
+    with pytest.raises(InvalidAnswer):
+        answer(runner, job, bad)
+    assert runner._ledger.get("job-1").version == job.version
+
+
+def test_resolution_cannot_relax_allergies():
+    tools = MockTools(validations=[NEEDS_LABEL, OK], relax_in_place=True)
+    runner = make_runner(tools)
+    job = runner.start("job-1", HOUSEHOLD)
+    with pytest.raises(ValueError, match="allergies"):
+        answer(runner, job, RESOLVED)
+    assert runner._ledger.get("job-1").status == "failed"
+
+
+def test_validation_failed_result_lists_issues_for_guardian():
+    tools = MockTools(validations=[FAIL])
+    job = make_runner(tools).start("job-1", HOUSEHOLD)
+    assert (job.status, job.result_status) == ("done", "held")
+    assert job.result["reason"] == "validation_failed"
+    assert job.result["details"]["issues"] == [{"code": "portion_out_of_range"}]
+    assert job.pending is None  # no extra wait point; the guardian starts a new job
+
+
+def test_resolution_records_who_when_and_basis():
+    tools = MockTools(validations=[NEEDS_LABEL, OK])
+    graph = build_dinner_plan_graph(tools, checkpointer=InMemorySaver())
+    runner = GraphRunner(
+        graph, "dinner_plan", InMemoryJobLedger(), clock=lambda: "2026-11-21T09:00:00+00:00"
+    )
+    job = runner.start("job-1", HOUSEHOLD)
+    job = runner.resume("job-1", HOUSEHOLD, "guardian", job.version, RESOLVED, actor_id="user-7")
+    job = answer(runner, job, {"approved": True})
+    assert job.result["ingredient_confirmations"] == [
+        {
+            "id": "nc-1",
+            "basis": "product_label",
+            "data": {"egg": False},
+            "confirmed_by": {"role": "guardian", "id": "user-7"},
+            "confirmed_at": "2026-11-21T09:00:00+00:00",
+        }
+    ]
+    assert job.accepted_by == {"role": "guardian", "id": None}  # last answer: approval
