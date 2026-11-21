@@ -1,3 +1,4 @@
+import threading
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -36,6 +37,7 @@ class MockTools:
     options: list[dict] = field(default_factory=list)
     validations: list[dict] = field(default_factory=lambda: [OK])
     relax_allergy: bool = False
+    relax_in_place: bool = False
     calls: dict[str, int] = field(default_factory=dict)
 
     def _count(self, name: str) -> int:
@@ -70,6 +72,9 @@ class MockTools:
 
     def apply_condition_change(self, conditions, option):
         self._count("apply_condition_change")
+        if self.relax_in_place:
+            conditions["allergies"].clear()
+            return conditions
         updated = {**conditions, "preferences": {**conditions["preferences"], "spicy": True}}
         if self.relax_allergy:
             updated["allergies"] = []
@@ -260,3 +265,122 @@ def test_start_is_idempotent():
     second = runner.start("job-1", HOUSEHOLD)
     assert first == second
     assert tools.calls["load_context"] == 1
+
+
+def test_graph_requires_checkpointer():
+    with pytest.raises(ValueError, match="checkpointer"):
+        build_dinner_plan_graph(MockTools(), checkpointer=None)
+
+
+def test_in_place_allergy_change_is_detected():
+    options = [{"id": "spicy", "condition_type": "preference", "description": "allow spicy"}]
+    tools = MockTools(combos=[[]], options=options, relax_in_place=True)
+    runner = make_runner(tools)
+    job = runner.start("job-1", HOUSEHOLD)
+    with pytest.raises(ValueError, match="allergies"):
+        answer(runner, job, {"option_id": "spicy"})
+    assert runner._ledger.get("job-1").status == "failed"
+
+
+def test_returned_records_do_not_share_ledger_data():
+    runner = make_runner(MockTools())
+    job = runner.start("job-1", HOUSEHOLD)
+    job.pending["kind"] = "edited-by-screen"
+    assert runner._ledger.get("job-1").pending["kind"] == "guardian_approval"
+
+
+def test_concurrent_start_runs_graph_once():
+    tools = MockTools()
+    runner = make_runner(tools)
+    barrier = threading.Barrier(2)
+    results = []
+
+    def call():
+        barrier.wait()
+        results.append(runner.start("job-1", HOUSEHOLD))
+
+    threads = [threading.Thread(target=call) for _ in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert tools.calls["load_context"] == 1
+    assert len(results) == 2
+
+
+class RacingLedger(InMemoryJobLedger):
+    """Makes both resume calls pass the pre-checks before either claims."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.barrier: threading.Barrier | None = None
+
+    def get(self, job_id):
+        record = super().get(job_id)
+        if self.barrier is not None:
+            self.barrier.wait()
+        return record
+
+
+def test_concurrent_resume_runs_graph_once():
+    tools = MockTools(inventory_fresh=False)
+    ledger = RacingLedger()
+    graph = build_dinner_plan_graph(tools, checkpointer=InMemorySaver())
+    runner = GraphRunner(graph, "dinner_plan", ledger)
+    job = runner.start("job-1", HOUSEHOLD)
+    ledger.barrier = threading.Barrier(2)
+    outcomes = []
+
+    def call(image_id):
+        try:
+            runner.resume("job-1", HOUSEHOLD, "guardian", job.version, {"image_id": image_id})
+            outcomes.append("ok")
+        except StaleVersion:
+            outcomes.append("conflict")
+
+    threads = [threading.Thread(target=call, args=(f"img-{i}",)) for i in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert sorted(outcomes) == ["conflict", "ok"]
+    assert tools.calls["check_photo_quality"] == 1
+
+
+@pytest.mark.parametrize("bad", [None, "", "   ", 123])
+def test_invalid_image_id_keeps_waiting_version(bad):
+    runner = make_runner(MockTools(inventory_fresh=False))
+    job = runner.start("job-1", HOUSEHOLD)
+    with pytest.raises(InvalidAnswer):
+        answer(runner, job, {"image_id": bad})
+    assert runner._ledger.get("job-1").version == job.version
+    assert answer(runner, job, {"image_id": "img-1"}).pending["kind"] == "inventory_confirm"
+
+
+@pytest.mark.parametrize(
+    "items",
+    [
+        [None],
+        [{"value": 1, "unit": "ea", "confirmed": True}],
+        [{"name": "carrot", "unit": "ea", "confirmed": True}],
+        [{"name": "carrot", "value": True, "unit": "ea", "confirmed": True}],
+        [{"name": "carrot", "value": 1, "unit": "", "confirmed": True}],
+        [{"name": "carrot", "value": 1, "unit": "ea", "confirmed": "yes"}],
+    ],
+)
+def test_invalid_inventory_items_are_rejected(items):
+    runner = make_runner(MockTools(inventory_fresh=False))
+    job = runner.start("job-1", HOUSEHOLD)
+    job = answer(runner, job, {"image_id": "img-1"})
+    with pytest.raises(InvalidAnswer):
+        answer(runner, job, {"inventory": items})
+    assert runner._ledger.get("job-1").version == job.version
+
+
+def test_unknown_quantity_stays_null():
+    runner = make_runner(MockTools(inventory_fresh=False))
+    job = runner.start("job-1", HOUSEHOLD)
+    job = answer(runner, job, {"image_id": "img-1"})
+    unknown = [{"name": "carrot", "value": None, "unit": None, "confirmed": False}]
+    job = answer(runner, job, {"inventory": unknown})
+    assert job.pending["kind"] == "guardian_approval"

@@ -6,6 +6,7 @@ flow: when to ask for a photo, retakes, which branch to take on conflicts,
 and when to stop and wait for a person.
 """
 
+import copy
 from typing import Any, Protocol
 
 from langgraph.graph import END, START, StateGraph
@@ -83,7 +84,11 @@ def _hold_or(next_node: str):
     return route
 
 
-def build_dinner_plan_graph(tools: DinnerPlanTools, checkpointer=None):
+def build_dinner_plan_graph(tools: DinnerPlanTools, checkpointer):
+    # Every normal path waits for a person, and resume needs a checkpoint.
+    if checkpointer is None:
+        raise ValueError("dinner plan graph requires a checkpointer")
+
     def load_context(state: DinnerPlanState) -> dict:
         ctx = tools.load_context(state["household_id"])
         return {
@@ -175,9 +180,15 @@ def build_dinner_plan_graph(tools: DinnerPlanTools, checkpointer=None):
         chosen = next((o for o in options if o["id"] == answer.get("option_id")), None)
         if chosen is None:
             return {"stage": "choose_condition", "hold_reason": "condition_change_declined"}
-        updated = tools.apply_condition_change(state["conditions"], chosen)
+        # Snapshot first: the tool gets a copy, so in-place edits cannot move the baseline.
+        protected = {
+            key: copy.deepcopy(state["conditions"].get(key)) for key in PROTECTED_CONDITIONS
+        }
+        updated = tools.apply_condition_change(
+            copy.deepcopy(state["conditions"]), copy.deepcopy(chosen)
+        )
         for key in PROTECTED_CONDITIONS:
-            if updated.get(key) != state["conditions"].get(key):
+            if updated.get(key) != protected[key]:
                 raise ValueError(f"condition change must not modify {key}")
         return {
             "stage": "choose_condition",
