@@ -300,7 +300,12 @@ def build_dinner_plan_graph(tools: DinnerPlanTools, checkpointer):
         details = state.get("validation") if from_validation else None
         return {
             "stage": "hold",
-            "result": {"status": "held", "reason": reason, "details": details},
+            "result": {
+                "status": "held",
+                "reason": reason,
+                "details": details,
+                "ingredient_confirmations": state.get("ingredient_confirmations", []),
+            },
         }
 
     builder = StateGraph(DinnerPlanState)

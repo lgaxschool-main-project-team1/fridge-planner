@@ -227,6 +227,8 @@ class GraphRunner:
             raise JobForbidden(f"{actor_role} cannot answer {kind}")
         # Validate before claiming so a bad answer can be resent at the same version.
         _check_answer(kind, answer, record.pending)
+        if kind == "resolve_ingredients" and not _is_text(actor_id):
+            raise InvalidAnswer("ingredient resolution requires a confirmer ID")
         confirmed = {
             **answer,
             "confirmed_by": {"role": actor_role, "id": actor_id},
@@ -312,11 +314,13 @@ def _check_resolutions(resolutions: Any, pending: dict[str, Any]) -> None:
     for res in resolutions:
         if not isinstance(res, dict) or not _is_text(res.get("id")):
             raise InvalidAnswer("each resolution requires an id")
-        if res.get("outcome") not in RESOLUTION_OUTCOMES:
+        outcome = res.get("outcome")
+        if not isinstance(outcome, str) or outcome not in RESOLUTION_OUTCOMES:
             raise InvalidAnswer("resolution outcome must be resolved or unresolved")
         if "data" in res and not isinstance(res["data"], dict):
             raise InvalidAnswer("resolution data must be an object")
-        if res["outcome"] == "resolved" and res.get("basis") not in RESOLUTION_BASES:
+        basis = res.get("basis")
+        if outcome == "resolved" and (not isinstance(basis, str) or basis not in RESOLUTION_BASES):
             raise InvalidAnswer("resolved items need basis: product_label or actual_ingredient")
         seen.add(res["id"])
     if seen != expected or len(seen) != len(resolutions):

@@ -101,8 +101,10 @@ def make_runner(tools: MockTools) -> GraphRunner:
     return GraphRunner(graph, "dinner_plan", InMemoryJobLedger())
 
 
-def answer(runner, job, value, role="guardian"):
-    return runner.resume(job.job_id, HOUSEHOLD, role, job.version, value)
+def answer(runner, job, value, role="guardian", *, actor_id=None):
+    if actor_id is None and "resolutions" in value:
+        actor_id = "test-user"
+    return runner.resume(job.job_id, HOUSEHOLD, role, job.version, value, actor_id=actor_id)
 
 
 def test_fresh_inventory_skips_photo_and_waits_for_guardian_approval():
@@ -516,6 +518,10 @@ def test_still_unclear_after_resolution_holds():
     assert (job.status, job.result_status) == ("done", "held")
     assert job.result["reason"] == "needs_confirmation"
     assert tools.calls["apply_resolutions"] == 1
+    (confirmation,) = runner._ledger.get("job-1").result["ingredient_confirmations"]
+    assert confirmation["confirmed_by"] == {"role": "guardian", "id": "test-user"}
+    assert confirmation["basis"] == "product_label"
+    assert confirmation["data"] == {"egg": False}
 
 
 def test_mixed_resolvable_items_hold_immediately():
@@ -539,6 +545,8 @@ def test_only_guardian_resolves_ingredients():
     "bad",
     [
         {"resolutions": []},
+        {"resolutions": [{"id": "nc-1", "outcome": []}]},
+        {"resolutions": [{"id": "nc-1", "outcome": "resolved", "basis": {}}]},
         {"resolutions": [{"id": "other", "outcome": "resolved"}]},
         {"resolutions": [{"id": "nc-1", "outcome": "maybe"}]},
         {"resolutions": [{"id": "nc-1", "outcome": "resolved", "data": "egg"}]},
@@ -554,6 +562,15 @@ def test_invalid_resolutions_are_rejected(bad):
     with pytest.raises(InvalidAnswer):
         answer(runner, job, bad)
     assert runner._ledger.get("job-1").version == job.version
+
+
+@pytest.mark.parametrize("actor_id", [None, " "])
+def test_resolution_requires_actor_id(actor_id):
+    runner = make_runner(MockTools(validations=[NEEDS_LABEL, OK]))
+    job = runner.start("job-1", HOUSEHOLD)
+    with pytest.raises(InvalidAnswer, match="confirmer ID"):
+        runner.resume("job-1", HOUSEHOLD, "guardian", job.version, RESOLVED, actor_id=actor_id)
+    assert runner._ledger.get("job-1") == job
 
 
 def test_resolution_cannot_relax_allergies():
