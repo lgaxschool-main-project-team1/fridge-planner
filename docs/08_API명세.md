@@ -51,7 +51,7 @@ R2·R4·R6 검토용 제안이다. 현재 외부에서 검증한 경로는 `GET 
 }
 ```
 
-상태는 `queued`, `running`, `needs_input`, `completed`, `failed`를 제안한다. `stage`는 화면 안내 단계이며 `pending_input.type`은 허용되는 응답 종류다. 예를 들어 확인 요청은 `{"expected_version":3,"type":"confirm_inventory","data":{"items":[{"ingredient_id":"ing_1","quantity":2,"unit":"piece"}]}}`이다. 응답 처리와 작업 재개 요청을 MySQL 트랜잭션에 저장한다. 초기 진행 화면은 조회 API로 연결하고 필요 시 SSE를 추가한다. 재접속하면 작업 조회로 최신 상태를 복원한다.
+상태는 `queued`, `running`, `needs_input`, `completed`, `failed`, `expired`다(원장 상태와의 대응은 [작업 상태 계약](contracts/state.md) 5절, 2026-11-21 합의). 만료된 작업은 재개할 수 없으며 새 작업으로 다시 시작한다. `stage`는 화면 안내 단계이며 `pending_input.type`은 허용되는 응답 종류다. 예를 들어 확인 요청은 `{"expected_version":3,"type":"confirm_inventory","data":{"items":[{"ingredient_id":"ing_1","quantity":2,"unit":"piece"}]}}`이다. 응답 처리와 작업 재개 요청을 MySQL 트랜잭션에 저장한다. 초기 진행 화면은 조회 API로 연결하고 필요 시 SSE를 추가한다. 재접속하면 작업 조회로 최신 상태를 복원한다.
 
 ## A. 저녁 계획·재고·장보기
 

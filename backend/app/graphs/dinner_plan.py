@@ -19,6 +19,9 @@ MAX_RETAKES = 2
 MAX_PLAN_RETRIES = 2
 # Proposal: cap condition-change rounds so the conflict loop always ends.
 MAX_CONDITION_CHANGES = 2
+# Agreed 2026-11-21: the guardian gets one chance to fill in missing ingredient
+# info; if it is still unclear afterwards the job ends as held/needs_confirmation.
+MAX_RESOLUTION_ROUNDS = 1
 
 PROTECTED_CONDITIONS = ("allergies", "required_exclusions")
 
@@ -58,7 +61,17 @@ class DinnerPlanTools(Protocol):
         """Return a preparation plan built only from the given combinations."""
 
     def validate_plan(self, plan: dict[str, Any], conditions: dict[str, Any]) -> dict[str, Any]:
-        """Return {"ok": bool, "issues": [...], "needs_confirmation": [...]}."""
+        """Return {"ok": bool, "issues": [...], "needs_confirmation": [...]}.
+
+        Each needs_confirmation item: {"id", "code", "question"?, "resolvable": bool}.
+        ``resolvable`` is True only when a guardian can check a product label or
+        the actual ingredient to fill in the missing information.
+        """
+
+    def apply_resolutions(
+        self, conditions: dict[str, Any], resolutions: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        """Return conditions with confirmed ingredient info; never relaxes protected ones."""
 
 
 class DinnerPlanState(CommonState, total=False):
@@ -75,6 +88,8 @@ class DinnerPlanState(CommonState, total=False):
     plan: dict[str, Any] | None
     plan_retries: int
     validation: dict[str, Any] | None
+    resolution_rounds: int
+    ingredient_confirmations: list[dict[str, Any]]
 
 
 def _hold_or(next_node: str):
@@ -99,6 +114,7 @@ def build_dinner_plan_graph(tools: DinnerPlanTools, checkpointer):
             "retake_count": 0,
             "condition_changes": 0,
             "plan_retries": 0,
+            "resolution_rounds": 0,
             "hold_reason": None,
         }
 
@@ -209,9 +225,13 @@ def build_dinner_plan_graph(tools: DinnerPlanTools, checkpointer):
     def validate_plan(state: DinnerPlanState) -> dict:
         result = tools.validate_plan(state["plan"], state["conditions"])
         update: dict = {"stage": "validate_plan", "validation": result}
-        if result.get("needs_confirmation"):
-            # Unknown allergy/ingredient status cannot be fixed by retrying.
-            update["hold_reason"] = "needs_confirmation"
+        needs = result.get("needs_confirmation") or []
+        if needs:
+            # Retrying the plan cannot fix unknown ingredients. Ask the guardian only
+            # when every item can be checked, and only once.
+            resolvable = all(item.get("resolvable") is True for item in needs)
+            if not resolvable or state.get("resolution_rounds", 0) >= MAX_RESOLUTION_ROUNDS:
+                update["hold_reason"] = "needs_confirmation"
         elif not result["ok"]:
             if state.get("plan_retries", 0) >= MAX_PLAN_RETRIES:
                 update["hold_reason"] = "validation_failed"
@@ -222,14 +242,63 @@ def build_dinner_plan_graph(tools: DinnerPlanTools, checkpointer):
     def route_after_validation(state: DinnerPlanState) -> str:
         if state.get("hold_reason"):
             return "hold"
+        if state["validation"].get("needs_confirmation"):
+            return "resolve_ingredients"
         return "await_approval" if state["validation"]["ok"] else "compose_plan"
+
+    def resolve_ingredients(state: DinnerPlanState) -> dict:
+        items = [
+            {key: item[key] for key in ("id", "code", "question") if key in item}
+            for item in state["validation"]["needs_confirmation"]
+        ]
+        answer = interrupt({"kind": "resolve_ingredients", "items": items})
+        resolutions = answer["resolutions"]
+        # Keep who confirmed what, when and on which basis (docs/04 section 3).
+        confirmations = [
+            {
+                "id": res["id"],
+                "basis": res["basis"],
+                "data": res.get("data", {}),
+                "confirmed_by": answer["confirmed_by"],
+                "confirmed_at": answer["confirmed_at"],
+            }
+            for res in resolutions
+            if res["outcome"] == "resolved"
+        ]
+        history = state.get("ingredient_confirmations", []) + confirmations
+        if len(confirmations) != len(resolutions):
+            return {
+                "stage": "resolve_ingredients",
+                "hold_reason": "needs_confirmation",
+                "ingredient_confirmations": history,
+            }
+        protected = {
+            key: copy.deepcopy(state["conditions"].get(key)) for key in PROTECTED_CONDITIONS
+        }
+        updated = tools.apply_resolutions(
+            copy.deepcopy(state["conditions"]), copy.deepcopy(resolutions)
+        )
+        for key in PROTECTED_CONDITIONS:
+            if updated.get(key) != protected[key]:
+                raise ValueError(f"ingredient resolution must not modify {key}")
+        return {
+            "stage": "resolve_ingredients",
+            "conditions": updated,
+            "resolution_rounds": state.get("resolution_rounds", 0) + 1,
+            "ingredient_confirmations": history,
+        }
 
     def await_approval(state: DinnerPlanState) -> dict:
         answer = interrupt(
             {"kind": "guardian_approval", "plan": state["plan"], "validation": state["validation"]}
         )
         status = "approved" if answer["approved"] else "rejected"
-        return {"stage": "await_approval", "result": {"status": status, "plan": state["plan"]}}
+        result = {
+            "status": status,
+            "plan": state["plan"],
+            "ingredient_confirmations": state.get("ingredient_confirmations", []),
+        }
+        return {"stage": "await_approval", "result": result}
 
     def hold(state: DinnerPlanState) -> dict:
         reason = state["hold_reason"]
@@ -237,7 +306,12 @@ def build_dinner_plan_graph(tools: DinnerPlanTools, checkpointer):
         details = state.get("validation") if from_validation else None
         return {
             "stage": "hold",
-            "result": {"status": "held", "reason": reason, "details": details},
+            "result": {
+                "status": "held",
+                "reason": reason,
+                "details": details,
+                "ingredient_confirmations": state.get("ingredient_confirmations", []),
+            },
         }
 
     builder = StateGraph(DinnerPlanState)
@@ -252,6 +326,7 @@ def build_dinner_plan_graph(tools: DinnerPlanTools, checkpointer):
         ("choose_condition", choose_condition),
         ("compose_plan", compose_plan),
         ("validate_plan", validate_plan),
+        ("resolve_ingredients", resolve_ingredients),
         ("await_approval", await_approval),
         ("hold", hold),
     ]:
@@ -278,7 +353,13 @@ def build_dinner_plan_graph(tools: DinnerPlanTools, checkpointer):
     )
     builder.add_edge("compose_plan", "validate_plan")
     builder.add_conditional_edges(
-        "validate_plan", route_after_validation, ["await_approval", "compose_plan", "hold"]
+        "validate_plan",
+        route_after_validation,
+        ["await_approval", "compose_plan", "resolve_ingredients", "hold"],
+    )
+    # Re-validate the same plan with the confirmed ingredient info.
+    builder.add_conditional_edges(
+        "resolve_ingredients", _hold_or("validate_plan"), ["validate_plan", "hold"]
     )
     builder.add_edge("await_approval", END)
     builder.add_edge("hold", END)
