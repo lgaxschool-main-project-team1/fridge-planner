@@ -13,6 +13,7 @@ the MySQL table, where the same rule becomes a conditional UPDATE.
 """
 
 import copy
+import math
 import threading
 from dataclasses import dataclass, replace
 from numbers import Real
@@ -218,7 +219,11 @@ def _is_text(value: Any) -> bool:
 
 
 def _is_quantity(value: Any) -> bool:
-    return value is None or (isinstance(value, Real) and not isinstance(value, bool))
+    if value is None:
+        return True
+    if not isinstance(value, Real) or isinstance(value, bool):
+        return False
+    return math.isfinite(value) and value >= 0
 
 
 def _check_inventory_item(item: Any) -> None:
@@ -228,7 +233,7 @@ def _check_inventory_item(item: Any) -> None:
         raise InvalidAnswer("inventory item requires a name")
     # Unknown quantity stays null; it is never treated as 0.
     if "value" not in item or not _is_quantity(item["value"]):
-        raise InvalidAnswer("inventory item value must be a number or null")
+        raise InvalidAnswer("inventory item value must be a finite number >= 0 or null")
     if "unit" not in item or not (item["unit"] is None or _is_text(item["unit"])):
         raise InvalidAnswer("inventory item unit must be text or null")
     if not isinstance(item.get("confirmed"), bool):

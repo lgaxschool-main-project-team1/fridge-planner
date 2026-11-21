@@ -59,8 +59,8 @@
 | `version` | 잠금 번호 |
 | `schema_version` | 상태 형식 버전 |
 | `stage` | 화면 안내 단계 |
-| `pending_type` | 대기 중인 확인 종류 (6절). 대기가 아니면 `null` |
-| `pending_payload` | 확인 화면에 필요한 데이터(JSON). 사진은 `image_id`만 |
+| `pending_type` | 대기 중인 확인 종류 (6절). `waiting`·`resuming`에서 유지하고, 그 밖의 상태에서는 `null` |
+| `pending_payload` | 확인 화면에 필요한 데이터(JSON). 사진은 `image_id`만. `pending_type`과 같은 규칙으로 유지 |
 | `accepted_input` | 선점에 성공한 응답 `data`(JSON). `resuming` 재등록 시 이 값으로 재개. 다음 저장 때 `null` |
 | `accepted_version` | 응답이 대상으로 한 대기 버전(`expected_version`). 재등록·되돌리기 조건에 사용 |
 | `allowed_roles` | 응답 가능한 역할 |
@@ -89,7 +89,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
   3. 1행 성공했을 때만 Celery에 재개 작업(작업 ID만 전달)을 넣는다. 0행이면 `409 VERSION_CONFLICT`. Worker는 원장의 `accepted_input`을 읽어 재개한다.
   4. UPDATE 후 Celery 등록이 실패하면 `resuming`에 멈출 수 있다. 일정 시간이 지난 `resuming`은 둘 중 하나로 처리한다. 시간 기준·방식(outbox 등)은 **확인 필요**.
      - 재등록: `accepted_input`을 그대로 두고 작업 ID를 다시 넣는다.
-     - 되돌리기: `SET status='waiting', version=version+1, accepted_input=NULL, accepted_version=NULL WHERE id=? AND status='resuming' AND version=?`. 남아 있는 `pending_type`·`pending_payload`로 같은 확인 화면을 다시 보여준다.
+     - 되돌리기: `SET status='waiting', version=version+1, accepted_input=NULL, accepted_version=NULL WHERE id=? AND status='resuming' AND version=? AND accepted_version=? AND pending_type=?`. 조건 값은 되돌리기 직전에 읽은 행의 값이며 `version = accepted_version + 1`이어야 한다. 이는 선점 이후 다른 저장이 없었다는 뜻이고, `pending_type`·`pending_payload`는 Worker만 바꾸므로 원래 확인 지점 그대로다. 남아 있는 `pending_type`·`pending_payload`로 같은 확인 화면을 다시 보여준다.
 - Worker는 대기 지점에서 상태를 `waiting`으로 저장하고 태스크를 종료한다.
 
 ### 08 API 상태와의 대응 — 확인 필요
@@ -113,7 +113,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 | --- | --- | --- | --- |
 | `submit_fridge_image` | 사진 요청·재촬영 | `{"image_id"}` | 보호자·돌봄자 |
 | `confirm_inventory` | 재고 후보 확인·직접 입력 | `{"items": [...]}` | 보호자·돌봄자 |
-| `choose_alternative` | 조건 충돌 시 대안 선택 | `{"option_id"}` 또는 `null`(거절) | 보호자 |
+| `choose_alternative` | 조건 충돌 시 대안 선택 | `{"option_id": "<선택지 id>"}`, 거절은 `{"option_id": null}` | 보호자 |
 | `resolve_ingredients` | 알레르기·성분 미확인 해소 | 08에서 정의 필요 | 보호자 |
 | `approve_plan` | 최종 승인 | `{"approved": bool}` | 보호자 |
 
@@ -157,6 +157,6 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 - 상태 `approved`·`rejected`·`held`를 `status=done` + `result_status`로 분리하고 `resuming`·`expired`를 추가
 - 확인 종류 `photo`·`inventory_confirm`·`condition_choice`·`guardian_approval`을 6절 이름으로 변경
 - 응답 형식을 6절에 맞춰 실행기 검사·그래프·테스트를 함께 변경
-  - 재고: `{"inventory": [...]}` → `{"items": [...]}` (품목 필드명은 08의 `ingredient_id`·`quantity`·`unit` 기준으로 재정의)
-  - 대안 거절: 현재 `{"option_id": <선택지에 없는 값>}` → `{"option_id": null}` 허용
+  - 재고: `{"inventory": [...]}` → `{"items": [...]}` (품목 필드명은 08의 `ingredient_id`·`quantity`·`unit` 기준으로 재정의). 수량은 유한한 0 이상 숫자 또는 `null`
+  - 대안 거절: 현재 `{"option_id": <선택지에 없는 값>}`도 거절로 처리 → 6절과 같은 `{"option_id": null}`만 거절로 허용하고, 선택지에 없는 문자열은 `422`로 거부
 - 메모리 원장 → MySQL `agent_job`. 원자적 선점(`claim_waiting`)·최초 생성(`create_if_absent`)·버전 조건 저장(`update_if_version`)은 메모리 원장에 구현돼 있으며 조건부 UPDATE·INSERT로 옮긴다

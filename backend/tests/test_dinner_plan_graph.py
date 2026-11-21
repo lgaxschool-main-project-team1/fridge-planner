@@ -364,6 +364,9 @@ def test_invalid_image_id_keeps_waiting_version(bad):
         [{"value": 1, "unit": "ea", "confirmed": True}],
         [{"name": "carrot", "unit": "ea", "confirmed": True}],
         [{"name": "carrot", "value": True, "unit": "ea", "confirmed": True}],
+        [{"name": "carrot", "value": -1, "unit": "ea", "confirmed": True}],
+        [{"name": "carrot", "value": float("nan"), "unit": "ea", "confirmed": True}],
+        [{"name": "carrot", "value": float("inf"), "unit": "ea", "confirmed": True}],
         [{"name": "carrot", "value": 1, "unit": "", "confirmed": True}],
         [{"name": "carrot", "value": 1, "unit": "ea", "confirmed": "yes"}],
     ],
@@ -384,3 +387,11 @@ def test_unknown_quantity_stays_null():
     unknown = [{"name": "carrot", "value": None, "unit": None, "confirmed": False}]
     job = answer(runner, job, {"inventory": unknown})
     assert job.pending["kind"] == "guardian_approval"
+
+
+def test_zero_quantity_is_allowed():
+    runner = make_runner(MockTools(inventory_fresh=False))
+    job = runner.start("job-1", HOUSEHOLD)
+    job = answer(runner, job, {"image_id": "img-1"})
+    empty = [{"name": "carrot", "value": 0, "unit": "ea", "confirmed": True}]
+    assert answer(runner, job, {"inventory": empty}).pending["kind"] == "guardian_approval"
