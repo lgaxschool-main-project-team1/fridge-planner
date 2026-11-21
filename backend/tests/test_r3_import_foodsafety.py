@@ -111,3 +111,44 @@ def test_cli_requires_key(tmp_path, monkeypatch):
 
 def test_repeated_rows_become_one_draft(rows, seed):
     assert len(fs.drafts_from_rows(rows + rows, seed, TODAY)) == len(rows)
+
+
+@pytest.mark.parametrize(
+    ("raw", "name", "value", "unit", "note"),
+    [
+        ("당근(20g)", "당근", 20.0, "g", None),
+        ("애호박(1/2개)", "애호박", 0.5, "개", None),
+        ("브로콜리(¼개)", "브로콜리", 0.25, "개", None),
+        ("물 300ml(1½컵)", "물", 300.0, "ml", "1½컵"),
+        ("오리고기(훈제오리 가슴살, 150g)", "오리고기", 150.0, "g", "훈제오리 가슴살"),
+        ("그린커리", "그린커리", None, None, None),
+        ("설탕적당량", "설탕", None, None, "적당량"),
+    ],
+)
+def test_ingredient_formats(raw, name, value, unit, note):
+    entry = fs._parse_item(raw, None)
+    assert entry["name"] == name and entry["note"] == note
+    if value is None:
+        assert entry["amount"] is None
+    else:
+        assert entry["amount"] == {"value": value, "unit": unit}
+
+
+@pytest.mark.parametrize(
+    ("text", "servings", "first"),
+    [
+        ("[ 2인분 ] 양파(25g), 삼겹살(200g)", 2, "양파"),
+        ("2인분 기준<br>양파(1개)", 2, "양파"),
+        ("재료 1인분 봄동 10g", 1, "봄동"),
+        ("[추가 재료] 두부(150g)", None, "두부"),
+    ],
+)
+def test_servings_and_bracket_groups(text, servings, first):
+    items, got = fs.parse_ingredients(text, "테스트")
+    assert got == servings and items[0]["name"] == first
+
+
+def test_spoon_abbreviations_and_equals():
+    assert fs._parse_item("꿀(1Ts)", None)["amount"] == {"value": 1.0, "unit": "Ts"}
+    assert fs._parse_item("소금(0.4ts)", None)["amount"] == {"value": 0.4, "unit": "ts"}
+    assert fs._parse_item("물(4컵=800g)", None)["amount"] == {"value": 800.0, "unit": "g"}

@@ -98,11 +98,37 @@ ALLERGEN_KEYWORDS: dict[str, tuple[str, ...]] = {
 }
 
 HIDDEN_WORDS = re.compile(r"다지|다져|다진|갈아|간 뒤|으깨|섞어|숨겨")
-UNITS = r"kg|g|ml|mL|L|개|큰술|작은술|컵|장|마리|쪽|줄기|대|송이|봉지|모|톨|줌"
-AMOUNT = re.compile(
-    rf"^(?P<name>.+?)\s*(?P<num>\d+(?:\.\d+)?)\s*(?P<unit>{UNITS})?\s*(?:\((?P<note>[^)]*)\))?$"
+UNITS = (
+    r"kg|g|ml|mL|L|cc|Tbsp|tsp|Ts|ts"
+    r"|개|큰술|작은술|컵|장|마리|쪽|줄기|대|송이|봉지|모|톨|줌|알|뿌리|조각"
 )
-SERVINGS = re.compile(r"\[(\d+)인분\]")
+NUM = r"\d+(?:\.\d+)?(?:/\d+)?[½⅓⅔¼¾⅛]?|[½⅓⅔¼¾⅛]"
+# "연두부 75g(3/4모)" — amount after the name, optional note in parentheses.
+AMOUNT = re.compile(
+    rf"^(?P<name>.+?)\s*(?P<num>{NUM})\s*(?P<unit>{UNITS})?\s*(?:\((?P<note>[^)]*)\))?$"
+)
+# "당근(20g)", "애호박(1/2개)", "오리고기(훈제오리 가슴살, 150g)" — amount in parentheses.
+PAREN = re.compile(r"^(?P<name>[^()]+?)\s*\((?P<inner>[^()]*)\)$")
+INNER_AMOUNT = re.compile(rf"(?:^|[\s,=])(?P<num>{NUM})\s*(?P<unit>{UNITS})?\s*$")
+SERVINGS = re.compile(r"[\[(]?\s*(\d+)\s*인분\s*(?:기준)?\s*[\])]?")
+BRACKET_GROUP = re.compile(r"^\[(?P<group>[^\]]+)\]\s*")
+TAGS = re.compile(r"<[^>]+>")
+FRACTIONS = {"½": 0.5, "⅓": 1 / 3, "⅔": 2 / 3, "¼": 0.25, "¾": 0.75, "⅛": 0.125}
+VAGUE = ("약간", "적당량", "조금", "적당히")
+
+
+def parse_number(text: str) -> float:
+    """'1/2' → 0.5, '1½' → 1.5, '¼' → 0.25, '75' → 75."""
+    tail = FRACTIONS.get(text[-1], 0.0) if text else 0.0
+    head = text[:-1] if tail else text
+    if not head:
+        return round(tail, 4)
+    if "/" in head:
+        top, bottom = head.split("/", 1)
+        return round(float(top) / float(bottom) + tail, 4)
+    return round(float(head) + tail, 4)
+
+
 STEP_PREFIX = re.compile(r"^\s*\d+\s*[.)]\s*")
 STEP_SUFFIX = re.compile(r"(?<=[.!?。])\s*[a-z]$")
 
@@ -163,13 +189,17 @@ def parse_ingredients(text: str, recipe_name: str) -> tuple[list[dict], int | No
     group = None
     out = []
     compact_name = re.sub(r"\s", "", recipe_name)
-    for raw_line in (text or "").splitlines():
+    for raw_line in TAGS.sub("\n", text or "").splitlines():
         line = raw_line.strip().lstrip("·●•-").strip()
         if not line:
             continue
         if m := SERVINGS.search(line):
-            servings = int(m.group(1))
-            line = SERVINGS.sub("", line).strip()
+            if servings is None:  # the first mention is the recipe's basis
+                servings = int(m.group(1))
+            line = SERVINGS.sub(" ", line, count=1).strip()
+            line = re.sub(r"^재료\s*", "", line).strip()
+        if m := BRACKET_GROUP.match(line):
+            group, line = m.group("group").strip(), line[m.end() :].strip()
         if ":" in line:
             head, _, rest = line.partition(":")
             group, line = head.strip().lstrip("·●•").strip() or group, rest.strip()
@@ -177,20 +207,33 @@ def parse_ingredients(text: str, recipe_name: str) -> tuple[list[dict], int | No
             continue
         if re.sub(r"\s", "", line) == compact_name:
             continue  # first line often repeats the recipe name
-        if "," not in line and not re.search(r"\d|약간|적당량", line):
+        if "," not in line and "(" not in line and not re.search(rf"\d|{'|'.join(VAGUE)}", line):
             group = line  # section header such as "고명"
             continue
         for item in _split_items(line):
-            entry = {"raw": item, "group": group, "name": item, "amount": None, "note": None}
-            if m := AMOUNT.match(item):
-                entry["name"] = m.group("name").strip()
-                entry["amount"] = {"value": float(m.group("num")), "unit": m.group("unit")}
-                entry["note"] = m.group("note")
-            elif item.endswith(("약간", "적당량")):
-                entry["name"] = item.rsplit(" ", 1)[0] if " " in item else item
-                entry["note"] = item.split()[-1]
-            out.append(entry)
+            out.append(_parse_item(item, group))
     return out, servings
+
+
+def _parse_item(item: str, group: str | None) -> dict[str, Any]:
+    entry = {"raw": item, "group": group, "name": item, "amount": None, "note": None}
+    if m := AMOUNT.match(item):
+        entry["name"] = m.group("name").strip()
+        entry["amount"] = {"value": parse_number(m.group("num")), "unit": m.group("unit")}
+        entry["note"] = m.group("note")
+    elif m := PAREN.match(item):
+        entry["name"] = m.group("name").strip()
+        inner = m.group("inner").strip()
+        if a := INNER_AMOUNT.search(inner):
+            entry["amount"] = {"value": parse_number(a.group("num")), "unit": a.group("unit")}
+            rest = inner[: a.start()].strip(" ,")
+            entry["note"] = rest or None
+        else:
+            entry["note"] = inner or None
+    elif suffix := next((v for v in VAGUE if item.endswith(v)), None):
+        entry["name"] = item[: -len(suffix)].strip() or item
+        entry["note"] = suffix
+    return entry
 
 
 def suggest_allergens(name: str) -> list[str]:
