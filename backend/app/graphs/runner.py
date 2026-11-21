@@ -16,7 +16,7 @@ import copy
 import math
 import threading
 from dataclasses import dataclass, replace
-from numbers import Real
+from numbers import Integral, Real
 from typing import Any, Literal
 
 from langgraph.types import Command
@@ -37,6 +37,10 @@ REQUIRED_ANSWER_KEYS: dict[str, str] = {
     "condition_choice": "option_id",
     "guardian_approval": "approved",
 }
+
+# Proposal: upper bound for one inventory quantity (any unit). Keeps values
+# inside what the checkpoint serializer and MySQL can store (64-bit).
+MAX_QUANTITY = 1_000_000
 
 
 class JobNotFound(LookupError):
@@ -223,7 +227,10 @@ def _is_quantity(value: Any) -> bool:
         return True
     if not isinstance(value, Real) or isinstance(value, bool):
         return False
-    return math.isfinite(value) and value >= 0
+    if isinstance(value, Integral):
+        # Compare as int: converting huge ints to float raises OverflowError.
+        return 0 <= value <= MAX_QUANTITY
+    return math.isfinite(value) and 0 <= value <= MAX_QUANTITY
 
 
 def _check_inventory_item(item: Any) -> None:
@@ -233,7 +240,7 @@ def _check_inventory_item(item: Any) -> None:
         raise InvalidAnswer("inventory item requires a name")
     # Unknown quantity stays null; it is never treated as 0.
     if "value" not in item or not _is_quantity(item["value"]):
-        raise InvalidAnswer("inventory item value must be a finite number >= 0 or null")
+        raise InvalidAnswer(f"inventory item value must be 0..{MAX_QUANTITY} or null")
     if "unit" not in item or not (item["unit"] is None or _is_text(item["unit"])):
         raise InvalidAnswer("inventory item unit must be text or null")
     if not isinstance(item.get("confirmed"), bool):

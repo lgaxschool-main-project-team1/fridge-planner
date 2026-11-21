@@ -7,6 +7,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 
 from app.graphs.dinner_plan import MAX_PLAN_RETRIES, MAX_RETAKES, build_dinner_plan_graph
 from app.graphs.runner import (
+    MAX_QUANTITY,
     GraphRunner,
     InMemoryJobLedger,
     InvalidAnswer,
@@ -367,6 +368,9 @@ def test_invalid_image_id_keeps_waiting_version(bad):
         [{"name": "carrot", "value": -1, "unit": "ea", "confirmed": True}],
         [{"name": "carrot", "value": float("nan"), "unit": "ea", "confirmed": True}],
         [{"name": "carrot", "value": float("inf"), "unit": "ea", "confirmed": True}],
+        [{"name": "carrot", "value": -(10**400), "unit": "ea", "confirmed": True}],
+        [{"name": "carrot", "value": 10**400, "unit": "ea", "confirmed": True}],
+        [{"name": "carrot", "value": MAX_QUANTITY + 0.5, "unit": "g", "confirmed": True}],
         [{"name": "carrot", "value": 1, "unit": "", "confirmed": True}],
         [{"name": "carrot", "value": 1, "unit": "ea", "confirmed": "yes"}],
     ],
@@ -389,9 +393,10 @@ def test_unknown_quantity_stays_null():
     assert job.pending["kind"] == "guardian_approval"
 
 
-def test_zero_quantity_is_allowed():
+@pytest.mark.parametrize("value", [0, 0.5, MAX_QUANTITY])
+def test_quantity_bounds_are_allowed(value):
     runner = make_runner(MockTools(inventory_fresh=False))
     job = runner.start("job-1", HOUSEHOLD)
     job = answer(runner, job, {"image_id": "img-1"})
-    empty = [{"name": "carrot", "value": 0, "unit": "ea", "confirmed": True}]
-    assert answer(runner, job, {"inventory": empty}).pending["kind"] == "guardian_approval"
+    items = [{"name": "carrot", "value": value, "unit": "ea", "confirmed": True}]
+    assert answer(runner, job, {"inventory": items}).pending["kind"] == "guardian_approval"

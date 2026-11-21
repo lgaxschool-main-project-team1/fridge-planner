@@ -157,6 +157,6 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 - 상태 `approved`·`rejected`·`held`를 `status=done` + `result_status`로 분리하고 `resuming`·`expired`를 추가
 - 확인 종류 `photo`·`inventory_confirm`·`condition_choice`·`guardian_approval`을 6절 이름으로 변경
 - 응답 형식을 6절에 맞춰 실행기 검사·그래프·테스트를 함께 변경
-  - 재고: `{"inventory": [...]}` → `{"items": [...]}` (품목 필드명은 08의 `ingredient_id`·`quantity`·`unit` 기준으로 재정의). 수량은 유한한 0 이상 숫자 또는 `null`
+  - 재고: `{"inventory": [...]}` → `{"items": [...]}` (품목 필드명은 08의 `ingredient_id`·`quantity`·`unit` 기준으로 재정의). 수량은 0 이상 상한 이하의 유한한 숫자 또는 `null`. 상한은 체크포인트 직렬화·MySQL 64비트 범위를 넘지 않도록 현재 `1,000,000`(제안, 단위 무관)
   - 대안 거절: 현재 `{"option_id": <선택지에 없는 값>}`도 거절로 처리 → 6절과 같은 `{"option_id": null}`만 거절로 허용하고, 선택지에 없는 문자열은 `422`로 거부
 - 메모리 원장 → MySQL `agent_job`. 원자적 선점(`claim_waiting`)·최초 생성(`create_if_absent`)·버전 조건 저장(`update_if_version`)은 메모리 원장에 구현돼 있으며 조건부 UPDATE·INSERT로 옮긴다
