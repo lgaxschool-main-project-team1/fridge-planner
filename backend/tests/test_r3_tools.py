@@ -1,4 +1,4 @@
-"""R3 tools: allergens, amounts/shortage, search, alternatives, compose, validate."""
+"""R3 tools: allergens, amounts/shortage, catalog, search, alternatives, compose, validate."""
 
 import copy
 
@@ -6,7 +6,15 @@ import pytest
 from conftest import all_labels, base_conditions, make_catalog, stock_all
 
 from app.r3 import R3DinnerTools, allergens
-from app.r3.quantities import plan_ingredients, shortage
+from app.r3.catalog import CatalogError
+from app.r3.conditions import parse
+from app.r3.planner import active_rows
+from app.r3.quantities import merge_amounts, shortage
+
+
+def codes(result, key):
+    return [e["code"] for e in result[key]]
+
 
 # ---- allergens --------------------------------------------------------------
 
@@ -21,39 +29,74 @@ def test_allergen_aliases_normalize_to_codes():
 
 
 def test_shellfish_parent_and_child_rules():
-    # Avoiding shellfish (parent) blocks oyster (child).
     assert allergens.hits({"oyster"}, {"shellfish"}) == {"oyster"}
     # Avoiding oyster blocks an ingredient labelled only as generic shellfish.
     assert allergens.hits({"shellfish"}, {"oyster"}) == {"oyster"}
     assert allergens.hits({"abalone"}, {"oyster"}) == frozenset()
 
 
+# ---- conditions ----------------------------------------------------------------
+
+
+def test_conditions_keep_what_cannot_be_interpreted(seed):
+    cond = parse(
+        {
+            "allergies": ["대두", "모름"],
+            "required_exclusions": ["배추김치", "땅콩버터", "peanut"],
+            "product_labels": {
+                "soy_sauce": {"status": "confirmed"},  # no product_id / allergens
+                "oil": {"status": "confirmed", "product_id": "p1", "allergens": []},
+            },
+        },
+        seed,
+    )
+    assert cond.avoid == {"soybean", "peanut"}
+    assert cond.excluded_ids == {"kimchi"}  # Korean name resolved to the master id
+    assert cond.unresolved_allergies == ("모름",)
+    assert cond.unresolved_exclusions == ("땅콩버터",)
+    assert cond.allergy_status == "missing"
+    assert set(cond.labels) == {"oil"}
+
+
 # ---- amounts and shortage ------------------------------------------------------
 
 
 def test_amounts_scale_per_person_and_fixed_per_batch(seed):
-    combo = seed.get("C001", 1)
+    cond = parse(base_conditions(), seed)
     rows = {
         r["ingredient_id"]: r
-        for r in plan_ingredients(combo, {"adults": 2, "children": 1}, "브로콜리", set())
+        for r in merge_amounts(active_rows(seed.get("C001", 1), cond), cond.servings)
     }
     assert (rows["chicken_thigh"]["min"], rows["chicken_thigh"]["max"]) == (290, 370)
     assert (rows["soy_sauce"]["min"], rows["soy_sauce"]["max"]) == (2, 3)  # per batch
     assert "carrot" not in rows and rows["broccoli"]["min"] == 10
 
 
+def _row(iid, unit, lo, optional=False):
+    return {
+        "ingredient_id": iid,
+        "name": iid,
+        "unit": unit,
+        "min": lo,
+        "max": lo,
+        "optional": optional,
+    }
+
+
 def test_shortage_statuses_never_convert_units(seed):
     rows = [
-        {"ingredient_id": "chicken_thigh", "name": "닭", "unit": "g", "min": 290, "max": 370},
-        {"ingredient_id": "onion", "name": "양파", "unit": "g", "min": 100, "max": 130},
-        {"ingredient_id": "zucchini", "name": "애호박", "unit": "g", "min": 100, "max": 130},
-        {"ingredient_id": "carrot", "name": "당근", "unit": "g", "min": 10, "max": 20},
-        {"ingredient_id": "broccoli", "name": "브로콜리", "unit": "g", "min": 10, "max": 20},
-        {"ingredient_id": "salt", "name": "소금", "unit": "꼬집", "min": 1, "max": 1},
+        _row("chicken_thigh", "g", 290),
+        _row("onion", "g", 100),
+        _row("zucchini", "g", 100),
+        _row("carrot", "g", 10),
+        _row("broccoli", "g", 10),
+        _row("salt", "꼬집", 1),
+        _row("kimchi", "g", 30, optional=True),
     ]
     inventory = [
         {"ingredient_id": "chicken_thigh", "value": 300, "unit": "g", "confirmed": True},
-        {"ingredient_id": "onion", "value": 50, "unit": "g", "confirmed": True},
+        {"ingredient_id": "onion", "value": 60, "unit": "g", "confirmed": True},
+        {"ingredient_id": "onion", "value": 30, "unit": "g", "confirmed": True},
         {"ingredient_id": "zucchini", "value": 1, "unit": "ea", "confirmed": True},
         {"name": "당근", "value": None, "unit": None, "confirmed": False},
     ]
@@ -61,14 +104,45 @@ def test_shortage_statuses_never_convert_units(seed):
     status = {r["ingredient_id"]: r["status"] for r in result["items"]}
     assert status == {
         "chicken_thigh": "enough",
-        "onion": "short",
+        "onion": "short",  # 60 + 30 summed per unit
         "zucchini": "quantity_unknown",  # ea vs g: no conversion
         "carrot": "quantity_unknown",  # unknown is not 0
         "broccoli": "missing",
         "salt": "pantry_assumed",
+        "kimchi": "optional_missing",  # "있으면" ingredient: not a purchase
     }
-    assert result["to_buy"] == ["onion", "broccoli"]
-    assert next(r for r in result["items"] if r["ingredient_id"] == "onion")["short_by"] == 50
+    assert result["to_buy"] == ["broccoli", "onion"]
+    assert next(r for r in result["items"] if r["ingredient_id"] == "onion")["short_by"] == 10
+
+
+def test_purchase_count_is_by_ingredient_not_by_unit_row(seed):
+    rows = [_row("onion", "g", 100), _row("onion", "ea", 1)]
+    assert shortage(rows, [], seed)["to_buy"] == ["onion"]
+
+
+# ---- catalog ------------------------------------------------------------------------
+
+
+def test_verified_without_evidence_fails_to_load(tmp_path, seed):
+    combos = [copy.deepcopy(c) for c in seed.combos]
+    combos[0]["status"] = "verified"  # no cooking evidence
+    with pytest.raises(CatalogError, match="C001"):
+        make_catalog(tmp_path, combos)
+
+
+def test_retired_newer_version_hides_verified_older(tmp_path, verified_catalog):
+    combos = [copy.deepcopy(c) for c in verified_catalog.combos]
+    v2 = copy.deepcopy(combos[0])
+    v2["version"], v2["status"] = 2, "retired"
+    catalog = make_catalog(tmp_path, combos + [v2])
+    assert catalog.published(("verified",)) == []
+
+    tools = R3DinnerTools(verified_catalog)
+    cond = base_conditions(product_labels=all_labels(verified_catalog))
+    stock = stock_all(verified_catalog)
+    plan = tools.compose_plan(tools.search_allowed_combinations(cond, stock), cond, stock, None)
+    result = R3DinnerTools(catalog).validate_plan(plan, cond)
+    assert "combination_outdated" in codes(result, "issues")
 
 
 # ---- search ---------------------------------------------------------------------
@@ -79,18 +153,29 @@ def test_production_default_searches_verified_only(seed):
     assert tools.search_allowed_combinations(base_conditions(), stock_all(seed)) == []
 
 
-def test_allergy_excludes_required_ingredients(seed):
+def test_allergy_excludes_every_active_ingredient(seed):
     tools = R3DinnerTools(seed, statuses=("candidate",))
-    ids = {
-        c["id"]
-        for c in tools.search_allowed_combinations(
-            base_conditions(allergies=["대두"], challenge=None), stock_all(seed)
-        )
-    }
-    for combo_id in ids:
-        combo = seed.get(combo_id, 1)
-        required = [i for i in combo["ingredients"] if not i.get("optional")]
-        assert all("대두" not in i["allergens"] for i in required), combo_id
+    found = tools.search_allowed_combinations(
+        base_conditions(allergies=["대두"], challenge=None), stock_all(seed)
+    )
+    assert found, "salt-seasoned combinations should remain"
+    for summary in found:
+        rows = seed.get(summary["id"], 1)["ingredients"]
+        assert all("대두" not in r["allergens"] for r in rows if r["role"] != "challenge")
+
+
+def test_unsafe_optional_ingredient_blocks_the_combination(seed):
+    """C007 says '김치가 있으면 올린다'; dropping kimchi silently would leave that step."""
+    tools = R3DinnerTools(seed, statuses=("candidate",))
+    stock = stock_all(seed)
+    shrimp_kimchi = {"status": "confirmed", "product_id": "k1", "allergens": ["새우"]}
+    by_label = base_conditions(
+        allergies=["새우"], challenge=None, product_labels={"kimchi": shrimp_kimchi}
+    )
+    by_name = base_conditions(required_exclusions=["배추김치"], challenge=None)
+    for cond in (by_label, by_name):
+        ids = {c["id"] for c in tools.search_allowed_combinations(cond, stock)}
+        assert "C007" not in ids and ids
 
 
 def test_appliance_any_of_and_meal_overlap_filter(seed):
@@ -133,13 +218,25 @@ def test_challenge_vegetable_required_unless_skipped(seed):
 def test_shopping_limit_and_ranking(seed):
     tools = R3DinnerTools(seed, statuses=("candidate",))
     stock = [i for i in stock_all(seed) if i["ingredient_id"] != "onion"]
-    cond = base_conditions(challenge=None)
-    without = {c["id"] for c in tools.search_allowed_combinations(cond, stock)}
+    without = {
+        c["id"] for c in tools.search_allowed_combinations(base_conditions(challenge=None), stock)
+    }
     shopping = tools.search_allowed_combinations(
         base_conditions(challenge=None, preferences={"allow_shopping": True}), stock
     )
     assert without < {c["id"] for c in shopping}
     assert [len(c["to_buy"]) for c in shopping] == sorted(len(c["to_buy"]) for c in shopping)
+
+
+def test_ready_combinations_rank_before_ones_needing_confirmation(seed):
+    tools = R3DinnerTools(seed, statuses=("candidate",))
+    labels = all_labels(seed)
+    del labels["curry_roux"]
+    found = tools.search_allowed_combinations(
+        base_conditions(challenge=None, product_labels=labels), stock_all(seed)
+    )
+    flags = [bool(c["needs_confirmation"]) for c in found]
+    assert flags == sorted(flags) and any(flags) and not all(flags)
 
 
 # ---- alternatives -----------------------------------------------------------------
@@ -154,7 +251,8 @@ def test_suggestions_are_preferences_that_produce_combinations(seed):
 
     # Allergy-driven emptiness is never offered as something to change.
     blocked = base_conditions(
-        allergies=["대두", "밀", "닭고기", "돼지고기", "쇠고기", "고등어", "오징어"], challenge=None
+        allergies=["대두", "밀", "닭고기", "돼지고기", "쇠고기", "고등어", "오징어"],
+        challenge=None,
     )
     assert tools.suggest_condition_changes(blocked, stock_all(seed)) == []
 
@@ -184,23 +282,20 @@ def test_compose_uses_reviewed_text_and_order(seed):
     tools = R3DinnerTools(seed, statuses=("candidate",))
     _, plan = _plan(tools, base_conditions(), stock_all(seed))
     combo = seed.get(plan["combination_id"], plan["combination_version"])
-    assert [s["phase"] for s in plan["steps"]][: len(combo["common_steps"]) + 1] == (
-        ["common"] * len(combo["common_steps"]) + ["split"]
-    )
+    n = len(combo["common_steps"])
+    assert [s["phase"] for s in plan["steps"]][: n + 1] == ["common"] * n + ["split"]
     assert plan["steps"][0]["text"] == combo["common_steps"][0]["text"]
     assert plan["challenge"]["vegetable"] == "브로콜리"
 
 
-def test_compose_skips_combination_rejected_by_feedback(seed):
+def test_replanning_does_not_loop_between_two_combinations(seed):
     tools = R3DinnerTools(seed, statuses=("candidate",))
     cond, stock = base_conditions(challenge=None), stock_all(seed)
     combos, first = _plan(tools, cond, stock)
-    feedback = {
-        "ok": False,
-        "issues": [{"code": "meal_overlap", "target": {"combination_id": first["combination_id"]}}],
-    }
-    second = tools.compose_plan(combos, cond, stock, feedback)
-    assert second["combination_id"] != first["combination_id"]
+    second = tools.compose_plan(combos, cond, stock, tools.validate_plan(first, cond))
+    third = tools.compose_plan(combos, cond, stock, tools.validate_plan(second, cond))
+    picked = [p["combination_id"] for p in (first, second, third)]
+    assert len(set(picked)) == 3 and third["tried"] == picked
 
 
 def test_compose_without_children_has_no_child_steps_or_challenge(seed):
@@ -217,58 +312,91 @@ def test_compose_without_children_has_no_child_steps_or_challenge(seed):
 def ready(verified_catalog):
     tools = R3DinnerTools(verified_catalog)
     cond = base_conditions(product_labels=all_labels(verified_catalog))
-    stock = stock_all(verified_catalog)
-    _, plan = _plan(tools, cond, stock)
+    _, plan = _plan(tools, cond, stock_all(verified_catalog))
     return tools, cond, plan
-
-
-def codes(result, key):
-    return [e["code"] for e in result[key]]
 
 
 def test_verified_plan_with_confirmed_labels_passes(ready):
     tools, cond, plan = ready
     assert plan["combination_id"] == "C001"
-    assert tools.validate_plan(plan, cond) == {"ok": True, "issues": [], "needs_confirmation": []}
+    result = tools.validate_plan(plan, cond)
+    assert result["ok"] and result["issues"] == [] and result["needs_confirmation"] == []
 
 
 def test_candidate_combination_cannot_be_approved(seed):
     tools = R3DinnerTools(seed, statuses=("candidate",))
     cond = base_conditions(product_labels=all_labels(seed))
     _, plan = _plan(tools, cond, stock_all(seed))
-    result = tools.validate_plan(plan, cond)
-    assert codes(result, "needs_confirmation") == ["combination_not_verified"]
+    assert codes(tools.validate_plan(plan, cond), "needs_confirmation") == [
+        "combination_not_verified"
+    ]
 
 
-def test_allergy_found_at_validation_even_if_search_missed(ready):
+def test_latest_conditions_win_over_the_submitted_plan(ready):
     tools, cond, plan = ready
-    result = tools.validate_plan(plan, {**cond, "allergies": ["대두"]})
-    assert "allergen_hit" in codes(result, "issues") and not result["ok"]
+    soy = tools.validate_plan(plan, {**cond, "allergies": ["대두"]})
+    assert "allergen_hit" in codes(soy, "issues")
+    # The challenge vegetable itself is checked against the latest exclusions.
+    excluded = tools.validate_plan(plan, {**cond, "required_exclusions": ["브로콜리"]})
+    assert "allergen_hit" in codes(excluded, "issues")
+    # Appliances are re-checked at approval time.
+    no_stove = tools.validate_plan(plan, {**cond, "appliances": []})
+    assert "appliance_unavailable" in codes(no_stove, "issues")
 
 
-def test_unknown_allergy_and_unconfirmed_label_need_confirmation(ready):
-    tools, cond, plan = ready
-    result = tools.validate_plan(plan, {**cond, "allergy_unknown": True, "product_labels": {}})
-    needs = set(codes(result, "needs_confirmation"))
-    assert {"allergy_unknown", "label_unconfirmed"} <= needs
+TAMPERS = {
+    "no_steps": lambda p: p.update(steps=[]),
+    "reversed_steps": lambda p: p.update(steps=list(reversed(p["steps"]))),
+    "negative_minutes": lambda p: p["steps"][0].update(minutes=-3),
+    "rewritten_text": lambda p: p["steps"][0].update(text="LLM이 바꾼 단계"),
+    "unit_changed": lambda p: p["ingredients"][0].update(unit="kg"),
+    "amount_zero": lambda p: p["ingredients"][0].update(min=0),
+    "challenge_ingredient_dropped": lambda p: p.update(
+        ingredients=[i for i in p["ingredients"] if i["ingredient_id"] != "broccoli"]
+    ),
+    "challenge_removed": lambda p: p.update(challenge=None),
+    "challenge_hidden": lambda p: p["challenge"].update(prep="잘게 다져 볶음에 섞는다"),
+    "servings_changed": lambda p: p.update(servings={"adults": 5, "children": 2}),
+    "steps_none": lambda p: p.update(steps=None),
+}
 
 
-def test_tampered_steps_and_dropped_ingredients_are_rejected(ready):
+@pytest.mark.parametrize("name", sorted(TAMPERS))
+def test_any_change_to_the_composed_plan_is_rejected(ready, name):
     tools, cond, plan = ready
     bad = copy.deepcopy(plan)
-    bad["steps"][0]["text"] = "LLM이 바꾼 단계"
-    bad["ingredients"] = [i for i in bad["ingredients"] if i["ingredient_id"] != "soy_sauce"]
+    TAMPERS[name](bad)
     result = tools.validate_plan(bad, cond)
-    assert {"step_not_reviewed", "required_ingredient_omitted"} <= set(codes(result, "issues"))
+    assert "plan_mismatch" in codes(result, "issues") and not result["ok"]
 
 
-def test_portion_and_challenge_rules(ready):
+def test_unclear_allergy_and_labels_need_confirmation(ready):
     tools, cond, plan = ready
-    big = {**plan, "servings": {"adults": 5, "children": 2}}
-    assert "portion_out_of_range" in codes(tools.validate_plan(big, cond), "issues")
-    changed = copy.deepcopy(plan)
-    changed["challenge"]["prep"] = "잘게 다져 볶음에 섞는다"
-    assert "challenge_not_reviewed" in codes(tools.validate_plan(changed, cond), "issues")
+    unknown = tools.validate_plan(plan, {**cond, "allergy_status": "unknown"})
+    assert "allergy_unknown" in codes(unknown, "needs_confirmation")
+    missing = {k: v for k, v in cond.items() if k != "allergy_status"}
+    assert "allergy_status_missing" in codes(
+        tools.validate_plan(plan, missing), "needs_confirmation"
+    )
+    vague = tools.validate_plan(plan, {**cond, "allergies": ["모름"]})
+    assert "allergy_unresolved" in codes(vague, "needs_confirmation")
+    labels = {**cond["product_labels"], "soy_sauce": {"status": "confirmed"}}
+    partial = tools.validate_plan(plan, {**cond, "product_labels": labels})
+    assert "label_unconfirmed" in codes(partial, "needs_confirmation")
+    odd = tools.validate_plan(plan, {**cond, "required_exclusions": ["땅콩버터"]})
+    assert "exclusion_unresolved" in codes(odd, "needs_confirmation")
+
+
+def test_garbage_plan_is_rejected_not_raised(ready):
+    tools, cond, _ = ready
+    for plan in (None, [], {"combination_id": ["C001"], "combination_version": {}}):
+        assert codes(tools.validate_plan(plan, cond), "issues") == ["unknown_combination"]
+
+
+def test_portion_rule_uses_latest_servings(ready):
+    tools, cond, plan = ready
+    big = tools.validate_plan(plan, {**cond, "servings": {"adults": 5, "children": 2}})
+    assert "portion_out_of_range" in codes(big, "issues")
 
 
 def test_hidden_form_in_reviewed_option_is_rejected(tmp_path, verified_catalog):
@@ -277,7 +405,10 @@ def test_hidden_form_in_reviewed_option_is_rejected(tmp_path, verified_catalog):
     catalog = make_catalog(tmp_path, combos)
     tools = R3DinnerTools(catalog)
     cond = base_conditions(product_labels=all_labels(catalog))
-    _, plan = _plan(tools, cond, stock_all(catalog))
+    # Search refuses it, and validation rejects a plan built from it directly.
+    assert tools.search_allowed_combinations(cond, stock_all(catalog)) == []
+    summary = {"id": "C001", "version": 1, "challenge_vegetable": "브로콜리"}
+    plan = tools.compose_plan([summary], cond, stock_all(catalog), None)
     assert "form_hidden" in codes(tools.validate_plan(plan, cond), "issues")
 
 
@@ -291,5 +422,4 @@ def test_meal_rules(ready):
     assert codes(
         tools.validate_plan(plan, {**cond, "school_meal": failed}), "needs_confirmation"
     ) == ["meal_mapping_failed"]
-    none = {"status": "none", "items": []}
-    assert tools.validate_plan(plan, {**cond, "school_meal": none})["ok"]
+    assert tools.validate_plan(plan, {**cond, "school_meal": {"status": "none"}})["ok"]

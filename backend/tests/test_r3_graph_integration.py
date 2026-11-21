@@ -78,3 +78,11 @@ def test_allergy_with_no_safe_combination_holds(verified_catalog):
     _, job = run(Tools(verified_catalog, cond, stock_all(verified_catalog)))
     assert job.status == "held"
     assert job.result["reason"] == "no_changeable_condition"
+
+
+def test_unparseable_allergy_holds_instead_of_crashing(verified_catalog):
+    cond = base_conditions(allergies=["모름"], product_labels=all_labels(verified_catalog))
+    _, job = run(Tools(verified_catalog, cond, stock_all(verified_catalog)))
+    assert job.status == "held"
+    found = {e["code"] for e in job.result["details"]["needs_confirmation"]}
+    assert "allergy_unresolved" in found

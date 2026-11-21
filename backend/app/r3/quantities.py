@@ -9,91 +9,87 @@ from typing import Any
 from app.r3.catalog import PANTRY, Catalog
 
 
-def _range(amount: dict[str, Any], adults: int, children: int) -> tuple[float, float]:
-    if "fixed" in amount:  # per batch
+def amount_range(amount: dict[str, Any], servings: dict[str, int]) -> tuple[float, float]:
+    """Per-person ranges are multiplied by headcount; ``fixed`` is per batch."""
+    if "fixed" in amount:
         return amount["fixed"]["min"], amount["fixed"]["max"]
     lo = hi = 0.0
-    if "adult" in amount:
-        lo += amount["adult"]["min"] * adults
-        hi += amount["adult"]["max"] * adults
-    if "child" in amount:
-        lo += amount["child"]["min"] * children
-        hi += amount["child"]["max"] * children
+    for who, count in (("adult", servings["adults"]), ("child", servings["children"])):
+        if who in amount:
+            lo += amount[who]["min"] * count
+            hi += amount[who]["max"] * count
     return lo, hi
 
 
-def plan_ingredients(
-    combo: dict[str, Any],
-    servings: dict[str, int],
-    challenge_vegetable: str | None,
-    omitted: set[str],
-) -> list[dict[str, Any]]:
-    """Ingredients used by this plan with summed amount ranges (same id + unit)."""
-    adults, children = servings["adults"], servings["children"]
+def merge_amounts(rows: list[dict[str, Any]], servings: dict[str, int]) -> list[dict[str, Any]]:
+    """Sum active ingredient rows by (ingredient_id, unit) for display and shortage."""
     merged: dict[tuple[str, str], dict[str, Any]] = {}
-    for ing in combo["ingredients"]:
-        if ing["ingredient_id"] in omitted:
-            continue
-        if ing["role"] == "challenge" and ing["name"] != challenge_vegetable:
-            continue
-        if ing["role"] == "child_finish" and children == 0:
-            continue
-        lo, hi = _range(ing["amount"], adults, children)
-        key = (ing["ingredient_id"], ing["amount"]["unit"])
-        row = merged.setdefault(
+    for row in rows:
+        lo, hi = amount_range(row["amount"], servings)
+        key = (row["ingredient_id"], row["amount"]["unit"])
+        out = merged.setdefault(
             key,
             {
-                "ingredient_id": ing["ingredient_id"],
-                "name": ing["name"],
+                "ingredient_id": row["ingredient_id"],
+                "name": row["name"],
                 "roles": [],
-                "unit": ing["amount"]["unit"],
+                "unit": row["amount"]["unit"],
                 "min": 0.0,
                 "max": 0.0,
-                "processed": ing["processed"],
+                "optional": True,
             },
         )
-        row["roles"].append(ing["role"])
-        row["min"] += lo
-        row["max"] += hi
-    return [
-        {**row, "min": round(row["min"], 2), "max": round(row["max"], 2)} for row in merged.values()
-    ]
+        out["roles"].append(row["role"])
+        out["min"] = round(out["min"] + lo, 2)
+        out["max"] = round(out["max"] + hi, 2)
+        out["optional"] = out["optional"] and bool(row.get("optional"))
+    return list(merged.values())
 
 
-def index_inventory(inventory: list[dict[str, Any]], catalog: Catalog) -> dict[str, dict]:
-    """Map ingredient_id → inventory item. Items without a known id are skipped."""
-    out: dict[str, dict] = {}
-    for item in inventory:
-        ingredient_id = item.get("ingredient_id") or catalog.id_for_name(item.get("name", ""))
-        if ingredient_id:
-            out[ingredient_id] = item
+def stock_index(inventory: list[dict[str, Any]], catalog: Catalog) -> dict[str, dict[str, Any]]:
+    """ingredient_id → {"confirmed": {unit: summed value}, "unconfirmed": bool}."""
+    out: dict[str, dict[str, Any]] = {}
+    for item in inventory or []:
+        if not isinstance(item, dict):
+            continue
+        ingredient_id = item.get("ingredient_id") or catalog.id_for_name(item.get("name"))
+        if not ingredient_id:
+            continue
+        entry = out.setdefault(ingredient_id, {"confirmed": {}, "unconfirmed": False})
+        value = item.get("value", item.get("quantity"))
+        unit = item.get("unit")
+        if item.get("confirmed") is True and isinstance(value, (int, float)) and unit:
+            entry["confirmed"][unit] = entry["confirmed"].get(unit, 0) + value
+        else:
+            entry["unconfirmed"] = True
     return out
 
 
 def shortage(
     ingredients: list[dict[str, Any]], inventory: list[dict[str, Any]], catalog: Catalog
 ) -> dict[str, Any]:
-    """Per-ingredient status: enough | short | missing | quantity_unknown | pantry_assumed.
-
-    short_by = max(0, need_min − confirmed quantity) when the unit matches.
-    """
-    stock = index_inventory(inventory, catalog)
+    """Status per merged row: enough | short | missing | quantity_unknown |
+    pantry_assumed | optional_missing. short_by = max(0, need_min − confirmed)."""
+    stock = stock_index(inventory, catalog)
     rows = []
     for ing in ingredients:
         row = {k: ing[k] for k in ("ingredient_id", "name", "unit")}
         row.update(need_min=ing["min"], need_max=ing["max"], have=None, short_by=None)
-        item = stock.get(ing["ingredient_id"])
-        if item is None:
-            row["status"] = "pantry_assumed" if ing["ingredient_id"] in PANTRY else "missing"
-        else:
-            value = item.get("value", item.get("quantity"))
-            if value is None or not item.get("confirmed", False) or item.get("unit") != ing["unit"]:
-                row["status"] = "quantity_unknown"
+        entry = stock.get(ing["ingredient_id"])
+        if entry is None:
+            if ing["ingredient_id"] in PANTRY:
+                row["status"] = "pantry_assumed"
             else:
-                row["have"] = value
-                gap = round(max(0.0, ing["min"] - value), 2)
-                row["short_by"] = gap
-                row["status"] = "short" if gap > 0 else "enough"
+                row["status"] = "optional_missing" if ing.get("optional") else "missing"
+        elif ing["unit"] in entry["confirmed"]:
+            have = entry["confirmed"][ing["unit"]]
+            row["have"] = have
+            row["short_by"] = round(max(0.0, ing["min"] - have), 2)
+            row["status"] = "short" if row["short_by"] > 0 else "enough"
+            if row["status"] == "short" and ing.get("optional"):
+                row["status"] = "optional_missing"
+        else:
+            row["status"] = "quantity_unknown"  # unconfirmed or another unit
         rows.append(row)
-    to_buy = [r["ingredient_id"] for r in rows if r["status"] in ("missing", "short")]
+    to_buy = sorted({r["ingredient_id"] for r in rows if r["status"] in ("missing", "short")})
     return {"items": rows, "to_buy": to_buy}

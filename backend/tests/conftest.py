@@ -10,7 +10,7 @@ from app.r3.catalog import DATA_DIR, Catalog, load_catalog
 VERIFIED_EVIDENCE = {
     "cooked": True,
     "cooked_by": "R3·R5",
-    "cooked_on": "2026-11-25",
+    "cooked_on": "2026-11-20",
     "photo_keys": ["review/C001-1.jpg"],
     "checklist": {
         "split_point_works": True,
@@ -63,7 +63,7 @@ def stock_all(catalog: Catalog, amount: float = 1000) -> list[dict]:
 
 def all_labels(catalog: Catalog) -> dict[str, dict]:
     return {
-        iid: {"status": "confirmed", "allergens": item["allergens"]}
+        iid: {"status": "confirmed", "product_id": f"prod-{iid}", "allergens": item["allergens"]}
         for iid, item in catalog.ingredients.items()
         if item["processed"]
     }
@@ -72,6 +72,7 @@ def all_labels(catalog: Catalog) -> dict[str, dict]:
 def base_conditions(**over) -> dict:
     cond = {
         "allergies": [],
+        "allergy_status": "known",
         "required_exclusions": [],
         "preferences": {},
         "servings": {"adults": 2, "children": 1},
