@@ -253,17 +253,6 @@ def build_dinner_plan_graph(tools: DinnerPlanTools, checkpointer):
         ]
         answer = interrupt({"kind": "resolve_ingredients", "items": items})
         resolutions = answer["resolutions"]
-        if any(res["outcome"] != "resolved" for res in resolutions):
-            return {"stage": "resolve_ingredients", "hold_reason": "needs_confirmation"}
-        protected = {
-            key: copy.deepcopy(state["conditions"].get(key)) for key in PROTECTED_CONDITIONS
-        }
-        updated = tools.apply_resolutions(
-            copy.deepcopy(state["conditions"]), copy.deepcopy(resolutions)
-        )
-        for key in PROTECTED_CONDITIONS:
-            if updated.get(key) != protected[key]:
-                raise ValueError(f"ingredient resolution must not modify {key}")
         # Keep who confirmed what, when and on which basis (docs/04 section 3).
         confirmations = [
             {
@@ -274,12 +263,29 @@ def build_dinner_plan_graph(tools: DinnerPlanTools, checkpointer):
                 "confirmed_at": answer["confirmed_at"],
             }
             for res in resolutions
+            if res["outcome"] == "resolved"
         ]
+        history = state.get("ingredient_confirmations", []) + confirmations
+        if len(confirmations) != len(resolutions):
+            return {
+                "stage": "resolve_ingredients",
+                "hold_reason": "needs_confirmation",
+                "ingredient_confirmations": history,
+            }
+        protected = {
+            key: copy.deepcopy(state["conditions"].get(key)) for key in PROTECTED_CONDITIONS
+        }
+        updated = tools.apply_resolutions(
+            copy.deepcopy(state["conditions"]), copy.deepcopy(resolutions)
+        )
+        for key in PROTECTED_CONDITIONS:
+            if updated.get(key) != protected[key]:
+                raise ValueError(f"ingredient resolution must not modify {key}")
         return {
             "stage": "resolve_ingredients",
             "conditions": updated,
             "resolution_rounds": state.get("resolution_rounds", 0) + 1,
-            "ingredient_confirmations": state.get("ingredient_confirmations", []) + confirmations,
+            "ingredient_confirmations": history,
         }
 
     def await_approval(state: DinnerPlanState) -> dict:

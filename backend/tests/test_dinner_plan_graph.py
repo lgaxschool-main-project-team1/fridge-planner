@@ -510,6 +510,30 @@ def test_unresolved_answer_holds_with_needs_confirmation():
     assert job.result["reason"] == "needs_confirmation"
 
 
+def test_mixed_resolution_preserves_confirmation_without_applying_changes():
+    labels = {
+        **NEEDS_LABEL,
+        "needs_confirmation": [LABEL_CHECK, {**LABEL_CHECK, "id": "nc-2"}],
+    }
+    tools = MockTools(validations=[labels])
+    runner = make_runner(tools)
+    job = runner.start("job-1", HOUSEHOLD)
+    job = answer(
+        runner,
+        job,
+        {"resolutions": [*RESOLVED["resolutions"], {"id": "nc-2", "outcome": "unresolved"}]},
+    )
+    assert (job.status, job.result_status) == ("done", "held")
+    assert job.result["reason"] == "needs_confirmation"
+    assert tools.calls.get("apply_resolutions", 0) == 0
+    (confirmation,) = job.result["ingredient_confirmations"]
+    assert confirmation["id"] == "nc-1"
+    assert confirmation["basis"] == "product_label"
+    assert confirmation["data"] == {"egg": False}
+    assert confirmation["confirmed_by"] == {"role": "guardian", "id": "test-user"}
+    assert confirmation["confirmed_at"]
+
+
 def test_still_unclear_after_resolution_holds():
     tools = MockTools(validations=[NEEDS_LABEL, NEEDS_LABEL])
     runner = make_runner(tools)
