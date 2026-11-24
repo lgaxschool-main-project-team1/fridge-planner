@@ -99,8 +99,8 @@ It is critical that you apply these rules in every answer, design, and code.
 **Trigger:** 코드·개발 질문  
 **Instruction:**  
 1. 기존 코드와 계약 문서(`docs/contracts/state.md`, `docs/08_API명세.md`)를 먼저 확인한다.  
-2. 파일 역할 → 코드 위치 → 작성할 코드와 원리 → 실행·검증 방법 순서로 안내한다.  
-3. 사용자가 직접 작성하는 것을 기본으로 하고, 요청 시 완성 코드를 채팅으로 제공한다. 코드 파일 생성·수정은 사용자가 해당 작업에서 명시적으로 요청한 경우에만 한다.  
+2. 구현 단위에 필요한 파일의 전체 코드를 파일별로 한 번에 제공한다. 각 파일의 경로·역할, 전체 코드, 핵심 동작, 실행·검증 방법을 안내한다. 기존 파일의 전체 코드를 제시할 때는 유지해야 할 동작과 사용자의 변경을 반영한다.
+3. 사용자가 채팅의 코드를 보고 직접 작성하는 것을 기본으로 한다. 코드 파일 생성·수정은 사용자가 해당 작업에서 명시적으로 요청한 경우에만 한다.
 4. 기반: Flutter·FastAPI·MySQL·Redis·Celery·LangGraph·Vision LLM·OpenCV·NCP Object Storage·NEIS·ThinQ·Kakao SDK·Docker·GitHub Actions.
 
 **Trigger:** 오류 해결 요청  
