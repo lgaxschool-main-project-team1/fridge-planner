@@ -53,7 +53,7 @@
 | 필드 | 설명 |
 | --- | --- |
 | `id` | UUID v4. LangGraph `thread_id`와 같다 |
-| `graph` | `dinner_plan` · `meal_record` · `school_meal` · `monthly_report` |
+| `graph` | `dinner_plan` · `meal_record` · `school_meal` · `monthly_report`(제안: D의 원장 사용 여부는 9절 7번 결정 전) |
 | `household_id` | 소유 가구. 모든 조회·재개에서 검사 |
 | `created_by` | 작업을 시작한 사용자 |
 | `status` | 5절 상태 |
@@ -92,7 +92,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 - **재개 규칙**
   1. 응답 형식·역할은 선점 전에 검사한다. 잘못된 응답은 `422`이며 같은 대기 버전으로 다시 보낼 수 있다.
   2. 조건부 UPDATE: `UPDATE agent_job SET status='resuming', version=version+1, accepted_input=?, accepted_version=? WHERE id=? AND household_id=? AND status='waiting' AND version=? AND (deadline_at IS NULL OR deadline_at > UTC_TIMESTAMP())` — 기한이 지난 응답은 선점하지 않고 `409`로 거절하며, 해당 끼니는 미확인으로 남아 기록·집계에서 제외한다(만료 전이가 아직 실행되지 않았어도 동일). `pending_type`·`pending_payload`는 Worker가 다음 상태를 저장할 때까지 유지한다.
-  3. 1행 성공했을 때만 Celery에 재개 작업(작업 ID만 전달)을 넣는다. 0행이면 `409 VERSION_CONFLICT`. Worker는 원장의 `accepted_input`을 읽어 재개한다.
+  3. 1행 성공했을 때만 Celery에 재개 작업(작업 ID만 전달)을 넣는다. 0행이면 행을 다시 읽어 `deadline_at`이 지났으면 `409 DEADLINE_PASSED`(제안·R2 확인 필요, 08 명세에 추가), 그 밖에는 `409 VERSION_CONFLICT`를 반환한다. Worker는 원장의 `accepted_input`을 읽어 재개한다.
   4. UPDATE 후 Celery 등록이 실패하면 `resuming`에 멈출 수 있다. 일정 시간이 지난 `resuming`은 둘 중 하나로 처리한다. 시간 기준·방식(outbox 등)은 **확인 필요**.
      - 재등록: `accepted_input`을 그대로 두고 작업 ID를 다시 넣는다. **기한 전에 선점된 응답은 재등록으로 보존한다**(기한이 지난 뒤에도 유효, 권장·확인 필요).
      - 되돌리기: `SET status='waiting', version=version+1, accepted_input=NULL, accepted_version=NULL WHERE id=? AND status='resuming' AND version=? AND accepted_version=? AND pending_type=? AND (deadline_at IS NULL OR deadline_at > UTC_TIMESTAMP())`. 갱신 행이 0개이면 되돌리지 않고 재등록한다. 조건 값은 되돌리기 직전에 읽은 행의 값이며 `version = accepted_version + 1`이어야 한다. 이는 선점 이후 다른 저장이 없었다는 뜻이고, `pending_type`·`pending_payload`는 Worker만 바꾸므로 원래 확인 지점 그대로다. 남아 있는 `pending_type`·`pending_payload`로 같은 확인 화면을 다시 보여준다. 되돌리기는 `accepted_input`을 지우므로, `deadline_at`이 지난 뒤에는 다시 보낸 응답이 2번 규칙으로 `409` 거절되어 해당 끼니가 미확인으로 남는다. 기한이 지난 `resuming`은 되돌리지 않고 재등록한다.
@@ -120,16 +120,16 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 | `choose_menu` | A4 통과 후보 2~3개 + 요리 못 해요 | `{"candidate_id": "<후보 id>"}`, 요리 못 해요는 `{"cannot_cook": true}` | 부모 |
 | `choose_substitute` | A4a 검증된 대체 상품 1개(성분 미확인·알레르기 모름 상품은 후보에서 제외, 제안·팀 결정 필요) | `{"accepted": bool}` | 부모 |
 | `submit_fridge_image` | A5 재료 사진 요청·재촬영 | `{"image_id"}` | 부모 (구성원 허용 여부 확인 필요) |
-| `confirm_ingredients` | A6 안 보이거나 불확실한 재료 질문 | `{"items": [{"ingredient_id": "...", "present": true \| false}]}` | 부모 (구성원 허용 여부 확인 필요) |
+| `confirm_ingredients` | A6 안 보이거나 불확실한 재료 질문 | `{"items": [{"ingredient_id": "...", "present": true \| false \| null}]}` — `null`은 모름(미상 ≠ 없음, 제안) | 부모 (구성원 허용 여부 확인 필요) |
 | `choose_alternative` | A7 없는 재료의 대체 메뉴·장보기 | `{"option_id": "<선택지 id>"}`, 거절은 `{"option_id": null}` | 부모 |
-| `resolve_ingredients` | A8 성분 미확인·알레르기 모름 | `{"items": [{"ingredient_id": "...", "resolution": "label_checked_ok" \| "exclude"}]}` | 부모 |
+| `resolve_ingredients` | A8 성분 미확인·알레르기 모름 | `{"items": [{"ingredient_id": "...", "resolution": "label_checked_ok" \| "exclude" \| "unresolved", "basis"?: "product_label" \| "actual_ingredient"}]}` | 부모 |
 | `approve_plan` | A9 최종 승인 | `{"approved": bool}` | 부모 |
 | `choose_followups` | A10 장보기 연결·가상 오븐 예열(선택) | `{"shopping_item_ids": [...], "preheat_oven": bool}` | 부모 |
 
 - `choose_menu`에는 사전 검증을 통과한 후보만 넣는다. `choose_alternative`의 선택지에는 알레르기 조건 완화를 넣지 않는다.
-- `resolve_ingredients`의 `label_checked_ok`는 부모가 제품 표시를 확인한 기록(확인자·시각)이다. **등록된 알레르기 재료는 이 응답으로 해제할 수 없으며** `exclude` 또는 다른 메뉴만 가능하다. 응답 후 A8 재검사를 다시 실행한다.
+- `resolve_ingredients`의 `label_checked_ok`는 부모가 제품 표시를 확인한 기록이며 `basis`(`product_label`\|`actual_ingredient`)가 필수다. 서버가 `confirmed_by`(역할·사용자 ID)·`confirmed_at`(UTC)을 붙이고 클라이언트가 이 키를 보내면 `422`다(04 3절 "확인자·시각·근거 저장"). `unresolved`가 남으면 `held(needs_confirmation)`로 종료한다. 재검증은 **1회**로 제한한다(제안·R3 확인 필요). **등록된 알레르기 재료는 이 응답으로 해제할 수 없으며** `exclude` 또는 다른 메뉴만 가능하다. 응답 후 A8 재검사를 다시 실행한다.
 - 재촬영·`confirm_ingredients` 질문은 최대 2회다. 둘을 합산할지와 상한 이후 처리(질문만 허용)는 **확인 필요**.
-- `choose_followups`를 그래프 안 대기로 둘지 승인 후 별도 API로 분리할지 결정 필요(04 6-3절).
+- `choose_followups`를 그래프 안 대기로 둘지 승인 후 별도 API로 분리할지 결정 필요(04 6-3절). 기한 내 미응답 시 `approved`로 종료하려면 5절의 `expired` 전이와 별도로 `done/approved` 전이 규칙이 필요하다(**확인 필요**).
 
 ### B 식후 기록 · C 급식 등록
 
@@ -142,7 +142,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 
 - `confirm_meal`에 기한 내 응답이 없으면 '먹지 않음'이 아니라 미확인으로 남기고 집계에서 제외한다. 기한·알림은 **확인 필요**.
 
-## 7. 결과 `result_status` — R6 제안 → R2 수용(2026-11-21)
+## 7. 결과 `result_status` — 2026-11-21 R2 수용, 2026-11-24 변경분은 제안(R2 확인 후 합의로 전환)
 
 | 값 | 의미 |
 | --- | --- |
@@ -151,9 +151,9 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 | `rejected` | 부모 거절 |
 | `held` | 보류. `result.reason`에 사유 |
 
-`held` 사유: `no_candidate`(사전 검증 재추천 2회 후에도 통과 후보 없음), `alternative_declined`(없는 재료의 대안 거절), `needs_confirmation`(성분·알레르기 미확인이 해소되지 않음). NEIS 실패로 급식 정보가 없는 경우는 보류 사유가 아니며 '급식 정보 없음'으로 계속 진행한다.
+`held` 사유(2026-11-24 변경분은 제안): `validation_failed`(검증 실패, 아래 설명), `no_candidate`(사전 검증 재추천 2회 후에도 통과 후보 없음), `alternative_declined`(없는 재료의 대안 거절), `needs_confirmation`(성분·알레르기 미확인이 해소되지 않음). NEIS 실패로 급식 정보가 없는 경우는 보류 사유가 아니며 '급식 정보 없음'으로 계속 진행한다.
 
-- `validation_failed`는 별도 대기 지점 없이 종료한다. `result.details`에 실패 사유와 확인할 조건(검증 결과의 `issues`)을 담아 보호자에게 보여준다. 보호자는 조건을 수정한 뒤 **새 작업**을 시작한다.
+- `validation_failed`는 별도 대기 지점 없이 종료한다. `held`의 `validation_failed` 사유로 `result.details`에 실패 사유와 확인할 조건(검증 결과의 `issues`)을 담아 보호자에게 보여준다. 보호자는 조건을 수정한 뒤 **새 작업**을 시작한다.
 
 ## 8. 작업 ID와 멱등성 — 제안
 
@@ -163,22 +163,21 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 - `idempotency_record`
   - 키 범위는 사용자·가구·경로로 묶는다(08 공통 규칙). 같은 키·같은 입력은 원래 결과를, 입력이 다르면 `409`를 반환한다.
   - `request_hash`, `result`(JSON), `created_at`을 저장하고 7일 보관한다.
-- 식후 기록·맛봄 기록·장보기 추가·리포트 생성은 7일 뒤에도 중복되면 안 된다. 업무 테이블에 `UNIQUE(plan_id, 동작)`·`UNIQUE(household_id, 날짜, 끼니)` 같은 영구 제약을 함께 둔다.
+- 식후 기록·맛봄 기록·장보기 추가·리포트 생성은 7일 뒤에도 중복되면 안 된다. 업무 테이블에 `UNIQUE(plan_id, 동작)`·`UNIQUE(household_id, 아이 ID, 날짜, 끼니)`(아이가 둘 이상인 가구, 제안) 같은 영구 제약을 함께 둔다.
 
 ## 9. 미결 사항
 
-2026-11-21 합의에 따라 원장에 `queued`를 두고 Worker가 인수하면 `running`으로 전환한다. 만료된 작업은 재개 요청에 `409`를 반환하고 새 작업 시작을 안내한다. 성분 확인 후 재검증은 1회로 제한하며 미해결 항목이 있으면 보류한다. 11월 24일 그래프에 맞춘 성분 응답 형식은 아직 제안이다.
+2026-11-21 합의에 따라 원장에 `queued`를 두고 Worker가 인수하면 `running`으로 전환한다. 만료된 작업은 재개 요청에 `409`를 반환하고 새 작업 시작을 안내한다. 성분 확인 후 재검증은 1회로 제한하며 미해결 항목이 있으면 보류한다. `validation_failed`는 별도 대기 지점 없이 종료한다(7절). 11월 24일 그래프에 맞춘 성분 응답 형식과 `held` 사유 변경은 아직 제안이다.
 
 
-1. `queued`·`resuming`의 큐 등록 실패 복구 기준
+1. `queued`·`resuming`의 큐 등록 실패 복구 기준과 시간 기준·방식(5절 재개 규칙 4)
 2. `resolve_ingredients`의 응답 형식 및 근거 필드를 R3와 합의
-3. `resuming` 복구 시간 기준과 방식
-4. 체크포인트 삭제·보존 기간
-5. 구성원(`member`)의 응답 권한 범위(사진 제출·식후 한 탭·맛봄 확인)
-6. `choose_followups`의 위치(그래프 안 대기 vs 별도 API)와 미응답 기한
-7. B 식후 확인 기한·알림 시각과 채널
-8. D 리포트의 가상 30일 데이터 형식과 작업 원장 사용 여부(대기 없음)
-9. 승인 강제 설정(CODEOWNERS·브랜치 보호)
+3. 체크포인트 삭제·보존 기간
+4. 구성원(`member`)의 응답 권한 범위(사진 제출·식후 한 탭·맛봄 확인)
+5. `choose_followups`의 위치(그래프 안 대기 vs 별도 API)와 미응답 기한
+6. B 식후 확인 기한·알림 시각과 채널
+7. D 리포트의 가상 30일 데이터 형식과 작업 원장 사용 여부(대기 없음, `graph` enum의 `monthly_report`도 이 결정 후 확정)
+8. 승인 강제 설정(CODEOWNERS·브랜치 보호)
 
 ## 10. 현재 코드와의 차이
 
@@ -186,7 +185,9 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 
 - 그래프 흐름: 재고 확인 → 허용 조합 검색 → 조건 변경 → 준비표 구성을 **조회 → 후보 생성·사전 검증(재추천 최대 2회) → 메뉴 선택 → 필요 재료 확인 → 재검사 → 승인 → 후속 선택**으로 변경(04 6-3절)
 - Tool 인터페이스: `search_allowed_combinations`·`suggest_condition_changes`·`apply_condition_change`·`compose_plan`을 단골 메뉴 검색·후보 생성·사전 검증·부족량 계산 Tool로 교체. `recognize_fridge`는 재고 후보 대신 필요 재료별 있음/없음/불확실 반환
-- `GraphName`에 `monthly_report` 추가
+- `GraphName`에 `monthly_report` 추가(제안)
+- `resolve_ingredients`: `basis` 필수·`unresolved`·서버 부여 `confirmed_by`·`confirmed_at`·재검증 1회 상한 유지(PR #30 코드와 일치, 제안)
+- 재개 0행 처리: `DEADLINE_PASSED`와 `VERSION_CONFLICT` 구분(제안)
 - PR #30에서 `queued`·`resuming`·`expired`와 `done` 및 `result_status` 분리를 반영했다. 기존 성분 확인은 사용자 ID·시각·근거를 기록하며, 부분 확인 후 보류 결과에도 확인 기록을 보존한다
 - 확인 종류 `photo`·`inventory_confirm`·`condition_choice`·`guardian_approval`을 6절 이름으로 변경. 재고 수량 입력(`{"inventory": [...]}`)은 제거하고 `confirm_ingredients`의 있음/없음으로 대체
 - 대안 거절은 `{"option_id": null}`만 허용하고, 선택지에 없는 문자열은 `422`로 거부
