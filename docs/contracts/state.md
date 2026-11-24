@@ -79,6 +79,7 @@ queued ──(Worker 인수)──> running
 running ──(확인 필요)──> waiting ──(응답·조건부 UPDATE 성공)──> resuming ──> running
 running ──> done | failed
 waiting ──(기한 초과·schema_version 변경)──> expired
+waiting(choose_followups) ──(기한 초과)──> done(approved)   # A9 승인 이후 선택 대기만 해당, 제안
 resuming ──(schema_version 변경)──> expired
 resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구 규칙
 ```
@@ -87,6 +88,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 
 - 작업 생성 시 원장 상태는 `queued`이며, Worker가 작업을 인수하면 `running`으로 바꾼다(`WHERE status='queued' AND version=?`).
 - **R2 추가 제안(R6 확인 필요):** 원장 저장 후 Celery 등록이 실패하면 `queued`에도 멈출 수 있다. 일정 시간이 지난 `queued`는 `resuming`과 같은 복구 규칙(재등록)으로 처리한다.
+- **A10 미응답(제안·R2 확인 필요):** `choose_followups`는 A9 승인이 끝난 뒤의 선택 대기이므로 기한이 지나도 `expired`가 아니라 `done`(`result_status=approved`)으로 종료한다. `result.followups`는 `{"shopping_item_ids": [], "preheat_oven": false}`, `result.followups_skipped=true`로 남긴다. 장보기 추가·오븐 예열은 부모가 고른 경우에만 실행하므로 미응답이면 실행하지 않는다. 전이는 `UPDATE … SET status='done', result_status='approved', version=version+1 WHERE id=? AND status='waiting' AND pending_type='choose_followups' AND version=? AND deadline_at <= :now`로 하고, 응답과 경합하면 버전이 먼저 오른 쪽만 성공한다(0행이면 결과를 버린다). 기한 뒤에 도착한 응답은 `409 DEADLINE_PASSED`다. 다른 확인 종류의 기한 초과와 `schema_version` 변경은 그대로 `expired`다.
 - 종료 상태는 `done`·`failed`·`expired`다. 승인·거절·보류는 상태가 아니라 `result_status`로 구분한다.
 - `expired` 작업은 재개할 수 없다(응답은 `409`). R4 화면은 새 작업으로 다시 시작하도록 안내한다.
 - **재개 규칙**
@@ -129,7 +131,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 - `choose_menu`에는 사전 검증을 통과한 후보만 넣는다. `choose_alternative`의 선택지에는 알레르기 조건 완화를 넣지 않는다.
 - `resolve_ingredients`의 `label_checked_ok`는 부모가 제품 표시를 확인한 기록이며 `basis`(`product_label`\|`actual_ingredient`)가 필수다. 서버가 `confirmed_by`(역할·사용자 ID)·`confirmed_at`(UTC)을 붙이고 클라이언트가 이 키를 보내면 `422`다(04 3절 "확인자·시각·근거 저장"). `unresolved`가 남으면 `held(needs_confirmation)`로 종료한다. 재검증은 **1회**로 제한한다(제안·R3 확인 필요). **등록된 알레르기 재료는 이 응답으로 해제할 수 없으며** `exclude` 또는 다른 메뉴만 가능하다. 응답 후 A8 재검사를 다시 실행한다.
 - 재촬영·`confirm_ingredients` 질문은 최대 2회다. 둘을 합산할지와 상한 이후 처리(질문만 허용)는 **확인 필요**.
-- `choose_followups`를 그래프 안 대기로 둘지 승인 후 별도 API로 분리할지 결정 필요(04 6-3절). 기한 내 미응답 시 `approved`로 종료하려면 5절의 `expired` 전이와 별도로 `done/approved` 전이 규칙이 필요하다(**확인 필요**).
+- `choose_followups`를 그래프 안 대기로 둘지 승인 후 별도 API로 분리할지 결정 필요(04 6-3절). 기한 내 미응답 시에는 5절 규칙대로 `done`(`approved`, 후속 선택 없음)으로 종료한다(제안·R2 확인 필요).
 
 ### B 식후 기록 · C 급식 등록
 
@@ -174,7 +176,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 2. `resolve_ingredients`의 응답 형식 및 근거 필드를 R3와 합의
 3. 체크포인트 삭제·보존 기간
 4. 구성원(`member`)의 응답 권한 범위(사진 제출·식후 한 탭·맛봄 확인)
-5. `choose_followups`의 위치(그래프 안 대기 vs 별도 API)와 미응답 기한
+5. `choose_followups`의 위치(그래프 안 대기 vs 별도 API)와 미응답 기한 값(미응답 시 종료 방식은 5절 제안)
 6. B 식후 확인 기한·알림 시각과 채널
 7. D 리포트의 가상 30일 데이터 형식과 작업 원장 사용 여부(대기 없음, `graph` enum의 `monthly_report`도 이 결정 후 확정)
 8. 승인 강제 설정(CODEOWNERS·브랜치 보호)
