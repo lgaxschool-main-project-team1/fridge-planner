@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from pymysql.err import MySQLError
 
 from .graphs.runner import InMemoryJobLedger
-from .job_status import get_household_job_summary
+from .job_status import JobSummary, get_household_job_summary
 from .mysql_connection import open_local_mysql
 from .mysql_job_reader import read_mysql_job_summary
 
@@ -50,7 +50,7 @@ def read_job(
     authorized_household_ids: Annotated[
         frozenset[str] | None, Depends(get_authorized_household_ids)
     ],
-) -> dict[str, str | int | None] | JSONResponse:
+) -> JobSummary | JSONResponse:
     if authorized_household_ids is None:
         return job_error(401, "UNAUTHENTICATED", "로그인이 필요합니다.")
 
