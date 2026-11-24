@@ -196,12 +196,12 @@ def test_json_column_must_hold_an_object():
         read_mysql_job_summary(connection, JOB_ID, "home-1")
 
 
-# --- API switch: ONEIT_JOB_READER=mysql ---
+# --- API switch: ONEEAT_JOB_READER=mysql ---
 
 
 @pytest.fixture
 def mysql_client(monkeypatch):
-    monkeypatch.setenv("ONEIT_JOB_READER", "mysql")
+    monkeypatch.setenv("ONEEAT_JOB_READER", "mysql")
     monkeypatch.setitem(
         main.app.dependency_overrides,
         main.get_authorized_household_ids,
@@ -264,7 +264,7 @@ def test_store_outage_is_503_without_details(mysql_client, monkeypatch):
 
 
 def test_reader_switch_is_off_by_default(monkeypatch):
-    monkeypatch.delenv("ONEIT_JOB_READER", raising=False)
+    monkeypatch.delenv("ONEEAT_JOB_READER", raising=False)
     monkeypatch.setitem(
         main.app.dependency_overrides,
         main.get_authorized_household_ids,
