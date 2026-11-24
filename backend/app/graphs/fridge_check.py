@@ -170,6 +170,13 @@ def add_fridge_check_nodes(builder: StateGraph, tools: FridgeCheckTools, exit_to
         pending = pending_ingredients({**state, **update})
         if not pending:
             update["fridge_decision"] = {"action": "done"}
+        elif update["final_confirm_used"]:
+            # Budget already used on an earlier visit: never ask or photograph again.
+            # The loop enforces this itself instead of trusting the caller (R3
+            # should have offered only confirmed-present menus). Unsettled
+            # ingredients stay None, so graph A must not enter A8 and holds
+            # with no_safe_menu instead.
+            update["fridge_decision"] = {"action": "done"}
         elif state.get("fridge_entry") == "confirm":
             # After A7: ask only the new menu's unsettled ingredients, no new photo (R3).
             update["fridge_decision"] = {
@@ -340,6 +347,10 @@ def build_fridge_check_graph(tools: FridgeCheckTools, checkpointer):
     def finish(state: _StandaloneState) -> dict:
         result = {"status": "approved", **to_r3_presence(state)}
         result["ingredient_checks"] = list(state.get("ingredient_checks") or [])
+        # Non-empty only when the budget ran out on an earlier visit; A8 needs it empty.
+        result["unresolved_ingredient_ids"] = [
+            item["ingredient_id"] for item in pending_ingredients(state)
+        ]
         return {"stage": "fridge_done", "result": result}
 
     builder = StateGraph(_StandaloneState)

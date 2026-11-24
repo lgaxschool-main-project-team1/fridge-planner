@@ -260,6 +260,32 @@ def test_recheck_after_alternative_asks_only_new_ingredients():
     assert tools.calls == []
 
 
+@pytest.mark.parametrize("entry", ["confirm", "photo"])
+def test_used_budget_is_enforced_on_reentry(entry):
+    # CodeRabbit #42: a later visit must not ask or photograph again.
+    tools = FakeFridgeTools()
+    runner, job = start(
+        tools,
+        [EGG, BROCCOLI],
+        fridge_entry=entry,
+        presence={"egg": True},
+        final_confirm_used=True,
+    )
+    assert (job.status, job.result_status) == ("done", "approved")
+    assert job.pending is None
+    assert tools.calls == []
+    assert job.result["presence"] == {"egg": True, "broccoli": None}  # never "absent"
+    assert job.result["unresolved_ingredient_ids"] == ["broccoli"]
+    assert job.result["confirmation_budget_exhausted"] is True
+
+
+def test_settled_run_has_no_unresolved_ingredients():
+    tools = FakeFridgeTools(visions=[vision(result("tofu", "confirmed"))])
+    runner, job = start(tools, [TOFU])
+    job = photo(runner, job)
+    assert job.result["unresolved_ingredient_ids"] == []
+
+
 def test_recheck_with_nothing_new_ends_at_once():
     runner, job = start(FakeFridgeTools(), [EGG], fridge_entry="confirm", presence={"egg": True})
     assert (job.status, job.result_status) == ("done", "approved")
