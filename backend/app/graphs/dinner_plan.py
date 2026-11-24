@@ -19,7 +19,7 @@ MAX_RETAKES = 2
 MAX_PLAN_RETRIES = 2
 # Proposal: cap condition-change rounds so the conflict loop always ends.
 MAX_CONDITION_CHANGES = 2
-# Agreed 2026-11-21: the guardian gets one chance to fill in missing ingredient
+# Agreed 2026-11-21: the parent gets one chance to fill in missing ingredient
 # info; if it is still unclear afterwards the job ends as held/needs_confirmation.
 MAX_RESOLUTION_ROUNDS = 1
 
@@ -64,7 +64,7 @@ class DinnerPlanTools(Protocol):
         """Return {"ok": bool, "issues": [...], "needs_confirmation": [...]}.
 
         Each needs_confirmation item: {"id", "code", "question"?, "resolvable": bool}.
-        ``resolvable`` is True only when a guardian can check a product label or
+        ``resolvable`` is True only when a parent can check a product label or
         the actual ingredient to fill in the missing information.
         """
 
@@ -125,7 +125,7 @@ def build_dinner_plan_graph(tools: DinnerPlanTools, checkpointer):
     def request_photo(state: DinnerPlanState) -> dict:
         answer = interrupt(
             {
-                "kind": "photo",
+                "kind": "submit_fridge_image",
                 "target": "fridge",
                 "retake_count": state.get("retake_count", 0),
                 "reason": state.get("quality_reason"),
@@ -192,8 +192,9 @@ def build_dinner_plan_graph(tools: DinnerPlanTools, checkpointer):
 
     def choose_condition(state: DinnerPlanState) -> dict:
         options = state["alternatives"]
-        answer = interrupt({"kind": "condition_choice", "options": options})
-        chosen = next((o for o in options if o["id"] == answer.get("option_id")), None)
+        answer = interrupt({"kind": "choose_alternative", "options": options})
+        # The runner accepts only an offered id or null; null means declined.
+        chosen = next((o for o in options if o["id"] == answer["option_id"]), None)
         if chosen is None:
             return {"stage": "choose_condition", "hold_reason": "condition_change_declined"}
         # Snapshot first: the tool gets a copy, so in-place edits cannot move the baseline.
@@ -227,7 +228,7 @@ def build_dinner_plan_graph(tools: DinnerPlanTools, checkpointer):
         update: dict = {"stage": "validate_plan", "validation": result}
         needs = result.get("needs_confirmation") or []
         if needs:
-            # Retrying the plan cannot fix unknown ingredients. Ask the guardian only
+            # Retrying the plan cannot fix unknown ingredients. Ask the parent only
             # when every item can be checked, and only once.
             resolvable = all(item.get("resolvable") is True for item in needs)
             if not resolvable or state.get("resolution_rounds", 0) >= MAX_RESOLUTION_ROUNDS:
@@ -290,7 +291,7 @@ def build_dinner_plan_graph(tools: DinnerPlanTools, checkpointer):
 
     def await_approval(state: DinnerPlanState) -> dict:
         answer = interrupt(
-            {"kind": "guardian_approval", "plan": state["plan"], "validation": state["validation"]}
+            {"kind": "approve_plan", "plan": state["plan"], "validation": state["validation"]}
         )
         status = "approved" if answer["approved"] else "rejected"
         result = {

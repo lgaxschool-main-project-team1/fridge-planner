@@ -191,6 +191,6 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 - `resolve_ingredients`: `basis` 필수·`unresolved`·서버 부여 `confirmed_by`·`confirmed_at`·재검증 1회 상한 유지(PR #30 코드와 일치, 제안)
 - 재개 0행 처리: `DEADLINE_PASSED`와 `VERSION_CONFLICT` 구분(제안)
 - PR #30에서 `queued`·`resuming`·`expired`와 `done` 및 `result_status` 분리를 반영했다. 기존 성분 확인은 사용자 ID·시각·근거를 기록하며, 부분 확인 후 보류 결과에도 확인 기록을 보존한다
-- 확인 종류 `photo`·`inventory_confirm`·`condition_choice`·`guardian_approval`을 6절 이름으로 변경. 재고 수량 입력(`{"inventory": [...]}`)은 제거하고 `confirm_ingredients`의 있음/없음으로 대체
-- 대안 거절은 `{"option_id": null}`만 허용하고, 선택지에 없는 문자열은 `422`로 거부
+- **반영(2026-11-24):** 확인 종류 `photo`→`submit_fridge_image`, `condition_choice`→`choose_alternative`, `guardian_approval`→`approve_plan`, 역할 `guardian`→`parent`·`caregiver`→`member`. `member`는 9절 4번 합의 전까지 어떤 확인에도 응답할 수 없다. 대안 거절은 `{"option_id": null}`만 허용하고, 선택지에 없는 값은 선점 전에 `422`로 거부한다
+- **남음:** `inventory_confirm`과 재고 수량 입력(`{"inventory": [...]}`)은 A6 재작성 때 `confirm_ingredients`의 있음/없음/모름으로 대체. `resolve_ingredients`의 6절 응답 형식(`ingredient_id`·`resolution`)은 R3와 A8 Tool 형식을 정한 뒤 반영
 - 메모리 원장 → MySQL `agent_job`. 원자적 선점(`claim_waiting`)·최초 생성(`create_if_absent`)·상태·버전 조건 저장(`update_if`)은 메모리 원장에 구현돼 있으며 조건부 UPDATE·INSERT로 옮긴다
