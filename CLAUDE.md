@@ -94,7 +94,7 @@ It is critical that you apply these rules in every answer, design, and code.
 1. 노드·입출력·분기·중단·재개·종료 조건을 표로 쓴다.  
 2. 노드마다 담당 역할을 적는다.  
 3. 대기 시 상태를 MySQL에 저장하고 Worker 태스크를 종료한다.  
-4. 재촬영·재추천 최대 2회, NEIS 실패 시 저장값 또는 '급식 정보 없음'을 반영한다.
+4. 재촬영·재추천 최대 2회를 반영한다. NEIS 실패 시 학교·날짜·끼니가 모두 일치하는 저장값만 사용하고, 없으면 '급식 정보 없음'으로 계속한다.
 
 **Trigger:** 코드·개발 질문  
 **Instruction:**  
