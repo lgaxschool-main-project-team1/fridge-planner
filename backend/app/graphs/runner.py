@@ -8,35 +8,60 @@ Two stores with separate roles (docs/contracts/state.md section 3):
 The ledger is the authority. Every resume is checked against the ledger
 (household, role, answer shape) and then claimed with an atomic
 compare-and-set on status and version; only the caller that wins the claim
-touches the checkpoint. ``InMemoryJobLedger`` is a stand-in until R6 provides
-the MySQL table, where the same rule becomes a conditional UPDATE.
+touches the checkpoint. Every later save is also conditional on the expected
+status and version, so an expired job is never overwritten.
+``InMemoryJobLedger`` is a stand-in until R6 provides the MySQL table, where
+the same rules become conditional INSERT/UPDATE statements.
+
+Status flow (docs/contracts/state.md section 5, agreed 2026-11-21):
+queued -> running -> waiting -> resuming -> running -> done | failed,
+waiting | resuming -> expired. ``done`` carries ``result_status``
+(approved | rejected | held).
 """
 
 import copy
 import math
 import threading
+from collections.abc import Callable
 from dataclasses import dataclass, replace
+from datetime import UTC, datetime
 from numbers import Integral, Real
 from typing import Any, Literal
 
 from langgraph.types import Command
 
-JobStatus = Literal["running", "waiting", "approved", "rejected", "held", "failed"]
+JobStatus = Literal["queued", "running", "waiting", "resuming", "done", "failed", "expired"]
+ResultStatus = Literal["approved", "rejected", "held"]
+EXPIRABLE: frozenset[str] = frozenset({"waiting", "resuming"})
 
 # Proposal: who may answer each wait point (server re-checks this, R6).
+# Names follow docs/contracts/state.md section 6. ``member`` rights are still
+# open (section 9 item 4), so only ``parent`` may answer until that is agreed.
+# ``inventory_confirm`` is legacy: the A6 rewrite replaces it with
+# ``confirm_ingredients``.
 ALLOWED_ROLES: dict[str, frozenset[str]] = {
-    "photo": frozenset({"guardian", "caregiver"}),
-    "inventory_confirm": frozenset({"guardian", "caregiver"}),
-    "condition_choice": frozenset({"guardian"}),
-    "guardian_approval": frozenset({"guardian"}),
+    "submit_fridge_image": frozenset({"parent"}),
+    "inventory_confirm": frozenset({"parent"}),
+    "confirm_ingredients": frozenset({"parent"}),
+    "choose_alternative": frozenset({"parent"}),
+    "resolve_ingredients": frozenset({"parent"}),
+    "approve_plan": frozenset({"parent"}),
 }
 
 REQUIRED_ANSWER_KEYS: dict[str, str] = {
-    "photo": "image_id",
+    "submit_fridge_image": "image_id",
     "inventory_confirm": "inventory",
-    "condition_choice": "option_id",
-    "guardian_approval": "approved",
+    "confirm_ingredients": "items",
+    "choose_alternative": "option_id",
+    "resolve_ingredients": "resolutions",
+    "approve_plan": "approved",
 }
+
+RESOLUTION_OUTCOMES = frozenset({"resolved", "unresolved"})
+# docs/04 section 3: a confirmed value keeps who, when and on what basis.
+RESOLUTION_BASES = frozenset({"product_label", "actual_ingredient"})
+# Added by the server to every accepted answer; clients must not send them.
+SERVER_KEYS = frozenset({"confirmed_by", "confirmed_at"})
 
 # Proposal: upper bound for one inventory quantity (any unit). Keeps values
 # inside what the checkpoint serializer and MySQL can store (64-bit).
@@ -72,6 +97,9 @@ class JobRecord:
     version: int
     pending: dict[str, Any] | None = None
     accepted_input: dict[str, Any] | None = None
+    accepted_by: dict[str, Any] | None = None
+    accepted_at: str | None = None
+    result_status: ResultStatus | None = None
     result: dict[str, Any] | None = None
     error: str | None = None
 
@@ -82,6 +110,7 @@ def _snapshot(record: JobRecord) -> JobRecord:
         record,
         pending=copy.deepcopy(record.pending),
         accepted_input=copy.deepcopy(record.accepted_input),
+        accepted_by=copy.deepcopy(record.accepted_by),
         result=copy.deepcopy(record.result),
     )
 
@@ -110,7 +139,7 @@ class InMemoryJobLedger:
     def claim_waiting(
         self, job_id: str, household_id: str, expected_version: int, answer: dict[str, Any]
     ) -> JobRecord | None:
-        """Atomically move waiting@expected_version to running. None if lost."""
+        """Atomically move waiting@expected_version to resuming. None if lost."""
         with self._lock:
             row = self._rows.get(job_id)
             if (
@@ -122,42 +151,71 @@ class InMemoryJobLedger:
                 return None
             claimed = replace(
                 row,
-                status="running",
+                status="resuming",
                 version=row.version + 1,
                 accepted_input=copy.deepcopy(answer),
+                accepted_by=copy.deepcopy(answer.get("confirmed_by")),
+                accepted_at=answer.get("confirmed_at"),
             )
             self._rows[job_id] = claimed
             return _snapshot(claimed)
 
-    def update_if_version(self, record: JobRecord, expected_version: int) -> JobRecord:
-        """Save only if the stored version still matches (no lost updates)."""
+    def update_if(
+        self, record: JobRecord, expected_status: str, expected_version: int
+    ) -> JobRecord:
+        """Save only if status and version still match (no lost updates)."""
         with self._lock:
             row = self._rows.get(record.job_id)
-            if row is None or row.version != expected_version:
-                raise StaleVersion(f"{record.job_id} changed while running")
+            if row is None or row.status != expected_status or row.version != expected_version:
+                raise StaleVersion(f"{record.job_id} changed from {expected_status}")
             self._rows[record.job_id] = _snapshot(record)
             return _snapshot(record)
 
+    def expire(self, job_id: str, expected_version: int) -> JobRecord | None:
+        """Expire a waiting/resuming job (deadline, schema change). None if not applied."""
+        with self._lock:
+            row = self._rows.get(job_id)
+            if row is None or row.status not in EXPIRABLE or row.version != expected_version:
+                return None
+            expired = replace(row, status="expired", version=row.version + 1, accepted_input=None)
+            self._rows[job_id] = expired
+            return _snapshot(expired)
+
 
 class GraphRunner:
-    def __init__(self, graph, graph_name: str, ledger: InMemoryJobLedger) -> None:
+    def __init__(
+        self,
+        graph,
+        graph_name: str,
+        ledger: InMemoryJobLedger,
+        clock: Callable[[], str] | None = None,
+    ) -> None:
         self._graph = graph
         self._graph_name = graph_name
         self._ledger = ledger
+        self._clock = clock or (lambda: datetime.now(UTC).isoformat())
 
     @staticmethod
     def _config(job_id: str) -> dict:
         return {"configurable": {"thread_id": job_id}}
 
-    def start(self, job_id: str, household_id: str) -> JobRecord:
+    def start(
+        self, job_id: str, household_id: str, inputs: dict[str, Any] | None = None
+    ) -> JobRecord:
         record, created = self._ledger.create_if_absent(
-            JobRecord(job_id, household_id, self._graph_name, "running", version=0)
+            JobRecord(job_id, household_id, self._graph_name, "queued", version=0)
         )
         if record.household_id != household_id:
             raise JobForbidden(job_id)
         if not created:
             return record  # idempotent start: only the first caller runs the graph
-        initial = {"job_id": job_id, "graph": self._graph_name, "household_id": household_id}
+        # Graph inputs first: the identity fields always come from the ledger.
+        initial = {
+            **copy.deepcopy(inputs or {}),
+            "job_id": job_id,
+            "graph": self._graph_name,
+            "household_id": household_id,
+        }
         return self._run(record, initial)
 
     def resume(
@@ -167,6 +225,7 @@ class GraphRunner:
         actor_role: str,
         expected_version: int,
         answer: dict[str, Any],
+        actor_id: str | None = None,
     ) -> JobRecord:
         record = self._ledger.get(job_id)
         if record is None:
@@ -181,20 +240,34 @@ class GraphRunner:
         if actor_role not in ALLOWED_ROLES[kind]:
             raise JobForbidden(f"{actor_role} cannot answer {kind}")
         # Validate before claiming so a bad answer can be resent at the same version.
-        _check_answer(kind, answer)
-        claimed = self._ledger.claim_waiting(job_id, household_id, expected_version, answer)
+        _check_answer(kind, answer, record.pending)
+        # Both are stored as confirmation records with who/when (docs/04 section 3).
+        if kind in ("resolve_ingredients", "confirm_ingredients") and not _is_text(actor_id):
+            raise InvalidAnswer("ingredient confirmation requires a confirmer ID")
+        confirmed = {
+            **answer,
+            "confirmed_by": {"role": actor_role, "id": actor_id},
+            "confirmed_at": self._clock(),
+        }
+        claimed = self._ledger.claim_waiting(job_id, household_id, expected_version, confirmed)
         if claimed is None:
             raise StaleVersion(f"{job_id}@{expected_version} was already answered")
         return self._run(claimed, Command(resume=claimed.accepted_input))
 
     def _run(self, record: JobRecord, graph_input) -> JobRecord:
+        # The worker takes over the job: queued/resuming -> running.
+        record = self._ledger.update_if(
+            replace(record, status="running", version=record.version + 1),
+            record.status,
+            record.version,
+        )
         try:
             out = self._graph.invoke(graph_input, self._config(record.job_id))
         except Exception as exc:
             failed = replace(
                 record, status="failed", version=record.version + 1, error=type(exc).__name__
             )
-            self._ledger.update_if_version(failed, record.version)
+            self._ledger.update_if(failed, "running", record.version)
             raise
         interrupts = out.get("__interrupt__")
         if interrupts:
@@ -209,13 +282,14 @@ class GraphRunner:
             result = out["result"]
             updated = replace(
                 record,
-                status=result["status"],
+                status="done",
                 version=record.version + 1,
                 pending=None,
                 accepted_input=None,
+                result_status=result["status"],
                 result=result,
             )
-        return self._ledger.update_if_version(updated, record.version)
+        return self._ledger.update_if(updated, "running", record.version)
 
 
 def _is_text(value: Any) -> bool:
@@ -247,16 +321,75 @@ def _check_inventory_item(item: Any) -> None:
         raise InvalidAnswer("inventory item confirmed must be a boolean")
 
 
-def _check_answer(kind: str, answer: dict[str, Any]) -> None:
+def _check_resolutions(resolutions: Any, pending: dict[str, Any]) -> None:
+    if not isinstance(resolutions, list) or not resolutions:
+        raise InvalidAnswer("resolutions must be a non-empty list")
+    expected = {item["id"] for item in pending.get("items", [])}
+    seen = set()
+    for res in resolutions:
+        if not isinstance(res, dict) or not _is_text(res.get("id")):
+            raise InvalidAnswer("each resolution requires an id")
+        outcome = res.get("outcome")
+        if not isinstance(outcome, str) or outcome not in RESOLUTION_OUTCOMES:
+            raise InvalidAnswer("resolution outcome must be resolved or unresolved")
+        if "data" in res and not isinstance(res["data"], dict):
+            raise InvalidAnswer("resolution data must be an object")
+        basis = res.get("basis")
+        if outcome == "resolved" and (not isinstance(basis, str) or basis not in RESOLUTION_BASES):
+            raise InvalidAnswer("resolved items need basis: product_label or actual_ingredient")
+        seen.add(res["id"])
+    if seen != expected or len(seen) != len(resolutions):
+        raise InvalidAnswer("resolutions must answer each pending item exactly once")
+
+
+def _check_answer(kind: str, answer: dict[str, Any], pending: dict[str, Any]) -> None:
     key = REQUIRED_ANSWER_KEYS[kind]
     if not isinstance(answer, dict) or key not in answer:
         raise InvalidAnswer(f"{kind} answer requires {key}")
-    if kind == "photo" and not _is_text(answer["image_id"]):
+    if SERVER_KEYS & answer.keys():
+        raise InvalidAnswer("confirmed_by/confirmed_at are set by the server")
+    if kind == "submit_fridge_image" and not _is_text(answer["image_id"]):
         raise InvalidAnswer("image_id must be a non-empty string")
-    if kind == "guardian_approval" and not isinstance(answer["approved"], bool):
+    if kind == "choose_alternative":
+        # Only null declines; any other value must be one of the offered options.
+        offered = {option["id"] for option in pending.get("options", [])}
+        option_id = answer["option_id"]
+        if option_id is not None and (not _is_text(option_id) or option_id not in offered):
+            raise InvalidAnswer("option_id must be an offered option id or null")
+    if kind == "approve_plan" and not isinstance(answer["approved"], bool):
         raise InvalidAnswer("approved must be a boolean")
     if kind == "inventory_confirm":
         if not isinstance(answer["inventory"], list):
             raise InvalidAnswer("inventory must be a list")
         for item in answer["inventory"]:
             _check_inventory_item(item)
+    if kind == "resolve_ingredients":
+        _check_resolutions(answer["resolutions"], pending)
+    if kind == "confirm_ingredients":
+        _check_ingredient_answers(answer["items"], pending)
+
+
+def _check_ingredient_answers(items: Any, pending: dict[str, Any]) -> None:
+    """One answer per asked ingredient: ``present`` true/false, or ``without: true``.
+
+    There is no "unknown" answer: "모르겠어요" is a guide in the app, not an answer
+    (R3, PR #40), so an unsettled ingredient is never stored as absent.
+    """
+    if not isinstance(items, list) or not items:
+        raise InvalidAnswer("items must be a non-empty list")
+    expected = {item["ingredient_id"] for item in pending.get("items", [])}
+    seen = set()
+    for item in items:
+        if not isinstance(item, dict) or not _is_text(item.get("ingredient_id")):
+            raise InvalidAnswer("each item requires an ingredient_id")
+        has_present = "present" in item
+        has_without = "without" in item
+        if has_present == has_without:
+            raise InvalidAnswer("each item needs exactly one of present or without")
+        if has_present and not isinstance(item["present"], bool):
+            raise InvalidAnswer("present must be true or false")
+        if has_without and item["without"] is not True:
+            raise InvalidAnswer("without must be true")
+        seen.add(item["ingredient_id"])
+    if seen != expected or len(seen) != len(items):
+        raise InvalidAnswer("items must answer each asked ingredient exactly once")
