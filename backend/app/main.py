@@ -1,9 +1,55 @@
-from fastapi import FastAPI
+from typing import Annotated
+from uuid import uuid4
+
+from fastapi import Depends, FastAPI
+from fastapi.responses import JSONResponse
+
+from .graphs.runner import InMemoryJobLedger
+from .job_status import get_household_job_summary
 
 app = FastAPI(title="Fridge Planner API")
+job_ledger = InMemoryJobLedger()
 
 
 @app.get("/health")
 def health() -> dict[str, str]:
     """Process liveness only; dependency readiness will be added with DB/Worker."""
     return {"status": "ok"}
+
+
+def get_authorized_household_ids() -> frozenset[str] | None:
+    """Replace with verified user memberships when authentication is connected."""
+    return None
+
+
+def job_error(status_code: int, code: str, message: str) -> JSONResponse:
+    return JSONResponse(
+        status_code=status_code,
+        content={
+            "error": {
+                "code": code,
+                "message": message,
+                "request_id": str(uuid4()),
+            }
+        },
+        headers={"WWW-Authenticate": "Bearer"} if status_code == 401 else None,
+    )
+
+
+@app.get("/v1/households/{hid}/jobs/{job_id}", response_model=None)
+def read_job(
+    hid: str,
+    job_id: str,
+    authorized_household_ids: Annotated[
+        frozenset[str] | None, Depends(get_authorized_household_ids)
+    ],
+) -> dict[str, str | int | None] | JSONResponse:
+    if authorized_household_ids is None:
+        return job_error(401, "UNAUTHENTICATED", "로그인이 필요합니다.")
+
+    if hid in authorized_household_ids:
+        summary = get_household_job_summary(job_ledger, job_id, hid)
+        if summary is not None:
+            return summary
+
+    return job_error(404, "JOB_NOT_FOUND", "작업을 찾을 수 없습니다.")
