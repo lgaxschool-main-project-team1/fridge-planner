@@ -91,11 +91,11 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 - `expired` 작업은 재개할 수 없다(응답은 `409`). R4 화면은 새 작업으로 다시 시작하도록 안내한다.
 - **재개 규칙**
   1. 응답 형식·역할은 선점 전에 검사한다. 잘못된 응답은 `422`이며 같은 대기 버전으로 다시 보낼 수 있다.
-  2. 조건부 UPDATE: `UPDATE agent_job SET status='resuming', version=version+1, accepted_input=?, accepted_version=? WHERE id=? AND household_id=? AND status='waiting' AND version=? AND (deadline_at IS NULL OR deadline_at > UTC_TIMESTAMP())` — 기한이 지난 응답은 선점하지 않고 `409`로 거절하며, 해당 끼니는 미확인으로 남아 기록·집계에서 제외한다(만료 전이가 아직 실행되지 않았어도 동일). `pending_type`·`pending_payload`는 Worker가 다음 상태를 저장할 때까지 유지한다.
-  3. 1행 성공했을 때만 Celery에 재개 작업(작업 ID만 전달)을 넣는다. 0행이면 행을 다시 읽어 `deadline_at`이 지났으면 `409 DEADLINE_PASSED`(제안·R2 확인 필요, 08 명세에 추가), 그 밖에는 `409 VERSION_CONFLICT`를 반환한다. Worker는 원장의 `accepted_input`을 읽어 재개한다.
+  2. 조건부 UPDATE: `UPDATE agent_job SET status='resuming', version=version+1, accepted_input=?, accepted_version=? WHERE id=? AND household_id=? AND status='waiting' AND version=? AND (deadline_at IS NULL OR deadline_at > :now)` — 기한이 지난 응답은 선점하지 않고 `409`로 거절하며, 해당 끼니는 미확인으로 남아 기록·집계에서 제외한다(만료 전이가 아직 실행되지 않았어도 동일). `pending_type`·`pending_payload`는 Worker가 다음 상태를 저장할 때까지 유지한다.
+  3. 1행 성공했을 때만 Celery에 재개 작업(작업 ID만 전달)을 넣는다. 0행이면 행을 다시 읽어 `deadline_at <= now`이면 `409 DEADLINE_PASSED`(제안·R2 확인 필요, 08 명세에 추가), 그 밖에는 `409 VERSION_CONFLICT`를 반환한다. 여기서 `now`는 UPDATE를 시도할 때 고정한 요청 시각(UTC)이며, 재조회 시각이 아니다. 버전 불일치가 기한 이전에 발생했다면 이후 기한이 지났어도 `VERSION_CONFLICT`다. Worker는 원장의 `accepted_input`을 읽어 재개한다.
   4. UPDATE 후 Celery 등록이 실패하면 `resuming`에 멈출 수 있다. 일정 시간이 지난 `resuming`은 둘 중 하나로 처리한다. 시간 기준·방식(outbox 등)은 **확인 필요**.
      - 재등록: `accepted_input`을 그대로 두고 작업 ID를 다시 넣는다. **기한 전에 선점된 응답은 재등록으로 보존한다**(기한이 지난 뒤에도 유효, 권장·확인 필요).
-     - 되돌리기: `SET status='waiting', version=version+1, accepted_input=NULL, accepted_version=NULL WHERE id=? AND status='resuming' AND version=? AND accepted_version=? AND pending_type=? AND (deadline_at IS NULL OR deadline_at > UTC_TIMESTAMP())`. 갱신 행이 0개이면 되돌리지 않고 재등록한다. 조건 값은 되돌리기 직전에 읽은 행의 값이며 `version = accepted_version + 1`이어야 한다. 이는 선점 이후 다른 저장이 없었다는 뜻이고, `pending_type`·`pending_payload`는 Worker만 바꾸므로 원래 확인 지점 그대로다. 남아 있는 `pending_type`·`pending_payload`로 같은 확인 화면을 다시 보여준다. 되돌리기는 `accepted_input`을 지우므로, `deadline_at`이 지난 뒤에는 다시 보낸 응답이 2번 규칙으로 `409` 거절되어 해당 끼니가 미확인으로 남는다. 기한이 지난 `resuming`은 되돌리지 않고 재등록한다.
+     - 되돌리기: `SET status='waiting', version=version+1, accepted_input=NULL, accepted_version=NULL WHERE id=? AND status='resuming' AND version=? AND accepted_version=? AND pending_type=? AND (deadline_at IS NULL OR deadline_at > :now)`. 갱신 행이 0개이면 되돌리지 않고 재등록한다. 조건 값은 되돌리기 직전에 읽은 행의 값이며 `version = accepted_version + 1`이어야 한다. 이는 선점 이후 다른 저장이 없었다는 뜻이고, `pending_type`·`pending_payload`는 Worker만 바꾸므로 원래 확인 지점 그대로다. 남아 있는 `pending_type`·`pending_payload`로 같은 확인 화면을 다시 보여준다. 되돌리기는 `accepted_input`을 지우므로, `deadline_at`이 지난 뒤에는 다시 보낸 응답이 2번 규칙으로 `409` 거절되어 해당 끼니가 미확인으로 남는다. 기한이 지난 `resuming`은 되돌리지 않고 재등록한다.
 - Worker는 대기 지점에서 상태를 `waiting`으로 저장하고 태스크를 종료한다.
 
 ### 08 API 상태와의 대응 — R6 제안 → R2 수용(2026-11-21)
@@ -167,7 +167,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 
 ## 9. 미결 사항
 
-2026-11-21 합의에 따라 원장에 `queued`를 두고 Worker가 인수하면 `running`으로 전환한다. 만료된 작업은 재개 요청에 `409`를 반환하고 새 작업 시작을 안내한다. 성분 확인 후 재검증은 1회로 제한하며 미해결 항목이 있으면 보류한다. `validation_failed`는 별도 대기 지점 없이 종료한다(7절). 11월 24일 그래프에 맞춘 성분 응답 형식과 `held` 사유 변경은 아직 제안이다.
+2026-11-21 합의에 따라 원장에 `queued`를 두고 Worker가 인수하면 `running`으로 전환한다. 만료된 작업은 재개 요청에 `409`를 반환하고 새 작업 시작을 안내한다. 성분 확인 후 재검증은 1회로 제한하고 미해결 항목이 있으면 보류하는 안은 **제안**이며 R3 확인이 필요하다. `validation_failed`는 별도 대기 지점 없이 종료한다(7절). 11월 24일 그래프에 맞춘 성분 응답 형식과 `held` 사유 변경은 아직 제안이다.
 
 
 1. `queued`·`resuming`의 큐 등록 실패 복구 기준과 시간 기준·방식(5절 재개 규칙 4)
