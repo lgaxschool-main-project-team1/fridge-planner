@@ -5,12 +5,14 @@ from langgraph.checkpoint.memory import InMemorySaver
 
 from app.graphs.fridge_check import (
     MAX_FRIDGE_ROUNDS,
-    VisionUnavailable,
     build_fridge_check_graph,
     decide,
     to_r3_presence,
 )
 from app.graphs.runner import GraphRunner, InMemoryJobLedger, InvalidAnswer
+
+# Imported from where an R6 Tool raises it, not from the graph module.
+from app.tools.errors import VisionUnavailable
 
 HOUSEHOLD = "house-1"
 TOFU = {"ingredient_id": "tofu", "name": "두부"}

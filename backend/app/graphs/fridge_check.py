@@ -10,7 +10,10 @@ Vision only reports what it saw (R1/R6). Which action comes next is decided by
 "absent": only the parent's answer can say an ingredient is missing.
 
 Rules and numbers marked "proposal" follow the #40 drafts and may still change:
-- Retakes and questions share one budget of ``MAX_FRIDGE_ROUNDS``.
+- The contract caps retakes and questions together at ``MAX_FRIDGE_ROUNDS``. A
+  question settles every asked ingredient and ends the loop, and a retake is
+  always tried before a question, so in practice only retakes use the budget:
+  at most ``MAX_FRIDGE_ROUNDS`` retakes, then one question.
 - After the budget, one final batch question asks every unsettled ingredient;
   it is outside the budget (docs/02 section 1-2: never assume "absent").
 - Re-checking an alternative menu after A7 asks only, without a new photo (R3).
@@ -20,6 +23,8 @@ from typing import Any, Literal, Protocol, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
+
+from app.tools.errors import VisionUnavailable
 
 # Proposal (fridge_vision.md section 5): retakes + questions before the final one.
 MAX_FRIDGE_ROUNDS = 2
@@ -33,10 +38,6 @@ NO_HINT = {"fridge_zone": None, "frame_region": None}
 Presence = bool | None
 
 
-class VisionUnavailable(RuntimeError):
-    """Raised by the Vision tool when its output stays invalid after its own retry (R6)."""
-
-
 class FridgeCheckTools(Protocol):
     def check_photo_quality(self, image_id: str) -> dict[str, Any]:
         """OpenCV check (R6). Return {"ok": bool, "reason": str | None}."""
@@ -48,6 +49,10 @@ class FridgeCheckTools(Protocol):
 
         {"photo_quality": "ok" | "unreadable", "photo_issues": [...],
          "ingredient_results": [{"ingredient_id", "status", "reason", "retake_hint"}]}
+
+        On a schema failure the Tool retries Vision once by itself; that retry
+        is not a parent retake. Raise ``app.tools.errors.VisionUnavailable`` only
+        if the retry fails too; the graph then asks for one counted retake.
         """
 
 
