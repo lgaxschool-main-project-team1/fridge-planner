@@ -7,6 +7,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 
 from app.graphs.dinner_plan import MAX_PLAN_RETRIES, MAX_RETAKES, build_dinner_plan_graph
 from app.graphs.runner import (
+    ALLOWED_ROLES,
     MAX_QUANTITY,
     GraphRunner,
     InMemoryJobLedger,
@@ -226,16 +227,52 @@ def test_unoffered_alternative_is_rejected(bad):
     job = runner.start("job-1", HOUSEHOLD)
     with pytest.raises(InvalidAnswer):
         answer(runner, job, {"option_id": bad})
-    assert runner._ledger.get("job-1") == job  # same version can be answered again
     assert "apply_condition_change" not in tools.calls
+    # Rejected before the claim, so the same version can still decline.
+    job = answer(runner, job, {"option_id": None})
+    assert (job.status, job.result_status) == ("done", "held")
+    assert job.result["reason"] == "condition_change_declined"
 
 
-def test_member_cannot_answer_until_rights_are_agreed():
-    runner = make_runner(MockTools(inventory_fresh=False))
+SPICY = {"id": "spicy", "condition_type": "preference", "description": "allow spicy"}
+
+
+def reach_wait_point(kind):
+    """Return (runner, job waiting at ``kind``, a valid parent answer)."""
+    setups = {
+        "submit_fridge_image": (MockTools(inventory_fresh=False), [], {"image_id": "img-1"}),
+        "inventory_confirm": (
+            MockTools(inventory_fresh=False),
+            [{"image_id": "img-1"}],
+            {"inventory": []},
+        ),
+        "choose_alternative": (
+            MockTools(combos=[[], [COMBO]], options=[SPICY]),
+            [],
+            {"option_id": "spicy"},
+        ),
+        "resolve_ingredients": (MockTools(validations=[NEEDS_LABEL, OK]), [], RESOLVED),
+        "approve_plan": (MockTools(), [], {"approved": True}),
+    }
+    # A new wait point without a setup here fails the test instead of being skipped.
+    tools, before, valid = setups[kind]
+    runner = make_runner(tools)
     job = runner.start("job-1", HOUSEHOLD)
+    for value in before:
+        job = answer(runner, job, value)
+    assert job.pending["kind"] == kind
+    return runner, job, valid
+
+
+@pytest.mark.parametrize("kind", sorted(ALLOWED_ROLES))
+def test_member_cannot_answer_until_rights_are_agreed(kind):
+    runner, job, valid = reach_wait_point(kind)
     with pytest.raises(JobForbidden):
-        answer(runner, job, {"image_id": "img-1"}, role="member")
-    assert runner._ledger.get("job-1") == job
+        answer(runner, job, valid, role="member")
+    # Rejected before the claim, so the parent can answer at the same version.
+    after = answer(runner, job, valid)
+    assert after.version > job.version
+    assert after.accepted_by["role"] == "parent"
 
 
 def test_no_preference_option_holds():
