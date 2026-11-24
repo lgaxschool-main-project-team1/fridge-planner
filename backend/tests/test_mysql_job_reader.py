@@ -5,8 +5,10 @@ import pytest
 from fastapi.testclient import TestClient
 from pymysql.err import OperationalError
 
-from app import main
+from app import main, mysql_job_reader
 from app.mysql_job_reader import read_mysql_job_summary
+
+JOB_ID = "123e4567-e89b-42d3-a456-426614174000"
 
 
 class FakeCursor:
@@ -35,7 +37,7 @@ class FakeConnection:
 
 def row(**override):
     values = {
-        "id": "job-1",
+        "id": JOB_ID,
         "graph": "dinner_plan",
         "status": "done",
         "version": 3,
@@ -51,20 +53,38 @@ def row(**override):
 def test_job_is_read_by_id_and_household():
     connection = FakeConnection(row())
 
-    summary = read_mysql_job_summary(connection, "job-1", "home-1")
+    summary = read_mysql_job_summary(connection, JOB_ID, "home-1")
 
     sql, params = connection.cursor_obj.executed[0]
-    assert params == ("job-1", "home-1")
+    assert params == (JOB_ID, "home-1")
     assert "household_id = %s" in sql
     assert connection.cursor_obj.closed
-    assert summary["job_id"] == "job-1"
+    assert summary["job_id"] == JOB_ID
     assert summary["status"] == "completed"
     assert summary["version"] == 3
     assert summary["result_status"] == "held"
 
 
+@pytest.mark.parametrize(
+    "bad_id",
+    [
+        "job-1",
+        "",
+        "123E4567-E89B-42D3-A456-426614174000",
+        "123e4567e89b42d3a456426614174000",
+        "한글" * 20,
+    ],
+    ids=["not-uuid", "empty", "uppercase", "no-hyphens", "non-ascii"],
+)
+def test_malformed_job_id_is_not_found_without_a_query(bad_id):
+    connection = FakeConnection(row())
+
+    assert read_mysql_job_summary(connection, bad_id, "home-1") is None
+    assert connection.cursor_obj.executed == []
+
+
 def test_missing_job_returns_none():
-    assert read_mysql_job_summary(FakeConnection(None), "job-1", "home-1") is None
+    assert read_mysql_job_summary(FakeConnection(None), JOB_ID, "home-1") is None
 
 
 @pytest.mark.parametrize(
@@ -80,13 +100,13 @@ def test_missing_job_returns_none():
     ],
 )
 def test_stored_status_maps_to_api_status(stored, api):
-    summary = read_mysql_job_summary(FakeConnection(row(status=stored)), "job-1", "home-1")
+    summary = read_mysql_job_summary(FakeConnection(row(status=stored)), JOB_ID, "home-1")
     assert summary["status"] == api
 
 
 def test_unknown_stored_status_is_not_hidden():
     with pytest.raises(KeyError):
-        read_mysql_job_summary(FakeConnection(row(status="paused")), "job-1", "home-1")
+        read_mysql_job_summary(FakeConnection(row(status="paused")), JOB_ID, "home-1")
 
 
 @pytest.mark.parametrize(
@@ -94,18 +114,45 @@ def test_unknown_stored_status_is_not_hidden():
     ['{"options": [{"id": "spicy"}]}', {"options": [{"id": "spicy"}]}],
     ids=["json-text", "dict"],
 )
-def test_json_columns_accept_text_and_dict(payload):
-    connection = FakeConnection(
-        row(status="waiting", pending_type="choose_alternative", pending_payload=payload)
+def test_pending_and_result_reach_the_shared_conversion(payload, monkeypatch):
+    seen = []
+    monkeypatch.setattr(
+        mysql_job_reader, "job_to_api_summary", lambda job: seen.append(job) or {"ok": True}
     )
-    summary = read_mysql_job_summary(connection, "job-1", "home-1")
-    assert summary["status"] == "needs_input"
+    connection = FakeConnection(
+        row(
+            status="waiting",
+            pending_type="choose_alternative",
+            pending_payload=payload,
+            result='{"reason": "x"}',
+        )
+    )
+
+    read_mysql_job_summary(connection, JOB_ID, "home-1")
+
+    (job,) = seen
+    assert job.status == "waiting"
+    assert job.household_id == "home-1"
+    assert job.pending == {"options": [{"id": "spicy"}], "kind": "choose_alternative"}
+    assert job.result == {"reason": "x"}
+
+
+def test_pending_kind_comes_from_the_column_not_the_payload(monkeypatch):
+    seen = []
+    monkeypatch.setattr(mysql_job_reader, "job_to_api_summary", lambda job: seen.append(job) or {})
+    connection = FakeConnection(
+        row(status="waiting", pending_type="approve_plan", pending_payload={"kind": "forged"})
+    )
+
+    read_mysql_job_summary(connection, JOB_ID, "home-1")
+
+    assert seen[0].pending["kind"] == "approve_plan"
 
 
 def test_json_column_must_hold_an_object():
     connection = FakeConnection(row(result=json.dumps(["not", "an", "object"])))
     with pytest.raises(ValueError):
-        read_mysql_job_summary(connection, "job-1", "home-1")
+        read_mysql_job_summary(connection, JOB_ID, "home-1")
 
 
 # --- API switch: ONEIT_JOB_READER=mysql ---
@@ -140,17 +187,17 @@ def use_connection(monkeypatch, connection=None, error=None):
 def test_mysql_reader_serves_the_job(mysql_client, monkeypatch):
     use_connection(monkeypatch, FakeConnection(row()))
 
-    response = mysql_client.get("/v1/households/home-1/jobs/job-1")
+    response = mysql_client.get(f"/v1/households/home-1/jobs/{JOB_ID}")
 
     assert response.status_code == 200
-    assert response.json()["job_id"] == "job-1"
+    assert response.json()["job_id"] == JOB_ID
     assert response.json()["status"] == "completed"
 
 
 def test_mysql_reader_missing_job_is_404(mysql_client, monkeypatch):
     use_connection(monkeypatch, FakeConnection(None))
 
-    response = mysql_client.get("/v1/households/home-1/jobs/job-1")
+    response = mysql_client.get(f"/v1/households/home-1/jobs/{JOB_ID}")
 
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "JOB_NOT_FOUND"
@@ -159,7 +206,7 @@ def test_mysql_reader_missing_job_is_404(mysql_client, monkeypatch):
 def test_other_household_never_reaches_the_database(mysql_client, monkeypatch):
     opened = use_connection(monkeypatch, FakeConnection(row()))
 
-    response = mysql_client.get("/v1/households/home-2/jobs/job-1")
+    response = mysql_client.get(f"/v1/households/home-2/jobs/{JOB_ID}")
 
     assert response.status_code == 404
     assert opened == []
@@ -168,7 +215,7 @@ def test_other_household_never_reaches_the_database(mysql_client, monkeypatch):
 def test_store_outage_is_503_without_details(mysql_client, monkeypatch):
     use_connection(monkeypatch, error=OperationalError(2003, "secret-host unreachable"))
 
-    response = mysql_client.get("/v1/households/home-1/jobs/job-1")
+    response = mysql_client.get(f"/v1/households/home-1/jobs/{JOB_ID}")
 
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "JOB_STORE_UNAVAILABLE"
@@ -185,7 +232,7 @@ def test_reader_switch_is_off_by_default(monkeypatch):
     opened = use_connection(monkeypatch, FakeConnection(row()))
 
     with TestClient(main.app) as client:
-        response = client.get("/v1/households/home-1/jobs/missing")
+        response = client.get(f"/v1/households/home-1/jobs/{JOB_ID}")
 
     assert response.status_code == 404
     assert opened == []

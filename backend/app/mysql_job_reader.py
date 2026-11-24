@@ -1,6 +1,7 @@
 import json
 from contextlib import closing
 from typing import Any
+from uuid import UUID
 
 from .graphs.runner import JobRecord
 from .job_status import job_to_api_summary
@@ -23,11 +24,23 @@ def _json_object(value: Any) -> dict[str, Any] | None:
     return value
 
 
+def is_job_id(value: str) -> bool:
+    """Job IDs are lowercase canonical UUIDs (state.md section 4); anything else cannot exist."""
+    try:
+        return str(UUID(value)) == value
+    except ValueError:
+        return False
+
+
 def read_mysql_job_summary(
     connection,
     job_id: str,
     authorized_household_id: str,
 ) -> dict[str, str | int | None] | None:
+    if not is_job_id(job_id):
+        # Never send a malformed ID to the ascii_bin column; it is simply not found.
+        return None
+
     with closing(connection.cursor()) as cursor:
         cursor.execute(_SELECT_JOB_SUMMARY, (job_id, authorized_household_id))
         row = cursor.fetchone()

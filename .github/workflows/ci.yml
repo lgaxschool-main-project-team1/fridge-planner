@@ -89,6 +89,12 @@ jobs:
           "${data[@]}" config --quiet
           "${data[@]}" up -d --wait --wait-timeout 180
           "${data[@]}" exec -T mysql sh -ec \
+            'MYSQL_PWD=$(cat /run/secrets/mysql_password) mysql --protocol=TCP -h 127.0.0.1 -u fridge_app -D fridge_planner' \
+            < backend/migrations/001_create_agent_job.sql
+          jobs_count=$("${data[@]}" exec -T mysql sh -ec \
+            'MYSQL_PWD=$(cat /run/secrets/mysql_password) mysql --protocol=TCP -h 127.0.0.1 -u fridge_app -D fridge_planner -Nse "SELECT COUNT(*) FROM agent_job"')
+          [[ "$jobs_count" == 0 ]]
+          "${data[@]}" exec -T mysql sh -ec \
             'MYSQL_PWD=$(cat /run/secrets/mysql_password) mysql --protocol=TCP -h 127.0.0.1 -u fridge_app -D fridge_planner -e "CREATE TABLE ci_probe (id INT PRIMARY KEY); INSERT INTO ci_probe VALUES (1);"'
           root_hosts=$("${data[@]}" exec -T mysql sh -ec \
             'MYSQL_PWD=$(cat /run/secrets/mysql_root_password) mysql --protocol=SOCKET -u root -Nse "SELECT Host FROM mysql.user WHERE User=0x726f6f74"')
