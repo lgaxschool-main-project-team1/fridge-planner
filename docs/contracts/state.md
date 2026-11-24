@@ -91,7 +91,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 - `expired` 작업은 재개할 수 없다(응답은 `409`). R4 화면은 새 작업으로 다시 시작하도록 안내한다.
 - **재개 규칙**
   1. 응답 형식·역할은 선점 전에 검사한다. 잘못된 응답은 `422`이며 같은 대기 버전으로 다시 보낼 수 있다.
-  2. 조건부 UPDATE: `UPDATE agent_job SET status='resuming', version=version+1, accepted_input=?, accepted_version=? WHERE id=? AND household_id=? AND status='waiting' AND version=?` — `pending_type`·`pending_payload`는 Worker가 다음 상태를 저장할 때까지 유지한다.
+  2. 조건부 UPDATE: `UPDATE agent_job SET status='resuming', version=version+1, accepted_input=?, accepted_version=? WHERE id=? AND household_id=? AND status='waiting' AND version=? AND (deadline_at IS NULL OR deadline_at > UTC_TIMESTAMP())` — 기한이 지난 응답은 선점하지 않고 `409`로 거절하며, 해당 끼니는 미확인으로 남아 기록·집계에서 제외한다(만료 전이가 아직 실행되지 않았어도 동일). `pending_type`·`pending_payload`는 Worker가 다음 상태를 저장할 때까지 유지한다.
   3. 1행 성공했을 때만 Celery에 재개 작업(작업 ID만 전달)을 넣는다. 0행이면 `409 VERSION_CONFLICT`. Worker는 원장의 `accepted_input`을 읽어 재개한다.
   4. UPDATE 후 Celery 등록이 실패하면 `resuming`에 멈출 수 있다. 일정 시간이 지난 `resuming`은 둘 중 하나로 처리한다. 시간 기준·방식(outbox 등)은 **확인 필요**.
      - 재등록: `accepted_input`을 그대로 두고 작업 ID를 다시 넣는다.
@@ -118,7 +118,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 | `pending_type` | 그래프 지점 | 응답 `data` | 응답 가능 역할 |
 | --- | --- | --- | --- |
 | `choose_menu` | A4 통과 후보 2~3개 + 요리 못 해요 | `{"candidate_id": "<후보 id>"}`, 요리 못 해요는 `{"cannot_cook": true}` | 부모 |
-| `choose_substitute` | A4a 검증된 대체 상품 1개 | `{"accepted": bool}` | 부모 |
+| `choose_substitute` | A4a 검증된 대체 상품 1개(성분 미확인·알레르기 모름 상품은 후보에서 제외, 제안·팀 결정 필요) | `{"accepted": bool}` | 부모 |
 | `submit_fridge_image` | A5 재료 사진 요청·재촬영 | `{"image_id"}` | 부모 (구성원 허용 여부 확인 필요) |
 | `confirm_ingredients` | A6 안 보이거나 불확실한 재료 질문 | `{"items": [{"ingredient_id": "...", "present": true \| false}]}` | 부모 (구성원 허용 여부 확인 필요) |
 | `choose_alternative` | A7 없는 재료의 대체 메뉴·장보기 | `{"option_id": "<선택지 id>"}`, 거절은 `{"option_id": null}` | 부모 |
