@@ -70,17 +70,27 @@ def test_job_is_read_by_id_and_household():
     [
         "job-1",
         "",
-        "123E4567-E89B-42D3-A456-426614174000",
         "123e4567e89b42d3a456426614174000",
+        "{" + JOB_ID + "}",
         "한글" * 20,
     ],
-    ids=["not-uuid", "empty", "uppercase", "no-hyphens", "non-ascii"],
+    ids=["not-uuid", "empty", "no-hyphens", "braces", "non-ascii"],
 )
 def test_malformed_job_id_is_not_found_without_a_query(bad_id):
     connection = FakeConnection(row())
 
     assert read_mysql_job_summary(connection, bad_id, "home-1") is None
     assert connection.cursor_obj.executed == []
+
+
+def test_uppercase_uuid_is_queried_exactly_as_given():
+    upper = JOB_ID.upper()
+    connection = FakeConnection(row(id=upper))
+
+    summary = read_mysql_job_summary(connection, upper, "home-1")
+
+    assert connection.cursor_obj.executed[0][1] == (upper, "home-1")
+    assert summary["job_id"] == upper
 
 
 def test_missing_job_returns_none():

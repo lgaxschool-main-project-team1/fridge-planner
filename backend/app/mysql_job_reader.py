@@ -25,9 +25,14 @@ def _json_object(value: Any) -> dict[str, Any] | None:
 
 
 def is_job_id(value: str) -> bool:
-    """Job IDs are lowercase canonical UUIDs (state.md section 4); anything else cannot exist."""
+    """True for a hyphenated 36-character UUID in any letter case.
+
+    state.md section 4 says only "UUID", so case is not restricted here. The value
+    is compared with the stored ID exactly as given (the column is ascii_bin).
+    Anything that is not UUID-shaped is rejected before it reaches SQL.
+    """
     try:
-        return str(UUID(value)) == value
+        return str(UUID(value)) == value.lower()
     except ValueError:
         return False
 
@@ -38,7 +43,7 @@ def read_mysql_job_summary(
     authorized_household_id: str,
 ) -> dict[str, str | int | None] | None:
     if not is_job_id(job_id):
-        # Never send a malformed ID to the ascii_bin column; it is simply not found.
+        # Never send a malformed ID to the ascii_bin column.
         return None
 
     with closing(connection.cursor()) as cursor:
