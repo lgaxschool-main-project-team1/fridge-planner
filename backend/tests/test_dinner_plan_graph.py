@@ -6,6 +6,7 @@ import pytest
 from langgraph.checkpoint.memory import InMemorySaver
 
 from app.graphs.dinner_plan import MAX_PLAN_RETRIES, MAX_RETAKES, build_dinner_plan_graph
+from app.graphs.fridge_check import build_fridge_check_graph
 from app.graphs.runner import (
     ALLOWED_ROLES,
     MAX_QUANTITY,
@@ -103,7 +104,8 @@ def make_runner(tools: MockTools) -> GraphRunner:
 
 
 def answer(runner, job, value, role="parent", *, actor_id=None):
-    if actor_id is None and "resolutions" in value:
+    # Ingredient confirmations must name the confirmer.
+    if actor_id is None and ("resolutions" in value or "items" in value):
         actor_id = "test-user"
     return runner.resume(job.job_id, HOUSEHOLD, role, job.version, value, actor_id=actor_id)
 
@@ -254,6 +256,9 @@ def reach_wait_point(kind):
         "resolve_ingredients": (MockTools(validations=[NEEDS_LABEL, OK]), [], RESOLVED),
         "approve_plan": (MockTools(), [], {"approved": True}),
     }
+    if kind == "confirm_ingredients":
+        # Served by the A5-A6 loop (fridge_check), not yet wired into graph A.
+        return reach_fridge_question()
     # A new wait point without a setup here fails the test instead of being skipped.
     tools, before, valid = setups[kind]
     runner = make_runner(tools)
@@ -262,6 +267,33 @@ def reach_wait_point(kind):
         job = answer(runner, job, value)
     assert job.pending["kind"] == kind
     return runner, job, valid
+
+
+class _SeenNothing:
+    """Fridge tools where the photo is fine but tofu is not visible."""
+
+    def check_photo_quality(self, image_id):
+        return {"ok": True, "reason": None}
+
+    def recognize_ingredients(self, image_id, required):
+        result = {
+            "ingredient_id": "tofu",
+            "status": "not_seen",
+            "reason": "no_visible_evidence",
+            "retake_hint": {"fridge_zone": None, "frame_region": None},
+        }
+        return {"photo_quality": "ok", "photo_issues": [], "ingredient_results": [result]}
+
+
+def reach_fridge_question():
+    graph = build_fridge_check_graph(_SeenNothing(), checkpointer=InMemorySaver())
+    runner = GraphRunner(graph, "dinner_plan", InMemoryJobLedger())
+    job = runner.start(
+        "job-1", HOUSEHOLD, {"required_ingredients": [{"ingredient_id": "tofu", "name": "두부"}]}
+    )
+    job = answer(runner, job, {"image_id": "img-1"})
+    assert job.pending["kind"] == "confirm_ingredients"
+    return runner, job, {"items": [{"ingredient_id": "tofu", "present": True}]}
 
 
 @pytest.mark.parametrize("kind", sorted(ALLOWED_ROLES))
