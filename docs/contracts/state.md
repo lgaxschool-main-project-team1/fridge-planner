@@ -124,15 +124,25 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 | `choose_menu` | A4 통과 후보 2~3개 + 요리 못 해요 | `{"candidate_id": "<후보 id>"}`, 요리 못 해요는 `{"cannot_cook": true}` | 부모 |
 | `choose_substitute` | A4a 검증된 대체 상품 1개(성분 미확인·알레르기 모름 상품은 후보에서 제외, 제안·팀 결정 필요) | `{"accepted": bool}` | 부모 |
 | `submit_fridge_image` | A5 재료 사진 요청·재촬영 | `{"image_id"}` | 부모 (구성원 허용 여부 확인 필요) |
-| `confirm_ingredients` | A6 안 보이거나 불확실한 재료 질문 | `{"items": [{"ingredient_id": "...", "present": true \| false \| null}]}` — `null`은 모름(미상 ≠ 없음, 제안) | 부모 (구성원 허용 여부 확인 필요) |
-| `choose_alternative` | A7 없는 재료의 대체 메뉴·장보기 | `{"option_id": "<선택지 id>"}`, 거절은 `{"option_id": null}` | 부모 |
+| `confirm_ingredients` | A6 Vision 결과가 `uncertain`·`not_seen`인 재료 질문. 상한 이후에는 `presence`가 정해지지 않은 모든 요청 재료(마지막 사진이 `unreadable`이면 요청 재료 전체)([fridge_vision](fridge_vision.md) 5절) | 재료마다 `{"ingredient_id": "...", "present": true \| false}` 또는 `{"ingredient_id": "...", "without": true}`(이 재료 없이 추천받기). '모르겠어요'는 응답이 아니라 확인 위치 안내(아래, 제안) | 부모 (구성원 허용 여부 확인 필요) |
+| `choose_alternative` | A7 없는 재료(또는 `without` 재료)의 대체 메뉴·장보기 | `{"option_id": "<선택지 id>"}`, 거절은 `{"option_id": null}` | 부모 |
 | `resolve_ingredients` | A8 성분 미확인·알레르기 모름 | `{"items": [{"ingredient_id": "...", "resolution": "label_checked_ok" \| "exclude" \| "unresolved", "basis"?: "product_label" \| "actual_ingredient"}]}` | 부모 |
 | `approve_plan` | A9 최종 승인 | `{"approved": bool}` | 부모 |
 | `choose_followups` | A10 장보기 연결·가상 오븐 예열(선택) | `{"shopping_item_ids": [...], "preheat_oven": bool}` | 부모 |
 
 - `choose_menu`에는 사전 검증을 통과한 후보만 넣는다. `choose_alternative`의 선택지에는 알레르기 조건 완화를 넣지 않는다.
 - `resolve_ingredients`의 `label_checked_ok`는 부모가 제품 표시를 확인한 기록이며 `basis`(`product_label`\|`actual_ingredient`)가 필수다. 서버가 `confirmed_by`(역할·사용자 ID)·`confirmed_at`(UTC)을 붙이고 클라이언트가 이 키를 보내면 `422`다(04 3절 "확인자·시각·근거 저장"). `unresolved`가 남으면 `held(needs_confirmation)`로 종료한다. 재검증은 **1회**로 제한한다(제안·R3 확인 필요). **등록된 알레르기 재료는 이 응답으로 해제할 수 없으며** `exclude` 또는 다른 메뉴만 가능하다. 응답 후 A8 재검사를 다시 실행한다.
-- 재촬영·`confirm_ingredients` 질문은 최대 2회다. 둘을 합산할지와 상한 이후 처리(질문만 허용)는 **확인 필요**.
+- **A6 Vision 출력·분기 — 2026-11-24 R1·R2·R3·R6 합의([fridge_vision](fridge_vision.md)):** 재료 상태 `confirmed`·`uncertain`·`not_seen`과 코드표는 **확정**이다. `not_seen`은 '없음'이 아니며 실제 유무는 `confirm_ingredients`로 부모가 확인한다. 재촬영·질문 여부는 감독(R2)이 정한다.
+  - 분기(제안, fridge_vision 5절 R2 보완): 처음 맞는 규칙 하나만 적용한다. ① `unreadable` → 전체 재촬영 ② `uncertain` + 힌트 → 해당 칸 재촬영 ③ 사진 이슈가 있는 `uncertain`·`not_seen` → 이슈 영역 재촬영 ④ 그 밖의 `uncertain`·`not_seen`(기본값) → 한 탭 질문. 재촬영 대상과 질문 대상이 함께 나오면 재촬영을 먼저 한다.
+  - 상한(제안): 재촬영·질문 **합산 최대 2회**. 상한에 도달하면 남은 재료를 한 번의 `confirm_ingredients`로 묻고, 이 확인은 합산에서 제외한다(안 보이는 재료를 확인 없이 '없음'으로 확정하지 않기 위함). Vision 스키마 실패 재호출 1회도 이 횟수에 넣지 않는다.
+  - R3 전달(확정): Vision `confirmed` → `presence: true`, `uncertain`·`not_seen` → `presence: null`, `presence_reason = reason`. 부모 응답 `present: true|false`가 `presence`를 확정한다.
+  - **'모르겠어요' 처리 — 2026-11-24 R3 답(PR #40, 제안):** 유무 응답은 있어요/없어요 두 선택만 받는다(02 도메인규칙 1절 2번). `present: null`(모름)은 받지 않는다.
+    - '모르겠어요'는 최종 응답이 아니라 **확인 위치 안내**다. 서버는 `pending_payload`의 재료별 항목에 현재 사진의 `retake_hint`(`fridge_zone`·`frame_region`)를 넣고, 앱(R4)이 서버 호출 없이 "야채칸을 확인해 주세요"처럼 안내한다. 부모가 직접 보고 있어요/없어요를 고르면 그때 `present`를 확정한다.
+    - 힌트가 없는 재료(`not_seen`은 힌트가 항상 `null`)의 안내 문구는 **확인 필요**(R4, 예: "냉장고를 한 번 더 확인해 주세요").
+    - 바로 확인하기 어려우면 부모가 **"이 재료 없이 추천받기"**(`without: true`)를 고른다. A7은 그 재료 없이 만들 수 있는 메뉴만 찾고, 확인하지 못한 재료는 **장보기 후보에 넣지 않는다**(`없어요` 재료와 다름). `presence`는 `null`로 남고 '없음'으로 기록하지 않는다.
+    - A8은 **선택한 메뉴의 재료 유무가 모두 `true`/`false`로 확인됐을 때만** 시작한다. `without` 재료는 선택한 메뉴에 없으므로 A8 조건에 들지 않는다.
+    - 이전 촬영의 확인 위치·시각을 저장해 안내에 쓰는 것은 후속 논의다.
+    - 앞서 검토한 선택지 (a) 모름 불허, (b) 재질문 후 `held`(R6 제안), (c) A7 대안 중 R3 안은 (a)에 '위치 안내'와 '이 재료 없이 추천받기'를 더한 형태다.
 - `choose_followups`를 그래프 안 대기로 둘지 승인 후 별도 API로 분리할지 결정 필요(04 6-3절). 기한 내 미응답 시에는 5절 규칙대로 `done`(`approved`, 후속 선택 없음)으로 종료한다(제안·R2 확인 필요).
 
 ### B 식후 기록 · C 급식 등록
@@ -188,11 +198,11 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 `backend/app/graphs/`의 1주차 코드는 이 계약과 2026-11-24 기획서 이전(재고·허용 조합·통합 준비표 기준)에 작성됐다. 합의 후 다음을 맞춘다.
 
 - 그래프 흐름: 재고 확인 → 허용 조합 검색 → 조건 변경 → 준비표 구성을 **조회 → 후보 생성·사전 검증(재추천 최대 2회) → 메뉴 선택 → 필요 재료 확인 → 재검사 → 승인 → 후속 선택**으로 변경(04 6-3절)
-- Tool 인터페이스: `search_allowed_combinations`·`suggest_condition_changes`·`apply_condition_change`·`compose_plan`을 단골 메뉴 검색·후보 생성·사전 검증·부족량 계산 Tool로 교체. `recognize_fridge`는 재고 후보 대신 필요 재료별 있음/없음/불확실 반환
+- Tool 인터페이스: `search_allowed_combinations`·`suggest_condition_changes`·`apply_condition_change`·`compose_plan`을 단골 메뉴 검색·후보 생성·사전 검증·부족량 계산 Tool로 교체. `recognize_fridge`는 재고 후보 대신 필요 재료별 `confirmed`/`uncertain`/`not_seen` 반환([fridge_vision](fridge_vision.md), `not_seen`은 '없음'이 아님)
 - `GraphName`에 `monthly_report` 추가(제안)
 - `resolve_ingredients`: `basis` 필수·`unresolved`·서버 부여 `confirmed_by`·`confirmed_at`·재검증 1회 상한 유지(PR #30 코드와 일치, 제안)
 - 재개 0행 처리: `DEADLINE_PASSED`와 `VERSION_CONFLICT` 구분(제안)
 - PR #30에서 `queued`·`resuming`·`expired`와 `done` 및 `result_status` 분리를 반영했다. 기존 성분 확인은 사용자 ID·시각·근거를 기록하며, 부분 확인 후 보류 결과에도 확인 기록을 보존한다
 - **반영(2026-11-24):** 확인 종류 `photo`→`submit_fridge_image`, `condition_choice`→`choose_alternative`, `guardian_approval`→`approve_plan`, 역할 `guardian`→`parent`·`caregiver`→`member`. `member`는 9절 4번 합의 전까지 어떤 확인에도 응답할 수 없다. 대안 거절은 `{"option_id": null}`만 허용하고, 선택지에 없는 값은 선점 전에 `422`로 거부한다
-- **남음:** `inventory_confirm`과 재고 수량 입력(`{"inventory": [...]}`)은 A6 재작성 때 `confirm_ingredients`의 있음/없음/모름으로 대체. `resolve_ingredients`의 6절 응답 형식(`ingredient_id`·`resolution`)은 R3와 A8 Tool 형식을 정한 뒤 반영
+- **남음:** `inventory_confirm`과 재고 수량 입력(`{"inventory": [...]}`)은 A6 재작성 때 `confirm_ingredients`의 있음/없음과 "이 재료 없이 추천받기"(`without`)로 대체(6절, 제안). `recognize_fridge`(재고 후보)는 [fridge_vision](fridge_vision.md) 출력(`photo_quality`·`photo_issues`·`ingredient_results`)을 받는 형태로 바꾸고, 현재 `check_quality`의 재촬영 상한 2회는 합산 상한(제안)으로 바꾼다. `resolve_ingredients`의 6절 응답 형식(`ingredient_id`·`resolution`)은 R3와 A8 Tool 형식을 정한 뒤 반영
 - 메모리 원장 → MySQL `agent_job`. 원자적 선점(`claim_waiting`)·최초 생성(`create_if_absent`)·상태·버전 조건 저장(`update_if`)은 메모리 원장에 구현돼 있으며 조건부 UPDATE·INSERT로 옮긴다
