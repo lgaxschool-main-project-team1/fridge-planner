@@ -4,7 +4,7 @@ from typing import Any
 from uuid import UUID
 
 from .graphs.runner import JobRecord
-from .job_status import job_to_api_summary
+from .job_status import JobSummary, job_to_api_summary
 
 _SELECT_JOB_SUMMARY = """
 SELECT id, graph, status, version, pending_type, pending_payload, result_status, result
@@ -42,7 +42,7 @@ def read_mysql_job_summary(
     connection,
     job_id: str,
     authorized_household_id: str,
-) -> dict[str, str | int | None] | None:
+) -> JobSummary | None:
     if not is_job_id(job_id):
         # Never send a malformed ID to the ascii_bin column.
         return None
