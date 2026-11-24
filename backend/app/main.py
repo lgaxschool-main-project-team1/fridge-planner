@@ -5,7 +5,7 @@ from fastapi import Depends, FastAPI
 from fastapi.responses import JSONResponse
 
 from .graphs.runner import InMemoryJobLedger
-from .job_status import get_household_job_summary
+from .job_status import JobSummary, get_household_job_summary
 
 app = FastAPI(title="Fridge Planner API")
 job_ledger = InMemoryJobLedger()
@@ -43,7 +43,7 @@ def read_job(
     authorized_household_ids: Annotated[
         frozenset[str] | None, Depends(get_authorized_household_ids)
     ],
-) -> dict[str, str | int | None] | JSONResponse:
+) -> JobSummary | JSONResponse:
     if authorized_household_ids is None:
         return job_error(401, "UNAUTHENTICATED", "로그인이 필요합니다.")
 

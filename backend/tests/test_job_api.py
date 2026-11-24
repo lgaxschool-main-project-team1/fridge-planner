@@ -51,7 +51,9 @@ def test_member_can_read_own_household_job(authenticated_client):
         "graph": "dinner_plan",
         "status": "completed",
         "version": 3,
+        "pending_input": None,
         "result_status": "held",
+        "result": None,
     }
 
 
