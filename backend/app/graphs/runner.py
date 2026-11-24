@@ -35,20 +35,24 @@ ResultStatus = Literal["approved", "rejected", "held"]
 EXPIRABLE: frozenset[str] = frozenset({"waiting", "resuming"})
 
 # Proposal: who may answer each wait point (server re-checks this, R6).
+# Names follow docs/contracts/state.md section 6. ``member`` rights are still
+# open (section 9 item 4), so only ``parent`` may answer until that is agreed.
+# ``inventory_confirm`` is legacy: the A6 rewrite replaces it with
+# ``confirm_ingredients``.
 ALLOWED_ROLES: dict[str, frozenset[str]] = {
-    "photo": frozenset({"guardian", "caregiver"}),
-    "inventory_confirm": frozenset({"guardian", "caregiver"}),
-    "condition_choice": frozenset({"guardian"}),
-    "resolve_ingredients": frozenset({"guardian"}),
-    "guardian_approval": frozenset({"guardian"}),
+    "submit_fridge_image": frozenset({"parent"}),
+    "inventory_confirm": frozenset({"parent"}),
+    "choose_alternative": frozenset({"parent"}),
+    "resolve_ingredients": frozenset({"parent"}),
+    "approve_plan": frozenset({"parent"}),
 }
 
 REQUIRED_ANSWER_KEYS: dict[str, str] = {
-    "photo": "image_id",
+    "submit_fridge_image": "image_id",
     "inventory_confirm": "inventory",
-    "condition_choice": "option_id",
+    "choose_alternative": "option_id",
     "resolve_ingredients": "resolutions",
-    "guardian_approval": "approved",
+    "approve_plan": "approved",
 }
 
 RESOLUTION_OUTCOMES = frozenset({"resolved", "unresolved"})
@@ -333,9 +337,15 @@ def _check_answer(kind: str, answer: dict[str, Any], pending: dict[str, Any]) ->
         raise InvalidAnswer(f"{kind} answer requires {key}")
     if SERVER_KEYS & answer.keys():
         raise InvalidAnswer("confirmed_by/confirmed_at are set by the server")
-    if kind == "photo" and not _is_text(answer["image_id"]):
+    if kind == "submit_fridge_image" and not _is_text(answer["image_id"]):
         raise InvalidAnswer("image_id must be a non-empty string")
-    if kind == "guardian_approval" and not isinstance(answer["approved"], bool):
+    if kind == "choose_alternative":
+        # Only null declines; any other value must be one of the offered options.
+        offered = {option["id"] for option in pending.get("options", [])}
+        option_id = answer["option_id"]
+        if option_id is not None and (not _is_text(option_id) or option_id not in offered):
+            raise InvalidAnswer("option_id must be an offered option id or null")
+    if kind == "approve_plan" and not isinstance(answer["approved"], bool):
         raise InvalidAnswer("approved must be a boolean")
     if kind == "inventory_confirm":
         if not isinstance(answer["inventory"], list):

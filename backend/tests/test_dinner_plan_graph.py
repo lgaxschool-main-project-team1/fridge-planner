@@ -101,18 +101,18 @@ def make_runner(tools: MockTools) -> GraphRunner:
     return GraphRunner(graph, "dinner_plan", InMemoryJobLedger())
 
 
-def answer(runner, job, value, role="guardian", *, actor_id=None):
+def answer(runner, job, value, role="parent", *, actor_id=None):
     if actor_id is None and "resolutions" in value:
         actor_id = "test-user"
     return runner.resume(job.job_id, HOUSEHOLD, role, job.version, value, actor_id=actor_id)
 
 
-def test_fresh_inventory_skips_photo_and_waits_for_guardian_approval():
+def test_fresh_inventory_skips_photo_and_waits_for_parent_approval():
     tools = MockTools()
     runner = make_runner(tools)
     job = runner.start("job-1", HOUSEHOLD)
     assert job.status == "waiting"
-    assert job.pending["kind"] == "guardian_approval"
+    assert job.pending["kind"] == "approve_plan"
     assert "check_photo_quality" not in tools.calls
 
     job = answer(runner, job, {"approved": True})
@@ -121,7 +121,7 @@ def test_fresh_inventory_skips_photo_and_waits_for_guardian_approval():
     assert job.pending is None
 
 
-def test_guardian_rejection_ends_without_approval():
+def test_parent_rejection_ends_without_approval():
     runner = make_runner(MockTools())
     job = runner.start("job-1", HOUSEHOLD)
     job = answer(runner, job, {"approved": False})
@@ -132,15 +132,20 @@ def test_stale_inventory_requests_photo_then_confirmation():
     tools = MockTools(inventory_fresh=False)
     runner = make_runner(tools)
     job = runner.start("job-1", HOUSEHOLD)
-    assert job.pending == {"kind": "photo", "target": "fridge", "retake_count": 0, "reason": None}
+    assert job.pending == {
+        "kind": "submit_fridge_image",
+        "target": "fridge",
+        "retake_count": 0,
+        "reason": None,
+    }
 
-    job = answer(runner, job, {"image_id": "img-1"}, role="caregiver")
+    job = answer(runner, job, {"image_id": "img-1"})
     assert job.pending["kind"] == "inventory_confirm"
     assert job.pending["manual"] is False
     assert job.pending["candidates"][0]["name"] == "carrot"
 
-    job = answer(runner, job, {"inventory": job.pending["candidates"]}, role="caregiver")
-    assert job.pending["kind"] == "guardian_approval"
+    job = answer(runner, job, {"inventory": job.pending["candidates"]})
+    assert job.pending["kind"] == "approve_plan"
 
 
 def test_retake_limit_switches_to_manual_input():
@@ -151,7 +156,7 @@ def test_retake_limit_switches_to_manual_input():
 
     for attempt in range(MAX_RETAKES):
         job = answer(runner, job, {"image_id": f"img-{attempt}"})
-        assert job.pending["kind"] == "photo"
+        assert job.pending["kind"] == "submit_fridge_image"
         assert job.pending["retake_count"] == attempt + 1
         assert job.pending["reason"] == "blurry"
 
@@ -173,7 +178,7 @@ def test_validation_retries_then_holds():
 def test_validation_recovers_on_retry():
     tools = MockTools(validations=[FAIL, OK])
     job = make_runner(tools).start("job-1", HOUSEHOLD)
-    assert job.pending["kind"] == "guardian_approval"
+    assert job.pending["kind"] == "approve_plan"
     assert tools.calls["compose_plan"] == 2
 
 
@@ -195,22 +200,42 @@ def test_conflict_offers_only_preference_options():
     tools = MockTools(combos=[[], [COMBO]], options=options)
     runner = make_runner(tools)
     job = runner.start("job-1", HOUSEHOLD)
-    assert job.pending["kind"] == "condition_choice"
+    assert job.pending["kind"] == "choose_alternative"
     assert [o["id"] for o in job.pending["options"]] == ["spicy"]
 
     job = answer(runner, job, {"option_id": "spicy"})
-    assert job.pending["kind"] == "guardian_approval"
+    assert job.pending["kind"] == "approve_plan"
 
 
-def test_choosing_unoffered_option_holds():
+def test_declining_alternative_with_null_holds():
     options = [{"id": "spicy", "condition_type": "preference", "description": "allow spicy"}]
     tools = MockTools(combos=[[]], options=options)
     runner = make_runner(tools)
     job = runner.start("job-1", HOUSEHOLD)
-    job = answer(runner, job, {"option_id": "egg"})
+    job = answer(runner, job, {"option_id": None})
     assert (job.status, job.result_status) == ("done", "held")
     assert job.result["reason"] == "condition_change_declined"
     assert "apply_condition_change" not in tools.calls
+
+
+@pytest.mark.parametrize("bad", ["egg", "", 1, ["spicy"]])
+def test_unoffered_alternative_is_rejected(bad):
+    options = [{"id": "spicy", "condition_type": "preference", "description": "allow spicy"}]
+    tools = MockTools(combos=[[]], options=options)
+    runner = make_runner(tools)
+    job = runner.start("job-1", HOUSEHOLD)
+    with pytest.raises(InvalidAnswer):
+        answer(runner, job, {"option_id": bad})
+    assert runner._ledger.get("job-1") == job  # same version can be answered again
+    assert "apply_condition_change" not in tools.calls
+
+
+def test_member_cannot_answer_until_rights_are_agreed():
+    runner = make_runner(MockTools(inventory_fresh=False))
+    job = runner.start("job-1", HOUSEHOLD)
+    with pytest.raises(JobForbidden):
+        answer(runner, job, {"image_id": "img-1"}, role="member")
+    assert runner._ledger.get("job-1") == job
 
 
 def test_no_preference_option_holds():
@@ -246,23 +271,23 @@ def test_stale_version_and_duplicate_answers_are_rejected():
     old_version = job.version
     answer(runner, job, {"approved": True})
     with pytest.raises(JobNotWaiting):
-        runner.resume("job-1", HOUSEHOLD, "guardian", old_version, {"approved": True})
+        runner.resume("job-1", HOUSEHOLD, "parent", old_version, {"approved": True})
 
 
 def test_stale_version_while_waiting_is_rejected():
     runner = make_runner(MockTools(inventory_fresh=False))
     job = runner.start("job-1", HOUSEHOLD)
     with pytest.raises(StaleVersion):
-        runner.resume("job-1", HOUSEHOLD, "guardian", job.version - 1, {"image_id": "x"})
+        runner.resume("job-1", HOUSEHOLD, "parent", job.version - 1, {"image_id": "x"})
 
 
-def test_other_household_and_caregiver_cannot_approve():
+def test_other_household_and_member_cannot_approve():
     runner = make_runner(MockTools())
     job = runner.start("job-1", HOUSEHOLD)
     with pytest.raises(JobForbidden):
-        runner.resume("job-1", "house-2", "guardian", job.version, {"approved": True})
+        runner.resume("job-1", "house-2", "parent", job.version, {"approved": True})
     with pytest.raises(JobForbidden):
-        answer(runner, job, {"approved": True}, role="caregiver")
+        answer(runner, job, {"approved": True}, role="member")
     with pytest.raises(InvalidAnswer):
         answer(runner, job, {"approved": "yes"})
     assert runner._ledger.get("job-1").status == "waiting"
@@ -296,7 +321,7 @@ def test_returned_records_do_not_share_ledger_data():
     runner = make_runner(MockTools())
     job = runner.start("job-1", HOUSEHOLD)
     job.pending["kind"] = "edited-by-screen"
-    assert runner._ledger.get("job-1").pending["kind"] == "guardian_approval"
+    assert runner._ledger.get("job-1").pending["kind"] == "approve_plan"
 
 
 def test_concurrent_start_runs_graph_once():
@@ -343,7 +368,7 @@ def test_concurrent_resume_runs_graph_once():
 
     def call(image_id):
         try:
-            runner.resume("job-1", HOUSEHOLD, "guardian", job.version, {"image_id": image_id})
+            runner.resume("job-1", HOUSEHOLD, "parent", job.version, {"image_id": image_id})
             outcomes.append("ok")
         except StaleVersion:
             outcomes.append("conflict")
@@ -399,7 +424,7 @@ def test_unknown_quantity_stays_null():
     job = answer(runner, job, {"image_id": "img-1"})
     unknown = [{"name": "carrot", "value": None, "unit": None, "confirmed": False}]
     job = answer(runner, job, {"inventory": unknown})
-    assert job.pending["kind"] == "guardian_approval"
+    assert job.pending["kind"] == "approve_plan"
 
 
 @pytest.mark.parametrize("value", [0, 0.5, MAX_QUANTITY])
@@ -408,7 +433,7 @@ def test_quantity_bounds_are_allowed(value):
     job = runner.start("job-1", HOUSEHOLD)
     job = answer(runner, job, {"image_id": "img-1"})
     items = [{"name": "carrot", "value": value, "unit": "ea", "confirmed": True}]
-    assert answer(runner, job, {"inventory": items}).pending["kind"] == "guardian_approval"
+    assert answer(runner, job, {"inventory": items}).pending["kind"] == "approve_plan"
 
 
 # --- Agreed 2026-11-21: status model, resolve_ingredients, validation_failed ---
@@ -465,7 +490,7 @@ def test_expired_job_cannot_be_resumed():
     expired = runner._ledger.expire("job-1", job.version)
     assert expired.status == "expired"
     with pytest.raises(JobNotWaiting):
-        runner.resume("job-1", HOUSEHOLD, "guardian", expired.version, {"approved": True})
+        runner.resume("job-1", HOUSEHOLD, "parent", expired.version, {"approved": True})
 
 
 def test_only_waiting_or_resuming_jobs_expire():
@@ -497,7 +522,7 @@ def test_resolvable_ingredient_waits_then_revalidates():
         ],
     }
     job = answer(runner, job, RESOLVED)
-    assert job.pending["kind"] == "guardian_approval"
+    assert job.pending["kind"] == "approve_plan"
     assert tools.calls["validate_plan"] == 2
     assert tools.calls["compose_plan"] == 1
 
@@ -530,7 +555,7 @@ def test_mixed_resolution_preserves_confirmation_without_applying_changes():
     assert confirmation["id"] == "nc-1"
     assert confirmation["basis"] == "product_label"
     assert confirmation["data"] == {"egg": False}
-    assert confirmation["confirmed_by"] == {"role": "guardian", "id": "test-user"}
+    assert confirmation["confirmed_by"] == {"role": "parent", "id": "test-user"}
     assert confirmation["confirmed_at"]
 
 
@@ -543,7 +568,7 @@ def test_still_unclear_after_resolution_holds():
     assert job.result["reason"] == "needs_confirmation"
     assert tools.calls["apply_resolutions"] == 1
     (confirmation,) = runner._ledger.get("job-1").result["ingredient_confirmations"]
-    assert confirmation["confirmed_by"] == {"role": "guardian", "id": "test-user"}
+    assert confirmation["confirmed_by"] == {"role": "parent", "id": "test-user"}
     assert confirmation["basis"] == "product_label"
     assert confirmation["data"] == {"egg": False}
 
@@ -558,11 +583,11 @@ def test_mixed_resolvable_items_hold_immediately():
     assert (job.status, job.result_status) == ("done", "held")
 
 
-def test_only_guardian_resolves_ingredients():
+def test_only_parent_resolves_ingredients():
     runner = make_runner(MockTools(validations=[NEEDS_LABEL, OK]))
     job = runner.start("job-1", HOUSEHOLD)
     with pytest.raises(JobForbidden):
-        answer(runner, job, RESOLVED, role="caregiver")
+        answer(runner, job, RESOLVED, role="member")
 
 
 @pytest.mark.parametrize(
@@ -577,7 +602,7 @@ def test_only_guardian_resolves_ingredients():
         {"resolutions": [{"id": "nc-1", "outcome": "resolved", "basis": "product_label"}] * 2},
         {"resolutions": [{"id": "nc-1", "outcome": "resolved"}]},
         {"resolutions": [{"id": "nc-1", "outcome": "resolved", "basis": "guess"}]},
-        {**RESOLVED, "confirmed_by": {"role": "guardian", "id": "forged"}},
+        {**RESOLVED, "confirmed_by": {"role": "parent", "id": "forged"}},
     ],
 )
 def test_invalid_resolutions_are_rejected(bad):
@@ -593,7 +618,7 @@ def test_resolution_requires_actor_id(actor_id):
     runner = make_runner(MockTools(validations=[NEEDS_LABEL, OK]))
     job = runner.start("job-1", HOUSEHOLD)
     with pytest.raises(InvalidAnswer, match="confirmer ID"):
-        runner.resume("job-1", HOUSEHOLD, "guardian", job.version, RESOLVED, actor_id=actor_id)
+        runner.resume("job-1", HOUSEHOLD, "parent", job.version, RESOLVED, actor_id=actor_id)
     assert runner._ledger.get("job-1") == job
 
 
@@ -606,13 +631,13 @@ def test_resolution_cannot_relax_allergies():
     assert runner._ledger.get("job-1").status == "failed"
 
 
-def test_validation_failed_result_lists_issues_for_guardian():
+def test_validation_failed_result_lists_issues_for_parent():
     tools = MockTools(validations=[FAIL])
     job = make_runner(tools).start("job-1", HOUSEHOLD)
     assert (job.status, job.result_status) == ("done", "held")
     assert job.result["reason"] == "validation_failed"
     assert job.result["details"]["issues"] == [{"code": "portion_out_of_range"}]
-    assert job.pending is None  # no extra wait point; the guardian starts a new job
+    assert job.pending is None  # no extra wait point; the parent starts a new job
 
 
 def test_resolution_records_who_when_and_basis():
@@ -622,15 +647,15 @@ def test_resolution_records_who_when_and_basis():
         graph, "dinner_plan", InMemoryJobLedger(), clock=lambda: "2026-11-21T09:00:00+00:00"
     )
     job = runner.start("job-1", HOUSEHOLD)
-    job = runner.resume("job-1", HOUSEHOLD, "guardian", job.version, RESOLVED, actor_id="user-7")
+    job = runner.resume("job-1", HOUSEHOLD, "parent", job.version, RESOLVED, actor_id="user-7")
     job = answer(runner, job, {"approved": True})
     assert job.result["ingredient_confirmations"] == [
         {
             "id": "nc-1",
             "basis": "product_label",
             "data": {"egg": False},
-            "confirmed_by": {"role": "guardian", "id": "user-7"},
+            "confirmed_by": {"role": "parent", "id": "user-7"},
             "confirmed_at": "2026-11-21T09:00:00+00:00",
         }
     ]
-    assert job.accepted_by == {"role": "guardian", "id": None}  # last answer: approval
+    assert job.accepted_by == {"role": "parent", "id": None}  # last answer: approval
