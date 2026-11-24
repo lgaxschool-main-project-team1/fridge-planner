@@ -1,11 +1,15 @@
+import os
 from typing import Annotated
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI
 from fastapi.responses import JSONResponse
+from pymysql.err import MySQLError
 
 from .graphs.runner import InMemoryJobLedger
 from .job_status import get_household_job_summary
+from .mysql_connection import open_local_mysql
+from .mysql_job_reader import read_mysql_job_summary
 
 app = FastAPI(title="Fridge Planner API")
 job_ledger = InMemoryJobLedger()
@@ -13,7 +17,7 @@ job_ledger = InMemoryJobLedger()
 
 @app.get("/health")
 def health() -> dict[str, str]:
-    """Process liveness only; dependency readiness will be added with DB/Worker."""
+    """Report API process liveness."""
     return {"status": "ok"}
 
 
@@ -47,9 +51,21 @@ def read_job(
     if authorized_household_ids is None:
         return job_error(401, "UNAUTHENTICATED", "로그인이 필요합니다.")
 
-    if hid in authorized_household_ids:
-        summary = get_household_job_summary(job_ledger, job_id, hid)
-        if summary is not None:
-            return summary
+    if hid not in authorized_household_ids:
+        return job_error(404, "JOB_NOT_FOUND", "작업을 찾을 수 없습니다.")
 
-    return job_error(404, "JOB_NOT_FOUND", "작업을 찾을 수 없습니다.")
+    if os.environ.get("ONEIT_JOB_READER") == "mysql":
+        try:
+            with open_local_mysql() as connection:
+                summary = read_mysql_job_summary(connection, job_id, hid)
+        except (MySQLError, OSError, KeyError, ValueError):
+            return job_error(
+                503, "JOB_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요."
+            )
+    else:
+        summary = get_household_job_summary(job_ledger, job_id, hid)
+
+    if summary is None:
+        return job_error(404, "JOB_NOT_FOUND", "작업을 찾을 수 없습니다.")
+
+    return summary
