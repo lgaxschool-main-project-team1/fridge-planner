@@ -159,6 +159,37 @@ def test_pending_kind_comes_from_the_column_not_the_payload(monkeypatch):
     assert seen[0].pending["kind"] == "approve_plan"
 
 
+def test_waiting_job_exposes_pending_input_and_result_like_the_ledger():
+    connection = FakeConnection(
+        row(
+            status="waiting",
+            pending_type="choose_alternative",
+            pending_payload='{"options": [{"id": "spicy"}]}',
+            result_status=None,
+        )
+    )
+
+    summary = read_mysql_job_summary(connection, JOB_ID, "home-1")
+
+    assert summary["status"] == "needs_input"
+    assert summary["pending_input"] == {
+        "type": "choose_alternative",
+        "options": [{"id": "spicy"}],
+    }
+    assert summary["result"] is None
+
+
+def test_done_job_has_no_pending_input_even_if_a_payload_is_stored():
+    connection = FakeConnection(
+        row(status="done", pending_type="approve_plan", pending_payload={}, result='{"a": 1}')
+    )
+
+    summary = read_mysql_job_summary(connection, JOB_ID, "home-1")
+
+    assert summary["pending_input"] is None
+    assert summary["result"] == {"a": 1}
+
+
 def test_json_column_must_hold_an_object():
     connection = FakeConnection(row(result=json.dumps(["not", "an", "object"])))
     with pytest.raises(ValueError):
