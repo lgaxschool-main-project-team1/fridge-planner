@@ -57,6 +57,30 @@ def test_member_can_read_own_household_job(authenticated_client):
     }
 
 
+def test_waiting_job_returns_pending_input_type(authenticated_client):
+    main.job_ledger.create_if_absent(
+        JobRecord(
+            job_id="job-2",
+            household_id="home-1",
+            graph="dinner_plan",
+            status="waiting",
+            version=4,
+            pending={"kind": "approve_plan", "plan": {"combination_id": "combo-1"}},
+        )
+    )
+
+    response = authenticated_client.get("/v1/households/home-1/jobs/job-2")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "needs_input"
+    assert body["pending_input"] == {
+        "type": "approve_plan",
+        "plan": {"combination_id": "combo-1"},
+    }
+    assert body["result"] is None
+
+
 @pytest.mark.parametrize(
     "path",
     [

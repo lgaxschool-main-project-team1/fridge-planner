@@ -64,6 +64,19 @@ def test_waiting_job_exposes_pending_kind_as_type():
     }
 
 
+def test_payload_field_cannot_overwrite_type():
+    job = make_job("waiting", pending={"kind": "approve_plan", "type": "forged"})
+    assert job_to_api_summary(job)["pending_input"] == {"type": "approve_plan"}
+
+
+@pytest.mark.parametrize("pending", [{"target": "fridge"}, {"kind": None}, {"kind": ""}])
+def test_pending_without_kind_is_not_answerable(pending):
+    # Broken ledger payload: no pending_input instead of a 500 on read.
+    summary = job_to_api_summary(make_job("waiting", pending=pending))
+    assert summary["status"] == "needs_input"
+    assert summary["pending_input"] is None
+
+
 def test_pending_conversion_does_not_change_the_record():
     job = make_job("waiting")
     job_to_api_summary(job)

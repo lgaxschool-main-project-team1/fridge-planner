@@ -26,12 +26,18 @@ def to_pending_input(job: JobRecord) -> dict[str, Any] | None:
 
     Only a ``waiting`` job can be answered. A ``resuming`` job still keeps its
     pending payload in the ledger (state.md section 5) but is shown as running,
-    so it gets no ``pending_input``.
+    so it gets no ``pending_input``. A pending payload without a text ``kind``
+    breaks the ledger contract; it cannot be answered either, so it also gets
+    ``None`` instead of failing the read API.
     """
     if job.status != "waiting" or job.pending is None:
         return None
     pending = dict(job.pending)
-    return {"type": pending.pop("kind"), **pending}
+    kind = pending.pop("kind", None)
+    if not isinstance(kind, str) or not kind:
+        return None
+    # ``type`` comes last so a payload field can never overwrite it.
+    return {**pending, "type": kind}
 
 
 def job_to_api_summary(job: JobRecord) -> JobSummary:
