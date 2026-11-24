@@ -1,3 +1,4 @@
+import logging
 import os
 from typing import Annotated
 from uuid import uuid4
@@ -10,6 +11,8 @@ from .graphs.runner import InMemoryJobLedger
 from .job_status import get_household_job_summary
 from .mysql_connection import open_local_mysql
 from .mysql_job_reader import read_mysql_job_summary
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(title="Fridge Planner API")
 job_ledger = InMemoryJobLedger()
@@ -58,10 +61,11 @@ def read_job(
         try:
             with open_local_mysql() as connection:
                 summary = read_mysql_job_summary(connection, job_id, hid)
-        except (MySQLError, OSError, KeyError, ValueError):
-            return job_error(
-                503, "JOB_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요."
-            )
+        except (MySQLError, OSError):
+            # Only store outages become 503. Missing settings (KeyError) and bad
+            # stored data (ValueError) are bugs, so they stay loud as 500.
+            logger.exception("job store unavailable")
+            return job_error(503, "JOB_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.")
     else:
         summary = get_household_job_summary(job_ledger, job_id, hid)
 

@@ -1,12 +1,26 @@
+import json
 from contextlib import closing
+from typing import Any
 
-from .job_status import to_api_status
+from .graphs.runner import JobRecord
+from .job_status import job_to_api_summary
 
 _SELECT_JOB_SUMMARY = """
-SELECT id, graph, status, version, result_status
+SELECT id, graph, status, version, pending_type, pending_payload, result_status, result
 FROM agent_job
 WHERE id = %s AND household_id = %s
 """
+
+
+def _json_object(value: Any) -> dict[str, Any] | None:
+    """PyMySQL returns JSON columns as text; tests and other drivers may give dicts."""
+    if value is None:
+        return None
+    if isinstance(value, (str, bytes, bytearray)):
+        value = json.loads(value)
+    if not isinstance(value, dict):
+        raise ValueError("JSON column must hold an object")
+    return value
 
 
 def read_mysql_job_summary(
@@ -21,11 +35,22 @@ def read_mysql_job_summary(
     if row is None:
         return None
 
-    stored_job_id, graph, status, version, result_status = row
-    return {
-        "job_id": stored_job_id,
-        "graph": graph,
-        "status": to_api_status(status),
-        "version": version,
-        "result_status": result_status,
-    }
+    stored_job_id, graph, status, version, pending_type, pending_payload, result_status, result = (
+        row
+    )
+    pending = None
+    if pending_type is not None:
+        # Same shape as the in-memory ledger, so one conversion serves both stores.
+        pending = {**(_json_object(pending_payload) or {}), "kind": pending_type}
+
+    job = JobRecord(
+        job_id=stored_job_id,
+        household_id=authorized_household_id,
+        graph=graph,
+        status=status,
+        version=version,
+        pending=pending,
+        result_status=result_status,
+        result=_json_object(result),
+    )
+    return job_to_api_summary(job)
