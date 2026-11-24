@@ -1,0 +1,470 @@
+"""R3 menu tools for the menu-first dinner flow."""
+
+from collections import Counter
+from collections.abc import Iterable, Mapping
+from dataclasses import replace
+from datetime import date, timedelta
+from typing import Any
+
+from app.r3 import allergens
+from app.r3.catalog import PANTRY, Catalog, load_catalog
+from app.r3.conditions import parse
+from app.r3.planner import active_rows
+from app.r3.quantities import merge_amounts
+from app.r3.rules import _entry, check_combo
+
+PHOTO_LIMIT = 6
+CANDIDATE_LIMIT = 3
+LABEL_CONFIRMATIONS = frozenset({"allergy_unknown", "label_unconfirmed"})
+PRESENCE_REASONS = {
+    None: {None, "not_seen", "uncertain"},
+    True: {None, "parent_yes"},
+    False: {None, "parent_no"},
+}
+LABEL_RESOLUTIONS = ["label_checked_ok", "exclude", "unresolved"]
+UNKNOWN_ALLERGY_RESOLUTIONS = ["exclude", "unresolved"]
+
+# Use the same food group names as the reviewed school menu mappings.
+MAIN_FOOD_GROUPS = {
+    "닭고기": "단백질",
+    "돼지고기": "단백질",
+    "쇠고기": "단백질",
+    "두부": "단백질",
+    "생선": "단백질",
+    "해산물": "단백질",
+    "달걀": "단백질",
+    "쌀": "곡류",
+    "면": "곡류",
+    "채소": "채소",
+}
+
+
+def _presence_index(rows):
+    present = {}
+    for row in rows:
+        ingredient_id, value = row["ingredient_id"], row["present"]
+        if ingredient_id in present:
+            raise ValueError("duplicate ingredient presence")
+        if value is not None and type(value) is not bool:
+            raise ValueError("present must be true, false or null")
+        reason = row.get("presence_reason")
+        if reason not in PRESENCE_REASONS[value]:
+            raise ValueError("presence reason is incompatible with present")
+        present[ingredient_id] = (value, reason)
+    return present
+
+
+class R3MenuTools:
+    def __init__(self, catalog: Catalog | None = None):
+        self.catalog = catalog if catalog is not None else load_catalog()
+
+    def _conditions(self, conditions, excluded_ingredient_ids):
+        parsed = parse(conditions, self.catalog)
+        if not isinstance(conditions, dict):
+            return parsed
+        exclusions = frozenset(excluded_ingredient_ids)
+        if exclusions - self.catalog.ingredients.keys():
+            raise ValueError("unknown ingredient exclusion")
+        saved = conditions.get("product_labels")
+        current = conditions.get("current_product_ids", {})
+        if not isinstance(current, Mapping):
+            parsed = replace(parsed, invalid_fields=(*parsed.invalid_fields, "current_product_ids"))
+            current = {}
+        labels = {
+            ingredient_id: codes
+            for ingredient_id, codes in parsed.labels.items()
+            if saved[ingredient_id]["product_id"] == current.get(ingredient_id)
+        }
+        return replace(parsed, excluded_ids=parsed.excluded_ids | exclusions, labels=labels)
+
+    def rank_menus(
+        self,
+        conditions: dict[str, Any],
+        *,
+        favorite_menu_ids: Iterable[str] = (),
+        recent_menu_ids: Iterable[str] = (),
+        excluded_ingredient_ids: Iterable[str] = (),
+        tried_menu_ids: Iterable[str] = (),
+        food_group_counts: Mapping[str, int] | None = None,
+        require_resolved_labels: bool = False,
+    ) -> dict[str, Any]:
+        """Return latest reviewed menu candidates before asking for photos."""
+        cond = self._conditions(conditions, excluded_ingredient_ids)
+        favorites, recent, tried = (
+            set(favorite_menu_ids),
+            Counter(recent_menu_ids),
+            set(tried_menu_ids),
+        )
+        eligible, rejected = [], []
+        allowed = () if require_resolved_labels else LABEL_CONFIRMATIONS
+        if require_resolved_labels and cond.allergy_status != "known":
+            return {"candidates": [], "rejected": []}
+        for combo in self.catalog.published(("verified",)):
+            menu_id = combo["combo_id"]
+            if menu_id in tried:
+                continue
+            issues, confirm = check_combo(combo, cond, self.catalog)
+            if issues or any(item["code"] not in allowed for item in confirm):
+                rejected.append(
+                    {"menu_id": menu_id, "issues": issues, "needs_confirmation": confirm}
+                )
+                continue
+            targets = {}
+            for row in sorted(active_rows(combo, cond), key=lambda row: bool(row.get("optional"))):
+                ingredient_id = row["ingredient_id"]
+                targets[ingredient_id] = {"ingredient_id": ingredient_id, "name": row["name"]}
+            photo_targets = [row for iid, row in targets.items() if iid not in PANTRY][:PHOTO_LIMIT]
+            eligible.append(
+                {
+                    "candidate_id": menu_id,
+                    "menu_id": menu_id,
+                    "version": combo["version"],
+                    "name": combo["name"],
+                    "is_new": menu_id not in favorites and menu_id not in recent,
+                    "main_food_group": MAIN_FOOD_GROUPS.get(combo["main_category"]),
+                    "child_tip": combo["split"]["instruction"]
+                    if cond.servings["children"]
+                    else None,
+                    "photo_targets": photo_targets,
+                    "manual_ingredients": [
+                        row for row in targets.values() if row not in photo_targets
+                    ],
+                    "needs_confirmation": confirm,
+                }
+            )
+        counts = food_group_counts or {}
+        most_observed = max(counts.values(), default=0)
+        eligible.sort(
+            key=lambda item: (
+                recent[item["menu_id"]],
+                bool(item["needs_confirmation"]),
+                counts.get(item["main_food_group"], most_observed),
+                item["is_new"],
+                item["menu_id"],
+            )
+        )
+        familiar = [item for item in eligible if not item["is_new"]]
+        fresh = [item for item in eligible if item["is_new"]]
+        selected = familiar[: CANDIDATE_LIMIT - 1] + fresh if fresh else eligible
+        return {"candidates": selected[:CANDIDATE_LIMIT], "rejected": rejected}
+
+    def _current_combo(self, menu_id, version):
+        combo = self.catalog.get(menu_id, version) if type(version) is int else None
+        if (
+            combo
+            and combo["status"] == "verified"
+            and self.catalog.latest_version(menu_id) == version
+        ):
+            return combo
+        return None
+
+    def pending_presence(self, menu_id, version, conditions, presence):
+        """Return only unresolved requirements when A6 or A7 changes the selected menu."""
+        combo = self._current_combo(menu_id, version)
+        if combo is None:
+            raise ValueError("latest verified menu is required")
+        checked = _presence_index(presence)
+        cond = self._conditions(conditions, ())
+        pending = {}
+        for row in active_rows(combo, cond):
+            ingredient_id = row["ingredient_id"]
+            present, reason = checked.get(ingredient_id, (None, None))
+            if present is None:
+                pending[ingredient_id] = {
+                    "ingredient_id": ingredient_id,
+                    "name": row["name"],
+                    "presence_reason": reason,
+                }
+        return list(pending.values())
+
+    def recheck_plan(
+        self,
+        menu_id: str,
+        version: int,
+        conditions: dict[str, Any],
+        presence: Iterable[Mapping[str, Any]],
+        *,
+        excluded_ingredient_ids: Iterable[str] = (),
+        recheck_count: int = 0,
+    ) -> dict[str, Any]:
+        """Rebuild the reviewed plan. Presence cannot establish quantity."""
+        if type(recheck_count) is not int or recheck_count not in (0, 1):
+            raise ValueError("one confirmation recheck is allowed")
+        result: dict[str, Any] = {
+            "ok": False,
+            "issues": [],
+            "needs_confirmation": [],
+            "ingredients": [],
+            "basis_servings": None,
+            "menu_id": menu_id,
+            "version": version,
+            "recheck_count": recheck_count,
+        }
+        combo = self._current_combo(menu_id, version)
+        if combo is None:
+            result["issues"].append(
+                _entry("menu_unavailable", "integrity", {}, "최신 검수 메뉴 필요")
+            )
+            return result
+
+        cond = self._conditions(conditions, excluded_ingredient_ids)
+        amounts = merge_amounts(active_rows(combo, cond), cond.servings)
+        presence_by_id = _presence_index(presence)
+        missing = {
+            row["ingredient_id"]
+            for row in amounts
+            if presence_by_id.get(row["ingredient_id"], (None, None))[0] is None
+        }
+        result["basis_servings"] = {
+            "adult": cond.servings["adults"],
+            "child": cond.servings["children"],
+        }
+        if missing:
+            result["issues"].append(
+                _entry(
+                    "presence_not_ready",
+                    "inventory",
+                    {"ingredient_ids": sorted(missing)},
+                    "보유 여부 확인 필요",
+                )
+            )
+            return result
+        issues, confirm = check_combo(combo, cond, self.catalog)
+        for row in amounts:
+            ingredient_id = row["ingredient_id"]
+            present, reason = presence_by_id[ingredient_id]
+            result["ingredients"].append(
+                {
+                    "ingredient_id": ingredient_id,
+                    "name": row["name"],
+                    "unit": row["unit"],
+                    "need_min": row["min"],
+                    "need_max": row["max"],
+                    "presence": present,
+                    "presence_reason": reason,
+                    "to_buy": present is False,
+                }
+            )
+        pending = []
+        unknown_members = (
+            conditions.get("unknown_allergy_members", {}) if isinstance(conditions, Mapping) else {}
+        )
+        if not isinstance(unknown_members, Mapping):
+            unknown_members = {}
+        label_allowed = (
+            LABEL_RESOLUTIONS if cond.allergy_status == "known" else UNKNOWN_ALLERGY_RESOLUTIONS
+        )
+        for item in confirm:
+            code, target = item["code"], item["target"]
+            if code == "label_unconfirmed":
+                pending.append(
+                    {
+                        "type": "label_unchecked",
+                        "ingredient_id": target["ingredient_id"],
+                        "allowed": label_allowed.copy(),
+                    }
+                )
+            elif code == "allergy_unknown":
+                for allergen in target["allergens"]:
+                    matching_members = unknown_members.get(allergen)
+                    if not isinstance(matching_members, list) or not matching_members:
+                        matching_members = [None]
+                    for alias in matching_members:
+                        row = {
+                            "type": code,
+                            "ingredient_id": target["ingredient_id"],
+                            "allergen": allergen,
+                            "allowed": UNKNOWN_ALLERGY_RESOLUTIONS.copy(),
+                        }
+                        if isinstance(alias, str) and alias.strip():
+                            row["member_alias"] = alias
+                        pending.append(row)
+            else:
+                issues.append(item)
+        if cond.allergy_status == "unknown" and not any(
+            item["type"] == "allergy_unknown" for item in pending
+        ):
+            issues.append(
+                _entry("allergy_status_unknown", "allergy", {}, "가족 알레르기 정보 확인 필요")
+            )
+        unique = {
+            (row["type"], row["ingredient_id"], row.get("allergen"), row.get("member_alias")): row
+            for row in pending
+        }
+        result.update(
+            ok=not issues and not unique, issues=issues, needs_confirmation=list(unique.values())
+        )
+        return result
+
+    def apply_ingredient_resolutions(
+        self,
+        conditions: dict[str, Any],
+        recheck: dict[str, Any],
+        resolutions: Iterable[Mapping[str, Any]],
+        *,
+        current_product_ids: Mapping[str, str],
+        label_proofs: Mapping[str, Mapping[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        """Apply one response to server-held pending items. The caller reruns A8."""
+        if recheck["recheck_count"] != 0 or not recheck["needs_confirmation"]:
+            raise ValueError("no ingredient confirmation round is available")
+        pending: dict[str, set[str]] = {}
+        for item in recheck["needs_confirmation"]:
+            pending.setdefault(item["ingredient_id"], set()).add(item["type"])
+        labels = dict(conditions.get("product_labels") or {})
+        products = dict(current_product_ids)
+        parsed = parse(conditions, self.catalog)
+        seen, excluded, unresolved = set(), set(), set()
+        for choice in resolutions:
+            ingredient_id = choice["ingredient_id"]
+            if ingredient_id not in pending or ingredient_id in seen:
+                raise ValueError("ingredient is not pending or was submitted twice")
+            seen.add(ingredient_id)
+            resolution = choice["resolution"]
+            if resolution == "exclude":
+                excluded.add(ingredient_id)
+            elif resolution == "unresolved":
+                unresolved.add(ingredient_id)
+            elif resolution == "label_checked_ok":
+                product_id = current_product_ids.get(ingredient_id)
+                proof_id = choice.get("proof_id")
+                proof = (label_proofs or {}).get(proof_id, {}) if isinstance(proof_id, str) else {}
+                codes = proof.get("allergens")
+                if (
+                    parsed.allergy_status != "known"
+                    or "label_unchecked" not in pending[ingredient_id]
+                    or "allergy_unknown" in pending[ingredient_id]
+                    or choice.get("basis") != "product_label"
+                    or not proof_id
+                    or not product_id
+                    or choice.get("product_id") != product_id
+                    or proof.get("product_id") != product_id
+                    or proof.get("ingredient_id") != ingredient_id
+                    or proof.get("status") != "confirmed"
+                    or not isinstance(codes, list)
+                    or any(not isinstance(code, str) for code in codes)
+                ):
+                    raise ValueError("verified proof for the current product label is required")
+                labels[ingredient_id] = {
+                    "status": "confirmed",
+                    "product_id": product_id,
+                    "allergens": sorted(allergens.normalize_all(codes)),
+                    "proof_id": proof_id,
+                }
+            else:
+                raise ValueError("unsupported ingredient resolution")
+        return {
+            "conditions": {**conditions, "product_labels": labels, "current_product_ids": products},
+            "excluded_ingredient_ids": sorted(excluded),
+            "unresolved_ingredient_ids": sorted(unresolved | (pending.keys() - seen)),
+            "recheck_count": 1,
+        }
+
+    def suggest_alternatives(
+        self,
+        menu_id,
+        version,
+        conditions,
+        presence,
+        *,
+        excluded_ingredient_ids=(),
+        recent_menu_ids=(),
+    ):
+        """Return verified replacements and the original recipe's purchase option."""
+        combo = self._current_combo(menu_id, version)
+        if combo is None:
+            raise ValueError("latest verified menu is required")
+        presence = list(presence)
+        checked = _presence_index(presence)
+        excluded = frozenset(excluded_ingredient_ids)
+        cond = self._conditions(conditions, excluded)
+        missing = {
+            row["ingredient_id"]
+            for row in active_rows(combo, cond)
+            if checked.get(row["ingredient_id"], (None, None))[0] is False
+        }
+        replacements = self.rank_menus(
+            conditions,
+            excluded_ingredient_ids=excluded | missing,
+            recent_menu_ids=recent_menu_ids,
+            tried_menu_ids=[menu_id],
+            require_resolved_labels=True,
+        )["candidates"]
+        issues, confirm = check_combo(combo, cond, self.catalog)
+        can_shop = (
+            bool(missing)
+            and not excluded
+            and not issues
+            and cond.allergy_status == "known"
+            and {item["code"] for item in confirm} <= {"label_unconfirmed"}
+        )
+        for candidate in replacements:
+            candidate["pending_presence"] = self.pending_presence(
+                candidate["menu_id"],
+                candidate["version"],
+                conditions,
+                presence,
+            )
+        return {
+            "candidates": replacements,
+            "shopping_ingredients": [
+                {
+                    "ingredient_id": row["ingredient_id"],
+                    "unit": row["unit"],
+                    "need_min": row["min"],
+                    "need_max": row["max"],
+                }
+                for row in merge_amounts(active_rows(combo, cond), cond.servings)
+                if row["ingredient_id"] in missing
+            ]
+            if can_shop
+            else [],
+            "basis_servings": {
+                "adult": cond.servings["adults"],
+                "child": cond.servings["children"],
+            },
+            "held_reason": "no_safe_menu" if not replacements and not can_shop else None,
+        }
+
+    def suggest_next_month_menus(self, conditions, summary, *, recent_menu_ids=()):
+        """Use observed food-group coverage as a tie-breaker, then recheck safety."""
+        # A single day-specific school lunch must not filter the whole next month.
+        conditions = {**conditions, "school_meal": None}
+        if self._conditions(conditions, ()).allergy_status != "known":
+            return []
+        counts = Counter(summary["school_lunch"]["food_groups"])
+        counts.update(summary["dinner"]["food_groups"])
+        ranked = self.rank_menus(
+            conditions,
+            recent_menu_ids=recent_menu_ids,
+            food_group_counts=counts,
+            require_resolved_labels=True,
+        )["candidates"]
+        return [
+            {key: item[key] for key in ("menu_id", "version", "name", "main_food_group")}
+            for item in ranked
+        ]
+
+    def suggest_next_challenge(
+        self, conditions, *, start_date: date, as_of: date, previous_vegetables=()
+    ):
+        """Offer one reviewed vegetable after a full 14-day challenge window."""
+        cond = self._conditions(conditions, ())
+        if (
+            as_of < start_date + timedelta(days=14)
+            or cond.allergy_status != "known"
+            or not cond.servings["children"]
+        ):
+            return None
+        combos = self.catalog.published(("verified",))
+        previous = set(previous_vegetables) | {cond.challenge_vegetable}
+        for combo in combos:
+            for option in combo["challenge_slot"]["options"]:
+                vegetable = option["vegetable"]
+                if vegetable in previous:
+                    continue
+                scoped = replace(cond, challenge_vegetable=vegetable, school_meal={})
+                issues, confirm = check_combo(combo, scoped, self.catalog)
+                if not issues and not confirm:
+                    return {"vegetable": vegetable, "menu_id": combo["combo_id"]}
+        return None

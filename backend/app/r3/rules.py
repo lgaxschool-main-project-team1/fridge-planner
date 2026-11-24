@@ -69,7 +69,7 @@ def is_child_aware(option: dict[str, Any], combo: dict[str, Any]) -> bool:
 
 
 def meal_overlaps(meal: dict[str, Any], main_category: str, cooking_type: str) -> bool:
-    if meal.get("status") not in ("ok", "cached"):
+    if meal.get("status") not in ("ok", "cached", "partial"):
         return False
     for item in meal.get("items") or []:
         if item.get("main_category") != main_category:

@@ -1,0 +1,309 @@
+from copy import deepcopy
+from datetime import date, timedelta
+
+import pytest
+from conftest import VERIFIED_EVIDENCE, all_labels, base_conditions, make_catalog
+
+from app.r3.meal_records import build_meal_record, monthly_report, weekly_balance
+from app.r3.menu_tools import R3MenuTools
+from app.r3.school_meal import build_school_meal
+
+
+def test_only_confirmed_lunch_for_the_selected_schedule_enters_dinner_rules():
+    source = "songpa-standard-3-5"
+    lunch = {
+        "source_id": source,
+        "date": "2026-11-02",
+        "meal": "lunch",
+        "confirmed": True,
+        "items": [
+            {"menu": "쇠고기양팟국(송파) ⑤⑥⑯", "allergy_numbers": [5, 6, 16]},
+            {"menu": "미분류 메뉴"},
+        ],
+    }
+    meal = build_school_meal(
+        [
+            lunch,
+            {**lunch, "meal": "dinner", "items": [{"menu": "두부소보로덮밥"}]},
+            {**lunch, "source_id": "another-school"},
+            {**lunch, "date": "2026-11-03", "confirmed": False},
+        ],
+        source_id=source,
+        meal_date=date(2026, 11, 2),
+        allergies=["대두"],
+    )
+    assert meal["status"] == "partial"
+    assert meal["items"][0]["main_category"] == "쇠고기"
+    assert meal["items"][0]["cooking_type"] == "국"
+    assert meal["items"][0]["allergen_matches"] == ["soybean"]
+    assert meal["items"][1]["allergy_numbers"] is None
+    assert len(meal["items"]) == 2
+    assert (
+        build_school_meal([lunch], source_id=source, meal_date=date(2026, 11, 3))["status"]
+        == "none"
+    )
+
+
+def confirmed_conditions(catalog, **overrides):
+    labels = all_labels(catalog)
+    return base_conditions(
+        **{
+            "product_labels": labels,
+            "current_product_ids": {iid: label["product_id"] for iid, label in labels.items()},
+            **overrides,
+        }
+    )
+
+
+def test_a2_search_does_not_need_refrigerator_inventory(verified_catalog, seed):
+    tools = R3MenuTools(verified_catalog)
+    conditions = confirmed_conditions(verified_catalog)
+    result = tools.rank_menus(conditions, favorite_menu_ids=["C001"])
+    assert [c["menu_id"] for c in result["candidates"]] == ["C001"]
+    candidate = result["candidates"][0]
+    assert candidate["is_new"] is False
+    assert candidate["child_tip"]
+    assert len(candidate["photo_targets"]) <= 6
+    assert R3MenuTools(seed).rank_menus(conditions)["candidates"] == []
+    assert tools.rank_menus({**conditions, "allergies": ["닭고기"]})["candidates"] == []
+    meal = {"status": "partial", "items": [{"main_category": "닭고기", "cooking_type": "볶음"}]}
+    assert tools.rank_menus({**conditions, "school_meal": meal})["candidates"] == []
+
+
+def confirmations(tools, conditions):
+    menu = tools.rank_menus(conditions)["candidates"][0]
+    return [
+        {"ingredient_id": i["ingredient_id"], "present": True}
+        for i in menu["photo_targets"] + menu["manual_ingredients"]
+    ]
+
+
+def test_a8_does_not_turn_existence_into_quantity(verified_catalog):
+    tools = R3MenuTools(verified_catalog)
+    conditions = confirmed_conditions(verified_catalog)
+    checked = confirmations(tools, conditions)
+    checked = [
+        dict(i, present=False, presence_reason="parent_no") if i["ingredient_id"] == "onion" else i
+        for i in checked
+    ]
+    result = tools.recheck_plan("C001", 1, conditions, checked)
+    items = {i["ingredient_id"]: i for i in result["ingredients"]}
+    assert "short_by" not in items["chicken_thigh"]
+    assert items["chicken_thigh"]["presence"] is True
+    assert items["chicken_thigh"]["to_buy"] is False
+    assert items["onion"]["need_max"] >= items["onion"]["need_min"] > 0
+    assert items["onion"]["to_buy"] is True
+    assert items["onion"]["presence_reason"] == "parent_no"
+    assert items["onion"]["unit"] == "g"
+    assert result["basis_servings"] == {"adult": 2, "child": 1}
+    assert result["ok"] is True
+    checked = [
+        dict(i, present=None, presence_reason="not_seen") if i["ingredient_id"] == "onion" else i
+        for i in checked
+    ]
+    assert (
+        tools.pending_presence("C001", 1, conditions, checked)[0]["presence_reason"] == "not_seen"
+    )
+    unknown = tools.recheck_plan("C001", 1, conditions, checked)
+    assert unknown["ingredients"] == []
+    assert unknown["ok"] is False
+    assert unknown["issues"][0]["code"] == "presence_not_ready"
+    checked = [
+        dict(i, presence_reason="uncertain") if i["ingredient_id"] == "onion" else i
+        for i in checked
+    ]
+    assert (
+        tools.pending_presence("C001", 1, conditions, checked)[0]["presence_reason"] == "uncertain"
+    )
+
+
+def test_a8_label_must_match_current_product_and_cannot_clear_allergy_unknown(verified_catalog):
+    tools = R3MenuTools(verified_catalog)
+    labels = all_labels(verified_catalog)
+    wanted = labels.pop("soy_sauce")
+    conditions = confirmed_conditions(verified_catalog, product_labels=labels)
+    checked = confirmations(tools, conditions)
+    result = tools.recheck_plan("C001", 1, conditions, checked)
+    choice = {
+        "ingredient_id": "soy_sauce",
+        "resolution": "label_checked_ok",
+        "basis": "product_label",
+        "product_id": wanted["product_id"],
+        "proof_id": "label-1",
+    }
+    proofs = {"label-1": {**wanted, "ingredient_id": "soy_sauce"}}
+    with pytest.raises(ValueError):
+        tools.apply_ingredient_resolutions(
+            conditions, result, [choice], current_product_ids={"soy_sauce": "new"}
+        )
+    applied = tools.apply_ingredient_resolutions(
+        conditions,
+        result,
+        [choice],
+        current_product_ids=conditions["current_product_ids"],
+        label_proofs=proofs,
+    )
+    assert (
+        tools.recheck_plan(
+            "C001", 1, applied["conditions"], checked, recheck_count=applied["recheck_count"]
+        )["ok"]
+        is True
+    )
+    changed = {
+        **applied["conditions"],
+        "allergies": ["대두"],
+        "current_product_ids": {"soy_sauce": "replacement"},
+    }
+    rechecked = tools.recheck_plan(
+        "C001", 1, changed, checked, recheck_count=applied["recheck_count"]
+    )
+    assert rechecked["ok"] is False
+    assert any(i["code"] == "allergen_hit" for i in rechecked["issues"])
+    assert any(i["type"] == "label_unchecked" for i in rechecked["needs_confirmation"])
+    with pytest.raises(ValueError, match="no ingredient confirmation round"):
+        tools.apply_ingredient_resolutions(changed, rechecked, [choice], current_product_ids={})
+    empty_snapshot = tools.recheck_plan(
+        "C001", 1, {**applied["conditions"], "current_product_ids": {}}, checked
+    )
+    assert empty_snapshot["ok"] is False
+    unknown = {
+        **conditions,
+        "allergy_status": "unknown",
+        "unknown_allergy_members": {"soybean": ["아이1"]},
+    }
+    unknown_check = tools.recheck_plan("C001", 1, unknown, checked)
+    assert any(
+        item.get("member_alias") == "아이1" and item.get("allergen") == "soybean"
+        for item in unknown_check["needs_confirmation"]
+    )
+    assert all(
+        item["allowed"] == ["exclude", "unresolved"] for item in unknown_check["needs_confirmation"]
+    )
+    with pytest.raises(ValueError):
+        tools.apply_ingredient_resolutions(
+            unknown,
+            unknown_check,
+            [choice],
+            current_product_ids={"soy_sauce": wanted["product_id"]},
+            label_proofs=proofs,
+        )
+
+
+def test_a7_requires_resolved_labels_and_checks_only_new_ingredients(tmp_path, seed):
+    combos = [deepcopy(seed.combos[i]) for i in (0, 2)]
+    for combo in combos:
+        combo.update(status="verified", verification=VERIFIED_EVIDENCE)
+        combo["time"]["measured"] = True
+    salt = next(row for row in combos[1]["ingredients"] if row["ingredient_id"] == "salt")
+    salt["amount"] = {"unit": "약간"}
+    tools = R3MenuTools(make_catalog(tmp_path, combos))
+    conditions = confirmed_conditions(tools.catalog, challenge=None)
+    checked = [
+        {"ingredient_id": "garlic", "present": True},
+        {"ingredient_id": "chicken_thigh", "present": False, "presence_reason": "parent_no"},
+        {"ingredient_id": "radish", "present": None, "presence_reason": "uncertain"},
+    ]
+    result = tools.suggest_alternatives("C001", 1, conditions, iter(checked))
+    candidate = result["candidates"][0]
+    assert candidate["menu_id"] == "C003"
+    pending = {row["ingredient_id"]: row for row in candidate["pending_presence"]}
+    assert "garlic" not in pending
+    assert "chicken_thigh" not in pending
+    assert pending["radish"]["presence_reason"] == "uncertain"
+    replacement_presence = [{"ingredient_id": iid, "present": True} for iid in {*pending, "garlic"}]
+    replacement = tools.recheck_plan("C003", 1, conditions, replacement_presence)
+    assert replacement["ok"] is True
+    salt_result = next(row for row in replacement["ingredients"] if row["ingredient_id"] == "salt")
+    assert (salt_result["unit"], salt_result["need_min"], salt_result["need_max"]) == (
+        "약간",
+        None,
+        None,
+    )
+    without_soup_label = {
+        **conditions,
+        "current_product_ids": {
+            iid: product
+            for iid, product in conditions["current_product_ids"].items()
+            if iid != "soup_soy_sauce"
+        },
+    }
+    held = tools.suggest_alternatives(
+        "C001", 1, without_soup_label, checked, excluded_ingredient_ids=["chicken_thigh"]
+    )
+    assert held["candidates"] == []
+    assert held["held_reason"] == "no_safe_menu"
+
+
+def test_b_d_only_use_confirmed_records_and_deduplicate_replays():
+    common = {"household_id": "h1", "child_id": "c1", "meal_date": date(2026, 11, 2)}
+    pending = build_meal_record(**common, plan_id="p1", ate=None, food_groups=["곡류"])
+    dinner = build_meal_record(
+        **{**common, "meal_date": date(2026, 11, 3)},
+        plan_id="p2",
+        ate=True,
+        vegetable="브로콜리",
+        tasted_knowingly=True,
+        food_groups=["채소", "곡류", "채소"],
+    )
+    assert pending["status"] == "unconfirmed"
+    assert dinner["tasted_knowingly"] is True
+    records = [pending, dinner, dinner, {**dinner, "household_id": "another"}]
+    lunch = build_school_meal(
+        [
+            {
+                "source_id": "s",
+                "date": "2026-11-02",
+                "meal": "lunch",
+                "confirmed": True,
+                "items": [{"menu": "쇠고기양팟국5.6.16."}],
+            }
+        ],
+        source_id="s",
+        meal_date=date(2026, 11, 2),
+    )
+    args = {"household_id": "h1", "child_id": "c1", "school_source_id": "s"}
+    assert lunch["status"] == "ok"
+    week = weekly_balance(
+        date(2026, 11, 2), [lunch, {**lunch, "status": "cached"}], records, **args
+    )
+    assert week["school_lunch"]["confirmed_meals"] == 1
+    assert week["dinner"]["confirmed_meals"] == 1
+    assert week["dinner"]["unconfirmed_meals"] == 1
+    assert week["dinner"]["food_groups"] == {"곡류": 1, "채소": 1}
+    assert week["tastes"] == {"브로콜리": 1}
+    assert week["calendar"][0]["meal_status"] == "unconfirmed"
+    assert week["calendar"][1]["tasted_knowingly"] is True
+    report = monthly_report(date(2026, 11, 1), [lunch], records, **args)
+    assert report["summary"]["dinner"]["confirmed_meals"] == 1
+    assert sum(week["taste_total"] for week in report["weeks"]) == 1
+    with pytest.raises(ValueError):
+        weekly_balance(date(2026, 11, 2), [], [dinner, {**dinner, "status": "not_eaten"}], **args)
+
+
+def test_d_report_uses_calendar_month_and_revalidates_suggestions(verified_catalog):
+    start = date(2026, 11, 1)
+    records = [
+        build_meal_record(
+            household_id="h1",
+            child_id="c1",
+            meal_date=start + timedelta(days=offset),
+            plan_id=f"plan-{offset}",
+            ate=True,
+            food_groups=["채소"],
+        )
+        for offset in range(-1, 31)
+    ]
+    report = monthly_report(
+        start, [], records, household_id="h1", child_id="c1", school_source_id=None
+    )
+    assert report["summary"]["dinner"]["confirmed_meals"] == 30
+    assert sum(week["dinner"]["confirmed_meals"] for week in report["weeks"]) == 30
+    tools = R3MenuTools(verified_catalog)
+    conditions = confirmed_conditions(verified_catalog)
+    assert [
+        row["menu_id"] for row in tools.suggest_next_month_menus(conditions, report["summary"])
+    ] == ["C001"]
+    assert (
+        tools.suggest_next_month_menus({**conditions, "allergies": ["닭고기"]}, report["summary"])
+        == []
+    )

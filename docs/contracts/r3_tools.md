@@ -1,5 +1,7 @@
 # R3 Tool 계약 (그래프 A: 조합 검색·대안·준비표·검증)
 
+11월 24일 메뉴 우선 흐름의 A·B·D 연동은 [8절](#8-메뉴-우선-흐름-a-b-d--구현됨)을 사용한다. 1~7절은 기존 그래프와 레시피 가져오기 계약이다.
+
 > **상태: 초안 — R3 제안.** R2(그래프 호출부)·R6(승인 시 서버 재검사·DB 적재)·R4(문구) 검토 후 확정한다.
 > 구현: `backend/app/r3/`. R2 `DinnerPlanTools`(`backend/app/graphs/dinner_plan.py`)의 R3 담당 메서드 5개를 구현한다. 사진 메서드(`load_context`, `check_photo_quality`, `recognize_fridge`)는 R1·R6 담당이다.
 > 표기: **구현됨**(코드·테스트 있음), **제안**(합의 필요), **확인 필요**(결정 전).
@@ -128,3 +130,32 @@ R2 `load_context`가 채운다. 없는 키는 아래 기본값으로 처리한�
 - 섞은 형태인데 `awareness`가 없으면 `challenge_awareness_missing`으로 검색·검증에서 막는다.
 - 그래프 B 영향(**제안**, R1·R2·R4 합의 필요): 섞은 형태는 식후 사진으로 맛봄을 판정할 수 없다. 이 경우 사진 판정 대신 보호자·돌봄자의 "아이가 ○○인 줄 알고 먹었어요" 한 번 탭으로 노출·맛봄을 확정한다. 식전 사진(접시 달력)은 그대로 찍는다.
 - 기획서 v4의 "다져서 숨긴 경우는 세지 않는다" 문장은 이 기준으로 고쳐야 한다(R5).
+
+## 8. 메뉴 우선 흐름 A·B·D — 구현됨
+
+### A 메뉴 선택과 검증
+
+| 호출 지점 | R3 직접 호출 | 반환과 다음 분기 |
+| --- | --- | --- |
+| A1 급식 연결 | `build_school_meal(schedules, source_id=…, meal_date=…, allergies=…)` | Graph C에서 부모가 확인한 식단표 또는 서버가 확인한 NEIS 행을 받는다. 기관·반/연령·식단 유형을 식별하는 `source_id`, 날짜, `lunch`가 일치해야 한다. 결과를 `conditions.school_meal`에 넣는다. |
+| A2~A3 후보·사전 검증 | `R3MenuTools.rank_menus(conditions, favorite_menu_ids=…, recent_menu_ids=…, food_group_counts=…, tried_menu_ids=…)` | 최신 `verified` 메뉴만 대상으로 알려진 알레르기·제외·급식 겹침 등을 거른다. 최근 반복 횟수·확인 필요 여부·기록된 식품군 빈도를 반영한다. 가능한 경우 단골/경험 메뉴와 새 메뉴를 섞어 최대 3개를 돌려준다. 후보에는 아이 몫 팁, `photo_targets`(최대 6개), `manual_ingredients`가 있다. |
+| A6·A7 재료 확인 | `pending_presence(menu_id, version, conditions, presence)` | 선택 메뉴의 재료 중 `present`가 `null`이거나 아직 응답이 없는 재료만 돌려준다. A7에서 기존에 확인한 재료는 다시 묻지 않는다. `present`가 `null`일 때 `presence_reason`은 `not_seen`·`uncertain`으로 구분하고, 부모 응답은 `parent_yes`·`parent_no`로 기록할 수 있다. |
+| A7 대안 | `suggest_alternatives(menu_id, version, conditions, presence, excluded_ingredient_ids=…)` | 현재 상품 성분을 확인했고 알레르기 모름이 없는 대체 메뉴만 반환한다. 대체 메뉴의 `pending_presence`는 사진 없이 한 탭으로 확인한다. 원래 메뉴가 장보기로 성립하면 `shopping_ingredients`와 `basis_servings`를 반환한다. 선택 가능한 대안이 없으면 `held_reason: no_safe_menu`다. |
+| A8 재검사 | `recheck_plan(menu_id, version, conditions, presence, excluded_ingredient_ids=…, recheck_count=…)` | 모든 재료의 `present`가 `true`/`false`일 때 호출한다. `null`이 남으면 `pending_presence`로 되돌리고, 잘못 호출된 경우에도 `presence_not_ready`로 차단한다. 대체 메뉴에서 추가로 없는 재료가 발견되면 A7에서 처리한 뒤 A8로 진행한다. |
+| A8 확인 응답 | `apply_ingredient_resolutions(conditions, recheck, resolutions, current_product_ids=…, label_proofs=…)` | `recheck_count`가 `0`일 때만 받으며, 적용 결과는 `1`이다. 실제 답변과 관계없이 제출하지 않은 확인 항목도 `unresolved_ingredient_ids`에 들어간다. 제외는 해당 작업에만 반영하고, 현재 메뉴에 필요한 재료라면 A7 대안을 조회한다. 미해결 응답이 남으면 `held(needs_confirmation)`로 종료한다. |
+| A9 승인 직전 | `recheck_plan(…)` | 서버가 최신 가족 조건·상품·검수 메뉴 버전으로 다시 실행하고 `ok`가 `true`일 때만 승인한다. 이 확인은 성분 응답 후의 1회 상한과 별개다. R2/R6가 작업 상태·상품 교체·가구 권한을 관리한다. |
+
+A8 결과는 `ok`, `menu_id`, `version`, `basis_servings`, `ingredients`, `issues`, `needs_confirmation`, `recheck_count`를 돌려준다. `basis_servings`는 `{"adult": 2, "child": 1}` 형식이다. 재료 항목은 `ingredient_id`, `name`, `presence`, `presence_reason`, `unit`, `need_min`, `need_max`, `to_buy`를 갖는다. `presence: false`면 `to_buy: true`다. 표시량은 검수된 필요량 범위 그대로이며 `약간`·`적당량`은 두 숫자 모두 `null`이다.
+
+- `needs_confirmation`은 `type`, `ingredient_id`, `allowed`를 제공한다. `allergy_unknown`에는 `allergen` 코드도 있다. R6가 확인한 별칭을 `conditions.unknown_allergy_members: {"egg": ["아이1"]}`처럼 전달하면 해당 코드의 항목에 `member_alias`를 표시한다. 별칭 정보가 없으면 생략한다.
+- `label_unchecked`의 `label_checked_ok`는 성분표를 확인한 현재 제품에만 적용한다. `basis: product_label`, `product_id`, `proof_id`를 서버가 검증해 Tool에 넘긴다. `label_proofs`의 키는 증빙 ID이며, 값에는 `ingredient_id`, `product_id`, `status: confirmed`, `allergens`가 필요하다. 성분표 저장 시 확인자와 확인 시각은 R6가 기록한다. `current_product_ids`는 현재 제품 전체 스냅샷이며 제품 ID가 빠졌거나 변경되면 이전 성분표 승인을 다시 이용할 수 없다.
+- `allergy_unknown`은 `exclude`·`unresolved`만 허용한다. 이미 등록된 알레르기와 필수 제외 조건은 응답으로 바뀌지 않는다.
+- 급식 행의 `items`는 `menu`와 구조화한 `allergy_numbers`를 받는다. 예시 `쇠고기양팟국(송파) ⑤⑥⑯` 또는 `쇠고기양팟국5.6.16.`을 `쇠고기/국`으로 매핑한다. 번호 미입력은 `null`이다. 일부만 매핑되면 `partial`로 알려진 메뉴의 겹침을 적용한다. 매핑된 메뉴가 하나도 없으면 `mapping_failed`로 확인이 필요하고, 조회할 자료가 없으면 `none`으로 진행한다.
+
+### B 기록 및 D 리포트
+
+- `build_meal_record(…)`는 가구·아이·날짜·저녁 기준의 기록 키를 생성한다. `ate: null`은 미확인이다. 승인된 저녁의 도전 채소와 부모가 확인한 `tasted_knowingly: true`를 함께 받은 경우에만 한 입에 반영한다. R6는 이 키에 대응하는 고유 제약과 가구·계획 권한을 적용한다.
+- `weekly_balance(…)`는 기간 내 **학교·기관이 제공한 점심**과 **먹었다고 확인된 저녁**을 구분하며 접시 달력과 채소별 맛봄 횟수를 반환한다. `monthly_report(…)`는 월 전체와 달력 주별 요약을 반환한다. 누락일·미확인 기록은 섭취 횟수에 들어가지 않는다.
+- `suggest_next_month_menus(conditions, report["summary"], …)`는 기록에 나타난 식품군과 메뉴 반복을 참고한 뒤 최신 알레르기·상품 조건으로 검증한다. `suggest_next_challenge(…)`는 14일이 지난 뒤 이전에 제안한 채소와 검증을 통과하지 못한 항목을 제외하고 다음 채소를 반환한다.
+
+이 호출 계약은 테스트에서 검수 자료를 갖춘 예시 카탈로그로 검증했다. 실제 시드의 메뉴 승격은 R3·R5가 조리와 사진·시간 기록을 남겨 진행한다. LangGraph 노드 연결·대기와 MySQL 기록 저장은 R2·R6 연동을 거친다.

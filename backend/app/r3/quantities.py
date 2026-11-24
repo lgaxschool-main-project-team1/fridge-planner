@@ -8,6 +8,8 @@ from typing import Any
 
 from app.r3.catalog import PANTRY, Catalog
 
+QUALITATIVE_UNITS = frozenset({"약간", "적당량"})
+
 
 def amount_range(amount: dict[str, Any], servings: dict[str, int]) -> tuple[float, float]:
     """Per-person ranges are multiplied by headcount; ``fixed`` is per batch."""
@@ -25,8 +27,8 @@ def merge_amounts(rows: list[dict[str, Any]], servings: dict[str, int]) -> list[
     """Sum active ingredient rows by (ingredient_id, unit) for display and shortage."""
     merged: dict[tuple[str, str], dict[str, Any]] = {}
     for row in rows:
-        lo, hi = amount_range(row["amount"], servings)
         key = (row["ingredient_id"], row["amount"]["unit"])
+        qualitative = key[1] in QUALITATIVE_UNITS
         out = merged.setdefault(
             key,
             {
@@ -34,14 +36,16 @@ def merge_amounts(rows: list[dict[str, Any]], servings: dict[str, int]) -> list[
                 "name": row["name"],
                 "roles": [],
                 "unit": row["amount"]["unit"],
-                "min": 0.0,
-                "max": 0.0,
+                "min": None if qualitative else 0.0,
+                "max": None if qualitative else 0.0,
                 "optional": True,
             },
         )
         out["roles"].append(row["role"])
-        out["min"] = round(out["min"] + lo, 2)
-        out["max"] = round(out["max"] + hi, 2)
+        if not qualitative:
+            lo, hi = amount_range(row["amount"], servings)
+            out["min"] = round(out["min"] + lo, 2)
+            out["max"] = round(out["max"] + hi, 2)
         out["optional"] = out["optional"] and bool(row.get("optional"))
     return list(merged.values())
 
@@ -81,7 +85,7 @@ def shortage(
                 row["status"] = "pantry_assumed"
             else:
                 row["status"] = "optional_missing" if ing.get("optional") else "missing"
-        elif ing["unit"] in entry["confirmed"]:
+        elif ing["min"] is not None and ing["unit"] in entry["confirmed"]:
             have = entry["confirmed"][ing["unit"]]
             row["have"] = have
             row["short_by"] = round(max(0.0, ing["min"] - have), 2)
