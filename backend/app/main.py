@@ -57,7 +57,7 @@ def read_job(
     if hid not in authorized_household_ids:
         return job_error(404, "JOB_NOT_FOUND", "작업을 찾을 수 없습니다.")
 
-    if os.environ.get("ONEIT_JOB_READER") == "mysql":
+    if os.environ.get("ONEEAT_JOB_READER") == "mysql":
         try:
             with open_local_mysql() as connection:
                 summary = read_mysql_job_summary(connection, job_id, hid)
