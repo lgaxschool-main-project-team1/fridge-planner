@@ -27,9 +27,10 @@ def _json_object(value: Any) -> dict[str, Any] | None:
 def is_job_id(value: str) -> bool:
     """True for a hyphenated 36-character UUID in any letter case.
 
-    state.md section 4 says only "UUID", so case is not restricted here. The value
-    is compared with the stored ID exactly as given (the column is ascii_bin).
-    Anything that is not UUID-shaped is rejected before it reaches SQL.
+    state.md section 4 says job IDs are UUID v4. Only the shape is checked here,
+    not the version digit, and case is not restricted. The value is compared with
+    the stored ID exactly as given (the column is ascii_bin). Anything that is not
+    UUID-shaped is rejected before it reaches SQL.
     """
     try:
         return str(UUID(value)) == value.lower()
