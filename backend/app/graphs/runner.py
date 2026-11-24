@@ -42,6 +42,7 @@ EXPIRABLE: frozenset[str] = frozenset({"waiting", "resuming"})
 ALLOWED_ROLES: dict[str, frozenset[str]] = {
     "submit_fridge_image": frozenset({"parent"}),
     "inventory_confirm": frozenset({"parent"}),
+    "confirm_ingredients": frozenset({"parent"}),
     "choose_alternative": frozenset({"parent"}),
     "resolve_ingredients": frozenset({"parent"}),
     "approve_plan": frozenset({"parent"}),
@@ -50,6 +51,7 @@ ALLOWED_ROLES: dict[str, frozenset[str]] = {
 REQUIRED_ANSWER_KEYS: dict[str, str] = {
     "submit_fridge_image": "image_id",
     "inventory_confirm": "inventory",
+    "confirm_ingredients": "items",
     "choose_alternative": "option_id",
     "resolve_ingredients": "resolutions",
     "approve_plan": "approved",
@@ -197,7 +199,9 @@ class GraphRunner:
     def _config(job_id: str) -> dict:
         return {"configurable": {"thread_id": job_id}}
 
-    def start(self, job_id: str, household_id: str) -> JobRecord:
+    def start(
+        self, job_id: str, household_id: str, inputs: dict[str, Any] | None = None
+    ) -> JobRecord:
         record, created = self._ledger.create_if_absent(
             JobRecord(job_id, household_id, self._graph_name, "queued", version=0)
         )
@@ -205,7 +209,13 @@ class GraphRunner:
             raise JobForbidden(job_id)
         if not created:
             return record  # idempotent start: only the first caller runs the graph
-        initial = {"job_id": job_id, "graph": self._graph_name, "household_id": household_id}
+        # Graph inputs first: the identity fields always come from the ledger.
+        initial = {
+            **copy.deepcopy(inputs or {}),
+            "job_id": job_id,
+            "graph": self._graph_name,
+            "household_id": household_id,
+        }
         return self._run(record, initial)
 
     def resume(
@@ -231,8 +241,9 @@ class GraphRunner:
             raise JobForbidden(f"{actor_role} cannot answer {kind}")
         # Validate before claiming so a bad answer can be resent at the same version.
         _check_answer(kind, answer, record.pending)
-        if kind == "resolve_ingredients" and not _is_text(actor_id):
-            raise InvalidAnswer("ingredient resolution requires a confirmer ID")
+        # Both are stored as confirmation records with who/when (docs/04 section 3).
+        if kind in ("resolve_ingredients", "confirm_ingredients") and not _is_text(actor_id):
+            raise InvalidAnswer("ingredient confirmation requires a confirmer ID")
         confirmed = {
             **answer,
             "confirmed_by": {"role": actor_role, "id": actor_id},
@@ -354,3 +365,31 @@ def _check_answer(kind: str, answer: dict[str, Any], pending: dict[str, Any]) ->
             _check_inventory_item(item)
     if kind == "resolve_ingredients":
         _check_resolutions(answer["resolutions"], pending)
+    if kind == "confirm_ingredients":
+        _check_ingredient_answers(answer["items"], pending)
+
+
+def _check_ingredient_answers(items: Any, pending: dict[str, Any]) -> None:
+    """One answer per asked ingredient: ``present`` true/false, or ``without: true``.
+
+    There is no "unknown" answer: "모르겠어요" is a guide in the app, not an answer
+    (R3, PR #40), so an unsettled ingredient is never stored as absent.
+    """
+    if not isinstance(items, list) or not items:
+        raise InvalidAnswer("items must be a non-empty list")
+    expected = {item["ingredient_id"] for item in pending.get("items", [])}
+    seen = set()
+    for item in items:
+        if not isinstance(item, dict) or not _is_text(item.get("ingredient_id")):
+            raise InvalidAnswer("each item requires an ingredient_id")
+        has_present = "present" in item
+        has_without = "without" in item
+        if has_present == has_without:
+            raise InvalidAnswer("each item needs exactly one of present or without")
+        if has_present and not isinstance(item["present"], bool):
+            raise InvalidAnswer("present must be true or false")
+        if has_without and item["without"] is not True:
+            raise InvalidAnswer("without must be true")
+        seen.add(item["ingredient_id"])
+    if seen != expected or len(seen) != len(items):
+        raise InvalidAnswer("items must answer each asked ingredient exactly once")
