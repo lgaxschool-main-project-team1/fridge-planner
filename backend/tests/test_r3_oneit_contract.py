@@ -83,13 +83,18 @@ def test_a8_does_not_turn_existence_into_quantity(verified_catalog):
     conditions = confirmed_conditions(verified_catalog)
     checked = confirmations(tools, conditions)
     checked = [
-        dict(i, present=False, presence_reason="parent_no") if i["ingredient_id"] == "onion" else i
+        dict(i, present=False, presence_reason="parent_no")
+        if i["ingredient_id"] == "onion"
+        else dict(i, presence_reason="appearance_distinct")
+        if i["ingredient_id"] == "chicken_thigh"
+        else i
         for i in checked
     ]
     result = tools.recheck_plan("C001", 1, conditions, checked)
     items = {i["ingredient_id"]: i for i in result["ingredients"]}
     assert "short_by" not in items["chicken_thigh"]
     assert items["chicken_thigh"]["presence"] is True
+    assert items["chicken_thigh"]["presence_reason"] == "appearance_distinct"
     assert items["chicken_thigh"]["to_buy"] is False
     assert items["onion"]["need_max"] >= items["onion"]["need_min"] > 0
     assert items["onion"]["to_buy"] is True
@@ -98,22 +103,26 @@ def test_a8_does_not_turn_existence_into_quantity(verified_catalog):
     assert result["basis_servings"] == {"adult": 2, "child": 1}
     assert result["ok"] is True
     checked = [
-        dict(i, present=None, presence_reason="not_seen") if i["ingredient_id"] == "onion" else i
+        dict(i, present=None, presence_reason="no_visible_evidence")
+        if i["ingredient_id"] == "onion"
+        else i
         for i in checked
     ]
     assert (
-        tools.pending_presence("C001", 1, conditions, checked)[0]["presence_reason"] == "not_seen"
+        tools.pending_presence("C001", 1, conditions, checked)[0]["presence_reason"]
+        == "no_visible_evidence"
     )
     unknown = tools.recheck_plan("C001", 1, conditions, checked)
     assert unknown["ingredients"] == []
     assert unknown["ok"] is False
     assert unknown["issues"][0]["code"] == "presence_not_ready"
     checked = [
-        dict(i, presence_reason="uncertain") if i["ingredient_id"] == "onion" else i
+        dict(i, presence_reason="partially_occluded") if i["ingredient_id"] == "onion" else i
         for i in checked
     ]
     assert (
-        tools.pending_presence("C001", 1, conditions, checked)[0]["presence_reason"] == "uncertain"
+        tools.pending_presence("C001", 1, conditions, checked)[0]["presence_reason"]
+        == "partially_occluded"
     )
 
 
@@ -232,6 +241,81 @@ def test_a7_requires_resolved_labels_and_checks_only_new_ingredients(tmp_path, s
     )
     assert held["candidates"] == []
     assert held["held_reason"] == "no_safe_menu"
+
+    # A parent's request to skip an ingredient leaves its observed presence intact.
+    unresolved = [
+        *checked,
+        {"ingredient_id": "soy_sauce", "present": None, "presence_reason": "no_visible_evidence"},
+    ]
+    substitute = tools.suggest_alternatives(
+        "C001",
+        1,
+        conditions,
+        unresolved,
+        without_ingredient_ids=["soy_sauce"],
+    )
+    assert [row["menu_id"] for row in substitute["candidates"]] == ["C003"]
+    assert substitute["shopping_ingredients"] == []
+    recheck = tools.recheck_plan("C001", 1, conditions, unresolved)
+    assert recheck["ok"] is False
+    assert recheck["issues"][0]["code"] == "presence_not_ready"
+    assert all(
+        row["ingredient_id"] != "soy_sauce"
+        for row in substitute["candidates"][0]["pending_presence"]
+    )
+    exhausted = tools.suggest_alternatives(
+        "C001",
+        1,
+        conditions,
+        unresolved,
+        without_ingredient_ids=["soy_sauce"],
+        confirmation_budget_exhausted=True,
+    )
+    assert exhausted["candidates"] == []
+    assert exhausted["held_reason"] == "no_safe_menu"
+
+    available = {row["ingredient_id"]: row for row in unresolved + replacement_presence}
+    already_confirmed = tools.suggest_alternatives(
+        "C001",
+        1,
+        conditions,
+        available.values(),
+        without_ingredient_ids=["soy_sauce"],
+        confirmation_budget_exhausted=True,
+    )
+    assert already_confirmed["candidates"][0]["pending_presence"] == []
+    tried = tools.suggest_alternatives(
+        "C001", 1, conditions, available.values(), tried_menu_ids=["C003"]
+    )
+    assert tried["held_reason"] == "no_safe_menu"
+
+    # Keep exclusions picked earlier in the job when searching another menu.
+    blocked = tools.suggest_alternatives(
+        "C001",
+        1,
+        conditions,
+        unresolved,
+        without_ingredient_ids=["soy_sauce", "radish"],
+    )
+    assert blocked["candidates"] == []
+    assert blocked["held_reason"] == "no_safe_menu"
+
+    missing_confirmed = [
+        dict(row, present=False, presence_reason="parent_no")
+        if row["ingredient_id"] == "chicken_thigh"
+        else row
+        for row in confirmations(tools, conditions)
+    ]
+    shopping = tools.suggest_alternatives("C001", 1, conditions, missing_confirmed)
+    assert [row["ingredient_id"] for row in shopping["shopping_ingredients"]] == ["chicken_thigh"]
+    skip_instead = tools.suggest_alternatives(
+        "C001",
+        1,
+        conditions,
+        missing_confirmed,
+        without_ingredient_ids=["chicken_thigh"],
+    )
+    assert skip_instead["shopping_ingredients"] == []
 
 
 def test_b_d_only_use_confirmed_records_and_deduplicate_replays():

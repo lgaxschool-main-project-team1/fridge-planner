@@ -17,8 +17,17 @@ PHOTO_LIMIT = 6
 CANDIDATE_LIMIT = 3
 LABEL_CONFIRMATIONS = frozenset({"allergy_unknown", "label_unconfirmed"})
 PRESENCE_REASONS = {
-    None: {None, "not_seen", "uncertain"},
-    True: {None, "parent_yes"},
+    None: {
+        None,
+        "not_seen",  # Earlier R3 callers used the Vision status as the reason.
+        "uncertain",
+        "no_visible_evidence",
+        "partially_occluded",
+        "region_unclear",
+        "label_unreadable",
+        "ambiguous_item",
+    },
+    True: {None, "parent_yes", "label_readable", "appearance_distinct"},
     False: {None, "parent_no"},
 }
 LABEL_RESOLUTIONS = ["label_checked_ok", "exclude", "unresolved"]
@@ -368,7 +377,10 @@ class R3MenuTools:
         presence,
         *,
         excluded_ingredient_ids=(),
+        without_ingredient_ids: Iterable[str] = (),
         recent_menu_ids=(),
+        tried_menu_ids=(),
+        confirmation_budget_exhausted: bool = False,
     ):
         """Return verified replacements and the original recipe's purchase option."""
         combo = self._current_combo(menu_id, version)
@@ -377,22 +389,31 @@ class R3MenuTools:
         presence = list(presence)
         checked = _presence_index(presence)
         excluded = frozenset(excluded_ingredient_ids)
+        without = frozenset(without_ingredient_ids)
         cond = self._conditions(conditions, excluded)
-        missing = {
-            row["ingredient_id"]
-            for row in active_rows(combo, cond)
-            if checked.get(row["ingredient_id"], (None, None))[0] is False
+        selected_ids = {row["ingredient_id"] for row in active_rows(combo, cond)}
+        on_hand = {
+            ingredient_id for ingredient_id, (present, _) in checked.items() if present is True
         }
+        absent = {
+            ingredient_id for ingredient_id, (present, _) in checked.items() if present is False
+        }
+        missing = selected_ids & absent
+        unavailable = excluded | absent | without
+        if confirmation_budget_exhausted:
+            unavailable |= self.catalog.ingredients.keys() - on_hand
         replacements = self.rank_menus(
             conditions,
-            excluded_ingredient_ids=excluded | missing,
+            excluded_ingredient_ids=unavailable,
             recent_menu_ids=recent_menu_ids,
-            tried_menu_ids=[menu_id],
+            tried_menu_ids=(*tried_menu_ids, menu_id),
             require_resolved_labels=True,
         )["candidates"]
         issues, confirm = check_combo(combo, cond, self.catalog)
         can_shop = (
             bool(missing)
+            and selected_ids <= on_hand | absent
+            and selected_ids.isdisjoint(without)
             and not excluded
             and not issues
             and cond.allergy_status == "known"
