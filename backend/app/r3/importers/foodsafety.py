@@ -115,6 +115,9 @@ BRACKET_GROUP = re.compile(r"^\[(?P<group>[^\]]+)\]\s*")
 TAGS = re.compile(r"<[^>]+>")
 FRACTIONS = {"½": 0.5, "⅓": 1 / 3, "⅔": 2 / 3, "¼": 0.25, "¾": 0.75, "⅛": 0.125}
 VAGUE = ("약간", "적당량", "조금", "적당히")
+BARE_GROUP_HEADERS = frozenset(
+    {"재료", "주재료", "부재료", "추가 재료", "고명", "양념 재료", "소스 재료"}
+)
 
 
 def parse_number(text: str) -> float:
@@ -207,13 +210,9 @@ def parse_ingredients(text: str, recipe_name: str) -> tuple[list[dict], int | No
             continue
         if re.sub(r"\s", "", line) == compact_name:
             continue  # first line often repeats the recipe name
-        if (
-            "," not in line
-            and "(" not in line
-            and not AMOUNT.match(line)
-            and not re.search(rf"\d|{'|'.join(VAGUE)}", line)
-        ):
-            group = line  # section header such as "고명"
+        # Treat only known bare headers as groups; an ambiguous line may be a food.
+        if line in BARE_GROUP_HEADERS:
+            group = line
             continue
         for item in _split_items(line):
             out.append(_parse_item(item, group))

@@ -58,6 +58,19 @@ def test_missing_nutrition_and_unicode_fraction_in_complete_draft(seed):
     assert milk["suggested_allergens"] == ["milk"]
 
 
+def test_bare_ingredients_keep_missing_amounts_and_allergen_suggestions(seed):
+    draft = fs.to_draft(
+        {"RCP_NM": "테스트", "RCP_PARTS_DTLS": "우유\n소금 약간\n낯선 재료"},
+        seed,
+        TODAY,
+    )
+    milk, salt, unknown = draft["ingredients"]
+    assert (milk["name"], milk["group"], milk["amount"]) == ("우유", None, None)
+    assert draft["review"]["suggested_allergens"] == ["milk"]
+    assert (salt["name"], salt["group"], salt["note"]) == ("소금", None, "약간")
+    assert (unknown["name"], unknown["amount"]) == ("낯선 재료", None)
+
+
 def test_ingredients_parse_amount_note_group_and_master_id(drafts):
     by_name = {i["name"]: i for i in drafts["FS-28"]["ingredients"]}
     assert by_name["연두부"]["amount"] == {"value": 75.0, "unit": "g"}
