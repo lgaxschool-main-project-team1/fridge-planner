@@ -87,7 +87,7 @@ class MockTools:
         self._count("compose_plan")
         return PLAN
 
-    def validate_plan(self, plan, conditions):
+    def validate_plan(self, plan, conditions, inventory):
         return self._pick(self.validations, self._count("validate_plan"))
 
     def apply_resolutions(self, conditions, resolutions):
@@ -594,6 +594,35 @@ def test_resolvable_ingredient_waits_then_revalidates():
     assert job.pending["kind"] == "approve_plan"
     assert tools.calls["validate_plan"] == 2
     assert tools.calls["compose_plan"] == 1
+
+
+@pytest.mark.parametrize("product_changed", [False, True])
+def test_approval_reuses_label_confirmation_only_for_unchanged_context(product_changed):
+    class LabelTools(MockTools):
+        product_id = "original"
+
+        def load_context(self, household_id):
+            context = super().load_context(household_id)
+            context["conditions"]["product_id"] = self.product_id
+            return context
+
+        def validate_plan(self, plan, conditions, inventory):
+            self._count("validate_plan")
+            return OK if conditions.get("ingredient_facts") == ["nc-1"] else NEEDS_LABEL
+
+    tools = LabelTools()
+    runner = make_runner(tools)
+    job = answer(runner, runner.start("job-1", HOUSEHOLD), RESOLVED)
+    assert job.pending["kind"] == "approve_plan"
+    if product_changed:
+        tools.product_id = "replacement"
+
+    job = answer(runner, job, {"approved": True})
+
+    assert tools.calls["load_context"] == 2
+    assert tools.calls["validate_plan"] == 3
+    assert job.result_status == ("held" if product_changed else "approved")
+    assert job.result["ingredient_confirmations"][0]["id"] == "nc-1"
 
 
 def test_unresolved_answer_holds_with_needs_confirmation():

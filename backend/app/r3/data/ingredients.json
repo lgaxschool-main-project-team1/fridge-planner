@@ -1,0 +1,275 @@
+[
+  {
+    "ingredient_id": "chicken_thigh",
+    "name": "닭다리살",
+    "allergens": [
+      "닭고기"
+    ],
+    "processed": false,
+    "note": ""
+  },
+  {
+    "ingredient_id": "pork_shoulder",
+    "name": "돼지고기 앞다리살",
+    "allergens": [
+      "돼지고기"
+    ],
+    "processed": false,
+    "note": ""
+  },
+  {
+    "ingredient_id": "beef_brisket",
+    "name": "소고기 양지",
+    "allergens": [
+      "쇠고기"
+    ],
+    "processed": false,
+    "note": ""
+  },
+  {
+    "ingredient_id": "beef_sirloin",
+    "name": "소고기 등심",
+    "allergens": [
+      "쇠고기"
+    ],
+    "processed": false,
+    "note": ""
+  },
+  {
+    "ingredient_id": "mackerel",
+    "name": "고등어 순살",
+    "allergens": [
+      "고등어"
+    ],
+    "processed": false,
+    "note": "순살 표기여도 잔가시 있음"
+  },
+  {
+    "ingredient_id": "squid",
+    "name": "오징어",
+    "allergens": [
+      "오징어"
+    ],
+    "processed": false,
+    "note": ""
+  },
+  {
+    "ingredient_id": "tofu",
+    "name": "두부",
+    "allergens": [
+      "대두"
+    ],
+    "processed": true,
+    "note": "제품별 중량 다름"
+  },
+  {
+    "ingredient_id": "soft_tofu",
+    "name": "순두부",
+    "allergens": [
+      "대두"
+    ],
+    "processed": true,
+    "note": ""
+  },
+  {
+    "ingredient_id": "egg",
+    "name": "달걀",
+    "allergens": [
+      "알류"
+    ],
+    "processed": false,
+    "note": ""
+  },
+  {
+    "ingredient_id": "noodle_wheat",
+    "name": "소면(건면)",
+    "allergens": [
+      "밀"
+    ],
+    "processed": true,
+    "note": ""
+  },
+  {
+    "ingredient_id": "curry_roux",
+    "name": "카레 가루(순한맛)",
+    "allergens": [],
+    "processed": true,
+    "note": "제품마다 밀·우유·대두 등 다름 → 성분표 확인 전 미확인"
+  },
+  {
+    "ingredient_id": "soy_sauce",
+    "name": "진간장",
+    "allergens": [
+      "대두",
+      "밀"
+    ],
+    "processed": true,
+    "note": ""
+  },
+  {
+    "ingredient_id": "soup_soy_sauce",
+    "name": "국간장",
+    "allergens": [
+      "대두"
+    ],
+    "processed": true,
+    "note": "제품에 따라 밀 포함 가능"
+  },
+  {
+    "ingredient_id": "gochujang",
+    "name": "고추장",
+    "allergens": [
+      "대두",
+      "밀"
+    ],
+    "processed": true,
+    "note": ""
+  },
+  {
+    "ingredient_id": "gochugaru",
+    "name": "고춧가루",
+    "allergens": [],
+    "processed": false,
+    "note": ""
+  },
+  {
+    "ingredient_id": "anchovy_stock",
+    "name": "멸치·다시마 육수(직접 우림)",
+    "allergens": [],
+    "processed": false,
+    "note": "시판 육수 사용 시 별도 가공품으로 등록"
+  },
+  {
+    "ingredient_id": "kimchi",
+    "name": "배추김치",
+    "allergens": [],
+    "processed": true,
+    "note": "젓갈(새우 등) 포함 제품 많음 → 성분표 확인 전 미확인"
+  },
+  {
+    "ingredient_id": "onion",
+    "name": "양파",
+    "allergens": [],
+    "processed": false,
+    "note": ""
+  },
+  {
+    "ingredient_id": "potato",
+    "name": "감자",
+    "allergens": [],
+    "processed": false,
+    "note": ""
+  },
+  {
+    "ingredient_id": "radish",
+    "name": "무",
+    "allergens": [],
+    "processed": false,
+    "note": ""
+  },
+  {
+    "ingredient_id": "zucchini",
+    "name": "애호박",
+    "allergens": [],
+    "processed": false,
+    "note": ""
+  },
+  {
+    "ingredient_id": "cabbage",
+    "name": "양배추",
+    "allergens": [],
+    "processed": false,
+    "note": ""
+  },
+  {
+    "ingredient_id": "green_onion",
+    "name": "대파",
+    "allergens": [],
+    "processed": false,
+    "note": ""
+  },
+  {
+    "ingredient_id": "garlic",
+    "name": "다진 마늘",
+    "allergens": [],
+    "processed": false,
+    "note": ""
+  },
+  {
+    "ingredient_id": "sesame_oil",
+    "name": "참기름",
+    "allergens": [],
+    "processed": true,
+    "note": "가공품: 제품 확인"
+  },
+  {
+    "ingredient_id": "oil",
+    "name": "식용유",
+    "allergens": [],
+    "processed": true,
+    "note": "가공품: 제품 확인"
+  },
+  {
+    "ingredient_id": "sugar",
+    "name": "설탕",
+    "allergens": [],
+    "processed": false,
+    "note": ""
+  },
+  {
+    "ingredient_id": "salt",
+    "name": "소금",
+    "allergens": [],
+    "processed": false,
+    "note": ""
+  },
+  {
+    "ingredient_id": "pepper",
+    "name": "후추",
+    "allergens": [],
+    "processed": false,
+    "note": ""
+  },
+  {
+    "ingredient_id": "water",
+    "name": "물",
+    "allergens": [],
+    "processed": false,
+    "note": ""
+  },
+  {
+    "ingredient_id": "rice",
+    "name": "밥(지은 것)",
+    "allergens": [],
+    "processed": false,
+    "note": ""
+  },
+  {
+    "ingredient_id": "broccoli",
+    "name": "브로콜리",
+    "allergens": [],
+    "processed": false,
+    "note": ""
+  },
+  {
+    "ingredient_id": "carrot",
+    "name": "당근",
+    "allergens": [],
+    "processed": false,
+    "note": ""
+  },
+  {
+    "ingredient_id": "paprika",
+    "name": "파프리카",
+    "allergens": [],
+    "processed": false,
+    "note": ""
+  },
+  {
+    "ingredient_id": "spinach",
+    "name": "시금치",
+    "allergens": [],
+    "processed": false,
+    "note": ""
+  }
+]
