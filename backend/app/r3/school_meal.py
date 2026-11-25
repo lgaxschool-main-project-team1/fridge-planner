@@ -62,6 +62,16 @@ def _menu_key(name: str) -> str:
     return "".join(normalize("NFKC", name).split()).strip("★♣●")
 
 
+def _check_items(items: Any) -> None:
+    """A confirmed lunch row needs a non-empty list of items that each name a menu."""
+    if not isinstance(items, list) or not items:
+        raise ValueError("confirmed lunch requires a non-empty items list")
+    for item in items:
+        name = item.get("menu") if isinstance(item, Mapping) else None
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("confirmed lunch items require a menu name")
+
+
 def build_school_meal(
     schedules: Iterable[Mapping[str, Any]],
     *,
@@ -90,21 +100,21 @@ def build_school_meal(
     ]
     if not matches:
         return result
+    # Reject malformed rows first, so the outcome never depends on whether a
+    # valid row for the same day happens to be present.
+    for record in matches:
+        _check_items(record.get("items"))
     meal = matches[0]
     if any(record.get("items") != meal.get("items") for record in matches[1:]):
         # Stored rows disagree: none of them can be trusted. Continue the plan as
         # "급식 정보 없음" (plan 11/24, graph C) and say why, instead of stopping.
         return {**result, "reason": "conflicting_records"}
-    items = meal.get("items")
-    if not isinstance(items, list) or not items:
-        raise ValueError("confirmed lunch requires a non-empty items list")
+    items = meal["items"]
 
     avoid = allergens.normalize_all(allergies)
     mapping = SCHOOL_MENU_TAGS if menu_tags is None else menu_tags
     for item in items:
-        name = item.get("menu") if isinstance(item, Mapping) else None
-        if not isinstance(name, str) or not name.strip():
-            raise ValueError("confirmed lunch items require a menu name")
+        name = item["menu"]
         tags = mapping.get(_menu_key(name))
         numbers = item.get("allergy_numbers")
         if (

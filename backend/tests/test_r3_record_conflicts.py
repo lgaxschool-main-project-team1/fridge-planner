@@ -170,3 +170,23 @@ def test_month_totals_match_weeks_with_conflicts_and_noise():
     for key in ("confirmed_meals", "unrecorded_days"):
         assert summary["dinner"][key] == sum(w["dinner"][key] for w in report["weeks"])
     assert summary["dinner"]["unrecorded_days"] == 30 - 2
+
+
+# ---- CodeRabbit review: validate every confirmed row before judging a conflict ------
+
+
+@pytest.mark.parametrize(
+    ("bad_items", "message"),
+    [
+        ([], "items list"),
+        ({"menu": "돼지두루치기"}, "items list"),
+        ([{"menu": " "}], "menu name"),
+        ([{"allergy_numbers": [1]}], "menu name"),
+    ],
+)
+def test_malformed_row_is_rejected_even_next_to_a_valid_one(bad_items, message):
+    good = lunch_row([{"menu": "쇠고기양팟국"}])
+    bad = lunch_row(bad_items)
+    for rows in ([good, bad], [bad, good], [bad]):
+        with pytest.raises(ValueError, match=message):
+            build_school_meal(rows, source_id="s", meal_date=DAY)
