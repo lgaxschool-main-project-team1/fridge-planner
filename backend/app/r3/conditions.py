@@ -51,9 +51,9 @@ def _label_codes(label: Any) -> frozenset[str] | None:
 
 
 def _str_list(raw: dict[str, Any], key: str, invalid: list[str]) -> list[str]:
-    value = raw.get(key)
-    if value is None:
+    if key not in raw:
         return []
+    value = raw[key]
     if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
         invalid.append(key)
         return [v for v in value if isinstance(v, str)] if isinstance(value, list) else []

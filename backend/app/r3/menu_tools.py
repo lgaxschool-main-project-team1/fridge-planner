@@ -15,7 +15,7 @@ from app.r3.rules import _entry, check_combo
 
 PHOTO_LIMIT = 6
 CANDIDATE_LIMIT = 3
-LABEL_CONFIRMATIONS = frozenset({"allergy_unknown", "label_unconfirmed"})
+A8_CONFIRMATIONS = frozenset({"allergy_unknown", "allergy_status_unknown", "label_unconfirmed"})
 PRESENCE_REASONS = {
     None: {
         None,
@@ -105,7 +105,7 @@ class R3MenuTools:
             set(tried_menu_ids),
         )
         eligible, rejected = [], []
-        allowed = () if require_resolved_labels else LABEL_CONFIRMATIONS
+        allowed = () if require_resolved_labels else A8_CONFIRMATIONS
         if require_resolved_labels and cond.allergy_status != "known":
             return {"candidates": [], "rejected": []}
         for combo in self.catalog.published(("verified",)):
@@ -290,12 +290,6 @@ class R3MenuTools:
                         pending.append(row)
             else:
                 issues.append(item)
-        if cond.allergy_status == "unknown" and not any(
-            item["type"] == "allergy_unknown" for item in pending
-        ):
-            issues.append(
-                _entry("allergy_status_unknown", "allergy", {}, "가족 알레르기 정보 확인 필요")
-            )
         unique = {
             (row["type"], row["ingredient_id"], row.get("allergen"), row.get("member_alias")): row
             for row in pending
@@ -414,7 +408,6 @@ class R3MenuTools:
             bool(missing)
             and selected_ids <= on_hand | absent
             and selected_ids.isdisjoint(without)
-            and not excluded
             and not issues
             and cond.allergy_status == "known"
             and {item["code"] for item in confirm} <= {"label_unconfirmed"}

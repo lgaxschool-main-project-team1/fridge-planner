@@ -11,6 +11,7 @@ A combination marked ``verified`` must carry cooking evidence, or loading fails.
 import copy
 import datetime as dt
 import json
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -47,7 +48,8 @@ APPLIANCES: dict[str, str] = {
     "rice_cooker": "전기밥솥",
 }
 
-CHECKLIST = ("split_point_works", "amounts_ok", "time_ok", "challenge_visible")
+CHECKLIST = ("split_point_works", "amounts_ok", "time_ok", "challenge_awareness_ok")
+REVIEWER_IDS = frozenset({"R1", "R2", "R3", "R4", "R5", "R6"})
 
 
 class CatalogError(ValueError):
@@ -60,7 +62,14 @@ def evidence_problems(combo: dict[str, Any], today: dt.date | None = None) -> li
     problems = []
     if v.get("cooked") is not True:
         problems.append("cooked")
-    if not isinstance(v.get("cooked_by"), str) or not v["cooked_by"].strip():
+    reviewers = v.get("cooked_by")
+    if (
+        not isinstance(reviewers, list)
+        or not reviewers
+        or any(
+            not isinstance(reviewer, str) or reviewer not in REVIEWER_IDS for reviewer in reviewers
+        )
+    ):
         problems.append("cooked_by")
     try:
         cooked_on = dt.date.fromisoformat(v.get("cooked_on"))
@@ -76,7 +85,7 @@ def evidence_problems(combo: dict[str, Any], today: dt.date | None = None) -> li
     ):
         problems.append("photo_keys")
     checklist = v.get("checklist") or {}
-    if not all(checklist.get(k) is True for k in CHECKLIST):
+    if not isinstance(checklist, dict) or not all(checklist.get(k) is True for k in CHECKLIST):
         problems.append("checklist")
     if (combo.get("time") or {}).get("measured") is not True:
         problems.append("time_measured")
@@ -128,8 +137,8 @@ class Catalog:
 
 
 def check(catalog: Catalog) -> None:
-    keys = [(c["combo_id"], c["version"]) for c in catalog.combos]
-    duplicates = sorted({k for k in keys if keys.count(k) > 1})
+    keys = Counter((c["combo_id"], c["version"]) for c in catalog.combos)
+    duplicates = sorted(key for key, count in keys.items() if count > 1)
     if duplicates:
         raise CatalogError(f"duplicate combination versions: {duplicates}")
     for combo in catalog.combos:
@@ -142,6 +151,12 @@ def check(catalog: Catalog) -> None:
                 raise CatalogError(
                     f"{combo['combo_id']}: unknown ingredient {ing['ingredient_id']}"
                 )
+            for scope in ("adult", "child", "fixed"):
+                amount = ing["amount"].get(scope)
+                if amount is not None and amount["min"] > amount["max"]:
+                    raise CatalogError(
+                        f"{combo['combo_id']} {ing['ingredient_id']}: {scope} min exceeds max"
+                    )
         # Each challenge option must be backed by exactly one challenge ingredient row,
         # so allergy/exclusion checks always see the vegetable that is served.
         rows = [i["name"] for i in combo["ingredients"] if i["role"] == "challenge"]
@@ -155,9 +170,15 @@ def check(catalog: Catalog) -> None:
 def load_catalog(combos_path: Path | None = None, ingredients_path: Path | None = None) -> Catalog:
     combos = json.loads((combos_path or DATA_DIR / "combos.json").read_text("utf-8"))
     master = json.loads((ingredients_path or DATA_DIR / "ingredients.json").read_text("utf-8"))
+    ingredients = {}
+    for item in master:
+        ingredient_id = item["ingredient_id"]
+        if ingredient_id in ingredients:
+            raise CatalogError(f"duplicate ingredient ID: {ingredient_id}")
+        ingredients[ingredient_id] = item
     catalog = Catalog(
         combos=tuple(combos),
-        ingredients={item["ingredient_id"]: item for item in master},
+        ingredients=ingredients,
     )
     check(catalog)
     return catalog

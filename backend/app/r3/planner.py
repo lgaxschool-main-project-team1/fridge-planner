@@ -76,6 +76,17 @@ def steps(combo: dict[str, Any], cond: Conditions) -> list[dict[str, Any]]:
             }
             for s in combo["finishes"][who]
         ]
+    option = challenge_option(combo, cond.challenge_vegetable)
+    if option and option.get("serve"):
+        out.append(
+            {
+                "step_id": "challenge-serve",
+                "phase": "child_finish",
+                "text": option["serve"],
+                "minutes": None,
+                "appliance": None,
+            }
+        )
     return out
 
 

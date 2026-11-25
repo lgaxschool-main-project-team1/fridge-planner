@@ -156,7 +156,7 @@ class R3DinnerTools:
             {
                 "review_status": combo["status"],
                 "name": combo["name"],
-                "split_reason": combo["split"]["reason"],
+                "split_reason": combo["split"].get("reason"),
                 "shortage": shortage(plan["ingredients"], inventory, self.catalog),
                 "time": combo["time"],
                 "safety_notes": combo.get("safety_notes", []),

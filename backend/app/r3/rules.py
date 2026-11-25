@@ -25,7 +25,9 @@ from app.r3.quantities import shortage
 
 MAX_SHOPPING_ITEMS = 2
 
-HIDDEN = re.compile(r"다지|다져|갈아|섞어|섞는|섞은|숨겨|숨기|덮어|덮는|덮은|으깨")
+HIDDEN = re.compile(
+    r"다지|다져|갈아|섞어|섞는|섞은|숨겨|숨기|덮어|덮는|덮은|으깨|퓌레|퓨레|믹서|블렌더"
+)
 NEGATED = re.compile(r"(섞|덮|숨기|넣)지 않|닿지 않|섞지 말")
 VISIBLE_PLACEMENTS = frozenset({"separate_on_plate", "on_top", "side_dish"})
 # Team decision 2026-11-21: a challenge bite counts when the child knew it was that
@@ -50,8 +52,10 @@ def is_hidden_text(text: str) -> bool:
 def is_visible(option: dict[str, Any], combo: dict[str, Any]) -> bool:
     return (
         option["placement"] in VISIBLE_PLACEMENTS
+        and option.get("recognizable") is True
         and not is_hidden_text(option["form"])
         and not is_hidden_text(option["prep"])
+        and not is_hidden_text(option.get("serve", ""))
         and not any(is_hidden_text(s["text"]) for s in combo["finishes"]["child"])
     )
 
@@ -156,6 +160,13 @@ def check_combo(
             confirm.append(
                 _entry("label_unconfirmed", "label", rt, f"{row['name']}: 성분표 미확인")
             )
+
+    if cond.allergy_status == "unknown" and not any(
+        e["code"] == "allergy_unknown" for e in confirm
+    ):
+        confirm.append(
+            _entry("allergy_status_unknown", "allergy", target, "가족 알레르기 정보 확인 필요")
+        )
 
     # 3) Portion: fixed (per-batch) amounts are reviewed for basis ±1 people.
     people = cond.servings["adults"] + cond.servings["children"]

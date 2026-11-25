@@ -9,14 +9,14 @@ from app.r3.catalog import DATA_DIR, Catalog, load_catalog
 
 VERIFIED_EVIDENCE = {
     "cooked": True,
-    "cooked_by": "R3·R5",
+    "cooked_by": ["R3", "R5"],
     "cooked_on": "2026-11-20",
     "photo_keys": ["review/C001-1.jpg"],
     "checklist": {
         "split_point_works": True,
         "amounts_ok": True,
         "time_ok": True,
-        "challenge_visible": True,
+        "challenge_awareness_ok": True,
     },
     "notes": "test fixture",
 }

@@ -95,7 +95,7 @@ def build_school_meal(
         raise ValueError("conflicting confirmed lunch records")
     items = meal.get("items")
     if not isinstance(items, list) or not items:
-        return result
+        raise ValueError("confirmed lunch requires a non-empty items list")
 
     avoid = allergens.normalize_all(allergies)
     mapping = SCHOOL_MENU_TAGS if menu_tags is None else menu_tags

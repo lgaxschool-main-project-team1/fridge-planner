@@ -1,5 +1,5 @@
 from copy import deepcopy
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 from conftest import VERIFIED_EVIDENCE, all_labels, base_conditions, make_catalog
@@ -42,6 +42,31 @@ def test_only_confirmed_lunch_for_the_selected_schedule_enters_dinner_rules():
         build_school_meal([lunch], source_id=source, meal_date=date(2026, 11, 3))["status"]
         == "none"
     )
+    assert (
+        build_school_meal(
+            [{**lunch, "confirmed": False}],
+            source_id=source,
+            meal_date=date(2026, 11, 2),
+        )["status"]
+        == "none"
+    )
+    with pytest.raises(ValueError, match="items list"):
+        build_school_meal(
+            [{**lunch, "items": {"menu": "돼지두루치기"}}],
+            source_id=source,
+            meal_date=date(2026, 11, 2),
+        )
+
+
+def test_meal_record_rejects_a_timestamp():
+    with pytest.raises(ValueError, match="calendar date"):
+        build_meal_record(
+            household_id="h1",
+            child_id="c1",
+            meal_date=datetime(2026, 11, 2, 18),
+            plan_id="p1",
+            ate=True,
+        )
 
 
 def confirmed_conditions(catalog, **overrides):
@@ -308,6 +333,22 @@ def test_a7_requires_resolved_labels_and_checks_only_new_ingredients(tmp_path, s
     ]
     shopping = tools.suggest_alternatives("C001", 1, conditions, missing_confirmed)
     assert [row["ingredient_id"] for row in shopping["shopping_ingredients"]] == ["chicken_thigh"]
+    unrelated = tools.suggest_alternatives(
+        "C001",
+        1,
+        conditions,
+        missing_confirmed,
+        excluded_ingredient_ids=["radish"],
+    )
+    assert unrelated["shopping_ingredients"] == shopping["shopping_ingredients"]
+    excluded = tools.suggest_alternatives(
+        "C001",
+        1,
+        conditions,
+        missing_confirmed,
+        excluded_ingredient_ids=["chicken_thigh"],
+    )
+    assert excluded["shopping_ingredients"] == []
     skip_instead = tools.suggest_alternatives(
         "C001",
         1,

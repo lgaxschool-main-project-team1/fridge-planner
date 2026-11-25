@@ -32,6 +32,32 @@ def test_every_draft_keeps_source_and_stays_a_draft(drafts):
         assert draft["review"]["allergens_confirmed"] is False
 
 
+def test_missing_nutrition_and_unicode_fraction_in_complete_draft(seed):
+    draft = fs.to_draft(
+        {
+            "RCP_NM": "테스트",
+            "RCP_PARTS_DTLS": "고명\n우유 ½컵",
+            "INFO_CAR": None,
+            "INFO_PRO": "0",
+            "INFO_FAT": "",
+        },
+        seed,
+        TODAY,
+    )
+    assert draft["nutrition_per_serving"] == {
+        "kcal": None,
+        "carbohydrate_g": None,
+        "protein_g": 0.0,
+        "fat_g": None,
+        "sodium_mg": None,
+    }
+    (milk,) = draft["ingredients"]
+    assert milk["name"] == "우유"
+    assert milk["group"] == "고명"
+    assert milk["amount"] == {"value": 0.5, "unit": "컵"}
+    assert milk["suggested_allergens"] == ["milk"]
+
+
 def test_ingredients_parse_amount_note_group_and_master_id(drafts):
     by_name = {i["name"]: i for i in drafts["FS-28"]["ingredients"]}
     assert by_name["연두부"]["amount"] == {"value": 75.0, "unit": "g"}

@@ -4,6 +4,7 @@ Domain rule (docs/02 §1-6): quantities carry value, unit and confirmation, and
 count vs grams are never converted without a basis. An unknown quantity is not 0.
 """
 
+from math import isfinite
 from typing import Any
 
 from app.r3.catalog import PANTRY, Catalog
@@ -62,7 +63,8 @@ def stock_index(inventory: list[dict[str, Any]], catalog: Catalog) -> dict[str, 
         entry = out.setdefault(ingredient_id, {"confirmed": {}, "unconfirmed": False})
         value = item.get("value", item.get("quantity"))
         unit = item.get("unit")
-        if item.get("confirmed") is True and isinstance(value, (int, float)) and unit:
+        valid = type(value) is int or (type(value) is float and isfinite(value))
+        if item.get("confirmed") is True and valid and value >= 0 and unit:
             entry["confirmed"][unit] = entry["confirmed"].get(unit, 0) + value
         else:
             entry["unconfirmed"] = True

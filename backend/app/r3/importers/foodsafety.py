@@ -207,7 +207,12 @@ def parse_ingredients(text: str, recipe_name: str) -> tuple[list[dict], int | No
             continue
         if re.sub(r"\s", "", line) == compact_name:
             continue  # first line often repeats the recipe name
-        if "," not in line and "(" not in line and not re.search(rf"\d|{'|'.join(VAGUE)}", line):
+        if (
+            "," not in line
+            and "(" not in line
+            and not AMOUNT.match(line)
+            and not re.search(rf"\d|{'|'.join(VAGUE)}", line)
+        ):
             group = line  # section header such as "고명"
             continue
         for item in _split_items(line):
@@ -255,8 +260,8 @@ def parse_steps(row: dict[str, Any]) -> list[dict[str, Any]]:
 
 def _number(value: Any) -> float | None:
     try:
-        return float(value) if str(value).strip() else None
-    except ValueError:
+        return float(value)
+    except (TypeError, ValueError):
         return None
 
 

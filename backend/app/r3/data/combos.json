@@ -215,7 +215,7 @@
       "child": [
         {
           "no": 1,
-          "text": "덜어 둔 볶음을 아이 접시에 담고 도전 채소를 따로 놓는다",
+          "text": "덜어 둔 볶음을 아이 접시에 담는다",
           "minutes": 1
         }
       ]
@@ -231,6 +231,8 @@
             "max": 20
           },
           "placement": "separate_on_plate",
+          "recognizable": true,
+          "serve": "도전 채소를 따로 놓는다",
           "prep": "닭 볶기 전에 끓는 물에 2~3분 데쳐 둔다"
         },
         {
@@ -241,6 +243,8 @@
             "max": 20
           },
           "placement": "separate_on_plate",
+          "recognizable": true,
+          "serve": "도전 채소를 따로 놓는다",
           "prep": "닭 볶기 전에 끓는 물에 4~5분 데쳐 둔다"
         }
       ]
@@ -493,7 +497,7 @@
       "child": [
         {
           "no": 1,
-          "text": "덜어 둔 불고기를 담고 도전 채소를 따로 놓는다",
+          "text": "덜어 둔 불고기를 담는다",
           "minutes": 1
         }
       ]
@@ -509,6 +513,8 @@
             "max": 20
           },
           "placement": "separate_on_plate",
+          "recognizable": true,
+          "serve": "도전 채소를 따로 놓는다",
           "prep": "고기 볶기 전 빈 팬에 30초 굽는다"
         },
         {
@@ -519,6 +525,8 @@
             "max": 20
           },
           "placement": "separate_on_plate",
+          "recognizable": true,
+          "serve": "도전 채소를 따로 놓는다",
           "prep": "고기 재우는 동안 4~5분 데친다"
         }
       ]
@@ -775,6 +783,7 @@
             "max": 20
           },
           "placement": "side_dish",
+          "recognizable": true,
           "prep": "국 끓이기 전에 30초 데쳐 참기름·소금 아주 약간. 식후 사진에 옆 접시도 함께 찍는다."
         }
       ]
@@ -1013,7 +1022,7 @@
       "child": [
         {
           "no": 1,
-          "text": "아이 몫을 담고 도전 채소를 따로 놓는다",
+          "text": "아이 몫을 담는다",
           "minutes": 1
         }
       ]
@@ -1029,6 +1038,8 @@
             "max": 20
           },
           "placement": "separate_on_plate",
+          "recognizable": true,
+          "serve": "도전 채소를 따로 놓는다",
           "prep": "두부 부칠 때 팬 한쪽에서 함께 굽는다"
         },
         {
@@ -1039,6 +1050,8 @@
             "max": 20
           },
           "placement": "side_dish",
+          "recognizable": true,
+          "serve": "도전 채소를 따로 놓는다",
           "prep": "두부 물기 빼는 동안 30초 데친다. 식후 사진에 옆 접시도 함께 찍는다."
         }
       ]
@@ -1231,7 +1244,7 @@
         },
         {
           "no": 2,
-          "text": "가시 제거한 살과 도전 채소를 담는다",
+          "text": "가시 제거한 살을 담는다",
           "minutes": 1
         }
       ]
@@ -1247,6 +1260,8 @@
             "max": 20
           },
           "placement": "separate_on_plate",
+          "recognizable": true,
+          "serve": "도전 채소를 함께 담는다",
           "prep": "팬이면 생선 옆에서 3~4분, 에어프라이어·오븐이면 같은 판에 마지막 6~8분 함께 굽는다"
         },
         {
@@ -1257,6 +1272,8 @@
             "max": 20
           },
           "placement": "separate_on_plate",
+          "recognizable": true,
+          "serve": "도전 채소를 함께 담는다",
           "prep": "팬이면 생선 옆에서 3~4분, 에어프라이어·오븐이면 같은 판에 마지막 6~8분 함께 굽는다"
         }
       ]
@@ -1525,7 +1542,7 @@
       "child": [
         {
           "no": 1,
-          "text": "밥 위에 카레를 붓고, 도전 채소는 카레가 닿지 않게 접시 한쪽에 둔다",
+          "text": "밥 위에 카레를 붓는다",
           "minutes": 1
         }
       ]
@@ -1541,6 +1558,8 @@
             "max": 20
           },
           "placement": "separate_on_plate",
+          "recognizable": true,
+          "serve": "도전 채소는 카레가 닿지 않게 접시 한쪽에 둔다",
           "prep": "고기 볶기 전에 4~5분 데쳐 둔다"
         },
         {
@@ -1551,6 +1570,8 @@
             "max": 20
           },
           "placement": "separate_on_plate",
+          "recognizable": true,
+          "serve": "도전 채소는 카레가 닿지 않게 접시 한쪽에 둔다",
           "prep": "고기 볶기 전에 2~3분 데쳐 둔다"
         }
       ]
@@ -1792,6 +1813,7 @@
             "max": 20
           },
           "placement": "side_dish",
+          "recognizable": true,
           "prep": "지단 부친 팬에 1~2분 볶는다. 국수에 섞지 않는다. 식후 사진에 옆 접시도 함께 찍는다."
         },
         {
@@ -1802,6 +1824,7 @@
             "max": 20
           },
           "placement": "side_dish",
+          "recognizable": true,
           "prep": "육수 끓일 때 체에 담가 4~5분 익힌다. 식후 사진에 옆 접시도 함께 찍는다."
         }
       ]
@@ -2078,6 +2101,7 @@
             "max": 20
           },
           "placement": "separate_on_plate",
+          "recognizable": true,
           "prep": "채소 볶기 전 빈 팬에 30초 굽는다"
         }
       ]
@@ -2345,6 +2369,7 @@
             "max": 20
           },
           "placement": "separate_on_plate",
+          "recognizable": true,
           "prep": "고기와 같은 팬에 함께 굽는다"
         },
         {
@@ -2355,6 +2380,7 @@
             "max": 20
           },
           "placement": "separate_on_plate",
+          "recognizable": true,
           "prep": "미리 1분 데쳐 고기와 함께 굽는다"
         }
       ]
@@ -2596,6 +2622,7 @@
             "max": 20
           },
           "placement": "side_dish",
+          "recognizable": true,
           "prep": "찌개 시작 전에 팬에 1~2분 구워 덜어 둔다. 찌개에 넣지 않는다. 식후 사진에 옆 접시도 함께 찍는다."
         }
       ]

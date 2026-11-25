@@ -1,12 +1,13 @@
 """R3 tools: allergens, amounts/shortage, catalog, search, alternatives, compose, validate."""
 
 import copy
+import json
 
 import pytest
 from conftest import all_labels, base_conditions, make_catalog, stock_all
 
 from app.r3 import R3DinnerTools, allergens
-from app.r3.catalog import CatalogError
+from app.r3.catalog import DATA_DIR, Catalog, CatalogError, load_catalog
 from app.r3.conditions import parse
 from app.r3.planner import active_rows
 from app.r3.quantities import merge_amounts, shortage
@@ -33,6 +34,58 @@ def test_shellfish_parent_and_child_rules():
     # Avoiding oyster blocks an ingredient labelled only as generic shellfish.
     assert allergens.hits({"shellfish"}, {"oyster"}) == {"oyster"}
     assert allergens.hits({"abalone"}, {"oyster"}) == frozenset()
+    assert allergens.hits({"shellfish"}, iter(["oyster"])) == {"oyster"}
+
+
+def test_catalog_rejects_duplicate_ingredient_master_id(tmp_path):
+    master = json.loads((DATA_DIR / "ingredients.json").read_text("utf-8"))
+    path = tmp_path / "ingredients.json"
+    path.write_text(json.dumps([*master, {**master[0], "allergens": []}]), "utf-8")
+    with pytest.raises(CatalogError, match=master[0]["ingredient_id"]):
+        load_catalog(ingredients_path=path)
+
+
+def test_catalog_checks_ranges_and_checklist_shape(tmp_path, verified_catalog):
+    combo = copy.deepcopy(verified_catalog.combos[0])
+    combo["ingredients"][0]["amount"]["adult"] = {"min": 20, "max": 10}
+    with pytest.raises(CatalogError, match="min.*max"):
+        make_catalog(tmp_path, [combo])
+    combo = copy.deepcopy(verified_catalog.combos[0])
+    combo["verification"]["checklist"] = True
+    with pytest.raises(CatalogError, match="checklist"):
+        make_catalog(tmp_path, [combo])
+
+
+@pytest.mark.parametrize("field", ["allergies", "required_exclusions"])
+def test_explicit_null_is_not_an_empty_family_list(seed, field):
+    assert field in parse(base_conditions(**{field: None}), seed).invalid_fields
+    assert field not in parse(base_conditions(**{field: []}), seed).invalid_fields
+
+
+def test_unknown_allergy_blocks_approval_without_ingredient_codes(verified_catalog):
+    combo = copy.deepcopy(verified_catalog.combos[0])
+    for row in combo["ingredients"]:
+        row.update(allergens=[], processed=False)
+    catalog = Catalog(
+        (combo,),
+        {
+            iid: {**item, "allergens": [], "processed": False}
+            for iid, item in verified_catalog.ingredients.items()
+        },
+    )
+    tools = R3DinnerTools(catalog)
+    cond, stock = base_conditions(), stock_all(catalog)
+    plan = tools.compose_plan(tools.search_allowed_combinations(cond, stock), cond, stock, None)
+    blocked = tools.validate_plan(plan, {**cond, "allergy_status": "unknown"}, stock)
+    assert not blocked["ok"]
+    assert "allergy_status_unknown" in codes(blocked, "needs_confirmation")
+
+
+@pytest.mark.parametrize("invalid_value", [True, -1, float("inf"), float("nan")])
+def test_bad_stock_values_stay_unconfirmed(seed, invalid_value):
+    ingredient = {"ingredient_id": "onion", "name": "양파", "unit": "g", "min": 1, "max": 2}
+    stock = [{"ingredient_id": "onion", "unit": "g", "value": invalid_value, "confirmed": True}]
+    assert shortage([ingredient], stock, seed)["items"][0]["status"] == "quantity_unknown"
 
 
 # ---- conditions ----------------------------------------------------------------
@@ -150,7 +203,12 @@ def test_retired_newer_version_hides_verified_older(tmp_path, verified_catalog):
 
 def test_production_default_searches_verified_only(seed):
     tools = R3DinnerTools(seed)  # all seed combinations are still candidates
-    assert tools.search_allowed_combinations(base_conditions(), stock_all(seed)) == []
+    conditions, stock = base_conditions(), stock_all(seed)
+    assert tools.search_allowed_combinations(conditions, stock) == []
+    previews = R3DinnerTools(seed, statuses=("candidate",)).search_allowed_combinations(
+        conditions, stock
+    )
+    assert "C001" in {combo["id"] for combo in previews}
 
 
 def test_allergy_excludes_every_active_ingredient(seed):
@@ -415,11 +473,19 @@ def test_portion_rule_uses_latest_servings(ready):
     assert "portion_out_of_range" in codes(big, "issues")
 
 
-def test_mixed_challenge_needs_a_way_to_tell_the_child(tmp_path, verified_catalog):
+@pytest.mark.parametrize(
+    "option_fields",
+    [
+        {"prep": "잘게 다져 볶음에 섞는다", "placement": "mixed_in"},
+        {"prep": "퓌레로 준비한다", "placement": "separate_on_plate", "recognizable": False},
+        {"prep": "부드럽게 만든다", "placement": "separate_on_plate", "recognizable": False},
+    ],
+)
+def test_hidden_challenge_needs_a_way_to_tell_the_child(tmp_path, verified_catalog, option_fields):
     """Team decision: a bite counts when the child knew it was that vegetable."""
     combos = [copy.deepcopy(c) for c in verified_catalog.combos]
     option = combos[0]["challenge_slot"]["options"][0]
-    option.update(prep="잘게 다져 볶음에 섞는다", placement="mixed_in")
+    option.update(option_fields)
     catalog = make_catalog(tmp_path, combos)
     tools = R3DinnerTools(catalog)
     cond = base_conditions(product_labels=all_labels(catalog))
@@ -458,6 +524,21 @@ def test_mixed_challenge_with_awareness_is_allowed(tmp_path, verified_catalog):
     )
 
 
+def test_optional_split_reason_and_challenge_serving(tmp_path, verified_catalog):
+    combo = copy.deepcopy(verified_catalog.combos[0])
+    del combo["split"]["reason"]
+    catalog = make_catalog(tmp_path, [combo])
+    tools, stock = R3DinnerTools(catalog), stock_all(catalog)
+    for skip in (False, True):
+        cond = base_conditions(preferences={"skip_challenge_today": skip})
+        choices = tools.search_allowed_combinations(cond, stock)
+        plan = tools.compose_plan(choices, cond, stock, None)
+        assert plan["split_reason"] is None
+        child_steps = [step["text"] for step in plan["steps"] if step["phase"] == "child_finish"]
+        assert "덜어 둔 볶음을 아이 접시에 담는다" in child_steps
+        assert any("도전 채소" in step for step in child_steps) is not skip
+
+
 def test_meal_rules(ready):
     tools, cond, plan = ready
     overlap = {"status": "ok", "items": [{"main_category": "닭고기", "cooking_type": "볶음"}]}
@@ -483,6 +564,8 @@ def test_meal_rules(ready):
     [
         lambda c: c.update(ingredients=[i for i in c["ingredients"] if i["name"] != "브로콜리"]),
         lambda c: c["verification"].update(cooked_by=True),
+        lambda c: c["verification"].update(cooked_by=[]),
+        lambda c: c["verification"].update(cooked_by=["R3", "unknown"]),
         lambda c: c["verification"].update(photo_keys=[True]),
         lambda c: c["verification"].update(cooked_on=None),
     ],

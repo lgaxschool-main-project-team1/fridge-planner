@@ -10,7 +10,7 @@
 
 - LLM 호출 없음. 준비표는 검수 조합 원문과 최신 조건으로 만든 **정본(canonical)** 하나뿐이다. `validate_plan`은 제출된 준비표를 믿지 않고 정본을 다시 만들어 비교하며, 단계·재료·분량·도전 옵션·인원 중 하나라도 다르면 `plan_mismatch`로 반려한다. 모든 안전 규칙은 정본에 적용한다.
 - 조합마다 가장 높은 버전 하나만 유효하다. 그 버전의 `status`가 허용 목록에 있을 때만 검색된다(운영 기본값 `("verified",)`). 새 버전이 `retired`·`candidate`이면 이전 `verified` 버전도 숨겨진다. 현재 시드 10개는 모두 `candidate`라 운영 설정에서는 검색 결과가 0건이다.
-- `verified` 조합은 조리 증빙(조리 여부·조리자 문자열·과거 날짜·사진 키 문자열·체크리스트 4항목·실측 시간)이 없으면 카탈로그 적재가 실패한다(`CatalogError`). 모든 조합은 도전 옵션마다 같은 이름의 도전 재료 행이 정확히 하나 있어야 적재된다(알레르기 검사가 도전 채소를 놓치지 않도록).
+- `verified` 조합은 조리 증빙(조리 여부·검수자 ID 배열·조리 날짜·사진 키·체크리스트 4항목·실측 시간)이 없으면 카탈로그 적재가 실패한다(`CatalogError`). 도전 채소 체크리스트는 `challenge_awareness_ok`로 확인한다. 모든 조합은 도전 옵션마다 같은 이름의 도전 재료 행이 정확히 하나 있어야 적재된다(알레르기 검사가 도전 채소를 놓치지 않도록).
 - 선택 재료(“김치가 있으면 올린다”)는 빼지 않는다. 단계 원문에 남기 때문이다. 선택 재료가 알레르기·제외에 걸리면 조합 전체를 제외한다. 재고에 없으면 `optional_missing`으로 표시만 한다.
 - `candidate` 조합으로 만든 계획은 `combination_not_verified`로 승인 차단(`needs_confirmation`).
 - 알레르기·필수 제외는 검색 단계 필터와 검증 단계 재검사를 모두 한다. 대안 제시와 조건 변경에서 절대 바꾸지 않는다.
@@ -83,7 +83,7 @@ R2 `load_context`가 채운다. 없는 키는 아래 기본값으로 처리한�
 | | `unknown_combination` · `combination_outdated` · `combination_retired` | 없는 조합, 최신 버전 아님, 폐기됨 |
 | needs_confirmation (재시도로 해결 안 됨) | `label_unconfirmed` | 가공품 성분표 미확인(또는 product_id·allergens 누락) |
 | | `allergy_unknown` | 알레르기 '모름' 가족 + 알레르기 유발 재료 |
-| | `allergy_status_missing` · `allergy_unresolved` · `exclusion_unresolved` | 알레르기 상태 미등록, 해석 못 한 알레르기·제외 값 |
+| | `allergy_status_missing` · `allergy_status_unknown` · `allergy_unresolved` · `exclusion_unresolved` | 상태 미등록, 재료 코드가 없는 경우에도 가족 알레르기 상태 '모름', 해석 못 한 알레르기·제외 값 |
 | | `inventory_missing` | 검증 호출에 최신 재고가 전달되지 않음 |
 | | `inventory_quantity_unknown` | 필수 재료 수량 또는 비교할 단위 확인 필요 |
 | | `inventory_changed` | 제출된 부족량이 최신 재고 계산과 달라 준비표 재생성·재확인 필요 |
@@ -126,7 +126,7 @@ R2 `load_context`가 채운다. 없는 키는 아래 기본값으로 처리한�
 - 다지기·갈기·섞기도 허용한다. 그럴 때는 검수 조합의 도전 옵션에 `placement: "mixed_in"`과 `awareness`를 둔다.
   - `awareness.method`: `show_before_cooking`(요리 전에 보여 주고 이름 알려 주기) · `cook_together`(같이 손질하거나 넣기) · `tell_at_table`(식탁에서 알려 주기)
   - `awareness.how`: 화면에 보여 줄 한 문장(R4 표시)
-- 모양이 보이게 따로 놓는 옵션은 `awareness` 없이도 된다(보는 것이 곧 아는 것).
+- 모양이 보이게 따로 놓는 옵션에 `recognizable: true`를 검수 기록으로 남기면 `awareness`를 생략할 수 있다. `serve`는 해당 도전 채소가 선택된 날에만 안내한다.
 - 섞은 형태인데 `awareness`가 없으면 `challenge_awareness_missing`으로 검색·검증에서 막는다.
 - 그래프 B 영향(**제안**, R1·R2·R4 합의 필요): 섞은 형태는 식후 사진으로 맛봄을 판정할 수 없다. 이 경우 사진 판정 대신 보호자·돌봄자의 "아이가 ○○인 줄 알고 먹었어요" 한 번 탭으로 노출·맛봄을 확정한다. 식전 사진(접시 달력)은 그대로 찍는다.
 - 기획서 v4의 "다져서 숨긴 경우는 세지 않는다" 문장은 이 기준으로 고쳐야 한다(R5).

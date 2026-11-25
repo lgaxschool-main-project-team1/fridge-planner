@@ -19,6 +19,8 @@ def build_meal_record(
     food_groups: Iterable[str] = (),
 ) -> dict[str, Any]:
     """Each child can have one dinner record per day, even after a plan changes."""
+    if type(meal_date) is not date:
+        raise ValueError("meal_date must be a calendar date without a time")
     if any(
         not isinstance(value, str) or not value.strip()
         for value in (household_id, child_id, plan_id)

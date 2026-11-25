@@ -73,9 +73,10 @@ def expand_avoid(codes: Iterable[str]) -> frozenset[str]:
 def hits(contained: Iterable[str], avoid: Iterable[str]) -> frozenset[str]:
     """Avoided codes matched by an ingredient's contained codes."""
     contained = frozenset(contained)
-    blocked = expand_avoid(avoid)
+    avoided = frozenset(avoid)
+    blocked = expand_avoid(avoided)
     found = set(contained & blocked)
     # A generic shellfish ingredient may be any species: block it for any child avoid.
     if "shellfish" in contained:
-        found |= {c for c in avoid if PARENT.get(c) == "shellfish"}
+        found |= {c for c in avoided if PARENT.get(c) == "shellfish"}
     return frozenset(found)
