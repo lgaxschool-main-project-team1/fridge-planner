@@ -401,8 +401,11 @@ def test_b_d_only_use_confirmed_records_and_deduplicate_replays():
     report = monthly_report(date(2026, 11, 1), [lunch], records, **args)
     assert report["summary"]["dinner"]["confirmed_meals"] == 1
     assert sum(week["taste_total"] for week in report["weeks"]) == 1
-    with pytest.raises(ValueError):
-        weekly_balance(date(2026, 11, 2), [], [dinner, {**dinner, "status": "not_eaten"}], **args)
+    clash = weekly_balance(
+        date(2026, 11, 2), [], [dinner, {**dinner, "status": "not_eaten"}], **args
+    )
+    assert clash["conflicts"]["dinner"] == ["2026-11-03"]
+    assert clash["dinner"]["confirmed_meals"] == 0
 
 
 def test_d_report_uses_calendar_month_and_revalidates_suggestions(verified_catalog):

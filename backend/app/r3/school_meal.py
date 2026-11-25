@@ -92,7 +92,9 @@ def build_school_meal(
         return result
     meal = matches[0]
     if any(record.get("items") != meal.get("items") for record in matches[1:]):
-        raise ValueError("conflicting confirmed lunch records")
+        # Stored rows disagree: none of them can be trusted. Continue the plan as
+        # "급식 정보 없음" (plan 11/24, graph C) and say why, instead of stopping.
+        return {**result, "reason": "conflicting_records"}
     items = meal.get("items")
     if not isinstance(items, list) or not items:
         raise ValueError("confirmed lunch requires a non-empty items list")

@@ -1,7 +1,7 @@
 """Confirmed dinner and taste records, plus calendar-bounded summaries."""
 
 import json
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping
 from datetime import date, timedelta
 from typing import Any
@@ -17,8 +17,16 @@ def build_meal_record(
     vegetable: str | None = None,
     tasted_knowingly: bool | None = None,
     food_groups: Iterable[str] = (),
+    revision: int = 1,
 ) -> dict[str, Any]:
-    """Each child can have one dinner record per day, even after a plan changes."""
+    """Each child can have one dinner record per day, even after a plan changes.
+
+    The record key leaves out ``plan_id`` on purpose: a new plan for the same
+    evening is a correction of that day's record, not a second dinner. Store one
+    row per key and raise ``revision`` on every correction (docs/contracts/r3_tools.md).
+    """
+    if type(revision) is not int or revision < 1:
+        raise ValueError("revision must be a positive integer")
     if type(meal_date) is not date:
         raise ValueError("meal_date must be a calendar date without a time")
     if any(
@@ -47,6 +55,7 @@ def build_meal_record(
         "date": day,
         "meal": "dinner",
         "plan_id": plan_id,
+        "revision": revision,
         "status": {True: "confirmed", False: "not_eaten", None: "unconfirmed"}[ate],
         "vegetable": vegetable,
         "tasted_knowingly": tasted_knowingly,
@@ -54,22 +63,50 @@ def build_meal_record(
     }
 
 
+def _revision(record) -> int:
+    return record.get("revision", 1)
+
+
+def _normalized(record):
+    # Rows written before ``revision`` existed are revision 1.
+    return {**record, "revision": _revision(record)}
+
+
+def _same_lunch_other_cache(a, b) -> bool:
+    a, b = _normalized(a), _normalized(b)
+    return {a["status"], b["status"]} == {"ok", "cached"} and {**a, "status": b["status"]} == b
+
+
 def _by_day(records, start, end):
-    result = {}
+    """One row per day, never an exception for duplicates.
+
+    - An identical replay counts once.
+    - A higher ``revision`` is a correction and replaces earlier rows, in any order.
+    - A fresh (ok) and a cached copy of the same lunch keep the fresh one.
+    - Rows that still differ at the highest revision are a conflict: that day is
+      left out of the summary and reported, so one bad day cannot fail the period.
+    """
+    rows_by_day = defaultdict(list)
     for record in records:
         day = date.fromisoformat(record["date"])
         if start <= day < end:
-            earlier = result.get(day)
-            if earlier is not None and earlier != record:
-                if {earlier["status"], record["status"]} != {"ok", "cached"} or {
-                    **earlier,
-                    "status": record["status"],
-                } != record:
-                    raise ValueError(f"conflicting meal records for {day.isoformat()}")
-                if record["status"] == "cached":
-                    continue
-            result[day] = record
-    return result
+            rows_by_day[day].append(record)
+    result, conflicts = {}, []
+    for day, rows in sorted(rows_by_day.items()):
+        top = max(_revision(row) for row in rows)
+        latest = [row for row in rows if _revision(row) == top]
+        chosen = latest[0]
+        for row in latest[1:]:
+            if _normalized(row) == _normalized(chosen):
+                continue
+            if _same_lunch_other_cache(chosen, row):
+                chosen = row if row["status"] == "ok" else chosen
+                continue
+            conflicts.append(day)
+            break
+        else:
+            result[day] = chosen
+    return result, conflicts
 
 
 def _scoped(start, end, school_meals, dinners, *, household_id, child_id, school_source_id):
@@ -88,10 +125,12 @@ def _scoped(start, end, school_meals, dinners, *, household_id, child_id, school
         and row.get("child_id") == child_id
         and row.get("meal") == "dinner"
     )
-    return _by_day(lunches, start, end), _by_day(child_dinners, start, end)
+    lunch_rows, lunch_conflicts = _by_day(lunches, start, end)
+    dinner_rows, dinner_conflicts = _by_day(child_dinners, start, end)
+    return lunch_rows, dinner_rows, {"school_lunch": lunch_conflicts, "dinner": dinner_conflicts}
 
 
-def _summarize(start, end, lunches, dinners):
+def _summarize(start, end, lunches, dinners, conflicts):
     selected_lunches = [row for day, row in lunches.items() if start <= day < end]
     selected_dinners = [row for day, row in dinners.items() if start <= day < end]
     confirmed_dinners = [row for row in selected_dinners if row["status"] == "confirmed"]
@@ -119,7 +158,9 @@ def _summarize(start, end, lunches, dinners):
             "confirmed_meals": len(confirmed_dinners),
             "unconfirmed_meals": sum(row["status"] == "unconfirmed" for row in selected_dinners),
             "not_eaten_meals": sum(row["status"] == "not_eaten" for row in selected_dinners),
-            "unrecorded_days": (end - start).days - len(selected_dinners),
+            "unrecorded_days": (end - start).days
+            - len(selected_dinners)
+            - sum(start <= day < end for day in conflicts["dinner"]),
             "meals_with_food_groups": sum(bool(groups) for groups in dinner_groups),
             "food_groups": dict(
                 sorted(Counter(group for groups in dinner_groups for group in groups).items())
@@ -127,6 +168,11 @@ def _summarize(start, end, lunches, dinners):
         },
         "tastes": dict(sorted(tastes.items())),
         "taste_total": sum(tastes.values()),
+        # Days left out because their rows disagree at the same revision.
+        "conflicts": {
+            kind: [day.isoformat() for day in days if start <= day < end]
+            for kind, days in conflicts.items()
+        },
     }
 
 
@@ -141,7 +187,7 @@ def weekly_balance(
 ) -> dict[str, Any]:
     """Count observed meal groups over seven days starting on the given date."""
     end = week_start + timedelta(days=7)
-    lunches, meals = _scoped(
+    lunches, meals, conflicts = _scoped(
         week_start,
         end,
         school_meals,
@@ -150,15 +196,16 @@ def weekly_balance(
         child_id=child_id,
         school_source_id=school_source_id,
     )
-    balance = _summarize(week_start, end, lunches, meals)
+    balance = _summarize(week_start, end, lunches, meals, conflicts)
     calendar = []
     for offset in range(7):
         day = week_start + timedelta(days=offset)
         row = meals.get(day, {})
+        status = "conflict" if day in conflicts["dinner"] else row.get("status", "unrecorded")
         calendar.append(
             {
                 "date": day.isoformat(),
-                "meal_status": row.get("status", "unrecorded"),
+                "meal_status": status,
                 "vegetable": row.get("vegetable"),
                 "tasted_knowingly": row.get("tasted_knowingly"),
             }
