@@ -1,14 +1,10 @@
 from dataclasses import dataclass, field
 
 import pytest
+from fridge_check_harness import build_fridge_check_graph
 from langgraph.checkpoint.memory import InMemorySaver
 
-from app.graphs.fridge_check import (
-    MAX_FRIDGE_ROUNDS,
-    build_fridge_check_graph,
-    decide,
-    to_r3_presence,
-)
+from app.graphs.fridge_check import MAX_FRIDGE_ROUNDS, decide, to_r3_presence
 from app.graphs.runner import GraphRunner, InMemoryJobLedger, InvalidAnswer
 
 # Imported from where an R6 Tool raises it, not from the graph module.
@@ -151,7 +147,7 @@ def test_all_confirmed_ends_without_question():
     )
     runner, job = start(tools, [TOFU, EGG])
     job = photo(runner, job)
-    assert (job.status, job.result_status) == ("done", "approved")
+    assert (job.status, job.result_status) == ("done", "held")
     assert job.result["presence"] == {"tofu": True, "egg": True}
     assert job.result["confirmation_budget_exhausted"] is False
 
@@ -170,6 +166,7 @@ def test_not_seen_is_asked_and_parent_settles_it():
                 "ingredient_id": "tofu",
                 "name": "두부",
                 "source": "photo",
+                "pantry": False,
                 "status": "not_seen",
                 "retake_hint": NO_HINT,
             }
@@ -281,7 +278,7 @@ def test_used_budget_is_enforced_on_reentry(entry):
         presence={"egg": True},
         final_confirm_used=True,
     )
-    assert (job.status, job.result_status) == ("done", "approved")
+    assert (job.status, job.result_status) == ("done", "held")
     assert job.pending is None
     assert tools.calls == []
     assert job.result["presence"] == {"egg": True, "broccoli": None}  # never "absent"
@@ -298,7 +295,7 @@ def test_settled_run_has_no_unresolved_ingredients():
 
 def test_recheck_with_nothing_new_ends_at_once():
     runner, job = start(FakeFridgeTools(), [EGG], fridge_entry="confirm", presence={"egg": True})
-    assert (job.status, job.result_status) == ("done", "approved")
+    assert (job.status, job.result_status) == ("done", "held")
 
 
 @pytest.mark.parametrize(
@@ -354,8 +351,3 @@ def test_r3_handoff_shape():
         "without_ingredient_ids": ["tofu"],
         "confirmation_budget_exhausted": True,
     }
-
-
-def test_graph_requires_checkpointer():
-    with pytest.raises(ValueError, match="checkpointer"):
-        build_fridge_check_graph(FakeFridgeTools(), checkpointer=None)

@@ -29,7 +29,7 @@ Rules and numbers marked "proposal" follow the #40 drafts and may still change:
 
 from typing import Any, Literal, Protocol, TypedDict
 
-from langgraph.graph import END, START, StateGraph
+from langgraph.graph import StateGraph
 from langgraph.types import interrupt
 
 from app.tools.errors import VisionUnavailable
@@ -66,7 +66,7 @@ class FridgeCheckTools(Protocol):
 
 class FridgeCheckState(TypedDict, total=False):
     # Input: the selected menu's required ingredients [{"ingredient_id", "name"}].
-    required_ingredients: list[dict[str, str]]
+    required_ingredients: list[dict[str, Any]]
     # "photo" (A5 first visit) or "confirm" (re-check after A7, no new photo).
     fridge_entry: Literal["photo", "confirm"]
     # Input: IDs from ``required_ingredients`` that are asked without a photo.
@@ -306,8 +306,11 @@ def add_fridge_check_nodes(builder: StateGraph, tools: FridgeCheckTools, exit_to
             {
                 "ingredient_id": item["ingredient_id"],
                 "name": item.get("name"),
-                # Manual items have no photo; the app may group them ("모두 있어요").
+                # Manual items have no photo. Only ``pantry`` (basic seasoning) items
+                # may share the "모두 있어요" tap; other manual items are asked one by
+                # one (R3, #53). Missing flag -> False, so nothing is bundled by mistake.
                 "source": "manual" if item["ingredient_id"] in manual_ids else "photo",
+                "pantry": bool(item.get("pantry")),
                 "status": results.get(item["ingredient_id"], {}).get("status"),
                 # The app uses this hint for the "모르겠어요" guide (R3).
                 "retake_hint": results.get(item["ingredient_id"], {}).get("retake_hint")
@@ -379,33 +382,3 @@ def add_fridge_check_nodes(builder: StateGraph, tools: FridgeCheckTools, exit_to
     builder.add_conditional_edges("decide_fridge", route, targets)
     # Every answer settles each asked ingredient, so a question always ends the loop.
     builder.add_edge("confirm_ingredients", exit_to)
-
-
-class _StandaloneState(FridgeCheckState, total=False):
-    job_id: str
-    graph: str
-    household_id: str
-    stage: str
-    result: dict[str, Any] | None
-
-
-def build_fridge_check_graph(tools: FridgeCheckTools, checkpointer):
-    """Run A5-A6 on its own until A1-A4 exist; the result is the R3 hand-off."""
-    if checkpointer is None:
-        raise ValueError("fridge check graph requires a checkpointer")
-
-    def finish(state: _StandaloneState) -> dict:
-        result = {"status": "approved", **to_r3_presence(state)}
-        result["ingredient_checks"] = list(state.get("ingredient_checks") or [])
-        # Non-empty only when the budget ran out on an earlier visit; A8 needs it empty.
-        result["unresolved_ingredient_ids"] = [
-            item["ingredient_id"] for item in pending_ingredients(state)
-        ]
-        return {"stage": "fridge_done", "result": result}
-
-    builder = StateGraph(_StandaloneState)
-    add_fridge_check_nodes(builder, tools, exit_to="fridge_done")
-    builder.add_node("fridge_done", finish)
-    builder.add_edge(START, "fridge_start")
-    builder.add_edge("fridge_done", END)
-    return builder.compile(checkpointer=checkpointer)

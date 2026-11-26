@@ -54,11 +54,13 @@ def build_graph_a(tools: GraphATools, checkpointer):
 
     def prepare_fridge_check(state: GraphAState) -> dict:
         menu = state["selected_menu"]
-        required: dict[str, dict[str, str]] = {}
+        required: dict[str, dict[str, Any]] = {}
         for row in [*menu.get("photo_targets", []), *menu.get("manual_ingredients", [])]:
-            required.setdefault(
-                row["ingredient_id"], {"ingredient_id": row["ingredient_id"], "name": row["name"]}
-            )
+            item = {"ingredient_id": row["ingredient_id"], "name": row["name"]}
+            if "pantry" in row:
+                # R3 (#53): basic seasoning; only these share the "모두 있어요" tap.
+                item["pantry"] = row["pantry"]
+            required.setdefault(row["ingredient_id"], item)
         return {
             "stage": "prepare_fridge_check",
             "required_ingredients": list(required.values()),

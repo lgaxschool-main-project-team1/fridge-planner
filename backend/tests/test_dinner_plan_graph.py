@@ -3,10 +3,10 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 import pytest
+from fridge_check_harness import build_fridge_check_graph
 from langgraph.checkpoint.memory import InMemorySaver
 
 from app.graphs.dinner_plan import MAX_PLAN_RETRIES, MAX_RETAKES, build_dinner_plan_graph
-from app.graphs.fridge_check import build_fridge_check_graph
 from app.graphs.graph_a import build_graph_a
 from app.graphs.runner import (
     ALLOWED_ROLES,

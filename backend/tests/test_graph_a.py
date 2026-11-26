@@ -103,6 +103,21 @@ def test_seasonings_are_asked_after_photo_without_using_the_budget():
     assert job.result["unresolved_ingredient_ids"] == []
 
 
+def test_pantry_flag_reaches_the_question_screen():
+    # R3 (#53): only pantry items may share "모두 있어요"; overflow items are not pantry.
+    soy = {**SOY, "pantry": True}
+    leek = {"ingredient_id": "leek", "name": "대파", "pantry": False}
+    tools = Tools(menu([{**TOFU, "pantry": False}], [soy, leek]), results=[seen("tofu")])
+    runner, job = choose(tools)
+
+    job = reply(runner, job, {"image_id": "img-1"})
+
+    assert [(i["ingredient_id"], i["source"], i["pantry"]) for i in job.pending["items"]] == [
+        ("soy_sauce", "manual", True),
+        ("leek", "manual", False),
+    ]
+
+
 def test_photo_question_and_seasonings_share_one_screen():
     tools = Tools(menu([TOFU], [SOY]), results=[seen("tofu", "not_seen")])
     runner, job = choose(tools)
