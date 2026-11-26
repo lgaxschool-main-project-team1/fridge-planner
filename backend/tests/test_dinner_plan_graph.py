@@ -3,11 +3,11 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 import pytest
+from fridge_check_harness import build_fridge_check_graph
 from langgraph.checkpoint.memory import InMemorySaver
 
 from app.graphs.dinner_plan import MAX_PLAN_RETRIES, MAX_RETAKES, build_dinner_plan_graph
-from app.graphs.fridge_check import build_fridge_check_graph
-from app.graphs.menu_choice import build_menu_choice_graph
+from app.graphs.graph_a import build_graph_a
 from app.graphs.runner import (
     ALLOWED_ROLES,
     MAX_QUANTITY,
@@ -261,7 +261,7 @@ def reach_wait_point(kind):
         # Served by the A5-A6 loop (fridge_check), not yet wired into graph A.
         return reach_fridge_question()
     if kind == "choose_menu":
-        # Served by the A1-A4 draft (menu_choice), not yet wired into graph A.
+        # Served by the new graph A (graph_a); the legacy graph has no A4.
         return reach_menu_choice()
     # A new wait point without a setup here fails the test instead of being skipped.
     tools, before, valid = setups[kind]
@@ -311,7 +311,7 @@ class _OneMenu:
 
 
 def reach_menu_choice():
-    graph = build_menu_choice_graph(_OneMenu(), checkpointer=InMemorySaver())
+    graph = build_graph_a(_OneMenu(), checkpointer=InMemorySaver())
     runner = GraphRunner(graph, "dinner_plan", InMemoryJobLedger())
     job = runner.start("job-1", HOUSEHOLD, {"meal_date": "2026-12-01"})
     assert job.pending["kind"] == "choose_menu"
