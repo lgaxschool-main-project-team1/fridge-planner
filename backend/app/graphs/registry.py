@@ -4,9 +4,11 @@ The job ledger stores ``graph`` (``GraphName`` in ``state.py``). The Worker
 (``app.celery_jobs``) calls ``build_graph`` with that name, so swapping a graph's
 implementation only changes this table, not R6's job code.
 
-``dinner_plan`` runs graph A (planning doc 2026-11-26 revision, p.13). The older
-draft in ``dinner_plan.py`` is no longer reachable from the Worker and will be
-removed once graph A covers A8-A9.
+When a builder changes under the same name, jobs already ``waiting`` would resume
+from the old graph's checkpoint in the new graph. Raise ``schema_version`` with
+the change so those jobs move to ``expired`` (state.md section 5, R6 #59 review).
+
+``dinner_plan`` runs graph A (planning doc 2026-11-26 revision, p.13).
 """
 
 from collections.abc import Callable

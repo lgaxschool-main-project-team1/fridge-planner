@@ -20,12 +20,10 @@ waiting | resuming -> expired. ``done`` carries ``result_status``
 """
 
 import copy
-import math
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
-from numbers import Integral, Real
 from typing import Any, Literal
 
 from langgraph.types import Command
@@ -37,12 +35,9 @@ EXPIRABLE: frozenset[str] = frozenset({"waiting", "resuming"})
 # Proposal: who may answer each wait point (server re-checks this, R6).
 # Names follow docs/contracts/state.md section 6. ``member`` rights are still
 # open (section 9 item 4), so only ``parent`` may answer until that is agreed.
-# ``inventory_confirm`` is legacy: the A6 rewrite replaces it with
-# ``confirm_ingredients``.
 ALLOWED_ROLES: dict[str, frozenset[str]] = {
     "choose_menu": frozenset({"parent"}),
     "submit_fridge_image": frozenset({"parent"}),
-    "inventory_confirm": frozenset({"parent"}),
     "confirm_ingredients": frozenset({"parent"}),
     "choose_alternative": frozenset({"parent"}),
     "resolve_ingredients": frozenset({"parent"}),
@@ -51,22 +46,20 @@ ALLOWED_ROLES: dict[str, frozenset[str]] = {
 
 REQUIRED_ANSWER_KEYS: dict[str, str] = {
     "submit_fridge_image": "image_id",
-    "inventory_confirm": "inventory",
     "confirm_ingredients": "items",
     "choose_alternative": "option_id",
     "resolve_ingredients": "resolutions",
     "approve_plan": "approved",
 }
 
+# Legacy ``resolve_ingredients`` shape (``resolutions``/``outcome``). A8 replaces it
+# with the state.md section 6 shape (``items``/``resolution``) once R3/R6 settle
+# the label-proof fields; no graph waits on this kind until then.
 RESOLUTION_OUTCOMES = frozenset({"resolved", "unresolved"})
 # docs/04 section 3: a confirmed value keeps who, when and on what basis.
 RESOLUTION_BASES = frozenset({"product_label", "actual_ingredient"})
 # Added by the server to every accepted answer; clients must not send them.
 SERVER_KEYS = frozenset({"confirmed_by", "confirmed_at"})
-
-# Proposal: upper bound for one inventory quantity (any unit). Keeps values
-# inside what the checkpoint serializer and MySQL can store (64-bit).
-MAX_QUANTITY = 1_000_000
 
 
 class JobNotFound(LookupError):
@@ -297,31 +290,6 @@ def _is_text(value: Any) -> bool:
     return isinstance(value, str) and value.strip() != ""
 
 
-def _is_quantity(value: Any) -> bool:
-    if value is None:
-        return True
-    if not isinstance(value, Real) or isinstance(value, bool):
-        return False
-    if isinstance(value, Integral):
-        # Compare as int: converting huge ints to float raises OverflowError.
-        return 0 <= value <= MAX_QUANTITY
-    return math.isfinite(value) and 0 <= value <= MAX_QUANTITY
-
-
-def _check_inventory_item(item: Any) -> None:
-    if not isinstance(item, dict):
-        raise InvalidAnswer("inventory items must be objects")
-    if not _is_text(item.get("name")):
-        raise InvalidAnswer("inventory item requires a name")
-    # Unknown quantity stays null; it is never treated as 0.
-    if "value" not in item or not _is_quantity(item["value"]):
-        raise InvalidAnswer(f"inventory item value must be 0..{MAX_QUANTITY} or null")
-    if "unit" not in item or not (item["unit"] is None or _is_text(item["unit"])):
-        raise InvalidAnswer("inventory item unit must be text or null")
-    if not isinstance(item.get("confirmed"), bool):
-        raise InvalidAnswer("inventory item confirmed must be a boolean")
-
-
 def _check_resolutions(resolutions: Any, pending: dict[str, Any]) -> None:
     if not isinstance(resolutions, list) or not resolutions:
         raise InvalidAnswer("resolutions must be a non-empty list")
@@ -383,11 +351,6 @@ def _check_answer(kind: str, answer: dict[str, Any], pending: dict[str, Any]) ->
             raise InvalidAnswer("option_id must be an offered option id or null")
     if kind == "approve_plan" and not isinstance(answer["approved"], bool):
         raise InvalidAnswer("approved must be a boolean")
-    if kind == "inventory_confirm":
-        if not isinstance(answer["inventory"], list):
-            raise InvalidAnswer("inventory must be a list")
-        for item in answer["inventory"]:
-            _check_inventory_item(item)
     if kind == "resolve_ingredients":
         _check_resolutions(answer["resolutions"], pending)
     if kind == "confirm_ingredients":

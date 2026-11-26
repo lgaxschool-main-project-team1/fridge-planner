@@ -3,7 +3,7 @@
 11월 24일 메뉴 우선 흐름의 A·B·D 연동은 [8절](#8-메뉴-우선-흐름-a-b-d--구현됨)을 사용한다. 1~7절은 기존 그래프와 레시피 가져오기 계약이다.
 
 > **상태: 초안 — R3 제안.** R2(그래프 호출부)·R6(승인 시 서버 재검사·DB 적재)·R4(문구) 검토 후 확정한다.
-> 구현: `backend/app/r3/`. R2 `DinnerPlanTools`(`backend/app/graphs/dinner_plan.py`)의 R3 담당 메서드 5개를 구현한다. 사진 메서드(`load_context`, `check_photo_quality`, `recognize_fridge`)는 R1·R6 담당이다.
+> 구현: `backend/app/r3/`. 그래프 A는 `R3MenuTools`(8절)를 쓴다. 예전 R2 그래프(`dinner_plan.py`)는 2026-11-26 삭제됐고, 그 Tool 묶음인 `R3DinnerTools`(`validate_plan` 등)의 유지 여부는 R3가 정한다(서버 재검증에 쓸 수 있음).
 > 표기: **구현됨**(코드·테스트 있음), **제안**(합의 필요), **확인 필요**(결정 전).
 
 ## 1. 원칙 — 구현됨
