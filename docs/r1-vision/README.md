@@ -8,18 +8,12 @@
 | [식후 접시 Vision 초안](plate_vision.md) | 남은 상태, 달력용 자르기 후보, 부모 맛봄 확인 흐름과 합성 예시를 작성했다. 실제 사진 및 라벨 수집이 남아 있다. |
 | [기관 식단표 Vision 초안](meal_plan_vision.md) | 연·월, 날짜·끼니·메뉴 및 셀 판독 상태를 정의했다. 개발용 후보 5종의 259행을 전사했고 R5 원본 대조와 정답 확정이 남아 있다. |
 
-## 냉장고 연동에서 확인할 차이
+## 냉장고 연동 상태
 
-확정된 상태는 `confirmed / uncertain / not_seen`이다. 미확인 재료는 R3에 `presence: null`로 전달하고 원인을 `presence_reason`에 보존한다. Vision이 반환한 사진 문제와 영역을 바탕으로 R2가 질문 또는 재촬영을 결정한다. 전체 판독 불가에서 재료 결과는 빈 배열이다.
+R1 연동 초안과 JSON 예시는 [팀 계약](../contracts/fridge_vision.md) 및 그래프 A의 ok / unreadable, photo_issues, 두 필드 retake_hint 형태에 맞췄다. confirmed는 R3에 presence: true로 전달하고, uncertain과 not_seen은 presence: null과 presence_reason을 사용한다. 전체 판독 불가 응답의 재료 배열은 비운다.
 
-| 항목 | [팀 계약](../contracts/fridge_vision.md) | R1 평가 작업본 |
-| --- | --- | --- |
-| 사진 품질 | `ok / unreadable` | `readable / partial / unreadable` |
-| 사진 이슈 | `photo_issues`, `type`, 영역 두 필드 | `image_issues`, `reason_code`, `retake_hint`, `blur_type` |
-| 위치 근거 없음 | 영역 두 필드가 각각 `null`인 객체 | `retake_hint: null` |
-| `not_seen`의 관찰 근거 | 팀 예시의 설명 문자열 | `evidence: null` |
+대상 외 사진과 국소 반사의 전용 이슈 코드, evidence 빈 문자열 처리 및 서버 검증 규칙은 R2·R6 확인이 남아 있다.
 
-R2·R6와 형식을 맞춘 뒤 냉장고 평가 예시와 정답 필드에 반영한다.
 
 ## 평가 준비
 
