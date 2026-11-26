@@ -17,7 +17,7 @@ docker compose up --build --wait
 - 종료: `docker compose down`
 
 현재 `/health`는 API 프로세스의 생존 여부만 확인합니다.
-위 로컬 Compose는 API만 실행합니다. 클라우드에서는 MySQL·Redis TLS·Celery Worker의 인프라 테스트 작업을 검증했습니다. MySQL 작업 원장의 상태 조회 API(`GET /v1/households/{hid}/jobs/{job_id}`)는 구현했고, 저녁 계획 시작 API·Celery 작업 실행·LangGraph 연결은 PR #50에서 진행 중입니다. 인증은 아직 미구현입니다.
+위 로컬 Compose는 API만 실행합니다. 클라우드에서는 MySQL·Redis TLS·Celery Worker의 인프라 테스트 작업을 검증했습니다. MySQL 작업 원장의 상태 조회 API(`GET /v1/households/{hid}/jobs/{job_id}`)는 구현했고, 저녁 계획 시작 API(`POST /v1/households/{hid}/dinner-plans`)와 Celery Worker의 작업 실행(MySQL 원장·체크포인트)을 구현했고, Worker는 그래프 이름으로 그래프 A를 실행합니다(`backend/app/graphs/registry.py`). 실제 Tool 팩토리 연결·재개 API·인증은 아직 미구현입니다.
 
 ## 백엔드 검사
 
