@@ -72,7 +72,8 @@ docker compose --env-file worker.env -f compose.worker.yaml up -d --wait --wait-
 docker compose --env-file worker.env -f compose.worker.yaml exec -T worker python -m app.worker_check smoke
 ```
 
-저녁 작업 배포 순서: 저녁 작업 생성(`ONEEAT_JOB_READER=mysql`)을 켜기 전에 `worker.env`의 `ONEEAT_DINNER_TOOLS_FACTORY`를 설정하고 위 `up` 명령으로 Worker를 다시 띄운다. 팩토리 없이 받은 `oneeat-jobs` 메시지는 버려지지만 DB 작업은 `queued`로 남는다. 그런 작업이 있으면 팩토리 설정 후 backend에서 `python -m app.mysql_job_dispatch`를 다시 실행해 재발행한다(자동 재발행 정책은 미확정).
+저녁 작업 배포 순서(전제 미충족): 현재 Worker는 MySQL 연결 정보를 받지 않는다. 작업 실행에 쓰는 `open_local_mysql()`은 `127.0.0.1`과 `ONEEAT_TEST_MYSQL_*` 설정을 읽으므로 이 Compose의 Worker에서는 작업을 선점하지 못하고 `queued`로 남는다. 런타임 DB 계정 분리, Worker용 MySQL 비밀번호 파일 마운트, 호스트 설정(backend 사설 IP), MySQL TLS 여부를 정한 뒤 아래 순서를 적용한다.
+저녁 작업 생성(`ONEEAT_JOB_READER=mysql`)을 켜기 전에 `worker.env`의 `ONEEAT_DINNER_TOOLS_FACTORY`를 설정하고 위 `up` 명령으로 Worker를 다시 띄운다. 팩토리 없이 받은 `oneeat-jobs` 메시지는 버려지지만 DB 작업은 `queued`로 남는다. 그런 작업이 있으면 팩토리 설정 후 backend에서 `python -m app.mysql_job_dispatch`를 다시 실행해 재발행한다(자동 재발행 정책은 미확정).
 
 사설 NCR 이미지 다운로드에는 Agent의 별도 Docker 로그인이 필요하다. 키는 Git·문서·채팅에 넣지 않는다.
 기동 확인 시 해당 Worker의 Celery ping을 검사하며 smoke는 큐에 작업을 발행하고 실행 결과를 실제로 조회한다.
