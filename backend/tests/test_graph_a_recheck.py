@@ -153,6 +153,31 @@ def test_menu_only_problem_goes_to_alternatives():
     assert job.result["reason"] == "no_safe_menu"
 
 
+@pytest.mark.parametrize(
+    "code",
+    ["challenge_unavailable", "challenge_awareness_missing", "portion_out_of_range"],
+)
+def test_menu_specific_rules_go_to_alternatives(code):
+    # Another reviewed menu may pass these, and A7 re-checks them (R3 #64).
+    issue = {"code": code, "rule": "form", "target": {}}
+    tools, _, job = at_approval(rechecks=[plan_with(issues=[issue])], alternatives=[NO_SAFE_MENU])
+
+    assert len(tools.a7_calls) == 1
+    assert job.result["reason"] == "no_safe_menu"
+
+
+@pytest.mark.parametrize(
+    "code",
+    ["allergy_status_missing", "allergy_unresolved", "exclusion_unresolved", "meal_mapping_failed"],
+)
+def test_condition_rules_hold_as_validation_failed(code):
+    issue = {"code": code, "rule": "allergy", "target": {}}
+    tools, _, job = at_approval(rechecks=[plan_with(issues=[issue])])
+
+    assert tools.a7_calls == []
+    assert job.result["reason"] == "validation_failed"
+
+
 def test_presence_not_ready_is_a_graph_error():
     not_ready = {"code": "presence_not_ready", "rule": "inventory", "target": {}}
     with pytest.raises(RuntimeError, match="unsettled"):

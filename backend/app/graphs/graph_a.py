@@ -59,7 +59,16 @@ from app.graphs.menu_choice import MenuChoiceState, MenuChoiceTools, add_menu_ch
 NOT_BUILT = "next_step_not_built"
 # A8 issues that rule out only this menu, so A7 can look for another (R3 #60).
 MENU_ISSUES = frozenset(
-    {"allergen_hit", "meal_overlap", "appliance_unavailable", "menu_unavailable"}
+    {
+        "allergen_hit",
+        "meal_overlap",
+        "appliance_unavailable",
+        "menu_unavailable",
+        # Also menu-specific; A7 re-checks them on every replacement (R3 #64).
+        "challenge_unavailable",
+        "challenge_awareness_missing",
+        "portion_out_of_range",
+    }
 )
 # Fields of one ``resolve_ingredients`` answer passed to R3 (state.md section 6).
 RESOLUTION_KEYS = ("ingredient_id", "resolution", "basis", "product_id", "proof_id")
