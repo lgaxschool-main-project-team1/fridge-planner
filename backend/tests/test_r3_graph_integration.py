@@ -114,6 +114,7 @@ def test_approval_holds_when_inventory_changes_after_preview(verified_catalog):
     job = runner.resume(job.job_id, HOUSEHOLD, "parent", job.version, {"approved": True})
 
     assert (job.status, job.result_status) == ("done", "held")
+    assert job.result["reason"] == "validation_failed"
     assert "shopping_limit_exceeded" in {entry["code"] for entry in job.result["details"]["issues"]}
 
 
@@ -127,6 +128,7 @@ def test_approval_holds_when_household_conditions_change_after_preview(verified_
     job = runner.resume(job.job_id, HOUSEHOLD, "parent", job.version, {"approved": True})
 
     assert (job.status, job.result_status) == ("done", "held")
+    assert job.result["reason"] == "validation_failed"
     assert "allergen_hit" in {entry["code"] for entry in job.result["details"]["issues"]}
 
 

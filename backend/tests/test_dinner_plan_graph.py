@@ -622,7 +622,23 @@ def test_approval_reuses_label_confirmation_only_for_unchanged_context(product_c
     assert tools.calls["load_context"] == 2
     assert tools.calls["validate_plan"] == 3
     assert job.result_status == ("held" if product_changed else "approved")
+    if product_changed:
+        assert job.result["reason"] == "needs_confirmation"
     assert job.result["ingredient_confirmations"][0]["id"] == "nc-1"
+
+
+def test_approval_holds_as_needs_confirmation_when_inventory_goes_stale():
+    tools = MockTools()
+    runner = make_runner(tools)
+    job = runner.start("job-1", HOUSEHOLD)
+    assert job.pending["kind"] == "approve_plan"
+    tools.inventory_fresh = False
+
+    job = answer(runner, job, {"approved": True})
+
+    assert (job.status, job.result_status) == ("done", "held")
+    assert job.result["reason"] == "needs_confirmation"
+    assert job.result["details"]["inventory_stale"] is True
 
 
 def test_unresolved_answer_holds_with_needs_confirmation():

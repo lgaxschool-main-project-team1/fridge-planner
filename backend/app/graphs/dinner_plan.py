@@ -337,12 +337,15 @@ def build_dinner_plan_graph(tools: DinnerPlanTools, checkpointer):
 
             validation = tools.validate_plan(state["plan"], conditions, inventory)
             if not fresh or not validation["ok"]:
+                # A failed rule (new allergy, shopping limit) cannot be fixed by a
+                # label check; the parent changes conditions and starts a new job.
+                reason = "validation_failed" if validation.get("issues") else "needs_confirmation"
                 return {
                     "stage": "await_approval",
                     "validation": validation,
                     "result": {
                         "status": "held",
-                        "reason": "needs_confirmation",
+                        "reason": reason,
                         "ingredient_confirmations": confirmations,
                         "details": {
                             **validation,
