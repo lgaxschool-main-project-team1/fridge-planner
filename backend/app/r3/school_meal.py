@@ -192,7 +192,8 @@ def parse_allergy_marking(raw: Any) -> list[int] | None:
     if not isinstance(raw, str) or not raw.strip() or not _MARK_ONLY.match(raw):
         return None
     numbers = [_CIRCLED[ch] for ch in raw if ch in _CIRCLED]
-    numbers += [int(n) for n in re.findall(r"\d{1,2}", raw)]
+    # Whole digit runs: "119" is one out-of-range number, not 11 and 9.
+    numbers += [int(n) for n in re.findall(r"\d+", raw)]
     if not numbers or any(n not in LUNCH_ALLERGENS for n in numbers):
         return None
     return sorted(set(numbers))

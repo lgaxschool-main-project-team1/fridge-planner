@@ -27,6 +27,10 @@ SOURCE = "kinder:songpa-01:5y"
         (None, None),
         ("", None),
         ("(25)", None),  # outside the standard 1~19 list: unconfirmed, not dropped
+        ("119", None),  # one number, not 11 and 9
+        ("(119)", None),
+        ("⑤119", None),
+        ("(5.6.119)", None),
         ("송파", None),  # not a marking at all
         ("5.6 땅콩", None),
     ],
