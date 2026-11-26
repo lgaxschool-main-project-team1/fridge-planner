@@ -374,6 +374,26 @@ def test_a7_requires_resolved_labels_and_checks_only_new_ingredients(tmp_path, s
     assert skip_instead["shopping_ingredients"] == []
 
 
+def test_a7_keeps_offering_replacements_when_the_selected_menu_changed(tmp_path, seed):
+    combos = [deepcopy(seed.combos[i]) for i in (0, 2)]
+    for combo in combos:
+        combo.update(status="verified", verification=VERIFIED_EVIDENCE)
+        combo["time"]["measured"] = True
+    tools = R3MenuTools(make_catalog(tmp_path, combos))
+    conditions = confirmed_conditions(tools.catalog, challenge=None)
+    checked = [{"ingredient_id": "chicken_thigh", "present": False, "presence_reason": "parent_no"}]
+    current = tools.suggest_alternatives("C001", 1, conditions, checked)
+    assert current["menu_unavailable"] is False
+
+    # The job still holds C001 v1, but the catalog no longer has that version.
+    stale = tools.suggest_alternatives("C001", 2, conditions, checked)
+    assert stale["menu_unavailable"] is True
+    assert stale["shopping_ingredients"] == []
+    assert [c["menu_id"] for c in stale["candidates"]] == ["C003"]
+    assert stale["held_reason"] is None
+    assert tools.pending_presence("C001", 2, conditions, checked) is None
+
+
 def test_b_d_only_use_confirmed_records_and_deduplicate_replays():
     common = {"household_id": "h1", "child_id": "c1", "meal_date": date(2026, 11, 2)}
     pending = build_meal_record(**common, plan_id="p1", ate=None, food_groups=["곡류"])
