@@ -121,7 +121,13 @@ class R3MenuTools:
             targets = {}
             for row in sorted(active_rows(combo, cond), key=lambda row: bool(row.get("optional"))):
                 ingredient_id = row["ingredient_id"]
-                targets[ingredient_id] = {"ingredient_id": ingredient_id, "name": row["name"]}
+                # pantry: basic seasoning a parent may confirm with one "all here" tap.
+                # Non-pantry rows past PHOTO_LIMIT are asked one by one.
+                targets[ingredient_id] = {
+                    "ingredient_id": ingredient_id,
+                    "name": row["name"],
+                    "pantry": ingredient_id in PANTRY,
+                }
             photo_targets = [row for iid, row in targets.items() if iid not in PANTRY][:PHOTO_LIMIT]
             eligible.append(
                 {

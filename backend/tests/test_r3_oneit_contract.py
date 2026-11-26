@@ -95,6 +95,21 @@ def test_a2_search_does_not_need_refrigerator_inventory(verified_catalog, seed):
     assert tools.rank_menus({**conditions, "school_meal": meal})["candidates"] == []
 
 
+def test_a2_manual_ingredients_mark_pantry_apart_from_photo_overflow(verified_catalog, monkeypatch):
+    from app.r3 import menu_tools
+    from app.r3.catalog import PANTRY
+
+    monkeypatch.setattr(menu_tools, "PHOTO_LIMIT", 1)
+    tools = R3MenuTools(verified_catalog)
+    candidate = tools.rank_menus(confirmed_conditions(verified_catalog))["candidates"][0]
+    manual = candidate["manual_ingredients"]
+    assert len(candidate["photo_targets"]) == 1
+    assert all(row["pantry"] is False for row in candidate["photo_targets"])
+    assert all(row["pantry"] is (row["ingredient_id"] in PANTRY) for row in manual)
+    # Both kinds exist here, so a screen must not bundle every manual row.
+    assert {row["pantry"] for row in manual} == {True, False}
+
+
 def confirmations(tools, conditions):
     menu = tools.rank_menus(conditions)["candidates"][0]
     return [
