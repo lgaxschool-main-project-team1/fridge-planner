@@ -1,0 +1,38 @@
+{
+  "retrieved_on": "2026-11-26",
+  "source_total": 2682,
+  "downloaded_records": 2682,
+  "unique_source_ids": 2682,
+  "brands": 298,
+  "blank_allergy_text": 560,
+  "flagged_record_counts": {
+    "soybean": 1486,
+    "beef": 112,
+    "peanut": 296,
+    "wheat": 1374,
+    "milk": 1172,
+    "egg": 710,
+    "sulfites": 120,
+    "tomato": 24,
+    "pork": 102,
+    "walnut": 216,
+    "pine_nut": 134,
+    "shellfish": 38,
+    "chicken": 32,
+    "shrimp": 304,
+    "buckwheat": 12,
+    "squid": 2,
+    "crab": 108
+  },
+  "not_collected": [
+    "푸드QR 인증 API 전체 제품",
+    "국내 전체 유통 제품",
+    "최신 포장지 사진",
+    "현행법 별표·부칙 확정 대조"
+  ],
+  "checks_passed": [
+    "조회 총수=저장 건수",
+    "원본 식별자 중복 없음",
+    "정규화 건수=원본 건수"
+  ]
+}

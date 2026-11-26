@@ -1,0 +1,40 @@
+[
+  {
+    "id": "sfic",
+    "name": "학교급식 통합플랫폼 알레르기 정보 / 표기 출처 한국소비자원",
+    "url": "https://www.sfic.go.kr/sfic/sfic-ui-u072",
+    "access": "공개 조회 전체 수집",
+    "license": "별도 재배포·상업적 이용 조건은 확인 필요"
+  },
+  {
+    "id": "neis_map",
+    "name": "인천광역시교육청 식품알레르기 안내",
+    "url": "https://www.ice.go.kr/icefood/cm/cntnts/cntntsView.do?cntntsId=629&mi=10779",
+    "access": "급식 1~19 번호 확인"
+  },
+  {
+    "id": "foodqr",
+    "name": "식품의약품안전처 푸드QR 정보 서비스",
+    "url": "https://www.data.go.kr/data/15143798/openapi.do",
+    "access": "API 문서 확인 / 인증키 미보유로 제품 레코드 미수집",
+    "license": "공공데이터포털 이용허락범위 제한 없음 표기"
+  },
+  {
+    "id": "law_snapshot",
+    "name": "시행규칙 별표2 2024-12-30 개정본",
+    "url": "https://law.go.kr/LSW/flDownload.do?bylClsCd=110201&flSeq=147458089",
+    "access": "이전 별표 내용 확인 / 현재 시행본 전체 대조 미완료"
+  },
+  {
+    "id": "law_current",
+    "name": "국가법령정보센터 현행 시행규칙",
+    "url": "https://www.law.go.kr/법령/식품등의표시ㆍ광고에관한법률시행규칙",
+    "access": "2026-11-26 시행 개정 표제 확인 / 별표·부칙 미대조"
+  },
+  {
+    "id": "law_proposal",
+    "name": "식약처 알레르기 표시대상 확대 입법예고",
+    "url": "https://www.mfds.go.kr/brd/m_209/view.do?seq=44285",
+    "access": "참깨·들깨·아몬드·캐슈너트 추가안 확인 / 최종 시행 여부·유예기간 확인 필요"
+  }
+]
