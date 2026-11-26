@@ -177,9 +177,11 @@ def test_not_seen_is_asked_and_parent_settles_it():
     }
     job = reply(runner, job, {"items": [{"ingredient_id": "tofu", "present": False}]})
     assert job.result["presence"] == {"tofu": False, "egg": True}
-    assert job.result["presence_reason"]["tofu"] == "no_visible_evidence"
+    # The parent's answer replaces the Vision reason (R3 rejects false + Vision code).
+    assert job.result["presence_reason"]["tofu"] == "parent_no"
     (check,) = job.result["ingredient_checks"]
     assert check["ingredient_id"] == "tofu" and check["present"] is False
+    assert check["vision_reason"] == "no_visible_evidence"
     assert check["confirmed_by"] == {"role": "parent", "id": "user-1"}
 
 

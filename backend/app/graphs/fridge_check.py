@@ -21,8 +21,10 @@ Rules and numbers marked "proposal" follow the #40 drafts and may still change:
   never sent to Vision. They are asked with one tap, together with any photo
   question, or on their own when the photo settled everything. A manual-only
   question is not counted and is not "final", so it never exhausts the budget
-  (R2/R3 2026-11-26, state.md section 6 A2~A4 note). Parent answers record
-  ``presence_reason`` ``parent_yes``/``parent_no`` for these items (R3).
+  (R2/R3 2026-11-26, state.md section 6 A2~A4 note).
+- Every parent answer (photo or manual item) sets ``presence_reason`` to
+  ``parent_yes``/``parent_no``; R3 Tools reject a reason that does not match the
+  value. The earlier Vision reason is kept as ``vision_reason`` in ``ingredient_checks``.
 """
 
 from typing import Any, Literal, Protocol, TypedDict
@@ -329,9 +331,13 @@ def add_fridge_check_nodes(builder: StateGraph, tools: FridgeCheckTools, exit_to
                 outcome: dict[str, Any] = {"without": True}
             else:
                 presence[ingredient_id] = item["present"]
+                # The parent's answer settles it, so the reason must match the value:
+                # R3 Tools reject e.g. present=false with a Vision "no_visible_evidence".
+                # The Vision reason is kept in the check record below.
                 outcome = {"present": item["present"]}
-                if ingredient_id in manual_ids:
-                    reasons[ingredient_id] = "parent_yes" if item["present"] else "parent_no"
+                if ingredient_id in reasons:
+                    outcome["vision_reason"] = reasons[ingredient_id]
+                reasons[ingredient_id] = "parent_yes" if item["present"] else "parent_no"
             checks.append(
                 {
                     "ingredient_id": ingredient_id,

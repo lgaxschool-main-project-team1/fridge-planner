@@ -5,6 +5,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 
 from app.graphs.graph_a import NOT_BUILT, build_graph_a
 from app.graphs.runner import GraphRunner, InMemoryJobLedger
+from app.r3.menu_tools import _presence_index
 
 HOUSEHOLD = "house-1"
 TOFU = {"ingredient_id": "tofu", "name": "두부"}
@@ -25,7 +26,8 @@ def menu(photo, manual):
 
 
 def seen(ingredient_id, status="confirmed"):
-    reason = "clearly_visible" if status == "confirmed" else "no_visible_evidence"
+    # Reason codes from docs/contracts/fridge_vision.md section 2.
+    reason = "appearance_distinct" if status == "confirmed" else "no_visible_evidence"
     return {
         "ingredient_id": ingredient_id,
         "status": status,
@@ -96,7 +98,7 @@ def test_seasonings_are_asked_after_photo_without_using_the_budget():
     assert job.result["next_step"] == "A8"
     assert job.result["presence"] == {"tofu": True, "soy_sauce": True, "salt": True}
     assert job.result["presence_reason"]["soy_sauce"] == "parent_yes"
-    assert job.result["presence_reason"]["tofu"] == "clearly_visible"
+    assert job.result["presence_reason"]["tofu"] == "appearance_distinct"
     assert job.result["confirmation_budget_exhausted"] is False
     assert job.result["unresolved_ingredient_ids"] == []
 
@@ -138,6 +140,38 @@ def test_missing_or_without_ingredient_goes_to_alternatives():
     assert job.result["presence"]["tofu"] is None
     # "without" is not unresolved: it is a choice, so A8 entry is decided by A7.
     assert job.result["unresolved_ingredient_ids"] == []
+
+
+def test_parent_answers_hand_off_reasons_r3_accepts():
+    # Vision misses tofu and egg; the parent says tofu is absent and egg present,
+    # and the seasoning is present. R3 rejects a reason that does not match.
+    egg = {"ingredient_id": "egg", "name": "달걀"}
+    tools = Tools(
+        menu([TOFU, egg], [SOY]),
+        results=[seen("tofu", "not_seen"), seen("egg", "not_seen")],
+    )
+    runner, job = choose(tools)
+    job = reply(runner, job, {"image_id": "img-1"})
+    items = [
+        {"ingredient_id": "tofu", "present": False},
+        {"ingredient_id": "egg", "present": True},
+        {"ingredient_id": "soy_sauce", "present": True},
+    ]
+    job = reply(runner, job, {"items": items})
+
+    rows = [
+        {
+            "ingredient_id": iid,
+            "present": value,
+            "presence_reason": job.result["presence_reason"].get(iid),
+        }
+        for iid, value in job.result["presence"].items()
+    ]
+    checked = _presence_index(rows)  # raises ValueError on a mismatched reason
+    assert checked["tofu"] == (False, "parent_no")
+    assert checked["egg"] == (True, "parent_yes")
+    vision = {c["ingredient_id"]: c.get("vision_reason") for c in job.result["ingredient_checks"]}
+    assert vision["tofu"] == "no_visible_evidence"
 
 
 def test_graph_a_never_reports_approved_before_a9():
