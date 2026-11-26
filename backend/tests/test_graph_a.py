@@ -1,17 +1,39 @@
 """Graph A, A4 -> A5-A6: photo targets, manual one-tap items and the next step."""
 
-from conftest import base_conditions
+import pytest
+from conftest import all_labels, base_conditions
 from langgraph.checkpoint.memory import InMemorySaver
 
 from app.graphs.graph_a import NOT_BUILT, build_graph_a
-from app.graphs.runner import GraphRunner, InMemoryJobLedger
-from app.r3.menu_tools import _presence_index
+from app.graphs.runner import GraphRunner, InMemoryJobLedger, InvalidAnswer
+from app.r3.menu_tools import R3MenuTools, _presence_index
 
 HOUSEHOLD = "house-1"
 TOFU = {"ingredient_id": "tofu", "name": "두부"}
 SOY = {"ingredient_id": "soy_sauce", "name": "간장"}
 SALT = {"ingredient_id": "salt", "name": "소금"}
+EGG = {"ingredient_id": "egg", "name": "달걀"}
 NO_HINT = {"fridge_zone": None, "frame_region": None}
+NO_SAFE_MENU = {"candidates": [], "shopping_ingredients": [], "held_reason": "no_safe_menu"}
+TOFU_TO_BUY = {"ingredient_id": "tofu", "unit": "g", "need_min": 150, "need_max": 200}
+WITH_EGG_MENU_AND_SHOP = {
+    "candidates": [
+        {
+            "candidate_id": "C002",
+            "menu_id": "C002",
+            "version": 1,
+            "name": "달걀 볶음밥",
+            "is_new": True,
+            "child_tip": None,
+            "main_food_group": "grain",
+            "photo_targets": [EGG],
+            "manual_ingredients": [],
+            "pending_presence": [{"ingredient_id": "egg", "name": "달걀", "presence_reason": None}],
+        }
+    ],
+    "shopping_ingredients": [TOFU_TO_BUY],
+    "held_reason": None,
+}
 
 
 def menu(photo, manual):
@@ -39,10 +61,17 @@ def seen(ingredient_id, status="confirmed"):
 class Tools:
     """R6/R3 stand-ins plus a Vision stub that returns ``results`` per photo."""
 
-    def __init__(self, candidate, results=None):
+    def __init__(self, candidate, results=None, alternatives=None):
         self.candidate = candidate
         self.results = results or []
+        # One R3 A7 answer per call; the last one repeats.
+        self.alternatives = alternatives or [NO_SAFE_MENU]
         self.vision_requests: list[list[str]] = []
+        self.a7_calls: list[dict] = []
+
+    def suggest_alternatives(self, menu_id, version, conditions, presence, **kw):
+        self.a7_calls.append({"menu_id": menu_id, "presence": presence, **kw})
+        return self.alternatives[min(len(self.a7_calls), len(self.alternatives)) - 1]
 
     def load_menu_context(self, household_id, meal_date):
         return {"conditions": base_conditions(), "school_source_id": None}
@@ -124,30 +153,34 @@ def test_seasoning_only_menu_skips_the_photo():
     assert tools.vision_requests == []
     job = reply(runner, job, {"items": [{"ingredient_id": "soy_sauce", "present": False}]})
 
-    assert job.result["presence_reason"]["soy_sauce"] == "parent_no"
-    assert job.result["next_step"] == "A7"
+    # Missing seasoning -> A7; the fake R3 has no safe menu left.
+    (call,) = tools.a7_calls
+    assert call["presence"] == [
+        {"ingredient_id": "soy_sauce", "present": False, "presence_reason": "parent_no"}
+    ]
+    assert job.result["reason"] == "no_safe_menu"
 
 
-def test_missing_or_without_ingredient_goes_to_alternatives():
+def test_without_ingredient_is_passed_to_alternatives():
     tools = Tools(menu([TOFU], []), results=[seen("tofu", "not_seen")])
     runner, job = choose(tools)
     job = reply(runner, job, {"image_id": "img-1"})
 
     job = reply(runner, job, {"items": [{"ingredient_id": "tofu", "without": True}]})
 
-    assert job.result["next_step"] == "A7"
-    assert job.result["without_ingredient_ids"] == ["tofu"]
-    assert job.result["presence"]["tofu"] is None
-    # "without" is not unresolved: it is a choice, so A8 entry is decided by A7.
-    assert job.result["unresolved_ingredient_ids"] == []
+    (call,) = tools.a7_calls
+    assert call["without_ingredient_ids"] == ["tofu"]
+    assert call["presence"][0]["present"] is None
+    # A normal question does not use up the budget.
+    assert call["confirmation_budget_exhausted"] is False
+    assert call["tried_menu_ids"] == []
 
 
 def test_parent_answers_hand_off_reasons_r3_accepts():
     # Vision misses tofu and egg; the parent says tofu is absent and egg present,
     # and the seasoning is present. R3 rejects a reason that does not match.
-    egg = {"ingredient_id": "egg", "name": "달걀"}
     tools = Tools(
-        menu([TOFU, egg], [SOY]),
+        menu([TOFU, EGG], [SOY]),
         results=[seen("tofu", "not_seen"), seen("egg", "not_seen")],
     )
     runner, job = choose(tools)
@@ -157,21 +190,109 @@ def test_parent_answers_hand_off_reasons_r3_accepts():
         {"ingredient_id": "egg", "present": True},
         {"ingredient_id": "soy_sauce", "present": True},
     ]
-    job = reply(runner, job, {"items": items})
+    reply(runner, job, {"items": items})
 
-    rows = [
-        {
-            "ingredient_id": iid,
-            "present": value,
-            "presence_reason": job.result["presence_reason"].get(iid),
-        }
-        for iid, value in job.result["presence"].items()
-    ]
-    checked = _presence_index(rows)  # raises ValueError on a mismatched reason
+    # Exactly what the graph sent to A7 must pass R3's own presence check.
+    checked = _presence_index(tools.a7_calls[0]["presence"])
     assert checked["tofu"] == (False, "parent_no")
     assert checked["egg"] == (True, "parent_yes")
-    vision = {c["ingredient_id"]: c.get("vision_reason") for c in job.result["ingredient_checks"]}
-    assert vision["tofu"] == "no_visible_evidence"
+    assert checked["soy_sauce"] == (True, "parent_yes")
+
+
+def _missing_tofu(alternatives):
+    tools = Tools(menu([TOFU], []), results=[seen("tofu", "not_seen")], alternatives=alternatives)
+    runner, job = choose(tools)
+    job = reply(runner, job, {"image_id": "img-1"})
+    job = reply(runner, job, {"items": [{"ingredient_id": "tofu", "present": False}]})
+    return tools, runner, job
+
+
+def test_alternative_screen_offers_menus_and_shopping():
+    _, _, job = _missing_tofu([WITH_EGG_MENU_AND_SHOP])
+
+    assert job.pending == {
+        "kind": "choose_alternative",
+        "options": [
+            {
+                "id": "menu:C002",
+                "type": "menu",
+                "menu_id": "C002",
+                "name": "달걀 볶음밥",
+                "is_new": True,
+                "child_tip": None,
+                "main_food_group": "grain",
+                "ask_count": 1,
+            },
+            {"id": "shop", "type": "shopping", "items": [TOFU_TO_BUY]},
+        ],
+    }
+
+
+def test_replacement_menu_asks_only_its_new_ingredient_without_photo():
+    tools, runner, job = _missing_tofu([WITH_EGG_MENU_AND_SHOP])
+
+    job = reply(runner, job, {"option_id": "menu:C002"})
+
+    assert job.pending["kind"] == "confirm_ingredients"
+    assert job.pending["final"] is True
+    assert [item["ingredient_id"] for item in job.pending["items"]] == ["egg"]
+    assert len(tools.vision_requests) == 1  # no new photo
+    job = reply(runner, job, {"items": [{"ingredient_id": "egg", "present": True}]})
+
+    # The old menu's missing tofu stays recorded but no longer sends us to A7.
+    assert job.result["next_step"] == "A8"
+    assert job.result["selected_menu"] == {"menu_id": "C002", "version": 1}
+    assert job.result["presence"] == {"tofu": False, "egg": True}
+    assert job.result["tried_menu_ids"] == ["C001"]
+    assert len(tools.a7_calls) == 1
+
+
+def test_second_alternative_round_only_uses_confirmed_ingredients():
+    tools, runner, job = _missing_tofu([WITH_EGG_MENU_AND_SHOP, NO_SAFE_MENU])
+    job = reply(runner, job, {"option_id": "menu:C002"})
+
+    job = reply(runner, job, {"items": [{"ingredient_id": "egg", "present": False}]})
+
+    second = tools.a7_calls[1]
+    assert second["menu_id"] == "C002"
+    assert second["confirmation_budget_exhausted"] is True
+    assert second["tried_menu_ids"] == ["C001"]
+    assert job.result["reason"] == "no_safe_menu"
+    assert job.result["details"]["tried_menu_ids"] == ["C001"]
+
+
+def test_shopping_goes_to_recheck_with_missing_ingredient_false():
+    _, runner, job = _missing_tofu([WITH_EGG_MENU_AND_SHOP])
+
+    job = reply(runner, job, {"option_id": "shop"})
+
+    assert job.result["next_step"] == "A8"
+    assert job.result["shopping_chosen"] is True
+    assert job.result["presence"] == {"tofu": False}
+    assert job.result["selected_menu"]["menu_id"] == "C001"
+
+
+def test_declined_alternative_holds():
+    _, runner, job = _missing_tofu([WITH_EGG_MENU_AND_SHOP])
+
+    job = reply(runner, job, {"option_id": None})
+
+    assert (job.status, job.result_status) == ("done", "held")
+    assert job.result["reason"] == "alternative_declined"
+
+
+def test_unoffered_alternative_is_rejected():
+    _, runner, job = _missing_tofu([WITH_EGG_MENU_AND_SHOP])
+
+    with pytest.raises(InvalidAnswer):
+        reply(runner, job, {"option_id": "menu:C999"})
+
+
+def test_no_safe_menu_holds_without_waiting():
+    _, _, job = _missing_tofu([NO_SAFE_MENU])
+
+    assert (job.status, job.result_status) == ("done", "held")
+    assert job.result["reason"] == "no_safe_menu"
 
 
 def test_graph_a_never_reports_approved_before_a9():
@@ -183,3 +304,47 @@ def test_graph_a_never_reports_approved_before_a9():
     assert (job.status, job.result_status) == ("done", "held")
     assert job.result["next_step"] == "A8"
     assert job.result["selected_menu"] == {"menu_id": "C001", "version": 3}
+
+
+class R3Tools(R3MenuTools):
+    """Real R3 ranking and A7 Tools; R6 lookup and Vision are stubbed (nothing seen)."""
+
+    def __init__(self, catalog, conditions):
+        super().__init__(catalog)
+        self._conditions_in = conditions
+
+    def load_menu_context(self, household_id, meal_date):
+        return {"conditions": self._conditions_in, "school_source_id": None}
+
+    def build_school_meal(self, schedules, **kw):
+        raise AssertionError("no school registered")
+
+    def check_photo_quality(self, image_id):
+        return {"ok": True, "reason": None}
+
+    def recognize_ingredients(self, image_id, required):
+        results = [seen(item["ingredient_id"], "not_seen") for item in required]
+        return {"photo_quality": "ok", "photo_issues": [], "ingredient_results": results}
+
+
+def test_real_r3_alternatives_accept_what_the_graph_sends(verified_catalog):
+    tools = R3Tools(verified_catalog, base_conditions(product_labels=all_labels(verified_catalog)))
+    graph = build_graph_a(tools, checkpointer=InMemorySaver())
+    runner = GraphRunner(graph, "dinner_plan", InMemoryJobLedger())
+    job = runner.start("job-1", HOUSEHOLD, {"meal_date": "2026-12-01"})
+    menu_id = job.pending["options"][0]["candidate_id"]
+    job = runner.resume(job.job_id, HOUSEHOLD, "parent", job.version, {"candidate_id": menu_id})
+    if job.pending["kind"] == "submit_fridge_image":
+        job = reply(runner, job, {"image_id": "img-1"})
+    assert job.pending["kind"] == "confirm_ingredients"
+
+    # First ingredient missing, everything else present.
+    asked = [item["ingredient_id"] for item in job.pending["items"]]
+    items = [{"ingredient_id": iid, "present": i > 0} for i, iid in enumerate(asked)]
+    job = reply(runner, job, {"items": items})
+
+    # Real R3 accepted the presence rows and keyword names. The seed catalog has a
+    # single verified menu, so no replacement exists and only shopping is offered.
+    assert job.pending["kind"] == "choose_alternative"
+    assert [option["id"] for option in job.pending["options"]] == ["shop"]
+    assert job.pending["options"][0]["items"][0]["ingredient_id"] == asked[0]
