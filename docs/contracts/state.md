@@ -216,3 +216,12 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 - **반영(2026-11-26):** 예전 그래프(`dinner_plan.py`)와 `inventory_confirm`·재고 수량 입력을 삭제했다. Worker는 그래프 레지스트리(`graphs/registry.py`)로 그래프 A를 실행한다.
 - **남음:** runner의 `resolve_ingredients` 응답 검사는 아직 예전 형식(`resolutions`·`outcome`)이다. 6절 형식(`items`·`resolution`·`product_id`·`proof_id`)으로 A8 구현 PR에서 바꾼다
 - 메모리 원장 → MySQL `agent_job`. 원자적 선점(`claim_waiting`)·최초 생성(`create_if_absent`)·상태·버전 조건 저장(`update_if`)은 메모리 원장에 구현돼 있으며 조건부 UPDATE·INSERT로 옮긴다
+
+
+## 11. PR #52 후속: PM 결정과 제품 라벨 입력 제안 (2026-11-26)
+
+**확정 기획(PM 최지훈):** 제품이 지정되지 않은 재료는 A8에서 필요할 때 제품 선택·실제 표시 확인을 요청한다. 미선택은 `label_unchecked`로 보류한다. 단골 설정의 제품 등록은 필수가 아니다. 등록 알레르기와 겹치는 혼입 우려는 실제 함유와 분리하여 부모에게 명시하고 확인 근거를 기록한 뒤 재검사한다. 무응답·미확인은 보류한다. **실제 함유(`allergen_hit`)는 부모 확인으로 해제할 수 없다.** 혼입 우려 확인을 기존 `label_checked_ok`에 자동 대응시키지 않는다. 응답 필드·증빙·재개 검사는 R2·R3·R6 합의 후 구현한다.
+
+**R3·R6 협의, 구현 계약 검증 필요:** R6는 원문·파싱 값·출처를 전달하고 R3는 번호·플래그·원재료 근거를 대조하여 `issues`와 `needs_confirmation`을 분류한다. `source_flagged_allergens`만으로 판정하지 않는다. 원재료 직접 근거가 등록 알레르기와 일치하면 `allergen_hit`로 제외하고, 불명확한 원재료는 부모 확인 대상으로 둔다. 알레르기 번호 파싱 실패·빈 원문은 `null`, 의미 미확인 코드는 `sfic:cd20`처럼 보존한다. 빈 값은 없음이 아니다.
+
+제안 필드와 제품 ID·내용 해시, 원재료 근거 범위 및 남은 문제는 [배치 README](../../data/allergy/2026-11-26/README.md)에 기록했다. 부모 확인 기록을 `product_id + label_hash`에 묶는 안은 R6 운영 직렬화·증빙 검증 합의가 필요하다. SFIC 이용 허락 확인 전에는 Mock을 사용한다. 기획서 22쪽 후속 개정을 함께 적용하며, 6절과 9절의 미합의 계약은 이번 기획 결정만으로 구현 완료가 되지 않는다.

@@ -39,6 +39,8 @@ jobs:
         run: python -m pytest -q
       - name: Test team GitHub helper
         run: python -m unittest discover -s ../tools/github-helper/tests -q
+      - name: Test allergy review snapshot
+        run: python -m unittest discover -s ../tools/allergy-data -p 'test_*.py' -q
       - name: Test deployment recovery logic
         run: python -m unittest discover -s ../infra/tests -v
 
