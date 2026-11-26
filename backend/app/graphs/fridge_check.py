@@ -17,6 +17,12 @@ Rules and numbers marked "proposal" follow the #40 drafts and may still change:
 - After the budget, one final batch question asks every unsettled ingredient;
   it is outside the budget (docs/02 section 1-2: never assume "absent").
 - Re-checking an alternative menu after A7 asks only, without a new photo (R3).
+- ``manual_ingredient_ids`` (pantry seasonings, items past the 6-photo limit) are
+  never sent to Vision. They are asked with one tap, together with any photo
+  question, or on their own when the photo settled everything. A manual-only
+  question is not counted and is not "final", so it never exhausts the budget
+  (R2/R3 2026-11-26, state.md section 6 A2~A4 note). Parent answers record
+  ``presence_reason`` ``parent_yes``/``parent_no`` for these items (R3).
 """
 
 from typing import Any, Literal, Protocol, TypedDict
@@ -61,6 +67,8 @@ class FridgeCheckState(TypedDict, total=False):
     required_ingredients: list[dict[str, str]]
     # "photo" (A5 first visit) or "confirm" (re-check after A7, no new photo).
     fridge_entry: Literal["photo", "confirm"]
+    # Input: IDs from ``required_ingredients`` that are asked without a photo.
+    manual_ingredient_ids: list[str]
     # Output, reused across visits. None = not settled yet (never "absent").
     presence: dict[str, Presence]
     presence_reason: dict[str, str]
@@ -86,6 +94,18 @@ def pending_ingredients(state: FridgeCheckState) -> list[dict[str, str]]:
     ]
 
 
+def split_pending(
+    state: FridgeCheckState,
+) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+    """Pending ingredients split into (photo targets, manual one-tap items)."""
+    manual = set(state.get("manual_ingredient_ids") or [])
+    pending = pending_ingredients(state)
+    return (
+        [item for item in pending if item["ingredient_id"] not in manual],
+        [item for item in pending if item["ingredient_id"] in manual],
+    )
+
+
 def _has_hint(hint: dict[str, Any] | None) -> bool:
     return bool(hint) and any(hint.get(key) is not None for key in ("fridge_zone", "frame_region"))
 
@@ -96,6 +116,7 @@ def decide(
     quality_reason: str | None,
     rounds_used: int,
     max_rounds: int = MAX_FRIDGE_ROUNDS,
+    manual: list[dict[str, str]] | None = None,
 ) -> dict[str, Any]:
     """Next action after a photo was inspected (fridge_vision.md section 5, R2 proposal).
 
@@ -105,12 +126,18 @@ def decide(
     2. ``uncertain`` with a location hint -> retake that spot
     3. photo issues and a pending ``uncertain``/``not_seen`` item -> retake the issue area
     4. otherwise -> one-tap question (default)
+
+    ``pending`` holds photo targets only. ``manual`` items join any question;
+    when only they are left, they are asked alone without using the budget.
     """
     pending_ids = [item["ingredient_id"] for item in pending]
+    manual_ids = [item["ingredient_id"] for item in manual or []]
     if not pending_ids:
+        if manual_ids:
+            return {"action": "ask", "final": False, "counted": False, "ingredient_ids": manual_ids}
         return {"action": "done"}
     if rounds_used >= max_rounds:
-        return {"action": "ask", "final": True, "ingredient_ids": pending_ids}
+        return {"action": "ask", "final": True, "ingredient_ids": pending_ids + manual_ids}
 
     if vision is None or vision.get("photo_quality") != "ok":
         reason = quality_reason or "unreadable"
@@ -139,7 +166,7 @@ def decide(
         }
         return {"action": "retake", "target": target, "reason": issue["type"]}
 
-    return {"action": "ask", "final": False, "ingredient_ids": pending_ids}
+    return {"action": "ask", "final": False, "ingredient_ids": pending_ids + manual_ids}
 
 
 def to_r3_presence(state: FridgeCheckState) -> dict[str, Any]:
@@ -189,6 +216,9 @@ def add_fridge_check_nodes(builder: StateGraph, tools: FridgeCheckTools, exit_to
                 "final": True,
                 "ingredient_ids": [item["ingredient_id"] for item in pending],
             }
+        elif not split_pending({**state, **update})[0]:
+            # Only manual items (seasonings): no photo to take, ask with one tap.
+            update["fridge_decision"] = decide([], None, None, 0, manual=pending)
         else:
             update["fridge_decision"] = {"action": "photo", "target": None, "reason": None}
         return update
@@ -199,7 +229,7 @@ def add_fridge_check_nodes(builder: StateGraph, tools: FridgeCheckTools, exit_to
             {
                 "kind": "submit_fridge_image",
                 "target": "fridge",
-                "required": pending_ingredients(state),
+                "required": split_pending(state)[0],
                 "retake_target": decision.get("target"),
                 "reason": decision.get("reason"),
                 "retake_count": state.get("fridge_rounds", 0),
@@ -218,7 +248,7 @@ def add_fridge_check_nodes(builder: StateGraph, tools: FridgeCheckTools, exit_to
                 "fridge_quality_reason": reason,
             }
         try:
-            vision = tools.recognize_ingredients(image_id, pending_ingredients(state))
+            vision = tools.recognize_ingredients(image_id, split_pending(state)[0])
         except VisionUnavailable:
             return {
                 "stage": "inspect_fridge_photo",
@@ -244,15 +274,17 @@ def add_fridge_check_nodes(builder: StateGraph, tools: FridgeCheckTools, exit_to
         }
 
     def decide_fridge(state: FridgeCheckState) -> dict:
+        photo, manual = split_pending(state)
         decision = decide(
-            pending_ingredients(state),
+            photo,
             state.get("fridge_vision"),
             state.get("fridge_quality_reason"),
             state.get("fridge_rounds", 0),
+            manual=manual,
         )
         rounds = state.get("fridge_rounds", 0)
         counted = decision["action"] == "retake" or (
-            decision["action"] == "ask" and not decision["final"]
+            decision["action"] == "ask" and not decision["final"] and decision.get("counted", True)
         )
         return {
             "stage": "decide_fridge",
@@ -263,6 +295,7 @@ def add_fridge_check_nodes(builder: StateGraph, tools: FridgeCheckTools, exit_to
     def confirm_ingredients(state: FridgeCheckState) -> dict:
         decision = state["fridge_decision"]
         asked = set(decision["ingredient_ids"])
+        manual_ids = set(state.get("manual_ingredient_ids") or [])
         results = {
             r["ingredient_id"]: r
             for r in (state.get("fridge_vision") or {}).get("ingredient_results", [])
@@ -271,6 +304,8 @@ def add_fridge_check_nodes(builder: StateGraph, tools: FridgeCheckTools, exit_to
             {
                 "ingredient_id": item["ingredient_id"],
                 "name": item.get("name"),
+                # Manual items have no photo; the app may group them ("모두 있어요").
+                "source": "manual" if item["ingredient_id"] in manual_ids else "photo",
                 "status": results.get(item["ingredient_id"], {}).get("status"),
                 # The app uses this hint for the "모르겠어요" guide (R3).
                 "retake_hint": results.get(item["ingredient_id"], {}).get("retake_hint")
@@ -283,6 +318,7 @@ def add_fridge_check_nodes(builder: StateGraph, tools: FridgeCheckTools, exit_to
             {"kind": "confirm_ingredients", "final": decision["final"], "items": items}
         )
         presence = dict(state["presence"])
+        reasons = dict(state["presence_reason"])
         without = list(state["without_ingredient_ids"])
         checks = list(state["ingredient_checks"])
         for item in answer["items"]:
@@ -294,6 +330,8 @@ def add_fridge_check_nodes(builder: StateGraph, tools: FridgeCheckTools, exit_to
             else:
                 presence[ingredient_id] = item["present"]
                 outcome = {"present": item["present"]}
+                if ingredient_id in manual_ids:
+                    reasons[ingredient_id] = "parent_yes" if item["present"] else "parent_no"
             checks.append(
                 {
                     "ingredient_id": ingredient_id,
@@ -305,6 +343,7 @@ def add_fridge_check_nodes(builder: StateGraph, tools: FridgeCheckTools, exit_to
         return {
             "stage": "confirm_ingredients",
             "presence": presence,
+            "presence_reason": reasons,
             "without_ingredient_ids": without,
             "ingredient_checks": checks,
             "final_confirm_used": state.get("final_confirm_used", False) or decision["final"],

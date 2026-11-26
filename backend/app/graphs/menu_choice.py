@@ -21,14 +21,13 @@ R3 answer (2026-11-26, state.md section 6 A2~A4 note):
 - ``manual_ingredients`` (pantry seasonings, items past the 6-photo limit) are
   asked with one tap in A5-A6 and go into ``presence``; A8 refuses missing ones.
 
-Draft: the A4a substitute product is not built yet, so ``cannot_cook`` just
-leaves through ``exit_cannot_cook``.
+Graph A is assembled in ``graph_a.py``; this module only adds the A1-A4 nodes.
 """
 
 from datetime import date
 from typing import Any, Protocol
 
-from langgraph.graph import END, START, StateGraph
+from langgraph.graph import StateGraph
 from langgraph.types import interrupt
 
 from app.graphs.state import CommonState
@@ -166,52 +165,3 @@ def add_menu_choice_nodes(
         "propose_candidates", route_after_propose, ["choose_menu", exit_hold]
     )
     builder.add_conditional_edges("choose_menu", route_after_choice, [exit_cook, exit_cannot_cook])
-
-
-def build_menu_choice_graph(tools: MenuChoiceTools, checkpointer):
-    """Run A1-A4 on its own until A5-A9 are joined; the result is the hand-off."""
-    if checkpointer is None:
-        raise ValueError("menu choice graph requires a checkpointer")
-
-    def menu_chosen(state: MenuChoiceState) -> dict:
-        menu = state["selected_menu"]
-        result = {
-            "status": "approved",
-            "selected_menu": {
-                key: menu[key]
-                for key in ("menu_id", "version", "photo_targets", "manual_ingredients")
-            },
-        }
-        return {"stage": "menu_chosen", "result": result}
-
-    def cannot_cook(state: MenuChoiceState) -> dict:
-        # Draft: A4a (verified substitute product) is not built yet.
-        return {"stage": "cannot_cook", "result": {"status": "substitute", "accepted": None}}
-
-    def hold(state: MenuChoiceState) -> dict:
-        rejected = state.get("rejected_menus") or []
-        codes = sorted({issue["code"] for r in rejected for issue in r.get("issues", [])})
-        return {
-            "stage": "hold",
-            "result": {
-                "status": "held",
-                "reason": state["hold_reason"],
-                "details": {"rejected_codes": codes},
-            },
-        }
-
-    builder = StateGraph(MenuChoiceState)
-    add_menu_choice_nodes(
-        builder,
-        tools,
-        exit_cook="menu_chosen",
-        exit_cannot_cook="cannot_cook",
-        exit_hold="hold",
-    )
-    builder.add_node("menu_chosen", menu_chosen)
-    builder.add_node("cannot_cook", cannot_cook)
-    builder.add_node("hold", hold)
-    builder.add_edge(START, "load_menu_context")
-    for name in ("menu_chosen", "cannot_cook", "hold"):
-        builder.add_edge(name, END)
-    return builder.compile(checkpointer=checkpointer)

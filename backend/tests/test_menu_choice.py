@@ -6,7 +6,7 @@ import pytest
 from conftest import all_labels, base_conditions
 from langgraph.checkpoint.memory import InMemorySaver
 
-from app.graphs.menu_choice import build_menu_choice_graph
+from app.graphs.graph_a import NOT_BUILT, build_graph_a
 from app.graphs.runner import GraphRunner, InMemoryJobLedger, InvalidAnswer, JobForbidden
 from app.r3.menu_tools import R3MenuTools
 from app.r3.school_meal import build_school_meal
@@ -29,7 +29,7 @@ CANDIDATE = {
 
 
 class FakeTools:
-    """Stand-ins for R6 lookups and R3 ranking. No rules are computed here."""
+    """Stand-ins for R6 lookups, R3 ranking and fridge Vision. No rules computed here."""
 
     def __init__(self, candidates=None, rejected=None, source_id="school-1"):
         self.candidates = [CANDIDATE] if candidates is None else candidates
@@ -56,9 +56,15 @@ class FakeTools:
         self.calls.append(("rank_menus", {"conditions": conditions, **kw}))
         return {"candidates": self.candidates, "rejected": self.rejected}
 
+    def check_photo_quality(self, image_id):
+        return {"ok": True, "reason": None}
+
+    def recognize_ingredients(self, image_id, required):
+        raise AssertionError("A1-A4 tests stop before Vision")
+
 
 def start(tools):
-    graph = build_menu_choice_graph(tools, checkpointer=InMemorySaver())
+    graph = build_graph_a(tools, checkpointer=InMemorySaver())
     runner = GraphRunner(graph, "dinner_plan", InMemoryJobLedger())
     return runner, runner.start("job-1", HOUSEHOLD, {"meal_date": MEAL_DATE})
 
@@ -108,26 +114,32 @@ def test_no_registered_school_continues_without_lunch_info():
     assert job.pending["kind"] == "choose_menu"
 
 
-def test_chosen_menu_hands_off_ranked_data_not_client_data():
+def test_ranking_is_called_once_and_one_candidate_is_offered():
+    tools = FakeTools()
+    runner, job = start(tools)
+
+    assert [name for name, _ in tools.calls].count("rank_menus") == 1
+    assert len(job.pending["options"]) == 1
+
+
+def test_chosen_menu_asks_for_photo_of_ranked_targets_only():
     runner, job = start(FakeTools())
 
     job = answer(runner, job, {"candidate_id": "C001"})
 
-    assert (job.status, job.result_status) == ("done", "approved")
-    assert job.result["selected_menu"] == {
-        "menu_id": "C001",
-        "version": 3,
-        "photo_targets": [{"ingredient_id": "tofu", "name": "두부"}],
-        "manual_ingredients": [{"ingredient_id": "soy_sauce", "name": "간장"}],
-    }
+    # Photo targets come from the ranked candidate in state, not from the client;
+    # seasonings (manual items) are not part of the photo request.
+    assert job.pending["kind"] == "submit_fridge_image"
+    assert job.pending["required"] == [{"ingredient_id": "tofu", "name": "두부"}]
 
 
-def test_cannot_cook_skips_photos():
+def test_cannot_cook_stops_before_photos_without_approval():
     runner, job = start(FakeTools())
 
     job = answer(runner, job, {"cannot_cook": True})
 
-    assert (job.status, job.result_status) == ("done", "substitute")
+    assert (job.status, job.result_status) == ("done", "held")
+    assert job.result == {"status": "held", "reason": NOT_BUILT, "next_step": "A4a"}
 
 
 def test_no_candidate_holds_without_waiting():
@@ -158,7 +170,7 @@ def test_invalid_choice_is_rejected_and_can_be_resent(bad):
         answer(runner, job, bad)
 
     # Rejected before the claim, so the same version still accepts a valid answer.
-    assert answer(runner, job, {"candidate_id": "C001"}).result_status == "approved"
+    assert answer(runner, job, {"candidate_id": "C001"}).pending["kind"] == "submit_fridge_image"
 
 
 def test_member_cannot_choose_menu():
@@ -170,11 +182,11 @@ def test_member_cannot_choose_menu():
 
 def test_requires_checkpointer():
     with pytest.raises(ValueError, match="checkpointer"):
-        build_menu_choice_graph(FakeTools(), checkpointer=None)
+        build_graph_a(FakeTools(), checkpointer=None)
 
 
 class R3Tools(R3MenuTools):
-    """Real R3 ranking and lunch Tools; only the R6 lookup is stubbed."""
+    """Real R3 ranking and lunch Tools; R6 lookup and Vision are stubbed."""
 
     def __init__(self, catalog, conditions):
         super().__init__(catalog)
@@ -193,6 +205,12 @@ class R3Tools(R3MenuTools):
     def build_school_meal(self, schedules, **kw):
         return build_school_meal(schedules, **kw)
 
+    def check_photo_quality(self, image_id):
+        return {"ok": True, "reason": None}
+
+    def recognize_ingredients(self, image_id, required):
+        raise AssertionError("not reached")
+
 
 def test_real_r3_tools_offer_verified_menu(verified_catalog):
     tools = R3Tools(verified_catalog, base_conditions(product_labels=all_labels(verified_catalog)))
@@ -202,5 +220,6 @@ def test_real_r3_tools_offer_verified_menu(verified_catalog):
     offered = [option["candidate_id"] for option in job.pending["options"]]
     assert offered
     job = answer(runner, job, {"candidate_id": offered[0]})
-    assert job.result["selected_menu"]["menu_id"] == offered[0]
-    assert len(job.result["selected_menu"]["photo_targets"]) <= 6
+    assert job.pending["kind"] in ("submit_fridge_image", "confirm_ingredients")
+    if job.pending["kind"] == "submit_fridge_image":
+        assert len(job.pending["required"]) <= 6

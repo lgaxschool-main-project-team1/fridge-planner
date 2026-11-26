@@ -166,7 +166,13 @@ def test_not_seen_is_asked_and_parent_settles_it():
         "kind": "confirm_ingredients",
         "final": False,
         "items": [
-            {"ingredient_id": "tofu", "name": "두부", "status": "not_seen", "retake_hint": NO_HINT}
+            {
+                "ingredient_id": "tofu",
+                "name": "두부",
+                "source": "photo",
+                "status": "not_seen",
+                "retake_hint": NO_HINT,
+            }
         ],
     }
     job = reply(runner, job, {"items": [{"ingredient_id": "tofu", "present": False}]})
