@@ -44,6 +44,9 @@ jobs:
 
   docker:
     name: Docker build and smoke test
+    permissions:
+      contents: read
+      id-token: write
     outputs:
       image_ref: ${{ steps.publish.outputs.image_ref }}
     needs: backend
@@ -55,7 +58,7 @@ jobs:
         run: docker compose config --quiet
       - name: Validate deployment Compose files
         env:
-          # Validation-only values: no NCR credentials or server connection required.
+          # Validation-only values: no registry credentials or server connection required.
           BACKEND_IMAGE: fridge-backend:ci-validation
           BACKEND_BIND_IP: 127.0.0.1
         run: |
@@ -169,33 +172,37 @@ jobs:
               assert response.status == 200
               assert json.load(response) == {"status": "ok"}
           PYTHON
-      - name: Publish tested image to NCR
+      - name: Configure AWS credentials for ECR
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        uses: aws-actions/configure-aws-credentials@v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_ECR_PUBLISH_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Publish tested image to ECR
         id: publish
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         env:
-          NCR_REGISTRY: ${{ vars.NCR_REGISTRY }}
-          NCR_ACCESS_KEY: ${{ secrets.NCR_ACCESS_KEY }}
-          NCR_SECRET_KEY: ${{ secrets.NCR_SECRET_KEY }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          ECR_REPOSITORY_URI: ${{ vars.ECR_REPOSITORY_URI }}
         run: |
           set -euo pipefail
-          : "${NCR_REGISTRY:?NCR_REGISTRY is missing}"
-          : "${NCR_ACCESS_KEY:?NCR_ACCESS_KEY is missing}"
-          : "${NCR_SECRET_KEY:?NCR_SECRET_KEY is missing}"
+          : "${AWS_REGION:?AWS_REGION is missing}"
+          : "${ECR_REPOSITORY_URI:?ECR_REPOSITORY_URI is missing}"
 
-          trap 'docker logout "$NCR_REGISTRY" >/dev/null 2>&1 || true' EXIT
-          printf '%s' "$NCR_SECRET_KEY" |
-            docker login "$NCR_REGISTRY" \
-              --username "$NCR_ACCESS_KEY" --password-stdin
+          registry="${ECR_REPOSITORY_URI%%/*}"
+          trap 'docker logout "$registry" >/dev/null 2>&1 || true' EXIT
+          aws ecr get-login-password --region "$AWS_REGION" |
+            docker login "$registry" --username AWS --password-stdin
 
           container_id=$(docker compose ps -q api)
           image_id=$(docker inspect --format '{{.Image}}' "$container_id")
-          target="$NCR_REGISTRY/fridge-backend:$GITHUB_SHA"
-
+          target="$ECR_REPOSITORY_URI:$GITHUB_SHA"
           docker tag "$image_id" "$target"
           docker push "$target"
+
           image_ref=""
           while IFS= read -r candidate; do
-            if [[ "$candidate" == "$NCR_REGISTRY/fridge-backend@sha256:"* ]]; then
+            if [[ "$candidate" == "$ECR_REPOSITORY_URI@sha256:"* ]]; then
               image_ref="$candidate"
               break
             fi
@@ -210,50 +217,3 @@ jobs:
         run: |
           docker compose down --volumes --remove-orphans
           docker compose -f infra/compose.front.yaml down --remove-orphans
-
-  deploy-backend:
-    name: Deploy backend
-    needs: docker
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, Linux, X64, ncp-backend-deploy]
-    timeout-minutes: 15
-    concurrency:
-      group: backend-deployment
-      cancel-in-progress: false
-    steps:
-      - name: Skip superseded main commits
-        id: current
-        uses: actions/github-script@v8
-        with:
-          script: |
-            const {data} = await github.rest.repos.getBranch({
-              ...context.repo, branch: 'main'
-            });
-            const current = data.commit.sha === context.sha;
-            core.setOutput('current', String(current));
-            if (!current) core.info('A newer main commit exists; skipping this deployment.');
-      - uses: actions/checkout@v6
-        if: steps.current.outputs.current == 'true'
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-      - name: Deploy verified image and check health
-        if: steps.current.outputs.current == 'true'
-        env:
-          IMAGE_REF: ${{ needs.docker.outputs.image_ref }}
-          NCR_REGISTRY: ${{ vars.NCR_REGISTRY }}
-          NCR_ACCESS_KEY: ${{ secrets.NCR_ACCESS_KEY }}
-          NCR_SECRET_KEY: ${{ secrets.NCR_SECRET_KEY }}
-        run: |
-          set -euo pipefail
-          : "${IMAGE_REF:?Published digest is missing}"
-          : "${NCR_REGISTRY:?NCR_REGISTRY is missing}"
-          : "${NCR_ACCESS_KEY:?NCR_ACCESS_KEY is missing}"
-          : "${NCR_SECRET_KEY:?NCR_SECRET_KEY is missing}"
-          export DOCKER_CONFIG
-          DOCKER_CONFIG=$(mktemp -d "$RUNNER_TEMP/ncr-deploy.XXXXXX")
-          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
-          printf '%s' "$NCR_SECRET_KEY" |
-            docker login "$NCR_REGISTRY" --username "$NCR_ACCESS_KEY" --password-stdin
-          python3 infra/scripts/deploy_backend.py \
-            --compose infra/compose.backend.yaml --image "$IMAGE_REF"
