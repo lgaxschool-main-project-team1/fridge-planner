@@ -170,7 +170,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 | `rejected` | 부모 거절 |
 | `held` | 보류. `result.reason`에 사유 |
 
-`held` 사유(2026-11-24 변경분은 제안): `validation_failed`(검증 실패, 아래 설명), `no_candidate`(사전 검증 통과 후보 0개. `rank_menus`가 후보 생성과 반려를 한 번에 처리하므로 같은 입력으로 다시 호출하지 않는다, 2026-11-26 기획서 수정본 13쪽), `alternative_declined`(없는 재료의 대안 거절), `needs_confirmation`(성분·알레르기 미확인이 해소되지 않음), `no_safe_menu`(확인 기회를 모두 쓴 뒤 보유가 확인된 재료만으로 만들 수 있는 대체 메뉴가 없음, R3 제안·6절). NEIS 실패로 급식 정보가 없는 경우는 보류 사유가 아니며 '급식 정보 없음'으로 계속 진행한다.
+`held` 사유(2026-11-24 변경분은 제안): `validation_failed`(검증 실패, 아래 설명), `no_candidate`(사전 검증 통과 후보 0개. `rank_menus`가 후보 생성과 반려를 한 번에 처리하므로 같은 입력으로 다시 호출하지 않는다, 2026-11-26 기획서 수정본 13쪽), `alternative_declined`(없는 재료의 대안 거절), `needs_confirmation`(성분·알레르기 미확인이 해소되지 않음), `no_safe_menu`(확인 기회를 모두 쓴 뒤 보유가 확인된 재료만으로 만들 수 있는 대체 메뉴가 없음, R3 제안·6절), `next_step_not_built`(초안 기간 전용: 그래프 A의 A4a·A8~A10이 아직 없어 그 지점에서 멈춤. `result.next_step`에 다음 노드와 R3에 넘길 값을 담고 `approved`는 반환하지 않는다. A4a·A8~A10이 들어오면 삭제. R6는 그 전까지 운영 서버에서 `ONEEAT_JOB_READER=mysql`과 Tool 팩토리를 켜지 않는다, 2026-11-26 R6 #59 리뷰). NEIS 실패로 급식 정보가 없는 경우는 보류 사유가 아니며 '급식 정보 없음'으로 계속 진행한다.
 
 - `validation_failed`는 별도 대기 지점 없이 종료한다. `held`의 `validation_failed` 사유로 `result.details`에 실패 사유와 확인할 조건(검증 결과의 `issues`)을 담아 보호자에게 보여준다. 보호자는 조건을 수정한 뒤 **새 작업**을 시작한다.
 
