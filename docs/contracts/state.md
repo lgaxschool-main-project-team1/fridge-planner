@@ -160,8 +160,10 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 | `confirm_meal` | B1 식후 한 탭 | `{"ate": bool}` | 부모 (구성원 허용 여부 확인 필요) |
 | `submit_plate_image` | B2 선택 접시 사진·재촬영 | `{"image_id"}`, 건너뛰기는 `{"image_id": null}` | 부모 (구성원 허용 여부 확인 필요) |
 | `confirm_taste` | B5 맛봄 확인 | `{"tasted_knowingly": bool}` — 아이가 알고 자발적으로 맛봤는지 | 부모 |
-| `confirm_schedule_cells` | C5 식단표 확인 | `{"period": {...}, "cells": [{"date", "meal", "menu"}]}` | 부모 |
+| `submit_schedule_image` | C3 식단표 사진·재촬영(제안) | `{"image_id"}` | 부모 |
+| `confirm_schedule_cells` | C6 식단표 확인 | 제안(2026-11-26 R2, 확인 필요): `{"period": {"year", "month"}, "cells": [{"date": "YYYY-MM-DD", "meal": "lunch" \| ..., "menus": [{"name", "allergy_numbers": [int] \| null}], "confirmed_empty"?: true}]}`. 메뉴가 여럿일 수 있고, 알레르기 번호가 없으면 `null`(미확인). 부모가 '없음'으로 확인한 칸은 `menus: []`와 `confirmed_empty: true`. 질문한 칸·잘린 범위를 모두 답해야 확인 완료 | 부모 |
 
+- **C 식단표 확인(제안):** C6 대기 데이터에는 R1 출력에서 만든 칸 목록과 함께 `needs_review` 칸, 기간 불명(`period_unknown`), 잘린 범위(`cropped` 영역)를 따로 싣는다. 부모가 직접 입력한 칸도 같은 형식으로 받는다. 미확인 범위가 남으면 저장하지 않고 `held(needs_confirmation)`로 끝낸다(R1 계약 "보완 확인 전 미확인 유지").
 - `confirm_meal`에 기한 내 응답이 없으면 '먹지 않음'이 아니라 미확인으로 남기고 집계에서 제외한다. 기한·알림은 **확인 필요**.
 
 ## 7. 결과 `result_status` — 2026-11-21 R2 수용, 2026-11-24 변경분은 제안(R2 확인 후 합의로 전환)
