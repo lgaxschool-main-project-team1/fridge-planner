@@ -1,6 +1,6 @@
 # 08. 원잇 API 명세 초안
 
-R2·R4·R6 검토용 제안이다. 기준은 2026-11-24 팀 기획서(`docs/planning-review/프로젝트_기획서_1호선_원잇.pdf`)와 [서비스 설계](04_서비스설계.md)다. 현재 외부에서 검증한 경로는 `GET https://oneat.duckdns.org/api/health`뿐이며, 업무 API는 아래 계약을 합의한 후 구현한다. 작업 원장·재개 규칙은 [작업 상태 계약](contracts/state.md)을 따른다.
+R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/planning-review/프로젝트_기획서_1호선_원잇.pdf`)와 [서비스 설계](04_서비스설계.md)다. 현재 외부에서 검증한 경로는 `GET https://oneat.duckdns.org/api/health`뿐이며, 업무 API는 아래 계약을 합의한 후 구현한다. 작업 원장·재개 규칙은 [작업 상태 계약](contracts/state.md)을 따른다.
 
 ## 공통 규칙
 
