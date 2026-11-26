@@ -40,8 +40,18 @@ WAIT_POINTS: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {
     ),
     "choose_alternative": ({"options": [{"id": "menu:C002"}]}, {"option_id": "menu:C002"}),
     "resolve_ingredients": (
-        {"items": [{"id": "nc-1"}]},
-        {"resolutions": [{"id": "nc-1", "outcome": "resolved", "basis": "product_label"}]},
+        {"items": [{"ingredient_id": "soy_sauce", "allowed": ["label_checked_ok", "exclude"]}]},
+        {
+            "items": [
+                {
+                    "ingredient_id": "soy_sauce",
+                    "resolution": "label_checked_ok",
+                    "basis": "product_label",
+                    "product_id": "prod-1",
+                    "proof_id": "proof-1",
+                }
+            ]
+        },
     ),
     "approve_plan": ({"plan": {}}, {"approved": True}),
 }

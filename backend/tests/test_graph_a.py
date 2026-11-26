@@ -4,7 +4,7 @@ import pytest
 from conftest import all_labels, base_conditions
 from langgraph.checkpoint.memory import InMemorySaver
 
-from app.graphs.graph_a import NOT_BUILT, build_graph_a
+from app.graphs.graph_a import build_graph_a
 from app.graphs.runner import GraphRunner, InMemoryJobLedger, InvalidAnswer
 from app.r3.menu_tools import R3MenuTools, _presence_index
 
@@ -61,13 +61,47 @@ def seen(ingredient_id, status="confirmed"):
 class Tools:
     """R6/R3 stand-ins plus a Vision stub that returns ``results`` per photo."""
 
-    def __init__(self, candidate, results=None, alternatives=None):
+    def __init__(self, candidate, results=None, alternatives=None, rechecks=None):
         self.candidate = candidate
         self.results = results or []
-        # One R3 A7 answer per call; the last one repeats.
+        # One R3 answer per call; the last one repeats.
         self.alternatives = alternatives or [NO_SAFE_MENU]
+        self.rechecks = rechecks or [plan_ok()]
         self.vision_requests: list[list[str]] = []
         self.a7_calls: list[dict] = []
+        self.a8_calls: list[dict] = []
+        self.resolution_calls: list[dict] = []
+        self.product_ids = {"soy_sauce": "prod-soy"}
+
+    def recheck_plan(self, menu_id, version, conditions, presence, **kw):
+        self.a8_calls.append(
+            {"menu_id": menu_id, "conditions": conditions, "presence": presence, **kw}
+        )
+        return self.rechecks[min(len(self.a8_calls), len(self.rechecks)) - 1]
+
+    def load_label_context(self, household_id, ingredient_ids):
+        return {
+            "current_product_ids": dict(self.product_ids),
+            "label_proofs": {"proof-1": {"ingredient_id": "soy_sauce", "status": "confirmed"}},
+        }
+
+    def apply_ingredient_resolutions(self, conditions, recheck, resolutions, **kw):
+        self.resolution_calls.append({"resolutions": resolutions, **kw})
+        if any(r.get("proof_id") == "forged" for r in resolutions):
+            raise ValueError("verified proof for the current product label is required")
+        excluded = [r["ingredient_id"] for r in resolutions if r["resolution"] == "exclude"]
+        unresolved = [r["ingredient_id"] for r in resolutions if r["resolution"] == "unresolved"]
+        labels = {
+            r["ingredient_id"]: {"status": "confirmed", "product_id": r["product_id"]}
+            for r in resolutions
+            if r["resolution"] == "label_checked_ok"
+        }
+        return {
+            "conditions": {**conditions, "product_labels": labels},
+            "excluded_ingredient_ids": excluded,
+            "unresolved_ingredient_ids": unresolved,
+            "recheck_count": 1,
+        }
 
     def suggest_alternatives(self, menu_id, version, conditions, presence, **kw):
         self.a7_calls.append({"menu_id": menu_id, "presence": presence, **kw})
@@ -88,6 +122,47 @@ class Tools:
     def recognize_ingredients(self, image_id, required):
         self.vision_requests.append([item["ingredient_id"] for item in required])
         return {"photo_quality": "ok", "photo_issues": [], "ingredient_results": self.results}
+
+
+def plan_ok(to_buy=()):
+    rows = [
+        {
+            "ingredient_id": "tofu",
+            "name": "두부",
+            "unit": "g",
+            "need_min": 150,
+            "need_max": 200,
+            "presence": "tofu" not in to_buy,
+            "presence_reason": None,
+            "to_buy": "tofu" in to_buy,
+        }
+    ]
+    return {
+        "ok": True,
+        "issues": [],
+        "needs_confirmation": [],
+        "ingredients": rows,
+        "basis_servings": {"adult": 2, "child": 1},
+        "recheck_count": 0,
+    }
+
+
+def plan_with(issues=(), needs=()):
+    return {**plan_ok(), "ok": False, "issues": list(issues), "needs_confirmation": list(needs)}
+
+
+LABEL_NEED = {
+    "type": "label_unchecked",
+    "ingredient_id": "soy_sauce",
+    "allowed": ["label_checked_ok", "exclude", "unresolved"],
+}
+LABEL_OK = {
+    "ingredient_id": "soy_sauce",
+    "resolution": "label_checked_ok",
+    "basis": "product_label",
+    "product_id": "prod-soy",
+    "proof_id": "proof-1",
+}
 
 
 def choose(tools):
@@ -123,13 +198,18 @@ def test_seasonings_are_asked_after_photo_without_using_the_budget():
     ]
     job = reply(runner, job, {"items": items})
 
-    assert job.result["reason"] == NOT_BUILT
-    assert job.result["next_step"] == "A8"
-    assert job.result["presence"] == {"tofu": True, "soy_sauce": True, "salt": True}
-    assert job.result["presence_reason"]["soy_sauce"] == "parent_yes"
-    assert job.result["presence_reason"]["tofu"] == "appearance_distinct"
-    assert job.result["confirmation_budget_exhausted"] is False
-    assert job.result["unresolved_ingredient_ids"] == []
+    # Everything present -> A8 recheck -> A9 wait.
+    assert job.pending["kind"] == "approve_plan"
+    (call,) = tools.a8_calls
+    presence = {row["ingredient_id"]: row for row in call["presence"]}
+    assert {iid: row["present"] for iid, row in presence.items()} == {
+        "tofu": True,
+        "soy_sauce": True,
+        "salt": True,
+    }
+    assert presence["soy_sauce"]["presence_reason"] == "parent_yes"
+    assert presence["tofu"]["presence_reason"] == "appearance_distinct"
+    assert call["recheck_count"] == 0
 
 
 def test_pantry_flag_reaches_the_question_screen():
@@ -270,10 +350,13 @@ def test_replacement_menu_asks_only_its_new_ingredient_without_photo():
     job = reply(runner, job, {"items": [{"ingredient_id": "egg", "present": True}]})
 
     # The old menu's missing tofu stays recorded but no longer sends us to A7.
-    assert job.result["next_step"] == "A8"
-    assert job.result["selected_menu"] == {"menu_id": "C002", "version": 1}
-    assert job.result["presence"] == {"tofu": False, "egg": True}
-    assert job.result["tried_menu_ids"] == ["C001"]
+    assert job.pending["kind"] == "approve_plan"
+    (call,) = tools.a8_calls
+    assert call["menu_id"] == "C002"
+    assert {row["ingredient_id"]: row["present"] for row in call["presence"]} == {
+        "tofu": False,
+        "egg": True,
+    }
     assert len(tools.a7_calls) == 1
 
 
@@ -307,14 +390,17 @@ def test_second_alternative_round_only_uses_confirmed_ingredients():
 
 
 def test_shopping_goes_to_recheck_with_missing_ingredient_false():
-    _, runner, job = _missing_tofu([WITH_EGG_MENU_AND_SHOP])
+    tools, runner, job = _missing_tofu([WITH_EGG_MENU_AND_SHOP])
 
     job = reply(runner, job, {"option_id": "shop"})
 
-    assert job.result["next_step"] == "A8"
-    assert job.result["shopping_chosen"] is True
-    assert job.result["presence"] == {"tofu": False}
-    assert job.result["selected_menu"]["menu_id"] == "C001"
+    # Buying intent -> A8 with tofu still false; A8 computes to_buy (R3 #57).
+    assert job.pending["kind"] == "approve_plan"
+    (call,) = tools.a8_calls
+    assert call["menu_id"] == "C001"
+    assert call["presence"] == [
+        {"ingredient_id": "tofu", "present": False, "presence_reason": "parent_no"}
+    ]
 
 
 def test_declined_alternative_holds():
@@ -346,9 +432,10 @@ def test_graph_a_never_reports_approved_before_a9():
 
     job = reply(runner, job, {"image_id": "img-1"})
 
-    assert (job.status, job.result_status) == ("done", "held")
-    assert job.result["next_step"] == "A8"
-    assert job.result["selected_menu"] == {"menu_id": "C001", "version": 3}
+    # A8 passed, but the job waits for the parent instead of approving itself.
+    assert job.status == "waiting"
+    assert job.pending["kind"] == "approve_plan"
+    assert job.result_status is None
 
 
 class R3Tools(R3MenuTools):
