@@ -1,0 +1,49 @@
+"""Run queued and resuming dinner jobs using the local MySQL integration."""
+
+from collections.abc import Callable
+from typing import Any
+from uuid import UUID
+
+from celery import Celery
+from langgraph.types import Command
+
+from .celery_config import JOB_TASK
+from .graphs.registry import build_graph
+from .mysql_checkpointer import open_mysql_checkpointer
+from .mysql_connection import open_mysql
+from .mysql_job_execution import run_pending_job
+from .mysql_worker_job import ClaimedJob
+
+
+def register_job_task(
+    app: Celery,
+    *,
+    tools_for_job: Callable[[ClaimedJob], Any],
+) -> None:
+    def invoke_graph(job: ClaimedJob, response: dict[str, Any] | None) -> dict[str, Any]:
+        with open_mysql_checkpointer() as saver:
+            # R2 registry: the stored graph name picks the builder (unknown -> ValueError).
+            graph = build_graph(job.graph, tools_for_job(job), checkpointer=saver)
+            config = {"configurable": {"thread_id": job.job_id}}
+            if response is not None:
+                return graph.invoke(Command(resume=response), config)
+            # Request fields (meal_date, adult lunch/goal) first; server-owned IDs win.
+            graph_input = {
+                **job.request_payload,
+                "job_id": job.job_id,
+                "household_id": job.household_id,
+                "graph": job.graph,
+            }
+            return graph.invoke(graph_input, config)
+
+    # shared=False: register on this app only. Celery's default shares the task
+    # globally, so a later app would silently keep the first callable.
+    @app.task(name=JOB_TASK, shared=False)
+    def run_job(job_id: str) -> str:
+        try:
+            parsed_id = UUID(job_id)
+        except (ValueError, TypeError, AttributeError):
+            return "skipped"
+        if parsed_id.version != 4 or str(parsed_id) != job_id:
+            return "skipped"
+        return run_pending_job(job_id, open_connection=open_mysql, invoke_graph=invoke_graph)

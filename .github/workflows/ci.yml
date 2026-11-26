@@ -37,11 +37,16 @@ jobs:
         run: ruff format --check .
       - name: Test
         run: python -m pytest -q
+      - name: Test team GitHub helper
+        run: python -m unittest discover -s ../tools/github-helper/tests -q
       - name: Test deployment recovery logic
         run: python -m unittest discover -s ../infra/tests -v
 
   docker:
     name: Docker build and smoke test
+    permissions:
+      contents: read
+      id-token: write
     outputs:
       image_ref: ${{ steps.publish.outputs.image_ref }}
     needs: backend
@@ -53,7 +58,7 @@ jobs:
         run: docker compose config --quiet
       - name: Validate deployment Compose files
         env:
-          # Validation-only values: no NCR credentials or server connection required.
+          # Validation-only values: no registry credentials or server connection required.
           BACKEND_IMAGE: fridge-backend:ci-validation
           BACKEND_BIND_IP: 127.0.0.1
         run: |
@@ -68,10 +73,11 @@ jobs:
           set -euo pipefail
           export DATA_SECRETS_DIR
           DATA_SECRETS_DIR=$(mktemp -d "$RUNNER_TEMP/data-secrets.XXXXXX")
-          export WORKER_IMAGE WORKER_SECRETS_DIR REDIS_HOST REDIS_TLS_DIR
+          export WORKER_IMAGE WORKER_SECRETS_DIR REDIS_HOST MYSQL_HOST REDIS_TLS_DIR
           WORKER_IMAGE=$(docker inspect --format '{{.Image}}' "$(docker compose ps -q api)")
           WORKER_SECRETS_DIR=$DATA_SECRETS_DIR
           REDIS_HOST=redis
+          MYSQL_HOST=mysql
           REDIS_TLS_DIR="$DATA_SECRETS_DIR/tls"
           data=(docker compose -f infra/compose.data.yaml -f infra/compose.data.tls.yaml)
           worker=(docker compose -f infra/compose.worker.yaml -f infra/compose.worker.ci.yaml)
@@ -83,9 +89,45 @@ jobs:
           trap cleanup_data EXIT
           python3 infra/scripts/init_data_secrets.py --directory "$DATA_SECRETS_DIR"
           python3 infra/scripts/init_redis_tls.py --directory "$REDIS_TLS_DIR" --server-ip 10.20.2.6
+          python3 infra/scripts/init_mysql_tls.py --directory "$REDIS_TLS_DIR" --server-ip 10.20.2.6
           cp "$REDIS_TLS_DIR/ca.crt" "$WORKER_SECRETS_DIR/redis-ca.crt"
           "${data[@]}" config --quiet
           "${data[@]}" up -d --wait --wait-timeout 180
+          for migration in backend/migrations/*.sql; do
+            "${data[@]}" exec -T mysql sh -ec \
+              'MYSQL_PWD=$(cat /run/secrets/mysql_password) mysql --protocol=TCP -h 127.0.0.1 -u fridge_app -D fridge_planner' \
+              < "$migration"
+          done
+          jobs_count=$("${data[@]}" exec -T mysql sh -ec \
+            'MYSQL_PWD=$(cat /run/secrets/mysql_password) mysql --protocol=TCP -h 127.0.0.1 -u fridge_app -D fridge_planner -Nse "SELECT COUNT(*) FROM agent_job"')
+          [[ "$jobs_count" == 0 ]]
+          # Runtime account: DML only, TLS required (password goes over stdin).
+          runtime_password="$DATA_SECRETS_DIR/mysql_runtime_password"
+          python3 infra/scripts/init_mysql_runtime_user.py \
+            --container "$("${data[@]}" ps -q mysql)" --password-file "$runtime_password"
+          runtime_sql() {
+            "${data[@]}" exec -T mysql sh -c \
+              "MYSQL_PWD=\$(cat) mysql --protocol=TCP -h 127.0.0.1 -u fridge_runtime -D fridge_planner $1 -Nse \"$2\"" \
+              < "$runtime_password"
+          }
+          # Chain check here; the Worker's Python client also checks the host name.
+          verified='--ssl-mode=VERIFY_CA --ssl-ca=/run/secrets/redis_ca'
+          [[ "$(runtime_sql "$verified" 'SELECT COUNT(*) FROM agent_job')" == 0 ]]
+          if runtime_sql --ssl-mode=DISABLED 'SELECT 1' >/dev/null 2>&1; then
+            echo "runtime account accepted a plain-text connection" >&2; exit 1
+          fi
+          if runtime_sql "$verified" 'CREATE TABLE ci_denied (id INT)' >/dev/null 2>&1; then
+            echo "runtime account was allowed DDL" >&2; exit 1
+          fi
+          # LangGraph checkpoint tables are schema: create them with the migration account.
+          docker run --rm --network fridge-data_default \
+            -v "$DATA_SECRETS_DIR/mysql_password:/run/secrets/mysql_password:ro" \
+            -v "$REDIS_TLS_DIR/ca.crt:/run/secrets/mysql_ca:ro" \
+            -e ONEEAT_MYSQL_HOST=mysql -e ONEEAT_MYSQL_USER=fridge_app \
+            -e ONEEAT_MYSQL_DATABASE=fridge_planner \
+            -e ONEEAT_MYSQL_PASSWORD_FILE=/run/secrets/mysql_password \
+            -e ONEEAT_MYSQL_CA_FILE=/run/secrets/mysql_ca \
+            "$WORKER_IMAGE" python -m app.mysql_checkpointer
           "${data[@]}" exec -T mysql sh -ec \
             'MYSQL_PWD=$(cat /run/secrets/mysql_password) mysql --protocol=TCP -h 127.0.0.1 -u fridge_app -D fridge_planner -e "CREATE TABLE ci_probe (id INT PRIMARY KEY); INSERT INTO ci_probe VALUES (1);"'
           root_hosts=$("${data[@]}" exec -T mysql sh -ec \
@@ -109,6 +151,16 @@ jobs:
           "${worker[@]}" up -d --wait --wait-timeout 120
           "${worker[@]}" exec -T worker python -m app.worker_check smoke
           "${worker[@]}" exec -T worker python -m app.worker_check reject-untrusted
+          mysql_check=$("${worker[@]}" exec -T worker python -m app.mysql_connection check)
+          [[ "$mysql_check" == 'MySQL connection ok (TLS: yes).' ]]
+          "${worker[@]}" exec -T worker python - < infra/tests/ci_mysql_job_smoke.py
+          backup_config="$DATA_SECRETS_DIR/backup-config"
+          mkdir -p "$backup_config"
+          cp infra/compose.data.yaml infra/compose.data.tls.yaml "$backup_config/"
+          touch "$backup_config/data.env"
+          python3 infra/scripts/mysql_backup.py backup --directory "$backup_config" --output "$DATA_SECRETS_DIR/backups"
+          archives=("$DATA_SECRETS_DIR/backups/"*.sql.gz)
+          python3 infra/scripts/mysql_backup.py verify "${archives[0]}"
       - name: Validate Nginx configuration
         run: docker compose -f infra/compose.front.yaml run --rm --no-deps nginx nginx -t
       - name: Verify HTTP response
@@ -120,33 +172,37 @@ jobs:
               assert response.status == 200
               assert json.load(response) == {"status": "ok"}
           PYTHON
-      - name: Publish tested image to NCR
+      - name: Configure AWS credentials for ECR
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        uses: aws-actions/configure-aws-credentials@v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_ECR_PUBLISH_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Publish tested image to ECR
         id: publish
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         env:
-          NCR_REGISTRY: ${{ vars.NCR_REGISTRY }}
-          NCR_ACCESS_KEY: ${{ secrets.NCR_ACCESS_KEY }}
-          NCR_SECRET_KEY: ${{ secrets.NCR_SECRET_KEY }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          ECR_REPOSITORY_URI: ${{ vars.ECR_REPOSITORY_URI }}
         run: |
           set -euo pipefail
-          : "${NCR_REGISTRY:?NCR_REGISTRY is missing}"
-          : "${NCR_ACCESS_KEY:?NCR_ACCESS_KEY is missing}"
-          : "${NCR_SECRET_KEY:?NCR_SECRET_KEY is missing}"
+          : "${AWS_REGION:?AWS_REGION is missing}"
+          : "${ECR_REPOSITORY_URI:?ECR_REPOSITORY_URI is missing}"
 
-          trap 'docker logout "$NCR_REGISTRY" >/dev/null 2>&1 || true' EXIT
-          printf '%s' "$NCR_SECRET_KEY" |
-            docker login "$NCR_REGISTRY" \
-              --username "$NCR_ACCESS_KEY" --password-stdin
+          registry="${ECR_REPOSITORY_URI%%/*}"
+          trap 'docker logout "$registry" >/dev/null 2>&1 || true' EXIT
+          aws ecr get-login-password --region "$AWS_REGION" |
+            docker login "$registry" --username AWS --password-stdin
 
           container_id=$(docker compose ps -q api)
           image_id=$(docker inspect --format '{{.Image}}' "$container_id")
-          target="$NCR_REGISTRY/fridge-backend:$GITHUB_SHA"
-
+          target="$ECR_REPOSITORY_URI:$GITHUB_SHA"
           docker tag "$image_id" "$target"
           docker push "$target"
+
           image_ref=""
           while IFS= read -r candidate; do
-            if [[ "$candidate" == "$NCR_REGISTRY/fridge-backend@sha256:"* ]]; then
+            if [[ "$candidate" == "$ECR_REPOSITORY_URI@sha256:"* ]]; then
               image_ref="$candidate"
               break
             fi
@@ -161,50 +217,3 @@ jobs:
         run: |
           docker compose down --volumes --remove-orphans
           docker compose -f infra/compose.front.yaml down --remove-orphans
-
-  deploy-backend:
-    name: Deploy backend
-    needs: docker
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, Linux, X64, ncp-backend-deploy]
-    timeout-minutes: 15
-    concurrency:
-      group: backend-deployment
-      cancel-in-progress: false
-    steps:
-      - name: Skip superseded main commits
-        id: current
-        uses: actions/github-script@v8
-        with:
-          script: |
-            const {data} = await github.rest.repos.getBranch({
-              ...context.repo, branch: 'main'
-            });
-            const current = data.commit.sha === context.sha;
-            core.setOutput('current', String(current));
-            if (!current) core.info('A newer main commit exists; skipping this deployment.');
-      - uses: actions/checkout@v6
-        if: steps.current.outputs.current == 'true'
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-      - name: Deploy verified image and check health
-        if: steps.current.outputs.current == 'true'
-        env:
-          IMAGE_REF: ${{ needs.docker.outputs.image_ref }}
-          NCR_REGISTRY: ${{ vars.NCR_REGISTRY }}
-          NCR_ACCESS_KEY: ${{ secrets.NCR_ACCESS_KEY }}
-          NCR_SECRET_KEY: ${{ secrets.NCR_SECRET_KEY }}
-        run: |
-          set -euo pipefail
-          : "${IMAGE_REF:?Published digest is missing}"
-          : "${NCR_REGISTRY:?NCR_REGISTRY is missing}"
-          : "${NCR_ACCESS_KEY:?NCR_ACCESS_KEY is missing}"
-          : "${NCR_SECRET_KEY:?NCR_SECRET_KEY is missing}"
-          export DOCKER_CONFIG
-          DOCKER_CONFIG=$(mktemp -d "$RUNNER_TEMP/ncr-deploy.XXXXXX")
-          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
-          printf '%s' "$NCR_SECRET_KEY" |
-            docker login "$NCR_REGISTRY" --username "$NCR_ACCESS_KEY" --password-stdin
-          python3 infra/scripts/deploy_backend.py \
-            --compose infra/compose.backend.yaml --image "$IMAGE_REF"

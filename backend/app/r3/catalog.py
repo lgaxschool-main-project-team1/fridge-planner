@@ -1,0 +1,184 @@
+"""Reviewed combinations (검수 조합) and the ingredient master.
+
+The JSON files under ``data/`` are the R3 seed until R6 loads them into MySQL.
+
+Publication policy: for each combo_id only the highest version counts. It is
+searchable when its status is in the allowed statuses (production: verified).
+A retired or newer candidate version therefore hides older verified versions.
+A combination marked ``verified`` must carry cooking evidence, or loading fails.
+"""
+
+import copy
+import datetime as dt
+import json
+from collections import Counter
+from collections.abc import Iterable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from app.r3 import allergens
+
+DATA_DIR = Path(__file__).parent / "data"
+
+# Seasonings a photo cannot track. They are assumed on hand but still need a
+# confirmed product label when processed.
+PANTRY = frozenset(
+    {
+        "water",
+        "salt",
+        "sugar",
+        "pepper",
+        "oil",
+        "sesame_oil",
+        "soy_sauce",
+        "soup_soy_sauce",
+        "gochujang",
+        "gochugaru",
+        "garlic",
+    }
+)
+
+# Appliance codes accepted from conditions, mapped to the names in the seed.
+APPLIANCES: dict[str, str] = {
+    "stove": "가스레인지_인덕션",
+    "oven": "오븐",
+    "air_fryer": "에어프라이어",
+    "microwave": "전자레인지",
+    "rice_cooker": "전기밥솥",
+}
+
+CHECKLIST = ("split_point_works", "amounts_ok", "time_ok", "challenge_awareness_ok")
+REVIEWER_IDS = frozenset({"R1", "R2", "R3", "R4", "R5", "R6"})
+
+
+class CatalogError(ValueError):
+    pass
+
+
+def evidence_problems(combo: dict[str, Any], today: dt.date | None = None) -> list[str]:
+    """Why a combination may not be ``verified`` (empty = evidence complete)."""
+    v = combo.get("verification") or {}
+    problems = []
+    if v.get("cooked") is not True:
+        problems.append("cooked")
+    reviewers = v.get("cooked_by")
+    if (
+        not isinstance(reviewers, list)
+        or not reviewers
+        or any(
+            not isinstance(reviewer, str) or reviewer not in REVIEWER_IDS for reviewer in reviewers
+        )
+    ):
+        problems.append("cooked_by")
+    try:
+        cooked_on = dt.date.fromisoformat(v.get("cooked_on"))
+        if cooked_on > (today or dt.date.today()):
+            problems.append("cooked_on_future")
+    except (TypeError, ValueError):
+        problems.append("cooked_on")
+    photos = v.get("photo_keys")
+    if (
+        not isinstance(photos, list)
+        or not photos
+        or not all(isinstance(k, str) and k.strip() for k in photos)
+    ):
+        problems.append("photo_keys")
+    checklist = v.get("checklist") or {}
+    if not isinstance(checklist, dict) or not all(checklist.get(k) is True for k in CHECKLIST):
+        problems.append("checklist")
+    if (combo.get("time") or {}).get("measured") is not True:
+        problems.append("time_measured")
+    return problems
+
+
+@dataclass(frozen=True)
+class Catalog:
+    combos: tuple[dict[str, Any], ...]
+    ingredients: dict[str, dict[str, Any]]
+
+    def get(self, combo_id: Any, version: Any) -> dict[str, Any] | None:
+        for combo in self.combos:
+            if combo["combo_id"] == combo_id and combo["version"] == version:
+                return copy.deepcopy(combo)
+        return None
+
+    def latest_version(self, combo_id: Any) -> int | None:
+        versions = [c["version"] for c in self.combos if c["combo_id"] == combo_id]
+        return max(versions) if versions else None
+
+    def published(self, statuses: Iterable[str]) -> list[dict[str, Any]]:
+        allowed = set(statuses)
+        latest: dict[str, dict[str, Any]] = {}
+        for combo in self.combos:
+            current = latest.get(combo["combo_id"])
+            if current is None or combo["version"] > current["version"]:
+                latest[combo["combo_id"]] = combo
+        return [copy.deepcopy(c) for _, c in sorted(latest.items()) if c["status"] in allowed]
+
+    def ingredient_allergens(self, ingredient_id: str) -> frozenset[str]:
+        item = self.ingredients.get(ingredient_id)
+        return allergens.normalize_all(item["allergens"]) if item else frozenset()
+
+    def is_processed(self, ingredient_id: str) -> bool:
+        item = self.ingredients.get(ingredient_id)
+        # Unknown ingredient: treat as processed so its label must be confirmed.
+        return True if item is None else bool(item["processed"])
+
+    def id_for_name(self, name: Any) -> str | None:
+        if not isinstance(name, str) or not name:
+            return None
+        if name in self.ingredients:
+            return name
+        for ingredient_id, item in self.ingredients.items():
+            if item["name"] == name:
+                return ingredient_id
+        return None
+
+
+def check(catalog: Catalog) -> None:
+    keys = Counter((c["combo_id"], c["version"]) for c in catalog.combos)
+    duplicates = sorted(key for key, count in keys.items() if count > 1)
+    if duplicates:
+        raise CatalogError(f"duplicate combination versions: {duplicates}")
+    for combo in catalog.combos:
+        if combo["status"] == "verified" and (problems := evidence_problems(combo)):
+            raise CatalogError(
+                f"{combo['combo_id']} v{combo['version']} verified without {problems}"
+            )
+        for ing in combo["ingredients"]:
+            if ing["ingredient_id"] not in catalog.ingredients:
+                raise CatalogError(
+                    f"{combo['combo_id']}: unknown ingredient {ing['ingredient_id']}"
+                )
+            for scope in ("adult", "child", "fixed"):
+                amount = ing["amount"].get(scope)
+                if amount is not None and amount["min"] > amount["max"]:
+                    raise CatalogError(
+                        f"{combo['combo_id']} {ing['ingredient_id']}: {scope} min exceeds max"
+                    )
+        # Each challenge option must be backed by exactly one challenge ingredient row,
+        # so allergy/exclusion checks always see the vegetable that is served.
+        rows = [i["name"] for i in combo["ingredients"] if i["role"] == "challenge"]
+        options = [o["vegetable"] for o in combo["challenge_slot"]["options"]]
+        if sorted(rows) != sorted(options) or len(set(rows)) != len(rows):
+            raise CatalogError(
+                f"{combo['combo_id']}: challenge options {options} != challenge rows {rows}"
+            )
+
+
+def load_catalog(combos_path: Path | None = None, ingredients_path: Path | None = None) -> Catalog:
+    combos = json.loads((combos_path or DATA_DIR / "combos.json").read_text("utf-8"))
+    master = json.loads((ingredients_path or DATA_DIR / "ingredients.json").read_text("utf-8"))
+    ingredients = {}
+    for item in master:
+        ingredient_id = item["ingredient_id"]
+        if ingredient_id in ingredients:
+            raise CatalogError(f"duplicate ingredient ID: {ingredient_id}")
+        ingredients[ingredient_id] = item
+    catalog = Catalog(
+        combos=tuple(combos),
+        ingredients=ingredients,
+    )
+    check(catalog)
+    return catalog

@@ -1,0 +1,2656 @@
+[
+  {
+    "combo_id": "C001",
+    "version": 1,
+    "name": "닭고기 채소볶음 — 어른 매콤 / 아이 간장",
+    "status": "candidate",
+    "main_category": "닭고기",
+    "cooking_type": "볶음",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 25,
+      "active_min": 20,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "chicken_thigh",
+        "name": "닭다리살",
+        "role": "common",
+        "allergens": [
+          "닭고기"
+        ],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 120,
+            "max": 150
+          },
+          "child": {
+            "min": 50,
+            "max": 70
+          }
+        }
+      },
+      {
+        "ingredient_id": "onion",
+        "name": "양파",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 40,
+            "max": 50
+          },
+          "child": {
+            "min": 20,
+            "max": 30
+          }
+        }
+      },
+      {
+        "ingredient_id": "zucchini",
+        "name": "애호박",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 40,
+            "max": 50
+          },
+          "child": {
+            "min": 20,
+            "max": 30
+          }
+        }
+      },
+      {
+        "ingredient_id": "soy_sauce",
+        "name": "진간장",
+        "role": "common",
+        "allergens": [
+          "대두",
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 2,
+            "max": 3
+          }
+        }
+      },
+      {
+        "ingredient_id": "sugar",
+        "name": "설탕",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "작은술",
+          "fixed": {
+            "min": 1,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "garlic",
+        "name": "다진 마늘",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "작은술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "oil",
+        "name": "식용유",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "gochujang",
+        "name": "고추장",
+        "role": "adult_finish",
+        "allergens": [
+          "대두",
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "adult": {
+            "min": 0.5,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "broccoli",
+        "name": "브로콜리",
+        "role": "challenge",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "child": {
+            "min": 10,
+            "max": 20
+          }
+        },
+        "optional": true
+      },
+      {
+        "ingredient_id": "carrot",
+        "name": "당근",
+        "role": "challenge",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "child": {
+            "min": 10,
+            "max": 20
+          }
+        },
+        "optional": true
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "닭다리살을 한입 크기(아이 몫은 2cm 이하)로 썰고 양파·애호박을 썬다",
+        "minutes": 7
+      },
+      {
+        "no": 2,
+        "text": "팬에 기름을 두르고 닭고기를 속까지 익힌다",
+        "minutes": 7,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 3,
+        "text": "채소와 간장·설탕·마늘을 넣고 2분 더 볶는다",
+        "minutes": 3,
+        "appliance": "가스레인지_인덕션"
+      }
+    ],
+    "split": {
+      "after_step": 3,
+      "instruction": "간장 양념까지 한 상태에서 아이 몫을 먼저 덜어 낸다",
+      "reason": "고추장은 아이 몫에 넣지 않는다"
+    },
+    "finishes": {
+      "adult": [
+        {
+          "no": 1,
+          "text": "남은 팬에 고추장을 넣고 1분 더 볶는다",
+          "minutes": 2,
+          "appliance": "가스레인지_인덕션"
+        }
+      ],
+      "child": [
+        {
+          "no": 1,
+          "text": "덜어 둔 볶음을 아이 접시에 담는다",
+          "minutes": 1
+        }
+      ]
+    },
+    "challenge_slot": {
+      "recognizable": true,
+      "options": [
+        {
+          "vegetable": "브로콜리",
+          "form": "데친 브로콜리 송이 2~3개(한 송이 3cm 안팎)",
+          "portion_g": {
+            "min": 10,
+            "max": 20
+          },
+          "placement": "separate_on_plate",
+          "recognizable": true,
+          "serve": "도전 채소를 따로 놓는다",
+          "prep": "닭 볶기 전에 끓는 물에 2~3분 데쳐 둔다"
+        },
+        {
+          "vegetable": "당근",
+          "form": "부드럽게 데친 당근 막대 3개(길이 5cm, 두께 1cm)",
+          "portion_g": {
+            "min": 10,
+            "max": 20
+          },
+          "placement": "separate_on_plate",
+          "recognizable": true,
+          "serve": "도전 채소를 따로 놓는다",
+          "prep": "닭 볶기 전에 끓는 물에 4~5분 데쳐 둔다"
+        }
+      ]
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "닭고기",
+        "대두",
+        "밀"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "gochujang",
+        "oil",
+        "soy_sauce"
+      ]
+    },
+    "safety_notes": [
+      "닭고기는 속까지 익었는지 확인한다",
+      "당근은 포크로 쉽게 들어갈 만큼 익힌다"
+    ],
+    "verification": {
+      "cooked": false,
+      "notes": "조리 검수 전 후보. 분량·시간은 추정치"
+    }
+  },
+  {
+    "combo_id": "C002",
+    "version": 1,
+    "name": "돼지고기 볶음 — 어른 제육 / 아이 간장불고기",
+    "status": "candidate",
+    "main_category": "돼지고기",
+    "cooking_type": "볶음",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 30,
+      "active_min": 20,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "pork_shoulder",
+        "name": "돼지고기 앞다리살",
+        "role": "common",
+        "allergens": [
+          "돼지고기"
+        ],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 120,
+            "max": 150
+          },
+          "child": {
+            "min": 50,
+            "max": 70
+          }
+        }
+      },
+      {
+        "ingredient_id": "onion",
+        "name": "양파",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 40,
+            "max": 50
+          },
+          "child": {
+            "min": 20,
+            "max": 30
+          }
+        }
+      },
+      {
+        "ingredient_id": "soy_sauce",
+        "name": "진간장",
+        "role": "common",
+        "allergens": [
+          "대두",
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 2,
+            "max": 3
+          }
+        }
+      },
+      {
+        "ingredient_id": "sugar",
+        "name": "설탕",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "garlic",
+        "name": "다진 마늘",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "작은술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "sesame_oil",
+        "name": "참기름",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "작은술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "gochujang",
+        "name": "고추장",
+        "role": "adult_finish",
+        "allergens": [
+          "대두",
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "adult": {
+            "min": 0.5,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "gochugaru",
+        "name": "고춧가루",
+        "role": "adult_finish",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "작은술",
+          "adult": {
+            "min": 0.5,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "green_onion",
+        "name": "대파",
+        "role": "adult_finish",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 10,
+            "max": 15
+          }
+        },
+        "optional": true
+      },
+      {
+        "ingredient_id": "paprika",
+        "name": "파프리카",
+        "role": "challenge",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "child": {
+            "min": 10,
+            "max": 20
+          }
+        },
+        "optional": true
+      },
+      {
+        "ingredient_id": "carrot",
+        "name": "당근",
+        "role": "challenge",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "child": {
+            "min": 10,
+            "max": 20
+          }
+        },
+        "optional": true
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "얇게 썬 돼지고기에 간장·설탕·마늘·참기름을 넣어 10분 재운다",
+        "minutes": 12
+      },
+      {
+        "no": 2,
+        "text": "양파를 썰어 고기와 함께 센 불에 속까지 익힌다",
+        "minutes": 6,
+        "appliance": "가스레인지_인덕션"
+      }
+    ],
+    "split": {
+      "after_step": 2,
+      "instruction": "간장불고기 상태에서 아이 몫을 덜어 낸다",
+      "reason": "제육 양념(고추장·고춧가루)은 어른 몫에만"
+    },
+    "finishes": {
+      "adult": [
+        {
+          "no": 1,
+          "text": "고추장·고춧가루(·대파)를 넣어 2분 더 볶는다",
+          "minutes": 3,
+          "appliance": "가스레인지_인덕션"
+        }
+      ],
+      "child": [
+        {
+          "no": 1,
+          "text": "덜어 둔 불고기를 담는다",
+          "minutes": 1
+        }
+      ]
+    },
+    "challenge_slot": {
+      "recognizable": true,
+      "options": [
+        {
+          "vegetable": "파프리카",
+          "form": "팬에 30초 구운 파프리카 조각 3개(2cm 크기)",
+          "portion_g": {
+            "min": 10,
+            "max": 20
+          },
+          "placement": "separate_on_plate",
+          "recognizable": true,
+          "serve": "도전 채소를 따로 놓는다",
+          "prep": "고기 볶기 전 빈 팬에 30초 굽는다"
+        },
+        {
+          "vegetable": "당근",
+          "form": "부드럽게 데친 당근 막대 3개(길이 5cm, 두께 1cm)",
+          "portion_g": {
+            "min": 10,
+            "max": 20
+          },
+          "placement": "separate_on_plate",
+          "recognizable": true,
+          "serve": "도전 채소를 따로 놓는다",
+          "prep": "고기 재우는 동안 4~5분 데친다"
+        }
+      ]
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "대두",
+        "돼지고기",
+        "밀"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "gochujang",
+        "sesame_oil",
+        "soy_sauce"
+      ]
+    },
+    "safety_notes": [
+      "아이 몫은 얇고 부드러운 부위로 덜어 준다"
+    ],
+    "verification": {
+      "cooked": false,
+      "notes": "조리 검수 전 후보. 분량·시간은 추정치"
+    }
+  },
+  {
+    "combo_id": "C003",
+    "version": 1,
+    "name": "소고기 무국 — 어른 얼큰 / 아이 맑게",
+    "status": "candidate",
+    "main_category": "쇠고기",
+    "cooking_type": "국",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 35,
+      "active_min": 15,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "beef_brisket",
+        "name": "소고기 양지",
+        "role": "common",
+        "allergens": [
+          "쇠고기"
+        ],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 60,
+            "max": 80
+          },
+          "child": {
+            "min": 30,
+            "max": 40
+          }
+        }
+      },
+      {
+        "ingredient_id": "radish",
+        "name": "무",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 80,
+            "max": 100
+          },
+          "child": {
+            "min": 40,
+            "max": 50
+          }
+        }
+      },
+      {
+        "ingredient_id": "water",
+        "name": "물",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "ml",
+          "adult": {
+            "min": 300,
+            "max": 350
+          },
+          "child": {
+            "min": 150,
+            "max": 200
+          }
+        }
+      },
+      {
+        "ingredient_id": "soup_soy_sauce",
+        "name": "국간장",
+        "role": "common",
+        "allergens": [
+          "대두"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "garlic",
+        "name": "다진 마늘",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "작은술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "sesame_oil",
+        "name": "참기름",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "작은술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "salt",
+        "name": "소금",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "꼬집",
+          "fixed": {
+            "min": 1,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "gochugaru",
+        "name": "고춧가루",
+        "role": "adult_finish",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "작은술",
+          "adult": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "rice",
+        "name": "밥(지은 것)",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 180,
+            "max": 210
+          },
+          "child": {
+            "min": 80,
+            "max": 120
+          }
+        }
+      },
+      {
+        "ingredient_id": "spinach",
+        "name": "시금치",
+        "role": "challenge",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "child": {
+            "min": 10,
+            "max": 20
+          }
+        },
+        "optional": true
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "소고기를 참기름에 볶다가 납작 썬 무를 넣고 함께 볶는다",
+        "minutes": 6,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 2,
+        "text": "물을 붓고 20분 끓인 뒤 국간장·소금·마늘로 간한다",
+        "minutes": 22,
+        "appliance": "가스레인지_인덕션"
+      }
+    ],
+    "split": {
+      "after_step": 2,
+      "instruction": "맑은 국 상태에서 아이 몫을 먼저 뜬다 (국물 150~200ml, 건더기: 고기 30~40g, 무 40~50g)",
+      "reason": "고춧가루는 어른 몫에만"
+    },
+    "finishes": {
+      "adult": [
+        {
+          "no": 1,
+          "text": "남은 국에 고춧가루를 넣어 2분 더 끓인다",
+          "minutes": 2,
+          "appliance": "가스레인지_인덕션"
+        }
+      ],
+      "child": [
+        {
+          "no": 1,
+          "text": "아이 국을 한 김 식혀 담는다",
+          "minutes": 2
+        }
+      ]
+    },
+    "challenge_slot": {
+      "recognizable": true,
+      "options": [
+        {
+          "vegetable": "시금치",
+          "form": "데친 시금치를 4cm 길이로 잘라 한 젓가락 분량",
+          "portion_g": {
+            "min": 10,
+            "max": 20
+          },
+          "placement": "side_dish",
+          "recognizable": true,
+          "prep": "국 끓이기 전에 30초 데쳐 참기름·소금 아주 약간. 식후 사진에 옆 접시도 함께 찍는다."
+        }
+      ]
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "대두",
+        "쇠고기"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "sesame_oil",
+        "soup_soy_sauce"
+      ]
+    },
+    "safety_notes": [
+      "아이 국은 충분히 식혀서 낸다"
+    ],
+    "verification": {
+      "cooked": false,
+      "notes": "조리 검수 전 후보. 분량·시간은 추정치"
+    }
+  },
+  {
+    "combo_id": "C004",
+    "version": 1,
+    "name": "두부조림 — 어른 고춧가루 양념 / 아이 간장",
+    "status": "candidate",
+    "main_category": "두부",
+    "cooking_type": "조림",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 25,
+      "active_min": 15,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "tofu",
+        "name": "두부",
+        "role": "common",
+        "allergens": [
+          "대두"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 100,
+            "max": 120
+          },
+          "child": {
+            "min": 45,
+            "max": 60
+          },
+          "purchase_unit": "1모(제품 중량 확인)"
+        }
+      },
+      {
+        "ingredient_id": "soy_sauce",
+        "name": "진간장",
+        "role": "common",
+        "allergens": [
+          "대두",
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "sugar",
+        "name": "설탕",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "작은술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "garlic",
+        "name": "다진 마늘",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "작은술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "oil",
+        "name": "식용유",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "water",
+        "name": "물",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 3,
+            "max": 3
+          }
+        }
+      },
+      {
+        "ingredient_id": "gochugaru",
+        "name": "고춧가루",
+        "role": "adult_finish",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "작은술",
+          "adult": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "rice",
+        "name": "밥(지은 것)",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 180,
+            "max": 210
+          },
+          "child": {
+            "min": 80,
+            "max": 120
+          }
+        }
+      },
+      {
+        "ingredient_id": "zucchini",
+        "name": "애호박",
+        "role": "challenge",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "child": {
+            "min": 10,
+            "max": 20
+          }
+        },
+        "optional": true
+      },
+      {
+        "ingredient_id": "spinach",
+        "name": "시금치",
+        "role": "challenge",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "child": {
+            "min": 10,
+            "max": 20
+          }
+        },
+        "optional": true
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "두부를 1cm 두께로 썰어 물기를 뺀다",
+        "minutes": 3
+      },
+      {
+        "no": 2,
+        "text": "기름 두른 팬에 앞뒤로 노릇하게 부친다",
+        "minutes": 8,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 3,
+        "text": "간장·설탕·마늘·물 3큰술을 붓고 3분 조린다",
+        "minutes": 4,
+        "appliance": "가스레인지_인덕션"
+      }
+    ],
+    "split": {
+      "after_step": 3,
+      "instruction": "간장 조림 상태에서 아이 몫 두부를 꺼낸다",
+      "reason": "고춧가루 양념은 어른 몫에만. 아이 몫 간이 세면 검수 때 양념 전 분리 변형으로 바꾼다"
+    },
+    "finishes": {
+      "adult": [
+        {
+          "no": 1,
+          "text": "남은 두부에 고춧가루를 올리고 1분 더 조린다",
+          "minutes": 2,
+          "appliance": "가스레인지_인덕션"
+        }
+      ],
+      "child": [
+        {
+          "no": 1,
+          "text": "아이 몫을 담는다",
+          "minutes": 1
+        }
+      ]
+    },
+    "challenge_slot": {
+      "recognizable": true,
+      "options": [
+        {
+          "vegetable": "애호박",
+          "form": "애호박 반달 구이 2~3조각(두께 1cm)",
+          "portion_g": {
+            "min": 10,
+            "max": 20
+          },
+          "placement": "separate_on_plate",
+          "recognizable": true,
+          "serve": "도전 채소를 따로 놓는다",
+          "prep": "두부 부칠 때 팬 한쪽에서 함께 굽는다"
+        },
+        {
+          "vegetable": "시금치",
+          "form": "데친 시금치를 4cm 길이로 잘라 한 젓가락 분량",
+          "portion_g": {
+            "min": 10,
+            "max": 20
+          },
+          "placement": "side_dish",
+          "recognizable": true,
+          "serve": "도전 채소를 따로 놓는다",
+          "prep": "두부 물기 빼는 동안 30초 데친다. 식후 사진에 옆 접시도 함께 찍는다."
+        }
+      ]
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "대두",
+        "밀"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "oil",
+        "soy_sauce",
+        "tofu"
+      ]
+    },
+    "safety_notes": [],
+    "verification": {
+      "cooked": false,
+      "notes": "조리 검수 전 후보. 분량·시간은 추정치"
+    }
+  },
+  {
+    "combo_id": "C005",
+    "version": 1,
+    "name": "고등어구이 — 어른 양념장 / 아이 소금 약간",
+    "status": "candidate",
+    "main_category": "생선",
+    "cooking_type": "구이",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 30,
+      "active_min": 15,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "mackerel",
+        "name": "고등어 순살",
+        "role": "common",
+        "allergens": [
+          "고등어"
+        ],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 100,
+            "max": 130
+          },
+          "child": {
+            "min": 40,
+            "max": 60
+          }
+        }
+      },
+      {
+        "ingredient_id": "salt",
+        "name": "소금",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "꼬집",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "soy_sauce",
+        "name": "진간장",
+        "role": "adult_finish",
+        "allergens": [
+          "대두",
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "adult": {
+            "min": 0.5,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "gochugaru",
+        "name": "고춧가루",
+        "role": "adult_finish",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "작은술",
+          "adult": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "rice",
+        "name": "밥(지은 것)",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 180,
+            "max": 210
+          },
+          "child": {
+            "min": 80,
+            "max": 120
+          }
+        }
+      },
+      {
+        "ingredient_id": "paprika",
+        "name": "파프리카",
+        "role": "challenge",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "child": {
+            "min": 10,
+            "max": 20
+          }
+        },
+        "optional": true
+      },
+      {
+        "ingredient_id": "zucchini",
+        "name": "애호박",
+        "role": "challenge",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "child": {
+            "min": 10,
+            "max": 20
+          }
+        },
+        "optional": true
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "고등어 물기를 닦고 소금을 아주 약간 뿌린다",
+        "minutes": 3
+      },
+      {
+        "no": 2,
+        "text": "팬에 중불로 앞뒤 5~6분씩 굽는다 (에어프라이어·오븐 있으면 200℃ 12~15분)",
+        "minutes": 15,
+        "appliance": "가스레인지_인덕션"
+      }
+    ],
+    "split": {
+      "after_step": 2,
+      "instruction": "구운 뒤 아이 몫을 따로 접시에 펼친다",
+      "reason": "아이 몫은 양념장 없이, 잔가시 확인"
+    },
+    "finishes": {
+      "adult": [
+        {
+          "no": 1,
+          "text": "간장·고춧가루로 양념장을 만들어 곁들인다",
+          "minutes": 2
+        }
+      ],
+      "child": [
+        {
+          "no": 1,
+          "text": "아이 몫을 잘게 펼쳐 잔가시를 손으로 확인하며 모두 제거한다",
+          "minutes": 5
+        },
+        {
+          "no": 2,
+          "text": "가시 제거한 살을 담는다",
+          "minutes": 1
+        }
+      ]
+    },
+    "challenge_slot": {
+      "recognizable": true,
+      "options": [
+        {
+          "vegetable": "파프리카",
+          "form": "생선과 함께 구운 파프리카 조각 3개(2cm 크기)",
+          "portion_g": {
+            "min": 10,
+            "max": 20
+          },
+          "placement": "separate_on_plate",
+          "recognizable": true,
+          "serve": "도전 채소를 함께 담는다",
+          "prep": "팬이면 생선 옆에서 3~4분, 에어프라이어·오븐이면 같은 판에 마지막 6~8분 함께 굽는다"
+        },
+        {
+          "vegetable": "애호박",
+          "form": "생선과 함께 구운 애호박 반달 2~3조각(두께 1cm)",
+          "portion_g": {
+            "min": 10,
+            "max": 20
+          },
+          "placement": "separate_on_plate",
+          "recognizable": true,
+          "serve": "도전 채소를 함께 담는다",
+          "prep": "팬이면 생선 옆에서 3~4분, 에어프라이어·오븐이면 같은 판에 마지막 6~8분 함께 굽는다"
+        }
+      ]
+    },
+    "appliances": {
+      "required": [],
+      "required_any_of": [
+        [
+          "가스레인지_인덕션",
+          "에어프라이어",
+          "오븐"
+        ]
+      ],
+      "optional": [
+        {
+          "appliance": "에어프라이어",
+          "replaces_step": "common_steps[2]",
+          "fallback": "팬에 중불로 앞뒤 5~6분씩 굽는다"
+        },
+        {
+          "appliance": "오븐",
+          "replaces_step": "common_steps[2]",
+          "fallback": "팬에 중불로 앞뒤 5~6분씩 굽는다",
+          "thinq_mode": "생선구이 자동조리(모의)"
+        }
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "고등어",
+        "대두",
+        "밀"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "soy_sauce"
+      ]
+    },
+    "safety_notes": [
+      "'순살' 제품도 잔가시가 있으므로 아이 몫은 반드시 펼쳐서 확인한다"
+    ],
+    "verification": {
+      "cooked": false,
+      "notes": "조리 검수 전 후보. 분량·시간은 추정치"
+    }
+  },
+  {
+    "combo_id": "C006",
+    "version": 1,
+    "name": "카레라이스 — 아이 순한맛 / 어른 매운맛 추가",
+    "status": "candidate",
+    "main_category": "돼지고기",
+    "cooking_type": "덮밥",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 35,
+      "active_min": 15,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "pork_shoulder",
+        "name": "돼지고기 앞다리살",
+        "role": "common",
+        "allergens": [
+          "돼지고기"
+        ],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 80,
+            "max": 100
+          },
+          "child": {
+            "min": 30,
+            "max": 50
+          }
+        }
+      },
+      {
+        "ingredient_id": "potato",
+        "name": "감자",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 60,
+            "max": 80
+          },
+          "child": {
+            "min": 30,
+            "max": 40
+          }
+        }
+      },
+      {
+        "ingredient_id": "onion",
+        "name": "양파",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 50,
+            "max": 60
+          },
+          "child": {
+            "min": 25,
+            "max": 30
+          }
+        }
+      },
+      {
+        "ingredient_id": "water",
+        "name": "물",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "ml",
+          "adult": {
+            "min": 150,
+            "max": 180
+          },
+          "child": {
+            "min": 80,
+            "max": 100
+          }
+        }
+      },
+      {
+        "ingredient_id": "curry_roux",
+        "name": "카레 가루(순한맛)",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 20,
+            "max": 25
+          },
+          "child": {
+            "min": 10,
+            "max": 15
+          }
+        }
+      },
+      {
+        "ingredient_id": "oil",
+        "name": "식용유",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "gochugaru",
+        "name": "고춧가루",
+        "role": "adult_finish",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "작은술",
+          "adult": {
+            "min": 0.5,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "rice",
+        "name": "밥(지은 것)",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 180,
+            "max": 210
+          },
+          "child": {
+            "min": 80,
+            "max": 120
+          }
+        }
+      },
+      {
+        "ingredient_id": "carrot",
+        "name": "당근",
+        "role": "challenge",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "child": {
+            "min": 10,
+            "max": 20
+          }
+        },
+        "optional": true
+      },
+      {
+        "ingredient_id": "broccoli",
+        "name": "브로콜리",
+        "role": "challenge",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "child": {
+            "min": 10,
+            "max": 20
+          }
+        },
+        "optional": true
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "고기·감자·양파를 깍둑 썬다 (아이 몫 고기는 1.5cm 이하)",
+        "minutes": 7
+      },
+      {
+        "no": 2,
+        "text": "기름에 고기와 채소를 볶고 물을 부어 15분 끓인다",
+        "minutes": 18,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 3,
+        "text": "불을 줄이고 순한맛 카레 가루를 풀어 3분 끓인다",
+        "minutes": 3,
+        "appliance": "가스레인지_인덕션"
+      }
+    ],
+    "split": {
+      "after_step": 3,
+      "instruction": "순한맛 카레에서 아이 몫을 덜어 낸다",
+      "reason": "매운맛은 어른 몫에만 추가. 순한맛 제품도 검수 때 아이 매운맛을 확인한다"
+    },
+    "finishes": {
+      "adult": [
+        {
+          "no": 1,
+          "text": "남은 카레에 고춧가루를 넣어 1분 더 끓인다",
+          "minutes": 1,
+          "appliance": "가스레인지_인덕션"
+        }
+      ],
+      "child": [
+        {
+          "no": 1,
+          "text": "밥 위에 카레를 붓는다",
+          "minutes": 1
+        }
+      ]
+    },
+    "challenge_slot": {
+      "recognizable": true,
+      "options": [
+        {
+          "vegetable": "당근",
+          "form": "부드럽게 데친 당근 조각 3개(2cm 깍둑)",
+          "portion_g": {
+            "min": 10,
+            "max": 20
+          },
+          "placement": "separate_on_plate",
+          "recognizable": true,
+          "serve": "도전 채소는 카레가 닿지 않게 접시 한쪽에 둔다",
+          "prep": "고기 볶기 전에 4~5분 데쳐 둔다"
+        },
+        {
+          "vegetable": "브로콜리",
+          "form": "데친 브로콜리 송이 2~3개(한 송이 3cm 안팎)",
+          "portion_g": {
+            "min": 10,
+            "max": 20
+          },
+          "placement": "separate_on_plate",
+          "recognizable": true,
+          "serve": "도전 채소는 카레가 닿지 않게 접시 한쪽에 둔다",
+          "prep": "고기 볶기 전에 2~3분 데쳐 둔다"
+        }
+      ]
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "돼지고기"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "curry_roux",
+        "oil"
+      ]
+    },
+    "safety_notes": [
+      "카레 가루는 제품마다 밀·우유·대두 등이 다르므로 성분표 확인 전에는 승인하지 않는다"
+    ],
+    "verification": {
+      "cooked": false,
+      "notes": "조리 검수 전 후보. 분량·시간은 추정치"
+    }
+  },
+  {
+    "combo_id": "C007",
+    "version": 1,
+    "name": "잔치국수 — 아이 맑은 국물 / 어른 김치·고춧가루",
+    "status": "candidate",
+    "main_category": "면",
+    "cooking_type": "면요리",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 30,
+      "active_min": 20,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "noodle_wheat",
+        "name": "소면(건면)",
+        "role": "common",
+        "allergens": [
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 90,
+            "max": 100
+          },
+          "child": {
+            "min": 40,
+            "max": 50
+          }
+        }
+      },
+      {
+        "ingredient_id": "anchovy_stock",
+        "name": "멸치·다시마 육수(직접 우림)",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "ml",
+          "adult": {
+            "min": 400,
+            "max": 450
+          },
+          "child": {
+            "min": 200,
+            "max": 250
+          }
+        }
+      },
+      {
+        "ingredient_id": "soup_soy_sauce",
+        "name": "국간장",
+        "role": "common",
+        "allergens": [
+          "대두"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "egg",
+        "name": "달걀",
+        "role": "common",
+        "allergens": [
+          "알류"
+        ],
+        "processed": false,
+        "amount": {
+          "unit": "개",
+          "fixed": {
+            "min": 1,
+            "max": 2
+          },
+          "grams_per_unit": 50
+        }
+      },
+      {
+        "ingredient_id": "oil",
+        "name": "식용유",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "작은술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "kimchi",
+        "name": "배추김치",
+        "role": "adult_finish",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 30,
+            "max": 40
+          }
+        },
+        "optional": true
+      },
+      {
+        "ingredient_id": "gochugaru",
+        "name": "고춧가루",
+        "role": "adult_finish",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "작은술",
+          "adult": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "zucchini",
+        "name": "애호박",
+        "role": "challenge",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "child": {
+            "min": 10,
+            "max": 20
+          }
+        },
+        "optional": true
+      },
+      {
+        "ingredient_id": "carrot",
+        "name": "당근",
+        "role": "challenge",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "child": {
+            "min": 10,
+            "max": 20
+          }
+        },
+        "optional": true
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "멸치·다시마 육수를 끓여 국간장으로 간한다",
+        "minutes": 10,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 2,
+        "text": "달걀지단을 부쳐 채 썬다 (화구 하나면 육수 뒤에)",
+        "minutes": 5,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 3,
+        "text": "소면을 삶아 찬물에 헹구고 그릇에 나눠 담는다",
+        "minutes": 7,
+        "appliance": "가스레인지_인덕션"
+      }
+    ],
+    "split": {
+      "after_step": 3,
+      "instruction": "그릇마다 면을 담고 맑은 국물을 부은 뒤 고명을 나눈다",
+      "reason": "김치·고춧가루는 어른 그릇에만"
+    },
+    "finishes": {
+      "adult": [
+        {
+          "no": 1,
+          "text": "고춧가루를 올리고, 김치가 있으면 썰어 올린다",
+          "minutes": 1
+        }
+      ],
+      "child": [
+        {
+          "no": 1,
+          "text": "국물을 한 김 식히고 지단을 올린다. 면은 가위로 짧게 자른다",
+          "minutes": 2
+        }
+      ]
+    },
+    "challenge_slot": {
+      "recognizable": true,
+      "options": [
+        {
+          "vegetable": "애호박",
+          "form": "볶은 애호박 반달 2~3조각(두께 1cm)",
+          "portion_g": {
+            "min": 10,
+            "max": 20
+          },
+          "placement": "side_dish",
+          "recognizable": true,
+          "prep": "지단 부친 팬에 1~2분 볶는다. 국수에 섞지 않는다. 식후 사진에 옆 접시도 함께 찍는다."
+        },
+        {
+          "vegetable": "당근",
+          "form": "부드럽게 데친 당근 막대 3개(길이 5cm, 두께 1cm)",
+          "portion_g": {
+            "min": 10,
+            "max": 20
+          },
+          "placement": "side_dish",
+          "recognizable": true,
+          "prep": "육수 끓일 때 체에 담가 4~5분 익힌다. 식후 사진에 옆 접시도 함께 찍는다."
+        }
+      ]
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "대두",
+        "밀",
+        "알류"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "kimchi",
+        "noodle_wheat",
+        "oil",
+        "soup_soy_sauce"
+      ]
+    },
+    "safety_notes": [
+      "아이 국물은 충분히 식힌다",
+      "아이 면은 짧게 잘라 준다"
+    ],
+    "verification": {
+      "cooked": false,
+      "notes": "조리 검수 전 후보. 분량·시간은 추정치"
+    }
+  },
+  {
+    "combo_id": "C008",
+    "version": 1,
+    "name": "오징어볶음 — 어른 고추장 / 아이 간장",
+    "status": "candidate",
+    "main_category": "해산물",
+    "cooking_type": "볶음",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 25,
+      "active_min": 20,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "squid",
+        "name": "오징어",
+        "role": "common",
+        "allergens": [
+          "오징어"
+        ],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 100,
+            "max": 120
+          },
+          "child": {
+            "min": 40,
+            "max": 60
+          }
+        }
+      },
+      {
+        "ingredient_id": "cabbage",
+        "name": "양배추",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 50,
+            "max": 60
+          },
+          "child": {
+            "min": 20,
+            "max": 30
+          }
+        }
+      },
+      {
+        "ingredient_id": "onion",
+        "name": "양파",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 30,
+            "max": 40
+          },
+          "child": {
+            "min": 15,
+            "max": 20
+          }
+        }
+      },
+      {
+        "ingredient_id": "soy_sauce",
+        "name": "진간장",
+        "role": "common",
+        "allergens": [
+          "대두",
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "sugar",
+        "name": "설탕",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "작은술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "garlic",
+        "name": "다진 마늘",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "작은술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "oil",
+        "name": "식용유",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "gochujang",
+        "name": "고추장",
+        "role": "adult_finish",
+        "allergens": [
+          "대두",
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "adult": {
+            "min": 0.5,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "gochugaru",
+        "name": "고춧가루",
+        "role": "adult_finish",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "작은술",
+          "adult": {
+            "min": 0.5,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "rice",
+        "name": "밥(지은 것)",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 180,
+            "max": 210
+          },
+          "child": {
+            "min": 80,
+            "max": 120
+          }
+        }
+      },
+      {
+        "ingredient_id": "paprika",
+        "name": "파프리카",
+        "role": "challenge",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "child": {
+            "min": 10,
+            "max": 20
+          }
+        },
+        "optional": true
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "오징어를 손질해 썰고 아이 몫은 1cm 이하로 더 작게 썰어 따로 그릇에 둔다. 양배추·양파를 썬다",
+        "minutes": 8
+      },
+      {
+        "no": 2,
+        "text": "기름에 채소를 볶고 간장·설탕·마늘을 넣어 양념 채소를 만든다",
+        "minutes": 4,
+        "appliance": "가스레인지_인덕션"
+      }
+    ],
+    "split": {
+      "after_step": 2,
+      "instruction": "양념 채소의 1/3을 작은 팬에 덜어 아이 몫 오징어를 따로 익힌다",
+      "reason": "아이 몫 오징어를 섞지 않고 따로 추적. 고추장은 어른 몫에만. 화구 2개면 동시에, 1개면 아이 몫을 먼저 익혀 덜어 둔다"
+    },
+    "finishes": {
+      "adult": [
+        {
+          "no": 1,
+          "text": "남은 팬에 어른 몫 오징어와 고추장·고춧가루를 넣고 2분 볶는다",
+          "minutes": 2,
+          "appliance": "가스레인지_인덕션"
+        }
+      ],
+      "child": [
+        {
+          "no": 1,
+          "text": "작은 팬에서 아이 몫 오징어를 1~2분만 익혀(질겨지지 않게) 담는다",
+          "minutes": 2,
+          "appliance": "가스레인지_인덕션"
+        }
+      ]
+    },
+    "challenge_slot": {
+      "recognizable": true,
+      "options": [
+        {
+          "vegetable": "파프리카",
+          "form": "팬에 30초 구운 파프리카 조각 3개(2cm 크기)",
+          "portion_g": {
+            "min": 10,
+            "max": 20
+          },
+          "placement": "separate_on_plate",
+          "recognizable": true,
+          "prep": "채소 볶기 전 빈 팬에 30초 굽는다"
+        }
+      ]
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "대두",
+        "밀",
+        "오징어"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "gochujang",
+        "oil",
+        "soy_sauce"
+      ]
+    },
+    "safety_notes": [
+      "4세 기준 오징어 질감 확인 전에는 첫 검수 대상에서 보류"
+    ],
+    "verification": {
+      "cooked": false,
+      "notes": "조리 검수 전 후보. 분량·시간은 추정치"
+    }
+  },
+  {
+    "combo_id": "C009",
+    "version": 1,
+    "name": "소고기 채소 꼬치구이 — 어른 소금·후추 / 아이 간장 소스",
+    "status": "candidate",
+    "main_category": "쇠고기",
+    "cooking_type": "구이",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 30,
+      "active_min": 15,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "beef_sirloin",
+        "name": "소고기 등심",
+        "role": "common",
+        "allergens": [
+          "쇠고기"
+        ],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 100,
+            "max": 120
+          },
+          "child": {
+            "min": 40,
+            "max": 60
+          }
+        }
+      },
+      {
+        "ingredient_id": "onion",
+        "name": "양파",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 30,
+            "max": 40
+          },
+          "child": {
+            "min": 15,
+            "max": 20
+          }
+        }
+      },
+      {
+        "ingredient_id": "oil",
+        "name": "식용유",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "salt",
+        "name": "소금",
+        "role": "adult_finish",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "꼬집",
+          "adult": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "pepper",
+        "name": "후추",
+        "role": "adult_finish",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "꼬집",
+          "adult": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "soy_sauce",
+        "name": "진간장",
+        "role": "child_finish",
+        "allergens": [
+          "대두",
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "작은술",
+          "child": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "sugar",
+        "name": "설탕",
+        "role": "child_finish",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "작은술",
+          "child": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "water",
+        "name": "물",
+        "role": "child_finish",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "큰술",
+          "child": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "rice",
+        "name": "밥(지은 것)",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 180,
+            "max": 210
+          },
+          "child": {
+            "min": 80,
+            "max": 120
+          }
+        }
+      },
+      {
+        "ingredient_id": "paprika",
+        "name": "파프리카",
+        "role": "challenge",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "child": {
+            "min": 10,
+            "max": 20
+          }
+        },
+        "optional": true
+      },
+      {
+        "ingredient_id": "broccoli",
+        "name": "브로콜리",
+        "role": "challenge",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "child": {
+            "min": 10,
+            "max": 20
+          }
+        },
+        "optional": true
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "소고기·양파를 한입 크기로 썰어 꼬치에 끼운다 (아이 몫은 꼬치 없이 2cm 이하로 따로)",
+        "minutes": 8
+      },
+      {
+        "no": 2,
+        "text": "팬에 굴려 가며 8~10분 굽는다 (에어프라이어·오븐 있으면 200℃ 10~12분)",
+        "minutes": 12,
+        "appliance": "가스레인지_인덕션"
+      }
+    ],
+    "split": {
+      "after_step": 2,
+      "instruction": "구운 고기에서 아이 몫(꼬치 없는 조각)을 덜어 낸다",
+      "reason": "간을 다르게 하고, 아이는 꼬치 없이"
+    },
+    "finishes": {
+      "adult": [
+        {
+          "no": 1,
+          "text": "소금·후추를 뿌린다",
+          "minutes": 1
+        }
+      ],
+      "child": [
+        {
+          "no": 1,
+          "text": "작은 냄비에 간장·설탕·물 1큰술을 데워 고기에 살짝 묻힌다",
+          "minutes": 2,
+          "appliance": "가스레인지_인덕션"
+        }
+      ]
+    },
+    "challenge_slot": {
+      "recognizable": true,
+      "options": [
+        {
+          "vegetable": "파프리카",
+          "form": "고기와 함께 구운 파프리카 조각 3개(2cm 크기)",
+          "portion_g": {
+            "min": 10,
+            "max": 20
+          },
+          "placement": "separate_on_plate",
+          "recognizable": true,
+          "prep": "고기와 같은 팬에 함께 굽는다"
+        },
+        {
+          "vegetable": "브로콜리",
+          "form": "1분 데친 뒤 함께 구운 브로콜리 송이 2~3개(3cm 안팎)",
+          "portion_g": {
+            "min": 10,
+            "max": 20
+          },
+          "placement": "separate_on_plate",
+          "recognizable": true,
+          "prep": "미리 1분 데쳐 고기와 함께 굽는다"
+        }
+      ]
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ],
+      "optional": [
+        {
+          "appliance": "오븐",
+          "replaces_step": "common_steps[2]",
+          "fallback": "팬에 굴려 가며 8~10분",
+          "thinq_mode": "그릴 200℃(모의)"
+        },
+        {
+          "appliance": "에어프라이어",
+          "replaces_step": "common_steps[2]",
+          "fallback": "팬에 굴려 가며 8~10분"
+        }
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "대두",
+        "밀",
+        "쇠고기"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "oil",
+        "soy_sauce"
+      ]
+    },
+    "safety_notes": [
+      "아이에게는 꼬치 없이 준다",
+      "아이 몫 고기는 2cm 이하, 부드럽게 익었는지 확인한다"
+    ],
+    "verification": {
+      "cooked": false,
+      "notes": "조리 검수 전 후보. 분량·시간은 추정치"
+    }
+  },
+  {
+    "combo_id": "C010",
+    "version": 1,
+    "name": "순두부찌개 — 아이 하얀 순두부 / 어른 얼큰",
+    "status": "candidate",
+    "main_category": "두부",
+    "cooking_type": "찌개",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 25,
+      "active_min": 10,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "soft_tofu",
+        "name": "순두부",
+        "role": "common",
+        "allergens": [
+          "대두"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 150,
+            "max": 200
+          },
+          "child": {
+            "min": 80,
+            "max": 100
+          },
+          "purchase_unit": "1봉(제품 중량 확인)"
+        }
+      },
+      {
+        "ingredient_id": "anchovy_stock",
+        "name": "멸치·다시마 육수(직접 우림)",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "ml",
+          "adult": {
+            "min": 250,
+            "max": 300
+          },
+          "child": {
+            "min": 120,
+            "max": 150
+          }
+        }
+      },
+      {
+        "ingredient_id": "egg",
+        "name": "달걀",
+        "role": "common",
+        "allergens": [
+          "알류"
+        ],
+        "processed": false,
+        "amount": {
+          "unit": "개",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          },
+          "grams_per_unit": 50
+        }
+      },
+      {
+        "ingredient_id": "soup_soy_sauce",
+        "name": "국간장",
+        "role": "common",
+        "allergens": [
+          "대두"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "작은술",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "garlic",
+        "name": "다진 마늘",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "작은술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "gochugaru",
+        "name": "고춧가루",
+        "role": "adult_finish",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "큰술",
+          "adult": {
+            "min": 0.5,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "rice",
+        "name": "밥(지은 것)",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 180,
+            "max": 210
+          },
+          "child": {
+            "min": 80,
+            "max": 120
+          }
+        }
+      },
+      {
+        "ingredient_id": "zucchini",
+        "name": "애호박",
+        "role": "challenge",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "child": {
+            "min": 10,
+            "max": 20
+          }
+        },
+        "optional": true
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "육수에 마늘을 넣고 끓인다",
+        "minutes": 5,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 2,
+        "text": "순두부를 큼직하게 떠 넣고 국간장으로 간해 5분 끓인 뒤, 달걀을 풀어 완전히 익힌다",
+        "minutes": 7,
+        "appliance": "가스레인지_인덕션"
+      }
+    ],
+    "split": {
+      "after_step": 2,
+      "instruction": "하얀 순두부 상태에서 아이 몫을 그릇에 먼저 뜬다",
+      "reason": "고춧가루는 어른 몫에만"
+    },
+    "finishes": {
+      "adult": [
+        {
+          "no": 1,
+          "text": "남은 찌개에 고춧가루를 넣어 2분 더 끓인다",
+          "minutes": 2,
+          "appliance": "가스레인지_인덕션"
+        }
+      ],
+      "child": [
+        {
+          "no": 1,
+          "text": "한 김 식혀 담는다",
+          "minutes": 2
+        }
+      ]
+    },
+    "challenge_slot": {
+      "recognizable": true,
+      "options": [
+        {
+          "vegetable": "애호박",
+          "form": "구운 애호박 반달 2~3조각(두께 1cm)",
+          "portion_g": {
+            "min": 10,
+            "max": 20
+          },
+          "placement": "side_dish",
+          "recognizable": true,
+          "prep": "찌개 시작 전에 팬에 1~2분 구워 덜어 둔다. 찌개에 넣지 않는다. 식후 사진에 옆 접시도 함께 찍는다."
+        }
+      ]
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "대두",
+        "알류"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "soft_tofu",
+        "soup_soy_sauce"
+      ]
+    },
+    "safety_notes": [
+      "아이 찌개는 충분히 식힌다",
+      "달걀은 완전히 익힌다",
+      "바지락 추가 변형은 조개류 알레르기·껍데기 제거를 따로 검수한 별도 조합으로 만든다"
+    ],
+    "verification": {
+      "cooked": false,
+      "notes": "조리 검수 전 후보. 분량·시간은 추정치"
+    }
+  }
+]

@@ -15,3 +15,10 @@ secrets/
 data.env
 worker.env
 redis-tls/
+
+# Local document generation outputs and temporary render files
+/output/
+/tmp/
+
+# Local database backup artifacts
+/backups/
