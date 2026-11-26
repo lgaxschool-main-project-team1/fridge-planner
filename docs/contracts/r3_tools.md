@@ -1,6 +1,6 @@
 # R3 Tool 계약 (그래프 A·B·C·D: 메뉴 후보·대안·재검사·기록)
 
-메뉴 우선 흐름의 호출 계약은 [8절](#8-메뉴-우선-흐름-a-b-d--구현됨)이다. 1~5절은 공통 원칙과 입력, 6~7절은 레시피 가져오기와 도전 한 입 기준이다.
+메뉴 우선 흐름의 호출 계약은 [8절](#8-메뉴-우선-흐름-a-b-d--구현됨)이다. 1\~5절은 공통 원칙과 입력, 6\~7절은 레시피 가져오기와 도전 한 입 기준이다.
 
 > **상태: R3 구현, R2·R6 연동 중.** 구현: `backend/app/r3/` (`menu_tools.py`의 `R3MenuTools`, `meal_records.py`, `school_meal.py`, 공통 규칙 `rules.py`).
 > 표기: **구현됨**(코드·테스트 있음), **제안**(합의 필요), **확인 필요**(결정 전).
@@ -12,7 +12,7 @@
 - 메뉴마다 가장 높은 버전 하나만 유효하다. 그 버전이 `verified`일 때만 후보가 된다. 새 버전이 `retired`·`candidate`이면 이전 `verified` 버전도 숨겨지고, 진행 중인 작업은 `menu_unavailable`(A7·A8)로 처리한다. 현재 시드 10개는 모두 `candidate`라 운영 후보는 0건이다.
 - `verified` 메뉴는 조리 증빙(조리 여부·검수자 ID 배열·조리 날짜·사진 키·체크리스트 4항목·실측 시간)이 없으면 카탈로그 적재가 실패한다(`CatalogError`). 도전 옵션마다 같은 이름의 도전 재료 행이 정확히 하나 있어야 적재된다(알레르기 검사가 도전 채소를 놓치지 않도록).
 - 선택 재료("김치가 있으면 올린다")는 빼지 않는다. 단계 원문에 남기 때문이다. 선택 재료가 알레르기·제외에 걸리면 메뉴 전체를 제외한다.
-- 알레르기·필수 제외는 후보(A2~A3)·대안(A7)·재검사(A8~A9) 모두에서 같은 함수(`rules.check_combo`)로 검사한다. 대안 제시나 부모 응답으로 바꾸지 않는다.
+- 알레르기·필수 제외는 후보(A2\~A3)·대안(A7)·재검사(A8 `recheck_plan`) 모두에서 같은 함수(`rules.check_combo`)로 검사한다. 대안 제시나 부모 응답으로 바꾸지 않는다.
 - 수량은 값·단위로 다루고 단위 변환을 하지 않는다. 사진으로 양을 판단하지 않는다(A8은 검수된 필요량 범위를 그대로 보여 준다).
 
 ## 2. `conditions` 입력 — 구현됨(형식은 제안)
@@ -51,9 +51,11 @@ R2가 A1에서 채운다. 없는 키는 아래 기본값으로 처리한다. 형
 
 `recheck_plan`은 `label_unconfirmed`·`allergy_unknown`만 부모 응답 항목(`needs_confirmation`)으로 돌려주고, 나머지 확인 코드는 `issues`에 넣는다(응답으로 풀 수 없는 조건 문제). `menu_unavailable`·`presence_not_ready`는 `recheck_plan`에서만 나온다.
 
-## 4. 승인 직전 재검사 — 8절 A9
+## 4. 승인 직전 재검사 — 제안(R2·R6 연동 후 구현)
 
-서버(R6)는 승인 요청 시 최신 가족 조건·제품 성분표·검수 메뉴 버전으로 `recheck_plan`을 다시 실행하고 `ok`일 때만 승인한다. 그래프와 서버가 같은 함수를 쓰므로 판정이 갈리지 않는다.
+서버(R6)는 승인 요청 시 최신 가족 조건·제품 성분표·검수 메뉴 버전으로 `recheck_plan`을 다시 실행하고 `ok`일 때만 승인해야 한다. **요구사항:** 그래프(A8)와 서버(A9)는 같은 함수를 써야 판정이 갈리지 않는다.
+
+현재(2026-11-26): `recheck_plan`은 R3에 구현·테스트돼 있지만 이를 부르는 앱 코드는 아직 없다. 그래프 A는 A8·A9 앞에서 `held(next_step_not_built)`로 멈추고, runner의 승인 처리는 응답 형식만 검사한다. 연결은 R2(A8·A9 노드)·R6(승인 API) 작업으로 추적한다.
 
 ## 5. 확인 필요
 
@@ -99,7 +101,7 @@ R2가 A1에서 채운다. 없는 키는 아래 기본값으로 처리한다. 형
 | A7 대안 | `suggest_alternatives(menu_id, version, conditions, presence, excluded_ingredient_ids=…, without_ingredient_ids=…, tried_menu_ids=…, confirmation_budget_exhausted=…)` | 현재 상품 성분을 확인했고 알레르기 모름이 없는 대체 메뉴만 반환한다. 이미 시도한 메뉴와 `없어요` 또는 `without` 재료를 쓰는 메뉴는 제외한다. 원래 메뉴의 보유 여부가 모두 확정되고 선택한 `without` 재료가 없으면 장보기 가능 여부를 판단한다. 선택 가능한 대안이 없으면 `held_reason: no_safe_menu`다. 원래 메뉴가 최신 `verified` 버전이 아니면 오류 대신 `menu_unavailable: true`를 돌려주고, 대체 메뉴는 그대로 제시하되 바뀌기 전 레시피의 장보기(`shopping_ingredients`)는 주지 않는다. |
 | A8 재검사 | `recheck_plan(menu_id, version, conditions, presence, excluded_ingredient_ids=…, recheck_count=…)` | 모든 재료의 `present`가 `true`/`false`일 때 호출한다. `null`이 남은 채 호출하면 `presence_not_ready`로 차단한다. 대체 메뉴의 재료 확인이 끝나면 A8로 진행한다. |
 | A8 확인 응답 | `apply_ingredient_resolutions(conditions, recheck, resolutions, current_product_ids=…, label_proofs=…)` | `recheck_count`가 `0`일 때만 받으며, 적용 결과는 `1`이다. 실제 답변과 관계없이 제출하지 않은 확인 항목도 `unresolved_ingredient_ids`에 들어간다. 제외는 해당 작업에만 반영하고, 현재 메뉴에 필요한 재료라면 A7 대안을 조회한다. 미해결 응답이 남으면 `held(needs_confirmation)`로 종료한다. |
-| A9 승인 직전 | `recheck_plan(…)` | 서버가 최신 가족 조건·상품·검수 메뉴 버전으로 다시 실행하고 `ok`가 `true`일 때만 승인한다. 이 확인은 성분 응답 후의 1회 상한과 별개다. R2/R6가 작업 상태·상품 교체·가구 권한을 관리한다. |
+| A9 승인 직전 (**제안**, 미연결) | `recheck_plan(…)` | 서버가 최신 가족 조건·상품·검수 메뉴 버전으로 다시 실행하고 `ok`가 `true`일 때만 승인해야 한다. 이 확인은 성분 응답 후의 1회 상한과 별개다. R2/R6가 작업 상태·상품 교체·가구 권한을 관리한다. |
 
 A8 결과는 `ok`, `menu_id`, `version`, `basis_servings`, `ingredients`, `issues`, `needs_confirmation`, `recheck_count`를 돌려준다. `basis_servings`는 `{"adult": 2, "child": 1}` 형식이다. 재료 항목은 `ingredient_id`, `name`, `presence`, `presence_reason`, `unit`, `need_min`, `need_max`, `to_buy`를 갖는다. `presence: false`면 `to_buy: true`다. 표시량은 검수된 필요량 범위 그대로이며 `약간`·`적당량`은 두 숫자 모두 `null`이다.
 

@@ -2,6 +2,6 @@
 
 Plain functions with no LLM calls. Graph A (R2, ``app/graphs/graph_a.py``) calls
 ``R3MenuTools`` in ``menu_tools.py``; graph B and D use ``meal_records.py`` and
-graph C uses ``school_meal.py``. The server (R6) runs ``recheck_plan`` again at
-approval time with the same inputs.
+graph C uses ``school_meal.py``. Proposed (not wired yet): the server (R6) runs
+``recheck_plan`` again at approval time with the same inputs (r3_tools.md 4절).
 """
