@@ -1,5 +1,22 @@
 # Apply with compose.data.yaml, preserving the existing fridge-data volumes.
 services:
+  mysql:
+    # TLS for remote clients (Agent Worker). The certificate comes from the same
+    # private CA as Redis (scripts/init_mysql_tls.py). The runtime account is
+    # created with REQUIRE SSL; local admin access over the socket is unchanged.
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --ssl-ca=/run/secrets/redis_ca
+      - --ssl-cert=/run/secrets/mysql_cert
+      - --ssl-key=/run/secrets/mysql_key
+    secrets:
+      - mysql_password
+      - mysql_root_password
+      - mysql_cert
+      - mysql_key
+      - redis_ca
+
   redis:
     command:
       - redis-server
@@ -30,3 +47,7 @@ secrets:
     file: ${REDIS_TLS_DIR:?Set server certificate directory}/redis.key
   redis_ca:
     file: ${REDIS_TLS_DIR:?Set server certificate directory}/ca.crt
+  mysql_cert:
+    file: ${REDIS_TLS_DIR:?Set server certificate directory}/mysql.crt
+  mysql_key:
+    file: ${REDIS_TLS_DIR:?Set server certificate directory}/mysql.key

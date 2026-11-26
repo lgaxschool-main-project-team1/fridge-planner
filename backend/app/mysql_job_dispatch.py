@@ -5,7 +5,7 @@ from contextlib import closing
 from pymysql.connections import Connection
 
 from .celery_config import JOB_QUEUE, JOB_TASK, create_app
-from .mysql_connection import open_local_mysql
+from .mysql_connection import open_mysql
 
 _SELECT_PENDING_JOBS = """
 SELECT id
@@ -41,7 +41,7 @@ def dispatch_pending_jobs(
 def main() -> int:
     """Publish one batch; rerun to retry jobs still waiting for a worker."""
     try:
-        with create_app() as app, open_local_mysql() as connection:
+        with create_app() as app, open_mysql() as connection:
 
             def publish(job_id: str) -> None:
                 app.send_task(JOB_TASK, args=[job_id], queue=JOB_QUEUE)

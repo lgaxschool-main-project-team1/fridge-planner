@@ -70,10 +70,11 @@ jobs:
           set -euo pipefail
           export DATA_SECRETS_DIR
           DATA_SECRETS_DIR=$(mktemp -d "$RUNNER_TEMP/data-secrets.XXXXXX")
-          export WORKER_IMAGE WORKER_SECRETS_DIR REDIS_HOST REDIS_TLS_DIR
+          export WORKER_IMAGE WORKER_SECRETS_DIR REDIS_HOST MYSQL_HOST REDIS_TLS_DIR
           WORKER_IMAGE=$(docker inspect --format '{{.Image}}' "$(docker compose ps -q api)")
           WORKER_SECRETS_DIR=$DATA_SECRETS_DIR
           REDIS_HOST=redis
+          MYSQL_HOST=mysql
           REDIS_TLS_DIR="$DATA_SECRETS_DIR/tls"
           data=(docker compose -f infra/compose.data.yaml -f infra/compose.data.tls.yaml)
           worker=(docker compose -f infra/compose.worker.yaml -f infra/compose.worker.ci.yaml)
@@ -85,6 +86,7 @@ jobs:
           trap cleanup_data EXIT
           python3 infra/scripts/init_data_secrets.py --directory "$DATA_SECRETS_DIR"
           python3 infra/scripts/init_redis_tls.py --directory "$REDIS_TLS_DIR" --server-ip 10.20.2.6
+          python3 infra/scripts/init_mysql_tls.py --directory "$REDIS_TLS_DIR" --server-ip 10.20.2.6
           cp "$REDIS_TLS_DIR/ca.crt" "$WORKER_SECRETS_DIR/redis-ca.crt"
           "${data[@]}" config --quiet
           "${data[@]}" up -d --wait --wait-timeout 180
@@ -96,6 +98,33 @@ jobs:
           jobs_count=$("${data[@]}" exec -T mysql sh -ec \
             'MYSQL_PWD=$(cat /run/secrets/mysql_password) mysql --protocol=TCP -h 127.0.0.1 -u fridge_app -D fridge_planner -Nse "SELECT COUNT(*) FROM agent_job"')
           [[ "$jobs_count" == 0 ]]
+          # Runtime account: DML only, TLS required (password goes over stdin).
+          runtime_password="$DATA_SECRETS_DIR/mysql_runtime_password"
+          python3 infra/scripts/init_mysql_runtime_user.py \
+            --container "$("${data[@]}" ps -q mysql)" --password-file "$runtime_password"
+          runtime_sql() {
+            "${data[@]}" exec -T mysql sh -c \
+              "MYSQL_PWD=\$(cat) mysql --protocol=TCP -h 127.0.0.1 -u fridge_runtime -D fridge_planner $1 -Nse \"$2\"" \
+              < "$runtime_password"
+          }
+          # Chain check here; the Worker's Python client also checks the host name.
+          verified='--ssl-mode=VERIFY_CA --ssl-ca=/run/secrets/redis_ca'
+          [[ "$(runtime_sql "$verified" 'SELECT COUNT(*) FROM agent_job')" == 0 ]]
+          if runtime_sql --ssl-mode=DISABLED 'SELECT 1' >/dev/null 2>&1; then
+            echo "runtime account accepted a plain-text connection" >&2; exit 1
+          fi
+          if runtime_sql "$verified" 'CREATE TABLE ci_denied (id INT)' >/dev/null 2>&1; then
+            echo "runtime account was allowed DDL" >&2; exit 1
+          fi
+          # LangGraph checkpoint tables are schema: create them with the migration account.
+          docker run --rm --network fridge-data_default \
+            -v "$DATA_SECRETS_DIR/mysql_password:/run/secrets/mysql_password:ro" \
+            -v "$REDIS_TLS_DIR/ca.crt:/run/secrets/mysql_ca:ro" \
+            -e ONEEAT_MYSQL_HOST=mysql -e ONEEAT_MYSQL_USER=fridge_app \
+            -e ONEEAT_MYSQL_DATABASE=fridge_planner \
+            -e ONEEAT_MYSQL_PASSWORD_FILE=/run/secrets/mysql_password \
+            -e ONEEAT_MYSQL_CA_FILE=/run/secrets/mysql_ca \
+            "$WORKER_IMAGE" python -m app.mysql_checkpointer
           "${data[@]}" exec -T mysql sh -ec \
             'MYSQL_PWD=$(cat /run/secrets/mysql_password) mysql --protocol=TCP -h 127.0.0.1 -u fridge_app -D fridge_planner -e "CREATE TABLE ci_probe (id INT PRIMARY KEY); INSERT INTO ci_probe VALUES (1);"'
           root_hosts=$("${data[@]}" exec -T mysql sh -ec \
@@ -119,6 +148,9 @@ jobs:
           "${worker[@]}" up -d --wait --wait-timeout 120
           "${worker[@]}" exec -T worker python -m app.worker_check smoke
           "${worker[@]}" exec -T worker python -m app.worker_check reject-untrusted
+          mysql_check=$("${worker[@]}" exec -T worker python -m app.mysql_connection check)
+          [[ "$mysql_check" == 'MySQL connection ok (TLS: yes).' ]]
+          "${worker[@]}" exec -T worker python - < infra/tests/ci_mysql_job_smoke.py
           backup_config="$DATA_SECRETS_DIR/backup-config"
           mkdir -p "$backup_config"
           cp infra/compose.data.yaml infra/compose.data.tls.yaml "$backup_config/"

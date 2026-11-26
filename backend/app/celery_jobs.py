@@ -10,7 +10,7 @@ from langgraph.types import Command
 from .celery_config import JOB_TASK
 from .graphs.dinner_plan import DinnerPlanTools, build_dinner_plan_graph
 from .mysql_checkpointer import open_mysql_checkpointer
-from .mysql_connection import open_local_mysql
+from .mysql_connection import open_mysql
 from .mysql_job_execution import run_pending_job
 from .mysql_worker_job import ClaimedJob
 
@@ -45,4 +45,4 @@ def register_job_task(
             return "skipped"
         if parsed_id.version != 4 or str(parsed_id) != job_id:
             return "skipped"
-        return run_pending_job(job_id, open_connection=open_local_mysql, invoke_graph=invoke_graph)
+        return run_pending_job(job_id, open_connection=open_mysql, invoke_graph=invoke_graph)

@@ -9,11 +9,19 @@ services:
       REDIS_HOST: ${REDIS_HOST:?Set backend private IP}
       REDIS_PASSWORD_FILE: /run/secrets/redis_password
       REDIS_CA_FILE: /run/secrets/redis_ca
+      # Business DB: DML-only runtime account over verified TLS (same private CA as Redis).
+      ONEEAT_MYSQL_HOST: ${MYSQL_HOST:?Set backend private IP for MySQL}
+      ONEEAT_MYSQL_PORT: ${MYSQL_PORT:-3306}
+      ONEEAT_MYSQL_USER: fridge_runtime
+      ONEEAT_MYSQL_DATABASE: fridge_planner
+      ONEEAT_MYSQL_PASSWORD_FILE: /run/secrets/mysql_runtime_password
+      ONEEAT_MYSQL_CA_FILE: /run/secrets/redis_ca
       # Dotted path to the dinner Tools factory (R2/R3). Empty: oneeat.run_job is not registered.
       ONEEAT_DINNER_TOOLS_FACTORY: ${ONEEAT_DINNER_TOOLS_FACTORY:-}
     secrets:
       - redis_password
       - redis_ca
+      - mysql_runtime_password
     command: [celery, -A, app.worker:app, worker, --loglevel=INFO, --concurrency=2, "--queues=fridge-infra,oneeat-jobs", --hostname=celery@%h]
     stop_grace_period: 60s
     healthcheck:
@@ -34,3 +42,5 @@ secrets:
     file: ${WORKER_SECRETS_DIR:?Set absolute secrets directory}/redis_password
   redis_ca:
     file: ${WORKER_SECRETS_DIR:?Set absolute secrets directory}/redis-ca.crt
+  mysql_runtime_password:
+    file: ${WORKER_SECRETS_DIR:?Set absolute secrets directory}/mysql_runtime_password

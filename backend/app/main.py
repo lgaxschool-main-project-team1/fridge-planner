@@ -12,7 +12,7 @@ from pymysql.err import MySQLError
 
 from .graphs.runner import InMemoryJobLedger
 from .job_status import JobSummary, get_household_job_summary
-from .mysql_connection import open_local_mysql
+from .mysql_connection import open_mysql
 from .mysql_job_creation import IdempotencyConflict, create_job_once
 from .mysql_job_reader import read_mysql_job_summary
 
@@ -90,7 +90,7 @@ def read_job(
 
     if os.environ.get("ONEEAT_JOB_READER") == "mysql":
         try:
-            with open_local_mysql() as connection:
+            with open_mysql() as connection:
                 summary = read_mysql_job_summary(connection, job_id, hid)
         except (MySQLError, OSError):
             logger.exception("job store unavailable")
@@ -126,7 +126,7 @@ def start_dinner_plan(
         return job_error(503, "JOB_STORE_UNAVAILABLE", "작업 저장소를 사용할 수 없습니다.")
 
     try:
-        with open_local_mysql() as connection:
+        with open_mysql() as connection:
             job_id = create_job_once(
                 connection,
                 household_id=hid,

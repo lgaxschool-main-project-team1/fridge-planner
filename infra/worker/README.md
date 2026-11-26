@@ -10,7 +10,7 @@ R6 인프라 연결용 `infra.ping` 작업만 제공한다. 공개 API·LangGrap
 TLS 인증서 검증을 적용한 Broker는 Redis DB 0, 임시 테스트 결과는 DB 1에 300초 보관하며 CLI 검증 후 삭제한다.
 이는 초기 인프라 계약이며 업무 큐·DB 번호·재시도·멱등성·실행 시간은 R2와 합의 후 갱신한다.
 승인·결과·재개 정보 원장은 MySQL이다. Redis 결과 backend를 고객 이력 저장소로 사용하지 않는다.
-JSON만 수락하며 비밀번호는 마운트한 파일에서 읽는다. Worker에는 MySQL root 비밀번호를 전달하지 않는다.
+JSON만 수락하며 비밀번호는 마운트한 파일에서 읽는다. Worker는 MySQL에 DML 전용 `fridge_runtime` 계정으로 TLS(인증서 체인·호스트 검증) 접속한다. CA는 Redis와 같은 `redis-ca.crt`를 쓴다. `fridge_app`·root 비밀번호는 Worker에 전달하지 않는다.
 API 이미지와 동일 Dockerfile을 사용하지만 Worker 명령과 healthcheck는 별도이며 공개 포트는 없다.
 현재 API `/health`는 Worker 준비 상태를 보장하지 않는다. 업무 요청·진행 이벤트·승인 후 재개는 미구현이다.
 
@@ -59,21 +59,24 @@ cp worker/worker.env.example worker.env
 chmod 600 worker.env
 ```
 
-`worker.env`의 WORKER_IMAGE를 검증한 이미지 digest로 교체한다. REDIS_HOST는 backend 사설 IP이다.
+`worker.env`의 WORKER_IMAGE를 검증한 이미지 digest로 교체한다. REDIS_HOST·MYSQL_HOST는 backend 사설 IP이다.
+`secrets/mysql_runtime_password`는 백엔드에서 SSH 경유로 받는다(`../data/README.md`의 MySQL 런타임 계정·TLS 적용 6단계). 이 파일이 없으면 Compose가 기동하지 않는다.
 현재 Agent 비밀번호 파일은 root:0600이므로 UID 10001로 실행하는 컨테이너가 읽을 수 없다.
 서버 root에서 아래 권한을 적용한다. 부모 디렉터리 0700으로 호스트 접근을 제한하고, 파일은 컨테이너에서 읽도록 0644로 설정한다.
-비밀번호를 로그·채팅에 출력하지 않는다. MySQL 비밀번호는 이 Worker에서 마운트하지 않는다.
+비밀번호를 로그·채팅에 출력하지 않는다. MySQL은 런타임 계정 비밀번호만 마운트한다.
 
 ```bash
 chmod 700 /opt/fridge-planner/infra/secrets
-chmod 644 /opt/fridge-planner/infra/secrets/redis_password /opt/fridge-planner/infra/secrets/redis-ca.crt
+chmod 644 /opt/fridge-planner/infra/secrets/redis_password /opt/fridge-planner/infra/secrets/redis-ca.crt /opt/fridge-planner/infra/secrets/mysql_runtime_password
 docker compose --env-file worker.env -f compose.worker.yaml config --quiet
 docker compose --env-file worker.env -f compose.worker.yaml up -d --wait --wait-timeout 120
 docker compose --env-file worker.env -f compose.worker.yaml exec -T worker python -m app.worker_check smoke
+docker compose --env-file worker.env -f compose.worker.yaml exec -T worker python -m app.mysql_connection check
 ```
 
-저녁 작업 배포 순서(전제 미충족): 현재 Worker는 MySQL 연결 정보를 받지 않는다. 작업 실행에 쓰는 `open_local_mysql()`은 `127.0.0.1`과 `ONEEAT_TEST_MYSQL_*` 설정을 읽으므로 이 Compose의 Worker에서는 작업을 선점하지 못하고 `queued`로 남는다. 런타임 DB 계정 분리, Worker용 MySQL 비밀번호 파일 마운트, 호스트 설정(backend 사설 IP), MySQL TLS 여부를 정한 뒤 아래 순서를 적용한다.
-저녁 작업 생성(`ONEEAT_JOB_READER=mysql`)을 켜기 전에 `worker.env`의 `ONEEAT_DINNER_TOOLS_FACTORY`를 설정하고 위 `up` 명령으로 Worker를 다시 띄운다. 팩토리 없이 받은 `oneeat-jobs` 메시지는 버려지지만 DB 작업은 `queued`로 남는다. 그런 작업이 있으면 팩토리 설정 후 backend에서 `python -m app.mysql_job_dispatch`를 다시 실행해 재발행한다(자동 재발행 정책은 미확정).
+`mysql_connection check`의 정상 결과는 `MySQL connection ok (TLS: yes).`이다.
+
+저녁 작업 배포 순서: 백엔드의 MySQL 런타임 계정·TLS 적용과 체크포인트 테이블 생성을 먼저 마치고, 위 `mysql_connection check`가 통과해야 한다. 저녁 작업 생성(`ONEEAT_JOB_READER=mysql`)을 켜기 전에 `worker.env`의 `ONEEAT_DINNER_TOOLS_FACTORY`를 설정하고 위 `up` 명령으로 Worker를 다시 띄운다. 팩토리 없이 받은 `oneeat-jobs` 메시지는 버려지지만 DB 작업은 `queued`로 남는다. 그런 작업이 있으면 팩토리 설정 후 backend에서 `python -m app.mysql_job_dispatch`를 다시 실행해 재발행한다(자동 재발행 정책은 미확정).
 
 사설 NCR 이미지 다운로드에는 Agent의 별도 Docker 로그인이 필요하다. 키는 Git·문서·채팅에 넣지 않는다.
 기동 확인 시 해당 Worker의 Celery ping을 검사하며 smoke는 큐에 작업을 발행하고 실행 결과를 실제로 조회한다.
