@@ -313,6 +313,9 @@ def build_graph_a(tools: GraphATools, checkpointer):
             # A new menu gets its own single confirmation round in A8.
             "recheck_count": 0,
             "plan": None,
+            # An earlier "buy" choice was for the old menu; the new menu's
+            # ingredients must be checked before A8 (CodeRabbit #64).
+            "shopping_chosen": False,
         }
 
     def route_after_alternative(state: GraphAState) -> str:

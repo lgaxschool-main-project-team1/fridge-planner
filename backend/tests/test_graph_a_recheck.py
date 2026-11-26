@@ -10,6 +10,7 @@ from test_graph_a import (
     SOY,
     TOFU,
     Tools,
+    choose,
     menu,
     plan_ok,
     plan_with,
@@ -176,6 +177,45 @@ def test_condition_rules_hold_as_validation_failed(code):
 
     assert tools.a7_calls == []
     assert job.result["reason"] == "validation_failed"
+
+
+def test_new_menu_after_buying_choice_is_checked_before_recheck():
+    # Buy (A7) -> A8 finds a menu-only problem -> A7 again -> new menu. The old
+    # "buy" choice must not skip the new menu's ingredient check (CodeRabbit #64).
+    egg = {"ingredient_id": "egg", "name": "달걀"}
+    replacement = {
+        "candidate_id": "C002",
+        "menu_id": "C002",
+        "version": 1,
+        "name": "달걀 볶음밥",
+        "photo_targets": [egg],
+        "manual_ingredients": [],
+        "pending_presence": [{"ingredient_id": "egg", "name": "달걀", "presence_reason": None}],
+    }
+    shop = {"ingredient_id": "tofu", "unit": "g", "need_min": 150, "need_max": 200}
+    first_a7 = {"candidates": [], "shopping_ingredients": [shop], "held_reason": None}
+    second_a7 = {"candidates": [replacement], "shopping_ingredients": [], "held_reason": None}
+    tools = Tools(
+        menu([TOFU], []),
+        results=[seen("tofu", "not_seen")],
+        alternatives=[first_a7, second_a7],
+        rechecks=[plan_with(issues=[MENU_UNAVAILABLE]), plan_ok()],
+    )
+    runner, job = choose(tools)
+    job = reply(runner, job, {"image_id": "img-1"})
+    job = reply(runner, job, {"items": [{"ingredient_id": "tofu", "present": False}]})
+    job = reply(runner, job, {"option_id": "shop"})  # -> A8 -> menu_unavailable -> A7
+    assert job.pending["kind"] == "choose_alternative"
+
+    job = reply(runner, job, {"option_id": "menu:C002"})
+
+    # The new menu's egg is asked first; A8 is not reached with egg unsettled.
+    assert job.pending["kind"] == "confirm_ingredients"
+    assert [item["ingredient_id"] for item in job.pending["items"]] == ["egg"]
+    assert len(tools.a8_calls) == 1
+    job = reply(runner, job, {"items": [{"ingredient_id": "egg", "present": True}]})
+    assert job.pending["kind"] == "approve_plan"
+    assert tools.a8_calls[1]["menu_id"] == "C002"
 
 
 def test_presence_not_ready_is_a_graph_error():
