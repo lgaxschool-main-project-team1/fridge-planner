@@ -1,0 +1,30 @@
+"""Graph name -> builder, the single place the Worker picks a graph (R2).
+
+The job ledger stores ``graph`` (``GraphName`` in ``state.py``). The Worker
+(``app.celery_jobs``) calls ``build_graph`` with that name, so swapping a graph's
+implementation only changes this table, not R6's job code.
+
+When a builder changes under the same name, jobs already ``waiting`` would resume
+from the old graph's checkpoint in the new graph. Raise ``schema_version`` with
+the change so those jobs move to ``expired`` (state.md section 5, R6 #59 review).
+
+``dinner_plan`` runs graph A (planning doc 2026-11-26 revision, p.13).
+"""
+
+from collections.abc import Callable
+from typing import Any
+
+from app.graphs.graph_a import build_graph_a
+
+GRAPH_BUILDERS: dict[str, Callable[..., Any]] = {
+    "dinner_plan": build_graph_a,
+}
+
+
+def build_graph(name: str, tools: Any, checkpointer) -> Any:
+    """Compile the graph stored on a job. Unknown names fail loudly."""
+    try:
+        builder = GRAPH_BUILDERS[name]
+    except KeyError:
+        raise ValueError(f"Unsupported graph: {name}") from None
+    return builder(tools, checkpointer=checkpointer)

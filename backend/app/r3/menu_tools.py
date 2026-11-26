@@ -121,7 +121,13 @@ class R3MenuTools:
             targets = {}
             for row in sorted(active_rows(combo, cond), key=lambda row: bool(row.get("optional"))):
                 ingredient_id = row["ingredient_id"]
-                targets[ingredient_id] = {"ingredient_id": ingredient_id, "name": row["name"]}
+                # pantry: basic seasoning a parent may confirm with one "all here" tap.
+                # Non-pantry rows past PHOTO_LIMIT are asked one by one.
+                targets[ingredient_id] = {
+                    "ingredient_id": ingredient_id,
+                    "name": row["name"],
+                    "pantry": ingredient_id in PANTRY,
+                }
             photo_targets = [row for iid, row in targets.items() if iid not in PANTRY][:PHOTO_LIMIT]
             eligible.append(
                 {
@@ -168,10 +174,14 @@ class R3MenuTools:
         return None
 
     def pending_presence(self, menu_id, version, conditions, presence):
-        """Return only unresolved requirements when A6 or A7 changes the selected menu."""
+        """Return only unresolved requirements when A6 or A7 changes the selected menu.
+
+        ``None`` means the menu is no longer the latest verified version (the
+        catalog changed during the job); the caller asks for new candidates.
+        """
         combo = self._current_combo(menu_id, version)
         if combo is None:
-            raise ValueError("latest verified menu is required")
+            return None
         checked = _presence_index(presence)
         cond = self._conditions(conditions, ())
         pending = {}
@@ -376,16 +386,21 @@ class R3MenuTools:
         tried_menu_ids=(),
         confirmation_budget_exhausted: bool = False,
     ):
-        """Return verified replacements and the original recipe's purchase option."""
+        """Return verified replacements and the original recipe's purchase option.
+
+        If the original menu is no longer the latest verified version, replacements
+        are still offered, but buying for the old recipe is not
+        (``menu_unavailable: True``).
+        """
         combo = self._current_combo(menu_id, version)
-        if combo is None:
-            raise ValueError("latest verified menu is required")
         presence = list(presence)
         checked = _presence_index(presence)
         excluded = frozenset(excluded_ingredient_ids)
         without = frozenset(without_ingredient_ids)
         cond = self._conditions(conditions, excluded)
-        selected_ids = {row["ingredient_id"] for row in active_rows(combo, cond)}
+        selected_ids = (
+            {row["ingredient_id"] for row in active_rows(combo, cond)} if combo else set()
+        )
         on_hand = {
             ingredient_id for ingredient_id, (present, _) in checked.items() if present is True
         }
@@ -403,9 +418,10 @@ class R3MenuTools:
             tried_menu_ids=(*tried_menu_ids, menu_id),
             require_resolved_labels=True,
         )["candidates"]
-        issues, confirm = check_combo(combo, cond, self.catalog)
+        issues, confirm = check_combo(combo, cond, self.catalog) if combo else ([], [])
         can_shop = (
-            bool(missing)
+            combo is not None
+            and bool(missing)
             and selected_ids <= on_hand | absent
             and selected_ids.isdisjoint(without)
             and not issues
@@ -433,6 +449,7 @@ class R3MenuTools:
             ]
             if can_shop
             else [],
+            "menu_unavailable": combo is None,
             "basis_servings": {
                 "adult": cond.servings["adults"],
                 "child": cond.servings["children"],

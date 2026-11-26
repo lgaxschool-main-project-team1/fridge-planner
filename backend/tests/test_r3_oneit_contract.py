@@ -95,6 +95,21 @@ def test_a2_search_does_not_need_refrigerator_inventory(verified_catalog, seed):
     assert tools.rank_menus({**conditions, "school_meal": meal})["candidates"] == []
 
 
+def test_a2_manual_ingredients_mark_pantry_apart_from_photo_overflow(verified_catalog, monkeypatch):
+    from app.r3 import menu_tools
+    from app.r3.catalog import PANTRY
+
+    monkeypatch.setattr(menu_tools, "PHOTO_LIMIT", 1)
+    tools = R3MenuTools(verified_catalog)
+    candidate = tools.rank_menus(confirmed_conditions(verified_catalog))["candidates"][0]
+    manual = candidate["manual_ingredients"]
+    assert len(candidate["photo_targets"]) == 1
+    assert all(row["pantry"] is False for row in candidate["photo_targets"])
+    assert all(row["pantry"] is (row["ingredient_id"] in PANTRY) for row in manual)
+    # Both kinds exist here, so a screen must not bundle every manual row.
+    assert {row["pantry"] for row in manual} == {True, False}
+
+
 def confirmations(tools, conditions):
     menu = tools.rank_menus(conditions)["candidates"][0]
     return [
@@ -357,6 +372,26 @@ def test_a7_requires_resolved_labels_and_checks_only_new_ingredients(tmp_path, s
         without_ingredient_ids=["chicken_thigh"],
     )
     assert skip_instead["shopping_ingredients"] == []
+
+
+def test_a7_keeps_offering_replacements_when_the_selected_menu_changed(tmp_path, seed):
+    combos = [deepcopy(seed.combos[i]) for i in (0, 2)]
+    for combo in combos:
+        combo.update(status="verified", verification=VERIFIED_EVIDENCE)
+        combo["time"]["measured"] = True
+    tools = R3MenuTools(make_catalog(tmp_path, combos))
+    conditions = confirmed_conditions(tools.catalog, challenge=None)
+    checked = [{"ingredient_id": "chicken_thigh", "present": False, "presence_reason": "parent_no"}]
+    current = tools.suggest_alternatives("C001", 1, conditions, checked)
+    assert current["menu_unavailable"] is False
+
+    # The job still holds C001 v1, but the catalog no longer has that version.
+    stale = tools.suggest_alternatives("C001", 2, conditions, checked)
+    assert stale["menu_unavailable"] is True
+    assert stale["shopping_ingredients"] == []
+    assert [c["menu_id"] for c in stale["candidates"]] == ["C003"]
+    assert stale["held_reason"] is None
+    assert tools.pending_presence("C001", 2, conditions, checked) is None
 
 
 def test_b_d_only_use_confirmed_records_and_deduplicate_replays():
