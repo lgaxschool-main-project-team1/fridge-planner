@@ -31,7 +31,7 @@ from typing import Any, Literal
 from langgraph.types import Command
 
 JobStatus = Literal["queued", "running", "waiting", "resuming", "done", "failed", "expired"]
-ResultStatus = Literal["approved", "rejected", "held"]
+ResultStatus = Literal["approved", "rejected", "held", "substitute"]
 EXPIRABLE: frozenset[str] = frozenset({"waiting", "resuming"})
 
 # Proposal: who may answer each wait point (server re-checks this, R6).
@@ -40,6 +40,7 @@ EXPIRABLE: frozenset[str] = frozenset({"waiting", "resuming"})
 # ``inventory_confirm`` is legacy: the A6 rewrite replaces it with
 # ``confirm_ingredients``.
 ALLOWED_ROLES: dict[str, frozenset[str]] = {
+    "choose_menu": frozenset({"parent"}),
     "submit_fridge_image": frozenset({"parent"}),
     "inventory_confirm": frozenset({"parent"}),
     "confirm_ingredients": frozenset({"parent"}),
@@ -342,7 +343,31 @@ def _check_resolutions(resolutions: Any, pending: dict[str, Any]) -> None:
         raise InvalidAnswer("resolutions must answer each pending item exactly once")
 
 
+def _check_menu_choice(answer: dict[str, Any], pending: dict[str, Any]) -> None:
+    """A4: exactly one of an offered ``candidate_id`` or ``cannot_cook: true``."""
+    has_candidate = "candidate_id" in answer
+    has_cannot_cook = "cannot_cook" in answer
+    if has_candidate == has_cannot_cook:
+        raise InvalidAnswer("choose_menu needs exactly one of candidate_id or cannot_cook")
+    if has_cannot_cook:
+        if answer["cannot_cook"] is not True:
+            raise InvalidAnswer("cannot_cook must be true")
+        return
+    offered = {option["candidate_id"] for option in pending.get("options", [])}
+    candidate_id = answer["candidate_id"]
+    if not _is_text(candidate_id) or candidate_id not in offered:
+        raise InvalidAnswer("candidate_id must be an offered candidate id")
+
+
 def _check_answer(kind: str, answer: dict[str, Any], pending: dict[str, Any]) -> None:
+    if kind == "choose_menu":
+        # Two answer shapes, so it cannot use REQUIRED_ANSWER_KEYS.
+        if not isinstance(answer, dict):
+            raise InvalidAnswer("choose_menu answer must be an object")
+        if SERVER_KEYS & answer.keys():
+            raise InvalidAnswer("confirmed_by/confirmed_at are set by the server")
+        _check_menu_choice(answer, pending)
+        return
     key = REQUIRED_ANSWER_KEYS[kind]
     if not isinstance(answer, dict) or key not in answer:
         raise InvalidAnswer(f"{kind} answer requires {key}")
