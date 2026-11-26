@@ -165,3 +165,27 @@ def test_parent_confirmation_keeps_the_proof_label_hash(verified_catalog):
 def test_malformed_source_data_holds_the_plan(verified_catalog, bad):
     result = recheck(verified_catalog, conditions(verified_catalog, bad))
     assert "conditions_invalid" in codes(result, "issues")
+
+
+def test_source_facts_on_a_non_processed_ingredient_still_need_a_checked_label(verified_catalog):
+    """CodeRabbit #67: doubts must reach the parent whatever the master says."""
+    cond = conditions(verified_catalog)
+    cond["current_product_ids"]["onion"] = "prod-onion"
+    cond["product_facts"] = {
+        "onion": fact(product_id="prod-onion", unknown_components=["sfic:cd20"])
+    }
+    result = recheck(verified_catalog, cond)
+    onion = next(i for i in result["needs_confirmation"] if i["ingredient_id"] == "onion")
+    assert not result["ok"] and onion["facts_doubts"] == ["unknown_components"]
+    cond["product_labels"]["onion"] = {
+        "status": "confirmed",
+        "product_id": "prod-onion",
+        "allergens": [],
+        "label_hash": "sha256:a",
+    }
+    cond["product_labels"]["oil"] = {
+        "status": "confirmed",
+        "product_id": "prod-oil",
+        "allergens": [],
+    }
+    assert recheck(verified_catalog, cond)["ok"]

@@ -157,7 +157,10 @@ def check_combo(
                     f"{row['name']}: 알레르기 '모름' 가족 확인 필요",
                 )
             )
-        if (catalog.is_processed(iid) or row.get("processed")) and iid not in cond.labels:
+        # A product the household uses (source facts exist) needs a checked label
+        # too, even if the master does not mark the ingredient as processed.
+        needs_label = catalog.is_processed(iid) or row.get("processed") or iid in cond.facts
+        if needs_label and iid not in cond.labels:
             facts = cond.facts.get(iid)
             label_target = (
                 {**rt, "product_id": facts.product_id, "facts_doubts": list(facts.doubts)}
