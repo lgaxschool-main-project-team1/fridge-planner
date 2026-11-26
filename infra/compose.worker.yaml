@@ -9,6 +9,8 @@ services:
       REDIS_HOST: ${REDIS_HOST:?Set backend private IP}
       REDIS_PASSWORD_FILE: /run/secrets/redis_password
       REDIS_CA_FILE: /run/secrets/redis_ca
+      # Dotted path to the dinner Tools factory (R2/R3). Empty: oneeat.run_job is not registered.
+      ONEEAT_DINNER_TOOLS_FACTORY: ${ONEEAT_DINNER_TOOLS_FACTORY:-}
     secrets:
       - redis_password
       - redis_ca

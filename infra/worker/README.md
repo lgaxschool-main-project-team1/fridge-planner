@@ -5,7 +5,7 @@
 R6 인프라 연결용 `infra.ping` 작업만 제공한다. 공개 API·LangGraph 업무 태스크·DB 변경은 없다.
 `backend/app/worker.py`의 Celery 앱을 R2가 이후 업무 태스크 연결 시 사용한다.
 `infra.ping`의 입력은 없음, 출력은 `{"status":"ok"}`이다. 큐는 `fridge-infra`(인프라 점검)와 `oneeat-jobs`(저녁 작업)를 소비한다.
-저녁 작업 태스크 `oneeat.run_job`은 `ONEEAT_DINNER_TOOLS_FACTORY`가 설정된 경우에만 등록된다. 설정 전에는 `oneeat-jobs` 메시지가 미등록 태스크로 로그에 남고 버려지며, 작업은 `queued`로 남아 다음 디스패치 때 다시 전송된다.
+저녁 작업 태스크 `oneeat.run_job`은 `ONEEAT_DINNER_TOOLS_FACTORY`가 설정된 경우에만 등록된다. 값은 `worker.env`의 `ONEEAT_DINNER_TOOLS_FACTORY`로 넣으면 Compose가 컨테이너에 전달한다(Tool 팩토리는 R2·R3 제공 예정). 설정 전에는 `oneeat-jobs` 메시지가 미등록 태스크로 로그에 남고 버려지며, 작업은 `queued`로 남아 다음 디스패치 때 다시 전송된다.
 TLS 인증서 검증을 적용한 Broker는 Redis DB 0, 임시 테스트 결과는 DB 1에 300초 보관하며 CLI 검증 후 삭제한다.
 이는 초기 인프라 계약이며 업무 큐·DB 번호·재시도·멱등성·실행 시간은 R2와 합의 후 갱신한다.
 승인·결과·재개 정보 원장은 MySQL이다. Redis 결과 backend를 고객 이력 저장소로 사용하지 않는다.
