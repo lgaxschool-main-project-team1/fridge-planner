@@ -48,16 +48,16 @@ REQUIRED_ANSWER_KEYS: dict[str, str] = {
     "submit_fridge_image": "image_id",
     "confirm_ingredients": "items",
     "choose_alternative": "option_id",
-    "resolve_ingredients": "resolutions",
+    "resolve_ingredients": "items",
     "approve_plan": "approved",
 }
 
-# Legacy ``resolve_ingredients`` shape (``resolutions``/``outcome``). A8 replaces it
-# with the state.md section 6 shape (``items``/``resolution``) once R3/R6 settle
-# the label-proof fields; no graph waits on this kind until then.
-RESOLUTION_OUTCOMES = frozenset({"resolved", "unresolved"})
-# docs/04 section 3: a confirmed value keeps who, when and on what basis.
-RESOLUTION_BASES = frozenset({"product_label", "actual_ingredient"})
+# A8 ``resolve_ingredients`` answers (state.md section 6, R3/R6 #60). Each pending
+# item lists its ``allowed`` answers; "allergy unknown" never allows
+# ``label_checked_ok``. A label check needs the current product and its proof,
+# which the server (R6) verifies; who and when are added by the server.
+RESOLUTIONS = frozenset({"label_checked_ok", "exclude", "unresolved"})
+LABEL_PROOF_KEYS = ("product_id", "proof_id")
 # Added by the server to every accepted answer; clients must not send them.
 SERVER_KEYS = frozenset({"confirmed_by", "confirmed_at"})
 
@@ -290,25 +290,28 @@ def _is_text(value: Any) -> bool:
     return isinstance(value, str) and value.strip() != ""
 
 
-def _check_resolutions(resolutions: Any, pending: dict[str, Any]) -> None:
-    if not isinstance(resolutions, list) or not resolutions:
-        raise InvalidAnswer("resolutions must be a non-empty list")
-    expected = {item["id"] for item in pending.get("items", [])}
+def _check_resolutions(items: Any, pending: dict[str, Any]) -> None:
+    """A8: one answer per asked ingredient, only among that item's ``allowed``."""
+    if not isinstance(items, list) or not items:
+        raise InvalidAnswer("items must be a non-empty list")
+    allowed = {item["ingredient_id"]: set(item["allowed"]) for item in pending.get("items", [])}
     seen = set()
-    for res in resolutions:
-        if not isinstance(res, dict) or not _is_text(res.get("id")):
-            raise InvalidAnswer("each resolution requires an id")
-        outcome = res.get("outcome")
-        if not isinstance(outcome, str) or outcome not in RESOLUTION_OUTCOMES:
-            raise InvalidAnswer("resolution outcome must be resolved or unresolved")
-        if "data" in res and not isinstance(res["data"], dict):
-            raise InvalidAnswer("resolution data must be an object")
-        basis = res.get("basis")
-        if outcome == "resolved" and (not isinstance(basis, str) or basis not in RESOLUTION_BASES):
-            raise InvalidAnswer("resolved items need basis: product_label or actual_ingredient")
-        seen.add(res["id"])
-    if seen != expected or len(seen) != len(resolutions):
-        raise InvalidAnswer("resolutions must answer each pending item exactly once")
+    for res in items:
+        if not isinstance(res, dict) or not _is_text(res.get("ingredient_id")):
+            raise InvalidAnswer("each item requires an ingredient_id")
+        resolution = res.get("resolution")
+        if not isinstance(resolution, str) or resolution not in RESOLUTIONS:
+            raise InvalidAnswer("resolution must be label_checked_ok, exclude or unresolved")
+        if resolution not in allowed.get(res["ingredient_id"], set()):
+            raise InvalidAnswer("resolution is not allowed for this ingredient")
+        if resolution == "label_checked_ok":
+            if res.get("basis") != "product_label":
+                raise InvalidAnswer("label_checked_ok needs basis: product_label")
+            if not all(_is_text(res.get(key)) for key in LABEL_PROOF_KEYS):
+                raise InvalidAnswer("label_checked_ok needs product_id and proof_id")
+        seen.add(res["ingredient_id"])
+    if seen != set(allowed) or len(seen) != len(items):
+        raise InvalidAnswer("items must answer each asked ingredient exactly once")
 
 
 def _check_menu_choice(answer: dict[str, Any], pending: dict[str, Any]) -> None:
@@ -352,7 +355,7 @@ def _check_answer(kind: str, answer: dict[str, Any], pending: dict[str, Any]) ->
     if kind == "approve_plan" and not isinstance(answer["approved"], bool):
         raise InvalidAnswer("approved must be a boolean")
     if kind == "resolve_ingredients":
-        _check_resolutions(answer["resolutions"], pending)
+        _check_resolutions(answer["items"], pending)
     if kind == "confirm_ingredients":
         _check_ingredient_answers(answer["items"], pending)
 

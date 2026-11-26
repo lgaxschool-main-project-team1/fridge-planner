@@ -1,0 +1,301 @@
+"""Graph A, A8 recheck and A9 approval (planning doc 14:38 p.13, state.md section 6)."""
+
+import pytest
+from conftest import all_labels, base_conditions
+from langgraph.checkpoint.memory import InMemorySaver
+from test_graph_a import (
+    LABEL_NEED,
+    LABEL_OK,
+    NO_SAFE_MENU,
+    SOY,
+    TOFU,
+    Tools,
+    menu,
+    plan_ok,
+    plan_with,
+    reply,
+    seen,
+)
+
+from app.graphs.graph_a import build_graph_a
+from app.graphs.runner import GraphRunner, InMemoryJobLedger, InvalidAnswer
+from app.r3.menu_tools import R3MenuTools
+
+HOUSEHOLD = "house-1"
+ALLERGEN_HIT = {"code": "allergen_hit", "rule": "allergy", "target": {}, "message": ""}
+CONDITIONS_INVALID = {"code": "conditions_invalid", "rule": "conditions", "target": {}}
+MENU_UNAVAILABLE = {"code": "menu_unavailable", "rule": "integrity", "target": {}}
+ALLERGY_NEED = {
+    "type": "allergy_unknown",
+    "ingredient_id": "soy_sauce",
+    "allergen": "soybean",
+    "allowed": ["exclude", "unresolved"],
+}
+
+
+def at_approval(rechecks=None, alternatives=None, adult_goal=None):
+    """Tofu seen, soy sauce confirmed present, then A8 runs with ``rechecks``."""
+    tools = Tools(
+        menu([TOFU], [SOY]), results=[seen("tofu")], rechecks=rechecks, alternatives=alternatives
+    )
+    graph = build_graph_a(tools, checkpointer=InMemorySaver())
+    runner = GraphRunner(graph, "dinner_plan", InMemoryJobLedger())
+    start = {"meal_date": "2026-12-01"}
+    if adult_goal:
+        start["adult_goal"] = adult_goal
+    job = runner.start("job-1", HOUSEHOLD, start)
+    job = runner.resume(job.job_id, HOUSEHOLD, "parent", job.version, {"candidate_id": "C001"})
+    job = reply(runner, job, {"image_id": "img-1"})
+    job = reply(runner, job, {"items": [{"ingredient_id": "soy_sauce", "present": True}]})
+    return tools, runner, job
+
+
+# --- A8 ----------------------------------------------------------------------
+
+
+def test_recheck_uses_latest_product_ids():
+    tools, _, job = at_approval()
+    assert job.pending["kind"] == "approve_plan"
+    (call,) = tools.a8_calls
+    # R3 counts a label only for the current product, so A8 always sends it.
+    assert call["conditions"]["current_product_ids"] == {"soy_sauce": "prod-soy"}
+    assert call["excluded_ingredient_ids"] == []
+
+
+def test_label_check_round_then_recheck_reaches_approval():
+    tools, runner, job = at_approval(rechecks=[plan_with(needs=[LABEL_NEED]), plan_ok()])
+    assert job.pending == {
+        "kind": "resolve_ingredients",
+        "items": [
+            {
+                "ingredient_id": "soy_sauce",
+                "name": "간장",
+                "checks": [{"type": "label_unchecked"}],
+                "allowed": ["label_checked_ok", "exclude", "unresolved"],
+            }
+        ],
+    }
+
+    job = reply(runner, job, {"items": [LABEL_OK]})
+
+    assert job.pending["kind"] == "approve_plan"
+    (applied,) = tools.resolution_calls
+    assert applied["current_product_ids"] == {"soy_sauce": "prod-soy"}
+    assert "proof-1" in applied["label_proofs"]
+    second = tools.a8_calls[1]
+    assert second["recheck_count"] == 1
+    assert second["conditions"]["product_labels"]["soy_sauce"]["product_id"] == "prod-soy"
+
+
+def test_unresolved_answer_holds_and_records_confirmer():
+    _, runner, job = at_approval(rechecks=[plan_with(needs=[LABEL_NEED])])
+    answer = {"items": [{"ingredient_id": "soy_sauce", "resolution": "unresolved"}]}
+
+    job = reply(runner, job, answer)
+
+    assert (job.status, job.result_status) == ("done", "held")
+    assert job.result["reason"] == "needs_confirmation"
+    (record,) = job.result["details"]["ingredient_resolutions"]
+    assert record["resolution"] == "unresolved"
+    assert record["confirmed_by"] == {"role": "parent", "id": "parent-1"}
+    assert record["confirmed_at"]
+
+
+def test_forged_label_proof_holds_instead_of_failing():
+    _, runner, job = at_approval(rechecks=[plan_with(needs=[LABEL_NEED])])
+
+    job = reply(runner, job, {"items": [{**LABEL_OK, "proof_id": "forged"}]})
+
+    assert (job.status, job.result_status) == ("done", "held")
+    assert job.result["reason"] == "needs_confirmation"
+
+
+def test_excluded_ingredient_comes_back_as_allergen_hit_and_goes_to_alternatives():
+    tools, runner, job = at_approval(
+        rechecks=[plan_with(needs=[LABEL_NEED]), plan_with(issues=[ALLERGEN_HIT])],
+        alternatives=[NO_SAFE_MENU],
+    )
+
+    job = reply(runner, job, {"items": [{"ingredient_id": "soy_sauce", "resolution": "exclude"}]})
+
+    assert tools.a8_calls[1]["excluded_ingredient_ids"] == ["soy_sauce"]
+    # The exclusion is passed to A7 as well (R3 #57).
+    (a7,) = tools.a7_calls
+    assert a7["excluded_ingredient_ids"] == ["soy_sauce"]
+    assert job.result["reason"] == "no_safe_menu"
+
+
+def test_second_confirmation_round_is_not_offered():
+    _, runner, job = at_approval(
+        rechecks=[plan_with(needs=[LABEL_NEED]), plan_with(needs=[LABEL_NEED])]
+    )
+
+    job = reply(runner, job, {"items": [LABEL_OK]})
+
+    assert (job.status, job.result_status) == ("done", "held")
+    assert job.result["reason"] == "needs_confirmation"
+
+
+def test_condition_problem_holds_as_validation_failed():
+    _, _, job = at_approval(rechecks=[plan_with(issues=[CONDITIONS_INVALID])])
+
+    assert (job.status, job.result_status) == ("done", "held")
+    assert job.result["reason"] == "validation_failed"
+    assert job.result["details"]["issues"] == [CONDITIONS_INVALID]
+
+
+def test_menu_only_problem_goes_to_alternatives():
+    tools, _, job = at_approval(
+        rechecks=[plan_with(issues=[MENU_UNAVAILABLE])], alternatives=[NO_SAFE_MENU]
+    )
+
+    assert len(tools.a7_calls) == 1
+    assert job.result["reason"] == "no_safe_menu"
+
+
+def test_presence_not_ready_is_a_graph_error():
+    not_ready = {"code": "presence_not_ready", "rule": "inventory", "target": {}}
+    with pytest.raises(RuntimeError, match="unsettled"):
+        at_approval(rechecks=[plan_with(issues=[not_ready])])
+
+
+def test_allergy_unknown_never_offers_label_check():
+    _, runner, job = at_approval(rechecks=[plan_with(needs=[LABEL_NEED, ALLERGY_NEED])])
+
+    (item,) = job.pending["items"]
+    assert item["allowed"] == ["exclude", "unresolved"]
+    assert {c["type"] for c in item["checks"]} == {"label_unchecked", "allergy_unknown"}
+    with pytest.raises(InvalidAnswer, match="not allowed"):
+        reply(runner, job, {"items": [LABEL_OK]})
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"items": []},
+        {"items": [{"ingredient_id": "soy_sauce", "resolution": "maybe"}]},
+        {"items": [{**LABEL_OK, "basis": "actual_ingredient"}]},
+        {"items": [{k: v for k, v in LABEL_OK.items() if k != "proof_id"}]},
+        {"items": [{**LABEL_OK, "product_id": ""}]},
+        {"items": [LABEL_OK, LABEL_OK]},
+        {"items": [{**LABEL_OK, "ingredient_id": "tofu"}]},
+    ],
+)
+def test_invalid_resolution_answers_are_rejected(bad):
+    _, runner, job = at_approval(rechecks=[plan_with(needs=[LABEL_NEED]), plan_ok()])
+
+    with pytest.raises(InvalidAnswer):
+        reply(runner, job, bad)
+    # Rejected before the claim: the same version still accepts a valid answer.
+    assert reply(runner, job, {"items": [LABEL_OK]}).pending["kind"] == "approve_plan"
+
+
+# --- A9 ----------------------------------------------------------------------
+
+
+def test_approval_screen_shows_plan_and_adult_goal_note():
+    _, _, job = at_approval(rechecks=[plan_ok(to_buy=("tofu",))], adult_goal="평소대로")
+
+    pending = job.pending
+    assert pending["menu"] == {"menu_id": "C001", "name": "두부 조림", "child_tip": None}
+    assert pending["ingredients"][0]["to_buy"] is True
+    assert pending["basis_servings"] == {"adult": 2, "child": 1}
+    assert pending["adult_goal"] == "평소대로"
+
+
+def test_parent_approval_rechecks_then_approves_with_to_buy():
+    tools, runner, job = at_approval(rechecks=[plan_ok(to_buy=("tofu",))])
+
+    job = reply(runner, job, {"approved": True})
+
+    assert (job.status, job.result_status) == ("done", "approved")
+    assert job.result["to_buy"] == ["tofu"]
+    assert job.result["menu"] == {"menu_id": "C001", "version": 3}
+    assert len(tools.a8_calls) == 2  # A8, then again on approval
+
+
+def test_parent_rejection():
+    _, runner, job = at_approval()
+
+    job = reply(runner, job, {"approved": False})
+
+    assert (job.status, job.result_status) == ("done", "rejected")
+
+
+def test_new_allergy_while_waiting_holds_as_validation_failed():
+    _, runner, job = at_approval(rechecks=[plan_ok(), plan_with(issues=[ALLERGEN_HIT])])
+
+    job = reply(runner, job, {"approved": True})
+
+    assert (job.status, job.result_status) == ("done", "held")
+    assert job.result["reason"] == "validation_failed"
+    assert job.result["details"]["menu_unavailable"] is False
+
+
+def test_product_change_while_waiting_holds_as_needs_confirmation():
+    tools, runner, job = at_approval(rechecks=[plan_ok(), plan_with(needs=[LABEL_NEED])])
+    tools.product_ids = {"soy_sauce": "prod-new"}
+
+    job = reply(runner, job, {"approved": True})
+
+    assert job.result["reason"] == "needs_confirmation"
+    assert tools.a8_calls[1]["conditions"]["current_product_ids"] == {"soy_sauce": "prod-new"}
+
+
+def test_menu_retired_while_waiting_is_flagged():
+    _, runner, job = at_approval(rechecks=[plan_ok(), plan_with(issues=[MENU_UNAVAILABLE])])
+
+    job = reply(runner, job, {"approved": True})
+
+    assert job.result["reason"] == "validation_failed"
+    assert job.result["details"]["menu_unavailable"] is True
+
+
+# --- Real R3 recheck ---------------------------------------------------------
+
+
+class R3Tools(R3MenuTools):
+    """Real R3 ranking/recheck; R6 lookups and Vision are stubbed."""
+
+    def __init__(self, catalog, conditions):
+        super().__init__(catalog)
+        self._conditions_in = conditions
+        self._products = {iid: label["product_id"] for iid, label in all_labels(catalog).items()}
+
+    def load_menu_context(self, household_id, meal_date):
+        return {"conditions": self._conditions_in, "school_source_id": None}
+
+    def build_school_meal(self, schedules, **kw):
+        raise AssertionError("no school registered")
+
+    def check_photo_quality(self, image_id):
+        return {"ok": True, "reason": None}
+
+    def recognize_ingredients(self, image_id, required):
+        results = [seen(item["ingredient_id"]) for item in required]
+        return {"photo_quality": "ok", "photo_issues": [], "ingredient_results": results}
+
+    def load_label_context(self, household_id, ingredient_ids):
+        return {"current_product_ids": dict(self._products), "label_proofs": {}}
+
+
+def test_real_r3_recheck_reaches_approved(verified_catalog):
+    tools = R3Tools(verified_catalog, base_conditions(product_labels=all_labels(verified_catalog)))
+    runner = GraphRunner(build_graph_a(tools, InMemorySaver()), "dinner_plan", InMemoryJobLedger())
+    job = runner.start("job-1", HOUSEHOLD, {"meal_date": "2026-12-01"})
+    menu_id = job.pending["options"][0]["candidate_id"]
+    job = runner.resume(job.job_id, HOUSEHOLD, "parent", job.version, {"candidate_id": menu_id})
+    if job.pending["kind"] == "submit_fridge_image":
+        job = reply(runner, job, {"image_id": "img-1"})
+    if job.pending["kind"] == "confirm_ingredients":
+        items = [
+            {"ingredient_id": i["ingredient_id"], "present": True} for i in job.pending["items"]
+        ]
+        job = reply(runner, job, {"items": items})
+
+    assert job.pending["kind"] == "approve_plan"
+    job = reply(runner, job, {"approved": True})
+
+    assert (job.status, job.result_status) == ("done", "approved")
+    assert job.result["to_buy"] == []
+    assert job.result["ingredients"]
