@@ -74,6 +74,10 @@ class GraphATools(MenuChoiceTools, FridgeCheckTools, AlternativeTools, Protocol)
 
 
 class GraphAState(MenuChoiceState, FridgeCheckState, total=False):
+    # Start input from the API request (``meal_date`` is in MenuChoiceState).
+    # Declared so LangGraph keeps them; used only for the adult portion (A8).
+    adult_lunch: str | None
+    adult_goal: str | None
     next_step: str | None
     # A8 "exclude" answers (none until A8 exists); passed to R3 as excluded IDs.
     excluded_ingredient_ids: list[str]
