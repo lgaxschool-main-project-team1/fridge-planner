@@ -7,6 +7,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 
 from app.graphs.dinner_plan import MAX_PLAN_RETRIES, MAX_RETAKES, build_dinner_plan_graph
 from app.graphs.fridge_check import build_fridge_check_graph
+from app.graphs.menu_choice import build_menu_choice_graph
 from app.graphs.runner import (
     ALLOWED_ROLES,
     MAX_QUANTITY,
@@ -259,6 +260,9 @@ def reach_wait_point(kind):
     if kind == "confirm_ingredients":
         # Served by the A5-A6 loop (fridge_check), not yet wired into graph A.
         return reach_fridge_question()
+    if kind == "choose_menu":
+        # Served by the A1-A4 draft (menu_choice), not yet wired into graph A.
+        return reach_menu_choice()
     # A new wait point without a setup here fails the test instead of being skipped.
     tools, before, valid = setups[kind]
     runner = make_runner(tools)
@@ -283,6 +287,35 @@ class _SeenNothing:
             "retake_hint": {"fridge_zone": None, "frame_region": None},
         }
         return {"photo_quality": "ok", "photo_issues": [], "ingredient_results": [result]}
+
+
+class _OneMenu:
+    """A1-A4 tools that offer a single ranked menu."""
+
+    def load_menu_context(self, household_id, meal_date):
+        return {"conditions": dict(CONDITIONS), "school_source_id": None}
+
+    def build_school_meal(self, schedules, **kw):
+        raise AssertionError("no school registered")
+
+    def rank_menus(self, conditions, **kw):
+        menu = {
+            "candidate_id": "C001",
+            "menu_id": "C001",
+            "version": 1,
+            "name": "카레",
+            "photo_targets": [],
+            "manual_ingredients": [],
+        }
+        return {"candidates": [menu], "rejected": []}
+
+
+def reach_menu_choice():
+    graph = build_menu_choice_graph(_OneMenu(), checkpointer=InMemorySaver())
+    runner = GraphRunner(graph, "dinner_plan", InMemoryJobLedger())
+    job = runner.start("job-1", HOUSEHOLD, {"meal_date": "2026-12-01"})
+    assert job.pending["kind"] == "choose_menu"
+    return runner, job, {"candidate_id": "C001"}
 
 
 def reach_fridge_question():
