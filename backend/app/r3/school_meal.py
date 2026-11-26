@@ -62,8 +62,14 @@ def _menu_key(name: str) -> str:
     return "".join(normalize("NFKC", name).split()).strip("★♣●")
 
 
-def _check_items(items: Any) -> None:
-    """A confirmed lunch row needs a non-empty list of items that each name a menu."""
+def _check_items(items: Any, confirmed_empty: Any = False) -> None:
+    """A confirmed lunch row needs items that each name a menu.
+
+    An empty list is allowed only when the parent confirmed the day had no meal
+    (``confirmed_empty: true``); otherwise an empty list is a malformed row.
+    """
+    if confirmed_empty is True and items == []:
+        return
     if not isinstance(items, list) or not items:
         raise ValueError("confirmed lunch requires a non-empty items list")
     for item in items:
@@ -103,13 +109,17 @@ def build_school_meal(
     # Reject malformed rows first, so the outcome never depends on whether a
     # valid row for the same day happens to be present.
     for record in matches:
-        _check_items(record.get("items"))
+        _check_items(record.get("items"), record.get("confirmed_empty"))
     meal = matches[0]
     if any(record.get("items") != meal.get("items") for record in matches[1:]):
         # Stored rows disagree: none of them can be trusted. Continue the plan as
         # "급식 정보 없음" (plan 11/24, graph C) and say why, instead of stopping.
         return {**result, "reason": "conflicting_records"}
     items = meal["items"]
+    if not items:
+        # The parent confirmed there was no meal that day (holiday, closure).
+        # Distinct from "no data": nothing to overlap with, nothing to report.
+        return {**result, "reason": "confirmed_no_meal"}
 
     avoid = allergens.normalize_all(allergies)
     mapping = SCHOOL_MENU_TAGS if menu_tags is None else menu_tags
@@ -144,3 +154,200 @@ def build_school_meal(
     else:
         result["status"] = "partial" if mapped else "mapping_failed"
     return result
+
+
+# ---- Graph C conversion (C2 NEIS, C5 schedule photo -> C6 draft -> C7 rows) -------
+
+MEAL_LABELS = {
+    "점심": "lunch",
+    "중식": "lunch",
+    "오전간식": "am_snack",
+    "오후간식": "pm_snack",
+}
+STORED_MEALS = frozenset(MEAL_LABELS.values())
+
+_CIRCLED = {chr(0x2460 + i): i + 1 for i in range(20)}  # ① .. ⑳
+_MARK_ONLY = re.compile(r"^[\s\d.,()①-⑳]+$")
+_NEIS_TRAILING = re.compile(r"\s*\(\s*\d{1,2}(?:\s*[.,]\s*\d{1,2})*\s*\.?\s*\)\s*$")
+_BR = re.compile(r"<\s*br\s*/?\s*>", re.IGNORECASE)
+
+
+def meal_from_label(label: Any) -> str | None:
+    """'점심'·'중식' → lunch, '오전간식'·'오후간식' → am/pm_snack, anything else → None.
+
+    None means the label is unknown: ask the parent in C6, never guess.
+    """
+    if not isinstance(label, str):
+        return None
+    return MEAL_LABELS.get("".join(label.split()))
+
+
+def parse_allergy_marking(raw: Any) -> list[int] | None:
+    """Allergy numbers printed next to a menu ('⑤⑥', '(5.6.16)', '5.6.16.').
+
+    Returns sorted unique numbers, or None when there is no marking, the text is
+    not a pure marking, or any number is outside the standard 1~19 list. None is
+    "unconfirmed", never "contains nothing".
+    """
+    if not isinstance(raw, str) or not raw.strip() or not _MARK_ONLY.match(raw):
+        return None
+    numbers = [_CIRCLED[ch] for ch in raw if ch in _CIRCLED]
+    numbers += [int(n) for n in re.findall(r"\d{1,2}", raw)]
+    if not numbers or any(n not in LUNCH_ALLERGENS for n in numbers):
+        return None
+    return sorted(set(numbers))
+
+
+def parse_neis_dishes(ddish_nm: Any) -> list[dict[str, Any]]:
+    """Split NEIS ``DDISH_NM`` ('흰쌀밥 <br/>소고기미역국 (5.6.16)<br/>마파두부# (5.6)').
+
+    Each item keeps the original text in ``raw``. A dish printed without numbers
+    gets ``allergy_numbers: None`` (unconfirmed, team decision pending on #65).
+    """
+    if not isinstance(ddish_nm, str):
+        return []
+    items = []
+    for part in _BR.split(ddish_nm):
+        raw = part.strip()
+        if not raw:
+            continue
+        name, numbers = raw, None
+        found = _NEIS_TRAILING.search(raw)
+        if found and found.start() > 0:
+            numbers = parse_allergy_marking(found.group(0))
+            if numbers is not None:
+                name = raw[: found.start()]
+        name = name.strip().rstrip("#*★♣●").strip()
+        items.append({"menu": name or raw, "allergy_numbers": numbers, "raw": raw})
+    return items
+
+
+def draft_from_schedule_vision(
+    vision: Mapping[str, Any], *, standard_numbers_confirmed: bool = False
+) -> dict[str, Any]:
+    """R1 schedule Vision output → C6 draft for the parent to confirm.
+
+    - ``date`` is filled only when year, month and day are all known.
+    - ``meal`` is None for unknown labels (ask in C6).
+    - Allergy numbers are parsed only when the parent (or R1 legend) confirmed the
+      schedule uses the standard 1~19 numbers; otherwise every menu gets None
+      (#52 handling_rules: childcare schedules may use their own numbering).
+    - Cells that need review, an unknown period and cropped ranges are listed so
+      the confirmation cannot complete until each is answered.
+    """
+    period = vision.get("period") or {}
+    year, month = period.get("year"), period.get("month")
+    cells = []
+    for cell in vision.get("cells") or []:
+        day = cell.get("day")
+        when = None
+        if isinstance(year, int) and isinstance(month, int) and isinstance(day, int):
+            try:
+                when = date(year, month, day).isoformat()
+            except ValueError:
+                when = None
+        menus = cell.get("menus")
+        if isinstance(menus, list):
+            menus = [
+                {
+                    "name": m.get("name"),
+                    "allergy_numbers": (
+                        parse_allergy_marking(m.get("allergy_marking_raw"))
+                        if standard_numbers_confirmed
+                        else None
+                    ),
+                    "allergy_marking_raw": m.get("allergy_marking_raw"),
+                }
+                for m in menus
+                if isinstance(m, Mapping)
+            ]
+        else:
+            menus = None
+        meal = meal_from_label(cell.get("meal_label"))
+        needs_review = cell.get("status") != "read" or when is None or meal is None or menus is None
+        cells.append(
+            {
+                "cell_id": cell.get("cell_id"),
+                "date": when,
+                "meal": meal,
+                "meal_label": cell.get("meal_label"),
+                "menus": menus,
+                "needs_review": needs_review,
+                "reason_codes": list(cell.get("reason_codes") or []),
+            }
+        )
+    issues = [dict(i) for i in vision.get("image_issues") or [] if isinstance(i, Mapping)]
+    return {
+        "period": {"year": year, "month": month},
+        "cells": cells,
+        "image_issues": issues,
+        "standard_numbers_confirmed": standard_numbers_confirmed,
+        "not_target": any(i.get("reason_code") == "not_target" for i in issues),
+    }
+
+
+def rows_from_confirmation(
+    confirmation: Mapping[str, Any], *, source_id: str
+) -> list[dict[str, Any]]:
+    """Parent-confirmed C6 answer → rows that ``build_school_meal`` reads (C7 save).
+
+    Rejects anything ambiguous instead of guessing: a missing or invalid date,
+    an unknown meal, a menu without a name, numbers outside 1~19, or an empty
+    cell that the parent did not mark ``confirmed_empty``.
+    """
+    if not isinstance(source_id, str) or not source_id:
+        raise ValueError("source_id is required")
+    rows = []
+    seen = set()
+    for cell in confirmation.get("cells") or []:
+        when = cell.get("date")
+        try:
+            day = date.fromisoformat(when).isoformat() if isinstance(when, str) else None
+        except ValueError:
+            day = None
+        if day is None:
+            raise ValueError("confirmed cell requires a YYYY-MM-DD date")
+        meal = cell.get("meal")
+        if meal not in STORED_MEALS:
+            raise ValueError("confirmed cell requires a known meal")
+        if (day, meal) in seen:
+            raise ValueError("one confirmed cell per date and meal")
+        seen.add((day, meal))
+        menus = cell.get("menus")
+        empty = cell.get("confirmed_empty") is True
+        if empty:
+            if menus not in ([], None):
+                raise ValueError("confirmed_empty cell must not list menus")
+            items = []
+        else:
+            if not isinstance(menus, list) or not menus:
+                raise ValueError("cell needs menus or confirmed_empty")
+            items = []
+            for menu in menus:
+                name = menu.get("name") if isinstance(menu, Mapping) else None
+                if not isinstance(name, str) or not name.strip():
+                    raise ValueError("confirmed menu requires a name")
+                numbers = menu.get("allergy_numbers")
+                if numbers is not None and (
+                    not isinstance(numbers, list)
+                    or not numbers
+                    or any(type(n) is not int or n not in LUNCH_ALLERGENS for n in numbers)
+                ):
+                    raise ValueError("allergy_numbers must be null or standard numbers")
+                items.append(
+                    {
+                        "menu": name.strip(),
+                        "allergy_numbers": sorted(set(numbers)) if numbers else None,
+                    }
+                )
+        row = {
+            "source_id": source_id,
+            "date": day,
+            "meal": meal,
+            "confirmed": True,
+            "items": items,
+        }
+        if empty:
+            row["confirmed_empty"] = True
+        rows.append(row)
+    return rows
