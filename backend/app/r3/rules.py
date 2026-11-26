@@ -84,6 +84,11 @@ def row_codes(catalog: Catalog, cond: Conditions, row: dict[str, Any]) -> frozen
     codes = set(catalog.ingredient_allergens(row["ingredient_id"]))
     codes |= allergens.normalize_all(row.get("allergens", []))
     codes |= cond.labels.get(row["ingredient_id"], frozenset())
+    facts = cond.facts.get(row["ingredient_id"])
+    if facts is not None:
+        # Printed numbers and source flags both count (their union), even before
+        # the parent checks the package: a known hit is never confirmable away.
+        codes |= facts.known
     return frozenset(codes)
 
 
@@ -153,8 +158,14 @@ def check_combo(
                 )
             )
         if (catalog.is_processed(iid) or row.get("processed")) and iid not in cond.labels:
+            facts = cond.facts.get(iid)
+            label_target = (
+                {**rt, "product_id": facts.product_id, "facts_doubts": list(facts.doubts)}
+                if facts is not None
+                else rt
+            )
             confirm.append(
-                _entry("label_unconfirmed", "label", rt, f"{row['name']}: 성분표 미확인")
+                _entry("label_unconfirmed", "label", label_target, f"{row['name']}: 성분표 미확인")
             )
 
     if cond.allergy_status == "unknown" and not any(
