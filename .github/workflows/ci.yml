@@ -88,9 +88,11 @@ jobs:
           cp "$REDIS_TLS_DIR/ca.crt" "$WORKER_SECRETS_DIR/redis-ca.crt"
           "${data[@]}" config --quiet
           "${data[@]}" up -d --wait --wait-timeout 180
-          "${data[@]}" exec -T mysql sh -ec \
-            'MYSQL_PWD=$(cat /run/secrets/mysql_password) mysql --protocol=TCP -h 127.0.0.1 -u fridge_app -D fridge_planner' \
-            < backend/migrations/001_create_agent_job.sql
+          for migration in backend/migrations/*.sql; do
+            "${data[@]}" exec -T mysql sh -ec \
+              'MYSQL_PWD=$(cat /run/secrets/mysql_password) mysql --protocol=TCP -h 127.0.0.1 -u fridge_app -D fridge_planner' \
+              < "$migration"
+          done
           jobs_count=$("${data[@]}" exec -T mysql sh -ec \
             'MYSQL_PWD=$(cat /run/secrets/mysql_password) mysql --protocol=TCP -h 127.0.0.1 -u fridge_app -D fridge_planner -Nse "SELECT COUNT(*) FROM agent_job"')
           [[ "$jobs_count" == 0 ]]
