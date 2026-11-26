@@ -205,6 +205,8 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 
 `backend/app/graphs/`의 1주차 코드는 이 계약과 2026-11-24 기획서 이전(재고·허용 조합·통합 준비표 기준)에 작성됐다. 합의 후 다음을 맞춘다.
 
+> 2026-11-26 반영: 예전 그래프는 #60에서, R3 `R3DinnerTools`(허용 조합 검색·준비표 Tool)는 R3 정리 PR에서 삭제했다. 아래 Tool 인터페이스 항목은 `R3MenuTools`로 교체 완료([r3_tools](r3_tools.md) 8절).
+
 - 그래프 흐름: 재고 확인 → 허용 조합 검색 → 조건 변경 → 준비표 구성을 **조회 → 후보·사전 검증(Tool 1회) → 메뉴 선택 → 필요 재료 확인 → (대안) → 재검사 → 승인 → 후속 선택**으로 변경(04 6-3절)
 - Tool 인터페이스: `search_allowed_combinations`·`suggest_condition_changes`·`apply_condition_change`·`compose_plan`을 단골 메뉴 검색·후보 생성·사전 검증·부족량 계산 Tool로 교체. `recognize_fridge`는 재고 후보 대신 필요 재료별 `confirmed`/`uncertain`/`not_seen` 반환([fridge_vision](fridge_vision.md), `not_seen`은 '없음'이 아님)
 - `GraphName`에 `monthly_report` 추가(제안)

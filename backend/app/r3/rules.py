@@ -1,17 +1,16 @@
-"""Validation rules (검증 규칙 5종) plus plan integrity.
+"""Shared safety rules for the menu-first flow (check_combo).
 
-``validate`` returns the shape R2's graph expects:
-``{"ok": bool, "issues": [...], "needs_confirmation": [...], "tried": [...]}``.
-- issues: the plan breaks a rule; the graph may re-plan (max 2).
-- needs_confirmation: cannot be fixed by re-planning (unknown or missing allergy
-  status, unresolved exclusion, unconfirmed product label, meal mapping failure,
-  unverified combination). Never auto-relaxed.
-- tried: combinations already composed in this job, so re-planning does not loop.
+``R3MenuTools`` calls ``check_combo`` in A2~A3 (rank_menus), A7
+(suggest_alternatives) and A8~A9 (recheck_plan). It returns two lists:
+- issues: the menu breaks a rule (allergy, exclusion, appliance, school-meal
+  overlap, portion range, challenge vegetable form).
+- confirmation: cannot be decided without the parent (unknown or missing allergy
+  status, unresolved allergy or exclusion, unconfirmed product label, meal mapping
+  failure, malformed conditions). Never auto-relaxed.
 
-Every check runs on the canonical plan rebuilt from the reviewed combination and
-the latest conditions (planner.py), never on what the submitted plan claims.
-Each entry is ``{"code", "rule", "target", "message"}``; codes are snake_case so
-R4 can map them to screen text.
+Every check runs on the reviewed menu and the latest conditions. Each entry is
+``{"code", "rule", "target", "message"}``; codes are snake_case so R4 can map
+them to screen text.
 """
 
 import re
@@ -19,11 +18,8 @@ from typing import Any
 
 from app.r3 import allergens
 from app.r3.catalog import Catalog
-from app.r3.conditions import Conditions, parse
-from app.r3.planner import COMPARED_FIELDS, active_rows, build_core, challenge_option
-from app.r3.quantities import shortage
-
-MAX_SHOPPING_ITEMS = 2
+from app.r3.conditions import Conditions
+from app.r3.planner import active_rows, challenge_option
 
 HIDDEN = re.compile(
     r"다지|다져|갈아|섞어|섞는|섞은|숨겨|숨기|덮어|덮는|덮은|으깨|퓌레|퓨레|믹서|블렌더"
@@ -94,7 +90,7 @@ def row_codes(catalog: Catalog, cond: Conditions, row: dict[str, Any]) -> frozen
 def check_combo(
     combo: dict[str, Any], cond: Conditions, catalog: Catalog
 ) -> tuple[list[dict], list[dict]]:
-    """All rules on the canonical plan of ``combo``. Shared by search and validate."""
+    """All rules on reviewed menu ``combo`` under ``cond``. Shared by every R3MenuTools step."""
     issues: list[dict] = []
     confirm: list[dict] = []
     target = {"combination_id": combo["combo_id"], "combination_version": combo["version"]}
@@ -203,89 +199,3 @@ def check_combo(
         issues.append(_entry("meal_overlap", "meal", target, "오늘 점심 급식과 겹침"))
 
     return issues, confirm
-
-
-def check_inventory(amounts: dict[str, Any], cond: Conditions) -> tuple[list[dict], list[dict]]:
-    issues, confirm = [], []
-    limit = MAX_SHOPPING_ITEMS if cond.preferences.get("allow_shopping") else 0
-    if len(amounts["to_buy"]) > limit:
-        issues.append(
-            _entry(
-                "shopping_limit_exceeded", "inventory", {"limit": limit}, "구매 허용 재료 수 초과"
-            )
-        )
-    for row in amounts["items"]:
-        if row["status"] == "quantity_unknown":
-            confirm.append(
-                _entry(
-                    "inventory_quantity_unknown",
-                    "inventory",
-                    {"ingredient_id": row["ingredient_id"]},
-                    "필수 재료 수량 확인 필요",
-                )
-            )
-    return issues, confirm
-
-
-def validate(
-    plan: Any,
-    raw_conditions: dict[str, Any],
-    catalog: Catalog,
-    inventory: list[dict[str, Any]] | None = None,
-) -> dict[str, Any]:
-    plan = plan if isinstance(plan, dict) else {}
-    combo_id, version = plan.get("combination_id"), plan.get("combination_version")
-    tried = [t for t in (plan.get("tried") or []) if isinstance(t, str)]
-    target = {"combination_id": combo_id, "combination_version": version}
-
-    def result(issues: list[dict], confirm: list[dict]) -> dict[str, Any]:
-        return {
-            "ok": not issues and not confirm,
-            "issues": issues,
-            "needs_confirmation": confirm,
-            "tried": tried,
-        }
-
-    combo = catalog.get(combo_id, version)
-    if combo is None:
-        return result([_entry("unknown_combination", "integrity", target, "검수 조합에 없음")], [])
-
-    issues: list[dict] = []
-    confirm: list[dict] = []
-    if version != catalog.latest_version(combo_id):
-        issues.append(_entry("combination_outdated", "integrity", target, "최신 검수 버전 아님"))
-    if combo["status"] == "retired":
-        issues.append(_entry("combination_retired", "integrity", target, "폐기된 조합"))
-    elif combo["status"] != "verified":
-        confirm.append(
-            _entry("combination_not_verified", "integrity", target, "조리 검수 전 후보 조합")
-        )
-
-    cond = parse(raw_conditions or {}, catalog)
-    expected = build_core(combo, cond)
-    changed = [k for k in COMPARED_FIELDS if plan.get(k) != expected[k]]
-    if changed:
-        issues.append(
-            _entry(
-                "plan_mismatch",
-                "integrity",
-                {**target, "fields": changed},
-                "검수 원문·최신 조건으로 다시 만든 준비표와 다름",
-            )
-        )
-
-    more_issues, more_confirm = check_combo(combo, cond, catalog)
-    issues.extend(more_issues)
-    confirm.extend(more_confirm)
-    if inventory is None:
-        confirm.append(_entry("inventory_missing", "inventory", target, "최신 재고 확인 필요"))
-    else:
-        amounts = shortage(expected["ingredients"], inventory, catalog)
-        inventory_issues, inventory_confirm = check_inventory(amounts, cond)
-        issues.extend(inventory_issues)
-        confirm.extend(inventory_confirm)
-        if plan.get("shortage") != amounts:
-            confirm.append(
-                _entry("inventory_changed", "inventory", target, "최신 재고로 준비표 재생성 필요")
-            )
-    return result(issues, confirm)

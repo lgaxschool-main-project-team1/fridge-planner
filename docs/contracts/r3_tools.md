@@ -1,111 +1,69 @@
-# R3 Tool 계약 (그래프 A: 조합 검색·대안·준비표·검증)
+# R3 Tool 계약 (그래프 A·B·C·D: 메뉴 후보·대안·재검사·기록)
 
-11월 24일 메뉴 우선 흐름의 A·B·D 연동은 [8절](#8-메뉴-우선-흐름-a-b-d--구현됨)을 사용한다. 1~7절은 기존 그래프와 레시피 가져오기 계약이다.
+메뉴 우선 흐름의 호출 계약은 [8절](#8-메뉴-우선-흐름-abd--구현됨)이다. 1\~5절은 공통 원칙과 입력, 6\~7절은 레시피 가져오기와 도전 한 입 기준이다.
 
-> **상태: 초안 — R3 제안.** R2(그래프 호출부)·R6(승인 시 서버 재검사·DB 적재)·R4(문구) 검토 후 확정한다.
-> 구현: `backend/app/r3/`. 그래프 A는 `R3MenuTools`(8절)를 쓴다. 예전 R2 그래프(`dinner_plan.py`)는 2026-11-26 삭제됐고, 그 Tool 묶음인 `R3DinnerTools`(`validate_plan` 등)의 유지 여부는 R3가 정한다(서버 재검증에 쓸 수 있음).
+> **상태: R3 구현, R2·R6 연동 중.** 구현: `backend/app/r3/` (`menu_tools.py`의 `R3MenuTools`, `meal_records.py`, `school_meal.py`, 공통 규칙 `rules.py`).
 > 표기: **구현됨**(코드·테스트 있음), **제안**(합의 필요), **확인 필요**(결정 전).
+> **삭제(2026-11-26):** 11-24 이전 흐름(재고 목록·허용 조합 검색·통합 준비표)의 `R3DinnerTools`(`search_allowed_combinations`·`suggest_condition_changes`·`apply_condition_change`·`compose_plan`·`validate_plan`), 준비표 `r3.plan.v1`, 재고 기반 구매 상한(`shopping_limit_exceeded` 등)은 코드와 함께 지웠다. 기획서 수정본에서 통합 준비표·재고 관리는 확장안이다. 필요하면 git 이력에서 되살린다.
 
 ## 1. 원칙 — 구현됨
 
-- LLM 호출 없음. 준비표는 검수 조합 원문과 최신 조건으로 만든 **정본(canonical)** 하나뿐이다. `validate_plan`은 제출된 준비표를 믿지 않고 정본을 다시 만들어 비교하며, 단계·재료·분량·도전 옵션·인원 중 하나라도 다르면 `plan_mismatch`로 반려한다. 모든 안전 규칙은 정본에 적용한다.
-- 조합마다 가장 높은 버전 하나만 유효하다. 그 버전의 `status`가 허용 목록에 있을 때만 검색된다(운영 기본값 `("verified",)`). 새 버전이 `retired`·`candidate`이면 이전 `verified` 버전도 숨겨진다. 현재 시드 10개는 모두 `candidate`라 운영 설정에서는 검색 결과가 0건이다.
-- `verified` 조합은 조리 증빙(조리 여부·검수자 ID 배열·조리 날짜·사진 키·체크리스트 4항목·실측 시간)이 없으면 카탈로그 적재가 실패한다(`CatalogError`). 도전 채소 체크리스트는 `challenge_awareness_ok`로 확인한다. 모든 조합은 도전 옵션마다 같은 이름의 도전 재료 행이 정확히 하나 있어야 적재된다(알레르기 검사가 도전 채소를 놓치지 않도록).
-- 선택 재료(“김치가 있으면 올린다”)는 빼지 않는다. 단계 원문에 남기 때문이다. 선택 재료가 알레르기·제외에 걸리면 조합 전체를 제외한다. 재고에 없으면 `optional_missing`으로 표시만 한다.
-- `candidate` 조합으로 만든 계획은 `combination_not_verified`로 승인 차단(`needs_confirmation`).
-- 알레르기·필수 제외는 검색 단계 필터와 검증 단계 재검사를 모두 한다. 대안 제시와 조건 변경에서 절대 바꾸지 않는다.
-- 수량은 값·단위·확인 여부로 다루고 단위 변환을 하지 않는다. 미확인 수량은 0이 아니라 `quantity_unknown`.
+- LLM 호출 없음. 모든 판단은 검수 메뉴 원문과 최신 조건으로 Tool이 한다.
+- 메뉴마다 가장 높은 버전 하나만 유효하다. 그 버전이 `verified`일 때만 후보가 된다. 새 버전이 `retired`·`candidate`이면 이전 `verified` 버전도 숨겨지고, 진행 중인 작업은 `menu_unavailable`(A7·A8)로 처리한다. 현재 시드 10개는 모두 `candidate`라 운영 후보는 0건이다.
+- `verified` 메뉴는 조리 증빙(조리 여부·검수자 ID 배열·조리 날짜·사진 키·체크리스트 4항목·실측 시간)이 없으면 카탈로그 적재가 실패한다(`CatalogError`). 도전 옵션마다 같은 이름의 도전 재료 행이 정확히 하나 있어야 적재된다(알레르기 검사가 도전 채소를 놓치지 않도록).
+- 선택 재료("김치가 있으면 올린다")는 빼지 않는다. 단계 원문에 남기 때문이다. 선택 재료가 알레르기·제외에 걸리면 메뉴 전체를 제외한다.
+- 알레르기·필수 제외는 후보(A2\~A3)·대안(A7)·재검사(A8 `recheck_plan`) 모두에서 같은 함수(`rules.check_combo`)로 검사한다. 대안 제시나 부모 응답으로 바꾸지 않는다.
+- 수량은 값·단위로 다루고 단위 변환을 하지 않는다. 사진으로 양을 판단하지 않는다(A8은 검수된 필요량 범위를 그대로 보여 준다).
 
-## 2. `conditions` 입력 — 제안
+## 2. `conditions` 입력 — 구현됨(형식은 제안)
 
-R2 `load_context`가 채운다. 없는 키는 아래 기본값으로 처리한다. 형식이 틀린 값(예: `allergies: false`, 목록 안의 객체, 문자열 인원)은 기본값으로 바꾸지 않고 `conditions_invalid`로 보류한다.
+R2가 A1에서 채운다. 없는 키는 아래 기본값으로 처리한다. 형식이 틀린 값(예: `allergies: false`, 목록 안의 객체, 문자열 인원)은 기본값으로 바꾸지 않고 `conditions_invalid`로 보류한다.
 
 | 키 | 형식 | 기본값 | 비고 |
 | --- | --- | --- | --- |
 | `allergies` | 알레르기 코드 또는 한글 표기 목록 | `[]` | 22개 코드(`app/r3/allergens.py`). `난류`·`소고기` 등 별칭 허용. 해석 못 한 값은 `allergy_unresolved`로 보류 |
 | `allergy_status` | `known` · `unknown` | **없음 → 보류** | 가족 알레르기 등록 상태. 없으면 `allergy_status_missing`, `unknown`이면 알레르기 유발 재료마다 `allergy_unknown` |
-| `required_exclusions` | 알레르기 코드·별칭, `ingredient_id`, 재료 마스터의 한글 이름 | `[]` | 해석 못 한 값은 `exclusion_unresolved`로 보류(무시하지 않음) |
-| `preferences` | `{allow_shopping, skip_challenge_today}` | `{}` | 대안 선택으로만 바뀐다 |
+| `required_exclusions` | 알레르기 코드·별칭, `ingredient_id`, 재료 마스터의 한글 이름 | `[]` | 해석 못 한 값은 `exclusion_unresolved`로 보류(무시하지 않음). 국내 표시 대상 외 알레르기(들깨·키위 등) 처리는 5절 확인 필요 |
+| `preferences` | `{skip_challenge_today}` | `{}` | 오늘 도전 한 입을 쉬는지. 예전 `allow_shopping`은 형식(불리언)만 검사하고 판단에 쓰지 않는다 |
 | `servings` | `{adults, children}` | `{2, 1}` | |
 | `appliances` | `stove`·`oven`·`air_fryer`·`microwave`·`rice_cooker` | 없음(필터 안 함) | |
 | `challenge` | `{vegetable: "브로콜리"}` 또는 `null` | `null` | 2주 도전 채소(한글 이름) |
-| `school_meal` | `{status, items[{main_category, cooking_type}]}` | 없음 | `status`: `ok`·`cached`·`none`·`mapping_failed` (R6 급식 조회 결과) |
-| `product_labels` | `{ingredient_id: {status, product_id, allergens}}` | `{}` | 가구가 확인한 제품 성분표. `status: confirmed` + `product_id` + `allergens` 목록(빈 목록 가능)이 모두 있어야 인정. 제품이 바뀌면 R6가 해당 항목을 지운다(**제안**) |
+| `school_meal` | `build_school_meal` 결과 | 없음 | 8절 A1 |
+| `product_labels` | `{ingredient_id: {status, product_id, allergens}}` | `{}` | 가구가 확인한 제품 성분표. `status: confirmed` + `product_id` + `allergens` 목록(빈 목록 가능)이 모두 있어야 인정. 제품이 바뀌면 다시 확인(8절 A8 확인 응답) |
 
-`inventory` 항목: `{ingredient_id 또는 name, value, unit, confirmed, stored_days?}` (R2 테스트·08 명세와 같은 형식). 확인된 수량은 `(ingredient_id, unit)`별로 합산하고, 단위가 다르거나 미확인이면 `quantity_unknown`. 같은 물건을 두 번 찍은 중복 제거는 재고 확인 단계(R1·R6) 책임이다.
+## 3. 공통 규칙 결과 코드 — 구현됨
 
-## 3. 메서드 — 구현됨
-
-| 메서드 | 반환 |
-| --- | --- |
-| `search_allowed_combinations(conditions, inventory)` | 후보 요약 목록: `id`, `version`, `name`, `status`, `main_category`, `cooking_type`, `challenge_vegetable`, `to_buy`, `long_stored_used`, `needs_confirmation`(코드 목록). 정렬: 확인 필요 없는 조합 먼저 → 살 재료 수 → 오래 보관한 재료 사용 수 → id |
-| `suggest_condition_changes(conditions, inventory)` | 실제로 조합이 생기는 선호 조건만: `{id, condition_type: "preference", description, change, combination_count}`. id: `allow_shopping`(최대 2개 구매), `skip_challenge_today`, 둘 다 안 될 때만 `allow_shopping_and_skip_challenge` |
-| `apply_condition_change(conditions, option)` | `preferences`만 바꾼 새 conditions. 선호가 아닌 옵션은 `ValueError` |
-| `compose_plan(combinations, conditions, inventory, feedback)` | 정본 준비표(`schema: r3.plan.v1`). 이 작업에서 이미 시도한 조합(`tried`)은 건너뛰어 A→B→A 반복을 막는다. 모두 시도했으면 마지막 조합을 다시 내고, 그래프의 재시도 상한(2회)이 작업을 끝낸다 |
-| `validate_plan(plan, conditions, inventory)` | `{ok, issues, needs_confirmation, tried}` — R2 그래프 형식에 `tried`만 추가(그래프는 무시해도 됨). 최신 재고를 전달해야 승인 가능. 재고 인수 생략 시 `inventory_missing`으로 보류. 잘못된 조합은 `unknown_combination` |
-
-검색 제외 조건(검증의 `issues`와 같은 함수): 사용할 재료(필수·선택·선택된 도전 채소)의 알레르기·제외, 가전 미충족, 급식 겹침, 도전 채소 옵션 없음, 아이에게 알릴 방법이 없는 섞은 형태, 인원 범위 밖, 살 재료가 허용 수 초과(기본 0, `allow_shopping`이면 2, 재료 ID 기준). `needs_confirmation`만 있는 조합은 검색에 남고 승인 단계에서 보류된다.
-
-### 준비표 `r3.plan.v1`
-
-```json
-{
-  "schema": "r3.plan.v1",
-  "combination_id": "C001", "combination_version": 1, "review_status": "verified",
-  "servings": {"adults": 2, "children": 1},
-  "steps": [
-    {"step_id": "common-1", "phase": "common", "text": "(검수 원문)", "minutes": 7, "appliance": null},
-    {"step_id": "split", "phase": "split", "text": "(검수 원문)", "after_step": 3},
-    {"step_id": "adult-1", "phase": "adult_finish", "text": "…"},
-    {"step_id": "child-1", "phase": "child_finish", "text": "…"}
-  ],
-  "challenge": {"vegetable": "브로콜리", "form": "…", "portion_g": {"min": 10, "max": 20}, "placement": "separate_on_plate", "prep": "…"},
-  "ingredients": [{"ingredient_id": "chicken_thigh", "unit": "g", "min": 290, "max": 370, "roles": ["common"]}],
-  "tried": ["C001"],
-  "shortage": {"items": [{"ingredient_id": "onion", "status": "short", "need_min": 100, "have": 50, "short_by": 50}], "to_buy": ["onion"]}
-}
-```
-
-수량: 1인 기준 범위는 인원수만큼 곱하고, `fixed`(조리 1회분)는 그대로 쓴다. 부족량 = `max(0, need_min − 확인 재고)`. 상태: `enough`·`short`·`missing`·`quantity_unknown`·`pantry_assumed`(소금·간장 등 사진으로 추적하지 않는 양념)·`optional_missing`(선택 재료, 구매 목록에 넣지 않음).
-
-### 검증 결과 코드
+`rules.check_combo(combo, conditions, catalog)`가 돌려준다. 각 항목: `{code, rule, target, message}`. `message`는 개발용이며 화면 문구는 R4가 code로 정한다. A8 `recheck_plan`의 분기는 8절과 [state](state.md) 6절을 따른다.
 
 | 구분 | code | 규칙 |
 | --- | --- | --- |
-| issues (재계획 가능) | `allergen_hit` | 알레르기·필수 제외 재료 포함 |
-| | `shopping_limit_exceeded` | 최신 재고 기준 구매 재료 수가 허용 범위를 초과 |
-| | `portion_out_of_range` | 조리 1회분 재료가 있는 조합에서 인원이 검수 기준 ±1 밖 |
-| | `challenge_awareness_missing` | 도전 채소가 섞이거나 다져져 안 보이는데 아이에게 알리는 방법(`awareness`)이 없음 |
-| | `challenge_unavailable` | 도전 채소의 검수 옵션이 없는 조합 |
+| 규칙 위반 | `allergen_hit` | 알레르기·필수 제외 재료 포함(선택 재료·선택된 도전 채소 포함) |
 | | `appliance_unavailable` | 필요한 가전 없음 |
 | | `meal_overlap` | 오늘 급식과 주재료·조리 유형 겹침 |
-| | `plan_mismatch` | 제출된 준비표가 정본과 다름(`target.fields`에 다른 항목) |
-| | `unknown_combination` · `combination_outdated` · `combination_retired` | 없는 조합, 최신 버전 아님, 폐기됨 |
-| needs_confirmation (재시도로 해결 안 됨) | `label_unconfirmed` | 가공품 성분표 미확인(또는 product_id·allergens 누락) |
+| | `portion_out_of_range` | 조리 1회분 재료가 있는 메뉴에서 인원이 검수 기준 ±1 밖 |
+| | `challenge_unavailable` | 도전 채소의 검수 옵션이 없는 메뉴 |
+| | `challenge_awareness_missing` | 도전 채소가 섞이거나 다져져 안 보이는데 아이에게 알리는 방법(`awareness`)이 없음 |
+| 부모 확인 필요 | `label_unconfirmed` | 가공품 성분표 미확인(또는 `product_id`·`allergens` 누락) |
 | | `allergy_unknown` | 알레르기 '모름' 가족 + 알레르기 유발 재료 |
-| | `allergy_status_missing` · `allergy_status_unknown` · `allergy_unresolved` · `exclusion_unresolved` | 상태 미등록, 재료 코드가 없는 경우에도 가족 알레르기 상태 '모름', 해석 못 한 알레르기·제외 값 |
-| | `inventory_missing` | 검증 호출에 최신 재고가 전달되지 않음 |
-| | `inventory_quantity_unknown` | 필수 재료 수량 또는 비교할 단위 확인 필요 |
-| | `inventory_changed` | 제출된 부족량이 최신 재고 계산과 달라 준비표 재생성·재확인 필요 |
+| | `allergy_status_missing` · `allergy_status_unknown` · `allergy_unresolved` · `exclusion_unresolved` | 상태 미등록, 재료 코드가 없어도 가족 알레르기 상태 '모름', 해석 못 한 알레르기·제외 값 |
 | | `conditions_invalid` | 형식이 잘못된 조건(`target.fields`) |
 | | `meal_mapping_failed` | 급식 메뉴 분류 실패 |
-| | `combination_not_verified` | 조리 검수 전 후보 |
 
-각 항목: `{code, rule, target{combination_id, combination_version, …}, message}`. `message`는 개발용이며 화면 문구는 R4가 code로 정한다.
+`recheck_plan`은 `label_unconfirmed`·`allergy_unknown`만 부모 응답 항목(`needs_confirmation`)으로 돌려주고, 나머지 확인 코드는 `issues`에 넣는다(응답으로 풀 수 없는 조건 문제). `menu_unavailable`·`presence_not_ready`는 `recheck_plan`에서만 나온다.
 
-## 4. R6 승인 재검사 — 제안
+## 4. 승인 직전 재검사 — 제안(R2·R6 연동 후 구현)
 
-승인 요청 시 서버는 저장된 `plan`과 **그 시점의** 가족 조건·제품 성분표·급식·재고로 `validate_plan(plan, conditions, inventory)`을 다시 실행하고, `ok`일 때만 저장한다(04 서비스설계 2절, 08 A절). 같은 함수를 쓰므로 그래프와 서버 판정이 갈리지 않는다. 저장·화면 표시는 제출된 사본이 아니라 `rebuild_plan(plan, conditions, inventory)`가 최신 조건·재고로 다시 만든 정본을 쓴다(부족량도 최신 재고 기준). 재생성 자체는 승인 판정이 아니며 반환된 준비표도 최신 재고를 전달해 검증해야 한다. 구매 허용 범위 초과·수량 미확인은 승인을 보류하고, 부족량이 변경되면 바뀐 준비표를 사용자에게 다시 보여 준다.
+서버(R6)는 승인 요청 시 최신 가족 조건·제품 성분표·검수 메뉴 버전으로 `recheck_plan`을 다시 실행하고 `ok`일 때만 승인해야 한다. **요구사항:** 그래프(A8)와 서버(A9)는 같은 함수를 써야 판정이 갈리지 않는다.
 
-현재 R3 브랜치의 그래프는 보호자가 승인하면 가구 조건·재고를 다시 읽고, 표시한 준비표를 재검증한다. 재고가 오래됐거나 준비표가 현재 조건과 맞지 않으면 보류한다. 이 작업에서 직접 확인한 재고는 서버에 반영되기 전까지 기존 서버 재고가 그대로인 경우에 사용한다. 최종 승인 저장 시 재고·조건 버전 확인과 저장을 같은 트랜잭션에서 처리하는 것은 R6 연동 시 확정한다.
+현재(2026-11-26): `recheck_plan`은 R3에 구현·테스트돼 있지만 이를 부르는 앱 코드는 아직 없다. 그래프 A는 A8·A9 앞에서 `held(next_step_not_built)`로 멈추고, runner의 승인 처리는 응답 형식만 검사한다. 연결은 R2(A8·A9 노드)·R6(승인 API) 작업으로 추적한다.
 
 ## 5. 확인 필요
 
-1. 급식 겹침 기준: `rules.MEAL_OVERLAP_RULE` 현재 `main_and_type`(주재료와 조리 유형이 모두 같을 때). 기획서 표 4·표 5가 달라 팀 결정 필요.
-2. 성분 미확인: 현재 그래프는 `held`로 종료(state.md 9절 #2). `resolve_ingredients` 대기 후 재검증으로 바꾸면 R3는 `product_labels`가 갱신된 conditions로 `validate_plan`만 다시 부르면 된다.
-3. 검수 조합 DB: 지금은 `app/r3/data/*.json`. R6가 MySQL에 적재하면 `Catalog` 로더만 교체한다.
-4. 선택 재료를 빼야 하는 가족(예: 새우 알레르기와 젓갈 김치)을 위해서는, 그 재료와 지시를 뺀 변형을 별도 버전으로 조리 검수해야 한다. 지금은 조합 전체를 제외한다.
-5. 그래프 B(노출 기록·스티커·약속 판정) Tool은 다음 작업. API 명세(08 B절)의 "확인된 맛봄에만 스티커" 기준을 따른다.
+1. 급식 겹침 기준: `rules.MEAL_OVERLAP_RULE` 현재 `main_and_type`(주재료와 조리 유형이 모두 같을 때). 기획서 수정본 "급식 주재료·조리 유형 겹침"이 AND인지 OR인지 팀 확인 필요.
+2. 검수 메뉴 DB: 지금은 `app/r3/data/*.json`. R6가 MySQL에 적재하면 `Catalog` 로더만 교체한다.
+3. 선택 재료를 빼야 하는 가족(예: 새우 알레르기와 젓갈 김치)을 위해서는, 그 재료와 지시를 뺀 변형을 별도 버전으로 조리 검수해야 한다. 지금은 메뉴 전체를 제외한다.
+4. 국내 표시 대상 외 알레르기(기획서 개발 내용 4 "들깨·키위 등 직접 추가"): 지금은 22개 코드와 재료 마스터 이름만 해석하고, 그 밖의 값은 모든 메뉴에서 `exclusion_unresolved`로 보류된다. 추가 알레르기 목록·재료 표시와 가공품 확인 방식은 R3·R5 결정 후 구현한다.
+5. 기획서 14:38판 21쪽 알레르기 데이터 기준(원문 번호·플래그 합집합, 불일치·미매핑·원재료 미확인 보류): `product_labels` 입력 형식 확장은 R6 `load_label_context`와 함께 정한다([#60 R3 답](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/60)).
 
 ## 6. 공공 레시피 가져오기 — 구현됨
 
@@ -128,8 +86,8 @@ R2 `load_context`가 채운다. 없는 키는 아래 기본값으로 처리한�
   - `awareness.how`: 화면에 보여 줄 한 문장(R4 표시)
 - 모양이 보이게 따로 놓는 옵션에 `recognizable: true`를 검수 기록으로 남기면 `awareness`를 생략할 수 있다. `serve`는 해당 도전 채소가 선택된 날에만 안내한다.
 - 섞은 형태인데 `awareness`가 없으면 `challenge_awareness_missing`으로 검색·검증에서 막는다.
-- 그래프 B 영향(**제안**, R1·R2·R4 합의 필요): 섞은 형태는 식후 사진으로 맛봄을 판정할 수 없다. 이 경우 사진 판정 대신 보호자·돌봄자의 "아이가 ○○인 줄 알고 먹었어요" 한 번 탭으로 노출·맛봄을 확정한다. 식전 사진(접시 달력)은 그대로 찍는다.
-- 기획서 v4의 "다져서 숨긴 경우는 세지 않는다" 문장은 이 기준으로 고쳐야 한다(R5).
+- 그래프 B 영향(**제안**, R1·R2·R4 합의 필요): 섞은 형태는 식후 사진으로 맛봄을 판정할 수 없다. 이 경우 사진 판정 대신 보호자·돌봄자의 "아이가 ○○인 줄 알고 먹었어요" 한 번 탭으로 노출·맛봄을 확정한다. 접시 사진은 선택이며 기획서 그래프 B(식후 한 탭 → 선택 접시 사진 → 남은 상태 참고)를 따른다.
+- 기획서 반영됨: 수정본 개발 내용 5 "아이가 알고 자발적으로 맛본 경우에만 한 입으로 기록".
 
 ## 8. 메뉴 우선 흐름 A·B·D — 구현됨
 
@@ -143,7 +101,7 @@ R2 `load_context`가 채운다. 없는 키는 아래 기본값으로 처리한�
 | A7 대안 | `suggest_alternatives(menu_id, version, conditions, presence, excluded_ingredient_ids=…, without_ingredient_ids=…, tried_menu_ids=…, confirmation_budget_exhausted=…)` | 현재 상품 성분을 확인했고 알레르기 모름이 없는 대체 메뉴만 반환한다. 이미 시도한 메뉴와 `없어요` 또는 `without` 재료를 쓰는 메뉴는 제외한다. 원래 메뉴의 보유 여부가 모두 확정되고 선택한 `without` 재료가 없으면 장보기 가능 여부를 판단한다. 선택 가능한 대안이 없으면 `held_reason: no_safe_menu`다. 원래 메뉴가 최신 `verified` 버전이 아니면 오류 대신 `menu_unavailable: true`를 돌려주고, 대체 메뉴는 그대로 제시하되 바뀌기 전 레시피의 장보기(`shopping_ingredients`)는 주지 않는다. |
 | A8 재검사 | `recheck_plan(menu_id, version, conditions, presence, excluded_ingredient_ids=…, recheck_count=…)` | 모든 재료의 `present`가 `true`/`false`일 때 호출한다. `null`이 남은 채 호출하면 `presence_not_ready`로 차단한다. 대체 메뉴의 재료 확인이 끝나면 A8로 진행한다. |
 | A8 확인 응답 | `apply_ingredient_resolutions(conditions, recheck, resolutions, current_product_ids=…, label_proofs=…)` | `recheck_count`가 `0`일 때만 받으며, 적용 결과는 `1`이다. 실제 답변과 관계없이 제출하지 않은 확인 항목도 `unresolved_ingredient_ids`에 들어간다. 제외는 해당 작업에만 반영하고, 현재 메뉴에 필요한 재료라면 A7 대안을 조회한다. 미해결 응답이 남으면 `held(needs_confirmation)`로 종료한다. |
-| A9 승인 직전 | `recheck_plan(…)` | 서버가 최신 가족 조건·상품·검수 메뉴 버전으로 다시 실행하고 `ok`가 `true`일 때만 승인한다. 이 확인은 성분 응답 후의 1회 상한과 별개다. R2/R6가 작업 상태·상품 교체·가구 권한을 관리한다. |
+| A9 승인 직전 (**제안**, 미연결) | `recheck_plan(…)` | 서버가 최신 가족 조건·상품·검수 메뉴 버전으로 다시 실행하고 `ok`가 `true`일 때만 승인해야 한다. 이 확인은 성분 응답 후의 1회 상한과 별개다. R2/R6가 작업 상태·상품 교체·가구 권한을 관리한다. |
 
 A8 결과는 `ok`, `menu_id`, `version`, `basis_servings`, `ingredients`, `issues`, `needs_confirmation`, `recheck_count`를 돌려준다. `basis_servings`는 `{"adult": 2, "child": 1}` 형식이다. 재료 항목은 `ingredient_id`, `name`, `presence`, `presence_reason`, `unit`, `need_min`, `need_max`, `to_buy`를 갖는다. `presence: false`면 `to_buy: true`다. 표시량은 검수된 필요량 범위 그대로이며 `약간`·`적당량`은 두 숫자 모두 `null`이다.
 

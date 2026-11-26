@@ -1,10 +1,7 @@
 """R3 planning/validation tools (계획·검증·Tool).
 
-These are plain functions with no LLM calls. The dinner-plan graph (R2) calls them
-through ``DinnerPlanTools``; the server (R6) can call ``validate_plan`` again at
-approval time with the same inputs.
+Plain functions with no LLM calls. Graph A (R2, ``app/graphs/graph_a.py``) calls
+``R3MenuTools`` in ``menu_tools.py``; graph B and D use ``meal_records.py`` and
+graph C uses ``school_meal.py``. Proposed (not wired yet): the server (R6) runs
+``recheck_plan`` again at approval time with the same inputs (r3_tools.md 4절).
 """
-
-from app.r3.dinner_tools import R3DinnerTools
-
-__all__ = ["R3DinnerTools"]
