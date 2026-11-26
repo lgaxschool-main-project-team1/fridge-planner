@@ -163,7 +163,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 | `submit_schedule_image` | C3 식단표 사진·재촬영(제안) | `{"image_id"}` | 부모 |
 | `confirm_schedule_cells` | C6 식단표 확인 | 제안(2026-11-26 R2, R3·R6 #65 답 반영): `{"period": {"year", "month"}, "cells": [{"cell_id"?, "date": "YYYY-MM-DD", "meal": "lunch" \| "am_snack" \| "pm_snack" \| ..., "menus": [{"name", "allergy_numbers": [int] \| null}], "confirmed_empty"?: true}], "ranges": [{"issue_id", "resolved": true}]}`. 메뉴가 여럿일 수 있고, 알레르기 번호가 없으면 `null`(미확인). 부모가 '없음'으로 확인한 칸은 `menus: []`와 `confirmed_empty: true`. 질문한 칸(`cell_id`)과 잘린 범위(`issue_id`)를 모두 답해야 확인 완료 | 부모 |
 
-- **C 식단표 확인(제안):** C6 대기 데이터에는 R1 출력에서 만든 칸 목록과 함께 `needs_review` 칸(`cell_id`), 기간 불명(`period_unknown`), 잘린 범위(`cropped` 영역마다 `issue_id`, R6·CodeRabbit #65)를 따로 싣는다. 부모가 직접 입력한 칸도 같은 형식으로 받는다. 질문한 칸이나 `issue_id` 중 하나라도 답이 없으면 확인 완료로 보지 않는다(runner와 R6 `validate_answer`가 같은 규칙). 미확인 범위는 저장하지 않는다(R1 계약 "보완 확인 전 미확인 유지").
+- **C 식단표 확인(제안):** C6 대기 데이터에는 R1 출력에서 만든 칸 목록과 함께 `needs_review` 칸(`cell_id`), 기간 불명(`period_unknown`), 잘린 범위(`cropped` 영역마다 `issue_id`, R6·CodeRabbit #65)를 따로 싣는다. 부모가 직접 입력한 칸도 같은 형식으로 받는다. 서버가 발급한 `issue_id`는 같은 대기 요청을 재전송해도 유지한다. `ranges`에는 현재 대기에 있는 각 `issue_id`의 확인 결과가 정확히 한 번 들어가야 한다. runner와 R6 `validate_answer`는 중복 ID, 현재 대기에 없는 ID, 누락 또는 `resolved: true`로 확인되지 않은 범위를 검사한다. 형식이 유효해도 질문한 칸이나 범위가 미확인으로 남으면 C7로 이동하지 않고 `held(needs_confirmation)`로 종료한다(R1 계약 "보완 확인 전 미확인 유지").
 - `confirm_meal`에 기한 내 응답이 없으면 '먹지 않음'이 아니라 미확인으로 남기고 집계에서 제외한다. 기한·알림은 **확인 필요**.
 
 ## 7. 결과 `result_status` — 2026-11-21 R2 수용, 2026-11-24 변경분은 제안(R2 확인 후 합의로 전환)
