@@ -136,7 +136,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 - `resolve_ingredients`의 `label_checked_ok`는 부모가 제품 표시를 확인한 기록이며 `basis`(`product_label`\|`actual_ingredient`)가 필수다. 서버가 `confirmed_by`(역할·사용자 ID)·`confirmed_at`(UTC)을 붙이고 클라이언트가 이 키를 보내면 `422`다(04 3절 "확인자·시각·근거 저장"). `unresolved`가 남으면 `held(needs_confirmation)`로 종료한다. 재검증은 **1회**로 제한한다(제안·R3 확인 필요). **등록된 알레르기 재료는 이 응답으로 해제할 수 없으며** `exclude` 또는 다른 메뉴만 가능하다. 응답 후 A8 재검사를 다시 실행한다.
 - **A6 Vision 출력·분기 — 2026-11-24 R1·R2·R3·R6 합의([fridge_vision](fridge_vision.md)):** 재료 상태 `confirmed`·`uncertain`·`not_seen`과 코드표는 **확정**이다. `not_seen`은 '없음'이 아니며 실제 유무는 `confirm_ingredients`로 부모가 확인한다. 재촬영·질문 여부는 감독(R2)이 정한다.
   - 분기(제안, fridge_vision 5절 R2 보완): 처음 맞는 규칙 하나만 적용한다. ① `unreadable` → 전체 재촬영 ② `uncertain` + 힌트 → 해당 칸 재촬영 ③ 사진 이슈가 있는 `uncertain`·`not_seen` → 이슈 영역 재촬영 ④ 그 밖의 `uncertain`·`not_seen`(기본값) → 한 탭 질문. 재촬영 대상과 질문 대상이 함께 나오면 재촬영을 먼저 한다.
-  - 상한(제안): 재촬영·질문 **합산 최대 2회**. 상한에 도달하면 남은 재료를 한 번의 `confirm_ingredients`로 묻고, 이 확인은 합산에서 제외한다(안 보이는 재료를 확인 없이 '없음'으로 확정하지 않기 위함). Vision 스키마 실패 재호출 1회도 이 횟수에 넣지 않는다.
+  - 상한(확정, 2026-11-26 기획서 수정본 13쪽): 재촬영·사진 질문 **합산 최대 2회**. 상한에 도달하면 남은 재료를 한 번의 `confirm_ingredients`로 묻고, 이 확인은 합산에서 제외한다(안 보이는 재료를 확인 없이 '없음'으로 확정하지 않기 위함). Vision 스키마 실패 재호출 1회도 이 횟수에 넣지 않는다.
   - R3 전달(확정): Vision `confirmed` → `presence: true`, `uncertain`·`not_seen` → `presence: null`, `presence_reason = reason`. 부모 응답 `present: true|false`가 `presence`를 확정한다.
   - **'모르겠어요' 처리 — 2026-11-24 R3 답(PR #40, 제안):** 유무 응답은 있어요/없어요 두 선택만 받는다(02 도메인규칙 1절 2번). `present: null`(모름)은 받지 않는다.
     - '모르겠어요'는 최종 응답이 아니라 **확인 위치 안내**다. 서버는 `pending_payload`의 재료별 항목에 현재 사진의 `retake_hint`(`fridge_zone`·`frame_region`)를 넣고, 앱(R4)이 서버 호출 없이 "야채칸을 확인해 주세요"처럼 안내한다. 부모가 직접 보고 있어요/없어요를 고르면 그때 `present`를 확정한다.
