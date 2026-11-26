@@ -210,5 +210,6 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 - PR #30에서 `queued`·`resuming`·`expired`와 `done` 및 `result_status` 분리를 반영했다. 기존 성분 확인은 사용자 ID·시각·근거를 기록하며, 부분 확인 후 보류 결과에도 확인 기록을 보존한다
 - **반영(2026-11-24):** 확인 종류 `photo`→`submit_fridge_image`, `condition_choice`→`choose_alternative`, `guardian_approval`→`approve_plan`, 역할 `guardian`→`parent`·`caregiver`→`member`. `member`는 9절 4번 합의 전까지 어떤 확인에도 응답할 수 없다. 대안 거절은 `{"option_id": null}`만 허용하고, 선택지에 없는 값은 선점 전에 `422`로 거부한다
 - **반영(2026-11-24, A5~A6):** `backend/app/graphs/fridge_check.py`에 A5~A6 루프를 단독 그래프로 구현했다. fridge_vision 출력을 받는 `recognize_ingredients`, 분기 `decide()`, 합산 상한 2회와 상한 밖 최종 묶음 질문, `confirm_ingredients`(`items`, `present` 또는 `without`, 확인자 ID 필수), A7 뒤 사진 없는 재확인, R3 전달(`presence`·`presence_reason`·`without_ingredient_ids`·`confirmation_budget_exhausted`).
-- **남음:** 기존 그래프 A(`dinner_plan.py`)의 `inventory_confirm`·재고 수량 입력·`recognize_fridge`·`check_quality` 재촬영 루프는 A1~A4를 만들 때 `fridge_check`로 교체한다. `resolve_ingredients`의 6절 응답 형식(`ingredient_id`·`resolution`)은 R3와 A8 Tool 형식을 정한 뒤 반영
+- **반영(2026-11-26):** 예전 그래프(`dinner_plan.py`)와 `inventory_confirm`·재고 수량 입력을 삭제했다. Worker는 그래프 레지스트리(`graphs/registry.py`)로 그래프 A를 실행한다.
+- **남음:** `resolve_ingredients`의 6절 응답 형식(`ingredient_id`·`resolution`)은 R3·R6와 성분표 증빙 필드(`product_id`·`proof_id`)를 정한 뒤 A8에서 반영
 - 메모리 원장 → MySQL `agent_job`. 원자적 선점(`claim_waiting`)·최초 생성(`create_if_absent`)·상태·버전 조건 저장(`update_if`)은 메모리 원장에 구현돼 있으며 조건부 UPDATE·INSERT로 옮긴다
