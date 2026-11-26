@@ -249,20 +249,31 @@ def add_fridge_check_nodes(builder: StateGraph, tools: FridgeCheckTools, exit_to
                 "fridge_vision": None,
                 "fridge_quality_reason": reason,
             }
+        requested = split_pending(state)[0]
         try:
-            vision = tools.recognize_ingredients(image_id, split_pending(state)[0])
+            vision = tools.recognize_ingredients(image_id, requested)
         except VisionUnavailable:
             return {
                 "stage": "inspect_fridge_photo",
                 "fridge_vision": None,
                 "fridge_quality_reason": "vision_unavailable",
             }
+        # Use only results for the photo targets we asked about. Manual items
+        # (seasonings) and already settled ingredients are never set from Vision,
+        # even if the response mentions them: only the parent settles those.
+        requested_ids = {item["ingredient_id"] for item in requested}
+        vision = {
+            **vision,
+            "ingredient_results": [
+                r
+                for r in vision.get("ingredient_results", [])
+                if r["ingredient_id"] in requested_ids
+            ],
+        }
         presence = dict(state["presence"])
         reasons = dict(state["presence_reason"])
-        for result in vision.get("ingredient_results", []):
+        for result in vision["ingredient_results"]:
             ingredient_id = result["ingredient_id"]
-            if ingredient_id not in presence:
-                continue
             reasons[ingredient_id] = result["reason"]
             # Only "confirmed" settles from the photo; uncertain/not_seen stay None.
             if result["status"] == CONFIRMED:

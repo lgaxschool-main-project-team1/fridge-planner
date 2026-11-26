@@ -118,6 +118,21 @@ def test_pantry_flag_reaches_the_question_screen():
     ]
 
 
+def test_vision_cannot_settle_a_seasoning_it_was_not_asked_about():
+    # Vision was asked about tofu only but also "confirms" soy sauce. Seasonings are
+    # settled only by the parent, so soy sauce must still be asked (CodeRabbit #49).
+    tools = Tools(menu([TOFU], [SOY]), results=[seen("tofu"), seen("soy_sauce")])
+    runner, job = choose(tools)
+
+    job = reply(runner, job, {"image_id": "img-1"})
+
+    assert tools.vision_requests == [["tofu"]]
+    assert job.pending["kind"] == "confirm_ingredients"
+    assert [(i["ingredient_id"], i["status"]) for i in job.pending["items"]] == [
+        ("soy_sauce", None)
+    ]
+
+
 def test_photo_question_and_seasonings_share_one_screen():
     tools = Tools(menu([TOFU], [SOY]), results=[seen("tofu", "not_seen")])
     runner, job = choose(tools)
