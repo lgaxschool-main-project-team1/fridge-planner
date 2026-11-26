@@ -12,7 +12,7 @@ services:
     secrets:
       - redis_password
       - redis_ca
-    command: [celery, -A, app.worker:app, worker, --loglevel=INFO, --concurrency=2, --queues=fridge-infra,oneeat-jobs, --hostname=celery@%h]
+    command: [celery, -A, app.worker:app, worker, --loglevel=INFO, --concurrency=2, "--queues=fridge-infra,oneeat-jobs", --hostname=celery@%h]
     stop_grace_period: 60s
     healthcheck:
       # Override the API image's HTTP healthcheck: Worker has no HTTP port.
