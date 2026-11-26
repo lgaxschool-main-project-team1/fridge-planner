@@ -4,11 +4,19 @@
 
 R6 인프라 연결용 `infra.ping` 작업만 제공한다. 공개 API·LangGraph 업무 태스크·DB 변경은 없다.
 `backend/app/worker.py`의 Celery 앱을 R2가 이후 업무 태스크 연결 시 사용한다.
-현재 작업 입력은 없음, 출력은 `{"status":"ok"}`이다. 큐는 `fridge-infra`만 소비한다.
+`infra.ping`의 입력은 없음, 출력은 `{"status":"ok"}`이다. 큐는 `fridge-infra`(인프라 점검)와 `oneeat-jobs`(저녁 작업)를 소비한다.
+저녁 작업 태스크 `oneeat.run_job`은 `ONEEAT_DINNER_TOOLS_FACTORY`가 설정된 경우에만 등록된다. 값은 `worker.env`의 `ONEEAT_DINNER_TOOLS_FACTORY`로 넣으면 Compose가 컨테이너에 전달한다(Tool 팩토리는 R2·R3 제공 예정). 설정 전에는 `oneeat-jobs` 메시지가 미등록 태스크로 로그에 남고 버려지며 작업은 `queued`로 남는다.
+현재 구현에서 작업 발행은 `python -m app.mysql_job_dispatch`를 실행할 때 1회만 일어나며(`queued`·`resuming` 작업 대상), 주기 실행 스케줄러는 없다. 남은 작업을 다시 보내려면 이 명령을 수동으로 다시 실행한다. 한 번 실행에 `updated_at`이 오래된 순으로 최대 50개만 발행하므로, 발행은 작업 상태를 바꾸지 않으므로, 바로 다시 실행하면 아직 선점되지 않은 같은 50개가 다시 발행되어 뒤의 작업이 계속 밀릴 수 있다. 출력이 `Published 50 …`이면 Worker가 선점할 시간(예: 1분)을 둔 뒤, 아래처럼 남은 `queued`·`resuming` 수가 줄었는지 확인하고 남아 있을 때만 다시 실행한다(아래 명령은 백엔드 서버 `infra`에서 실행). 수가 줄지 않으면 재실행 대신 Worker 로그(미등록 태스크·DB 연결 오류)를 먼저 확인한다. 중복 발행된 작업도 Worker의 상태·버전 조건 선점으로 한 번만 실행된다.
+
+```bash
+docker compose --env-file data.env -f compose.data.yaml -f compose.data.tls.yaml exec -T mysql sh -ec 'MYSQL_PWD="$(cat /run/secrets/mysql_password)" mysql --protocol=TCP -h 127.0.0.1 -u fridge_app -D fridge_planner -Nse "SELECT status, COUNT(*) FROM agent_job WHERE status IN (\"queued\", \"resuming\") GROUP BY status"'
+```
+
+재전송·복구 정책(주기, 멈춘 `running` 회수)은 확정된 계약이 아니며 R2·R6 합의 후 `docs/contracts/state.md`에 반영한다.
 TLS 인증서 검증을 적용한 Broker는 Redis DB 0, 임시 테스트 결과는 DB 1에 300초 보관하며 CLI 검증 후 삭제한다.
 이는 초기 인프라 계약이며 업무 큐·DB 번호·재시도·멱등성·실행 시간은 R2와 합의 후 갱신한다.
 승인·결과·재개 정보 원장은 MySQL이다. Redis 결과 backend를 고객 이력 저장소로 사용하지 않는다.
-JSON만 수락하며 비밀번호는 마운트한 파일에서 읽는다. Worker에는 MySQL root 비밀번호를 전달하지 않는다.
+JSON만 수락하며 비밀번호는 마운트한 파일에서 읽는다. Worker는 MySQL에 DML 전용 `fridge_runtime` 계정으로 TLS(인증서 체인·호스트 검증) 접속한다. CA는 Redis와 같은 `redis-ca.crt`를 쓴다. `fridge_app`·root 비밀번호는 Worker에 전달하지 않는다.
 API 이미지와 동일 Dockerfile을 사용하지만 Worker 명령과 healthcheck는 별도이며 공개 포트는 없다.
 현재 API `/health`는 Worker 준비 상태를 보장하지 않는다. 업무 요청·진행 이벤트·승인 후 재개는 미구현이다.
 
@@ -57,18 +65,24 @@ cp worker/worker.env.example worker.env
 chmod 600 worker.env
 ```
 
-`worker.env`의 WORKER_IMAGE를 검증한 이미지 digest로 교체한다. REDIS_HOST는 backend 사설 IP이다.
+`worker.env`의 WORKER_IMAGE를 검증한 이미지 digest로 교체한다. REDIS_HOST·MYSQL_HOST는 backend 사설 IP이다.
+`secrets/mysql_runtime_password`는 백엔드에서 SSH 경유로 받는다(`../data/README.md`의 MySQL 런타임 계정·TLS 적용 6단계). 이 파일이 없으면 Compose가 기동하지 않는다.
 현재 Agent 비밀번호 파일은 root:0600이므로 UID 10001로 실행하는 컨테이너가 읽을 수 없다.
 서버 root에서 아래 권한을 적용한다. 부모 디렉터리 0700으로 호스트 접근을 제한하고, 파일은 컨테이너에서 읽도록 0644로 설정한다.
-비밀번호를 로그·채팅에 출력하지 않는다. MySQL 비밀번호는 이 Worker에서 마운트하지 않는다.
+비밀번호를 로그·채팅에 출력하지 않는다. MySQL은 런타임 계정 비밀번호만 마운트한다.
 
 ```bash
 chmod 700 /opt/fridge-planner/infra/secrets
-chmod 644 /opt/fridge-planner/infra/secrets/redis_password /opt/fridge-planner/infra/secrets/redis-ca.crt
+chmod 644 /opt/fridge-planner/infra/secrets/redis_password /opt/fridge-planner/infra/secrets/redis-ca.crt /opt/fridge-planner/infra/secrets/mysql_runtime_password
 docker compose --env-file worker.env -f compose.worker.yaml config --quiet
 docker compose --env-file worker.env -f compose.worker.yaml up -d --wait --wait-timeout 120
 docker compose --env-file worker.env -f compose.worker.yaml exec -T worker python -m app.worker_check smoke
+docker compose --env-file worker.env -f compose.worker.yaml exec -T worker python -m app.mysql_connection check
 ```
+
+`mysql_connection check`의 정상 결과는 `MySQL connection ok (TLS: yes).`이다.
+
+저녁 작업 배포 순서: 백엔드의 MySQL 런타임 계정·TLS 적용과 체크포인트 테이블 생성을 먼저 마치고, 위 `mysql_connection check`가 통과해야 한다. 저녁 작업 생성(`ONEEAT_JOB_READER=mysql`)을 켜기 전에 `worker.env`의 `ONEEAT_DINNER_TOOLS_FACTORY`를 설정하고 위 `up` 명령으로 Worker를 다시 띄운다. 팩토리 없이 받은 `oneeat-jobs` 메시지는 버려지지만 DB 작업은 `queued`로 남는다. 그런 작업이 있으면 팩토리 설정 후 backend에서 `python -m app.mysql_job_dispatch`를 다시 실행해 재발행한다(자동 재발행 정책은 미확정).
 
 사설 NCR 이미지 다운로드에는 Agent의 별도 Docker 로그인이 필요하다. 키는 Git·문서·채팅에 넣지 않는다.
 기동 확인 시 해당 Worker의 Celery ping을 검사하며 smoke는 큐에 작업을 발행하고 실행 결과를 실제로 조회한다.

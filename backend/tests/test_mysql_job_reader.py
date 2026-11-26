@@ -221,7 +221,7 @@ def use_connection(monkeypatch, connection=None, error=None):
             raise error
         yield connection
 
-    monkeypatch.setattr(main, "open_local_mysql", fake_open)
+    monkeypatch.setattr(main, "open_mysql", fake_open)
     return opened
 
 
