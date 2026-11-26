@@ -35,7 +35,13 @@ def accept_job_response(
     actor_role: str,
     request_time: datetime,
 ) -> bool:
-    """Accept a validated response against the expected waiting version."""
+    """Accept a validated response against the expected waiting version.
+
+    The caller (the resume API) must validate ``response_data`` first with R2's
+    answer validation for ``{"kind": pending_type, **pending_payload}``: allowed
+    role, offered choices only, and no client-sent ``confirmed_by``/``confirmed_at``.
+    The server adds the confirmer and time from ``accepted_by``/``accepted_at``.
+    """
     if request_time.utcoffset() is None:
         raise ValueError("request_time must include a timezone")
 

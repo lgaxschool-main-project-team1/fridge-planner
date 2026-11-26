@@ -28,10 +28,14 @@ def register_job_task(
             config = {"configurable": {"thread_id": job.job_id}}
             if response is not None:
                 return graph.invoke(Command(resume=response), config)
-            return graph.invoke(
-                {"job_id": job.job_id, "household_id": job.household_id, "graph": job.graph},
-                config,
-            )
+            # Request fields (meal_date, adult lunch/goal) first; server-owned IDs win.
+            graph_input = {
+                **job.request_payload,
+                "job_id": job.job_id,
+                "household_id": job.household_id,
+                "graph": job.graph,
+            }
+            return graph.invoke(graph_input, config)
 
     @app.task(name=JOB_TASK)
     def run_job(job_id: str) -> str:

@@ -143,6 +143,7 @@ def start_dinner_plan(
             "같은 요청 키에 다른 입력을 사용할 수 없습니다.",
         )
     except (MySQLError, OSError):
+        logger.exception("job store unavailable")
         return job_error(503, "JOB_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.")
 
     return DinnerPlanAccepted(job_id=job_id)

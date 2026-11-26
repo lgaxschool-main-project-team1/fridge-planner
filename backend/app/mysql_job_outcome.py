@@ -73,3 +73,28 @@ def save_job_outcome(
     with closing(connection.cursor()) as cursor:
         cursor.execute(_SAVE_OUTCOME, params)
         return cursor.rowcount == 1
+
+
+_FAIL_UNREADABLE = """
+UPDATE agent_job
+SET status = 'failed',
+    version = version + 1,
+    pending_type = NULL,
+    pending_payload = NULL,
+    accepted_input = NULL,
+    accepted_version = NULL,
+    error_code = %s,
+    updated_at = UTC_TIMESTAMP(6),
+    completed_at = UTC_TIMESTAMP(6)
+WHERE id = %s AND status IN ('queued', 'resuming')
+"""
+
+
+def fail_unreadable_job(connection: Connection, job_id: str, error_code: str) -> bool:
+    """Fail a queued/resuming job whose stored input cannot be read.
+
+    Without this the dispatcher would publish the same broken job forever.
+    """
+    with closing(connection.cursor()) as cursor:
+        cursor.execute(_FAIL_UNREADABLE, (error_code, job_id))
+        return cursor.rowcount == 1

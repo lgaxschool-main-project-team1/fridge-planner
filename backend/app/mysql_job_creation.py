@@ -59,12 +59,7 @@ def create_job_once(
         separators=(",", ":"),
         allow_nan=False,
     )
-    if request_payload:
-        hash_input = f"{graph}\n{payload_json}"
-    else:
-        # Keep previously recorded graph-only requests replayable.
-        hash_input = graph
-    request_hash = sha256(hash_input.encode("utf-8")).digest()
+    request_hash = sha256(f"{graph}\n{payload_json}".encode("utf-8")).digest()
 
     connection.begin()
     try:
