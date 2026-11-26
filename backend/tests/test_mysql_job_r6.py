@@ -90,7 +90,7 @@ def test_graph_start_input_includes_request_payload(monkeypatch):
         yield object()
 
     monkeypatch.setattr(celery_jobs, "open_mysql_checkpointer", fake_saver)
-    monkeypatch.setattr(celery_jobs, "build_dinner_plan_graph", lambda tools, checkpointer: Graph())
+    monkeypatch.setattr(celery_jobs, "build_graph", lambda name, tools, checkpointer: Graph())
 
     def fake_run(job_id, *, open_connection, invoke_graph):
         job = claimed({"meal_date": "2026-11-27", "adult_goal": "평소대로", "job_id": "spoofed"})
