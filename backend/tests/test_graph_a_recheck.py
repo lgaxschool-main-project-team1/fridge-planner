@@ -384,7 +384,7 @@ def real_recheck(tools):
     return runner, job
 
 
-@pytest.mark.parametrize("label_state", ["legacy", "unchanged", "changed"])
+@pytest.mark.parametrize("label_state", ["legacy", "unchanged", "changed", "missing"])
 def test_real_r3_recheck_checks_current_label_hash(verified_catalog, label_state):
     labels = all_labels(verified_catalog)
     if label_state != "legacy":
@@ -403,7 +403,7 @@ def test_real_r3_recheck_checks_current_label_hash(verified_catalog, label_state
     runner, job = real_recheck(tools)
 
     assert job.pending["kind"] == "approve_plan"
-    if label_state == "changed":
+    if label_state in ("changed", "missing"):
         ingredient_id = next(
             item["ingredient_id"]
             for item in job.pending["ingredients"]
@@ -413,7 +413,7 @@ def test_real_r3_recheck_checks_current_label_hash(verified_catalog, label_state
             **tools.product_facts,
             ingredient_id: {
                 **tools.product_facts[ingredient_id],
-                "label_hash": "sha256:updated",
+                "label_hash": "sha256:updated" if label_state == "changed" else " ",
             },
         }
         job = reply(runner, job, {"approved": True})
@@ -423,6 +423,13 @@ def test_real_r3_recheck_checks_current_label_hash(verified_catalog, label_state
             item["type"] == "label_unchecked" and item["ingredient_id"] == ingredient_id
             for item in job.result["details"]["needs_confirmation"]
         )
+        if label_state == "missing":
+            check = next(
+                item
+                for item in job.result["details"]["needs_confirmation"]
+                if item["ingredient_id"] == ingredient_id
+            )
+            assert check["facts_doubts"] == ["facts_label_hash_missing"]
         return
 
     job = reply(runner, job, {"approved": True})

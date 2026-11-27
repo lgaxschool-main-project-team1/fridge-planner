@@ -97,16 +97,13 @@ class R3MenuTools:
                 )
 
         def label_still_valid(ingredient_id):
-            # A confirmed label is tied to the current product and, when the
-            # source gives one, to the same label content (R6 label_hash, #52).
+            # When source facts exist, the saved confirmation also needs a matching hash.
             label = saved[ingredient_id]
             if ingredient_id in mismatched or label["product_id"] != current.get(ingredient_id):
                 return False
             fact = facts.get(ingredient_id)
-            return (
-                fact is None
-                or fact.label_hash is None
-                or label.get("label_hash") == fact.label_hash
+            return fact is None or (
+                fact.label_hash is not None and label.get("label_hash") == fact.label_hash
             )
 
         labels = {
@@ -398,16 +395,11 @@ class R3MenuTools:
                     raise ValueError("verified proof for the current product label is required")
                 seen_hash = choice.get("label_hash")
                 fact = parsed.facts.get(ingredient_id)
-                if (
-                    seen_hash is None
-                    and fact is not None
-                    and fact.product_id == product_id
-                    and fact.label_hash is not None
-                ):
-                    # The source has a label hash, so the answer must say which label
-                    # the parent saw. Until graph A forwards it (#74) this holds the
-                    # plan (graph turns ValueError into held(needs_confirmation)).
-                    raise ValueError("the label hash the parent saw is required")
+                if fact is not None and fact.product_id == product_id:
+                    if fact.label_hash is None:
+                        raise ValueError("current product facts lack a label hash")
+                    if not isinstance(seen_hash, str) or not seen_hash.strip():
+                        raise ValueError("the label hash the parent saw is required")
                 if seen_hash is not None and seen_hash != proof.get("label_hash"):
                     # The parent checked a label that is no longer the one on record
                     # (source changed between screen and answer). R6 decides how to
