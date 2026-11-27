@@ -317,6 +317,8 @@ def _check_resolutions(items: Any, pending: dict[str, Any]) -> None:
                 raise InvalidAnswer("label_checked_ok needs basis: product_label")
             if not all(_is_text(res.get(key)) for key in LABEL_PROOF_KEYS):
                 raise InvalidAnswer("label_checked_ok needs product_id and proof_id")
+            if "label_hash" in res and not _is_text(res["label_hash"]):
+                raise InvalidAnswer("label_hash must be a non-empty string")
         seen.add(res["ingredient_id"])
     if seen != set(allowed) or len(seen) != len(items):
         raise InvalidAnswer("items must answer each asked ingredient exactly once")
