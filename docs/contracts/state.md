@@ -160,8 +160,10 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 | `confirm_meal` | B1 식후 한 탭 | `{"ate": bool}` | 부모 (구성원 허용 여부 확인 필요) |
 | `submit_plate_image` | B2 선택 접시 사진·재촬영 | `{"image_id"}`, 건너뛰기는 `{"image_id": null}` | 부모 (구성원 허용 여부 확인 필요) |
 | `confirm_taste` | B5 맛봄 확인 | `{"tasted_knowingly": bool}` — 아이가 알고 자발적으로 맛봤는지 | 부모 |
-| `confirm_schedule_cells` | C6 NEIS·식단표 공통 부모 확인 | 기존 초안: `{"period": {...}, "cells": [{"date", "meal", "menu"}]}`. 다중 메뉴·미확인 번호・잘린 범위 응답은 #65에서 협의 중(12절) | 부모 |
+| `submit_schedule_image` | C3 식단표 사진·재촬영(제안) | `{"image_id"}` | 부모 |
+| `confirm_schedule_cells` | C6 NEIS·식단표 공통 부모 확인 | 제안(2026-11-26 R2, R3·R6 #65 답 반영): `{"period": {"year", "month"}, "cells": [{"cell_id"?, "date": "YYYY-MM-DD", "meal": "lunch" \| "am_snack" \| "pm_snack" \| ..., "menus": [{"name", "allergy_numbers": [int] \| null}], "confirmed_empty"?: true}], "ranges": [{"issue_id", "resolved": true}]}`. 메뉴가 여럿일 수 있고, 알레르기 번호가 없으면 `null`(미확인). 부모가 '없음'으로 확인한 칸은 `menus: []`와 `confirmed_empty: true`. 질문한 칸(`cell_id`)과 잘린 범위(`issue_id`)를 모두 답해야 확인 완료 | 부모 |
 
+- **C 급식 확인(제안):** C6 대기 데이터에는 NEIS 또는 R1 출력에서 만든 칸 목록과 함께 `needs_review` 칸(`cell_id`), 기간 불명(`period_unknown`), 잘린 범위(`cropped` 영역마다 `issue_id`, R6·CodeRabbit #65)를 따로 싣는다. 부모가 직접 입력한 칸도 같은 형식으로 받는다. 서버가 발급한 `issue_id`는 같은 대기 요청을 재전송해도 유지한다. `ranges`에는 현재 대기에 있는 각 `issue_id`의 확인 결과가 정확히 한 번 들어가야 한다. runner와 R6 `validate_answer`는 중복 ID, 현재 대기에 없는 ID, 누락 또는 `resolved: true`로 확인되지 않은 범위를 검사한다. 형식이 유효해도 질문한 칸이나 범위가 미확인으로 남으면 C7로 이동하지 않고 `held(needs_confirmation)`로 종료한다(R1 계약 "보완 확인 전 미확인 유지").
 - `confirm_meal`에 기한 내 응답이 없으면 '먹지 않음'이 아니라 미확인으로 남기고 집계에서 제외한다. 기한·알림은 **확인 필요**.
 
 ## 7. 결과 `result_status` — 2026-11-21 R2 수용, 2026-11-24 변경분은 제안(R2 확인 후 합의로 전환)
@@ -173,7 +175,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 | `rejected` | 부모 거절 |
 | `held` | 보류. `result.reason`에 사유 |
 
-`held` 사유(2026-11-24 변경분은 제안): `validation_failed`(검증 실패, 아래 설명), `no_candidate`(사전 검증 통과 후보 0개. `rank_menus`가 후보 생성과 반려를 한 번에 처리하므로 같은 입력으로 다시 호출하지 않는다, 2026-11-26 기획서 수정본 13쪽), `alternative_declined`(없는 재료의 대안 거절), `needs_confirmation`(성분·알레르기 미확인이 해소되지 않음), `no_safe_menu`(확인 기회를 모두 쓴 뒤 보유가 확인된 재료만으로 만들 수 있는 대체 메뉴가 없음, R3 제안·6절), `next_step_not_built`(초안 기간 전용: 그래프 A의 A4a 대체 상품이 아직 없어 그 지점에서 멈춤. `result.next_step`에 다음 노드를 담고 `approved`는 반환하지 않는다. A4a가 들어오면 삭제. A8·A9는 2026-11-26 구현, A10은 A9 `approved` 결과의 `to_buy`로 넘긴다. R6는 그 전까지 운영 서버에서 `ONEEAT_JOB_READER=mysql`과 Tool 팩토리를 켜지 않는다, 2026-11-26 R6 #59 리뷰). NEIS 실패로 급식 정보가 없는 경우는 보류 사유가 아니며 '급식 정보 없음'으로 계속 진행한다.
+`held` 사유(2026-11-24 변경분은 제안): `validation_failed`(검증 실패, 아래 설명), `no_candidate`(사전 검증 통과 후보 0개. `rank_menus`가 후보 생성과 반려를 한 번에 처리하므로 같은 입력으로 다시 호출하지 않는다, 2026-11-26 기획서 수정본 13쪽), `alternative_declined`(없는 재료의 대안 거절), `needs_confirmation`(성분·알레르기 또는 급식 등록의 기간·칸·잘린 범위가 미확인), `no_safe_menu`(확인 기회를 모두 쓴 뒤 보유가 확인된 재료만으로 만들 수 있는 대체 메뉴가 없음, R3 제안·6절), `schedule_unreadable`(C 식단표 사진을 재촬영 2회 뒤에도 판독할 수 없음. 저장할 행이 없으므로 이 작업의 사진을 바로 삭제, 2026-11-26 R6 #65 답), `schedule_reader_unavailable`(C에서 ‘급식 없음’ 확인 행을 처리할 수 없는 배포 환경. 저장 없이 보류로 종료하고 호환 버전 배포 후 새 등록 안내. 원본 사진 삭제는 04 설계 6-5절), `next_step_not_built`(초안 기간 전용: 그래프 A의 A4a 대체 상품이 아직 없어 그 지점에서 멈춤. `result.next_step`에 다음 노드를 담고 `approved`는 반환하지 않는다. A4a가 들어오면 삭제. A8·A9는 2026-11-26 구현, A10은 A9 `approved` 결과의 `to_buy`로 넘긴다. R6는 그 전까지 운영 서버에서 `ONEEAT_JOB_READER=mysql`과 Tool 팩토리를 켜지 않는다, 2026-11-26 R6 #59 리뷰). NEIS 실패로 급식 정보가 없는 경우는 보류 사유가 아니며 '급식 정보 없음'으로 계속 진행한다.
 
 - `validation_failed`는 별도 대기 지점 없이 종료한다. `held`의 `validation_failed` 사유로 `result.details`에 실패 사유와 확인할 조건(검증 결과의 `issues`)을 담아 보호자에게 보여준다. 보호자는 조건을 수정한 뒤 **새 작업**을 시작한다.
 
@@ -244,6 +246,6 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 
 **확정(PM 최지훈):** NEIS 결과도 C6 부모 확인을 거친 뒤 C7에서 확정 급식으로 저장한다. NEIS 조회 성공만으로 `confirmed: true`를 부여하지 않는다. 사진 경로와 동일하게 기관·기간·날짜·끼니·메뉴를 확인·수정하며, 미확인 초안은 추천·균형 집계에서 제외한다. 부모 확인은 제공 식단 등록 확인이며 실제 섭취·알레르기 없음의 확인이 아니다. 번호 누락은 확인 후에도 `null`로 유지한다.
 
-확인 대기 시 MySQL에 작업 상태를 저장하고 Worker 태스크를 종료한다. 응답은 부모 권한·가구·상태 버전을 검사한 후 재개한다. NEIS 실패 시 부모가 확인한 동일 학교·날짜·끼니 저장값만 재사용하고, 없으면 '급식 정보 없음'으로 계속한다. 사진 원본은 저장 성공 후에만 삭제하고 저장 실패 시 유지한다.
+확인 대기 시 MySQL에 작업 상태를 저장하고 Worker 태스크를 종료한다. 응답은 부모 권한·가구·상태 버전을 검사한 후 재개한다. NEIS 실패 시 부모가 확인한 동일 학교·날짜·끼니 저장값만 재사용하고, 없으면 '급식 정보 없음'으로 계속한다. 사진 원본은 저장 성공 후 삭제하고 저장 실패 시 유지한다. 재촬영 뒤에도 판독할 수 없어 보류한 작업은 원본 삭제를 즉시 시도한다. 두 삭제 경로 모두 실패하면 같은 정리 작업에서 재시도한다(04 설계 6-5절).
 
 **계약 확인 필요:** #65의 `submit_schedule_image`, 다중 메뉴·`confirmed_empty` 응답, 잘린 범위별 식별자와 응답 매칭, 변환 Tool 담당·보류 사유 코드는 R1·R2·R3·R6 합의 전이다. 미응답 범위를 확인 완료로 처리하지 않는 동작은 요구사항이며, 필드명이나 백엔드 구현이 이번 기획 수정으로 확정·완료되지는 않는다. 상세 흐름은 기획서 23쪽과 04 6-5절을 따른다.
