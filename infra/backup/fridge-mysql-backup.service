@@ -1,5 +1,5 @@
 [Unit]
-Description=Fridge Planner verified encrypted MySQL backup
+Description=OneEat verified encrypted MySQL backup to S3
 Wants=network-online.target
 After=network-online.target docker.service
 Requires=docker.service
@@ -9,8 +9,9 @@ Type=oneshot
 User=root
 UMask=0077
 Environment=PATH=/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=/etc/oneeat/mysql-backup.env
 WorkingDirectory=/opt/fridge-planner/infra
-ExecStart=/usr/bin/python3 /opt/fridge-planner/infra/scripts/scheduled_backup.py
+ExecStart=/usr/bin/python3 /opt/fridge-planner/infra/scripts/scheduled_backup.py --secrets /opt/fridge-planner/infra/secrets --bucket ${ONEEAT_BACKUP_BUCKET} --region ${ONEEAT_BACKUP_REGION}
 TimeoutStartSec=2h
 StandardOutput=journal
 StandardError=journal
