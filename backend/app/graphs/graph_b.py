@@ -17,10 +17,13 @@ Rules kept here (CLAUDE.md, planning doc graph B):
 - Photos are optional: after 3 tries (1 + 2 retakes) the graph goes on without
   one. A quality tool error uses a retake and a Vision error leaves the hint unknown.
 - The plate state is a hint shown on the taste screen; "unknown" asks nothing.
-- No answer before the deadline is handled by the ledger (``expired``); the
-  graph never turns silence into "not eaten". R6's #87 server contract writes one
-  ``unconfirmed`` row only if the record key has no row, in the expiry transaction.
-  Late responses get DEADLINE_PASSED; any correction uses a new B job.
+- No answer before the deadline is handled outside the graph; silence is never
+  turned into "not eaten". B1 ``confirm_meal`` -> ``expired`` (R6 writes one
+  ``unconfirmed`` row only if the record key has no row, in the expiry
+  transaction). B2/B5 come after ``ate: true`` -> ``GraphRunner.close_on_deadline``
+  records the eaten dinner (no photo, taste unconfirmed) and ends
+  ``done(approved)`` (#87, #122). Late responses get DEADLINE_PASSED; any
+  correction uses a new B job.
 
 Start input (R6 #87): the server assigns ``plan_id`` on approval and builds B's
 ``plan``, ``child_id`` and ``meal_date`` from that stored plan. B needs the plan
@@ -30,6 +33,7 @@ separate from this graph.
 """
 
 import logging
+from collections.abc import Mapping
 from datetime import date
 from typing import Any, Protocol
 
@@ -44,6 +48,9 @@ logger = logging.getLogger(__name__)
 # 1 first photo + 2 retakes (CLAUDE.md "재촬영 최대 2회").
 MAX_PLATE_PHOTOS = 3
 PLATE_STATES = frozenset({"as_is", "reduced", "almost_gone", "unknown"})
+# Waits after B1 ``ate: true``: a passed deadline records the dinner and ends
+# ``done(approved)`` instead of ``expired`` (state.md section 5, #87).
+DEADLINE_DONE_KINDS = frozenset({"submit_plate_image", "confirm_taste"})
 
 
 class MealRecordTools(Protocol):
@@ -91,6 +98,63 @@ class MealRecordState(CommonState, total=False):
 
 def _text(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
+
+
+def meal_record_input(values: Mapping[str, Any]) -> dict[str, Any]:
+    """R3 record for this job's state, without ``revision`` (R6 assigns it).
+
+    Shared by B6 and the deadline path so both store the same shape.
+    """
+    plan = values["plan"]
+    ate = values["ate"]
+    record = build_meal_record(
+        household_id=values["household_id"],
+        child_id=values["child_id"],
+        meal_date=date.fromisoformat(values["meal_date"]),
+        plan_id=plan["plan_id"],
+        ate=ate,
+        vegetable=plan.get("challenge_vegetable") if ate else None,
+        tasted_knowingly=values.get("tasted_knowingly"),
+        food_groups=plan.get("food_groups") or (),
+    )
+    record.pop("revision")
+    return record
+
+
+def meal_record_result(
+    saved: Mapping[str, Any], plate_state: str | None, balance: Any, **extra: Any
+) -> dict[str, Any]:
+    return {
+        "status": "approved",
+        "record_key": saved["record_key"],
+        "revision": saved["revision"],
+        "meal_status": saved["status"],
+        "tasted_knowingly": saved["tasted_knowingly"],
+        "plate_state": plate_state,
+        "balance": balance,
+        **extra,
+    }
+
+
+def deadline_record(pending_type: str, values: Mapping[str, Any]) -> dict[str, Any]:
+    """What R6's expiry stores when B2 or B5 passes its deadline (#87, #122).
+
+    B1 already answered ``ate: true``, so the dinner is recorded as eaten instead
+    of being lost: no new photo, ``tasted_knowingly: null`` (not a taste).
+    A photo that already passed B3 is returned as ``plate_image_id`` so the
+    expiry job can delete the original and keep only the calendar crop.
+    """
+    if pending_type not in DEADLINE_DONE_KINDS:
+        raise ValueError(f"{pending_type} has no deadline record")
+    if values.get("ate") is not True:
+        raise ValueError("deadline record needs ate: true from B1")
+    record = meal_record_input({**values, "tasted_knowingly": None})
+    kept = values.get("image_id") if pending_type == "confirm_taste" else None
+    return {
+        "record": record,
+        "plate_image_id": kept if _text(kept) else None,
+        "plate_state": values.get("plate_state") if pending_type == "confirm_taste" else None,
+    }
 
 
 def build_graph_b(tools: MealRecordTools, checkpointer):
@@ -186,19 +250,7 @@ def build_graph_b(tools: MealRecordTools, checkpointer):
         return {"stage": "confirm_taste", "tasted_knowingly": answer["tasted_knowingly"]}
 
     def save_record(state: MealRecordState) -> dict[str, Any]:
-        plan = state["plan"]
-        record = build_meal_record(
-            household_id=state["household_id"],
-            child_id=state["child_id"],
-            meal_date=date.fromisoformat(state["meal_date"]),
-            plan_id=plan["plan_id"],
-            ate=state["ate"],
-            vegetable=plan.get("challenge_vegetable") if state["ate"] else None,
-            tasted_knowingly=state.get("tasted_knowingly"),
-            food_groups=plan.get("food_groups") or (),
-        )
-        record.pop("revision")
-        saved = tools.save_meal_record(record, state["job_id"])
+        saved = tools.save_meal_record(meal_record_input(state), state["job_id"])
         return {"stage": "save_meal_record", "record": saved}
 
     def refresh(state: MealRecordState) -> dict[str, Any]:
@@ -206,15 +258,7 @@ def build_graph_b(tools: MealRecordTools, checkpointer):
         balance = tools.refresh_balance(state["household_id"], state["child_id"], record["date"])
         return {
             "stage": "refresh_balance",
-            "result": {
-                "status": "approved",
-                "record_key": record["record_key"],
-                "revision": record["revision"],
-                "meal_status": record["status"],
-                "tasted_knowingly": record["tasted_knowingly"],
-                "plate_state": state.get("plate_state"),
-                "balance": balance,
-            },
+            "result": meal_record_result(record, state.get("plate_state"), balance),
         }
 
     def needs_taste(state: MealRecordState) -> bool:
