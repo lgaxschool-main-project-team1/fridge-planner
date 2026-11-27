@@ -49,6 +49,11 @@ R6가 파싱만 하고 판단 없이 넘기며, R3가 판정한다. `current_pro
 - 번호로 읽은 코드와 플래그 코드가 다르면 `numbers_flags_disagree`다.
 - 원본 값만으로 승인하지 않는다(21쪽 "확인 전 자동 승인 금지"). 부모 확인 성분표가 없으면 `label_unconfirmed`이고, A8 확인 항목(`label_unchecked`)에 `product_id`와 위 사유 목록 `facts_doubts`를 싣는다(빈 목록이면 원본은 깨끗하지만 포장 확인이 남았다는 뜻).
 - 형식이 틀린 값(목록 아닌 번호, 문자열 번호, 빈 `product_id` 등)은 `conditions_invalid`로 보류한다.
+- **R6 입력 조건(2026-11-27 R6 #67 확인):**
+  - `product_facts`와 `current_product_ids`는 항상 같은 현재 제품으로 보낸다. 다르면 R3는 원본 값을 버리므로, 원본에 등록 알레르기(예: 새우 9번)가 있어도 `allergen_hit`이 아니라 사유 없는 `label_unchecked`가 된다. 승인되지는 않지만 부모 화면에 "새우 포함" 사유가 뜨지 않는다.
+  - `label_hash`는 SFIC·푸드QR 모두 반드시 채운다. 원본에 해시가 없으면 R3는 해시 검사를 건너뛰어, 예전 해시로 확인한 기록도 인정된다.
+  - `label_proofs`의 `label_hash`는 클라이언트 값이 아니라 서버가 확인 시점의 원본 값으로 붙인다.
+  - R6는 위 조건을 `load_label_context` Mock 테스트로 고정한다.
 - **확인 필요:** 혼입 우려(`cross_contact_status`) 처리와 법정 표시 밖 알레르기(들깨·키위)의 `ingredients_text` 대조는 R5 결정 후 구현한다.
 
 ## 3. 공통 규칙 결과 코드 — 구현됨
