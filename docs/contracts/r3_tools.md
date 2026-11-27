@@ -1,4 +1,4 @@
-# R3 Tool 계약 (그래프 A·B·C·D: 메뉴 후보·대안·재검사·기록)
+# R3 Tool 계약 (그래프 A·B·C·D: 메뉴 후보·대안·재검사·급식 변환·기록)
 
 메뉴 우선 흐름의 호출 계약은 [8절](#8-메뉴-우선-흐름-abd--구현됨)이다. 1\~5절은 공통 원칙과 입력, 6\~7절은 레시피 가져오기와 도전 한 입 기준이다.
 
@@ -29,7 +29,40 @@ R2가 A1에서 채운다. 없는 키는 아래 기본값으로 처리한다. 형
 | `appliances` | `stove`·`oven`·`air_fryer`·`microwave`·`rice_cooker` | 없음(필터 안 함) | |
 | `challenge` | `{vegetable: "브로콜리"}` 또는 `null` | `null` | 2주 도전 채소(한글 이름) |
 | `school_meal` | `build_school_meal` 결과 | 없음 | 8절 A1 |
-| `product_labels` | `{ingredient_id: {status, product_id, allergens}}` | `{}` | 가구가 확인한 제품 성분표. `status: confirmed` + `product_id` + `allergens` 목록(빈 목록 가능)이 모두 있어야 인정. 제품이 바뀌면 다시 확인(8절 A8 확인 응답) |
+| `product_labels` | `{ingredient_id: {status, product_id, allergens, label_hash?}}` | `{}` | 가구가 확인한 제품 성분표. `status: confirmed` + `product_id` + `allergens` 목록(빈 목록 가능)이 모두 있어야 인정. `current_product_ids`의 현재 제품과 같아야 하고, 같은 재료의 `product_facts`에 `label_hash`가 있으면 그 값과도 같아야 인정(내용이 바뀌면 다시 확인). 확인 응답의 증빙에 `label_hash`가 있으면 그대로 저장(8절 A8 확인 응답) |
+| `product_facts` | `{ingredient_id: {product_id, label_hash?, allergy_numbers, flagged_allergens, unknown_components, …}}` | `{}` | R6 `load_label_context`의 제품 원본 값(#52, 기획서 14:38판 21쪽). 아래 "제품 원본 값" 참고 |
+
+### 제품 원본 값 `product_facts` — 구현됨(형식은 #52 R6 제안)
+
+R6가 파싱만 하고 판단 없이 넘기며, R3가 판정한다. `current_product_ids`의 현재 제품과 `product_id`가 같은 값만 쓴다.
+
+| 필드 | 형식 | R3 처리 |
+| --- | --- | --- |
+| `product_id` | `sfic:{source_record_id}` · `foodqr:{ELB_MNG_NO}` 등 | 현재 제품과 다르면 무시 |
+| `label_hash` | 원본이 있는 제품의 `sha256:…` | 부모 확인 성분표(`product_labels`)와 같아야 그 확인을 인정. 원본의 해시가 비어 있으면 재확인 보류 |
+| `allergy_numbers` | 표준 번호(1~19) 정수 목록, 빈 값·파싱 실패는 `null` | `null`이면 `allergy_numbers_missing`. 1~19 밖이면 `allergy_number_unmapped` |
+| `flagged_allergens` | 알레르기 코드 목록(출처 cdNNYn) | 해석 못 한 코드는 `flag_unmapped` |
+| `unknown_components` | 출처를 붙인 미매핑 코드(`sfic:cd20` 등) | 있으면 `unknown_components`(의미를 추측하지 않음) |
+| `allergy_text`·`ingredients_text`·`cross_contact_status`·`source_id`·`source_record_id`·`retrieved_on` | 원문·출처 | R3 판정에 쓰지 않고 R6·R4가 부모 확인 화면에 보여 준다 |
+
+- **번호와 플래그의 합집합**에 등록 알레르기·제외가 있으면 부모 확인 전에도 `allergen_hit`(`issues`)이다. 부모 확인으로 풀지 않는다.
+- 번호로 읽은 코드와 플래그 코드가 다르면 `numbers_flags_disagree`다.
+- 원본 값만으로 승인하지 않는다(21쪽 "확인 전 자동 승인 금지"). 부모 확인 성분표가 없으면 `label_unconfirmed`이고, A8 확인 항목(`label_unchecked`)에 `product_id`와 위 사유 목록 `facts_doubts`를 싣는다(빈 목록이면 원본은 깨끗하지만 포장 확인이 남았다는 뜻).
+- 형식이 틀린 값(목록 아닌 번호, 문자열 번호, 빈 `product_id` 등)은 `conditions_invalid`로 보류한다.
+- **확인 인정 조건 — 요구사항(확정, [state](state.md) 6절):** 부모 확인은 현재 제품의 `product_id`와 `label_hash`가 모두 같을 때만 인정한다. 서버(R6) 승인 API도 같은 조건을 적용한다.
+- **현재 R3 동작과 예외(구현됨):**
+  - 같은 재료의 `product_facts`에 `label_hash`가 있으면 저장된 확인의 해시와 비교하고, 다르면 확인을 인정하지 않는다.
+  - 원본(`product_facts`)은 있지만 해시가 누락되거나 비어 있으면 해당 제품의 저장된 확인을 인정하지 않는다. 결과는 `label_unchecked`(`facts_doubts`에 `facts_label_hash_missing` 포함)이며 새 확인 응답도 거절한다. 원본 자료가 없는 제품은 기존 포장 확인 증빙 정책을 따른다.
+  - `product_facts`가 현재 제품과 다른 제품을 가리키면 그 원본 값도, 그 재료의 저장된 확인도 쓰지 않는다. 결과는 `label_unchecked`(`facts_doubts: ["facts_product_mismatch"]`, `product_id`는 현재 제품)이며 승인되지 않는다(CodeRabbit #72).
+  - 확인 응답에 부모가 화면에서 본 `label_hash`가 실려 오면 증빙의 `label_hash`와 같아야 받는다. 다르면 `ValueError`("label changed after the parent checked it")로 그 응답을 거절한다. **현재 원본에 `label_hash`가 있는 제품은 응답에 부모가 본 `label_hash`가 반드시 있어야 한다.** 없으면 `ValueError`("the label hash the parent saw is required")이고, 그래프 A는 이를 `held(needs_confirmation)`로 처리한다(CodeRabbit #72). 원본 자료가 없는 제품은 지금처럼 부모의 포장 확인 증빙으로 진행한다. 그래프 A는 응답의 `label_hash`가 비어 있지 않은 문자열인지 검사한 뒤 R3로 전달한다(#74). R6 운영 증빙 발급과 연결은 별도 검증이 필요하다.
+- **R6·R2 입력 조건(2026-11-27 R6 #67 확인, CodeRabbit #72 반영):**
+  - `product_facts`와 `current_product_ids`는 항상 같은 현재 제품으로 보낸다.
+  - **재검사 전마다 갱신 — 그래프 구현됨(#73):** 다음 `recheck_plan`을 부르기 전에, 현재 제품 기준 `product_facts`를 R6 `load_label_context`에서 다시 받아 `conditions.product_facts`에 넣는다. 그래프 A는 A8·A9 재검사와 성분표 응답 처리 때 이렇게 한다(#73). 이전 제품의 원본이 남으면 방금 한 확인도 `facts_product_mismatch`로 다시 보류되고 `held(needs_confirmation)`로 끝나므로(안전하지만 진행 불가), R6 `load_label_context`도 현재 제품 기준 원본을 돌려줘야 한다. 최초 보류 → 제품 변경·새 증빙 → `ok` 전체 경로의 Mock 검증은 #74에서 추적한다.
+  - 원본이 있는 제품은 SFIC·푸드QR 모두 `label_hash`를 반드시 채운다.
+  - **증빙 해시 = 부모가 본 해시:** `label_proofs`의 `label_hash`는 클라이언트가 보낸 값이 아니라, **부모가 확인 화면에서 본 원본의 해시**여야 한다. 화면을 띄운 뒤 응답 전에 원본이 바뀌어(H1 → H2) 두 해시가 다르면 그 응답을 H2의 확인으로 인정하지 않는다. 다시 묻는 방식은 R6가 정한다. 확인 화면 응답에 본 해시(`label_hash`)를 함께 실으면 R3도 위처럼 거절한다.
+  - R6는 위 조건을 `load_label_context` Mock 테스트로 고정한다.
+- **확인 필요(R5·R6):** 원본 자료가 아예 없는 제품(SFIC·푸드QR에 없음)은 해시를 비교할 근거가 없어 부모의 포장 확인 증빙만으로 인정된다. 이 경우 승인을 막을지, 지금처럼 부모 확인으로 진행할지는 팀 결정이다. 막으면 DB에 없는 제품을 쓰는 가정은 승인할 수 없다.
+- **확인 필요:** 혼입 우려(`cross_contact_status`) 처리와 법정 표시 밖 알레르기(들깨·키위)의 `ingredients_text` 대조는 R5 결정 후 구현한다.
 
 ## 3. 공통 규칙 결과 코드 — 구현됨
 
@@ -51,11 +84,9 @@ R2가 A1에서 채운다. 없는 키는 아래 기본값으로 처리한다. 형
 
 `recheck_plan`은 `label_unconfirmed`·`allergy_unknown`만 부모 응답 항목(`needs_confirmation`)으로 돌려주고, 나머지 확인 코드는 `issues`에 넣는다(응답으로 풀 수 없는 조건 문제). `menu_unavailable`·`presence_not_ready`는 `recheck_plan`에서만 나온다.
 
-## 4. 승인 직전 재검사 — 제안(R2·R6 연동 후 구현)
+## 4. 승인 직전 재검사 — 그래프 구현됨(#64), 서버 연결 예정
 
-서버(R6)는 승인 요청 시 최신 가족 조건·제품 성분표·검수 메뉴 버전으로 `recheck_plan`을 다시 실행하고 `ok`일 때만 승인해야 한다. **요구사항:** 그래프(A8)와 서버(A9)는 같은 함수를 써야 판정이 갈리지 않는다.
-
-현재(2026-11-26): `recheck_plan`은 R3에 구현·테스트돼 있지만 이를 부르는 앱 코드는 아직 없다. 그래프 A는 A8·A9 앞에서 `held(next_step_not_built)`로 멈추고, runner의 승인 처리는 응답 형식만 검사한다. 연결은 R2(A8·A9 노드)·R6(승인 API) 작업으로 추적한다.
+부모가 A9에서 승인하면 그래프 A가 최신 가족 조건·제품 ID(R6 `load_label_context`)로 `recheck_plan`을 다시 실행하고 `ok`일 때만 `approved`를 돌려준다(#64, `graph_a.approve_plan`). **요구사항:** 서버(R6) 승인 API도 같은 `recheck_plan`을 써야 그래프와 판정이 갈리지 않는다. 승인 API 연결은 R6 작업으로 추적한다(제안).
 
 ## 5. 확인 필요
 
@@ -63,7 +94,7 @@ R2가 A1에서 채운다. 없는 키는 아래 기본값으로 처리한다. 형
 2. 검수 메뉴 DB: 지금은 `app/r3/data/*.json`. R6가 MySQL에 적재하면 `Catalog` 로더만 교체한다.
 3. 선택 재료를 빼야 하는 가족(예: 새우 알레르기와 젓갈 김치)을 위해서는, 그 재료와 지시를 뺀 변형을 별도 버전으로 조리 검수해야 한다. 지금은 메뉴 전체를 제외한다.
 4. 국내 표시 대상 외 알레르기(기획서 개발 내용 4 "들깨·키위 등 직접 추가"): 지금은 22개 코드와 재료 마스터 이름만 해석하고, 그 밖의 값은 모든 메뉴에서 `exclusion_unresolved`로 보류된다. 추가 알레르기 목록·재료 표시와 가공품 확인 방식은 R3·R5 결정 후 구현한다.
-5. 기획서 14:38판 21쪽 알레르기 데이터 기준(원문 번호·플래그 합집합, 불일치·미매핑·원재료 미확인 보류): `product_labels` 입력 형식 확장은 R6 `load_label_context`와 함께 정한다([#60 R3 답](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/60)).
+5. 기획서 14:38판 21쪽 알레르기 데이터 기준: 2절 `product_facts`로 구현했다(형식은 #52 R6 제안). 남은 것은 혼입 우려 처리, 법정 표시 밖 알레르기의 원재료명 대조, 가구의 제품 선택 단계(#52 질문 3, R5 결정)다.
 
 ## 6. 공공 레시피 가져오기 — 구현됨
 
@@ -101,7 +132,7 @@ R2가 A1에서 채운다. 없는 키는 아래 기본값으로 처리한다. 형
 | A7 대안 | `suggest_alternatives(menu_id, version, conditions, presence, excluded_ingredient_ids=…, without_ingredient_ids=…, tried_menu_ids=…, confirmation_budget_exhausted=…)` | 현재 상품 성분을 확인했고 알레르기 모름이 없는 대체 메뉴만 반환한다. 이미 시도한 메뉴와 `없어요` 또는 `without` 재료를 쓰는 메뉴는 제외한다. 원래 메뉴의 보유 여부가 모두 확정되고 선택한 `without` 재료가 없으면 장보기 가능 여부를 판단한다. 선택 가능한 대안이 없으면 `held_reason: no_safe_menu`다. 원래 메뉴가 최신 `verified` 버전이 아니면 오류 대신 `menu_unavailable: true`를 돌려주고, 대체 메뉴는 그대로 제시하되 바뀌기 전 레시피의 장보기(`shopping_ingredients`)는 주지 않는다. |
 | A8 재검사 | `recheck_plan(menu_id, version, conditions, presence, excluded_ingredient_ids=…, recheck_count=…)` | 모든 재료의 `present`가 `true`/`false`일 때 호출한다. `null`이 남은 채 호출하면 `presence_not_ready`로 차단한다. 대체 메뉴의 재료 확인이 끝나면 A8로 진행한다. |
 | A8 확인 응답 | `apply_ingredient_resolutions(conditions, recheck, resolutions, current_product_ids=…, label_proofs=…)` | `recheck_count`가 `0`일 때만 받으며, 적용 결과는 `1`이다. 실제 답변과 관계없이 제출하지 않은 확인 항목도 `unresolved_ingredient_ids`에 들어간다. 제외는 해당 작업에만 반영하고, 현재 메뉴에 필요한 재료라면 A7 대안을 조회한다. 미해결 응답이 남으면 `held(needs_confirmation)`로 종료한다. |
-| A9 승인 직전 (**제안**, 미연결) | `recheck_plan(…)` | 서버가 최신 가족 조건·상품·검수 메뉴 버전으로 다시 실행하고 `ok`가 `true`일 때만 승인해야 한다. 이 확인은 성분 응답 후의 1회 상한과 별개다. R2/R6가 작업 상태·상품 교체·가구 권한을 관리한다. |
+| A9 승인 직전 (그래프 구현됨 #64, 서버 연결 예정) | `recheck_plan(…)` | 최신 가족 조건·상품·검수 메뉴 버전으로 다시 실행하고 `ok`가 `true`일 때만 승인한다. 서버 승인 API도 같은 함수를 써야 한다. 이 확인은 성분 응답 후의 1회 상한과 별개다. R2/R6가 작업 상태·상품 교체·가구 권한을 관리한다. |
 
 A8 결과는 `ok`, `menu_id`, `version`, `basis_servings`, `ingredients`, `issues`, `needs_confirmation`, `recheck_count`를 돌려준다. `basis_servings`는 `{"adult": 2, "child": 1}` 형식이다. 재료 항목은 `ingredient_id`, `name`, `presence`, `presence_reason`, `unit`, `need_min`, `need_max`, `to_buy`를 갖는다. `presence: false`면 `to_buy: true`다. 표시량은 검수된 필요량 범위 그대로이며 `약간`·`적당량`은 두 숫자 모두 `null`이다.
 
@@ -113,12 +144,28 @@ A8 결과는 `ok`, `menu_id`, `version`, `basis_servings`, `ingredients`, `issue
 - `allergy_unknown`은 `exclude`·`unresolved`만 허용한다. 이미 등록된 알레르기와 필수 제외 조건은 응답으로 바뀌지 않는다.
 - 급식 행의 `items`는 `menu`와 구조화한 `allergy_numbers`를 받는다. 예시 `쇠고기양팟국(송파) ⑤⑥⑯` 또는 `쇠고기양팟국5.6.16.`을 `쇠고기/국`으로 매핑한다. 번호 미입력은 `null`이다. 일부만 매핑되면 `partial`로 알려진 메뉴의 겹침을 적용한다. 매핑된 메뉴가 하나도 없으면 `mapping_failed`로 확인이 필요하고, 조회할 자료가 없으면 `none`으로 진행한다.
 
+### C 급식 등록 변환 — 구현됨(형식은 #65 제안)
+
+`app/r3/school_meal.py`. 그래프 C(R2)가 부른다. 모두 판단이 애매하면 추측하지 않고 `null`·오류로 돌려준다.
+
+| 호출 지점 | 함수 | 동작 |
+| --- | --- | --- |
+| C2 NEIS | `parse_neis_dishes(ddish_nm)` | NEIS `DDISH_NM`을 `<br/>`로 나누고 메뉴 끝의 괄호 번호 `(5.6.16)`를 분리한다. `#` 등 표시는 이름에서 뺀다. 결과 `[{menu, allergy_numbers, raw}]`. 번호가 없는 메뉴(흰쌀밥 등)는 `null`(미확인, #65 팀 결정 대기). 괄호 없는 숫자는 번호로 보지 않는다. 번호 괄호가 둘 이상이면(`고등어구이 (7)(13)`) 일부만 확정하지 않고 `null`이다. 이름 앞뒤의 `#*★♣●`는 뺀다 |
+| C2 → C6 NEIS 초안 | `draft_from_neis(rows)` | R6 `fetch_neis_meals` 행 `{source_id, date, meal, items}` → 사진 초안과 같은 C6 `cells` 형식(PM 결정 #52: NEIS도 부모 확인). NEIS는 표준 번호라 파싱한 번호를 유지한다. 날짜·끼니가 틀리거나 메뉴가 없는 행은 `needs_review`, 급식 없는 날(행 없음)은 칸을 만들지 않는다 |
+| C5 사진 변환 | `draft_from_schedule_vision(vision, standard_numbers_confirmed=False)` | R1 출력 → C6 확인 초안. 연·월·일이 모두 있을 때만 `date`, 끼니 라벨은 `meal_from_label`(점심·중식 → `lunch`, 오전·오후간식 → `am_snack`·`pm_snack`, 그 밖은 `null`로 C6 질문). **표준 번호(1~19) 확인 전에는 모든 메뉴의 `allergy_numbers`가 `null`**이고 원문 `allergy_marking_raw`만 보존한다(#52 handling_rules: 기관 자체 번호 체계 가능). `needs_review` 칸과 `image_issues`(잘린 범위 포함)를 그대로 싣는다 |
+| 원문 번호 | `parse_allergy_marking(raw)` | `⑤⑥`·`(5.6.16)`·`5.6.16.`만 번호로 읽는다. 동그라미 숫자와 일반 숫자가 섞였거나(`⑤(6)`), 세 자리 이상 숫자(`119`, 아주 긴 숫자열 포함)나 1~19 밖 번호가 있으면 `null`(오류로 중단하지 않음) |
+| C7 저장 | `rows_from_confirmation(confirmation, source_id=…)` | 부모가 확인한 C6 응답 → `build_school_meal`이 읽는 저장 행 `{source_id, date, meal, confirmed: true, items: [{menu, allergy_numbers}], confirmed_empty?}`. 날짜·끼니 누락, 같은 날짜·끼니 중복, 이름 없는 메뉴, 1~19 밖 번호, `confirmed_empty` 표시 없는 빈 칸은 `ValueError` |
+
+- 간식(`am_snack`·`pm_snack`)은 저장만 하고 R3 저녁 겹침·주간 균형은 `lunch`만 쓴다(기획서 "간식·미확인 끼니 제외 또는 미기록 표시").
+- **확인 필요:** 표준 번호 확인 방법((a) C6에서 부모 질문 / (b) R1 범례 읽기)과 NEIS 번호 없는 메뉴의 의미는 #65에서 R1·R5 결정 대기. 결정 전에는 `null`(미확인)이다.
+
 ### B 기록 및 D 리포트
 
 - **같은 기록 키 정책(R6 리뷰 반영, 2026-11-25):** 기록 키는 가구·아이·날짜·저녁이며 `plan_id`를 넣지 않는다. 같은 저녁에 계획이 바뀌면 두 번째 저녁이 아니라 그날 기록의 **정정**이다. 저장소는 키당 1행만 두고(고유 제약), 정정할 때마다 `revision`을 1씩 올려 덮어쓴다(`build_meal_record(…, revision=n)`, 기본 1). 집계 입력에 같은 키가 여러 번 오면 `revision`이 가장 큰 행을 쓰고, 똑같은 재전송은 1회로 센다. 가장 큰 `revision`에서도 내용이 다르면 그날만 집계에서 빼고 `conflicts.dinner`(급식은 `conflicts.school_lunch`)에 날짜를 돌려준다. 달력에는 `meal_status: "conflict"`로 표시한다. 예외로 기간 집계 전체를 멈추지 않는다.
-- **급식 저장값 충돌(R6 리뷰 반영):** 같은 학교·날짜·점심의 확정 행끼리 메뉴가 다르면 어느 쪽도 믿지 않고 `status: "none"`, `reason: "conflicting_records"`를 돌려준다. 기획서 그래프 C 원칙대로 '급식 정보 없음'으로 계속하며, 화면은 `reason`으로 "저장된 급식이 서로 달라 이번엔 반영하지 않았어요"처럼 안내할 수 있다. 확정 행의 형식 오류(빈 `items`, 메뉴 이름 없음)는 입력 단계에서 거절한다.
+- **급식 저장값 충돌(R6 리뷰 반영):** 같은 학교·날짜·점심의 확정 행끼리 메뉴가 다르면 어느 쪽도 믿지 않고 `status: "none"`, `reason: "conflicting_records"`를 돌려준다. 기획서 그래프 C 원칙대로 '급식 정보 없음'으로 계속하며, 화면은 `reason`으로 "저장된 급식이 서로 달라 이번엔 반영하지 않았어요"처럼 안내할 수 있다. 확정 행의 형식 오류(부모 확인 없는 빈 `items`, 메뉴 이름 없음)는 입력 단계에서 거절한다. 부모가 '급식 없음'으로 확인한 날(`items: []` + `confirmed_empty: true`)은 `status: "none"`, `reason: "confirmed_no_meal"`로 돌려주어 자료 없음과 구분한다(#65).
 - `build_meal_record(…)`는 가구·아이·날짜·저녁 기준의 기록 키를 생성한다. `ate: null`은 미확인이다. 승인된 저녁의 도전 채소와 부모가 확인한 `tasted_knowingly: true`를 함께 받은 경우에만 한 입에 반영한다. R6는 이 키에 대응하는 고유 제약과 가구·계획 권한을 적용한다.
 - `weekly_balance(…)`는 기간 내 **학교·기관이 제공한 점심**과 **먹었다고 확인된 저녁**을 구분하며 접시 달력과 채소별 맛봄 횟수를 반환한다. `monthly_report(…)`는 월 전체와 달력 주별 요약을 반환한다. 누락일·미확인 기록은 섭취 횟수에 들어가지 않는다.
+- **급식 메뉴 식품군(#79 기본 A, 구현됨·R5 검수 전):** `build_school_meal`의 각 메뉴는 `food_groups`와 `food_group_source`를 갖는다. 검수 사전(`SCHOOL_MENU_TAGS`)에 있으면 `"reviewed"`, 없으면 `food_groups_by_rule(name)`의 이름 규칙 초안으로 `"rule"`, 규칙에도 없으면 `food_groups: null`·`food_group_source: null`(미확인, 추측 안 함). 식품군은 `곡류`·`단백질`·`채소`·`과일`·`유제품`이고 감자·고구마는 곡류다(한국 식품구성 기준). 괄호 안 글자는 무시한다(`요구르트(딸기)` → 유제품). 우유·요구르트·요거트·요플레가 들어간 이름은 맛과 관계없이 유제품만(`딸기우유` → 유제품), 빵에 붙은 과일 이름은 과일로 세지 않는다(`메론빵` → 곡류). `떡갈비`의 "떡"은 곡류가 아니고(`떡갈비구이` → 단백질, `떡갈비덮밥`의 "밥"은 곡류), `콩나물`의 "콩"은 단백질이 아니다. `배`·`감`·`귤`은 메뉴 이름 전체가 같을 때만 과일이다(`감귤주스` → 미확인). **규칙 초안은 식품군 안내에만 쓰고 급식 겹침에는 쓰지 않는다:** `main_category`·`cooking_type`는 검수 사전에서만 오므로 후보 필터와 `status`(`ok`·`partial`·`mapping_failed`)는 바뀌지 않는다. `weekly_balance`의 점심 식품군 집계에는 규칙 초안도 포함된다. 그래서 `school_lunch`에 `estimated_items`(규칙 초안 메뉴 수, 1 이상이면 화면에 "추정")와 `unclassified_items`(식품군을 모르는 메뉴 수, 0이 아니라 "미계산"으로 표시)를 함께 돌려준다(CodeRabbit #80). 메뉴 단위로는 `food_group_source: "rule"`을 보면 된다(R4). 규칙·예외 목록은 R5 검수 후 확정한다.
 - `suggest_next_month_menus(conditions, report["summary"], …)`는 기록에 나타난 식품군과 메뉴 반복을 참고한 뒤 최신 알레르기·상품 조건으로 검증한다. `suggest_next_challenge(…)`는 14일이 지난 뒤 이전에 제안한 채소와 검증을 통과하지 못한 항목을 제외하고 다음 채소를 반환한다.
 
 이 호출 계약은 테스트에서 검수 자료를 갖춘 예시 카탈로그로 검증했다. 실제 시드의 메뉴 승격은 R3·R5가 조리와 사진·시간 기록을 남겨 진행한다. LangGraph 노드 연결·대기와 MySQL 기록 저장은 R2·R6 연동을 거친다.

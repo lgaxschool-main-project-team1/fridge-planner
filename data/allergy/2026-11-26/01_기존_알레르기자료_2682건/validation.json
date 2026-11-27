@@ -1,0 +1,56 @@
+{
+  "retrieved_on": "2026-11-26",
+  "source_total": 2682,
+  "downloaded_records": 2682,
+  "unique_source_ids": 2682,
+  "header_excluded_ids": [
+    25,
+    1366
+  ],
+  "test_excluded_ids": [
+    29,
+    79,
+    113,
+    1370,
+    1420,
+    1454
+  ],
+  "after_header_exclusion": 2680,
+  "normalized_records": 2674,
+  "blank_allergy_text": 554,
+  "flagged_record_counts": {
+    "beef": 112,
+    "buckwheat": 12,
+    "chicken": 32,
+    "crab": 108,
+    "egg": 710,
+    "milk": 1172,
+    "peanut": 296,
+    "pine_nut": 134,
+    "pork": 102,
+    "shellfish": 38,
+    "shrimp": 304,
+    "soybean": 1486,
+    "squid": 2,
+    "sulfites": 120,
+    "tomato": 24,
+    "walnut": 216,
+    "wheat": 1374
+  },
+  "ingredient_evidence_records": 4,
+  "scope": "01 SFIC snapshot only; counts are source rows, not unique products or safety approvals",
+  "not_included_in_this_html": [
+    "푸드QR: ../02_식약처_푸드QR/ 에 별도 수집"
+  ],
+  "not_collected": [
+    "국내 전체 유통 제품",
+    "최신 포장지 사진",
+    "현행법 별표·부칙 확정 대조"
+  ],
+  "checks_passed": [
+    "원본 조회 총수=원본 저장 건수",
+    "원본 ID 중복 없음",
+    "헤더 2행·테스트 6행 제외"
+  ],
+  "permission_status": "unverified_service_use_and_further_distribution_on_hold"
+}

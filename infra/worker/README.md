@@ -51,10 +51,19 @@ CA 키는 백엔드 0700 디렉터리 안 0600 파일이다. 서버 키는 컨�
 CA 교체에는 클라이언트 신뢰 전환과 중단 조율이 필요하며 자동 갱신은 미구현이다. CA 키·서버 키·암호 파일은 Git에 추가하지 않는다.
 TLS 설정을 포함한 두 Compose를 이후 Redis 관리 명령에도 함께 지정한다. 기본 Compose만으로 up을 실행하면 평문 구성으로 되돌아갈 수 있다.
 
+## Agent 자동 배포용 API 이미지 조회
+
+Agent는 API 배포 job의 digest와 API 서버에서 실행 중인 컨테이너의 digest가 일치할 때 Worker를 교체한다. 서로 다르면 이전 실행으로 판단해 건너뛴다. SSH 실패·컨테이너 미기동·잘못된 응답은 Worker를 유지한 채 배포 실패로 처리한다.
+
+- AWS API 보안 그룹의 TCP 22 소스에 Agent 보안 그룹을 추가한다. 기존 Front 경유 관리 규칙도 유지한다.
+- API 서버에 전용 `oneeat-digest` 계정을 만들고 Docker 그룹은 부여하지 않는다. `infra/scripts/read_backend_image.sh`를 root 소유·0755로 `/usr/local/sbin/oneeat-read-backend-image`에 설치한다. sudoers에는 `oneeat-digest ALL=(root) NOPASSWD: /usr/local/sbin/oneeat-read-backend-image ""`만 허용하고 `visudo -c`로 검사한다.
+- Agent의 `gh-runner` 계정에서 전용 SSH 키를 `~/.ssh/oneeat-api-digest`로 생성한다. 공개키만 API의 전용 계정 `authorized_keys`에 등록하고 `from="10.20.2.7",restrict,command="/usr/bin/sudo -n /usr/local/sbin/oneeat-read-backend-image"` 접두사를 붙인다. 개인키 권한은 0600으로 유지한다.
+- 기존 관리 SSH 연결로 확인한 API 서버 호스트 공개키를 Agent의 `~/.ssh/oneeat-api-known-hosts`에 고정한다. `gh-runner`로 접속했을 때 API digest 한 줄이 반환되는지 확인한 뒤 릴리스한다.
+
 ## Agent 서버 수동 적용 — CI 확인 및 이미지 발행 후
 
-현재 main CD는 API만 배포한다. develop PR은 이미지를 발행하지 않는다.
-검증한 변경을 main에 릴리스해 NCR 이미지 digest를 확보한 후 Agent에 별도로 적용한다.
+main CD는 API 배포 성공 후 같은 ECR digest로 Agent를 배포한다. 실서버에서의 첫 Agent 자동 배포 검증은 확인 필요다. develop PR은 이미지를 발행하지 않는다. 아래 수동 절차는 초기 설치와 복구에 사용한다.
+검증한 변경을 main에 릴리스해 ECR 이미지 digest를 확보한 후 Agent에 별도로 적용한다.
 이전 API 전용 이미지에는 Celery가 없으므로 기존 digest를 그대로 사용하지 않는다.
 배포할 파일: `infra/compose.worker.yaml`, `infra/worker/worker.env.example`.
 Agent에서 아래 경로를 준비하고 예시를 `worker.env`로 복사한다.
@@ -84,7 +93,7 @@ docker compose --env-file worker.env -f compose.worker.yaml exec -T worker pytho
 
 저녁 작업 배포 순서: 백엔드의 MySQL 런타임 계정·TLS 적용과 체크포인트 테이블 생성을 먼저 마치고, 위 `mysql_connection check`가 통과해야 한다. 저녁 작업 생성(`ONEEAT_JOB_READER=mysql`)을 켜기 전에 `worker.env`의 `ONEEAT_DINNER_TOOLS_FACTORY`를 설정하고 위 `up` 명령으로 Worker를 다시 띄운다. 팩토리 없이 받은 `oneeat-jobs` 메시지는 버려지지만 DB 작업은 `queued`로 남는다. 그런 작업이 있으면 팩토리 설정 후 backend에서 `python -m app.mysql_job_dispatch`를 다시 실행해 재발행한다(자동 재발행 정책은 미확정).
 
-사설 NCR 이미지 다운로드에는 Agent의 별도 Docker 로그인이 필요하다. 키는 Git·문서·채팅에 넣지 않는다.
+Agent는 EC2 IAM 역할로 서울 ECR에 Docker 로그인한 뒤 digest를 pull한다. AWS CLI가 설치된 서버에서 Docker를 sudo로 실행할 경우 로그인과 pull에도 동일한 Docker 설정을 사용한다. 키는 Git·문서·채팅에 넣지 않는다.
 기동 확인 시 해당 Worker의 Celery ping을 검사하며 smoke는 큐에 작업을 발행하고 실행 결과를 실제로 조회한다.
 Worker 시작 시 Broker 연결 재시도는 제한하며, 기동 실패 시 로그와 health를 확인한다. restart 정책은 프로세스 종료 후 재기동하므로 서비스 전체 재시도 횟수 상한은 아니다.
 종료 시 TERM으로 진행 작업 종료를 기다리며 60초 후 강제 종료될 수 있다. 현재 20/30초 제한은 ping에만 적용한다.
@@ -95,7 +104,7 @@ Worker 시작 시 Broker 연결 재시도는 제한하며, 기동 실패 시 로
 - 단위 검사: 비밀번호 URL 인코딩·JSON 전용·빈 비밀번호 거부·다른 Worker 응답 거부·실패 시 결과 정리.
 - CI: 일회성 Redis·동일 API 이미지의 Worker를 실행하고 큐 처리·결과 조회. CI 전용 네트워크 overlay는 서버에 적용하지 않는다.
 - 2026-11-16 사용자 보고로 서버 Redis TLS·Worker healthy·smoke·reject-untrusted의 예상 결과를 확인했다. 아래 설치 명령은 최초 설치용이며 완료한 서버에서 인증서 생성 명령을 재실행하지 않는다.
-- Worker 재시작·Broker 단절 후 복구·API에서 발행은 아직 미검증이다.
+- 2026-11-27 AWS Agent에서 MySQL 연결·smoke·미신뢰 Redis 인증서 거부 및 재부팅 후 Worker 자동 기동과 smoke를 사용자 보고로 확인했다. Broker 단절 복구와 API에서의 업무 작업 발행은 확인이 필요하다.
 - 새 이미지 배포 실패 시 이전 Worker digest로 worker.env를 복원하고 동일 up 명령으로 교체한다. 데이터 볼륨을 삭제하지 않는다.
 
 공식 근거: [Celery Redis 구성](https://docs.celeryq.dev/en/stable/getting-started/backends-and-brokers/redis.html), [Worker 실행·종료](https://docs.celeryq.dev/en/stable/userguide/workers.html).

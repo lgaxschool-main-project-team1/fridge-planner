@@ -28,6 +28,8 @@ from typing import Any, Literal
 
 from langgraph.types import Command
 
+from app.graphs.graph_c import schedule_answer_rows
+
 JobStatus = Literal["queued", "running", "waiting", "resuming", "done", "failed", "expired"]
 ResultStatus = Literal["approved", "rejected", "held", "substitute"]
 EXPIRABLE: frozenset[str] = frozenset({"waiting", "resuming"})
@@ -42,6 +44,8 @@ ALLOWED_ROLES: dict[str, frozenset[str]] = {
     "choose_alternative": frozenset({"parent"}),
     "resolve_ingredients": frozenset({"parent"}),
     "approve_plan": frozenset({"parent"}),
+    "submit_schedule_image": frozenset({"parent"}),
+    "confirm_schedule_cells": frozenset({"parent"}),
 }
 
 REQUIRED_ANSWER_KEYS: dict[str, str] = {
@@ -50,6 +54,8 @@ REQUIRED_ANSWER_KEYS: dict[str, str] = {
     "choose_alternative": "option_id",
     "resolve_ingredients": "items",
     "approve_plan": "approved",
+    "submit_schedule_image": "image_id",
+    "confirm_schedule_cells": "cells",
 }
 
 # A8 ``resolve_ingredients`` answers (state.md section 6, R3/R6 #60). Each pending
@@ -235,9 +241,11 @@ class GraphRunner:
             raise JobForbidden(f"{actor_role} cannot answer {kind}")
         # Validate before claiming so a bad answer can be resent at the same version.
         _check_answer(kind, answer, record.pending)
-        # Both are stored as confirmation records with who/when (docs/04 section 3).
+        # These are stored as confirmation records with who/when (docs/04 section 3).
         if kind in ("resolve_ingredients", "confirm_ingredients") and not _is_text(actor_id):
             raise InvalidAnswer("ingredient confirmation requires a confirmer ID")
+        if kind == "confirm_schedule_cells" and not _is_text(actor_id):
+            raise InvalidAnswer("schedule confirmation requires a confirmer ID")
         confirmed = {
             **answer,
             "confirmed_by": {"role": actor_role, "id": actor_id},
@@ -309,6 +317,8 @@ def _check_resolutions(items: Any, pending: dict[str, Any]) -> None:
                 raise InvalidAnswer("label_checked_ok needs basis: product_label")
             if not all(_is_text(res.get(key)) for key in LABEL_PROOF_KEYS):
                 raise InvalidAnswer("label_checked_ok needs product_id and proof_id")
+            if "label_hash" in res and not _is_text(res["label_hash"]):
+                raise InvalidAnswer("label_hash must be a non-empty string")
         seen.add(res["ingredient_id"])
     if seen != set(allowed) or len(seen) != len(items):
         raise InvalidAnswer("items must answer each asked ingredient exactly once")
@@ -344,7 +354,9 @@ def _check_answer(kind: str, answer: dict[str, Any], pending: dict[str, Any]) ->
         raise InvalidAnswer(f"{kind} answer requires {key}")
     if SERVER_KEYS & answer.keys():
         raise InvalidAnswer("confirmed_by/confirmed_at are set by the server")
-    if kind == "submit_fridge_image" and not _is_text(answer["image_id"]):
+    if kind in ("submit_fridge_image", "submit_schedule_image") and not _is_text(
+        answer["image_id"]
+    ):
         raise InvalidAnswer("image_id must be a non-empty string")
     if kind == "choose_alternative":
         # Only null declines; any other value must be one of the offered options.
@@ -358,6 +370,11 @@ def _check_answer(kind: str, answer: dict[str, Any], pending: dict[str, Any]) ->
         _check_resolutions(answer["items"], pending)
     if kind == "confirm_ingredients":
         _check_ingredient_answers(answer["items"], pending)
+    if kind == "confirm_schedule_cells":
+        try:
+            schedule_answer_rows(answer, pending, source_id=pending["source_id"])
+        except ValueError as exc:
+            raise InvalidAnswer(str(exc)) from exc
 
 
 def _check_ingredient_answers(items: Any, pending: dict[str, Any]) -> None:

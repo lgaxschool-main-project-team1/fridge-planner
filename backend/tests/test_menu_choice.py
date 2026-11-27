@@ -5,8 +5,10 @@ from datetime import date
 import pytest
 from conftest import all_labels, base_conditions
 from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.types import Command
 
 from app.graphs.graph_a import NOT_BUILT, build_graph_a
+from app.graphs.menu_choice import lunch_food_groups
 from app.graphs.runner import GraphRunner, InMemoryJobLedger, InvalidAnswer, JobForbidden
 from app.r3.menu_tools import R3MenuTools
 from app.r3.school_meal import build_school_meal
@@ -89,7 +91,137 @@ def test_waits_for_menu_choice_with_screen_fields_only():
             }
         ],
         "cannot_cook_option": True,
+        "lunch_food_groups": NO_LUNCH_GUIDE,
     }
+
+
+NO_LUNCH_GUIDE = {"status": "none", "lunch": [], "to_add": [], "partial": False, "estimated": False}
+
+
+@pytest.mark.parametrize(
+    ("school_meal", "expected"),
+    [
+        (None, NO_LUNCH_GUIDE),
+        ({"status": "none", "items": []}, NO_LUNCH_GUIDE),
+        ({"status": "none", "reason": "conflicting_records", "items": []}, NO_LUNCH_GUIDE),
+        (
+            {"status": "mapping_failed", "items": [{"menu": "특식", "food_groups": None}]},
+            NO_LUNCH_GUIDE,
+        ),
+        (
+            # Menus outside R3's overlap dictionary still carry rule food groups (#83 R3).
+            {
+                "status": "mapping_failed",
+                "items": [
+                    {"menu": "현미밥", "food_groups": ["곡류"], "food_group_source": "rule"},
+                    {"menu": "우유", "food_groups": ["유제품"], "food_group_source": "rule"},
+                ],
+            },
+            {
+                "status": "ok",
+                "lunch": ["곡류", "유제품"],
+                "to_add": ["단백질", "채소", "과일"],
+                "partial": False,
+                "estimated": True,
+            },
+        ),
+        (
+            {
+                "status": "ok",
+                "items": [
+                    {"menu": "흰쌀밥", "food_groups": ["곡류"]},
+                    {"menu": "쇠고기양팟국", "food_groups": ["단백질", "채소"]},
+                ],
+            },
+            {
+                "status": "ok",
+                "lunch": ["곡류", "단백질", "채소"],
+                "to_add": ["과일", "유제품"],
+                "partial": False,
+                "estimated": False,
+            },
+        ),
+        (
+            {
+                "status": "partial",
+                "items": [
+                    {
+                        "menu": "요구르트(딸기)",
+                        "food_groups": ["유제품"],
+                        "food_group_source": "rule",
+                    },
+                    {"menu": "특식", "food_groups": None, "food_group_source": None},
+                ],
+            },
+            {
+                "status": "ok",
+                "lunch": ["유제품"],
+                "to_add": ["곡류", "단백질", "채소", "과일"],
+                "partial": True,
+                "estimated": True,
+            },
+        ),
+    ],
+)
+def test_lunch_food_groups_use_confirmed_lunch_only(school_meal, expected):
+    assert lunch_food_groups(school_meal) == expected
+
+
+def test_real_school_meal_rule_groups_reach_the_a4_guide():
+    # Menus outside R3's overlap dictionary: status mapping_failed, groups from #80 rules.
+    row = {
+        "source_id": "school-1",
+        "date": MEAL_DATE,
+        "meal": "lunch",
+        "confirmed": True,
+        "items": [
+            {"menu": menu, "allergy_numbers": None}
+            for menu in ("현미밥", "소고기미역국", "바나나우유")
+        ],
+    }
+    meal = build_school_meal([row], source_id="school-1", meal_date=date(2026, 12, 1))
+
+    assert meal["status"] == "mapping_failed"
+    assert lunch_food_groups(meal) == {
+        "status": "ok",
+        "lunch": ["곡류", "단백질", "채소", "유제품"],
+        "to_add": ["과일"],  # flavoured milk is dairy, not fruit
+        "partial": False,
+        "estimated": True,
+    }
+
+
+def test_confirmed_lunch_groups_reach_a4_without_changing_ranking():
+    class LunchTools(FakeTools):
+        def build_school_meal(self, schedules, *, source_id, meal_date, allergies):
+            return {
+                "status": "ok",
+                "source_id": source_id,
+                "items": [{"menu": "흰쌀밥", "food_groups": ["곡류"]}],
+            }
+
+    tools = LunchTools()
+    runner, job = start(tools)
+
+    assert job.pending["lunch_food_groups"]["lunch"] == ["곡류"]
+    assert job.pending["lunch_food_groups"]["to_add"] == ["단백질", "채소", "과일", "유제품"]
+    # Weekly counts go to R3 as loaded; today's lunch is not added (R3/R6 to agree).
+    assert dict(tools.calls)["rank_menus"]["food_group_counts"] == {"grain": 2}
+
+
+def test_a4_without_lunch_field_falls_back_to_general_guide():
+    # A job checkpointed at A4 before this field existed resumes with no key.
+    graph = build_graph_a(FakeTools(), checkpointer=InMemorySaver())
+    config = {"configurable": {"thread_id": "old-job"}}
+    graph.invoke({"household_id": HOUSEHOLD, "meal_date": MEAL_DATE}, config)
+    graph.update_state(config, {"lunch_food_groups": None})
+
+    graph.invoke(None, config)  # re-runs choose_menu and waits again
+    (pending,) = graph.get_state(config).interrupts
+    assert pending.value["lunch_food_groups"] == NO_LUNCH_GUIDE
+
+    graph.invoke(Command(resume={"candidate_id": "C001"}), config)
+    assert graph.get_state(config).values["selected_menu"]["candidate_id"] == "C001"
 
 
 def test_lookup_feeds_school_meal_and_history_into_ranking():

@@ -22,7 +22,7 @@ runs with ``confirmation_budget_exhausted`` and R3 offers only menus made from
 ingredients already confirmed present (nothing left to ask). Every chosen menu
 is also added to ``tried_menu_ids`` and never offered again.
 
-A8 (R3 ``recheck_plan``, latest product IDs from R6 ``load_label_context``):
+A8 (R3 ``recheck_plan``, latest product data from R6 ``load_label_context``):
 - ``ok`` -> A9
 - ``needs_confirmation`` (label unchecked, allergy unknown, ...) -> one
   ``resolve_ingredients`` round, then A8 again with ``recheck_count`` 1; anything
@@ -71,7 +71,7 @@ MENU_ISSUES = frozenset(
     }
 )
 # Fields of one ``resolve_ingredients`` answer passed to R3 (state.md section 6).
-RESOLUTION_KEYS = ("ingredient_id", "resolution", "basis", "product_id", "proof_id")
+RESOLUTION_KEYS = ("ingredient_id", "resolution", "basis", "product_id", "proof_id", "label_hash")
 # Fields of an A8 plan shown on the A9 screen (R4, proposal).
 PLAN_INGREDIENT_FIELDS = ("ingredient_id", "name", "unit", "need_min", "need_max", "to_buy")
 SHOP_OPTION_ID = "shop"
@@ -129,7 +129,7 @@ class RecheckTools(Protocol):
         """
 
     def load_label_context(self, household_id: str, ingredient_ids: list[str]) -> dict[str, Any]:
-        """R6: {"current_product_ids": {...}, "label_proofs": {...}} (Mock at first)."""
+        """Return current product IDs, product facts and server-verified label proofs."""
 
 
 class GraphATools(MenuChoiceTools, FridgeCheckTools, AlternativeTools, RecheckTools, Protocol):
@@ -191,7 +191,11 @@ def _resolution_items(needs: list[dict[str, Any]], names: dict[str, str]) -> lis
             iid, {"ingredient_id": iid, "name": names.get(iid), "checks": [], "allowed": None}
         )
         entry["checks"].append(
-            {key: need[key] for key in ("type", "allergen", "member_alias") if key in need}
+            {
+                key: need[key]
+                for key in ("type", "allergen", "member_alias", "product_id", "facts_doubts")
+                if key in need
+            }
         )
         allowed = list(need["allowed"])
         entry["allowed"] = (
@@ -329,10 +333,14 @@ def build_graph_a(tools: GraphATools, checkpointer):
         return "suggest_alternatives" if state["next_step"] == "A7" else "recheck"
 
     def _with_products(conditions: dict[str, Any], household_id: str, ids: list[str]):
-        """Conditions with the latest product IDs (labels count only for these, R3)."""
+        """Use the latest server product snapshot for every recheck."""
         ctx = tools.load_label_context(household_id, ids)
         current = dict(ctx.get("current_product_ids") or {})
-        return {**conditions, "current_product_ids": current}, ctx
+        return {
+            **conditions,
+            "current_product_ids": current,
+            "product_facts": ctx.get("product_facts", {}),
+        }, ctx
 
     def _recheck(state: GraphAState, conditions: dict[str, Any]) -> dict[str, Any]:
         menu = state["selected_menu"]

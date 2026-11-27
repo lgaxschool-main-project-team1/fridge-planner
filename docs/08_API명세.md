@@ -1,10 +1,10 @@
 # 08. 원잇 API 명세 초안
 
-R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/planning-review/프로젝트_기획서_1호선_원잇.pdf`)와 [서비스 설계](04_서비스설계.md)다. 현재 외부에서 검증한 경로는 `GET https://oneat.duckdns.org/api/health`뿐이며, 업무 API는 아래 계약을 합의한 후 구현한다. 작업 원장·재개 규칙은 [작업 상태 계약](contracts/state.md)을 따른다.
+R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/planning-review/프로젝트_기획서_1호선_원잇.pdf`)와 [서비스 설계](04_서비스설계.md)다. AWS에서 외부 연결을 검증한 경로는 `GET https://oneeat.duckdns.org/api/health`뿐이며, 업무 API는 아래 계약을 합의한 후 구현한다. 작업 원장·재개 규칙은 [작업 상태 계약](contracts/state.md)을 따른다.
 
 ## 공통 규칙
 
-- Flutter 기본 URL 제안은 `https://oneat.duckdns.org/api/v1`이다. Nginx가 외부 `/api/` 접두사를 제거하므로 예를 들어 FastAPI에는 `/v1/jobs`로 도달한다. 기존 상태 확인 경로는 `/api/health`다.
+- Flutter 기본 URL 제안은 `https://oneeat.duckdns.org/api/v1`이다. Nginx가 외부 `/api/` 접두사를 제거하므로 예를 들어 FastAPI에는 `/v1/jobs`로 도달한다. 기존 상태 확인 경로는 `/api/health`다.
 - 경로의 `{hid}`는 가구 ID다. 모든 가구 경로에서 서버가 인증된 사용자와 가구 소속·역할을 검증한다. 인증 공급자·토큰 발급 흐름은 별도 합의하며, 업무 요청은 Bearer 토큰을 전제로 한다.
 - ID는 문자열, 버전은 증가하는 정수, 시각은 RFC 3339 UTC, 가구 기준 날짜는 `YYYY-MM-DD`로 표현한다. 초기 가구 시간대 제안은 `Asia/Seoul`이다. 분량은 값과 단위를 함께 보내고 미확인은 `null`로 둔다.
 - 목록은 `limit`, `cursor`로 조회하며 `items`, `next_cursor`를 반환한다. 비동기 시작·재개는 `202`와 작업 스냅샷을 반환한다. 생성은 `201`, 삭제 응답은 `204`다. 비동기 삭제 요청은 `202`와 삭제 상태를 반환한다.
@@ -78,7 +78,7 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `submit_fridge_image`, `confirm_ingredients`, `choose_alternative`, `resolve_ingredients`, `approve_plan`, `choose_followups`다(입력 형식은 `contracts/state.md` 6절).
 
 - 사전 검증(급식 겹침·알레르기)을 통과한 후보만 `choose_menu`에 담는다. 반려 후보는 내보내지 않는다.
-- `confirm_ingredients`는 사진에 안 보이거나 불확실한 재료의 있어요/없어요 응답이다. 재고 목록·수량을 받지 않는다.
+- `confirm_ingredients`는 사진에서 미확인인 재료와 사진 없이 확인할 양념·한도 초과 재료의 있어요/없어요 응답이다. 질문 항목은 `source: photo|manual`과 `pantry`를 포함한다. Flutter는 `pantry: true`만 묶고 나머지는 개별 확인한다(기획서 13·20쪽).
 - 승인 시 부모 역할과 계획 버전을 확인하고 최종 알레르기·성분 검증을 다시 적용한다. 미확인 성분·알레르기 모름이 남아 있으면 `409 CONFIRMATION_REQUIRED`로 거부한다.
 - 장보기 연결은 부모 요청 시 부족 재료 1개부터다. 제휴 표시를 끈 가구에는 제휴 연결·대체 상품을 노출하지 않는다.
 - 가상 오븐 예열은 `choose_followups`에서 부모가 승인한 경우에만 서버가 호출한다. ThinQ 토큰은 서버에만 두고 응답·로그에 넣지 않는다. 그래프 밖 별도 경로로 분리할지는 R2·R6 결정 필요다.
@@ -110,7 +110,7 @@ B는 공통 작업 응답 경로에서 `confirm_meal`, `submit_plate_image`, `co
 | POST /households/{hid}/school-meals/imports | NEIS 조회 또는 식단표 분석 · 부모 | 날짜 범위와 학교 참조 또는 식단표 사진 ID → 작업 |
 | GET /households/{hid}/school-meals | 날짜별 급식 조회 | 날짜 범위 → 날짜·끼니·메뉴·출처·알레르기 번호(없으면 미확인)·확인 상태 |
 
-C는 `confirm_schedule_cells`로 기간·날짜·끼니·메뉴 수정과 확인을 받는다. NEIS 조회 실패 시 학교·날짜·끼니가 모두 일치하는 저장 데이터의 사용 여부를 표시하고, 없으면 급식 정보 없음 상태로 저녁 계획을 계속한다. NEIS 영양값·알레르기 번호 응답 형식은 R6 확인 후 확정한다. API 키와 외부 응답 원문은 서버에서 관리한다.
+C는 NEIS·식단표 사진 모두 `confirm_schedule_cells`로 기관·기간·날짜·끼니·메뉴 수정과 부모 확인을 받은 뒤 확정 저장한다. NEIS 조회 실패 시 **부모 확인 이력이 있고 학교·날짜·끼니가 모두 일치하는 저장 데이터만** 재사용하며, 사용 여부를 표시한다. 확인 이력이 없거나 미확인인 기존 저장값은 재사용하지 않는다. 적합한 값이 없으면 급식 정보 없음 상태로 저녁 계획을 계속한다. 부모 확인 전 초안은 추천·집계에 사용하지 않고, 알레르기 번호 누락은 확인 후에도 미확인(null)으로 유지한다. NEIS 영양값·알레르기 번호 응답 형식은 R6 확인 후 확정한다. API 키와 외부 응답 원문은 서버에서 관리한다.
 
 ## D. 월간 리포트(구독 옵션)
 

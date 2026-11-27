@@ -1,0 +1,192 @@
+[
+  {
+    "meal_allergy_number": 1,
+    "label_ko": "알류",
+    "internal_code": "egg",
+    "source_ids": [
+      "neis_map"
+    ],
+    "scope": "급식 번호 매핑. 모든 식품 알레르기의 완전 목록 아님",
+    "note": ""
+  },
+  {
+    "meal_allergy_number": 2,
+    "label_ko": "우유",
+    "internal_code": "milk",
+    "source_ids": [
+      "neis_map"
+    ],
+    "scope": "급식 번호 매핑. 모든 식품 알레르기의 완전 목록 아님",
+    "note": ""
+  },
+  {
+    "meal_allergy_number": 3,
+    "label_ko": "메밀",
+    "internal_code": "buckwheat",
+    "source_ids": [
+      "neis_map"
+    ],
+    "scope": "급식 번호 매핑. 모든 식품 알레르기의 완전 목록 아님",
+    "note": ""
+  },
+  {
+    "meal_allergy_number": 4,
+    "label_ko": "땅콩",
+    "internal_code": "peanut",
+    "source_ids": [
+      "neis_map"
+    ],
+    "scope": "급식 번호 매핑. 모든 식품 알레르기의 완전 목록 아님",
+    "note": ""
+  },
+  {
+    "meal_allergy_number": 5,
+    "label_ko": "대두",
+    "internal_code": "soybean",
+    "source_ids": [
+      "neis_map"
+    ],
+    "scope": "급식 번호 매핑. 모든 식품 알레르기의 완전 목록 아님",
+    "note": ""
+  },
+  {
+    "meal_allergy_number": 6,
+    "label_ko": "밀",
+    "internal_code": "wheat",
+    "source_ids": [
+      "neis_map"
+    ],
+    "scope": "급식 번호 매핑. 모든 식품 알레르기의 완전 목록 아님",
+    "note": ""
+  },
+  {
+    "meal_allergy_number": 7,
+    "label_ko": "고등어",
+    "internal_code": "mackerel",
+    "source_ids": [
+      "neis_map"
+    ],
+    "scope": "급식 번호 매핑. 모든 식품 알레르기의 완전 목록 아님",
+    "note": ""
+  },
+  {
+    "meal_allergy_number": 8,
+    "label_ko": "게",
+    "internal_code": "crab",
+    "source_ids": [
+      "neis_map"
+    ],
+    "scope": "급식 번호 매핑. 모든 식품 알레르기의 완전 목록 아님",
+    "note": ""
+  },
+  {
+    "meal_allergy_number": 9,
+    "label_ko": "새우",
+    "internal_code": "shrimp",
+    "source_ids": [
+      "neis_map"
+    ],
+    "scope": "급식 번호 매핑. 모든 식품 알레르기의 완전 목록 아님",
+    "note": ""
+  },
+  {
+    "meal_allergy_number": 10,
+    "label_ko": "돼지고기",
+    "internal_code": "pork",
+    "source_ids": [
+      "neis_map"
+    ],
+    "scope": "급식 번호 매핑. 모든 식품 알레르기의 완전 목록 아님",
+    "note": ""
+  },
+  {
+    "meal_allergy_number": 11,
+    "label_ko": "복숭아",
+    "internal_code": "peach",
+    "source_ids": [
+      "neis_map"
+    ],
+    "scope": "급식 번호 매핑. 모든 식품 알레르기의 완전 목록 아님",
+    "note": ""
+  },
+  {
+    "meal_allergy_number": 12,
+    "label_ko": "토마토",
+    "internal_code": "tomato",
+    "source_ids": [
+      "neis_map"
+    ],
+    "scope": "급식 번호 매핑. 모든 식품 알레르기의 완전 목록 아님",
+    "note": ""
+  },
+  {
+    "meal_allergy_number": 13,
+    "label_ko": "아황산류",
+    "internal_code": "sulfites",
+    "source_ids": [
+      "neis_map"
+    ],
+    "scope": "급식 번호 매핑. 모든 식품 알레르기의 완전 목록 아님",
+    "note": "첨가 후 최종제품 SO2 10mg/kg 이상 조건은 법령 이전 별표 확인값. 최신 시행본 재확인 필요"
+  },
+  {
+    "meal_allergy_number": 14,
+    "label_ko": "호두",
+    "internal_code": "walnut",
+    "source_ids": [
+      "neis_map"
+    ],
+    "scope": "급식 번호 매핑. 모든 식품 알레르기의 완전 목록 아님",
+    "note": ""
+  },
+  {
+    "meal_allergy_number": 15,
+    "label_ko": "닭고기",
+    "internal_code": "chicken",
+    "source_ids": [
+      "neis_map"
+    ],
+    "scope": "급식 번호 매핑. 모든 식품 알레르기의 완전 목록 아님",
+    "note": ""
+  },
+  {
+    "meal_allergy_number": 16,
+    "label_ko": "쇠고기",
+    "internal_code": "beef",
+    "source_ids": [
+      "neis_map"
+    ],
+    "scope": "급식 번호 매핑. 모든 식품 알레르기의 완전 목록 아님",
+    "note": ""
+  },
+  {
+    "meal_allergy_number": 17,
+    "label_ko": "오징어",
+    "internal_code": "squid",
+    "source_ids": [
+      "neis_map"
+    ],
+    "scope": "급식 번호 매핑. 모든 식품 알레르기의 완전 목록 아님",
+    "note": ""
+  },
+  {
+    "meal_allergy_number": 18,
+    "label_ko": "조개류",
+    "internal_code": "shellfish",
+    "source_ids": [
+      "neis_map"
+    ],
+    "scope": "급식 번호 매핑. 모든 식품 알레르기의 완전 목록 아님",
+    "note": "굴·전복·홍합 포함, 종 미확인은 부모 확인"
+  },
+  {
+    "meal_allergy_number": 19,
+    "label_ko": "잣",
+    "internal_code": "pine_nut",
+    "source_ids": [
+      "neis_map"
+    ],
+    "scope": "급식 번호 매핑. 모든 식품 알레르기의 완전 목록 아님",
+    "note": ""
+  }
+]

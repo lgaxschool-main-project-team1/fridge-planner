@@ -8,7 +8,7 @@ from typing import Any
 
 from app.r3 import allergens
 from app.r3.catalog import PANTRY, Catalog, load_catalog
-from app.r3.conditions import parse
+from app.r3.conditions import ProductFacts, parse
 from app.r3.planner import active_rows
 from app.r3.quantities import merge_amounts
 from app.r3.rules import _entry, check_combo
@@ -79,12 +79,44 @@ class R3MenuTools:
         if not isinstance(current, Mapping):
             parsed = replace(parsed, invalid_fields=(*parsed.invalid_fields, "current_product_ids"))
             current = {}
+        # Source facts count only for the product the household uses now. Facts
+        # for another product mean the input is out of step (R6 rule, r3_tools
+        # 2절): trust neither them nor a saved check, and ask the parent again.
+        facts = {}
+        mismatched = set()
+        for ingredient_id, fact in parsed.facts.items():
+            if fact.product_id == current.get(ingredient_id):
+                facts[ingredient_id] = fact
+            else:
+                mismatched.add(ingredient_id)
+                facts[ingredient_id] = ProductFacts(
+                    product_id=current.get(ingredient_id) or fact.product_id,
+                    label_hash=None,
+                    known=frozenset(),
+                    doubts=("facts_product_mismatch",),
+                )
+
+        def label_still_valid(ingredient_id):
+            # When source facts exist, the saved confirmation also needs a matching hash.
+            label = saved[ingredient_id]
+            if ingredient_id in mismatched or label["product_id"] != current.get(ingredient_id):
+                return False
+            fact = facts.get(ingredient_id)
+            return fact is None or (
+                fact.label_hash is not None and label.get("label_hash") == fact.label_hash
+            )
+
         labels = {
             ingredient_id: codes
             for ingredient_id, codes in parsed.labels.items()
-            if saved[ingredient_id]["product_id"] == current.get(ingredient_id)
+            if label_still_valid(ingredient_id)
         }
-        return replace(parsed, excluded_ids=parsed.excluded_ids | exclusions, labels=labels)
+        return replace(
+            parsed,
+            excluded_ids=parsed.excluded_ids | exclusions,
+            labels=labels,
+            facts=facts,
+        )
 
     def rank_menus(
         self,
@@ -276,13 +308,16 @@ class R3MenuTools:
         for item in confirm:
             code, target = item["code"], item["target"]
             if code == "label_unconfirmed":
-                pending.append(
-                    {
-                        "type": "label_unchecked",
-                        "ingredient_id": target["ingredient_id"],
-                        "allowed": label_allowed.copy(),
-                    }
-                )
+                row = {
+                    "type": "label_unchecked",
+                    "ingredient_id": target["ingredient_id"],
+                    "allowed": label_allowed.copy(),
+                }
+                if "facts_doubts" in target:
+                    # Why the source data alone is not enough (shown to the parent).
+                    row["product_id"] = target["product_id"]
+                    row["facts_doubts"] = target["facts_doubts"]
+                pending.append(row)
             elif code == "allergy_unknown":
                 for allergen in target["allergens"]:
                     matching_members = unknown_members.get(allergen)
@@ -358,12 +393,26 @@ class R3MenuTools:
                     or any(not isinstance(code, str) for code in codes)
                 ):
                     raise ValueError("verified proof for the current product label is required")
+                seen_hash = choice.get("label_hash")
+                fact = parsed.facts.get(ingredient_id)
+                if fact is not None and fact.product_id == product_id:
+                    if fact.label_hash is None:
+                        raise ValueError("current product facts lack a label hash")
+                    if not isinstance(seen_hash, str) or not seen_hash.strip():
+                        raise ValueError("the label hash the parent saw is required")
+                if seen_hash is not None and seen_hash != proof.get("label_hash"):
+                    # The parent checked a label that is no longer the one on record
+                    # (source changed between screen and answer). R6 decides how to
+                    # ask again; R3 never records it as a check of the new label.
+                    raise ValueError("label changed after the parent checked it")
                 labels[ingredient_id] = {
                     "status": "confirmed",
                     "product_id": product_id,
                     "allergens": sorted(allergens.normalize_all(codes)),
                     "proof_id": proof_id,
                 }
+                if isinstance(proof.get("label_hash"), str):
+                    labels[ingredient_id]["label_hash"] = proof["label_hash"]
             else:
                 raise ValueError("unsupported ingredient resolution")
         return {

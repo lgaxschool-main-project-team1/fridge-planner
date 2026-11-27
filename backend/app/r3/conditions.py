@@ -19,6 +19,22 @@ BOOL_PREFERENCES = ("allow_shopping", "skip_challenge_today")
 
 
 @dataclass(frozen=True)
+class ProductFacts:
+    """Source data for the household's current product (R6 ``load_label_context``).
+
+    ``known``: allergens printed in the original numbers or the source flags
+    (their union, plan 14:38 p.21). ``doubts``: why the data cannot be trusted
+    alone (numbers missing, numbers and flags disagree, unmapped codes). Facts
+    never approve a label by themselves; the parent still checks the package.
+    """
+
+    product_id: str
+    label_hash: str | None
+    known: frozenset[str]
+    doubts: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class Conditions:
     avoid: frozenset[str]
     excluded_ids: frozenset[str]
@@ -32,6 +48,7 @@ class Conditions:
     school_meal: dict[str, Any]
     labels: dict[str, frozenset[str]] = field(default_factory=dict)  # valid confirmed only
     invalid_fields: tuple[str, ...] = ()
+    facts: dict[str, ProductFacts] = field(default_factory=dict)
 
 
 def _label_codes(label: Any) -> frozenset[str] | None:
@@ -48,6 +65,61 @@ def _label_codes(label: Any) -> frozenset[str] | None:
         return allergens.normalize_all(codes)
     except allergens.UnknownAllergen:
         return None
+
+
+def _product_facts(fact: Any) -> ProductFacts | None:
+    """Parse one ``product_facts`` entry; None when its shape is wrong."""
+    from app.r3.school_meal import LUNCH_ALLERGENS  # standard 1~19 numbers
+
+    if not isinstance(fact, dict):
+        return None
+    product = fact.get("product_id")
+    label_hash = fact.get("label_hash")
+    numbers = fact.get("allergy_numbers")
+    flags = fact.get("flagged_allergens", [])
+    unknown = fact.get("unknown_components", [])
+    if (
+        not isinstance(product, str)
+        or not product
+        or (label_hash is not None and not isinstance(label_hash, str))
+        or (numbers is not None and not isinstance(numbers, list))
+        or not isinstance(flags, list)
+        or not isinstance(unknown, list)
+        or any(type(n) is not int for n in numbers or [])
+        or any(not isinstance(f, str) for f in flags)
+        or any(not isinstance(u, str) for u in unknown)
+    ):
+        return None
+    doubts: list[str] = []
+    if label_hash is None or not label_hash.strip():
+        label_hash = None
+        doubts.append("facts_label_hash_missing")
+    from_numbers: set[str] = set()
+    if numbers is None:
+        doubts.append("allergy_numbers_missing")
+    else:
+        for number in numbers:
+            if number in LUNCH_ALLERGENS:
+                from_numbers.add(LUNCH_ALLERGENS[number])
+            elif "allergy_number_unmapped" not in doubts:
+                doubts.append("allergy_number_unmapped")
+    from_flags: set[str] = set()
+    for flag in flags:
+        try:
+            from_flags.add(allergens.normalize(flag))
+        except allergens.UnknownAllergen:
+            if "flag_unmapped" not in doubts:
+                doubts.append("flag_unmapped")
+    if numbers is not None and from_numbers != from_flags:
+        doubts.append("numbers_flags_disagree")
+    if unknown:
+        doubts.append("unknown_components")
+    return ProductFacts(
+        product_id=product,
+        label_hash=label_hash,
+        known=frozenset(from_numbers | from_flags),
+        doubts=tuple(doubts),
+    )
 
 
 def _str_list(raw: dict[str, Any], key: str, invalid: list[str]) -> list[str]:
@@ -152,6 +224,19 @@ def parse(raw: Any, catalog: Catalog) -> Conditions:
             if label_codes is not None:
                 labels[ingredient_id] = label_codes
 
+    facts: dict[str, ProductFacts] = {}
+    given_facts = raw.get("product_facts")
+    if given_facts is not None and not isinstance(given_facts, dict):
+        invalid.append("product_facts")
+    elif given_facts:
+        for ingredient_id, fact in given_facts.items():
+            parsed_fact = _product_facts(fact)
+            if parsed_fact is None:
+                if "product_facts" not in invalid:
+                    invalid.append("product_facts")
+            else:
+                facts[ingredient_id] = parsed_fact
+
     return Conditions(
         avoid=frozenset(avoid),
         excluded_ids=frozenset(excluded),
@@ -165,4 +250,5 @@ def parse(raw: Any, catalog: Catalog) -> Conditions:
         school_meal=dict(meal or {}),
         labels=labels,
         invalid_fields=tuple(invalid),
+        facts=facts,
     )

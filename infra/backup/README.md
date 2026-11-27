@@ -1,5 +1,40 @@
 # MySQL 논리 백업·격리 복원 검사
 
+## AWS 백업 운영 — 2026-11-27
+
+AWS 서울 API 서버에서 매일 03:00 KST에 최대 5분 지연을 두고 실행한다. `Persistent=true`이므로 서버가 정지 중 놓친 실행은 시작 이후 보충된다. AWS에서 수동 실행, systemd 서비스·타이머 실행, S3 왕복 체크섬 일치와 Mac 복호화를 사용자 보고로 확인했다.
+
+| 항목 | 현재 AWS 설정 |
+| --- | --- |
+| 실행 파일 | `/opt/fridge-planner/infra/scripts/scheduled_backup.py` |
+| 덤프·복원 도구 | 같은 디렉터리의 `mysql_backup.py` 및 현재 배포의 `data.env`, 데이터 Compose 두 파일 |
+| 공개키 | `/opt/fridge-planner/infra/secrets/backup_age_recipient.txt`, 0600. Mac에 복호화 개인키 보관 |
+| 원격 보관 | `oneeat-backups-146415808960-ap-northeast-2-an`의 `mysql/`, 서울 리전, API EC2 역할 |
+| 상태 파일 | `/var/backups/fridge-planner/last-attempt.json`, `last-success.json` |
+
+**서버 적용.** 검토한 커밋의 `scheduled_backup.py`와 `mysql_backup.py`를 API 서버의 `/opt/fridge-planner/infra/scripts/`에 배치한다. 두 스크립트와 systemd 유닛은 API 자동 배포에 포함되지 않는다. 기존 공개키는 같은 위치에 유지한다.
+
+`/etc/oneeat/mysql-backup.env`에 아래 값을 설정한다. 서비스는 두 값을 `--bucket`과 `--region`으로 함께 전달한다. AWS 경로는 API EC2 IAM 역할로 S3에 접근한다.
+
+```ini
+ONEEAT_BACKUP_BUCKET=oneeat-backups-146415808960-ap-northeast-2-an
+ONEEAT_BACKUP_REGION=ap-northeast-2
+```
+
+기존 타이머가 설치된 서버라면 타이머를 일시 중지하고 백업 서비스가 실행 중이면 종료를 기다린다. 기존 서비스 유닛을 백업해 둔 뒤 이 저장소의 `fridge-mysql-backup.service`와 `fridge-mysql-backup.timer`를 `/etc/systemd/system/`에 배치한다. 새 서비스 수동 실행이 통과한 뒤 타이머를 활성화한다. 수동 실행에 성공하면 S3 백업이 한 건 추가된다. 전환 실패 시 기존 유닛을 복원해 쓰도록 `scheduled_backup_aws.py`는 전환 검증 중 보관한다.
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl start fridge-mysql-backup.service
+sudo systemctl show fridge-mysql-backup.service -p Result -p ExecMainStatus
+sudo systemctl enable --now fridge-mysql-backup.timer
+systemctl list-timers --all fridge-mysql-backup.timer
+systemctl show fridge-mysql-backup.timer -p LastTriggerUSec
+sudo journalctl -u fridge-mysql-backup.service -n 20 --no-pager
+```
+
+외부 복구 검증은 `last-success.json`의 버킷·객체 키·SHA-256으로 S3 파일을 내려받아 비교하고, Mac에서 개인키로 복호화해 SQL gzip과 JSON 명세를 확인했다. 업무 데이터의 외부 복원과 서버 손실 복구는 확인이 필요하다.
+
 ## 범위와 상태
 
 R6 운영 도구다. `fridge_planner` 스키마·데이터·트리거·루틴·이벤트를 SQL gzip으로 저장한다.
@@ -73,7 +108,9 @@ CI는 일회성 MySQL의 테스트 행을 포함한 DB를 백업하고 별도 �
 - 남은 운영 준비: 개인키 별도 복구용 사본 보관, 백업 삭제·덮어쓰기 방지, 보존 정책·실패 알림, 별도 복구 담당자 자격, 신뢰할 수 있는 원본 해시/이미지 보존, 임시 복호화 파일 정리. 백업 키는 삭제 요청도 가능하므로 불변 백업이라고 표현하지 않는다.
 - 서버/Mac 임시 파일과 암호화 이전 로컬 덤프는 자동 정리하지 않았다. 저장소 객체와 검증 원본을 구분해 보존·정리하며, 개인키나 백업 버킷 전체를 삭제하는 명령을 사용하지 않는다.
 
-## 정기 실행 — 수동 검증·타이머 활성화
+## 정기 실행 이력 — 네이버 클라우드
+
+아래는 전환 전 운영 기록이다. 현재 저장소의 systemd 서비스 유닛은 위 AWS 환경 파일과 함께 사용한다.
 
 `infra/scripts/scheduled_backup.py`는 다음 순서를 실행한다.
 
