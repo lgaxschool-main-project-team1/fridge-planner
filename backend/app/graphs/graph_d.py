@@ -30,6 +30,26 @@ from app.r3.meal_records import monthly_report
 
 BASIS = "recorded_meals"  # screen: "기록된 끼니 기준"
 MENU_FIELDS = ("menu_id", "version", "name", "main_food_group")
+DATA_SOURCES = frozenset({"mock", "stored"})  # screen: "가상 30일 데이터" for mock (R6 #89)
+
+
+def _text(value: Any) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _valid_menu(menu: Any) -> bool:
+    """Shape and types of one R3 next-month menu (R6 #89: None or lists must not pass)."""
+    if not isinstance(menu, dict) or any(key not in menu for key in MENU_FIELDS):
+        return False
+    version = menu["version"]
+    group = menu["main_food_group"]
+    return (
+        _text(menu["menu_id"])
+        and _text(menu["name"])
+        and isinstance(version, int)
+        and not isinstance(version, bool)
+        and (group is None or _text(group))
+    )
 
 
 class MonthlyReportTools(Protocol):
@@ -39,7 +59,11 @@ class MonthlyReportTools(Protocol):
         {"conditions": {...}, "school_source_id": str | None,
          "school_meals": [...],   # confirmed lunch rows (build_school_meal shape)
          "dinners": [...],        # build_meal_record rows
-         "recent_menu_ids": [...]}
+         "recent_menu_ids": [...],
+         "data_source": "mock" | "stored"}
+
+        Missing ``conditions`` still builds the report; next-month menus are
+        then left empty as ``allergy_unconfirmed`` (R6·R3 #89).
         """
         ...
 
@@ -56,6 +80,7 @@ class MonthlyReportState(CommonState, total=False):
     month: str
     conditions: dict[str, Any]
     recent_menu_ids: list[str]
+    data_source: str | None
     report: dict[str, Any]
     menus: list[dict[str, Any]]
     menu_note: str | None
@@ -85,16 +110,23 @@ def build_graph_d(tools: MonthlyReportTools, checkpointer):
             child_id=child_id,
             school_source_id=data.get("school_source_id"),
         )
+        conditions = data.get("conditions")
+        source = data.get("data_source")
         return {
             "stage": "aggregate",
-            "conditions": dict(data["conditions"]),
+            "conditions": dict(conditions) if isinstance(conditions, dict) else {},
             "recent_menu_ids": list(data.get("recent_menu_ids") or []),
+            "data_source": source if source in DATA_SOURCES else None,
             "report": report,
             "hold_reason": None,
             "result": None,
         }
 
     def plan(state: MonthlyReportState) -> dict[str, Any]:
+        if state["conditions"].get("allergy_status") != "known":
+            # R3 returns nothing without known allergy status; do not call it
+            # with missing conditions (verify explains the empty list).
+            return {"stage": "plan", "menus": []}
         menus = tools.suggest_next_month_menus(
             state["conditions"],
             state["report"]["summary"],
@@ -107,7 +139,7 @@ def build_graph_d(tools: MonthlyReportTools, checkpointer):
         seen: set[str] = set()
         menus = []
         for menu in state.get("menus", []):
-            if not isinstance(menu, dict) or any(key not in menu for key in MENU_FIELDS):
+            if not _valid_menu(menu):
                 continue
             if menu["menu_id"] in seen:
                 continue
@@ -129,6 +161,7 @@ def build_graph_d(tools: MonthlyReportTools, checkpointer):
                 "status": "approved",
                 "month": report["month"],
                 "basis": BASIS,
+                "data_source": state.get("data_source"),
                 "school_lunch": summary["school_lunch"],
                 "dinner": summary["dinner"],
                 "tastes": summary["tastes"],

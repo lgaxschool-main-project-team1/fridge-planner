@@ -44,20 +44,23 @@ def lunch(day):
 class Tools:
     """R6 mock month data; R3 next-month suggestion is a stub returning ``menus``."""
 
-    def __init__(self, conditions=None, menus=None):
+    def __init__(self, conditions=None, menus=None, extra=None):
         self.conditions = conditions or base_conditions()
         self.menus = [MENU] if menus is None else menus
+        self.extra = {"data_source": "mock"} if extra is None else extra
         self.calls: dict[str, list] = {}
 
     def load_report_data(self, household_id, child_id, month):
         self.calls.setdefault("load", []).append((household_id, child_id, month))
-        return {
+        data = {
             "conditions": self.conditions,
             "school_source_id": SOURCE,
             "school_meals": [lunch(3), lunch(4)],
             "dinners": [dinner(3, True, tasted=True), dinner(4, False), dinner(5, None)],
             "recent_menu_ids": ["C009"],
+            **self.extra,
         }
+        return {key: value for key, value in data.items() if value is not ...}
 
     def suggest_next_month_menus(self, conditions, summary, *, recent_menu_ids=()):
         self.calls.setdefault("suggest", []).append((summary, list(recent_menu_ids)))
@@ -119,6 +122,47 @@ def test_malformed_and_duplicate_menus_are_dropped():
     result = run(Tools(menus=[MENU, extra, broken])).result
 
     assert result["next_month_menus"] == [MENU]
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {**MENU, "name": None},
+        {**MENU, "name": "  "},
+        {**MENU, "menu_id": ["C001"]},  # unhashable: must not raise TypeError
+        {**MENU, "version": "3"},
+        {**MENU, "version": True},
+        {**MENU, "main_food_group": 1},
+    ],
+)
+def test_menus_with_wrong_types_are_dropped(bad):
+    other = {**MENU, "menu_id": "C003", "main_food_group": None}
+    job = run(Tools(menus=[bad, other]))
+
+    assert job.status == "done"
+    assert job.result["next_month_menus"] == [other]
+
+
+@pytest.mark.parametrize("conditions", [..., None, "known"])
+def test_missing_conditions_still_builds_the_report(conditions):
+    tools = Tools(extra={"conditions": conditions})
+    job = run(tools)
+
+    assert (job.status, job.result_status) == ("done", "approved")
+    assert job.result["dinner"]["confirmed_meals"] == 1  # report is kept
+    assert job.result["next_month_menus"] == []
+    assert job.result["next_month_note"] == "allergy_unconfirmed"
+    assert "suggest" not in tools.calls  # R3 is not asked without conditions
+
+
+@pytest.mark.parametrize(
+    ("source", "shown"),
+    [("mock", "mock"), ("stored", "stored"), ("live", None), (..., None)],
+)
+def test_data_source_is_passed_to_the_screen(source, shown):
+    result = run(Tools(extra={"data_source": source})).result
+
+    assert result["data_source"] == shown
 
 
 def test_no_reviewed_menu_is_explained():
