@@ -71,7 +71,7 @@ MENU_ISSUES = frozenset(
     }
 )
 # Fields of one ``resolve_ingredients`` answer passed to R3 (state.md section 6).
-RESOLUTION_KEYS = ("ingredient_id", "resolution", "basis", "product_id", "proof_id")
+RESOLUTION_KEYS = ("ingredient_id", "resolution", "basis", "product_id", "proof_id", "label_hash")
 # Fields of an A8 plan shown on the A9 screen (R4, proposal).
 PLAN_INGREDIENT_FIELDS = ("ingredient_id", "name", "unit", "need_min", "need_max", "to_buy")
 SHOP_OPTION_ID = "shop"

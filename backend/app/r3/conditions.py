@@ -91,6 +91,9 @@ def _product_facts(fact: Any) -> ProductFacts | None:
     ):
         return None
     doubts: list[str] = []
+    if label_hash is None or not label_hash.strip():
+        label_hash = None
+        doubts.append("facts_label_hash_missing")
     from_numbers: set[str] = set()
     if numbers is None:
         doubts.append("allergy_numbers_missing")

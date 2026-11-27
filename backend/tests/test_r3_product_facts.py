@@ -267,6 +267,11 @@ def test_answer_must_say_which_label_the_parent_saw_when_the_source_has_a_hash(v
         tools.apply_ingredient_resolutions(
             with_hash, recheck(verified_catalog, with_hash), [answer], **kwargs
         )
+    without_hash = conditions(verified_catalog, {"oil": fact(label_hash=None)})
+    with pytest.raises(ValueError, match="current product facts lack a label hash"):
+        tools.apply_ingredient_resolutions(
+            without_hash, recheck(verified_catalog, without_hash), [answer], **kwargs
+        )
     # No source data for the product: the parent's package check is still accepted.
     no_source = conditions(verified_catalog)
     applied = tools.apply_ingredient_resolutions(
