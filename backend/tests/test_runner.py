@@ -54,6 +54,17 @@ WAIT_POINTS: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {
         },
     ),
     "approve_plan": ({"plan": {}}, {"approved": True}),
+    "submit_schedule_image": ({"issues": []}, {"image_id": "img-1"}),
+    "confirm_schedule_cells": (
+        {
+            "source_type": "photo",
+            "source_id": "daycare",
+            "cells": [],
+            "image_issues": [],
+            "standard_numbers_confirmed": False,
+        },
+        {"period": {"year": 2026, "month": 11}, "cells": [], "ranges": []},
+    ),
 }
 
 
