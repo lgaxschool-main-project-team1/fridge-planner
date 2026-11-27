@@ -171,8 +171,9 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 | `confirm_schedule_cells` | C6 NEIS·식단표 공통 부모 확인 | 제안(2026-11-26 R2, R3·R6 #65 답 반영): `{"period": {"year", "month"}, "cells": [{"cell_id"?, "date": "YYYY-MM-DD", "meal": "lunch" \| "am_snack" \| "pm_snack" \| ..., "menus": [{"name", "allergy_numbers": [int] \| null}], "confirmed_empty"?: true}], "ranges": [{"issue_id", "resolved": true}]}`. 메뉴가 여럿일 수 있고, 알레르기 번호가 없으면 `null`(미확인). 부모가 '없음'으로 확인한 칸은 `menus: []`와 `confirmed_empty: true`. 질문한 칸(`cell_id`)과 잘린 범위(`issue_id`)를 모두 답해야 확인 완료 | 부모 |
 
 - **C 급식 확인(제안):** C6 대기 데이터에는 NEIS 또는 R1 출력에서 만든 칸 목록과 함께 `needs_review` 칸(`cell_id`), 기간 불명(`period_unknown`), 잘린 범위(`cropped` 영역마다 `issue_id`, R6·CodeRabbit #65)를 따로 싣는다. 부모가 직접 입력한 칸도 같은 형식으로 받는다. 서버가 발급한 `issue_id`는 같은 대기 요청을 재전송해도 유지한다. `ranges`에는 현재 대기에 있는 각 `issue_id`의 확인 결과가 정확히 한 번 들어가야 한다. runner와 R6 `validate_answer`는 중복 ID, 현재 대기에 없는 ID, 누락 또는 `resolved: true`로 확인되지 않은 범위를 검사한다. 형식이 유효해도 질문한 칸이나 범위가 미확인으로 남으면 C7로 이동하지 않고 `held(needs_confirmation)`로 종료한다(R1 계약 "보완 확인 전 미확인 유지").
-- `confirm_meal`에 기한 내 응답이 없으면 '먹지 않음'이 아니라 미확인으로 남기고 집계에서 제외한다. 기한·알림은 **확인 필요**.
-- **B 흐름(제안, 2026-11-27 R2, 노드 세부는 04 6-4절):** `confirm_meal`이 `false`면 `confirm_taste`를 묻지 않고 `not_eaten`으로 기록한다. `submit_plate_image`는 재촬영을 포함해 최대 3번(처음 1번 + 재촬영 2번) 대기하고, 넘으면 사진 없이 다음으로 간다(보류 아님). 얼굴이 감지된 사진은 대기 응답 검사 뒤 Tool 단계에서 거부·삭제하며 Vision을 부르지 않는다. `confirm_taste`는 `ate: true`이고 승인된 계획에 도전 채소가 있을 때만 대기한다.
+- `confirm_meal`에 기한 내 응답이 없으면 '먹지 않음'이 아니라 미확인으로 남기고 집계에서 제외한다. R6 만료 처리가 같은 트랜잭션에서 그날 `record_key` 행이 없을 때만 `unconfirmed`를 쓴다. 기한은 다음 날 12:00(KST), 알림은 홈 카드(푸시 범위 밖)로 제안(R6, #87).
+- **B2·B5 기한 초과(제안, R6 #87 요청·R2 수용):** `ate: true`를 받은 뒤 `submit_plate_image`·`confirm_taste`에서 기한이 지나면 A10처럼 `expired`가 아니라 이미 받은 `ate: true`로 기록(사진 없음, `tasted_knowingly: null`)하고 `done`(`result_status=approved`)으로 끝낸다.
+- **B 흐름(제안, 2026-11-27 R2, 노드 세부는 04 6-4절):** `confirm_meal`이 `false`면 `confirm_taste`를 묻지 않고 `not_eaten`으로 기록한다. `submit_plate_image`는 재촬영을 포함해 최대 3번(처음 1번 + 재촬영 2번) 대기하고, 넘으면 사진 없이 다음으로 간다(보류 아님). 업로드 API가 품질·얼굴 검사를 통과한 사진에만 `image_id`를 주므로 얼굴 사진은 저장·Vision 호출 전에 거부된다. B3 `check_plate_photo`는 이중 확인이며, 걸리면 바로 삭제하고 Vision을 부르지 않는다(R6 #87). `confirm_taste`는 `ate: true`이고 승인된 계획에 도전 채소가 있을 때만 대기한다.
 
 ## 7. 결과 `result_status` — 2026-11-21 R2 수용, 2026-11-24 변경분은 제안(R2 확인 후 합의로 전환)
 
