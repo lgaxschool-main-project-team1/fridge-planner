@@ -6,19 +6,22 @@ AWS 서울 API 서버에서 매일 03:00 KST에 최대 5분 지연을 두고 실
 
 | 항목 | 현재 AWS 설정 |
 | --- | --- |
-| 실행 파일 | `/opt/fridge-planner/infra/scripts/scheduled_backup_aws.py` |
+| 실행 파일 | `/opt/fridge-planner/infra/scripts/scheduled_backup.py` |
 | 덤프·복원 도구 | 같은 디렉터리의 `mysql_backup.py` 및 현재 배포의 `data.env`, 데이터 Compose 두 파일 |
 | 공개키 | `/opt/fridge-planner/infra/secrets/backup_age_recipient.txt`, 0600. Mac에 복호화 개인키 보관 |
 | 원격 보관 | `oneeat-backups-146415808960-ap-northeast-2-an`의 `mysql/`, 서울 리전, API EC2 역할 |
 | 상태 파일 | `/var/backups/fridge-planner/last-attempt.json`, `last-success.json` |
 
-**서버 재구성.** AWS 실행 파일은 호스트에서 배치한 복사본이다. 저장소의 `scheduled_backup.py`를 바탕으로 버킷과 리전(`ap-northeast-2`)을 지정하고, NCP 전용 endpoint·고정 키 주입·EC2 메타데이터 비활성화·`--acl private` 옵션을 제거한다. CLI의 프로필·공유 자격 파일은 계속 무시해 EC2 역할을 사용한다. 덤프·격리 검사·암호화·체크섬 비교와 상태 기록 순서는 유지한다. AWS 버전은 API 자동 배포에 포함되지 않는다.
+**서버 적용.** 검토한 커밋의 `scheduled_backup.py`와 `mysql_backup.py`를 API 서버의 `/opt/fridge-planner/infra/scripts/`에 배치한다. 두 스크립트와 systemd 유닛은 API 자동 배포에 포함되지 않는다. 기존 공개키는 같은 위치에 유지한다.
 
-기존 systemd 서비스 템플릿의 `ExecStart`를 아래처럼 바꿔 설치하고, 먼저 서비스를 1회 실행한 후 타이머를 활성화한다. 성공 시 S3 백업 한 건이 추가된다.
+`/etc/oneeat/mysql-backup.env`에 아래 값을 설정한다. 서비스는 두 값을 `--bucket`과 `--region`으로 함께 전달한다. AWS 경로는 API EC2 IAM 역할로 S3에 접근한다.
 
 ```ini
-ExecStart=/usr/bin/python3 /opt/fridge-planner/infra/scripts/scheduled_backup_aws.py --secrets /opt/fridge-planner/infra/secrets
+ONEEAT_BACKUP_BUCKET=oneeat-backups-146415808960-ap-northeast-2-an
+ONEEAT_BACKUP_REGION=ap-northeast-2
 ```
+
+기존 타이머가 설치된 서버라면 타이머를 일시 중지하고 백업 서비스가 실행 중이면 종료를 기다린다. 기존 서비스 유닛을 백업해 둔 뒤 이 저장소의 `fridge-mysql-backup.service`와 `fridge-mysql-backup.timer`를 `/etc/systemd/system/`에 배치한다. 새 서비스 수동 실행이 통과한 뒤 타이머를 활성화한다. 수동 실행에 성공하면 S3 백업이 한 건 추가된다. 전환 실패 시 기존 유닛을 복원해 쓰도록 `scheduled_backup_aws.py`는 전환 검증 중 보관한다.
 
 ```bash
 sudo systemctl daemon-reload
@@ -106,6 +109,8 @@ CI는 일회성 MySQL의 테스트 행을 포함한 DB를 백업하고 별도 �
 - 서버/Mac 임시 파일과 암호화 이전 로컬 덤프는 자동 정리하지 않았다. 저장소 객체와 검증 원본을 구분해 보존·정리하며, 개인키나 백업 버킷 전체를 삭제하는 명령을 사용하지 않는다.
 
 ## 정기 실행 이력 — 네이버 클라우드
+
+아래는 전환 전 운영 기록이다. 현재 저장소의 systemd 서비스 유닛은 위 AWS 환경 파일과 함께 사용한다.
 
 `infra/scripts/scheduled_backup.py`는 다음 순서를 실행한다.
 
