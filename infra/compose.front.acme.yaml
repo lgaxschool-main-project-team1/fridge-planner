@@ -1,0 +1,4 @@
+services:
+  nginx:
+    volumes:
+      - /var/www/oneat-acme:/usr/share/nginx/html:ro
