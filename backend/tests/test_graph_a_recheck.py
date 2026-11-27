@@ -88,6 +88,23 @@ def test_label_check_round_then_recheck_reaches_approval():
     assert second["conditions"]["product_labels"]["soy_sauce"]["product_id"] == "prod-soy"
 
 
+def test_label_confirmation_shows_product_and_facts_doubts():
+    need = {
+        **LABEL_NEED,
+        "product_id": "prod-soy",
+        "facts_doubts": ["allergy_numbers_missing"],
+    }
+    _, _, job = at_approval(rechecks=[plan_with(needs=[need])])
+
+    assert job.pending["items"][0]["checks"] == [
+        {
+            "type": "label_unchecked",
+            "product_id": "prod-soy",
+            "facts_doubts": ["allergy_numbers_missing"],
+        }
+    ]
+
+
 def test_unresolved_answer_holds_and_records_confirmer():
     _, runner, job = at_approval(rechecks=[plan_with(needs=[LABEL_NEED])])
     answer = {"items": [{"ingredient_id": "soy_sauce", "resolution": "unresolved"}]}
@@ -325,6 +342,7 @@ class R3Tools(R3MenuTools):
     def __init__(self, catalog, conditions):
         super().__init__(catalog)
         self._conditions_in = conditions
+        self.product_facts = {}
         self._products = {iid: label["product_id"] for iid, label in all_labels(catalog).items()}
 
     def load_menu_context(self, household_id, meal_date):
@@ -341,11 +359,29 @@ class R3Tools(R3MenuTools):
         return {"photo_quality": "ok", "photo_issues": [], "ingredient_results": results}
 
     def load_label_context(self, household_id, ingredient_ids):
-        return {"current_product_ids": dict(self._products), "label_proofs": {}}
+        return {
+            "current_product_ids": dict(self._products),
+            "product_facts": self.product_facts,
+            "label_proofs": {},
+        }
 
 
-def test_real_r3_recheck_reaches_approved(verified_catalog):
-    tools = R3Tools(verified_catalog, base_conditions(product_labels=all_labels(verified_catalog)))
+@pytest.mark.parametrize("label_state", ["legacy", "unchanged", "changed"])
+def test_real_r3_recheck_checks_current_label_hash(verified_catalog, label_state):
+    labels = all_labels(verified_catalog)
+    if label_state != "legacy":
+        for label in labels.values():
+            label["label_hash"] = "sha256:original"
+    tools = R3Tools(verified_catalog, base_conditions(product_labels=labels))
+    if label_state != "legacy":
+        tools.product_facts = {
+            ingredient_id: {
+                "product_id": label["product_id"],
+                "label_hash": label["label_hash"],
+                "allergy_numbers": [],
+            }
+            for ingredient_id, label in labels.items()
+        }
     runner = GraphRunner(build_graph_a(tools, InMemorySaver()), "dinner_plan", InMemoryJobLedger())
     job = runner.start("job-1", HOUSEHOLD, {"meal_date": "2026-12-01"})
     menu_id = job.pending["options"][0]["candidate_id"]
@@ -359,6 +395,28 @@ def test_real_r3_recheck_reaches_approved(verified_catalog):
         job = reply(runner, job, {"items": items})
 
     assert job.pending["kind"] == "approve_plan"
+    if label_state == "changed":
+        ingredient_id = next(
+            item["ingredient_id"]
+            for item in job.pending["ingredients"]
+            if item["ingredient_id"] in tools.product_facts
+        )
+        tools.product_facts = {
+            **tools.product_facts,
+            ingredient_id: {
+                **tools.product_facts[ingredient_id],
+                "label_hash": "sha256:updated",
+            },
+        }
+        job = reply(runner, job, {"approved": True})
+        assert (job.status, job.result_status) == ("done", "held")
+        assert job.result["reason"] == "needs_confirmation"
+        assert any(
+            item["type"] == "label_unchecked" and item["ingredient_id"] == ingredient_id
+            for item in job.result["details"]["needs_confirmation"]
+        )
+        return
+
     job = reply(runner, job, {"approved": True})
 
     assert (job.status, job.result_status) == ("done", "approved")
