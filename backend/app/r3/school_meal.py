@@ -49,6 +49,178 @@ SCHOOL_MENU_TAGS = {
     "두부소보로덮밥": ("두부", "덮밥", ("단백질", "곡류")),
 }
 
+# Draft food-group rules for school menus not in SCHOOL_MENU_TAGS (#79 기본 A).
+# Used only for the food-group line, never for meal overlap (main_category stays
+# None, so candidate filtering is unchanged). R5 reviews these rules.
+# Potato and sweet potato count as grains (Korean food guide).
+_GROUP_EXCEPTIONS = {
+    "떡갈비": ("단백질",),
+    "콩나물": ("채소",),
+    "숙주나물": ("채소",),
+}
+_GROUP_KEYWORDS = {
+    "유제품": ("우유", "요구르트", "요거트", "요플레", "치즈"),
+    "곡류": (
+        "밥",
+        "죽",
+        "국수",
+        "우동",
+        "스파게티",
+        "파스타",
+        "떡",
+        "빵",
+        "토스트",
+        "누룽지",
+        "시리얼",
+        "감자",
+        "고구마",
+        "옥수수",
+        "수제비",
+        "칼국수",
+        "라면",
+        "만두",
+    ),
+    "단백질": (
+        "닭",
+        "돼지",
+        "쇠고기",
+        "소고기",
+        "고기",
+        "불고기",
+        "제육",
+        "돈육",
+        "돈가스",
+        "돈까스",
+        "햄",
+        "소시지",
+        "생선",
+        "고등어",
+        "갈치",
+        "삼치",
+        "연어",
+        "동태",
+        "명태",
+        "대구",
+        "오징어",
+        "새우",
+        "어묵",
+        "멸치",
+        "조기",
+        "꽁치",
+        "참치",
+        "달걀",
+        "계란",
+        "메추리알",
+        "두부",
+        "콩",
+        "유부",
+        "낙지",
+        "주꾸미",
+        "쭈꾸미",
+        "조개",
+        "홍합",
+        "바지락",
+        "미트볼",
+        "너겟",
+        "까스",
+        "갈비",
+        "장조림",
+    ),
+    "채소": (
+        "나물",
+        "김치",
+        "깍두기",
+        "무침",
+        "샐러드",
+        "채소",
+        "야채",
+        "시금치",
+        "숙주",
+        "배추",
+        "오이",
+        "당근",
+        "브로콜리",
+        "버섯",
+        "호박",
+        "양배추",
+        "미역",
+        "다시마",
+        "고사리",
+        "도라지",
+        "가지",
+        "피망",
+        "파프리카",
+        "양파",
+        "연근",
+        "우엉",
+        "무국",
+        "무생채",
+        "단무지",
+        "상추",
+        "부추",
+        "청경채",
+        "김자반",
+        "김구이",
+    ),
+    "과일": (
+        "사과",
+        "오렌지",
+        "바나나",
+        "포도",
+        "딸기",
+        "수박",
+        "참외",
+        "키위",
+        "파인애플",
+        "복숭아",
+        "메론",
+        "멜론",
+        "과일",
+        "망고",
+        "블루베리",
+        "자두",
+        "체리",
+        "방울토마토",
+    ),
+}
+# Short fruit words that also appear inside other menus ("배추", "감귤주스"):
+# a fruit only when they are the whole menu name.
+_WHOLE_NAME_FRUITS = {"배", "감", "귤"}
+# Milk and yogurt drinks count as dairy only, whatever flavour comes first.
+_DAIRY_DRINKS = ("우유", "요구르트", "요거트", "요플레")
+# Parts of a name that contain a keyword but do not mean it: 떡갈비 is meat
+# (not rice cake), 콩나물 is a vegetable (not soybean protein).
+_NOT_THE_KEYWORD = (("떡갈비", "갈비"), ("콩나물", "나물"))
+_PAREN = re.compile(r"\([^)]*\)")
+
+
+def food_groups_by_rule(name: Any) -> tuple[str, ...] | None:
+    """Draft food groups from a school menu name; None when no rule matches.
+
+    Text in parentheses is ignored ("요구르트(딸기)" is a dairy item, "닭갈비(국내산)"
+    is chicken). A guess, not a review: callers mark it ``food_group_source: "rule"``.
+    """
+    if not isinstance(name, str):
+        return None
+    key = _PAREN.sub("", _menu_key(name)).strip()
+    if not key:
+        return None
+    if key in _GROUP_EXCEPTIONS:
+        return _GROUP_EXCEPTIONS[key]
+    if key in _WHOLE_NAME_FRUITS:
+        return ("과일",)
+    if any(word in key for word in _DAIRY_DRINKS):
+        # Flavoured milk or yogurt ("딸기우유", "바나나요구르트"): one dairy
+        # item, not a fruit serving.
+        return ("유제품",)
+    for part, replacement in _NOT_THE_KEYWORD:
+        key = key.replace(part, replacement)
+    groups = {group for group, words in _GROUP_KEYWORDS.items() if any(w in key for w in words)}
+    if "빵" in key:
+        groups.discard("과일")  # "메론빵", "딸기잼빵": bread, not fruit
+    return tuple(sorted(groups)) or None
+
+
 _MENU_SUFFIX = re.compile(
     r"\s*(?:[①-⑲]+|\(\d{1,2}(?:[.,\s]+\d{1,2})*\.?\)|"
     r"\d{1,2}(?:[.,\s]+\d{1,2})+\.?|\d{1,2}\.|\(송파\)|[★♣●]+)\s*$"
@@ -133,13 +305,19 @@ def build_school_meal(
             or any(type(number) is not int or number not in LUNCH_ALLERGENS for number in numbers)
         ):
             numbers = None
-        food_groups = list(tags[2]) if tags else None
+        if tags:
+            food_groups, group_source = list(tags[2]), "reviewed"
+        else:
+            guessed = food_groups_by_rule(name)
+            food_groups = list(guessed) if guessed else None
+            group_source = "rule" if guessed else None
         result["items"].append(
             {
                 "menu": name,
                 "main_category": tags[0] if tags else None,
                 "cooking_type": tags[1] if tags else None,
                 "food_groups": food_groups,
+                "food_group_source": group_source,
                 "allergy_numbers": sorted(set(numbers)) if numbers is not None else None,
                 "allergen_matches": (
                     sorted(allergens.hits([LUNCH_ALLERGENS[n] for n in numbers], avoid))
