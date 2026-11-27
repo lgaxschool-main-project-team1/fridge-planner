@@ -35,8 +35,14 @@ def replace_image(content, image):
 
 
 def deploy(directory, source, image):
-    if not re.fullmatch(r"[a-z0-9.-]+/fridge-backend@sha256:[a-f0-9]{64}", image):
-        raise ValueError("A registry backend image pinned by sha256 digest is required")
+    if not re.fullmatch(
+        r"[0-9]{12}\.dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com/"
+        r"oneeat-backend@sha256:[a-f0-9]{64}",
+        image,
+    ):
+        raise ValueError(
+            "A oneeat-backend ECR image pinned by sha256 digest is required"
+        )
     env_file = directory / ".env"
     compose_file = directory / "compose.backend.yaml"
     previous_env = env_file.read_bytes()

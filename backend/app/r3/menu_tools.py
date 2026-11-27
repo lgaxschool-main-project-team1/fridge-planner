@@ -79,12 +79,37 @@ class R3MenuTools:
         if not isinstance(current, Mapping):
             parsed = replace(parsed, invalid_fields=(*parsed.invalid_fields, "current_product_ids"))
             current = {}
+        # Source facts count only for the product the household uses now.
+        facts = {
+            ingredient_id: fact
+            for ingredient_id, fact in parsed.facts.items()
+            if fact.product_id == current.get(ingredient_id)
+        }
+
+        def label_still_valid(ingredient_id):
+            # A confirmed label is tied to the current product and, when the
+            # source gives one, to the same label content (R6 label_hash, #52).
+            label = saved[ingredient_id]
+            if label["product_id"] != current.get(ingredient_id):
+                return False
+            fact = facts.get(ingredient_id)
+            return (
+                fact is None
+                or fact.label_hash is None
+                or label.get("label_hash") == fact.label_hash
+            )
+
         labels = {
             ingredient_id: codes
             for ingredient_id, codes in parsed.labels.items()
-            if saved[ingredient_id]["product_id"] == current.get(ingredient_id)
+            if label_still_valid(ingredient_id)
         }
-        return replace(parsed, excluded_ids=parsed.excluded_ids | exclusions, labels=labels)
+        return replace(
+            parsed,
+            excluded_ids=parsed.excluded_ids | exclusions,
+            labels=labels,
+            facts=facts,
+        )
 
     def rank_menus(
         self,
@@ -276,13 +301,16 @@ class R3MenuTools:
         for item in confirm:
             code, target = item["code"], item["target"]
             if code == "label_unconfirmed":
-                pending.append(
-                    {
-                        "type": "label_unchecked",
-                        "ingredient_id": target["ingredient_id"],
-                        "allowed": label_allowed.copy(),
-                    }
-                )
+                row = {
+                    "type": "label_unchecked",
+                    "ingredient_id": target["ingredient_id"],
+                    "allowed": label_allowed.copy(),
+                }
+                if "facts_doubts" in target:
+                    # Why the source data alone is not enough (shown to the parent).
+                    row["product_id"] = target["product_id"]
+                    row["facts_doubts"] = target["facts_doubts"]
+                pending.append(row)
             elif code == "allergy_unknown":
                 for allergen in target["allergens"]:
                     matching_members = unknown_members.get(allergen)
@@ -364,6 +392,8 @@ class R3MenuTools:
                     "allergens": sorted(allergens.normalize_all(codes)),
                     "proof_id": proof_id,
                 }
+                if isinstance(proof.get("label_hash"), str):
+                    labels[ingredient_id]["label_hash"] = proof["label_hash"]
             else:
                 raise ValueError("unsupported ingredient resolution")
         return {
