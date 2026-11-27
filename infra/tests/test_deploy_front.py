@@ -148,6 +148,38 @@ class DeployFrontTests(unittest.TestCase):
         self.assert_installed(self.candidate)
         self.assertFalse(snapshot.exists())
 
+    def test_recovery_preserves_manual_changes_before_touching_any_file(self):
+        with (
+            patch.object(
+                deploy_front, "compose", side_effect=[None, None, KeyboardInterrupt]
+            ),
+            self.assertRaises(KeyboardInterrupt),
+        ):
+            deploy_front.deploy(self.installed, self.source)
+
+        manual_path = self.installed / "nginx/https.conf"
+        manual = b"manual recovery\n"
+        manual_path.write_bytes(manual)
+        expected = {**self.candidate, "nginx/https.conf": manual}
+        snapshot = self.installed / deploy_front.SNAPSHOT
+        recorded = snapshot.read_bytes()
+
+        # Even if a later PR contains the manual contents, this is not the
+        # candidate from the interrupted deployment.
+        (self.source / "nginx/https.conf").write_bytes(manual)
+        with (
+            patch.object(deploy_front, "compose") as compose,
+            self.assertRaisesRegex(
+                RuntimeError,
+                "Unexpected installed Front configuration: nginx/https.conf",
+            ),
+        ):
+            deploy_front.deploy(self.installed, self.source)
+
+        compose.assert_not_called()
+        self.assert_installed(expected)
+        self.assertEqual(snapshot.read_bytes(), recorded)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -3,6 +3,7 @@
 import argparse
 import base64
 import fcntl
+import hashlib
 import json
 import subprocess
 import tempfile
@@ -76,11 +77,28 @@ def read_configs(directory: Path) -> dict[str, bytes]:
 def restore(directory: Path, snapshot: Path) -> None:
     try:
         saved = json.loads(snapshot.read_bytes())
-        if not isinstance(saved, dict) or set(saved) != set(DEPLOY_FILES):
+        previous_files = saved["previous"]
+        candidate_hashes = saved["candidate_sha256"]
+        if set(previous_files) != set(DEPLOY_FILES) or set(candidate_hashes) != set(
+            DEPLOY_FILES
+        ):
             raise ValueError("Invalid Front rollback snapshot")
         previous = {
-            name: base64.b64decode(saved[name], validate=True) for name in DEPLOY_FILES
+            name: base64.b64decode(previous_files[name], validate=True)
+            for name in DEPLOY_FILES
         }
+        installed = read_configs(directory)
+        unexpected = [
+            name
+            for name, content in installed.items()
+            if content != previous[name]
+            and hashlib.sha256(content).hexdigest() != candidate_hashes[name]
+        ]
+        if unexpected:
+            raise ValueError(
+                "Unexpected installed Front configuration: " + ", ".join(unexpected)
+            )
+
         for name, content in previous.items():
             atomic_write(directory / name, content, 0o644)
         compose(directory, *START)
@@ -89,7 +107,7 @@ def restore(directory: Path, snapshot: Path) -> None:
         snapshot.unlink()
     except Exception as error:
         raise RuntimeError(
-            f"Front restoration could not be verified; retained snapshot at {snapshot}"
+            f"Front restoration stopped; retained snapshot at {snapshot}: {error}"
         ) from error
 
 
@@ -121,10 +139,16 @@ def deploy(directory: Path, source: Path) -> None:
             "-t",
         )
 
-    encoded = {
-        name: base64.b64encode(data).decode("ascii") for name, data in previous.items()
+    saved = {
+        "previous": {
+            name: base64.b64encode(data).decode("ascii")
+            for name, data in previous.items()
+        },
+        "candidate_sha256": {
+            name: hashlib.sha256(data).hexdigest() for name, data in candidate.items()
+        },
     }
-    atomic_write(snapshot, json.dumps(encoded).encode("utf-8"))
+    atomic_write(snapshot, json.dumps(saved).encode("utf-8"))
     try:
         for name, content in candidate.items():
             atomic_write(directory / name, content, 0o644)
