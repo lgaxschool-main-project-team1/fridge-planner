@@ -159,6 +159,7 @@ def test_parent_confirmation_keeps_the_proof_label_hash(verified_catalog):
                 "basis": "product_label",
                 "product_id": "prod-oil",
                 "proof_id": "p1",
+                "label_hash": "sha256:a",
             }
         ],
         current_product_ids=cond["current_product_ids"],
@@ -237,3 +238,38 @@ def test_answer_for_a_label_the_parent_did_not_see_is_rejected(verified_catalog)
         cond, first, [{**answer, "label_hash": "sha256:H2"}], **kwargs
     )
     assert recheck(verified_catalog, ok["conditions"])["ok"]
+
+
+def test_answer_must_say_which_label_the_parent_saw_when_the_source_has_a_hash(verified_catalog):
+    """CodeRabbit #72: until graph A forwards label_hash (#74), hold instead of
+    recording the current proof (possibly H2) as the parent's check."""
+    tools = R3MenuTools(verified_catalog)
+    proof = {
+        "ingredient_id": "oil",
+        "product_id": "prod-oil",
+        "status": "confirmed",
+        "allergens": [],
+        "label_hash": "sha256:H2",
+    }
+    answer = {
+        "ingredient_id": "oil",
+        "resolution": "label_checked_ok",
+        "basis": "product_label",
+        "product_id": "prod-oil",
+        "proof_id": "p1",
+    }
+    with_hash = conditions(verified_catalog, {"oil": fact(label_hash="sha256:H2")})
+    kwargs = {
+        "current_product_ids": with_hash["current_product_ids"],
+        "label_proofs": {"p1": proof},
+    }
+    with pytest.raises(ValueError, match="parent saw is required"):
+        tools.apply_ingredient_resolutions(
+            with_hash, recheck(verified_catalog, with_hash), [answer], **kwargs
+        )
+    # No source data for the product: the parent's package check is still accepted.
+    no_source = conditions(verified_catalog)
+    applied = tools.apply_ingredient_resolutions(
+        no_source, recheck(verified_catalog, no_source), [answer], **kwargs
+    )
+    assert recheck(verified_catalog, applied["conditions"])["ok"]

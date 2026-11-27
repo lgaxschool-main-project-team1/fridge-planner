@@ -54,7 +54,7 @@ R6가 파싱만 하고 판단 없이 넘기며, R3가 판정한다. `current_pro
   - 같은 재료의 `product_facts`에 `label_hash`가 있으면 저장된 확인의 해시와 비교하고, 다르면 확인을 인정하지 않는다.
   - **예외:** `product_facts`가 없거나 그 안에 `label_hash`가 없으면 해시 비교를 건너뛰고 `product_id`만 본다. 즉 요구사항은 아래 R6 입력 조건이 지켜질 때만 보장된다.
   - `product_facts`가 현재 제품과 다른 제품을 가리키면 그 원본 값도, 그 재료의 저장된 확인도 쓰지 않는다. 결과는 `label_unchecked`(`facts_doubts: ["facts_product_mismatch"]`, `product_id`는 현재 제품)이며 승인되지 않는다(CodeRabbit #72).
-  - 확인 응답에 부모가 화면에서 본 `label_hash`가 실려 오면 증빙의 `label_hash`와 같아야 받는다. 다르면 `ValueError`("label changed after the parent checked it")로 그 응답을 거절한다. **후속(R2, #74):** 지금 그래프 A의 `RESOLUTION_KEYS`에 `label_hash`가 없어 응답에 실려 와도 R3에 전달되지 않는다. 그래서 이 비교는 R3 단위 테스트로만 확인됐고, 그래프 경로는 아직 보장되지 않는다.
+  - 확인 응답에 부모가 화면에서 본 `label_hash`가 실려 오면 증빙의 `label_hash`와 같아야 받는다. 다르면 `ValueError`("label changed after the parent checked it")로 그 응답을 거절한다. **현재 원본에 `label_hash`가 있는 제품은 응답에 부모가 본 `label_hash`가 반드시 있어야 한다.** 없으면 `ValueError`("the label hash the parent saw is required")이고, 그래프 A는 이를 `held(needs_confirmation)`로 처리한다(CodeRabbit #72). 원본 자료가 없는 제품은 지금처럼 부모의 포장 확인 증빙으로 진행한다. **후속(R2, #74):** 지금 그래프 A의 `RESOLUTION_KEYS`에 `label_hash`가 없어 응답에서 빠지므로, #74가 끝나기 전까지 원본 해시가 있는 제품의 성분표 확인은 보류된다(안전한 쪽).
 - **R6·R2 입력 조건(2026-11-27 R6 #67 확인, CodeRabbit #72 반영):**
   - `product_facts`와 `current_product_ids`는 항상 같은 현재 제품으로 보낸다.
   - **재검사 전마다 갱신 — 그래프 구현됨(#73):** 다음 `recheck_plan`을 부르기 전에, 현재 제품 기준 `product_facts`를 R6 `load_label_context`에서 다시 받아 `conditions.product_facts`에 넣는다. 그래프 A는 A8·A9 재검사와 성분표 응답 처리 때 이렇게 한다(#73). 이전 제품의 원본이 남으면 방금 한 확인도 `facts_product_mismatch`로 다시 보류되고 `held(needs_confirmation)`로 끝나므로(안전하지만 진행 불가), R6 `load_label_context`도 현재 제품 기준 원본을 돌려줘야 한다. 최초 보류 → 제품 변경·새 증빙 → `ok` 전체 경로의 Mock 검증은 #74에서 추적한다.
