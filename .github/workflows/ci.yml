@@ -290,25 +290,12 @@ jobs:
       group: agent-deployment
       cancel-in-progress: false
     steps:
-      - name: Skip superseded main commits
-        id: current
-        uses: actions/github-script@v8
-        with:
-          script: |
-            const {data} = await github.rest.repos.getBranch({
-              ...context.repo, branch: 'main'
-            });
-            const current = data.commit.sha === context.sha;
-            core.setOutput('current', String(current));
-            if (!current) core.info('A newer main commit exists; skipping Agent deployment.');
       - uses: actions/checkout@v6
-        if: steps.current.outputs.current == 'true'
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Deploy Worker and verify queue execution
-        if: steps.current.outputs.current == 'true'
         env:
           IMAGE_REF: ${{ needs.deploy-backend.outputs.deployed_image }}
           AWS_REGION: ${{ vars.AWS_REGION }}
@@ -331,6 +318,25 @@ jobs:
           trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
           aws ecr get-login-password --region "$AWS_REGION" |
             docker login "$registry" --username AWS --password-stdin
+
+          if ! live_image=$(ssh -F /dev/null \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o GlobalKnownHostsFile=/dev/null \
+            -o UserKnownHostsFile="$HOME/.ssh/oneeat-api-known-hosts" \
+            -o ConnectTimeout=5 -o ServerAliveInterval=5 -o ServerAliveCountMax=2 \
+            -i "$HOME/.ssh/oneeat-api-digest" \
+            oneeat-digest@10.20.2.6); then
+            echo "Could not verify the deployed API image; Worker deployment stopped." >&2
+            exit 1
+          fi
+          if [[ ! "$live_image" =~ ^[0-9]{12}\.dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com/oneeat-backend@sha256:[a-f0-9]{64}$ ]]; then
+            echo "API image lookup returned an invalid digest; Worker deployment stopped." >&2
+            exit 1
+          fi
+          if [[ "$live_image" != "$IMAGE_REF" ]]; then
+            echo "::notice::The API is running a different digest. Skipping Worker deployment for this run."
+            exit 0
+          fi
 
           python3 infra/scripts/deploy_worker.py \
             --compose infra/compose.worker.yaml --image "$IMAGE_REF"

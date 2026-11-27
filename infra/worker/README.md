@@ -51,6 +51,15 @@ CA 키는 백엔드 0700 디렉터리 안 0600 파일이다. 서버 키는 컨�
 CA 교체에는 클라이언트 신뢰 전환과 중단 조율이 필요하며 자동 갱신은 미구현이다. CA 키·서버 키·암호 파일은 Git에 추가하지 않는다.
 TLS 설정을 포함한 두 Compose를 이후 Redis 관리 명령에도 함께 지정한다. 기본 Compose만으로 up을 실행하면 평문 구성으로 되돌아갈 수 있다.
 
+## Agent 자동 배포용 API 이미지 조회
+
+Agent는 API 배포 job의 digest와 API 서버에서 실행 중인 컨테이너의 digest가 일치할 때 Worker를 교체한다. 서로 다르면 이전 실행으로 판단해 건너뛴다. SSH 실패·컨테이너 미기동·잘못된 응답은 Worker를 유지한 채 배포 실패로 처리한다.
+
+- AWS API 보안 그룹의 TCP 22 소스에 Agent 보안 그룹을 추가한다. 기존 Front 경유 관리 규칙도 유지한다.
+- API 서버에 전용 `oneeat-digest` 계정을 만들고 Docker 그룹은 부여하지 않는다. `infra/scripts/read_backend_image.sh`를 root 소유·0755로 `/usr/local/sbin/oneeat-read-backend-image`에 설치한다. sudoers에는 `oneeat-digest ALL=(root) NOPASSWD: /usr/local/sbin/oneeat-read-backend-image ""`만 허용하고 `visudo -c`로 검사한다.
+- Agent의 `gh-runner` 계정에서 전용 SSH 키를 `~/.ssh/oneeat-api-digest`로 생성한다. 공개키만 API의 전용 계정 `authorized_keys`에 등록하고 `restrict,command="/usr/bin/sudo -n /usr/local/sbin/oneeat-read-backend-image"` 접두사를 붙인다. 개인키 권한은 0600으로 유지한다.
+- 기존 관리 SSH 연결로 확인한 API 서버 호스트 공개키를 Agent의 `~/.ssh/oneeat-api-known-hosts`에 고정한다. `gh-runner`로 접속했을 때 API digest 한 줄이 반환되는지 확인한 뒤 릴리스한다.
+
 ## Agent 서버 수동 적용 — CI 확인 및 이미지 발행 후
 
 main CD는 API 배포 성공 후 같은 ECR digest로 Agent를 배포한다. 실서버에서의 첫 Agent 자동 배포 검증은 확인 필요다. develop PR은 이미지를 발행하지 않는다. 아래 수동 절차는 초기 설치와 복구에 사용한다.
