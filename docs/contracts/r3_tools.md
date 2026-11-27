@@ -1,4 +1,4 @@
-# R3 Tool 계약 (그래프 A·B·C·D: 메뉴 후보·대안·재검사·기록)
+# R3 Tool 계약 (그래프 A·B·C·D: 메뉴 후보·대안·재검사·급식 변환·기록)
 
 메뉴 우선 흐름의 호출 계약은 [8절](#8-메뉴-우선-흐름-abd--구현됨)이다. 1\~5절은 공통 원칙과 입력, 6\~7절은 레시피 가져오기와 도전 한 입 기준이다.
 
@@ -131,10 +131,25 @@ A8 결과는 `ok`, `menu_id`, `version`, `basis_servings`, `ingredients`, `issue
 - `allergy_unknown`은 `exclude`·`unresolved`만 허용한다. 이미 등록된 알레르기와 필수 제외 조건은 응답으로 바뀌지 않는다.
 - 급식 행의 `items`는 `menu`와 구조화한 `allergy_numbers`를 받는다. 예시 `쇠고기양팟국(송파) ⑤⑥⑯` 또는 `쇠고기양팟국5.6.16.`을 `쇠고기/국`으로 매핑한다. 번호 미입력은 `null`이다. 일부만 매핑되면 `partial`로 알려진 메뉴의 겹침을 적용한다. 매핑된 메뉴가 하나도 없으면 `mapping_failed`로 확인이 필요하고, 조회할 자료가 없으면 `none`으로 진행한다.
 
+### C 급식 등록 변환 — 구현됨(형식은 #65 제안)
+
+`app/r3/school_meal.py`. 그래프 C(R2)가 부른다. 모두 판단이 애매하면 추측하지 않고 `null`·오류로 돌려준다.
+
+| 호출 지점 | 함수 | 동작 |
+| --- | --- | --- |
+| C2 NEIS | `parse_neis_dishes(ddish_nm)` | NEIS `DDISH_NM`을 `<br/>`로 나누고 메뉴 끝의 괄호 번호 `(5.6.16)`를 분리한다. `#` 등 표시는 이름에서 뺀다. 결과 `[{menu, allergy_numbers, raw}]`. 번호가 없는 메뉴(흰쌀밥 등)는 `null`(미확인, #65 팀 결정 대기). 괄호 없는 숫자는 번호로 보지 않는다. 번호 괄호가 둘 이상이면(`고등어구이 (7)(13)`) 일부만 확정하지 않고 `null`이다. 이름 앞뒤의 `#*★♣●`는 뺀다 |
+| C2 → C6 NEIS 초안 | `draft_from_neis(rows)` | R6 `fetch_neis_meals` 행 `{source_id, date, meal, items}` → 사진 초안과 같은 C6 `cells` 형식(PM 결정 #52: NEIS도 부모 확인). NEIS는 표준 번호라 파싱한 번호를 유지한다. 날짜·끼니가 틀리거나 메뉴가 없는 행은 `needs_review`, 급식 없는 날(행 없음)은 칸을 만들지 않는다 |
+| C5 사진 변환 | `draft_from_schedule_vision(vision, standard_numbers_confirmed=False)` | R1 출력 → C6 확인 초안. 연·월·일이 모두 있을 때만 `date`, 끼니 라벨은 `meal_from_label`(점심·중식 → `lunch`, 오전·오후간식 → `am_snack`·`pm_snack`, 그 밖은 `null`로 C6 질문). **표준 번호(1~19) 확인 전에는 모든 메뉴의 `allergy_numbers`가 `null`**이고 원문 `allergy_marking_raw`만 보존한다(#52 handling_rules: 기관 자체 번호 체계 가능). `needs_review` 칸과 `image_issues`(잘린 범위 포함)를 그대로 싣는다 |
+| 원문 번호 | `parse_allergy_marking(raw)` | `⑤⑥`·`(5.6.16)`·`5.6.16.`만 번호로 읽는다. 동그라미 숫자와 일반 숫자가 섞였거나(`⑤(6)`), 세 자리 이상 숫자(`119`, 아주 긴 숫자열 포함)나 1~19 밖 번호가 있으면 `null`(오류로 중단하지 않음) |
+| C7 저장 | `rows_from_confirmation(confirmation, source_id=…)` | 부모가 확인한 C6 응답 → `build_school_meal`이 읽는 저장 행 `{source_id, date, meal, confirmed: true, items: [{menu, allergy_numbers}], confirmed_empty?}`. 날짜·끼니 누락, 같은 날짜·끼니 중복, 이름 없는 메뉴, 1~19 밖 번호, `confirmed_empty` 표시 없는 빈 칸은 `ValueError` |
+
+- 간식(`am_snack`·`pm_snack`)은 저장만 하고 R3 저녁 겹침·주간 균형은 `lunch`만 쓴다(기획서 "간식·미확인 끼니 제외 또는 미기록 표시").
+- **확인 필요:** 표준 번호 확인 방법((a) C6에서 부모 질문 / (b) R1 범례 읽기)과 NEIS 번호 없는 메뉴의 의미는 #65에서 R1·R5 결정 대기. 결정 전에는 `null`(미확인)이다.
+
 ### B 기록 및 D 리포트
 
 - **같은 기록 키 정책(R6 리뷰 반영, 2026-11-25):** 기록 키는 가구·아이·날짜·저녁이며 `plan_id`를 넣지 않는다. 같은 저녁에 계획이 바뀌면 두 번째 저녁이 아니라 그날 기록의 **정정**이다. 저장소는 키당 1행만 두고(고유 제약), 정정할 때마다 `revision`을 1씩 올려 덮어쓴다(`build_meal_record(…, revision=n)`, 기본 1). 집계 입력에 같은 키가 여러 번 오면 `revision`이 가장 큰 행을 쓰고, 똑같은 재전송은 1회로 센다. 가장 큰 `revision`에서도 내용이 다르면 그날만 집계에서 빼고 `conflicts.dinner`(급식은 `conflicts.school_lunch`)에 날짜를 돌려준다. 달력에는 `meal_status: "conflict"`로 표시한다. 예외로 기간 집계 전체를 멈추지 않는다.
-- **급식 저장값 충돌(R6 리뷰 반영):** 같은 학교·날짜·점심의 확정 행끼리 메뉴가 다르면 어느 쪽도 믿지 않고 `status: "none"`, `reason: "conflicting_records"`를 돌려준다. 기획서 그래프 C 원칙대로 '급식 정보 없음'으로 계속하며, 화면은 `reason`으로 "저장된 급식이 서로 달라 이번엔 반영하지 않았어요"처럼 안내할 수 있다. 확정 행의 형식 오류(빈 `items`, 메뉴 이름 없음)는 입력 단계에서 거절한다.
+- **급식 저장값 충돌(R6 리뷰 반영):** 같은 학교·날짜·점심의 확정 행끼리 메뉴가 다르면 어느 쪽도 믿지 않고 `status: "none"`, `reason: "conflicting_records"`를 돌려준다. 기획서 그래프 C 원칙대로 '급식 정보 없음'으로 계속하며, 화면은 `reason`으로 "저장된 급식이 서로 달라 이번엔 반영하지 않았어요"처럼 안내할 수 있다. 확정 행의 형식 오류(부모 확인 없는 빈 `items`, 메뉴 이름 없음)는 입력 단계에서 거절한다. 부모가 '급식 없음'으로 확인한 날(`items: []` + `confirmed_empty: true`)은 `status: "none"`, `reason: "confirmed_no_meal"`로 돌려주어 자료 없음과 구분한다(#65).
 - `build_meal_record(…)`는 가구·아이·날짜·저녁 기준의 기록 키를 생성한다. `ate: null`은 미확인이다. 승인된 저녁의 도전 채소와 부모가 확인한 `tasted_knowingly: true`를 함께 받은 경우에만 한 입에 반영한다. R6는 이 키에 대응하는 고유 제약과 가구·계획 권한을 적용한다.
 - `weekly_balance(…)`는 기간 내 **학교·기관이 제공한 점심**과 **먹었다고 확인된 저녁**을 구분하며 접시 달력과 채소별 맛봄 횟수를 반환한다. `monthly_report(…)`는 월 전체와 달력 주별 요약을 반환한다. 누락일·미확인 기록은 섭취 횟수에 들어가지 않는다.
 - `suggest_next_month_menus(conditions, report["summary"], …)`는 기록에 나타난 식품군과 메뉴 반복을 참고한 뒤 최신 알레르기·상품 조건으로 검증한다. `suggest_next_challenge(…)`는 14일이 지난 뒤 이전에 제안한 채소와 검증을 통과하지 못한 항목을 제외하고 다음 채소를 반환한다.
