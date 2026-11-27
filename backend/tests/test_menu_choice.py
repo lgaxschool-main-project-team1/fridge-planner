@@ -8,7 +8,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 
 from app.graphs.graph_a import NOT_BUILT, build_graph_a
-from app.graphs.menu_choice import lunch_food_groups
+from app.graphs.menu_choice import lunch_food_groups, with_today_lunch
 from app.graphs.runner import GraphRunner, InMemoryJobLedger, InvalidAnswer, JobForbidden
 from app.r3.menu_tools import R3MenuTools
 from app.r3.school_meal import build_school_meal
@@ -191,22 +191,59 @@ def test_real_school_meal_rule_groups_reach_the_a4_guide():
     }
 
 
-def test_confirmed_lunch_groups_reach_a4_without_changing_ranking():
-    class LunchTools(FakeTools):
-        def build_school_meal(self, schedules, *, source_id, meal_date, allergies):
-            return {
-                "status": "ok",
-                "source_id": source_id,
-                "items": [{"menu": "흰쌀밥", "food_groups": ["곡류"]}],
-            }
+class LunchTools(FakeTools):
+    """Today's lunch: rice and beef soup; R6 counts up to yesterday."""
 
+    def load_menu_context(self, household_id, meal_date):
+        return {
+            **super().load_menu_context(household_id, meal_date),
+            "food_group_counts": {
+                "곡류": 5,
+                "채소": 3,
+            },
+        }
+
+    def build_school_meal(self, schedules, *, source_id, meal_date, allergies):
+        return {
+            "status": "ok",
+            "source_id": source_id,
+            "items": [
+                {"menu": "흰쌀밥", "food_groups": ["곡류"]},
+                {"menu": "쇠고기양팟국", "food_groups": ["단백질", "채소"]},
+            ],
+        }
+
+
+def test_confirmed_lunch_groups_reach_a4_and_ranking():
     tools = LunchTools()
     runner, job = start(tools)
 
-    assert job.pending["lunch_food_groups"]["lunch"] == ["곡류"]
-    assert job.pending["lunch_food_groups"]["to_add"] == ["단백질", "채소", "과일", "유제품"]
-    # Weekly counts go to R3 as loaded; today's lunch is not added (R3/R6 to agree).
+    assert job.pending["lunch_food_groups"]["lunch"] == ["곡류", "단백질", "채소"]
+    assert job.pending["lunch_food_groups"]["to_add"] == ["과일", "유제품"]
+    # Option 1 (#86): counts up to yesterday + 1 per group in today's lunch.
+    assert dict(tools.calls)["rank_menus"]["food_group_counts"] == {
+        "곡류": 6,
+        "채소": 4,
+        "단백질": 1,
+    }
+
+
+def test_no_confirmed_lunch_leaves_weekly_counts_as_loaded():
+    tools = FakeTools()  # build_school_meal returns status none
+    start(tools)
+
     assert dict(tools.calls)["rank_menus"]["food_group_counts"] == {"grain": 2}
+
+
+def test_today_lunch_is_added_once_without_changing_the_loaded_counts():
+    loaded = {"곡류": 2}
+    guide = lunch_food_groups(
+        {"status": "ok", "items": [{"menu": "현미밥", "food_groups": ["곡류", "곡류"]}]}
+    )
+
+    assert with_today_lunch(loaded, guide) == {"곡류": 3}  # one meal, counted once
+    assert loaded == {"곡류": 2}
+    assert with_today_lunch(None, lunch_food_groups(None)) == {}
 
 
 def test_a4_without_lunch_field_falls_back_to_general_guide():
