@@ -29,7 +29,27 @@ R2가 A1에서 채운다. 없는 키는 아래 기본값으로 처리한다. 형
 | `appliances` | `stove`·`oven`·`air_fryer`·`microwave`·`rice_cooker` | 없음(필터 안 함) | |
 | `challenge` | `{vegetable: "브로콜리"}` 또는 `null` | `null` | 2주 도전 채소(한글 이름) |
 | `school_meal` | `build_school_meal` 결과 | 없음 | 8절 A1 |
-| `product_labels` | `{ingredient_id: {status, product_id, allergens}}` | `{}` | 가구가 확인한 제품 성분표. `status: confirmed` + `product_id` + `allergens` 목록(빈 목록 가능)이 모두 있어야 인정. 제품이 바뀌면 다시 확인(8절 A8 확인 응답) |
+| `product_labels` | `{ingredient_id: {status, product_id, allergens, label_hash?}}` | `{}` | 가구가 확인한 제품 성분표. `status: confirmed` + `product_id` + `allergens` 목록(빈 목록 가능)이 모두 있어야 인정. `current_product_ids`의 현재 제품과 같아야 하고, 같은 재료의 `product_facts`에 `label_hash`가 있으면 그 값과도 같아야 인정(내용이 바뀌면 다시 확인). 확인 응답의 증빙에 `label_hash`가 있으면 그대로 저장(8절 A8 확인 응답) |
+| `product_facts` | `{ingredient_id: {product_id, label_hash?, allergy_numbers, flagged_allergens, unknown_components, …}}` | `{}` | R6 `load_label_context`의 제품 원본 값(#52, 기획서 14:38판 21쪽). 아래 "제품 원본 값" 참고 |
+
+### 제품 원본 값 `product_facts` — 구현됨(형식은 #52 R6 제안)
+
+R6가 파싱만 하고 판단 없이 넘기며, R3가 판정한다. `current_product_ids`의 현재 제품과 `product_id`가 같은 값만 쓴다.
+
+| 필드 | 형식 | R3 처리 |
+| --- | --- | --- |
+| `product_id` | `sfic:{source_record_id}` · `foodqr:{ELB_MNG_NO}` 등 | 현재 제품과 다르면 무시 |
+| `label_hash` | `sha256:…` 또는 없음 | 부모 확인 성분표(`product_labels`)와 같아야 그 확인을 인정 |
+| `allergy_numbers` | 표준 번호(1~19) 정수 목록, 빈 값·파싱 실패는 `null` | `null`이면 `allergy_numbers_missing`. 1~19 밖이면 `allergy_number_unmapped` |
+| `flagged_allergens` | 알레르기 코드 목록(출처 cdNNYn) | 해석 못 한 코드는 `flag_unmapped` |
+| `unknown_components` | 출처를 붙인 미매핑 코드(`sfic:cd20` 등) | 있으면 `unknown_components`(의미를 추측하지 않음) |
+| `allergy_text`·`ingredients_text`·`cross_contact_status`·`source_id`·`source_record_id`·`retrieved_on` | 원문·출처 | R3 판정에 쓰지 않고 R6·R4가 부모 확인 화면에 보여 준다 |
+
+- **번호와 플래그의 합집합**에 등록 알레르기·제외가 있으면 부모 확인 전에도 `allergen_hit`(`issues`)이다. 부모 확인으로 풀지 않는다.
+- 번호로 읽은 코드와 플래그 코드가 다르면 `numbers_flags_disagree`다.
+- 원본 값만으로 승인하지 않는다(21쪽 "확인 전 자동 승인 금지"). 부모 확인 성분표가 없으면 `label_unconfirmed`이고, A8 확인 항목(`label_unchecked`)에 `product_id`와 위 사유 목록 `facts_doubts`를 싣는다(빈 목록이면 원본은 깨끗하지만 포장 확인이 남았다는 뜻).
+- 형식이 틀린 값(목록 아닌 번호, 문자열 번호, 빈 `product_id` 등)은 `conditions_invalid`로 보류한다.
+- **확인 필요:** 혼입 우려(`cross_contact_status`) 처리와 법정 표시 밖 알레르기(들깨·키위)의 `ingredients_text` 대조는 R5 결정 후 구현한다.
 
 ## 3. 공통 규칙 결과 코드 — 구현됨
 
@@ -51,11 +71,9 @@ R2가 A1에서 채운다. 없는 키는 아래 기본값으로 처리한다. 형
 
 `recheck_plan`은 `label_unconfirmed`·`allergy_unknown`만 부모 응답 항목(`needs_confirmation`)으로 돌려주고, 나머지 확인 코드는 `issues`에 넣는다(응답으로 풀 수 없는 조건 문제). `menu_unavailable`·`presence_not_ready`는 `recheck_plan`에서만 나온다.
 
-## 4. 승인 직전 재검사 — 제안(R2·R6 연동 후 구현)
+## 4. 승인 직전 재검사 — 그래프 구현됨(#64), 서버 연결 예정
 
-서버(R6)는 승인 요청 시 최신 가족 조건·제품 성분표·검수 메뉴 버전으로 `recheck_plan`을 다시 실행하고 `ok`일 때만 승인해야 한다. **요구사항:** 그래프(A8)와 서버(A9)는 같은 함수를 써야 판정이 갈리지 않는다.
-
-현재(2026-11-26): `recheck_plan`은 R3에 구현·테스트돼 있지만 이를 부르는 앱 코드는 아직 없다. 그래프 A는 A8·A9 앞에서 `held(next_step_not_built)`로 멈추고, runner의 승인 처리는 응답 형식만 검사한다. 연결은 R2(A8·A9 노드)·R6(승인 API) 작업으로 추적한다.
+부모가 A9에서 승인하면 그래프 A가 최신 가족 조건·제품 ID(R6 `load_label_context`)로 `recheck_plan`을 다시 실행하고 `ok`일 때만 `approved`를 돌려준다(#64, `graph_a.approve_plan`). **요구사항:** 서버(R6) 승인 API도 같은 `recheck_plan`을 써야 그래프와 판정이 갈리지 않는다. 승인 API 연결은 R6 작업으로 추적한다(제안).
 
 ## 5. 확인 필요
 
@@ -63,7 +81,7 @@ R2가 A1에서 채운다. 없는 키는 아래 기본값으로 처리한다. 형
 2. 검수 메뉴 DB: 지금은 `app/r3/data/*.json`. R6가 MySQL에 적재하면 `Catalog` 로더만 교체한다.
 3. 선택 재료를 빼야 하는 가족(예: 새우 알레르기와 젓갈 김치)을 위해서는, 그 재료와 지시를 뺀 변형을 별도 버전으로 조리 검수해야 한다. 지금은 메뉴 전체를 제외한다.
 4. 국내 표시 대상 외 알레르기(기획서 개발 내용 4 "들깨·키위 등 직접 추가"): 지금은 22개 코드와 재료 마스터 이름만 해석하고, 그 밖의 값은 모든 메뉴에서 `exclusion_unresolved`로 보류된다. 추가 알레르기 목록·재료 표시와 가공품 확인 방식은 R3·R5 결정 후 구현한다.
-5. 기획서 14:38판 21쪽 알레르기 데이터 기준(원문 번호·플래그 합집합, 불일치·미매핑·원재료 미확인 보류): `product_labels` 입력 형식 확장은 R6 `load_label_context`와 함께 정한다([#60 R3 답](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/60)).
+5. 기획서 14:38판 21쪽 알레르기 데이터 기준: 2절 `product_facts`로 구현했다(형식은 #52 R6 제안). 남은 것은 혼입 우려 처리, 법정 표시 밖 알레르기의 원재료명 대조, 가구의 제품 선택 단계(#52 질문 3, R5 결정)다.
 
 ## 6. 공공 레시피 가져오기 — 구현됨
 
@@ -101,7 +119,7 @@ R2가 A1에서 채운다. 없는 키는 아래 기본값으로 처리한다. 형
 | A7 대안 | `suggest_alternatives(menu_id, version, conditions, presence, excluded_ingredient_ids=…, without_ingredient_ids=…, tried_menu_ids=…, confirmation_budget_exhausted=…)` | 현재 상품 성분을 확인했고 알레르기 모름이 없는 대체 메뉴만 반환한다. 이미 시도한 메뉴와 `없어요` 또는 `without` 재료를 쓰는 메뉴는 제외한다. 원래 메뉴의 보유 여부가 모두 확정되고 선택한 `without` 재료가 없으면 장보기 가능 여부를 판단한다. 선택 가능한 대안이 없으면 `held_reason: no_safe_menu`다. 원래 메뉴가 최신 `verified` 버전이 아니면 오류 대신 `menu_unavailable: true`를 돌려주고, 대체 메뉴는 그대로 제시하되 바뀌기 전 레시피의 장보기(`shopping_ingredients`)는 주지 않는다. |
 | A8 재검사 | `recheck_plan(menu_id, version, conditions, presence, excluded_ingredient_ids=…, recheck_count=…)` | 모든 재료의 `present`가 `true`/`false`일 때 호출한다. `null`이 남은 채 호출하면 `presence_not_ready`로 차단한다. 대체 메뉴의 재료 확인이 끝나면 A8로 진행한다. |
 | A8 확인 응답 | `apply_ingredient_resolutions(conditions, recheck, resolutions, current_product_ids=…, label_proofs=…)` | `recheck_count`가 `0`일 때만 받으며, 적용 결과는 `1`이다. 실제 답변과 관계없이 제출하지 않은 확인 항목도 `unresolved_ingredient_ids`에 들어간다. 제외는 해당 작업에만 반영하고, 현재 메뉴에 필요한 재료라면 A7 대안을 조회한다. 미해결 응답이 남으면 `held(needs_confirmation)`로 종료한다. |
-| A9 승인 직전 (**제안**, 미연결) | `recheck_plan(…)` | 서버가 최신 가족 조건·상품·검수 메뉴 버전으로 다시 실행하고 `ok`가 `true`일 때만 승인해야 한다. 이 확인은 성분 응답 후의 1회 상한과 별개다. R2/R6가 작업 상태·상품 교체·가구 권한을 관리한다. |
+| A9 승인 직전 (그래프 구현됨 #64, 서버 연결 예정) | `recheck_plan(…)` | 최신 가족 조건·상품·검수 메뉴 버전으로 다시 실행하고 `ok`가 `true`일 때만 승인한다. 서버 승인 API도 같은 함수를 써야 한다. 이 확인은 성분 응답 후의 1회 상한과 별개다. R2/R6가 작업 상태·상품 교체·가구 권한을 관리한다. |
 
 A8 결과는 `ok`, `menu_id`, `version`, `basis_servings`, `ingredients`, `issues`, `needs_confirmation`, `recheck_count`를 돌려준다. `basis_servings`는 `{"adult": 2, "child": 1}` 형식이다. 재료 항목은 `ingredient_id`, `name`, `presence`, `presence_reason`, `unit`, `need_min`, `need_max`, `to_buy`를 갖는다. `presence: false`면 `to_buy: true`다. 표시량은 검수된 필요량 범위 그대로이며 `약간`·`적당량`은 두 숫자 모두 `null`이다.
 
