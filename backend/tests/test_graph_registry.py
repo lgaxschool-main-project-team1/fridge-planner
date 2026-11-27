@@ -11,6 +11,7 @@ from app import celery_jobs
 from app.celery_config import JOB_TASK
 from app.graphs.graph_a import build_graph_a
 from app.graphs.graph_b import build_graph_b
+from app.graphs.graph_d import build_graph_d
 from app.graphs.registry import GRAPH_BUILDERS, build_graph
 from app.mysql_worker_job import ClaimedJob
 
@@ -46,9 +47,13 @@ def test_meal_record_runs_graph_b():
     assert GRAPH_BUILDERS["meal_record"] is build_graph_b
 
 
+def test_monthly_report_runs_graph_d():
+    assert GRAPH_BUILDERS["monthly_report"] is build_graph_d
+
+
 def test_unknown_graph_fails_loudly():
     with pytest.raises(ValueError, match="Unsupported graph"):
-        build_graph("monthly_report", Tools(), checkpointer=InMemorySaver())
+        build_graph("no_such_graph", Tools(), checkpointer=InMemorySaver())
 
 
 def test_worker_starts_graph_a_and_keeps_request_fields(monkeypatch):
