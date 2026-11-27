@@ -21,10 +21,11 @@ INPUT = {"child_id": "child-별님", "meal_date": "2026-12-01", "plan": PLAN}
 class Tools:
     """R6/R1 stand-ins. Each photo check result is taken in order."""
 
-    def __init__(self, checks=None, plate_state="reduced", save_fails=False):
+    def __init__(self, checks=None, plate_state="reduced", save_fails=False, revision=1):
         self.checks = list(checks or [{"ok": True, "issues": [], "face_detected": False}])
         self.plate_state = plate_state
         self.save_fails = save_fails
+        self.revision = revision
         self.calls: dict[str, list] = {}
 
     def _log(self, name, value):
@@ -32,7 +33,10 @@ class Tools:
 
     def check_plate_photo(self, image_id):
         self._log("check", image_id)
-        return self.checks.pop(0) if len(self.checks) > 1 else self.checks[0]
+        check = self.checks.pop(0) if len(self.checks) > 1 else self.checks[0]
+        if isinstance(check, Exception):
+            raise check
+        return check
 
     def delete_plate_image(self, image_id):
         self._log("delete", image_id)
@@ -40,12 +44,17 @@ class Tools:
 
     def read_plate_state(self, image_id, menu_name):
         self._log("vision", (image_id, menu_name))
+        if isinstance(self.plate_state, Exception):
+            raise self.plate_state
         return {"plate_state": self.plate_state}
 
     def save_meal_record(self, record, job_id):
-        self._log("save", (record, job_id))
         if self.save_fails:
             raise RuntimeError("db down")
+        assert "revision" not in record
+        saved = {**record, "revision": self.revision}
+        self._log("save", (saved, job_id))
+        return saved
 
     def refresh_balance(self, household_id, child_id, meal_date):
         self._log("balance", (household_id, child_id, meal_date))
@@ -99,7 +108,7 @@ def test_full_path_with_photo_and_taste():
 
 
 def test_not_eaten_skips_photo_and_taste():
-    tools = Tools()
+    tools = Tools(revision=4)
     runner, job = start(tools)
     job = reply(runner, job, {"ate": False})
 
@@ -111,6 +120,7 @@ def test_not_eaten_skips_photo_and_taste():
         None,
     )
     assert record["food_groups"] == []
+    assert job.result["revision"] == record["revision"] == 4
     assert "check" not in tools.calls
 
 
@@ -173,26 +183,51 @@ def test_face_photo_is_deleted_and_never_reaches_vision():
     assert job.pending["kind"] == "confirm_taste"
 
 
-def test_retakes_are_capped_and_the_job_goes_on_without_a_photo():
-    tools = Tools(checks=[{"ok": False, "issues": ["blur"], "face_detected": False}])
+@pytest.mark.parametrize(
+    ("check", "issue"),
+    [
+        ({"ok": False, "issues": ["blur"], "face_detected": False}, "blur"),
+        (RuntimeError("quality checker unavailable"), "check_failed"),
+        ({"ok": True}, "check_failed"),
+    ],
+)
+def test_retakes_are_capped_and_the_job_goes_on_without_a_photo(check, issue):
+    tools = Tools(checks=[check])
     runner, job = start(tools)
     job = reply(runner, job, {"ate": True})
     for i in range(MAX_PLATE_PHOTOS):
         assert job.pending["kind"] == "submit_plate_image"
+        if i:
+            assert job.pending["issues"] == [issue]
         job = reply(runner, job, {"image_id": f"plate-{i}"})
 
     # Photos are optional: never held, the taste question still comes.
     assert job.pending == {"kind": "confirm_taste", "vegetable": "브로콜리", "plate_state": None}
     assert tools.calls["delete"] == ["plate-0", "plate-1", "plate-2"]
+    assert "vision" not in tools.calls
 
 
-def test_unexpected_plate_state_becomes_unknown():
-    tools = Tools(plate_state="eaten_all")  # intake is never claimed
+def test_out_of_scope_photo_is_not_read_or_deleted():
+    tools = Tools(checks=[PermissionError("wrong job")])
+    runner, job = start(tools)
+    job = reply(runner, job, {"ate": True})
+    job = reply(runner, job, {"image_id": "other-job-photo"})
+    assert job.pending["kind"] == "submit_plate_image"
+    assert job.pending["issues"] == ["check_failed"]
+    assert "vision" not in tools.calls and "delete" not in tools.calls
+
+
+@pytest.mark.parametrize("plate_state", ["eaten_all", RuntimeError("vision unavailable")])
+def test_unexpected_plate_state_becomes_unknown(plate_state):
+    tools = Tools(plate_state=plate_state)
     runner, job = start(tools)
     job = reply(runner, job, {"ate": True})
     job = reply(runner, job, {"image_id": "plate-1"})
 
     assert job.pending["plate_state"] == "unknown"
+    job = reply(runner, job, {"tasted_knowingly": True})
+    assert job.result_status == "approved"
+    assert saved_record(tools)["tasted_knowingly"] is True
 
 
 def test_member_cannot_confirm_taste():

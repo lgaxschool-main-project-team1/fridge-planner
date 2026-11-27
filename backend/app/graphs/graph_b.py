@@ -1,10 +1,10 @@
 """Graph B (meal_record): after-dinner check, optional plate photo, taste, record.
 
-Skeleton (2026-11-27 R2, design proposal #87; R3/R6 answers pending):
+Graph flow (2026-11-27 R2, R3/R6 replies in #87 and #88):
 
 B1 [wait] ``confirm_meal``        {"ate": bool}           parent or member
 B2 [wait] ``submit_plate_image``  {"image_id": str|null}  parent or member, optional
-B3 R6 ``check_plate_photo``       quality + face check before any storage use
+B3 R6 ``check_plate_photo``       quality + a second face check before Vision
 B4 R1/R6 ``read_plate_state``     reference only, never decides taste or intake
 B5 [wait] ``confirm_taste``       {"tasted_knowingly": bool}  parent only
 B6 R3 ``build_meal_record`` -> R6 ``save_meal_record`` (one row per record key)
@@ -15,22 +15,18 @@ Rules kept here (CLAUDE.md, planning doc graph B):
 - ``ate: false`` skips the photo and taste questions and records ``not_eaten``.
 - A face in the plate photo: the photo is deleted and Vision is never called.
 - Photos are optional: after 3 tries (1 + 2 retakes) the graph goes on without
-  one. Graph B never ends ``held``; only a failed save fails the job.
+  one. A quality tool error uses a retake and a Vision error leaves the hint unknown.
 - The plate state is a hint shown on the taste screen; "unknown" asks nothing.
 - No answer before the deadline is handled by the ledger (``expired``); the
-  graph never turns silence into "not eaten". R3 agreed (#87): R6 then writes one
-  ``ate: null`` (``unconfirmed``) row, never over an existing row for that day,
-  and a late answer corrects it with ``revision`` + 1.
+  graph never turns silence into "not eaten". R6's #87 server contract writes one
+  ``unconfirmed`` row only if the record key has no row, in the expiry transaction.
+  Late responses get DEADLINE_PASSED; any correction uses a new B job.
 
-Start input (R3 #87/#88, 2026-11-27): graph A's approved result does not carry
-``name``, ``challenge_vegetable`` or ``food_groups`` yet. R3 adds them to the
-final ``recheck_plan`` result and R6 adds ``plan_id`` on approval. Until then
-both are optional here: no ``food_groups`` -> recorded with no groups, no
-``challenge_vegetable`` (also when the menu has no option for it) -> no taste
-question. A taste is never recorded for a vegetable the child was not served.
-
-Tool shapes below are R2 proposals until R6 (photo, save) and R1 (plate state)
-confirm them in #87.
+Start input (R6 #87): the server assigns ``plan_id`` on approval and builds B's
+``plan``, ``child_id`` and ``meal_date`` from that stored plan. B needs the plan
+ID and menu name. Missing ``food_groups`` leaves the list empty and a missing
+``challenge_vegetable`` skips the taste question. The production adapters are
+separate from this graph.
 """
 
 import logging
@@ -54,23 +50,22 @@ class MealRecordTools(Protocol):
     """R6/R1 tools scoped to the current household and job by the Worker factory."""
 
     def check_plate_photo(self, image_id: str) -> dict[str, Any]:
-        """R6 OpenCV quality + face check: {"ok": bool, "issues": [...], "face_detected": bool}."""
+        """Return quality and face status; raise PermissionError for an out-of-scope image."""
         ...
 
     def delete_plate_image(self, image_id: str) -> dict[str, Any]:
-        """R6: delete idempotently, {"deleted": bool}."""
+        """Verify the household, job and image purpose, then delete idempotently."""
         ...
 
     def read_plate_state(self, image_id: str, menu_name: str) -> dict[str, Any]:
         """R1/R6 Vision: {"plate_state": "as_is" | "reduced" | "almost_gone" | "unknown"}."""
         ...
 
-    def save_meal_record(self, record: dict[str, Any], job_id: str) -> None:
-        """R6: one row per ``record_key``; raise on failure.
+    def save_meal_record(self, record: dict[str, Any], job_id: str) -> dict[str, Any]:
+        """Return the stored row, including the revision assigned by R6.
 
-        The same job is applied once. A different plan or a late answer for the
-        same day is a correction: R6 raises ``revision`` (R3 #88; the graph always
-        builds revision 1 until R6 confirms who sets it).
+        Store one row per ``record_key``. Replaying the same job keeps its write
+        idempotent; a new job correcting the same key increments the revision.
         """
         ...
 
@@ -141,20 +136,41 @@ def build_graph_b(tools: MealRecordTools, checkpointer):
     def inspect_plate_photo(state: MealRecordState) -> dict[str, Any]:
         image_id = state["image_id"]
         attempts = state.get("attempts", 0) + 1
-        check = tools.check_plate_photo(image_id)
         update: dict[str, Any] = {"stage": "inspect_plate_photo", "attempts": attempts}
+        try:
+            check = tools.check_plate_photo(image_id)
+            if (
+                not isinstance(check, dict)
+                or type(check.get("ok")) is not bool
+                or type(check.get("face_detected")) is not bool
+            ):
+                raise ValueError("invalid plate photo check")
+        except PermissionError:
+            # A reference outside this job must never be sent to deletion or Vision.
+            return {**update, "image_id": None, "issues": ["check_failed"]}
+        except Exception as exc:
+            logger.warning("Plate photo check failed (%s)", type(exc).__name__)
+            check = {"ok": False, "issues": ["check_failed"], "face_detected": False}
+
         if check.get("face_detected") is True or check.get("ok") is not True:
-            issues = ["face_detected"] if check.get("face_detected") is True else None
-            issues = issues or list(check.get("issues") or []) or ["plate_unreadable"]
+            issues = check.get("issues")
+            if check["face_detected"]:
+                issues = ["face_detected"]
+            elif not isinstance(issues, list) or not issues or not all(_text(i) for i in issues):
+                issues = ["plate_unreadable"]
             # A rejected photo is not kept; a face photo never reaches Vision.
             try:
                 tools.delete_plate_image(image_id)
             except Exception as exc:
                 logger.warning("Plate image cleanup deferred (%s)", type(exc).__name__)
             return {**update, "image_id": None, "issues": issues}
-        result = tools.read_plate_state(image_id, state["plan"]["menu"]["name"])
+        try:
+            result = tools.read_plate_state(image_id, state["plan"]["menu"]["name"])
+        except Exception as exc:
+            logger.warning("Plate state lookup failed (%s)", type(exc).__name__)
+            result = {}
         plate_state = result.get("plate_state") if isinstance(result, dict) else None
-        if plate_state not in PLATE_STATES:
+        if not isinstance(plate_state, str) or plate_state not in PLATE_STATES:
             plate_state = "unknown"
         return {**update, "issues": [], "plate_state": plate_state}
 
@@ -181,8 +197,9 @@ def build_graph_b(tools: MealRecordTools, checkpointer):
             tasted_knowingly=state.get("tasted_knowingly"),
             food_groups=plan.get("food_groups") or (),
         )
-        tools.save_meal_record(record, state["job_id"])
-        return {"stage": "save_meal_record", "record": record}
+        record.pop("revision")
+        saved = tools.save_meal_record(record, state["job_id"])
+        return {"stage": "save_meal_record", "record": saved}
 
     def refresh(state: MealRecordState) -> dict[str, Any]:
         record = state["record"]
@@ -192,6 +209,7 @@ def build_graph_b(tools: MealRecordTools, checkpointer):
             "result": {
                 "status": "approved",
                 "record_key": record["record_key"],
+                "revision": record["revision"],
                 "meal_status": record["status"],
                 "tasted_knowingly": record["tasted_knowingly"],
                 "plate_state": state.get("plate_state"),
