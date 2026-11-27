@@ -272,7 +272,7 @@ def build_graph_c(tools: SchoolMealTools, checkpointer):
                 "result": {
                     "status": "held",
                     "reason": "needs_confirmation",
-                    "cleanup_pending_image_ids": cleanup(state),
+                    "retained_image_ids": state.get("image_ids", []),
                 },
             }
         return {"stage": "confirm_schedule_cells", "rows": rows}
