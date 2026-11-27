@@ -153,6 +153,16 @@ def _summarize(start, end, lunches, dinners, conflicts):
             "food_groups": dict(
                 sorted(Counter(group for groups in lunch_groups for group in groups).items())
             ),
+            # Menus counted as nothing (no known group: "미계산", not zero) and
+            # menus whose groups are R3 name-rule drafts ("추정" on screen).
+            "unclassified_items": sum(
+                not item.get("food_groups") for row in selected_lunches for item in row["items"]
+            ),
+            "estimated_items": sum(
+                item.get("food_group_source") == "rule"
+                for row in selected_lunches
+                for item in row["items"]
+            ),
         },
         "dinner": {
             "confirmed_meals": len(confirmed_dinners),
