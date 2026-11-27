@@ -91,13 +91,31 @@ def test_untrustworthy_source_data_is_a_reason_to_check_not_a_pass(verified_cata
     assert oil_check(result)["facts_doubts"] == doubts
 
 
-def test_facts_for_another_product_are_ignored(verified_catalog):
+def test_facts_for_another_product_are_not_applied_and_ask_again(verified_catalog):
     other = fact(product_id="prod-other-oil", allergy_numbers=[9], flagged_allergens=["shrimp"])
     result = recheck(
         verified_catalog, conditions(verified_catalog, {"oil": other}, allergies=["새우"])
     )
-    assert "allergen_hit" not in codes(result, "issues")
-    assert "facts_doubts" not in oil_check(result)
+    assert "allergen_hit" not in codes(result, "issues")  # another product's data
+    assert oil_check(result)["facts_doubts"] == ["facts_product_mismatch"]
+    assert oil_check(result)["product_id"] == "prod-oil"
+
+
+def test_saved_check_is_not_trusted_when_facts_point_at_another_product(verified_catalog):
+    """CodeRabbit #72: the hash check was skipped and an old check passed."""
+    cond = conditions(
+        verified_catalog,
+        {"oil": fact(product_id="prod-other-oil", label_hash="sha256:new")},
+    )
+    cond["product_labels"]["oil"] = {
+        "status": "confirmed",
+        "product_id": "prod-oil",
+        "allergens": [],
+        "label_hash": "sha256:old",
+    }
+    result = recheck(verified_catalog, cond)
+    assert not result["ok"]
+    assert oil_check(result)["facts_doubts"] == ["facts_product_mismatch"]
 
 
 def test_confirmed_label_is_tied_to_the_label_content(verified_catalog):

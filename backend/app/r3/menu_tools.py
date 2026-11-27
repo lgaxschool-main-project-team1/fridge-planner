@@ -8,7 +8,7 @@ from typing import Any
 
 from app.r3 import allergens
 from app.r3.catalog import PANTRY, Catalog, load_catalog
-from app.r3.conditions import parse
+from app.r3.conditions import ProductFacts, parse
 from app.r3.planner import active_rows
 from app.r3.quantities import merge_amounts
 from app.r3.rules import _entry, check_combo
@@ -79,18 +79,28 @@ class R3MenuTools:
         if not isinstance(current, Mapping):
             parsed = replace(parsed, invalid_fields=(*parsed.invalid_fields, "current_product_ids"))
             current = {}
-        # Source facts count only for the product the household uses now.
-        facts = {
-            ingredient_id: fact
-            for ingredient_id, fact in parsed.facts.items()
-            if fact.product_id == current.get(ingredient_id)
-        }
+        # Source facts count only for the product the household uses now. Facts
+        # for another product mean the input is out of step (R6 rule, r3_tools
+        # 2절): trust neither them nor a saved check, and ask the parent again.
+        facts = {}
+        mismatched = set()
+        for ingredient_id, fact in parsed.facts.items():
+            if fact.product_id == current.get(ingredient_id):
+                facts[ingredient_id] = fact
+            else:
+                mismatched.add(ingredient_id)
+                facts[ingredient_id] = ProductFacts(
+                    product_id=current.get(ingredient_id) or fact.product_id,
+                    label_hash=None,
+                    known=frozenset(),
+                    doubts=("facts_product_mismatch",),
+                )
 
         def label_still_valid(ingredient_id):
             # A confirmed label is tied to the current product and, when the
             # source gives one, to the same label content (R6 label_hash, #52).
             label = saved[ingredient_id]
-            if label["product_id"] != current.get(ingredient_id):
+            if ingredient_id in mismatched or label["product_id"] != current.get(ingredient_id):
                 return False
             fact = facts.get(ingredient_id)
             return (
