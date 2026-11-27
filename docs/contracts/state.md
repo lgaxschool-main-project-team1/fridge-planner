@@ -80,6 +80,7 @@ running ──(확인 필요)──> waiting ──(응답·조건부 UPDATE 성
 running ──> done | failed
 waiting ──(기한 초과·schema_version 변경)──> expired
 waiting(choose_followups) ──(기한 초과)──> done(approved)   # A9 승인 이후 선택 대기만 해당, 제안
+waiting(submit_plate_image·confirm_taste) ──(기한 초과)──> done(approved)   # B1 ate: true 이후, 같은 트랜잭션에서 기록 저장, 제안(#87)
 resuming ──(schema_version 변경)──> expired
 resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구 규칙
 ```
@@ -88,7 +89,8 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 
 - 작업 생성 시 원장 상태는 `queued`이며, Worker가 작업을 인수하면 `running`으로 바꾼다(`WHERE status='queued' AND version=?`).
 - **R2 추가 제안(R6 확인 필요):** 원장 저장 후 Celery 등록이 실패하면 `queued`에도 멈출 수 있다. 일정 시간이 지난 `queued`는 `resuming`과 같은 복구 규칙(재등록)으로 처리한다.
-- **A10 미응답(제안·R2 확인 필요):** `choose_followups`는 A9 승인이 끝난 뒤의 선택 대기이므로 기한이 지나도 `expired`가 아니라 `done`(`result_status=approved`)으로 종료한다. `result.followups`는 `{"shopping_item_ids": [], "preheat_oven": false}`, `result.followups_skipped=true`로 남긴다. 장보기 추가·오븐 예열은 부모가 고른 경우에만 실행하므로 미응답이면 실행하지 않는다. 전이는 `UPDATE … SET status='done', result_status='approved', version=version+1 WHERE id=? AND status='waiting' AND pending_type='choose_followups' AND version=? AND deadline_at <= :now`로 하고, 응답과 경합하면 버전이 먼저 오른 쪽만 성공한다(0행이면 결과를 버린다). 기한 뒤에 도착한 응답은 `409 DEADLINE_PASSED`다. 다른 확인 종류의 기한 초과와 `schema_version` 변경은 그대로 `expired`다.
+- **A10 미응답(제안·R2 확인 필요):** `choose_followups`는 A9 승인이 끝난 뒤의 선택 대기이므로 기한이 지나도 `expired`가 아니라 `done`(`result_status=approved`)으로 종료한다. `result.followups`는 `{"shopping_item_ids": [], "preheat_oven": false}`, `result.followups_skipped=true`로 남긴다. 장보기 추가·오븐 예열은 부모가 고른 경우에만 실행하므로 미응답이면 실행하지 않는다. 전이는 `UPDATE … SET status='done', result_status='approved', version=version+1 WHERE id=? AND status='waiting' AND pending_type='choose_followups' AND version=? AND deadline_at <= :now`로 하고, 응답과 경합하면 버전이 먼저 오른 쪽만 성공한다(0행이면 결과를 버린다). 기한 뒤에 도착한 응답은 `409 DEADLINE_PASSED`다. 아래 B2·B5와 이 A10을 뺀 다른 확인 종류의 기한 초과와 `schema_version` 변경은 그대로 `expired`다.
+- **B2·B5 미응답(제안, 2026-11-27 R6 #87 요청·R2 수용):** `submit_plate_image`·`confirm_taste`는 B1에서 `ate: true`를 받은 뒤의 대기라서, 기한이 지나도 `expired`가 아니라 `done`(`result_status=approved`)으로 종료한다. 확인된 저녁이 집계에서 빠지지 않게 하기 위해서다. 전이는 `UPDATE … SET status='done', result_status='approved', version=version+1 WHERE id=? AND status='waiting' AND pending_type IN ('submit_plate_image','confirm_taste') AND version=? AND deadline_at <= :now`로 하고, **같은 트랜잭션에서** 이미 받은 `ate: true`로 식후 기록을 저장한다(사진 없음, `tasted_knowingly: null`, 맛봄 횟수 제외, 식품군은 승인된 계획 기준). 0행이면 응답이 먼저 선점한 것이므로 기록하지 않는다. 통과한 접시 사진이 있으면 원본 삭제와 달력용 자르기도 R6 만료 처리가 하며, 실패하면 정리 작업이 다시 시도한다. B1 `confirm_meal` 기한 초과만 `expired`이고, 그날 `record_key` 행이 없을 때만 `unconfirmed`를 쓴다(6절).
 - 종료 상태는 `done`·`failed`·`expired`다. 승인·거절·보류는 상태가 아니라 `result_status`로 구분한다.
 - `expired` 작업은 재개할 수 없다(응답은 `409`). R4 화면은 새 작업으로 다시 시작하도록 안내한다.
 - **재개 규칙**
@@ -196,7 +198,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 - `idempotency_record`
   - 키 범위는 사용자·가구·경로로 묶는다(08 공통 규칙). 같은 키·같은 입력은 원래 결과를, 입력이 다르면 `409`를 반환한다.
   - `request_hash`, `result`(JSON), `created_at`을 저장하고 7일 보관한다.
-- 식후 기록·맛봄 기록·장보기 추가·리포트 생성은 7일 뒤에도 중복되면 안 된다. 업무 테이블에 `UNIQUE(plan_id, 동작)`·`UNIQUE(household_id, 아이 ID, 날짜, 끼니)`(아이가 둘 이상인 가구, 제안) 같은 영구 제약을 함께 둔다.
+- 식후 기록·맛봄 기록·장보기 추가·리포트 생성은 7일 뒤에도 중복되면 안 된다. 업무 테이블에 `UNIQUE(plan_id, 동작)`·`UNIQUE(household_id, 아이 ID, 날짜, 끼니)`(아이가 둘 이상인 가구, 제안) 같은 영구 제약을 함께 둔다. 단, 식후 기록은 늦은 정정을 같은 계획의 **새 B 작업**으로 처리하므로 `UNIQUE(plan_id, 동작)`을 적용하지 않는다. `record_key`(가구·아이·날짜·저녁) 한 행만 두고, 같은 작업의 재실행은 그대로 두며 다른 작업의 정정은 `revision`을 올려 갱신한다(R6 #87).
 
 ## 9. 미결 사항
 
