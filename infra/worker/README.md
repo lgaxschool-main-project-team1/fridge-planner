@@ -57,7 +57,7 @@ Agent는 API 배포 job의 digest와 API 서버에서 실행 중인 컨테이너
 
 - AWS API 보안 그룹의 TCP 22 소스에 Agent 보안 그룹을 추가한다. 기존 Front 경유 관리 규칙도 유지한다.
 - API 서버에 전용 `oneeat-digest` 계정을 만들고 Docker 그룹은 부여하지 않는다. `infra/scripts/read_backend_image.sh`를 root 소유·0755로 `/usr/local/sbin/oneeat-read-backend-image`에 설치한다. sudoers에는 `oneeat-digest ALL=(root) NOPASSWD: /usr/local/sbin/oneeat-read-backend-image ""`만 허용하고 `visudo -c`로 검사한다.
-- Agent의 `gh-runner` 계정에서 전용 SSH 키를 `~/.ssh/oneeat-api-digest`로 생성한다. 공개키만 API의 전용 계정 `authorized_keys`에 등록하고 `restrict,command="/usr/bin/sudo -n /usr/local/sbin/oneeat-read-backend-image"` 접두사를 붙인다. 개인키 권한은 0600으로 유지한다.
+- Agent의 `gh-runner` 계정에서 전용 SSH 키를 `~/.ssh/oneeat-api-digest`로 생성한다. 공개키만 API의 전용 계정 `authorized_keys`에 등록하고 `from="10.20.2.7",restrict,command="/usr/bin/sudo -n /usr/local/sbin/oneeat-read-backend-image"` 접두사를 붙인다. 개인키 권한은 0600으로 유지한다.
 - 기존 관리 SSH 연결로 확인한 API 서버 호스트 공개키를 Agent의 `~/.ssh/oneeat-api-known-hosts`에 고정한다. `gh-runner`로 접속했을 때 API digest 한 줄이 반환되는지 확인한 뒤 릴리스한다.
 
 ## Agent 서버 수동 적용 — CI 확인 및 이미지 발행 후
