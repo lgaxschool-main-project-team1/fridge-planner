@@ -190,7 +190,7 @@ git status
 ## 배포 담당자만 · develop → main 릴리스
 
 도우미 **8번**은 `base main / compare develop` 릴리스 PR 창을 엽니다. **Create a merge commit**으로 병합합니다. 기능 PR의 Squash와 구분하세요.
-main 병합 후 검사·NCR 이미지 발행이 성공하면 **백엔드 API 자동 배포**가 실행됩니다. Flutter 앱 배포·Agent 자동 배포는 별도입니다.
+main 병합 후 검사·ECR 이미지 발행이 성공하면 **백엔드 API 자동 배포**가 실행됩니다. Flutter 앱 배포·Agent 자동 배포는 별도입니다.
 
 ## 문제가 생겼을 때
 
