@@ -1,0 +1,214 @@
+"""Graph B (meal_record) through the registered builder, the runner and R3 records."""
+
+import pytest
+from langgraph.checkpoint.memory import InMemorySaver
+
+from app.graphs.graph_b import MAX_PLATE_PHOTOS, build_graph_b
+from app.graphs.registry import build_graph
+from app.graphs.runner import GraphRunner, InMemoryJobLedger, JobForbidden
+
+HOUSEHOLD = "house-1"
+PLAN = {
+    "status": "approved",
+    "plan_id": "plan-1",
+    "menu": {"name": "두부 브로콜리 덮밥"},
+    "challenge_vegetable": "브로콜리",
+    "food_groups": ["곡류", "단백질", "채소"],
+}
+INPUT = {"child_id": "child-별님", "meal_date": "2026-12-01", "plan": PLAN}
+
+
+class Tools:
+    """R6/R1 stand-ins. Each photo check result is taken in order."""
+
+    def __init__(self, checks=None, plate_state="reduced", save_fails=False):
+        self.checks = list(checks or [{"ok": True, "issues": [], "face_detected": False}])
+        self.plate_state = plate_state
+        self.save_fails = save_fails
+        self.calls: dict[str, list] = {}
+
+    def _log(self, name, value):
+        self.calls.setdefault(name, []).append(value)
+
+    def check_plate_photo(self, image_id):
+        self._log("check", image_id)
+        return self.checks.pop(0) if len(self.checks) > 1 else self.checks[0]
+
+    def delete_plate_image(self, image_id):
+        self._log("delete", image_id)
+        return {"deleted": True}
+
+    def read_plate_state(self, image_id, menu_name):
+        self._log("vision", (image_id, menu_name))
+        return {"plate_state": self.plate_state}
+
+    def save_meal_record(self, record, job_id):
+        self._log("save", (record, job_id))
+        if self.save_fails:
+            raise RuntimeError("db down")
+
+    def refresh_balance(self, household_id, child_id, meal_date):
+        self._log("balance", (household_id, child_id, meal_date))
+        return {"basis": "recorded_meals"}
+
+
+def start(tools, inputs=None, ledger=None):
+    graph = build_graph("meal_record", tools, checkpointer=InMemorySaver())
+    runner = GraphRunner(graph, "meal_record", ledger or InMemoryJobLedger())
+    return runner, runner.start("job-1", HOUSEHOLD, inputs or INPUT)
+
+
+def reply(runner, job, value, role="parent"):
+    return runner.resume(job.job_id, HOUSEHOLD, role, job.version, value, actor_id="u1")
+
+
+def saved_record(tools):
+    ((record, job_id),) = tools.calls["save"]
+    assert job_id == "job-1"
+    return record
+
+
+def test_full_path_with_photo_and_taste():
+    tools = Tools()
+    runner, job = start(tools)
+    assert job.pending == {"kind": "confirm_meal", "menu": {"name": "두부 브로콜리 덮밥"}}
+
+    job = reply(runner, job, {"ate": True}, role="member")  # member may answer B1
+    assert job.pending["kind"] == "submit_plate_image"
+    assert job.pending["optional"] is True
+    job = reply(runner, job, {"image_id": "plate-1"}, role="member")
+
+    assert job.pending == {
+        "kind": "confirm_taste",
+        "vegetable": "브로콜리",
+        "plate_state": "reduced",
+    }
+    job = reply(runner, job, {"tasted_knowingly": True})
+
+    assert (job.status, job.result_status) == ("done", "approved")
+    record = saved_record(tools)
+    assert (record["status"], record["vegetable"], record["tasted_knowingly"]) == (
+        "confirmed",
+        "브로콜리",
+        True,
+    )
+    assert record["food_groups"] == ["곡류", "단백질", "채소"]
+    assert job.result["record_key"] == record["record_key"]
+    assert job.result["balance"] == {"basis": "recorded_meals"}
+    assert "delete" not in tools.calls  # a passing photo is kept (retention: R6)
+
+
+def test_not_eaten_skips_photo_and_taste():
+    tools = Tools()
+    runner, job = start(tools)
+    job = reply(runner, job, {"ate": False})
+
+    assert (job.status, job.result_status) == ("done", "approved")
+    record = saved_record(tools)
+    assert (record["status"], record["vegetable"], record["tasted_knowingly"]) == (
+        "not_eaten",
+        None,
+        None,
+    )
+    assert record["food_groups"] == []
+    assert "check" not in tools.calls
+
+
+def test_skipped_photo_goes_straight_to_taste():
+    tools = Tools()
+    runner, job = start(tools)
+    job = reply(runner, job, {"ate": True})
+    job = reply(runner, job, {"image_id": None})
+
+    assert job.pending == {"kind": "confirm_taste", "vegetable": "브로콜리", "plate_state": None}
+    assert "check" not in tools.calls
+
+
+def test_no_challenge_vegetable_records_without_taste_question():
+    tools = Tools()
+    runner, job = start(tools, {**INPUT, "plan": {**PLAN, "challenge_vegetable": None}})
+    job = reply(runner, job, {"ate": True})
+    job = reply(runner, job, {"image_id": None})
+
+    assert (job.status, job.result_status) == ("done", "approved")
+    assert saved_record(tools)["tasted_knowingly"] is None
+
+
+def test_face_photo_is_deleted_and_never_reaches_vision():
+    face = {"ok": True, "issues": [], "face_detected": True}
+    ok = {"ok": True, "issues": [], "face_detected": False}
+    tools = Tools(checks=[face, ok])
+    runner, job = start(tools)
+    job = reply(runner, job, {"ate": True})
+    job = reply(runner, job, {"image_id": "plate-face"})
+
+    assert job.pending["kind"] == "submit_plate_image"
+    assert job.pending["issues"] == ["face_detected"]
+    assert tools.calls["delete"] == ["plate-face"]
+    assert "vision" not in tools.calls
+
+    job = reply(runner, job, {"image_id": "plate-2"})
+    assert tools.calls["vision"] == [("plate-2", "두부 브로콜리 덮밥")]
+    assert job.pending["kind"] == "confirm_taste"
+
+
+def test_retakes_are_capped_and_the_job_goes_on_without_a_photo():
+    tools = Tools(checks=[{"ok": False, "issues": ["blur"], "face_detected": False}])
+    runner, job = start(tools)
+    job = reply(runner, job, {"ate": True})
+    for i in range(MAX_PLATE_PHOTOS):
+        assert job.pending["kind"] == "submit_plate_image"
+        job = reply(runner, job, {"image_id": f"plate-{i}"})
+
+    # Photos are optional: never held, the taste question still comes.
+    assert job.pending == {"kind": "confirm_taste", "vegetable": "브로콜리", "plate_state": None}
+    assert tools.calls["delete"] == ["plate-0", "plate-1", "plate-2"]
+
+
+def test_unexpected_plate_state_becomes_unknown():
+    tools = Tools(plate_state="eaten_all")  # intake is never claimed
+    runner, job = start(tools)
+    job = reply(runner, job, {"ate": True})
+    job = reply(runner, job, {"image_id": "plate-1"})
+
+    assert job.pending["plate_state"] == "unknown"
+
+
+def test_member_cannot_confirm_taste():
+    runner, job = start(Tools())
+    job = reply(runner, job, {"ate": True})
+    job = reply(runner, job, {"image_id": None})
+
+    with pytest.raises(JobForbidden):
+        reply(runner, job, {"tasted_knowingly": True}, role="member")
+
+
+def test_save_failure_fails_the_job():
+    ledger = InMemoryJobLedger()
+    runner, job = start(Tools(save_fails=True), ledger=ledger)
+    with pytest.raises(RuntimeError):
+        reply(runner, job, {"ate": False})
+
+    assert ledger.get("job-1").status == "failed"
+
+
+@pytest.mark.parametrize(
+    "inputs",
+    [
+        {**INPUT, "plan": {**PLAN, "status": "held"}},
+        {**INPUT, "plan": {**PLAN, "plan_id": ""}},
+        {**INPUT, "child_id": ""},
+        {key: value for key, value in INPUT.items() if key != "plan"},
+    ],
+)
+def test_only_an_approved_plan_starts_graph_b(inputs):
+    ledger = InMemoryJobLedger()
+    with pytest.raises(ValueError):
+        start(Tools(), inputs, ledger=ledger)
+
+    assert ledger.get("job-1").status == "failed"
+
+
+def test_requires_checkpointer():
+    with pytest.raises(ValueError, match="checkpointer"):
+        build_graph_b(Tools(), checkpointer=None)
