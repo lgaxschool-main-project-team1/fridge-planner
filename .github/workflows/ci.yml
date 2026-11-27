@@ -286,13 +286,29 @@ jobs:
       needs.deploy-backend.outputs.deployed_image != ''
     runs-on: [self-hosted, Linux, X64, aws-agent-deploy]
     timeout-minutes: 25
+    concurrency:
+      group: agent-deployment
+      cancel-in-progress: false
     steps:
+      - name: Skip superseded main commits
+        id: current
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const {data} = await github.rest.repos.getBranch({
+              ...context.repo, branch: 'main'
+            });
+            const current = data.commit.sha === context.sha;
+            core.setOutput('current', String(current));
+            if (!current) core.info('A newer main commit exists; skipping Agent deployment.');
       - uses: actions/checkout@v6
+        if: steps.current.outputs.current == 'true'
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Deploy Worker and verify queue execution
+        if: steps.current.outputs.current == 'true'
         env:
           IMAGE_REF: ${{ needs.deploy-backend.outputs.deployed_image }}
           AWS_REGION: ${{ vars.AWS_REGION }}

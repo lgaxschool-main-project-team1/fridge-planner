@@ -60,11 +60,13 @@ class DeployWorkerTests(unittest.TestCase):
             if command[8] == "pull":
                 raise subprocess.CalledProcessError(1, command)
 
-        with patch.object(
-            deploy_worker.subprocess, "run", side_effect=fail_pull
-        ) as run:
-            with self.assertRaises(subprocess.CalledProcessError):
-                self.deploy()
+        with (
+            patch.object(
+                deploy_worker.subprocess, "run", side_effect=fail_pull
+            ) as run,
+            self.assertRaises(subprocess.CalledProcessError),
+        ):
+            self.deploy()
 
         self.assertEqual(self.env_file.read_bytes(), self.previous_env)
         self.assertEqual(self.compose_file.read_bytes(), self.previous_compose)
@@ -84,11 +86,13 @@ class DeployWorkerTests(unittest.TestCase):
                 self.assertEqual(self.env_file.read_bytes(), self.previous_env)
                 self.assertEqual(self.compose_file.read_bytes(), self.previous_compose)
 
-        with patch.object(
-            deploy_worker.subprocess, "run", side_effect=fail_first_smoke
-        ) as run:
-            with self.assertRaises(subprocess.CalledProcessError):
-                self.deploy()
+        with (
+            patch.object(
+                deploy_worker.subprocess, "run", side_effect=fail_first_smoke
+            ) as run,
+            self.assertRaises(subprocess.CalledProcessError),
+        ):
+            self.deploy()
 
         self.assertEqual(
             [call.args[0][8] for call in run.call_args_list],

@@ -53,7 +53,7 @@ TLS 설정을 포함한 두 Compose를 이후 Redis 관리 명령에도 함께 �
 
 ## Agent 서버 수동 적용 — CI 확인 및 이미지 발행 후
 
-현재 main CD는 API만 배포한다. develop PR은 이미지를 발행하지 않는다.
+main CD는 API 배포 성공 후 같은 ECR digest로 Agent를 배포한다. 실서버에서의 첫 Agent 자동 배포 검증은 확인 필요다. develop PR은 이미지를 발행하지 않는다. 아래 수동 절차는 초기 설치와 복구에 사용한다.
 검증한 변경을 main에 릴리스해 ECR 이미지 digest를 확보한 후 Agent에 별도로 적용한다.
 이전 API 전용 이미지에는 Celery가 없으므로 기존 digest를 그대로 사용하지 않는다.
 배포할 파일: `infra/compose.worker.yaml`, `infra/worker/worker.env.example`.
