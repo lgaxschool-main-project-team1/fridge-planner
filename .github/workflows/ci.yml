@@ -223,6 +223,8 @@ jobs:
   deploy-backend:
     name: Deploy backend on AWS
     needs: docker
+    outputs:
+      deployed_image: ${{ steps.deploy.outputs.deployed_image }}
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: [self-hosted, Linux, X64, aws-backend-deploy]
     timeout-minutes: 15
@@ -247,6 +249,7 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
       - name: Deploy verified image and check health
+        id: deploy
         if: steps.current.outputs.current == 'true'
         env:
           IMAGE_REF: ${{ needs.docker.outputs.image_ref }}
@@ -272,3 +275,68 @@ jobs:
 
           python3 infra/scripts/deploy_backend.py \
             --compose infra/compose.backend.yaml --image "$IMAGE_REF"
+          printf 'deployed_image=%s\n' "$IMAGE_REF" >> "$GITHUB_OUTPUT"
+
+  deploy-agent:
+    name: Deploy Agent Worker on AWS
+    needs: deploy-backend
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      needs.deploy-backend.outputs.deployed_image != ''
+    runs-on: [self-hosted, Linux, X64, aws-agent-deploy]
+    timeout-minutes: 25
+    concurrency:
+      group: agent-deployment
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Deploy Worker and verify queue execution
+        env:
+          IMAGE_REF: ${{ needs.deploy-backend.outputs.deployed_image }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          ECR_REPOSITORY_URI: ${{ vars.ECR_REPOSITORY_URI }}
+        run: |
+          set -euo pipefail
+          : "${IMAGE_REF:?Deployed backend digest is missing}"
+          : "${AWS_REGION:?AWS_REGION is missing}"
+          : "${ECR_REPOSITORY_URI:?ECR_REPOSITORY_URI is missing}"
+
+          digest="${IMAGE_REF#"$ECR_REPOSITORY_URI"@sha256:}"
+          if [[ "$IMAGE_REF" != "$ECR_REPOSITORY_URI@sha256:"* || ! "$digest" =~ ^[a-f0-9]{64}$ ]]; then
+            echo "Image reference does not match the configured ECR repository and digest format" >&2
+            exit 1
+          fi
+
+          registry="${ECR_REPOSITORY_URI%%/*}"
+          export DOCKER_CONFIG
+          DOCKER_CONFIG=$(mktemp -d "$RUNNER_TEMP/ecr-agent-deploy.XXXXXX")
+          trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
+          aws ecr get-login-password --region "$AWS_REGION" |
+            docker login "$registry" --username AWS --password-stdin
+
+          if ! live_image=$(ssh -F /dev/null \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o GlobalKnownHostsFile=/dev/null \
+            -o UserKnownHostsFile="$HOME/.ssh/oneeat-api-known-hosts" \
+            -o ConnectTimeout=5 -o ServerAliveInterval=5 -o ServerAliveCountMax=2 \
+            -i "$HOME/.ssh/oneeat-api-digest" \
+            oneeat-digest@10.20.2.6); then
+            echo "Could not verify the deployed API image; Worker deployment stopped." >&2
+            exit 1
+          fi
+          if [[ ! "$live_image" =~ ^[0-9]{12}\.dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com/oneeat-backend@sha256:[a-f0-9]{64}$ ]]; then
+            echo "API image lookup returned an invalid digest; Worker deployment stopped." >&2
+            exit 1
+          fi
+          if [[ "$live_image" != "$IMAGE_REF" ]]; then
+            echo "::notice::The API is running a different digest. Skipping Worker deployment for this run."
+            exit 0
+          fi
+
+          python3 infra/scripts/deploy_worker.py \
+            --compose infra/compose.worker.yaml --image "$IMAGE_REF"
