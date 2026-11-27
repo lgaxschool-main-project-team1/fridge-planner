@@ -36,7 +36,9 @@ EXPIRABLE: frozenset[str] = frozenset({"waiting", "resuming"})
 
 # Proposal: who may answer each wait point (server re-checks this, R6).
 # Names follow docs/contracts/state.md section 6. ``member`` rights are still
-# open (section 9 item 4), so only ``parent`` may answer until that is agreed.
+# open (section 9 item 4), so only ``parent`` may answer, except graph B's meal
+# check and plate photo (2026-11-27 R2 decision for R5, #87). Approval, allergy
+# changes and the taste record stay parent-only.
 ALLOWED_ROLES: dict[str, frozenset[str]] = {
     "choose_menu": frozenset({"parent"}),
     "submit_fridge_image": frozenset({"parent"}),
@@ -46,6 +48,9 @@ ALLOWED_ROLES: dict[str, frozenset[str]] = {
     "approve_plan": frozenset({"parent"}),
     "submit_schedule_image": frozenset({"parent"}),
     "confirm_schedule_cells": frozenset({"parent"}),
+    "confirm_meal": frozenset({"parent", "member"}),
+    "submit_plate_image": frozenset({"parent", "member"}),
+    "confirm_taste": frozenset({"parent"}),
 }
 
 REQUIRED_ANSWER_KEYS: dict[str, str] = {
@@ -56,6 +61,9 @@ REQUIRED_ANSWER_KEYS: dict[str, str] = {
     "approve_plan": "approved",
     "submit_schedule_image": "image_id",
     "confirm_schedule_cells": "cells",
+    "confirm_meal": "ate",
+    "submit_plate_image": "image_id",
+    "confirm_taste": "tasted_knowingly",
 }
 
 # A8 ``resolve_ingredients`` answers (state.md section 6, R3/R6 #60). Each pending
@@ -366,6 +374,14 @@ def _check_answer(kind: str, answer: dict[str, Any], pending: dict[str, Any]) ->
             raise InvalidAnswer("option_id must be an offered option id or null")
     if kind == "approve_plan" and not isinstance(answer["approved"], bool):
         raise InvalidAnswer("approved must be a boolean")
+    if kind == "confirm_meal" and not isinstance(answer["ate"], bool):
+        raise InvalidAnswer("ate must be a boolean")
+    if kind == "confirm_taste" and not isinstance(answer["tasted_knowingly"], bool):
+        raise InvalidAnswer("tasted_knowingly must be a boolean")
+    # The plate photo is optional: null skips it.
+    if kind == "submit_plate_image" and answer["image_id"] is not None:
+        if not _is_text(answer["image_id"]):
+            raise InvalidAnswer("image_id must be a non-empty string or null")
     if kind == "resolve_ingredients":
         _check_resolutions(answer["items"], pending)
     if kind == "confirm_ingredients":

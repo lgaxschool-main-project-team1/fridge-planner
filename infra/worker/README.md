@@ -75,6 +75,11 @@ chmod 600 worker.env
 ```
 
 `worker.env`의 WORKER_IMAGE를 검증한 이미지 digest로 교체한다. REDIS_HOST·MYSQL_HOST는 backend 사설 IP이다.
+기동 전에 자리표시자가 남지 않았는지 따로 확인한다. `config --quiet`는 Compose 문법만 검사하고 계정 ID·digest 교체 여부는 확인하지 않는다. 아래 명령이 줄을 출력하면 실패한 것이므로, 해당 값을 실제 값으로 바꾼 뒤 다음 단계로 진행한다.
+
+```bash
+! grep -n 'REPLACE_WITH_' worker.env
+```
 `secrets/mysql_runtime_password`는 백엔드에서 SSH 경유로 받는다(`../data/README.md`의 MySQL 런타임 계정·TLS 적용 6단계). 이 파일이 없으면 Compose가 기동하지 않는다.
 현재 Agent 비밀번호 파일은 root:0600이므로 UID 10001로 실행하는 컨테이너가 읽을 수 없다.
 서버 root에서 아래 권한을 적용한다. 부모 디렉터리 0700으로 호스트 접근을 제한하고, 파일은 컨테이너에서 읽도록 0644로 설정한다.
