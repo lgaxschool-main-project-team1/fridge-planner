@@ -276,7 +276,6 @@ jobs:
           python3 infra/scripts/deploy_backend.py \
             --compose infra/compose.backend.yaml --image "$IMAGE_REF"
           printf 'deployed_image=%s\n' "$IMAGE_REF" >> "$GITHUB_OUTPUT"
-
   deploy-agent:
     name: Deploy Agent Worker on AWS
     needs: deploy-backend
@@ -340,3 +339,67 @@ jobs:
 
           python3 infra/scripts/deploy_worker.py \
             --compose infra/compose.worker.yaml --image "$IMAGE_REF"
+  deploy-front:
+    name: Deploy Front Nginx on AWS
+    needs: deploy-backend
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      needs.deploy-backend.outputs.deployed_image != ''
+    runs-on: [self-hosted, Linux, X64, aws-front-deploy]
+    timeout-minutes: 15
+    outputs:
+      changed: ${{ steps.deploy.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Apply changed Front configuration
+        id: deploy
+        run: |
+          set -euo pipefail
+          installed=/opt/fridge-planner/infra
+          files=(
+            compose.front.yaml
+            compose.front.acme.yaml
+            compose.front.https.yaml
+            nginx/default.conf
+            nginx/https.conf
+          )
+
+          changed=false
+          for file in "${files[@]}"; do
+            if ! cmp -s -- "infra/$file" "$installed/$file"; then
+              changed=true
+              break
+            fi
+          done
+
+          if [[ -e "$installed/.front-deploy-rollback.json" ]]; then
+            changed=true
+          fi
+
+          if [[ "$changed" == true ]]; then
+            python3 infra/scripts/deploy_front.py \
+              --directory "$installed" --source infra
+          else
+            echo "Front configuration is already current; Nginx was not restarted."
+          fi
+          printf 'changed=%s\n' "$changed" >> "$GITHUB_OUTPUT"
+
+  verify-front-public:
+    name: Verify public Front HTTPS
+    needs: deploy-front
+    if: needs.deploy-front.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check public API health through Front
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error \
+            --retry 3 --retry-delay 2 --max-time 10 \
+            https://oneeat.duckdns.org/api/health |
+            python3 -c 'import json, sys; sys.exit(json.load(sys.stdin) != {"status": "ok"})'
