@@ -1,5 +1,37 @@
 # MySQL 논리 백업·격리 복원 검사
 
+## AWS 백업 운영 — 2026-11-27
+
+AWS 서울 API 서버에서 매일 03:00 KST에 최대 5분 지연을 두고 실행한다. `Persistent=true`이므로 서버가 정지 중 놓친 실행은 시작 이후 보충된다. AWS에서 수동 실행, systemd 서비스·타이머 실행, S3 왕복 체크섬 일치와 Mac 복호화를 사용자 보고로 확인했다.
+
+| 항목 | 현재 AWS 설정 |
+| --- | --- |
+| 실행 파일 | `/opt/fridge-planner/infra/scripts/scheduled_backup_aws.py` |
+| 덤프·복원 도구 | 같은 디렉터리의 `mysql_backup.py` 및 현재 배포의 `data.env`, 데이터 Compose 두 파일 |
+| 공개키 | `/opt/fridge-planner/infra/secrets/backup_age_recipient.txt`, 0600. Mac에 복호화 개인키 보관 |
+| 원격 보관 | `oneeat-backups-146415808960-ap-northeast-2-an`의 `mysql/`, 서울 리전, API EC2 역할 |
+| 상태 파일 | `/var/backups/fridge-planner/last-attempt.json`, `last-success.json` |
+
+**서버 재구성.** AWS 실행 파일은 호스트에서 배치한 복사본이다. 저장소의 `scheduled_backup.py`를 바탕으로 버킷과 리전(`ap-northeast-2`)을 지정하고, NCP 전용 endpoint·고정 키 주입·EC2 메타데이터 비활성화·`--acl private` 옵션을 제거한다. CLI의 프로필·공유 자격 파일은 계속 무시해 EC2 역할을 사용한다. 덤프·격리 검사·암호화·체크섬 비교와 상태 기록 순서는 유지한다. AWS 버전은 API 자동 배포에 포함되지 않는다.
+
+기존 systemd 서비스 템플릿의 `ExecStart`를 아래처럼 바꿔 설치하고, 먼저 서비스를 1회 실행한 후 타이머를 활성화한다. 성공 시 S3 백업 한 건이 추가된다.
+
+```ini
+ExecStart=/usr/bin/python3 /opt/fridge-planner/infra/scripts/scheduled_backup_aws.py --secrets /opt/fridge-planner/infra/secrets
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl start fridge-mysql-backup.service
+sudo systemctl show fridge-mysql-backup.service -p Result -p ExecMainStatus
+sudo systemctl enable --now fridge-mysql-backup.timer
+systemctl list-timers --all fridge-mysql-backup.timer
+systemctl show fridge-mysql-backup.timer -p LastTriggerUSec
+sudo journalctl -u fridge-mysql-backup.service -n 20 --no-pager
+```
+
+외부 복구 검증은 `last-success.json`의 버킷·객체 키·SHA-256으로 S3 파일을 내려받아 비교하고, Mac에서 개인키로 복호화해 SQL gzip과 JSON 명세를 확인했다. 업무 데이터의 외부 복원과 서버 손실 복구는 확인이 필요하다.
+
 ## 범위와 상태
 
 R6 운영 도구다. `fridge_planner` 스키마·데이터·트리거·루틴·이벤트를 SQL gzip으로 저장한다.
@@ -73,7 +105,7 @@ CI는 일회성 MySQL의 테스트 행을 포함한 DB를 백업하고 별도 �
 - 남은 운영 준비: 개인키 별도 복구용 사본 보관, 백업 삭제·덮어쓰기 방지, 보존 정책·실패 알림, 별도 복구 담당자 자격, 신뢰할 수 있는 원본 해시/이미지 보존, 임시 복호화 파일 정리. 백업 키는 삭제 요청도 가능하므로 불변 백업이라고 표현하지 않는다.
 - 서버/Mac 임시 파일과 암호화 이전 로컬 덤프는 자동 정리하지 않았다. 저장소 객체와 검증 원본을 구분해 보존·정리하며, 개인키나 백업 버킷 전체를 삭제하는 명령을 사용하지 않는다.
 
-## 정기 실행 — 수동 검증·타이머 활성화
+## 정기 실행 이력 — 네이버 클라우드
 
 `infra/scripts/scheduled_backup.py`는 다음 순서를 실행한다.
 
