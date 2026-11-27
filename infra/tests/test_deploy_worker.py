@@ -61,9 +61,7 @@ class DeployWorkerTests(unittest.TestCase):
                 raise subprocess.CalledProcessError(1, command)
 
         with (
-            patch.object(
-                deploy_worker.subprocess, "run", side_effect=fail_pull
-            ) as run,
+            patch.object(deploy_worker.subprocess, "run", side_effect=fail_pull) as run,
             self.assertRaises(subprocess.CalledProcessError),
         ):
             self.deploy()
