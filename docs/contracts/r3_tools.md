@@ -49,6 +49,19 @@ R6가 파싱만 하고 판단 없이 넘기며, R3가 판정한다. `current_pro
 - 번호로 읽은 코드와 플래그 코드가 다르면 `numbers_flags_disagree`다.
 - 원본 값만으로 승인하지 않는다(21쪽 "확인 전 자동 승인 금지"). 부모 확인 성분표가 없으면 `label_unconfirmed`이고, A8 확인 항목(`label_unchecked`)에 `product_id`와 위 사유 목록 `facts_doubts`를 싣는다(빈 목록이면 원본은 깨끗하지만 포장 확인이 남았다는 뜻).
 - 형식이 틀린 값(목록 아닌 번호, 문자열 번호, 빈 `product_id` 등)은 `conditions_invalid`로 보류한다.
+- **확인 인정 조건 — 요구사항(확정, [state](state.md) 6절):** 부모 확인은 현재 제품의 `product_id`와 `label_hash`가 모두 같을 때만 인정한다. 서버(R6) 승인 API도 같은 조건을 적용한다.
+- **현재 R3 동작과 예외(구현됨):**
+  - 같은 재료의 `product_facts`에 `label_hash`가 있으면 저장된 확인의 해시와 비교하고, 다르면 확인을 인정하지 않는다.
+  - **예외:** `product_facts`가 없거나 그 안에 `label_hash`가 없으면 해시 비교를 건너뛰고 `product_id`만 본다. 즉 요구사항은 아래 R6 입력 조건이 지켜질 때만 보장된다.
+  - `product_facts`가 현재 제품과 다른 제품을 가리키면 그 원본 값도, 그 재료의 저장된 확인도 쓰지 않는다. 결과는 `label_unchecked`(`facts_doubts: ["facts_product_mismatch"]`, `product_id`는 현재 제품)이며 승인되지 않는다(CodeRabbit #72).
+  - 확인 응답에 부모가 화면에서 본 `label_hash`가 실려 오면 증빙의 `label_hash`와 같아야 받는다. 다르면 `ValueError`("label changed after the parent checked it")로 그 응답을 거절한다. **현재 원본에 `label_hash`가 있는 제품은 응답에 부모가 본 `label_hash`가 반드시 있어야 한다.** 없으면 `ValueError`("the label hash the parent saw is required")이고, 그래프 A는 이를 `held(needs_confirmation)`로 처리한다(CodeRabbit #72). 원본 자료가 없는 제품은 지금처럼 부모의 포장 확인 증빙으로 진행한다. **후속(R2, #74):** 지금 그래프 A의 `RESOLUTION_KEYS`에 `label_hash`가 없어 응답에서 빠지므로, #74가 끝나기 전까지 원본 해시가 있는 제품의 성분표 확인은 보류된다(안전한 쪽).
+- **R6·R2 입력 조건(2026-11-27 R6 #67 확인, CodeRabbit #72 반영):**
+  - `product_facts`와 `current_product_ids`는 항상 같은 현재 제품으로 보낸다.
+  - **재검사 전마다 갱신 — 그래프 구현됨(#73):** 다음 `recheck_plan`을 부르기 전에, 현재 제품 기준 `product_facts`를 R6 `load_label_context`에서 다시 받아 `conditions.product_facts`에 넣는다. 그래프 A는 A8·A9 재검사와 성분표 응답 처리 때 이렇게 한다(#73). 이전 제품의 원본이 남으면 방금 한 확인도 `facts_product_mismatch`로 다시 보류되고 `held(needs_confirmation)`로 끝나므로(안전하지만 진행 불가), R6 `load_label_context`도 현재 제품 기준 원본을 돌려줘야 한다. 최초 보류 → 제품 변경·새 증빙 → `ok` 전체 경로의 Mock 검증은 #74에서 추적한다.
+  - 원본이 있는 제품은 SFIC·푸드QR 모두 `label_hash`를 반드시 채운다.
+  - **증빙 해시 = 부모가 본 해시:** `label_proofs`의 `label_hash`는 클라이언트가 보낸 값이 아니라, **부모가 확인 화면에서 본 원본의 해시**여야 한다. 화면을 띄운 뒤 응답 전에 원본이 바뀌어(H1 → H2) 두 해시가 다르면 그 응답을 H2의 확인으로 인정하지 않는다. 다시 묻는 방식은 R6가 정한다. 확인 화면 응답에 본 해시(`label_hash`)를 함께 실으면 R3도 위처럼 거절한다.
+  - R6는 위 조건을 `load_label_context` Mock 테스트로 고정한다.
+- **확인 필요(R5·R6):** 원본 자료가 아예 없는 제품(SFIC·푸드QR에 없음)은 해시를 비교할 근거가 없어 부모의 포장 확인 증빙만으로 인정된다. 이 경우 승인을 막을지, 지금처럼 부모 확인으로 진행할지는 팀 결정이다. 막으면 DB에 없는 제품을 쓰는 가정은 승인할 수 없다.
 - **확인 필요:** 혼입 우려(`cross_contact_status`) 처리와 법정 표시 밖 알레르기(들깨·키위)의 `ingredients_text` 대조는 R5 결정 후 구현한다.
 
 ## 3. 공통 규칙 결과 코드 — 구현됨
