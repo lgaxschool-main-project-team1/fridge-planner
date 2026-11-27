@@ -60,6 +60,8 @@ from app.graphs.menu_choice import MenuChoiceState, MenuChoiceTools, add_menu_ch
 
 # Draft-only hold reason; removed when A4a is wired in.
 NOT_BUILT = "next_step_not_built"
+# Neither R3 nor the chosen candidate named the menu (graph B needs it, R6 #121).
+MENU_NAME_MISSING = {"code": "menu_name_missing", "rule": "integrity", "target": {}}
 # A8 issues that rule out only this menu, so A7 can look for another (R3 #60).
 MENU_ISSUES = frozenset(
     {
@@ -516,13 +518,30 @@ def build_graph_a(tools: GraphATools, checkpointer):
                     "ingredient_resolutions": resolutions,
                 },
             }
+        served = _served(final, menu)
+        if not _text(served["menu"]["name"]):
+            # Graph B cannot start without a menu name (R6 #121): stop here
+            # instead of approving a plan the after-dinner record cannot use.
+            return {
+                "stage": "approve_plan",
+                "result": {
+                    "status": "held",
+                    "reason": "validation_failed",
+                    "details": {
+                        "issues": [MENU_NAME_MISSING],
+                        "needs_confirmation": [],
+                        "menu_unavailable": False,
+                    },
+                    "ingredient_resolutions": resolutions,
+                },
+            }
         rows = final.get("ingredients") or []
         return {
             "stage": "approve_plan",
             "result": {
                 "status": "approved",
                 # Graph B start input (#87, R3 #91): what this final recheck serves.
-                **_served(final, menu),
+                **served,
                 "ingredients": rows,
                 "basis_servings": final.get("basis_servings"),
                 # A10 input: what to buy, from this final recheck (R3 #57).

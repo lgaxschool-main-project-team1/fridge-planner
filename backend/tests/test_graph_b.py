@@ -1,6 +1,8 @@
 """Graph B (meal_record) through the registered builder, the runner and R3 records."""
 
 import pytest
+from graph_a_fakes import at_approval, plan_ok
+from graph_a_fakes import reply as reply_a
 from langgraph.checkpoint.memory import InMemorySaver
 
 from app.graphs.graph_b import MAX_PLATE_PHOTOS, build_graph_b
@@ -272,10 +274,6 @@ def test_requires_checkpointer():
 
 def test_starts_from_a_real_graph_a_approved_result():
     # Graph A A9 result (R3 #91 fields) + plan_id the server adds on approval (R6 #87).
-    from test_graph_a import plan_ok
-    from test_graph_a import reply as reply_a
-    from test_graph_a_recheck import at_approval
-
     served = {"name": "두부 브로콜리 조림", "challenge_vegetable": "브로콜리"}
     final = {**plan_ok(), **served, "food_groups": ["단백질", "채소"]}
     _, runner_a, job_a = at_approval(rechecks=[plan_ok(), final])

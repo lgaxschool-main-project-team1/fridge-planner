@@ -2,14 +2,14 @@
 
 import pytest
 from conftest import all_labels, base_conditions
-from langgraph.checkpoint.memory import InMemorySaver
-from test_graph_a import (
+from graph_a_fakes import (
     LABEL_NEED,
     LABEL_OK,
     NO_SAFE_MENU,
     SOY,
     TOFU,
     Tools,
+    at_approval,
     choose,
     menu,
     plan_ok,
@@ -17,6 +17,7 @@ from test_graph_a import (
     reply,
     seen,
 )
+from langgraph.checkpoint.memory import InMemorySaver
 
 from app.graphs.graph_a import build_graph_a
 from app.graphs.runner import GraphRunner, InMemoryJobLedger, InvalidAnswer
@@ -32,23 +33,6 @@ ALLERGY_NEED = {
     "allergen": "soybean",
     "allowed": ["exclude", "unresolved"],
 }
-
-
-def at_approval(rechecks=None, alternatives=None, adult_goal=None):
-    """Tofu seen, soy sauce confirmed present, then A8 runs with ``rechecks``."""
-    tools = Tools(
-        menu([TOFU], [SOY]), results=[seen("tofu")], rechecks=rechecks, alternatives=alternatives
-    )
-    graph = build_graph_a(tools, checkpointer=InMemorySaver())
-    runner = GraphRunner(graph, "dinner_plan", InMemoryJobLedger())
-    start = {"meal_date": "2026-12-01"}
-    if adult_goal:
-        start["adult_goal"] = adult_goal
-    job = runner.start("job-1", HOUSEHOLD, start)
-    job = runner.resume(job.job_id, HOUSEHOLD, "parent", job.version, {"candidate_id": "C001"})
-    job = reply(runner, job, {"image_id": "img-1"})
-    job = reply(runner, job, {"items": [{"ingredient_id": "soy_sauce", "present": True}]})
-    return tools, runner, job
 
 
 # --- A8 ----------------------------------------------------------------------
@@ -330,6 +314,21 @@ def test_malformed_graph_b_fields_are_not_passed_on(served, vegetable, groups):
     assert job.result["menu"]["name"] == "두부 조림"
     assert job.result["challenge_vegetable"] == vegetable
     assert job.result["food_groups"] == groups
+
+
+@pytest.mark.parametrize("candidate_name", [None, " "])
+def test_plan_without_any_menu_name_is_held_not_approved(candidate_name):
+    # Graph B needs the menu name (R6 #121): never approve a plan it cannot record.
+    unnamed = {**menu([TOFU], [SOY]), "name": candidate_name}
+    _, runner, job = at_approval(
+        rechecks=[plan_ok(), {**plan_ok(), "name": None}], candidate=unnamed
+    )
+
+    job = reply(runner, job, {"approved": True})
+
+    assert (job.status, job.result_status) == ("done", "held")
+    assert job.result["reason"] == "validation_failed"
+    assert [i["code"] for i in job.result["details"]["issues"]] == ["menu_name_missing"]
 
 
 def test_parent_rejection():
