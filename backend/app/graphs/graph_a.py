@@ -35,7 +35,10 @@ A8 (R3 ``recheck_plan``, latest product data from R6 ``load_label_context``):
 
 A9 asks the parent. On approval the plan is checked again with the latest
 household conditions and product IDs; only ``ok`` returns ``approved`` (with
-A8's ``to_buy`` for A10). ``approved`` is never returned anywhere else.
+A8's ``to_buy`` for A10). ``approved`` is never returned anywhere else. The
+approved result also carries graph B's start input from that final recheck:
+``menu.name``, ``challenge_vegetable`` and ``food_groups`` (R3 #91). R6 adds
+``plan_id`` when it stores the approval (#87).
 
 Draft: A4a (substitute product) and A10 (follow-ups) are not built yet. A4a
 stops with ``held(next_step_not_built)``; A10's input (``to_buy``) is in the
@@ -215,6 +218,30 @@ def _required_from(menu: dict[str, Any]) -> tuple[list[dict[str, Any]], list[str
         required.setdefault(row["ingredient_id"], item)
     manual = [row["ingredient_id"] for row in menu.get("manual_ingredients", [])]
     return list(required.values()), manual
+
+
+def _text(value: Any) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _served(final: dict[str, Any], menu: dict[str, Any]) -> dict[str, Any]:
+    """Approved menu name, challenge vegetable and food groups for graph B (#87).
+
+    Taken from the final A9 recheck (R3 #91), which fills them only for what the
+    reviewed menu really serves. The selected menu's name is the fallback for an
+    older R3 result. A missing or malformed vegetable stays ``None`` (B then asks
+    no taste question) and unknown food groups are left out, never guessed.
+    """
+    name = final.get("name") if _text(final.get("name")) else menu.get("name")
+    vegetable = final.get("challenge_vegetable")
+    groups = final.get("food_groups")
+    return {
+        "menu": {"menu_id": menu["menu_id"], "version": menu["version"], "name": name},
+        "challenge_vegetable": vegetable if _text(vegetable) else None,
+        "food_groups": list(
+            dict.fromkeys(g for g in groups if _text(g)) if isinstance(groups, list) else ()
+        ),
+    }
 
 
 def build_graph_a(tools: GraphATools, checkpointer):
@@ -494,7 +521,8 @@ def build_graph_a(tools: GraphATools, checkpointer):
             "stage": "approve_plan",
             "result": {
                 "status": "approved",
-                "menu": {"menu_id": menu["menu_id"], "version": menu["version"]},
+                # Graph B start input (#87, R3 #91): what this final recheck serves.
+                **_served(final, menu),
                 "ingredients": rows,
                 "basis_servings": final.get("basis_servings"),
                 # A10 input: what to buy, from this final recheck (R3 #57).

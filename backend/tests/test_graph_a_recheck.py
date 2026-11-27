@@ -294,8 +294,42 @@ def test_parent_approval_rechecks_then_approves_with_to_buy():
 
     assert (job.status, job.result_status) == ("done", "approved")
     assert job.result["to_buy"] == ["tofu"]
-    assert job.result["menu"] == {"menu_id": "C001", "version": 3}
+    # An older R3 result without the graph B fields: name falls back, nothing guessed.
+    assert job.result["menu"] == {"menu_id": "C001", "version": 3, "name": "두부 조림"}
+    assert job.result["challenge_vegetable"] is None
+    assert job.result["food_groups"] == []
     assert len(tools.a8_calls) == 2  # A8, then again on approval
+
+
+def test_approved_result_carries_graph_b_fields_from_final_recheck():
+    served = {"name": "두부 브로콜리 조림", "challenge_vegetable": "브로콜리"}
+    final = {**plan_ok(), **served, "food_groups": ["단백질", "채소"]}
+    # A8 saw no challenge vegetable; the final A9 recheck is what counts.
+    _, runner, job = at_approval(rechecks=[plan_ok(), final])
+
+    job = reply(runner, job, {"approved": True})
+
+    assert job.result["menu"] == {"menu_id": "C001", "version": 3, "name": "두부 브로콜리 조림"}
+    assert job.result["challenge_vegetable"] == "브로콜리"
+    assert job.result["food_groups"] == ["단백질", "채소"]
+
+
+@pytest.mark.parametrize(
+    ("served", "vegetable", "groups"),
+    [
+        ({"name": None, "challenge_vegetable": " ", "food_groups": None}, None, []),
+        ({"name": "", "challenge_vegetable": 3, "food_groups": "채소"}, None, []),
+        ({"food_groups": ["채소", None, "", "채소", 1, "곡류"]}, None, ["채소", "곡류"]),
+    ],
+)
+def test_malformed_graph_b_fields_are_not_passed_on(served, vegetable, groups):
+    _, runner, job = at_approval(rechecks=[plan_ok(), {**plan_ok(), **served}])
+
+    job = reply(runner, job, {"approved": True})
+
+    assert job.result["menu"]["name"] == "두부 조림"
+    assert job.result["challenge_vegetable"] == vegetable
+    assert job.result["food_groups"] == groups
 
 
 def test_parent_rejection():
@@ -437,6 +471,13 @@ def test_real_r3_recheck_checks_current_label_hash(verified_catalog, label_state
     assert (job.status, job.result_status) == ("done", "approved")
     assert job.result["to_buy"] == []
     assert job.result["ingredients"]
+    # Graph B start input from the real R3 recheck (#91).
+    combo = next(
+        c for c in verified_catalog.combos if c["combo_id"] == job.result["menu"]["menu_id"]
+    )
+    assert job.result["menu"]["name"] == combo["name"]
+    assert isinstance(job.result["food_groups"], list)
+    assert job.result["food_groups"]  # reviewed main category is known
 
 
 @pytest.mark.parametrize("seen_hash", ["sha256:H1", "sha256:H2"])

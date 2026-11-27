@@ -268,3 +268,27 @@ def test_only_an_approved_plan_starts_graph_b(inputs):
 def test_requires_checkpointer():
     with pytest.raises(ValueError, match="checkpointer"):
         build_graph_b(Tools(), checkpointer=None)
+
+
+def test_starts_from_a_real_graph_a_approved_result():
+    # Graph A A9 result (R3 #91 fields) + plan_id the server adds on approval (R6 #87).
+    from test_graph_a import plan_ok
+    from test_graph_a import reply as reply_a
+    from test_graph_a_recheck import at_approval
+
+    served = {"name": "두부 브로콜리 조림", "challenge_vegetable": "브로콜리"}
+    final = {**plan_ok(), **served, "food_groups": ["단백질", "채소"]}
+    _, runner_a, job_a = at_approval(rechecks=[plan_ok(), final])
+    job_a = reply_a(runner_a, job_a, {"approved": True})
+    plan = {**job_a.result, "plan_id": "plan-9"}
+
+    tools = Tools()
+    runner, job = start(tools, {"child_id": "child-별님", "meal_date": "2026-12-01", "plan": plan})
+    assert job.pending == {"kind": "confirm_meal", "menu": {"name": "두부 브로콜리 조림"}}
+    job = reply(runner, job, {"ate": True})
+    job = reply(runner, job, {"image_id": None})
+    assert job.pending["vegetable"] == "브로콜리"
+    job = reply(runner, job, {"tasted_knowingly": True})
+
+    record = saved_record(tools)
+    assert (record["vegetable"], record["food_groups"]) == ("브로콜리", ["단백질", "채소"])

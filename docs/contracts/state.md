@@ -226,6 +226,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 - **반영(2026-11-24, A5\~A6):** `backend/app/graphs/fridge_check.py`에 A5\~A6 루프를 단독 그래프로 구현했다. fridge_vision 출력을 받는 `recognize_ingredients`, 분기 `decide()`, 합산 상한 2회와 상한 밖 최종 묶음 질문, `confirm_ingredients`(`items`, `present` 또는 `without`, 확인자 ID 필수), A7 뒤 사진 없는 재확인, R3 전달(`presence`·`presence_reason`·`without_ingredient_ids`·`confirmation_budget_exhausted`).
 - **반영(2026-11-26):** 예전 그래프(`dinner_plan.py`)와 `inventory_confirm`·재고 수량 입력을 삭제했다. Worker는 그래프 레지스트리(`graphs/registry.py`)로 그래프 A를 실행한다.
 - **반영(2026-11-26, A8·A9):** runner의 `resolve_ingredients` 응답 검사를 6절 형식(`items`·`resolution`·`basis`·`product_id`·`proof_id`, 항목별 `allowed` 안에서만)으로 바꿨다. 그래프 A에 A8 재검사(`recheck_plan`, 최신 `current_product_ids`)·성분 확인 1회·A9 승인 시 최신 조건 재검사를 넣었다. A9 `approved` 결과에 A10용 `to_buy`를 담는다
+- **반영(2026-11-27, A9 → 그래프 B 시작 입력, R3 #91):** A9 `approved` 결과에 마지막 재검사(`recheck_plan`)의 `menu.name`·`challenge_vegetable`·`food_groups`를 싣는다. `challenge_vegetable`은 R3가 이 메뉴에 도전 옵션으로 실제 넣었을 때만 값이 있고, 비었거나 형식이 틀리면 `null`이다. `food_groups`는 글자 값만 중복 없이 남기고 모르면 `[]`다(추측 없음). 이름은 R3 값이 없으면 선택한 메뉴 이름을 쓴다. `plan_id`는 R6가 승인 저장 때 붙이고, B 시작 입력은 서버가 저장된 계획에서 만든다(R6 #87 제안).
 - **남음:** A10 후속 선택(`choose_followups`), A4a 대체 상품, 불일치·미매핑 코드 입력 형식(R3·R6)
 - 메모리 원장 → MySQL `agent_job`. 원자적 선점(`claim_waiting`)·최초 생성(`create_if_absent`)·상태·버전 조건 저장(`update_if`)은 메모리 원장에 구현돼 있으며 조건부 UPDATE·INSERT로 옮긴다
 
