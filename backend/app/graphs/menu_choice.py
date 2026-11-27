@@ -23,9 +23,10 @@ R3 answer (2026-11-26, state.md section 6 A2~A4 note):
 
 Lunch food groups at A4 (#79 basic guide A, PM decision 2026-11-27):
 - A4 shows "제공된 점심 메뉴 기준, 저녁에 더해 볼 식품군". Only the confirmed
-  lunch from ``build_school_meal`` counts. No confirmed lunch (none, conflicting
-  rows, mapping failed) -> ``status: "none"`` and the screen shows general info
-  only. This is a food-group guide, not a nutrient calculation or intake claim.
+  lunch from ``build_school_meal`` counts. No confirmed lunch (no data,
+  conflicting rows, confirmed no meal) or no menu with a known group ->
+  ``status: "none"`` and the screen shows general info only. This is a
+  food-group guide, not a nutrient calculation or intake claim.
 - Candidate ranking is unchanged: the groups are not added to
   ``food_group_counts`` until R3/R6 agree whether the weekly counts already
   include today's lunch (to avoid counting it twice).
@@ -48,7 +49,10 @@ CHOICE_FIELDS = ("candidate_id", "name", "is_new", "child_tip", "main_food_group
 # Food groups used for the A4 guide (R3 school-menu rules, #80), in screen order.
 FOOD_GROUPS = ("곡류", "단백질", "채소", "과일", "유제품")
 # School-meal statuses that mean a confirmed lunch was found for this day.
-LUNCH_FOUND = frozenset({"ok", "cached", "partial"})
+# ``mapping_failed`` only means the menus are not in R3's lunch-overlap
+# dictionary; their food groups may still be known (R3 #80 rules, #83 review).
+# Same set as R3 ``weekly_balance``.
+LUNCH_FOUND = frozenset({"ok", "cached", "partial", "mapping_failed"})
 
 
 def lunch_food_groups(school_meal: dict[str, Any] | None) -> dict[str, Any]:
@@ -191,7 +195,8 @@ def add_menu_choice_nodes(
                 "kind": "choose_menu",
                 "options": [{key: c.get(key) for key in CHOICE_FIELDS} for c in candidates],
                 "cannot_cook_option": True,
-                "lunch_food_groups": state["lunch_food_groups"],
+                # Jobs that reached A4 before this field existed resume without it.
+                "lunch_food_groups": state.get("lunch_food_groups") or lunch_food_groups(None),
             }
         )
         if answer.get("cannot_cook") is True:

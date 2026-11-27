@@ -5,6 +5,7 @@ from datetime import date
 import pytest
 from conftest import all_labels, base_conditions
 from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.types import Command
 
 from app.graphs.graph_a import NOT_BUILT, build_graph_a
 from app.graphs.menu_choice import lunch_food_groups
@@ -108,6 +109,23 @@ NO_LUNCH_GUIDE = {"status": "none", "lunch": [], "to_add": [], "partial": False,
             NO_LUNCH_GUIDE,
         ),
         (
+            # Menus outside R3's overlap dictionary still carry rule food groups (#83 R3).
+            {
+                "status": "mapping_failed",
+                "items": [
+                    {"menu": "현미밥", "food_groups": ["곡류"], "food_group_source": "rule"},
+                    {"menu": "우유", "food_groups": ["유제품"], "food_group_source": "rule"},
+                ],
+            },
+            {
+                "status": "ok",
+                "lunch": ["곡류", "유제품"],
+                "to_add": ["단백질", "채소", "과일"],
+                "partial": False,
+                "estimated": True,
+            },
+        ),
+        (
             {
                 "status": "ok",
                 "items": [
@@ -165,6 +183,21 @@ def test_confirmed_lunch_groups_reach_a4_without_changing_ranking():
     assert job.pending["lunch_food_groups"]["to_add"] == ["단백질", "채소", "과일", "유제품"]
     # Weekly counts go to R3 as loaded; today's lunch is not added (R3/R6 to agree).
     assert dict(tools.calls)["rank_menus"]["food_group_counts"] == {"grain": 2}
+
+
+def test_a4_without_lunch_field_falls_back_to_general_guide():
+    # A job checkpointed at A4 before this field existed resumes with no key.
+    graph = build_graph_a(FakeTools(), checkpointer=InMemorySaver())
+    config = {"configurable": {"thread_id": "old-job"}}
+    graph.invoke({"household_id": HOUSEHOLD, "meal_date": MEAL_DATE}, config)
+    graph.update_state(config, {"lunch_food_groups": None})
+
+    graph.invoke(None, config)  # re-runs choose_menu and waits again
+    (pending,) = graph.get_state(config).interrupts
+    assert pending.value["lunch_food_groups"] == NO_LUNCH_GUIDE
+
+    graph.invoke(Command(resume={"candidate_id": "C001"}), config)
+    assert graph.get_state(config).values["selected_menu"]["candidate_id"] == "C001"
 
 
 def test_lookup_feeds_school_meal_and_history_into_ranking():
