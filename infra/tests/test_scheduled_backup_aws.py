@@ -43,6 +43,7 @@ class AwsScheduledBackupTests(unittest.TestCase):
                     "AWS_SESSION_TOKEN": "inherited",
                     "AWS_PROFILE": "other",
                     "AWS_ENDPOINT_URL": "https://example.invalid",
+                    "BOTO_CONFIG": "/tmp/legacy-boto.cfg",
                     "AWS_EC2_METADATA_DISABLED": "true",
                 },
             ),
@@ -57,6 +58,7 @@ class AwsScheduledBackupTests(unittest.TestCase):
             self.assertEqual(args[args.index("--bucket") + 1], "example-backups")
             self.assertNotIn("--endpoint-url", args)
             self.assertNotIn("--acl", args)
+            self.assertEqual(env["BOTO_CONFIG"], "/dev/null")
             self.assertEqual(env["AWS_CONFIG_FILE"], "/dev/null")
             self.assertEqual(env["AWS_SHARED_CREDENTIALS_FILE"], "/dev/null")
             self.assertNotIn("AWS_ACCESS_KEY_ID", env)

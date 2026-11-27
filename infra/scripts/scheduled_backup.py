@@ -33,6 +33,7 @@ def aws_environment(secrets, *, use_instance_role=False):
         key: value for key, value in os.environ.items() if not key.startswith("AWS_")
     }
     env.update(
+        BOTO_CONFIG="/dev/null",
         AWS_CONFIG_FILE="/dev/null",
         AWS_SHARED_CREDENTIALS_FILE="/dev/null",
         AWS_PAGER="",
