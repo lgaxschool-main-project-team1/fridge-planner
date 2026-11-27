@@ -231,10 +231,17 @@ def monthly_report(
     household_id: str,
     child_id: str,
     school_source_id: str | None,
+    as_of: date | None = None,
 ) -> dict[str, Any]:
-    """Summarize a calendar month and the Monday–Sunday segments within it."""
+    """Summarize a calendar month and the Monday–Sunday segments within it.
+
+    ``as_of`` is today for a month still in progress: days after it are not
+    counted as unrecorded, and ``end_date`` says which day the report covers.
+    ``complete`` is ``True`` only when the whole month was counted.
+    """
     start = month_start.replace(day=1)
-    end = (start.replace(day=28) + timedelta(days=4)).replace(day=1)
+    month_end = (start.replace(day=28) + timedelta(days=4)).replace(day=1)
+    end = month_end if as_of is None else max(start, min(month_end, as_of + timedelta(days=1)))
     scoped = _scoped(
         start,
         end,
@@ -252,6 +259,8 @@ def monthly_report(
         week = next_week
     return {
         "month": start.isoformat()[:7],
+        "end_date": (end - timedelta(days=1)).isoformat() if end > start else None,
+        "complete": end == month_end,
         "summary": _summarize(start, end, *scoped),
         "weeks": weeks,
     }
