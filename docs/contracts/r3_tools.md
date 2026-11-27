@@ -54,10 +54,10 @@ R6가 파싱만 하고 판단 없이 넘기며, R3가 판정한다. `current_pro
   - 같은 재료의 `product_facts`에 `label_hash`가 있으면 저장된 확인의 해시와 비교하고, 다르면 확인을 인정하지 않는다.
   - **예외:** `product_facts`가 없거나 그 안에 `label_hash`가 없으면 해시 비교를 건너뛰고 `product_id`만 본다. 즉 요구사항은 아래 R6 입력 조건이 지켜질 때만 보장된다.
   - `product_facts`가 현재 제품과 다른 제품을 가리키면 그 원본 값도, 그 재료의 저장된 확인도 쓰지 않는다. 결과는 `label_unchecked`(`facts_doubts: ["facts_product_mismatch"]`, `product_id`는 현재 제품)이며 승인되지 않는다(CodeRabbit #72).
-  - 확인 응답에 부모가 화면에서 본 `label_hash`가 실려 오면 증빙의 `label_hash`와 같아야 받는다. 다르면 `ValueError`("label changed after the parent checked it")로 그 응답을 거절한다.
+  - 확인 응답에 부모가 화면에서 본 `label_hash`가 실려 오면 증빙의 `label_hash`와 같아야 받는다. 다르면 `ValueError`("label changed after the parent checked it")로 그 응답을 거절한다. **후속(R2, #74):** 지금 그래프 A의 `RESOLUTION_KEYS`에 `label_hash`가 없어 응답에 실려 와도 R3에 전달되지 않는다. 그래서 이 비교는 R3 단위 테스트로만 확인됐고, 그래프 경로는 아직 보장되지 않는다.
 - **R6·R2 입력 조건(2026-11-27 R6 #67 확인, CodeRabbit #72 반영):**
   - `product_facts`와 `current_product_ids`는 항상 같은 현재 제품으로 보낸다.
-  - **재검사 전마다 갱신:** 부모가 제품을 바꾸거나 확인한 뒤 다음 `recheck_plan`을 부르기 전에, 현재 제품 기준 `product_facts`를 R6 `load_label_context`에서 다시 받아 `conditions.product_facts`에 넣는다. 이전 제품의 원본이 남으면 방금 한 확인도 `facts_product_mismatch`로 다시 보류되고, 확인 횟수 1회를 이미 써서 그대로 `held(needs_confirmation)`로 끝난다(안전하지만 진행 불가). 그래프 A의 A8·A9 재검사 경로(R2)와 `load_label_context` 반환(R6)에서 맞춘다. 제공 방식은 R6·R2가 정한다.
+  - **재검사 전마다 갱신 — 그래프 구현됨(#73):** 다음 `recheck_plan`을 부르기 전에, 현재 제품 기준 `product_facts`를 R6 `load_label_context`에서 다시 받아 `conditions.product_facts`에 넣는다. 그래프 A는 A8·A9 재검사와 성분표 응답 처리 때 이렇게 한다(#73). 이전 제품의 원본이 남으면 방금 한 확인도 `facts_product_mismatch`로 다시 보류되고 `held(needs_confirmation)`로 끝나므로(안전하지만 진행 불가), R6 `load_label_context`도 현재 제품 기준 원본을 돌려줘야 한다. 최초 보류 → 제품 변경·새 증빙 → `ok` 전체 경로의 Mock 검증은 #74에서 추적한다.
   - 원본이 있는 제품은 SFIC·푸드QR 모두 `label_hash`를 반드시 채운다.
   - **증빙 해시 = 부모가 본 해시:** `label_proofs`의 `label_hash`는 클라이언트가 보낸 값이 아니라, **부모가 확인 화면에서 본 원본의 해시**여야 한다. 화면을 띄운 뒤 응답 전에 원본이 바뀌어(H1 → H2) 두 해시가 다르면 그 응답을 H2의 확인으로 인정하지 않는다. 다시 묻는 방식은 R6가 정한다. 확인 화면 응답에 본 해시(`label_hash`)를 함께 실으면 R3도 위처럼 거절한다.
   - R6는 위 조건을 `load_label_context` Mock 테스트로 고정한다.
