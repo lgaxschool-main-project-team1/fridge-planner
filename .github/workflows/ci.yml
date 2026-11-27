@@ -377,6 +377,10 @@ jobs:
             fi
           done
 
+          if [[ -e "$installed/.front-deploy-rollback.json" ]]; then
+            changed=true
+          fi
+
           if [[ "$changed" == true ]]; then
             python3 infra/scripts/deploy_front.py \
               --directory "$installed" --source infra

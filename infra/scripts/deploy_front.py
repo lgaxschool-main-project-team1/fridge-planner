@@ -1,6 +1,7 @@
 """Deploy Front Nginx configuration and restore the previous files on failure."""
 
 import argparse
+import base64
 import fcntl
 import json
 import subprocess
@@ -17,6 +18,8 @@ COMPOSE_FILES = (
 )
 DEPLOY_FILES = (*COMPOSE_FILES, "nginx/default.conf", "nginx/https.conf")
 HOST = "oneeat.duckdns.org"
+SNAPSHOT = ".front-deploy-rollback.json"
+START = ("up", "-d", "--no-deps", "--pull", "never", "--force-recreate", "nginx")
 
 
 def compose(directory: Path, *args: str) -> None:
@@ -26,32 +29,33 @@ def compose(directory: Path, *args: str) -> None:
     subprocess.run([*command, *args], check=True, timeout=180)
 
 
-def verify_https() -> None:
+def verify_https(*, require_probe: bool = True) -> None:
+    command = [
+        "curl",
+        "--disable",
+        "--silent",
+        "--show-error",
+        "--noproxy",
+        "*",
+        "--max-time",
+        "5",
+        "--resolve",
+        f"{HOST}:443:127.0.0.1",
+    ]
+    if require_probe:
+        command.extend(("--fail", f"https://{HOST}/_front/health"))
+    else:
+        # The pre-deployment configuration may not have the Front health route.
+        command.extend(("--output", "/dev/null", f"https://{HOST}/"))
+
     for attempt in range(6):
         try:
             response = subprocess.run(
-                [
-                    "curl",
-                    "--disable",
-                    "--fail",
-                    "--silent",
-                    "--show-error",
-                    "--noproxy",
-                    "*",
-                    "--max-time",
-                    "5",
-                    "--resolve",
-                    f"{HOST}:443:127.0.0.1",
-                    f"https://{HOST}/api/health",
-                ],
-                check=True,
-                capture_output=True,
-                text=True,
-                timeout=10,
+                command, check=True, capture_output=True, text=True, timeout=10
             )
-            if json.loads(response.stdout) == {"status": "ok"}:
+            if not require_probe or response.stdout.strip() == "front-ok":
                 return
-        except (OSError, subprocess.SubprocessError, json.JSONDecodeError):
+        except (OSError, subprocess.SubprocessError):
             pass
 
         if attempt < 5:
@@ -60,9 +64,43 @@ def verify_https() -> None:
     raise RuntimeError("Front HTTPS health check failed")
 
 
+def read_configs(directory: Path) -> dict[str, bytes]:
+    missing = [name for name in DEPLOY_FILES if not (directory / name).is_file()]
+    if missing:
+        raise RuntimeError(
+            f"Missing Front configuration in {directory}: {', '.join(missing)}"
+        )
+    return {name: (directory / name).read_bytes() for name in DEPLOY_FILES}
+
+
+def restore(directory: Path, snapshot: Path) -> None:
+    try:
+        saved = json.loads(snapshot.read_bytes())
+        if not isinstance(saved, dict) or set(saved) != set(DEPLOY_FILES):
+            raise ValueError("Invalid Front rollback snapshot")
+        previous = {
+            name: base64.b64decode(saved[name], validate=True) for name in DEPLOY_FILES
+        }
+        for name, content in previous.items():
+            atomic_write(directory / name, content, 0o644)
+        compose(directory, *START)
+        compose(directory, "exec", "-T", "nginx", "nginx", "-t")
+        verify_https(require_probe=False)
+        snapshot.unlink()
+    except Exception as error:
+        raise RuntimeError(
+            f"Front restoration could not be verified; retained snapshot at {snapshot}"
+        ) from error
+
+
 def deploy(directory: Path, source: Path) -> None:
-    previous = {name: (directory / name).read_bytes() for name in DEPLOY_FILES}
-    candidate = {name: (source / name).read_bytes() for name in DEPLOY_FILES}
+    snapshot = directory / SNAPSHOT
+    if snapshot.exists():
+        print("Recovering the previous interrupted Front deployment.", flush=True)
+        restore(directory, snapshot)
+
+    previous = read_configs(directory)
+    candidate = read_configs(source)
 
     with tempfile.TemporaryDirectory(prefix=".front-deploy-", dir=directory) as temp:
         staging = Path(temp)
@@ -83,24 +121,20 @@ def deploy(directory: Path, source: Path) -> None:
             "-t",
         )
 
-    start = ("up", "-d", "--no-deps", "--pull", "never", "--force-recreate", "nginx")
+    encoded = {
+        name: base64.b64encode(data).decode("ascii") for name, data in previous.items()
+    }
+    atomic_write(snapshot, json.dumps(encoded).encode("utf-8"))
     try:
         for name, content in candidate.items():
             atomic_write(directory / name, content, 0o644)
-        compose(directory, *start)
+        compose(directory, *START)
         verify_https()
     except Exception:
         print("Front deployment failed; restoring previous configuration.", flush=True)
-        try:
-            for name, content in previous.items():
-                atomic_write(directory / name, content, 0o644)
-            compose(directory, *start)
-            verify_https()
-        except Exception as rollback_error:
-            raise RuntimeError(
-                "Front rollback failed; manual recovery is required"
-            ) from rollback_error
+        restore(directory, snapshot)
         raise
+    snapshot.unlink()
 
     print("Front deployment and HTTPS health check succeeded.", flush=True)
 

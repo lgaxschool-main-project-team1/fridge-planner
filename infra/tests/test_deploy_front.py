@@ -3,7 +3,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
@@ -95,8 +95,58 @@ class DeployFrontTests(unittest.TestCase):
             deploy_front.deploy(self.installed, self.source)
 
         self.assertEqual(len(recreations), 2)
-        self.assertEqual(verify.call_count, 2)
+        self.assertEqual(verify.call_args_list, [call(), call(require_probe=False)])
         self.assert_installed(self.previous)
+        self.assertFalse((self.installed / deploy_front.SNAPSHOT).exists())
+
+    def test_missing_installed_file_fails_before_touching_nginx(self):
+        (self.installed / "nginx/https.conf").unlink()
+        with (
+            patch.object(deploy_front, "compose") as compose,
+            self.assertRaisesRegex(
+                RuntimeError, "Missing Front configuration.*nginx/https.conf"
+            ),
+        ):
+            deploy_front.deploy(self.installed, self.source)
+
+        compose.assert_not_called()
+        self.assertFalse((self.installed / deploy_front.SNAPSHOT).exists())
+
+    def test_interrupted_write_preserves_original_snapshot_for_next_run(self):
+        atomic_write = deploy_front.atomic_write
+        compose_path = self.installed / "compose.front.acme.yaml"
+
+        def fail_write(path, content, mode=0o600):
+            if path == compose_path:
+                raise PermissionError("simulated write failure")
+            atomic_write(path, content, mode)
+
+        with (
+            patch.object(deploy_front, "compose"),
+            patch.object(deploy_front, "verify_https"),
+            patch.object(deploy_front, "atomic_write", side_effect=fail_write),
+            self.assertRaisesRegex(RuntimeError, "retained snapshot"),
+        ):
+            deploy_front.deploy(self.installed, self.source)
+
+        snapshot = self.installed / deploy_front.SNAPSHOT
+        self.assertTrue(snapshot.is_file())
+
+        def inspect_restore(directory, *args):
+            if args[0] == "up" and not restored:
+                self.assert_installed(self.previous)
+                restored.append(directory)
+
+        restored = []
+        with (
+            patch.object(deploy_front, "compose", side_effect=inspect_restore),
+            patch.object(deploy_front, "verify_https"),
+        ):
+            deploy_front.deploy(self.installed, self.source)
+
+        self.assertEqual(restored, [self.installed])
+        self.assert_installed(self.candidate)
+        self.assertFalse(snapshot.exists())
 
 
 if __name__ == "__main__":
