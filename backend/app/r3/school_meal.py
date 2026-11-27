@@ -169,6 +169,7 @@ STORED_MEALS = frozenset(MEAL_LABELS.values())
 _CIRCLED = {chr(0x2460 + i): i + 1 for i in range(20)}  # ① .. ⑳
 _MARK_ONLY = re.compile(r"^[\s\d.,()①-⑳]+$")
 _NEIS_TRAILING = re.compile(r"\s*\(\s*\d{1,2}(?:\s*[.,]\s*\d{1,2})*\s*\.?\s*\)\s*$")
+_NUMBER_GROUP = re.compile(r"\s*\(\s*\d[\d\s.,]*\)\s*$")
 _BR = re.compile(r"<\s*br\s*/?\s*>", re.IGNORECASE)
 
 
@@ -225,9 +226,9 @@ def parse_neis_dishes(ddish_nm: Any) -> list[dict[str, Any]]:
                 name = raw[: found.start()]
                 # "고등어구이 (7)(13)": another number group is left. Reading only
                 # the last one would drop 7 as if confirmed, so keep it unconfirmed.
-                while (more := _NEIS_TRAILING.search(name)) and more.start() > 0:
-                    if parse_allergy_marking(more.group(0)) is None:
-                        break
+                # Any further number-like group, valid or not ("(25)"), means the
+                # list is incomplete: strip it from the name, keep numbers unconfirmed.
+                while (more := _NUMBER_GROUP.search(name)) and more.start() > 0:
                     name = name[: more.start()]
                     numbers = None
         name = name.strip().strip("#*★♣●").strip()

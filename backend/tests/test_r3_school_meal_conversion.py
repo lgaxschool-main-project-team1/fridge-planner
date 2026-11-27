@@ -244,6 +244,10 @@ def test_neis_two_number_groups_stay_unconfirmed_and_symbols_are_trimmed():
     assert parse_neis_dishes("고등어구이 (7)(13)") == [
         {"menu": "고등어구이", "allergy_numbers": None, "raw": "고등어구이 (7)(13)"}
     ]
+    # An invalid earlier group must not stop the check (CodeRabbit #66).
+    for text in ("고등어구이 (7)(25)(13)", "고등어구이 (25)(13)", "고등어구이 (7) (13)"):
+        assert parse_neis_dishes(text)[0]["allergy_numbers"] is None
+        assert parse_neis_dishes(text)[0]["menu"] == "고등어구이"
     assert parse_neis_dishes("닭갈비(국내산) (5.13.15)")[0] == {
         "menu": "닭갈비(국내산)",
         "allergy_numbers": [5, 13, 15],
