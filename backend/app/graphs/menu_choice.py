@@ -27,9 +27,12 @@ Lunch food groups at A4 (#79 basic guide A, PM decision 2026-11-27):
   conflicting rows, confirmed no meal) or no menu with a known group ->
   ``status: "none"`` and the screen shows general info only. This is a
   food-group guide, not a nutrient calculation or intake claim.
-- Candidate ranking is unchanged: the groups are not added to
-  ``food_group_counts`` until R3/R6 agree whether the weekly counts already
-  include today's lunch (to avoid counting it twice).
+- Ranking (option 1, R2 2026-11-27, R3/R6 to confirm in #86): R6 sends
+  ``food_group_counts`` for the 7 days up to yesterday (lunch + dinner meals per
+  group, R3 ``weekly_balance``). A1 adds 1 for each group in today's confirmed
+  lunch, so groups the child already got today rank later. Today is not in the
+  R6 window, so nothing is counted twice. The counts only break ties in R3
+  ``rank_menus``; filters, A8 and A9 never use them.
 
 Graph A is assembled in ``graph_a.py``; this module only adds the A1-A4 nodes.
 """
@@ -86,6 +89,14 @@ def lunch_food_groups(school_meal: dict[str, Any] | None) -> dict[str, Any]:
     }
 
 
+def with_today_lunch(counts: dict[str, int] | None, guide: dict[str, Any]) -> dict[str, int]:
+    """R6 counts up to yesterday plus 1 per group in today's confirmed lunch (#86)."""
+    merged = dict(counts or {})
+    for group in guide["lunch"]:
+        merged[group] = merged.get(group, 0) + 1
+    return merged
+
+
 class MenuChoiceTools(Protocol):
     def load_menu_context(self, household_id: str, meal_date: str) -> dict[str, Any]:
         """Stored data for this household and date (R6).
@@ -93,6 +104,9 @@ class MenuChoiceTools(Protocol):
         {"conditions": {...}, "favorite_menu_ids": [...], "recent_menu_ids": [...],
          "food_group_counts": {...}, "school_source_id": str | None,
          "school_schedules": [...]}  # confirmed lunch rows only
+
+        ``food_group_counts``: meals per food group over the 7 days before
+        ``meal_date`` (today excluded, option 1 in #86).
         """
 
     def build_school_meal(
@@ -123,6 +137,7 @@ class MenuChoiceState(CommonState, total=False):
     conditions: dict[str, Any]
     favorite_menu_ids: list[str]
     recent_menu_ids: list[str]
+    # Ranking input: R6 counts up to yesterday plus today's confirmed lunch.
     food_group_counts: dict[str, int]
     # A4 guide from today's confirmed lunch (see ``lunch_food_groups``).
     lunch_food_groups: dict[str, Any]
@@ -158,13 +173,14 @@ def add_menu_choice_nodes(
         else:
             # No school or kindergarten registered: same as "급식 정보 없음".
             conditions["school_meal"] = {"status": "none", "items": []}
+        guide = lunch_food_groups(conditions["school_meal"])
         return {
             "stage": "load_menu_context",
             "conditions": conditions,
             "favorite_menu_ids": list(ctx.get("favorite_menu_ids") or []),
             "recent_menu_ids": list(ctx.get("recent_menu_ids") or []),
-            "food_group_counts": dict(ctx.get("food_group_counts") or {}),
-            "lunch_food_groups": lunch_food_groups(conditions["school_meal"]),
+            "food_group_counts": with_today_lunch(ctx.get("food_group_counts"), guide),
+            "lunch_food_groups": guide,
             "tried_menu_ids": [],
             "hold_reason": None,
         }
