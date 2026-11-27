@@ -167,6 +167,30 @@ def test_lunch_food_groups_use_confirmed_lunch_only(school_meal, expected):
     assert lunch_food_groups(school_meal) == expected
 
 
+def test_real_school_meal_rule_groups_reach_the_a4_guide():
+    # Menus outside R3's overlap dictionary: status mapping_failed, groups from #80 rules.
+    row = {
+        "source_id": "school-1",
+        "date": MEAL_DATE,
+        "meal": "lunch",
+        "confirmed": True,
+        "items": [
+            {"menu": menu, "allergy_numbers": None}
+            for menu in ("현미밥", "소고기미역국", "바나나우유")
+        ],
+    }
+    meal = build_school_meal([row], source_id="school-1", meal_date=date(2026, 12, 1))
+
+    assert meal["status"] == "mapping_failed"
+    assert lunch_food_groups(meal) == {
+        "status": "ok",
+        "lunch": ["곡류", "단백질", "채소", "유제품"],
+        "to_add": ["과일"],  # flavoured milk is dairy, not fruit
+        "partial": False,
+        "estimated": True,
+    }
+
+
 def test_confirmed_lunch_groups_reach_a4_without_changing_ranking():
     class LunchTools(FakeTools):
         def build_school_meal(self, schedules, *, source_id, meal_date, allergies):
