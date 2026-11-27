@@ -46,6 +46,28 @@ MAIN_FOOD_GROUPS = {
     "면": "곡류",
     "채소": "채소",
 }
+FOOD_GROUP_ORDER = ("곡류", "단백질", "채소", "과일", "유제품")
+
+
+def _served(combo, cond) -> dict[str, Any]:
+    """Name, challenge vegetable and food groups this menu actually serves.
+
+    The challenge vegetable is set only when that vegetable's challenge row is
+    part of the menu, so a taste is never recorded for a vegetable the child did
+    not get. Food groups come from the reviewed main category, plus 채소 for that
+    challenge vegetable; anything not reviewed is left out instead of guessed.
+    """
+    served = any(row["role"] == "challenge" for row in active_rows(combo, cond))
+    vegetable = cond.challenge_vegetable if served else None
+    groups = {MAIN_FOOD_GROUPS.get(combo["main_category"])}
+    if vegetable:
+        groups.add("채소")
+    groups.discard(None)
+    return {
+        "name": combo["name"],
+        "challenge_vegetable": vegetable,
+        "food_groups": [group for group in FOOD_GROUP_ORDER if group in groups],
+    }
 
 
 def _presence_index(rows):
@@ -179,13 +201,20 @@ class R3MenuTools:
                     "needs_confirmation": confirm,
                 }
             )
-        counts = food_group_counts or {}
+        counts = dict(food_group_counts or {})
         most_observed = max(counts.values(), default=0)
+
+        def group_count(group):
+            # A known group missing from the recorded meals was served 0 times,
+            # so it comes first. A menu whose group is unknown gets no head start.
+            # With no records at all every known group is 0, which is neutral.
+            return most_observed if group is None else counts.get(group, 0)
+
         eligible.sort(
             key=lambda item: (
                 recent[item["menu_id"]],
                 bool(item["needs_confirmation"]),
-                counts.get(item["main_food_group"], most_observed),
+                group_count(item["main_food_group"]),
                 item["is_new"],
                 item["menu_id"],
             )
@@ -250,6 +279,10 @@ class R3MenuTools:
             "menu_id": menu_id,
             "version": version,
             "recheck_count": recheck_count,
+            # Graph B inputs (#87): what this reviewed menu serves, never guessed.
+            "name": None,
+            "challenge_vegetable": None,
+            "food_groups": [],
         }
         combo = self._current_combo(menu_id, version)
         if combo is None:
@@ -259,6 +292,7 @@ class R3MenuTools:
             return result
 
         cond = self._conditions(conditions, excluded_ingredient_ids)
+        result.update(_served(combo, cond))
         amounts = merge_amounts(active_rows(combo, cond), cond.servings)
         presence_by_id = _presence_index(presence)
         missing = {
