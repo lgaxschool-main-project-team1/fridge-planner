@@ -119,9 +119,10 @@ A8 결과는 `ok`, `menu_id`, `version`, `basis_servings`, `ingredients`, `issue
 
 | 호출 지점 | 함수 | 동작 |
 | --- | --- | --- |
-| C2 NEIS | `parse_neis_dishes(ddish_nm)` | NEIS `DDISH_NM`을 `<br/>`로 나누고 메뉴 끝의 괄호 번호 `(5.6.16)`를 분리한다. `#` 등 표시는 이름에서 뺀다. 결과 `[{menu, allergy_numbers, raw}]`. 번호가 없는 메뉴(흰쌀밥 등)는 `null`(미확인, #65 팀 결정 대기). 괄호 없는 숫자는 번호로 보지 않는다 |
+| C2 NEIS | `parse_neis_dishes(ddish_nm)` | NEIS `DDISH_NM`을 `<br/>`로 나누고 메뉴 끝의 괄호 번호 `(5.6.16)`를 분리한다. `#` 등 표시는 이름에서 뺀다. 결과 `[{menu, allergy_numbers, raw}]`. 번호가 없는 메뉴(흰쌀밥 등)는 `null`(미확인, #65 팀 결정 대기). 괄호 없는 숫자는 번호로 보지 않는다. 번호 괄호가 둘 이상이면(`고등어구이 (7)(13)`) 일부만 확정하지 않고 `null`이다. 이름 앞뒤의 `#*★♣●`는 뺀다 |
+| C2 → C6 NEIS 초안 | `draft_from_neis(rows)` | R6 `fetch_neis_meals` 행 `{source_id, date, meal, items}` → 사진 초안과 같은 C6 `cells` 형식(PM 결정 #52: NEIS도 부모 확인). NEIS는 표준 번호라 파싱한 번호를 유지한다. 날짜·끼니가 틀리거나 메뉴가 없는 행은 `needs_review`, 급식 없는 날(행 없음)은 칸을 만들지 않는다 |
 | C5 사진 변환 | `draft_from_schedule_vision(vision, standard_numbers_confirmed=False)` | R1 출력 → C6 확인 초안. 연·월·일이 모두 있을 때만 `date`, 끼니 라벨은 `meal_from_label`(점심·중식 → `lunch`, 오전·오후간식 → `am_snack`·`pm_snack`, 그 밖은 `null`로 C6 질문). **표준 번호(1~19) 확인 전에는 모든 메뉴의 `allergy_numbers`가 `null`**이고 원문 `allergy_marking_raw`만 보존한다(#52 handling_rules: 기관 자체 번호 체계 가능). `needs_review` 칸과 `image_issues`(잘린 범위 포함)를 그대로 싣는다 |
-| 원문 번호 | `parse_allergy_marking(raw)` | `⑤⑥`·`(5.6.16)`·`5.6.16.`만 번호로 읽는다. 표기가 섞였거나 1~19 밖 번호가 있으면 `null` |
+| 원문 번호 | `parse_allergy_marking(raw)` | `⑤⑥`·`(5.6.16)`·`5.6.16.`만 번호로 읽는다. 동그라미 숫자와 일반 숫자가 섞였거나(`⑤(6)`), 세 자리 이상 숫자(`119`, 아주 긴 숫자열 포함)나 1~19 밖 번호가 있으면 `null`(오류로 중단하지 않음) |
 | C7 저장 | `rows_from_confirmation(confirmation, source_id=…)` | 부모가 확인한 C6 응답 → `build_school_meal`이 읽는 저장 행 `{source_id, date, meal, confirmed: true, items: [{menu, allergy_numbers}], confirmed_empty?}`. 날짜·끼니 누락, 같은 날짜·끼니 중복, 이름 없는 메뉴, 1~19 밖 번호, `confirmed_empty` 표시 없는 빈 칸은 `ValueError` |
 
 - 간식(`am_snack`·`pm_snack`)은 저장만 하고 R3 저녁 겹침·주간 균형은 `lunch`만 쓴다(기획서 "간식·미확인 끼니 제외 또는 미기록 표시").

@@ -191,9 +191,14 @@ def parse_allergy_marking(raw: Any) -> list[int] | None:
     """
     if not isinstance(raw, str) or not raw.strip() or not _MARK_ONLY.match(raw):
         return None
-    numbers = [_CIRCLED[ch] for ch in raw if ch in _CIRCLED]
+    circled = [_CIRCLED[ch] for ch in raw if ch in _CIRCLED]
     # Whole digit runs: "119" is one out-of-range number, not 11 and 9.
-    numbers += [int(n) for n in re.findall(r"\d+", raw)]
+    tokens = re.findall(r"\d+", raw)
+    if circled and tokens:
+        return None  # mixed notation ("⑤(6)"): unconfirmed, not merged
+    if any(len(token) > 2 for token in tokens):
+        return None  # out of range; also avoids int() on a huge digit run
+    numbers = circled + [int(token) for token in tokens]
     if not numbers or any(n not in LUNCH_ALLERGENS for n in numbers):
         return None
     return sorted(set(numbers))
@@ -218,7 +223,14 @@ def parse_neis_dishes(ddish_nm: Any) -> list[dict[str, Any]]:
             numbers = parse_allergy_marking(found.group(0))
             if numbers is not None:
                 name = raw[: found.start()]
-        name = name.strip().rstrip("#*★♣●").strip()
+                # "고등어구이 (7)(13)": another number group is left. Reading only
+                # the last one would drop 7 as if confirmed, so keep it unconfirmed.
+                while (more := _NEIS_TRAILING.search(name)) and more.start() > 0:
+                    if parse_allergy_marking(more.group(0)) is None:
+                        break
+                    name = name[: more.start()]
+                    numbers = None
+        name = name.strip().strip("#*★♣●").strip()
         items.append({"menu": name or raw, "allergy_numbers": numbers, "raw": raw})
     return items
 
@@ -284,6 +296,61 @@ def draft_from_schedule_vision(
         "image_issues": issues,
         "standard_numbers_confirmed": standard_numbers_confirmed,
         "not_target": any(i.get("reason_code") == "not_target" for i in issues),
+    }
+
+
+def draft_from_neis(rows: Any) -> dict[str, Any]:
+    """R6 ``fetch_neis_meals`` rows → C6 draft (same shape as the photo draft).
+
+    PM decision (#52): NEIS lunches also go through parent confirmation. NEIS uses
+    the standard 1~19 numbers, so parsed numbers are kept; a dish without numbers
+    stays ``None`` (unconfirmed). A row with a bad date, an unknown meal or no
+    items is marked ``needs_review`` instead of being guessed. Days with no row
+    (no school lunch) produce no cell.
+    """
+    cells = []
+    months = set()
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, Mapping):
+            continue
+        when = row.get("date")
+        try:
+            day = date.fromisoformat(when) if isinstance(when, str) else None
+        except ValueError:
+            day = None
+        meal = row.get("meal") if row.get("meal") in STORED_MEALS else None
+        items = row.get("items")
+        menus = None
+        if isinstance(items, list) and items:
+            menus = [
+                {
+                    "name": item.get("menu"),
+                    "allergy_numbers": item.get("allergy_numbers"),
+                    "allergy_marking_raw": item.get("raw"),
+                }
+                for item in items
+                if isinstance(item, Mapping)
+            ]
+        if day is not None:
+            months.add((day.year, day.month))
+        cells.append(
+            {
+                "cell_id": f"neis:{when}:{row.get('meal')}",
+                "date": day.isoformat() if day else None,
+                "meal": meal,
+                "meal_label": row.get("meal"),
+                "menus": menus,
+                "needs_review": day is None or meal is None or not menus,
+                "reason_codes": [],
+            }
+        )
+    year, month = next(iter(months)) if len(months) == 1 else (None, None)
+    return {
+        "period": {"year": year, "month": month},
+        "cells": cells,
+        "image_issues": [],
+        "standard_numbers_confirmed": True,
+        "not_target": False,
     }
 
 

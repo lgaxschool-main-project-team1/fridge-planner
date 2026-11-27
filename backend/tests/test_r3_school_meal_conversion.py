@@ -6,6 +6,7 @@ import pytest
 
 from app.r3.school_meal import (
     build_school_meal,
+    draft_from_neis,
     draft_from_schedule_vision,
     meal_from_label,
     parse_allergy_marking,
@@ -31,6 +32,10 @@ SOURCE = "kinder:songpa-01:5y"
         ("(119)", None),
         ("⑤119", None),
         ("(5.6.119)", None),
+        ("⑤(6)", None),  # mixed circled and plain numbers: unconfirmed, not merged
+        ("⑤6", None),
+        ("1" * 5000, None),  # huge digit run: None, not a ValueError
+        ("(" + "9" * 5000 + ")", None),
         ("송파", None),  # not a marking at all
         ("5.6 땅콩", None),
     ],
@@ -232,3 +237,48 @@ def test_one_cell_per_date_and_meal_and_source_required():
         rows_from_confirmation({"cells": [cell, cell]}, source_id=SOURCE)
     with pytest.raises(ValueError, match="source_id"):
         rows_from_confirmation({"cells": [cell]}, source_id="")
+
+
+def test_neis_two_number_groups_stay_unconfirmed_and_symbols_are_trimmed():
+    """R6 #66: reading only the last group would drop 7 (mackerel) as confirmed."""
+    assert parse_neis_dishes("고등어구이 (7)(13)") == [
+        {"menu": "고등어구이", "allergy_numbers": None, "raw": "고등어구이 (7)(13)"}
+    ]
+    assert parse_neis_dishes("닭갈비(국내산) (5.13.15)")[0] == {
+        "menu": "닭갈비(국내산)",
+        "allergy_numbers": [5, 13, 15],
+        "raw": "닭갈비(국내산) (5.13.15)",
+    }
+    assert parse_neis_dishes("*현미밥")[0]["menu"] == "현미밥"
+    assert parse_neis_dishes("요구르트(딸기)")[0]["allergy_numbers"] is None
+
+
+def test_neis_rows_become_a_c6_draft_for_parent_confirmation():
+    rows = [
+        {
+            "source_id": "neis:B10:7010057",
+            "date": "2026-11-18",
+            "meal": "lunch",
+            "items": parse_neis_dishes("흰쌀밥 <br/>소고기미역국 (5.6.16)"),
+        },
+        {"source_id": "neis:B10:7010057", "date": "2026-11-31", "meal": "lunch", "items": []},
+    ]
+    draft = draft_from_neis(rows)
+    ok, bad = draft["cells"]
+    assert draft["period"] == {"year": 2026, "month": 11}
+    assert draft["standard_numbers_confirmed"] and draft["image_issues"] == []
+    assert ok["date"] == "2026-11-18" and ok["meal"] == "lunch" and not ok["needs_review"]
+    assert ok["menus"][1] == {
+        "name": "소고기미역국",
+        "allergy_numbers": [5, 6, 16],
+        "allergy_marking_raw": "소고기미역국 (5.6.16)",
+    }
+    assert ok["menus"][0]["allergy_numbers"] is None
+    assert bad["date"] is None and bad["needs_review"]
+    # The parent's confirmed answer saves through the same path as photos.
+    saved = rows_from_confirmation(
+        {"cells": [{"date": ok["date"], "meal": ok["meal"], "menus": ok["menus"]}]},
+        source_id="neis:B10:7010057",
+    )
+    assert saved[0]["items"][1] == {"menu": "소고기미역국", "allergy_numbers": [5, 6, 16]}
+    assert draft_from_neis(None)["cells"] == []
