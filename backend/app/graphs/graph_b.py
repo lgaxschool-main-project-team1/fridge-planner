@@ -18,7 +18,16 @@ Rules kept here (CLAUDE.md, planning doc graph B):
   one. Graph B never ends ``held``; only a failed save fails the job.
 - The plate state is a hint shown on the taste screen; "unknown" asks nothing.
 - No answer before the deadline is handled by the ledger (``expired``); the
-  graph never turns silence into "not eaten" (record rule is R3/R6 open item).
+  graph never turns silence into "not eaten". R3 agreed (#87): R6 then writes one
+  ``ate: null`` (``unconfirmed``) row, never over an existing row for that day,
+  and a late answer corrects it with ``revision`` + 1.
+
+Start input (R3 #87/#88, 2026-11-27): graph A's approved result does not carry
+``name``, ``challenge_vegetable`` or ``food_groups`` yet. R3 adds them to the
+final ``recheck_plan`` result and R6 adds ``plan_id`` on approval. Until then
+both are optional here: no ``food_groups`` -> recorded with no groups, no
+``challenge_vegetable`` (also when the menu has no option for it) -> no taste
+question. A taste is never recorded for a vegetable the child was not served.
 
 Tool shapes below are R2 proposals until R6 (photo, save) and R1 (plate state)
 confirm them in #87.
@@ -57,7 +66,12 @@ class MealRecordTools(Protocol):
         ...
 
     def save_meal_record(self, record: dict[str, Any], job_id: str) -> None:
-        """R6: upsert one row per ``record_key`` (same job -> applied once); raise on failure."""
+        """R6: one row per ``record_key``; raise on failure.
+
+        The same job is applied once. A different plan or a late answer for the
+        same day is a correction: R6 raises ``revision`` (R3 #88; the graph always
+        builds revision 1 until R6 confirms who sets it).
+        """
         ...
 
     def refresh_balance(self, household_id: str, child_id: str, meal_date: str) -> dict[str, Any]:

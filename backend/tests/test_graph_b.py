@@ -134,6 +134,27 @@ def test_no_challenge_vegetable_records_without_taste_question():
     assert saved_record(tools)["tasted_knowingly"] is None
 
 
+def test_plan_without_groups_or_vegetable_is_recorded_safely():
+    # Graph A results lack these fields until R3 adds them (#87): eaten, no groups, no taste.
+    plan = {
+        key: value
+        for key, value in PLAN.items()
+        if key not in ("food_groups", "challenge_vegetable")
+    }
+    tools = Tools()
+    runner, job = start(tools, {**INPUT, "plan": plan})
+    job = reply(runner, job, {"ate": True})
+    job = reply(runner, job, {"image_id": None})
+
+    assert (job.status, job.result_status) == ("done", "approved")
+    record = saved_record(tools)
+    assert (record["status"], record["food_groups"], record["tasted_knowingly"]) == (
+        "confirmed",
+        [],
+        None,
+    )
+
+
 def test_face_photo_is_deleted_and_never_reaches_vision():
     face = {"ok": True, "issues": [], "face_detected": True}
     ok = {"ok": True, "issues": [], "face_detected": False}
