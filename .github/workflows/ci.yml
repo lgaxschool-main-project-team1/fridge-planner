@@ -217,3 +217,56 @@ jobs:
         run: |
           docker compose down --volumes --remove-orphans
           docker compose -f infra/compose.front.yaml down --remove-orphans
+
+  deploy-backend:
+    name: Deploy backend on AWS
+    needs: docker
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, Linux, X64, aws-backend-deploy]
+    timeout-minutes: 15
+    concurrency:
+      group: backend-deployment
+      cancel-in-progress: false
+    steps:
+      - name: Skip superseded main commits
+        id: current
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const {data} = await github.rest.repos.getBranch({
+              ...context.repo, branch: 'main'
+            });
+            const current = data.commit.sha === context.sha;
+            core.setOutput('current', String(current));
+            if (!current) core.info('A newer main commit exists; skipping this deployment.');
+      - uses: actions/checkout@v6
+        if: steps.current.outputs.current == 'true'
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Deploy verified image and check health
+        if: steps.current.outputs.current == 'true'
+        env:
+          IMAGE_REF: ${{ needs.docker.outputs.image_ref }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          ECR_REPOSITORY_URI: ${{ vars.ECR_REPOSITORY_URI }}
+        run: |
+          set -euo pipefail
+          : "${IMAGE_REF:?Published digest is missing}"
+          : "${AWS_REGION:?AWS_REGION is missing}"
+          : "${ECR_REPOSITORY_URI:?ECR_REPOSITORY_URI is missing}"
+          digest="${IMAGE_REF#"$ECR_REPOSITORY_URI"@sha256:}"
+          if [[ "$IMAGE_REF" != "$ECR_REPOSITORY_URI@sha256:"* || ! "$digest" =~ ^[a-f0-9]{64}$ ]]; then
+            echo "Image reference does not match the configured ECR repository and digest format" >&2
+            exit 1
+          fi
+
+          registry="${ECR_REPOSITORY_URI%%/*}"
+          export DOCKER_CONFIG
+          DOCKER_CONFIG=$(mktemp -d "$RUNNER_TEMP/ecr-deploy.XXXXXX")
+          trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
+          aws ecr get-login-password --region "$AWS_REGION" |
+            docker login "$registry" --username AWS --password-stdin
+
+          python3 infra/scripts/deploy_backend.py \
+            --compose infra/compose.backend.yaml --image "$IMAGE_REF"

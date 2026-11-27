@@ -11,7 +11,8 @@ spec = importlib.util.spec_from_file_location(
 )
 deployment = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(deployment)
-IMAGE = "example.kr.ncr.ntruss.com/fridge-backend@sha256:" + "a" * 64
+REPOSITORY = "146415808960.dkr.ecr.ap-northeast-2.amazonaws.com/oneeat-backend"
+IMAGE = REPOSITORY + "@sha256:" + "a" * 64
 
 
 class DeploymentTests(unittest.TestCase):
@@ -116,9 +117,7 @@ class DeploymentTests(unittest.TestCase):
 
     def test_rejects_mutable_image_before_changing_files(self):
         with self.assertRaises(ValueError):
-            deployment.deploy(
-                self.directory, self.source, "example/fridge-backend:latest"
-            )
+            deployment.deploy(self.directory, self.source, REPOSITORY + ":latest")
         self.assertEqual((self.directory / ".env").read_bytes(), self.env)
 
 
