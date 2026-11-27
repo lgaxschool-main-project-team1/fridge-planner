@@ -2652,5 +2652,508 @@
       "cooked": false,
       "notes": "조리 검수 전 후보. 분량·시간은 추정치"
     }
+  },
+  {
+    "combo_id": "C011",
+    "version": 1,
+    "name": "달걀 토마토볶음 — 아이 순한맛 / 어른 후추",
+    "status": "candidate",
+    "main_category": "달걀",
+    "cooking_type": "볶음",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 15,
+      "active_min": 12,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "egg",
+        "name": "달걀",
+        "role": "common",
+        "allergens": [
+          "난류"
+        ],
+        "processed": false,
+        "amount": {
+          "unit": "개",
+          "adult": {
+            "min": 1.5,
+            "max": 2
+          },
+          "child": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "tomato",
+        "name": "토마토",
+        "role": "common",
+        "allergens": [
+          "토마토"
+        ],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 70,
+            "max": 90
+          },
+          "child": {
+            "min": 30,
+            "max": 40
+          }
+        }
+      },
+      {
+        "ingredient_id": "green_onion",
+        "name": "대파",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 10,
+            "max": 15
+          }
+        }
+      },
+      {
+        "ingredient_id": "oil",
+        "name": "식용유",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "sugar",
+        "name": "설탕",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "작은술",
+          "fixed": {
+            "min": 0.5,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "salt",
+        "name": "소금",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "작은술",
+          "fixed": {
+            "min": 0.25,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "pepper",
+        "name": "후추",
+        "role": "adult_finish",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "작은술",
+          "adult": {
+            "min": 0.1,
+            "max": 0.2
+          }
+        }
+      },
+      {
+        "ingredient_id": "broccoli",
+        "name": "브로콜리",
+        "role": "challenge",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "child": {
+            "min": 10,
+            "max": 20
+          }
+        },
+        "optional": true
+      },
+      {
+        "ingredient_id": "paprika",
+        "name": "파프리카",
+        "role": "challenge",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "child": {
+            "min": 10,
+            "max": 20
+          }
+        },
+        "optional": true
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "달걀을 풀고 토마토는 한입 크기(아이 몫은 2cm 이하)로, 대파는 송송 썬다",
+        "minutes": 4
+      },
+      {
+        "no": 2,
+        "text": "팬에 기름을 두르고 달걀을 반쯤 익혀 덜어 둔다",
+        "minutes": 3,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 3,
+        "text": "대파를 볶아 향을 내고 토마토를 넣어 1~2분 볶은 뒤 달걀·설탕·소금을 넣고 달걀이 완전히 익을 때까지 섞는다",
+        "minutes": 4,
+        "appliance": "가스레인지_인덕션"
+      }
+    ],
+    "split": {
+      "after_step": 3,
+      "instruction": "소금 간까지 한 상태에서 아이 몫을 먼저 덜어 낸다",
+      "reason": "후추는 어른 몫에만"
+    },
+    "finishes": {
+      "adult": [
+        {
+          "no": 1,
+          "text": "남은 볶음에 후추를 뿌려 섞는다",
+          "minutes": 1
+        }
+      ],
+      "child": [
+        {
+          "no": 1,
+          "text": "덜어 둔 볶음을 한 김 식혀 담는다",
+          "minutes": 1
+        }
+      ]
+    },
+    "challenge_slot": {
+      "recognizable": true,
+      "options": [
+        {
+          "vegetable": "브로콜리",
+          "form": "데친 브로콜리 송이 2~3개(한 송이 3cm 안팎)",
+          "portion_g": {
+            "min": 10,
+            "max": 20
+          },
+          "placement": "separate_on_plate",
+          "recognizable": true,
+          "serve": "도전 채소를 따로 놓는다",
+          "prep": "달걀 풀기 전에 끓는 물에 2~3분 데쳐 둔다"
+        },
+        {
+          "vegetable": "파프리카",
+          "form": "파프리카 막대 3개(길이 5cm, 두께 1cm)",
+          "portion_g": {
+            "min": 10,
+            "max": 20
+          },
+          "placement": "separate_on_plate",
+          "recognizable": true,
+          "serve": "도전 채소를 따로 놓는다",
+          "prep": "씻어서 생으로 썰어 둔다"
+        }
+      ]
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "난류",
+        "토마토"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "oil"
+      ]
+    },
+    "safety_notes": [
+      "달걀은 완전히 익을 때까지 볶는다",
+      "토마토 껍질이 질기면 아이 몫은 껍질을 벗긴다"
+    ],
+    "verification": {
+      "cooked": false,
+      "notes": "식품안전나라 조리식품의 레시피 DB(COOKRCP01) FS-982 토마토소스 달걀볶음를 가족 저녁(어른 2·아이 1)으로 R3가 AI 초안 변환(2026-11-27). 분량·시간·나누는 지점은 추정치, 조리 검수 전. 공공 레시피 이용 조건·출처 표시 확인 필요"
+    }
+  },
+  {
+    "combo_id": "C012",
+    "version": 1,
+    "name": "두부 된장국 — 아이 순하게 / 어른 고춧가루",
+    "status": "candidate",
+    "main_category": "두부",
+    "cooking_type": "국",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 25,
+      "active_min": 12,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "tofu",
+        "name": "두부",
+        "role": "common",
+        "allergens": [
+          "대두"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 60,
+            "max": 80
+          },
+          "child": {
+            "min": 30,
+            "max": 40
+          }
+        }
+      },
+      {
+        "ingredient_id": "potato",
+        "name": "감자",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 40,
+            "max": 50
+          },
+          "child": {
+            "min": 20,
+            "max": 30
+          }
+        }
+      },
+      {
+        "ingredient_id": "zucchini",
+        "name": "애호박",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 30,
+            "max": 40
+          },
+          "child": {
+            "min": 15,
+            "max": 20
+          }
+        }
+      },
+      {
+        "ingredient_id": "onion",
+        "name": "양파",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "adult": {
+            "min": 20,
+            "max": 30
+          },
+          "child": {
+            "min": 10,
+            "max": 15
+          }
+        }
+      },
+      {
+        "ingredient_id": "anchovy_stock",
+        "name": "멸치·다시마 육수(직접 우림)",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "ml",
+          "adult": {
+            "min": 250,
+            "max": 300
+          },
+          "child": {
+            "min": 150,
+            "max": 200
+          }
+        }
+      },
+      {
+        "ingredient_id": "doenjang",
+        "name": "된장",
+        "role": "common",
+        "allergens": [
+          "대두",
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1.5,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "green_onion",
+        "name": "대파",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 10,
+            "max": 15
+          }
+        }
+      },
+      {
+        "ingredient_id": "gochugaru",
+        "name": "고춧가루",
+        "role": "adult_finish",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "작은술",
+          "adult": {
+            "min": 0.5,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "spinach",
+        "name": "시금치",
+        "role": "challenge",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "child": {
+            "min": 10,
+            "max": 20
+          }
+        },
+        "optional": true
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "감자·애호박·양파·두부를 한입 크기(아이 몫은 2cm 이하)로 썬다",
+        "minutes": 6
+      },
+      {
+        "no": 2,
+        "text": "육수에 된장을 풀고 감자·양파를 넣어 감자가 익을 때까지 끓인다",
+        "minutes": 10,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 3,
+        "text": "애호박·두부·대파를 넣고 3분 더 끓인다",
+        "minutes": 4,
+        "appliance": "가스레인지_인덕션"
+      }
+    ],
+    "split": {
+      "after_step": 3,
+      "instruction": "된장국 상태에서 아이 몫을 먼저 뜬다(국물 150~200ml, 두부·감자 위주)",
+      "reason": "고춧가루는 어른 몫에만"
+    },
+    "finishes": {
+      "adult": [
+        {
+          "no": 1,
+          "text": "남은 국에 고춧가루를 넣어 1분 더 끓인다",
+          "minutes": 1,
+          "appliance": "가스레인지_인덕션"
+        }
+      ],
+      "child": [
+        {
+          "no": 1,
+          "text": "아이 국을 한 김 식혀 담는다",
+          "minutes": 2
+        }
+      ]
+    },
+    "challenge_slot": {
+      "recognizable": true,
+      "options": [
+        {
+          "vegetable": "시금치",
+          "form": "데친 시금치를 4cm 길이로 잘라 한 젓가락 분량",
+          "portion_g": {
+            "min": 10,
+            "max": 20
+          },
+          "placement": "side_dish",
+          "recognizable": true,
+          "prep": "국 끓이기 전에 30초 데쳐 참기름·소금 아주 약간"
+        }
+      ]
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "대두",
+        "밀"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "doenjang",
+        "tofu"
+      ]
+    },
+    "safety_notes": [
+      "아이 국은 충분히 식혀서 낸다",
+      "된장은 제품마다 밀 포함 여부가 다르니 성분표를 확인한다"
+    ],
+    "verification": {
+      "cooked": false,
+      "notes": "식품안전나라 조리식품의 레시피 DB(COOKRCP01) FS-37 된장국를 가족 저녁(어른 2·아이 1)으로 R3가 AI 초안 변환(2026-11-27). 분량·시간·나누는 지점은 추정치, 조리 검수 전. 공공 레시피 이용 조건·출처 표시 확인 필요"
+    }
   }
 ]

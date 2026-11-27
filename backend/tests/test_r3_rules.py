@@ -194,9 +194,9 @@ def test_appliances_and_portions_use_latest_conditions(verified_catalog):
 
 def test_challenge_vegetable_required_unless_skipped(seed):
     spinach = {"vegetable": "시금치"}
-    assert passing(seed, challenge=spinach) == {"C003", "C004"}
+    assert passing(seed, challenge=spinach) == {"C003", "C004", "C012"}
     skipped = passing(seed, challenge=spinach, preferences={"skip_challenge_today": True})
-    assert len(skipped) > 2
+    assert len(skipped) > 3
 
 
 @pytest.mark.parametrize(

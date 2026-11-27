@@ -271,5 +271,24 @@
     "allergens": [],
     "processed": false,
     "note": ""
+  },
+  {
+    "ingredient_id": "tomato",
+    "name": "토마토",
+    "allergens": [
+      "토마토"
+    ],
+    "processed": false,
+    "note": "생토마토"
+  },
+  {
+    "ingredient_id": "doenjang",
+    "name": "된장",
+    "allergens": [
+      "대두",
+      "밀"
+    ],
+    "processed": true,
+    "note": "제품마다 밀 포함 여부가 달라 성분표 확인"
   }
 ]
