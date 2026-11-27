@@ -19,6 +19,7 @@ class Tools:
     def __init__(self):
         self.saved = []
         self.deleted = []
+        self.delete_errors = {}
         self.vision_calls = []
         self.vision = {
             "period": {"year": 2026, "month": 11},
@@ -62,6 +63,8 @@ class Tools:
 
     def delete_schedule_image(self, image_id):
         self.deleted.append(image_id)
+        if image_id in self.delete_errors:
+            raise self.delete_errors[image_id]
         return {"deleted": image_id != "retry"}
 
 
@@ -134,7 +137,7 @@ def test_neis_empty_menu_requires_explicit_parent_confirmation():
 
 def test_photo_with_unanswered_cropped_range_is_not_saved():
     tools, _, runner = setup_job()
-    job = answer(runner, runner.start("job", "home", PHOTO), {"image_id": "img"})
+    job = answer(runner, runner.start("job", "home", PHOTO), {"image_id": "retry"})
     assert job.pending["kind"] == "confirm_schedule_cells"
     issue_id = job.pending["image_issues"][0]["issue_id"]
     repeated = [{"issue_id": issue_id, "resolved": True}] * 2
@@ -142,11 +145,16 @@ def test_photo_with_unanswered_cropped_range_is_not_saved():
         answer(runner, job, confirmation(job, ranges=repeated))
     result = answer(runner, job, confirmation(job))
     assert result.result["reason"] == "needs_confirmation"
+    assert result.result["cleanup_pending_image_ids"] == ["retry"]
+    assert tools.deleted == ["retry"]
     assert tools.saved == []
 
 
-def test_photo_retake_and_save_cleanup_all_images():
+@pytest.mark.parametrize("delete_error", [None, RuntimeError("adapter unavailable")])
+def test_photo_retake_and_save_cleanup_all_images(delete_error):
     tools, _, runner = setup_job()
+    if delete_error is not None:
+        tools.delete_errors["retry"] = delete_error
     tools.quality = False
     job = answer(runner, runner.start("job", "home", PHOTO), {"image_id": "retry"})
     assert job.pending["kind"] == "submit_schedule_image"

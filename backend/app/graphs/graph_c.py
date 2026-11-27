@@ -1,5 +1,6 @@
 """Graph C: NEIS or schedule photo, parent confirmation, then idempotent save."""
 
+import logging
 from datetime import date
 from typing import Any, Literal, Protocol
 
@@ -10,6 +11,8 @@ from pydantic import BaseModel, ConfigDict
 from app.graphs.state import CommonState
 from app.r3.school_meal import draft_from_neis, draft_from_schedule_vision, rows_from_confirmation
 
+logger = logging.getLogger(__name__)
+
 
 class SchoolMealTools(Protocol):
     """R6 tools scoped to the current household and job by the Worker factory."""
@@ -19,7 +22,7 @@ class SchoolMealTools(Protocol):
         ...
 
     def check_schedule_quality(self, image_id: str) -> dict[str, Any]:
-        """Check ownership and image purpose before reading; reject unauthorized IDs."""
+        """Raise for IDs outside this household, job or purpose; return quality only."""
         ...
 
     def recognize_schedule(self, image_id: str) -> dict[str, Any]:
@@ -31,7 +34,7 @@ class SchoolMealTools(Protocol):
         ...
 
     def delete_schedule_image(self, image_id: str) -> dict[str, Any]:
-        """Delete idempotently; unsuccessful deletion remains eligible for R6 cleanup."""
+        """Recheck household, job and purpose, then delete idempotently."""
         ...
 
 
@@ -266,7 +269,11 @@ def build_graph_c(tools: SchoolMealTools, checkpointer):
         if not _confirmation_complete(answer, pending, rows):
             return {
                 "stage": "confirm_schedule_cells",
-                "result": {"status": "held", "reason": "needs_confirmation"},
+                "result": {
+                    "status": "held",
+                    "reason": "needs_confirmation",
+                    "cleanup_pending_image_ids": cleanup(state),
+                },
             }
         return {"stage": "confirm_schedule_cells", "rows": rows}
 
@@ -275,7 +282,9 @@ def build_graph_c(tools: SchoolMealTools, checkpointer):
         for image_id in state.get("image_ids", []):
             try:
                 deleted = tools.delete_schedule_image(image_id).get("deleted") is True
-            except OSError:
+            except Exception as exc:
+                # Cleanup failures must not change a durable save or stop later deletions.
+                logger.warning("Schedule image cleanup deferred (%s)", type(exc).__name__)
                 deleted = False
             if not deleted:
                 undeleted.append(image_id)
