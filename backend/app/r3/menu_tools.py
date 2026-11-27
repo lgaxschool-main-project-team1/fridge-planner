@@ -396,6 +396,12 @@ class R3MenuTools:
                     or any(not isinstance(code, str) for code in codes)
                 ):
                     raise ValueError("verified proof for the current product label is required")
+                seen_hash = choice.get("label_hash")
+                if seen_hash is not None and seen_hash != proof.get("label_hash"):
+                    # The parent checked a label that is no longer the one on record
+                    # (source changed between screen and answer). R6 decides how to
+                    # ask again; R3 never records it as a check of the new label.
+                    raise ValueError("label changed after the parent checked it")
                 labels[ingredient_id] = {
                     "status": "confirmed",
                     "product_id": product_id,

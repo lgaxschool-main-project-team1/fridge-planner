@@ -207,3 +207,33 @@ def test_source_facts_on_a_non_processed_ingredient_still_need_a_checked_label(v
         "allergens": [],
     }
     assert recheck(verified_catalog, cond)["ok"]
+
+
+def test_answer_for_a_label_the_parent_did_not_see_is_rejected(verified_catalog):
+    """CodeRabbit #72: parent saw H1, source changed to H2 before the answer."""
+    tools = R3MenuTools(verified_catalog)
+    cond = conditions(verified_catalog, {"oil": fact(label_hash="sha256:H2")})
+    first = recheck(verified_catalog, cond)
+    proof = {
+        "ingredient_id": "oil",
+        "product_id": "prod-oil",
+        "status": "confirmed",
+        "allergens": [],
+        "label_hash": "sha256:H2",
+    }
+    answer = {
+        "ingredient_id": "oil",
+        "resolution": "label_checked_ok",
+        "basis": "product_label",
+        "product_id": "prod-oil",
+        "proof_id": "p1",
+    }
+    kwargs = {"current_product_ids": cond["current_product_ids"], "label_proofs": {"p1": proof}}
+    with pytest.raises(ValueError, match="label changed"):
+        tools.apply_ingredient_resolutions(
+            cond, first, [{**answer, "label_hash": "sha256:H1"}], **kwargs
+        )
+    ok = tools.apply_ingredient_resolutions(
+        cond, first, [{**answer, "label_hash": "sha256:H2"}], **kwargs
+    )
+    assert recheck(verified_catalog, ok["conditions"])["ok"]
