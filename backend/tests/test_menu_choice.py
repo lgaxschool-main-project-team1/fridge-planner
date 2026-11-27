@@ -7,6 +7,7 @@ from conftest import all_labels, base_conditions
 from langgraph.checkpoint.memory import InMemorySaver
 
 from app.graphs.graph_a import NOT_BUILT, build_graph_a
+from app.graphs.menu_choice import lunch_food_groups
 from app.graphs.runner import GraphRunner, InMemoryJobLedger, InvalidAnswer, JobForbidden
 from app.r3.menu_tools import R3MenuTools
 from app.r3.school_meal import build_school_meal
@@ -89,7 +90,81 @@ def test_waits_for_menu_choice_with_screen_fields_only():
             }
         ],
         "cannot_cook_option": True,
+        "lunch_food_groups": NO_LUNCH_GUIDE,
     }
+
+
+NO_LUNCH_GUIDE = {"status": "none", "lunch": [], "to_add": [], "partial": False, "estimated": False}
+
+
+@pytest.mark.parametrize(
+    ("school_meal", "expected"),
+    [
+        (None, NO_LUNCH_GUIDE),
+        ({"status": "none", "items": []}, NO_LUNCH_GUIDE),
+        ({"status": "none", "reason": "conflicting_records", "items": []}, NO_LUNCH_GUIDE),
+        (
+            {"status": "mapping_failed", "items": [{"menu": "특식", "food_groups": None}]},
+            NO_LUNCH_GUIDE,
+        ),
+        (
+            {
+                "status": "ok",
+                "items": [
+                    {"menu": "흰쌀밥", "food_groups": ["곡류"]},
+                    {"menu": "쇠고기양팟국", "food_groups": ["단백질", "채소"]},
+                ],
+            },
+            {
+                "status": "ok",
+                "lunch": ["곡류", "단백질", "채소"],
+                "to_add": ["과일", "유제품"],
+                "partial": False,
+                "estimated": False,
+            },
+        ),
+        (
+            {
+                "status": "partial",
+                "items": [
+                    {
+                        "menu": "요구르트(딸기)",
+                        "food_groups": ["유제품"],
+                        "food_group_source": "rule",
+                    },
+                    {"menu": "특식", "food_groups": None, "food_group_source": None},
+                ],
+            },
+            {
+                "status": "ok",
+                "lunch": ["유제품"],
+                "to_add": ["곡류", "단백질", "채소", "과일"],
+                "partial": True,
+                "estimated": True,
+            },
+        ),
+    ],
+)
+def test_lunch_food_groups_use_confirmed_lunch_only(school_meal, expected):
+    assert lunch_food_groups(school_meal) == expected
+
+
+def test_confirmed_lunch_groups_reach_a4_without_changing_ranking():
+    class LunchTools(FakeTools):
+        def build_school_meal(self, schedules, *, source_id, meal_date, allergies):
+            return {
+                "status": "ok",
+                "source_id": source_id,
+                "items": [{"menu": "흰쌀밥", "food_groups": ["곡류"]}],
+            }
+
+    tools = LunchTools()
+    runner, job = start(tools)
+
+    assert job.pending["lunch_food_groups"]["lunch"] == ["곡류"]
+    assert job.pending["lunch_food_groups"]["to_add"] == ["단백질", "채소", "과일", "유제품"]
+    # Weekly counts go to R3 as loaded; today's lunch is not added (R3/R6 to agree).
+    assert dict(tools.calls)["rank_menus"]["food_group_counts"] == {"grain": 2}
 
 
 def test_lookup_feeds_school_meal_and_history_into_ranking():

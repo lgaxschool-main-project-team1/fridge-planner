@@ -21,6 +21,15 @@ R3 answer (2026-11-26, state.md section 6 A2~A4 note):
 - ``manual_ingredients`` (pantry seasonings, items past the 6-photo limit) are
   asked with one tap in A5-A6 and go into ``presence``; A8 refuses missing ones.
 
+Lunch food groups at A4 (#79 basic guide A, PM decision 2026-11-27):
+- A4 shows "제공된 점심 메뉴 기준, 저녁에 더해 볼 식품군". Only the confirmed
+  lunch from ``build_school_meal`` counts. No confirmed lunch (none, conflicting
+  rows, mapping failed) -> ``status: "none"`` and the screen shows general info
+  only. This is a food-group guide, not a nutrient calculation or intake claim.
+- Candidate ranking is unchanged: the groups are not added to
+  ``food_group_counts`` until R3/R6 agree whether the weekly counts already
+  include today's lunch (to avoid counting it twice).
+
 Graph A is assembled in ``graph_a.py``; this module only adds the A1-A4 nodes.
 """
 
@@ -35,6 +44,42 @@ from app.graphs.state import CommonState
 # Fields shown on the A4 screen. Photo targets stay in state for A5; the parent
 # sees only what is needed to choose (R4 screen, proposal).
 CHOICE_FIELDS = ("candidate_id", "name", "is_new", "child_tip", "main_food_group")
+
+# Food groups used for the A4 guide (R3 school-menu rules, #80), in screen order.
+FOOD_GROUPS = ("곡류", "단백질", "채소", "과일", "유제품")
+# School-meal statuses that mean a confirmed lunch was found for this day.
+LUNCH_FOUND = frozenset({"ok", "cached", "partial"})
+
+
+def lunch_food_groups(school_meal: dict[str, Any] | None) -> dict[str, Any]:
+    """Groups in today's confirmed lunch and groups to add at dinner (A4 guide).
+
+    ``partial``: some lunch menus have no known group, so ``to_add`` may list a
+    group the lunch already had. ``estimated``: a group came from R3 name rules
+    (``food_group_source: "rule"``, #80) and the screen may show it as "추정" (R4).
+    """
+    empty = {"status": "none", "lunch": [], "to_add": [], "partial": False, "estimated": False}
+    meal = school_meal or {}
+    if meal.get("status") not in LUNCH_FOUND:
+        return empty
+    seen: set[str] = set()
+    partial = estimated = False
+    for item in meal.get("items") or []:
+        groups = [group for group in item.get("food_groups") or [] if group in FOOD_GROUPS]
+        if not groups:
+            partial = True
+            continue
+        seen.update(groups)
+        estimated = estimated or item.get("food_group_source") == "rule"
+    if not seen:
+        return empty
+    return {
+        "status": "ok",
+        "lunch": [group for group in FOOD_GROUPS if group in seen],
+        "to_add": [group for group in FOOD_GROUPS if group not in seen],
+        "partial": partial,
+        "estimated": estimated,
+    }
 
 
 class MenuChoiceTools(Protocol):
@@ -75,6 +120,8 @@ class MenuChoiceState(CommonState, total=False):
     favorite_menu_ids: list[str]
     recent_menu_ids: list[str]
     food_group_counts: dict[str, int]
+    # A4 guide from today's confirmed lunch (see ``lunch_food_groups``).
+    lunch_food_groups: dict[str, Any]
     candidates: list[dict[str, Any]]
     rejected_menus: list[dict[str, Any]]
     tried_menu_ids: list[str]
@@ -113,6 +160,7 @@ def add_menu_choice_nodes(
             "favorite_menu_ids": list(ctx.get("favorite_menu_ids") or []),
             "recent_menu_ids": list(ctx.get("recent_menu_ids") or []),
             "food_group_counts": dict(ctx.get("food_group_counts") or {}),
+            "lunch_food_groups": lunch_food_groups(conditions["school_meal"]),
             "tried_menu_ids": [],
             "hold_reason": None,
         }
@@ -143,6 +191,7 @@ def add_menu_choice_nodes(
                 "kind": "choose_menu",
                 "options": [{key: c.get(key) for key in CHOICE_FIELDS} for c in candidates],
                 "cannot_cook_option": True,
+                "lunch_food_groups": state["lunch_food_groups"],
             }
         )
         if answer.get("cannot_cook") is True:
