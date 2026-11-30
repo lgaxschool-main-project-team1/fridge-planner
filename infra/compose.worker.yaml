@@ -22,11 +22,11 @@ services:
       - redis_password
       - redis_ca
       - mysql_runtime_password
-    command: [celery, -A, app.worker:app, worker, --loglevel=INFO, --concurrency=2, "--queues=fridge-infra,oneeat-jobs", --hostname=celery@%h]
+    command: [celery, -A, app.worker.celery_app:app, worker, --loglevel=INFO, --concurrency=2, "--queues=fridge-infra,oneeat-jobs", --hostname=celery@%h]
     stop_grace_period: 60s
     healthcheck:
       # Override the API image's HTTP healthcheck: Worker has no HTTP port.
-      test: [CMD, python, -m, app.worker_check, health]
+      test: [CMD, python, -m, app.worker.check, health]
       interval: 30s
       timeout: 15s
       retries: 3

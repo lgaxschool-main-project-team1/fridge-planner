@@ -17,7 +17,23 @@ docker compose up --build --wait
 - 종료: `docker compose down`
 
 현재 `/health`는 API 프로세스의 생존 여부만 확인합니다.
-위 로컬 Compose는 API만 실행합니다. 클라우드에서는 MySQL·Redis TLS·Celery Worker의 인프라 테스트 작업을 검증했습니다. MySQL 작업 원장의 상태 조회 API(`GET /v1/households/{hid}/jobs/{job_id}`)는 구현했고, 저녁 계획 시작 API(`POST /v1/households/{hid}/dinner-plans`)와 Celery Worker의 작업 실행(MySQL 원장·체크포인트)을 구현했고, Worker는 그래프 이름으로 그래프 A를 실행합니다(`backend/app/graphs/registry.py`). 실제 Tool 팩토리 연결·재개 API·인증은 아직 미구현입니다.
+위 로컬 Compose는 API만 실행합니다. 클라우드에서는 MySQL·Redis TLS·Celery Worker의 인프라 테스트 작업을 검증했습니다. MySQL 작업 원장의 상태 조회 API(`GET /v1/households/{hid}/jobs/{job_id}`)는 구현했고, 저녁 계획 시작 API(`POST /v1/households/{hid}/dinner-plans`)와 Celery Worker의 작업 실행(MySQL 원장·체크포인트)을 구현했고, Worker는 그래프 이름으로 그래프 A를 실행합니다(`backend/app/graphs/registry.py`). 인증은 카카오 로그인(`POST /auth/kakao/challenge`, `POST /auth/kakao`)과 원잇 액세스 토큰 확인(`GET /me`)까지 구현했습니다. 실제 Tool 팩토리 연결·재개 API는 아직 미구현입니다.
+
+## 백엔드 폴더 구조
+
+| 경로 | 맡는 일 | 담당 |
+| --- | --- | --- |
+| `backend/app/api/` | FastAPI 앱(`main.py`)과 인증 라우터(`auth.py`) | R6 |
+| `backend/app/auth/` | 카카오 ID 토큰 검증, 원잇 액세스 토큰, 로그인 nonce·가구 멤버십 조회 | R6 |
+| `backend/app/db/` | MySQL 연결(TLS)과 LangGraph 체크포인트 | R6 |
+| `backend/app/jobs/` | 작업 원장: 생성·멱등성, 발행, Worker 선점·실행·결과 저장, 재개 접수, API 상태 변환 | R6 |
+| `backend/app/worker/` | Celery 앱·설정·작업 태스크와 Worker 점검 명령 | R6 |
+| `backend/app/graphs/` | 그래프 A~D와 실행기 | R2 |
+| `backend/app/r3/` | 계획·검증 규칙과 Tool | R3 |
+| `backend/app/tools/` | 그래프가 쓰는 Tool 공통 오류 | R2 |
+| `backend/migrations/` | 번호순으로 적용하는 MySQL 마이그레이션 | R6 |
+
+테스트는 `backend/tests/`에 있고, R6 테스트는 앱과 같은 이름의 하위 폴더(`api/`, `auth/`, `db/`, `jobs/`, `worker/`)에 둡니다.
 
 ## Flutter 모바일 앱
 

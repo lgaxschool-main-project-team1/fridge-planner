@@ -57,7 +57,7 @@ def deploy(directory: Path, source: Path, image: str) -> None:
         )
 
     start = ("up", "-d", "--no-deps", "--wait", "--wait-timeout", "120", "worker")
-    smoke = ("exec", "-T", "worker", "python", "-m", "app.worker_check", "smoke")
+    smoke = ("exec", "-T", "worker", "python", "-m", "app.worker.check", "smoke")
 
     # Validate and pull before altering the installed configuration.
     with tempfile.TemporaryDirectory(prefix=".worker-deploy-", dir=directory) as temp:
