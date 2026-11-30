@@ -19,7 +19,7 @@ from app.api.errors import (
     routing_error_handler,
     unexpected_error_handler,
 )
-from app.api.request_id import RequestIDMiddleware
+from app.api.request_id import RequestIDMiddleware, current_request_id
 from app.db.connection import open_mysql
 from app.graphs.runner import InMemoryJobLedger
 from app.jobs.creation import IdempotencyConflict, create_job_once
@@ -84,7 +84,7 @@ def read_job(
             with open_mysql() as connection:
                 summary = read_mysql_job_summary(connection, job_id, hid)
         except (MySQLError, OSError):
-            logger.exception("job store unavailable")
+            logger.exception("job store unavailable request_id=%s", current_request_id.get())
             return api_error(503, "JOB_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.")
     else:
         summary = get_household_job_summary(job_ledger, job_id, hid)
@@ -134,7 +134,7 @@ def start_dinner_plan(
             "같은 요청 키에 다른 입력을 사용할 수 없습니다.",
         )
     except (MySQLError, OSError):
-        logger.exception("job store unavailable")
+        logger.exception("job store unavailable request_id=%s", current_request_id.get())
         return api_error(503, "JOB_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.")
 
     return DinnerPlanAccepted(job_id=job_id)
