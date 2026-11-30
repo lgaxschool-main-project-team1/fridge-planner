@@ -63,3 +63,16 @@ def test_successful_requests_receive_distinct_request_ids():
     second_id = second.headers["X-Request-ID"]
     assert UUID(first_id).version == UUID(second_id).version == 4
     assert first_id != second_id
+
+
+def test_unauthenticated_response_logs_the_same_request_id(caplog):
+    with TestClient(app) as client:
+        response = client.get("/v1/me")
+
+    assert response.status_code == 401
+    request_id = response.headers["X-Request-ID"]
+    assert response.json()["error"]["request_id"] == request_id
+    records = [record for record in caplog.records if record.name == "app.api.request_id"]
+    assert [(record.levelname, record.getMessage()) for record in records] == [
+        ("WARNING", f"API error request_id={request_id} status=401 method=GET route=/v1/me")
+    ]
