@@ -1,0 +1,145 @@
+import json
+from contextlib import closing
+from typing import Any
+
+from pymysql.connections import Connection
+
+from app.db.household_consents import read_current_consent
+
+
+class ProfileNotFound(Exception):
+    pass
+
+
+class ProfileForbidden(Exception):
+    pass
+
+
+class ProfileVersionConflict(Exception):
+    pass
+
+
+class AllergyConsentRequired(Exception):
+    pass
+
+
+class ProfileMemberMismatch(Exception):
+    pass
+
+
+_READ_PROFILE = """
+SELECT p.version, p.profile,
+       CASE WHEN COALESCE((
+           SELECT c.allergy_sensitive_data FROM household_consent_history AS c
+           WHERE c.household_id = h.id ORDER BY c.version DESC LIMIT 1
+       ), 0) = 1 THEN p.allergies ELSE NULL END
+FROM household AS h LEFT JOIN household_profile AS p ON p.household_id = h.id
+WHERE h.id = %s
+"""
+
+
+def _decode(row: tuple) -> tuple[int, dict[str, Any], list[dict[str, Any]]]:
+    version, profile, allergies = row
+    return (
+        version or 0,
+        json.loads(profile) if profile is not None else {"members": [], "adult_goal": None},
+        json.loads(allergies) if allergies is not None else [],
+    )
+
+
+def _require_parent(cursor, household_id: str, user_id: str, *, lock: bool) -> None:
+    query = """
+    SELECT role FROM household_membership
+    WHERE household_id = %s AND user_id = %s AND revoked_at IS NULL
+    """
+    cursor.execute(query + ("FOR UPDATE" if lock else "FOR SHARE"), (household_id, user_id))
+    membership = cursor.fetchone()
+    if membership is None:
+        raise ProfileNotFound
+    if membership[0] != "parent":
+        raise ProfileForbidden
+
+
+def read_household_profile(connection: Connection, *, household_id: str, user_id: str) -> tuple:
+    connection.begin()
+    try:
+        with closing(connection.cursor()) as cursor:
+            _require_parent(cursor, household_id, user_id, lock=False)
+            cursor.execute(_READ_PROFILE, (household_id,))
+            result = _decode(cursor.fetchone())
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    return result
+
+
+def update_household_profile(
+    connection: Connection,
+    *,
+    household_id: str,
+    user_id: str,
+    expected_version: int,
+    changes: dict[str, Any],
+) -> tuple:
+    connection.begin()
+    try:
+        with closing(connection.cursor()) as cursor:
+            _require_parent(cursor, household_id, user_id, lock=True)
+            cursor.execute("SELECT id FROM household WHERE id = %s FOR UPDATE", (household_id,))
+            cursor.fetchone()
+            cursor.execute(_READ_PROFILE, (household_id,))
+            version, profile, allergies = _decode(cursor.fetchone())
+            if version != expected_version:
+                raise ProfileVersionConflict
+            if "allergies" in changes:
+                if not read_current_consent(cursor, household_id).choices.allergy_sensitive_data:
+                    raise AllergyConsentRequired
+                allergies = changes["allergies"]
+            profile = {
+                **profile,
+                **{key: value for key, value in changes.items() if key != "allergies"},
+            }
+            member_ids = {member["member_id"] for member in profile["members"]}
+            if "allergies" in changes and any(
+                row["member_id"] not in member_ids for row in allergies
+            ):
+                raise ProfileMemberMismatch
+            allergies = [row for row in allergies if row["member_id"] in member_ids]
+            version += 1
+            cursor.execute(
+                """
+                INSERT INTO household_profile (household_id, version, profile, allergies)
+                VALUES (%s, %s, %s, %s) AS updated
+                ON DUPLICATE KEY UPDATE version = updated.version, profile = updated.profile,
+                                        allergies = updated.allergies
+                """,
+                (
+                    household_id,
+                    version,
+                    json.dumps(profile),
+                    json.dumps(allergies) if allergies else None,
+                ),
+            )
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    return version, profile, allergies
+
+
+def read_profile_menu_conditions(connection: Connection, *, household_id: str) -> dict[str, Any]:
+    """Read the consent-filtered profile fields needed by the Graph A context tool."""
+    with closing(connection.cursor()) as cursor:
+        cursor.execute(_READ_PROFILE, (household_id,))
+        row = cursor.fetchone()
+    if row is None:
+        raise ProfileNotFound
+    _, profile, allergies = _decode(row)
+    members = profile["members"]
+    known_ids = {row["member_id"] for row in allergies if row["status"] != "unknown"}
+    all_known = bool(members) and known_ids == {member["member_id"] for member in members}
+    return {
+        "allergy_status": "known" if all_known else "unknown",
+        "allergies": sorted({item for row in allergies for item in row["ingredients"]}),
+    }

@@ -21,6 +21,15 @@ from app.db.household_consents import (
     update_household_consents,
 )
 from app.db.household_invitations import issue_member_invitation_once
+from app.db.household_profiles import (
+    AllergyConsentRequired,
+    ProfileForbidden,
+    ProfileNotFound,
+    ProfileVersionConflict,
+    read_household_profile,
+    read_profile_menu_conditions,
+    update_household_profile,
+)
 from app.db.households import (
     HouseholdCreationConflict,
     HouseholdDetailForbidden,
@@ -308,3 +317,82 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     assert cursor.fetchall() == ((1, 0, user_id, 1), (2, 1, winner, 1), (3, 0, user_id, 1))
 
 print("MySQL household consents, concurrent updates, withdrawal and history verified.")
+
+child_id = str(uuid4())
+profile_members = [
+    {"member_id": child_id, "kind": "child", "nickname": "CI 별칭", "age": 6, "affiliation": "none"}
+]
+profile_allergies = [{"member_id": child_id, "status": "present", "ingredients": ["대두"]}]
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    for viewer, error in ((outsider_id, ProfileForbidden), (member_id, ProfileNotFound)):
+        try:
+            read_household_profile(connection, household_id=household_id, user_id=viewer)
+        except error:
+            pass
+        else:
+            raise AssertionError("A non-parent was allowed access to the family profile")
+
+    def patch_profile(version, **changes):
+        return update_household_profile(
+            connection,
+            household_id=household_id,
+            user_id=user_id,
+            expected_version=version,
+            changes=changes,
+        )
+
+    assert patch_profile(0, members=profile_members)[0] == 1
+    try:
+        patch_profile(1, allergies=profile_allergies)
+    except AllergyConsentRequired:
+        pass
+    else:
+        raise AssertionError("Allergy data was written without consent")
+
+    assert read_profile_menu_conditions(connection, household_id=household_id) == {
+        "allergy_status": "unknown",
+        "allergies": [],
+    }
+    update_household_consents(
+        connection,
+        household_id=household_id,
+        user_id=user_id,
+        expected_version=3,
+        choices=ConsentChoices(service_use=True, allergy_sensitive_data=True),
+    )
+    assert patch_profile(1, allergies=profile_allergies)[2] == profile_allergies
+    assert read_profile_menu_conditions(connection, household_id=household_id) == {
+        "allergy_status": "known",
+        "allergies": ["대두"],
+    }
+    update_household_consents(
+        connection,
+        household_id=household_id,
+        user_id=user_id,
+        expected_version=4,
+        choices=ConsentChoices(service_use=True),
+    )
+    cursor.execute(
+        "SELECT version, allergies FROM household_profile WHERE household_id = %s", (household_id,)
+    )
+    assert cursor.fetchone() == (3, None)
+    assert read_profile_menu_conditions(connection, household_id=household_id) == {
+        "allergy_status": "unknown",
+        "allergies": [],
+    }
+    update_household_consents(
+        connection,
+        household_id=household_id,
+        user_id=user_id,
+        expected_version=5,
+        choices=ConsentChoices(service_use=True, allergy_sensitive_data=True),
+    )
+    assert read_household_profile(connection, household_id=household_id, user_id=user_id)[2] == []
+    try:
+        patch_profile(2, allergies=profile_allergies)
+    except ProfileVersionConflict:
+        pass
+    else:
+        raise AssertionError("A stale profile could restore purged allergy data")
+
+print("MySQL family profile permissions, allergy consent, deletion and stale updates verified.")
