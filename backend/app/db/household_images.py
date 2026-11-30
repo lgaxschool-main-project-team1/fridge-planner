@@ -227,3 +227,69 @@ def mark_image_upload_failed(connection: Connection, *, household_id: UUID, imag
             """,
             (str(household_id), image_id),
         )
+
+
+class ImageDeletionForbidden(Exception):
+    """Only an active parent can delete a household image."""
+
+
+class ImageDeletionConflict(Exception):
+    """An upload or finalization is still in progress."""
+
+
+def begin_image_deletion(
+    connection: Connection, *, household_id: UUID, image_id: UUID, user_id: str
+) -> tuple[str, ...]:
+    connection.begin()
+    try:
+        with closing(connection.cursor()) as cursor:
+            cursor.execute(
+                "SELECT membership.role, image.status, image.original_object_key, "
+                "image.finalized_object_key " + _IMAGE_FOR_ACTIVE_MEMBER + " FOR UPDATE",
+                (str(household_id), str(image_id), user_id),
+            )
+            row = cursor.fetchone()
+            if row is None:
+                raise ImageHouseholdNotFound
+            role, status, original_key, finalized_key = row
+            if role != "parent":
+                raise ImageDeletionForbidden
+            if status in ("uploading", "finalizing"):
+                raise ImageDeletionConflict
+            if status == "deleted":
+                keys = ()
+            else:
+                if status != "deleting":
+                    cursor.execute(
+                        """
+                        UPDATE household_image
+                        SET status = 'deleting', updated_at = UTC_TIMESTAMP(6)
+                        WHERE household_id = %s AND id = %s
+                        """,
+                        (str(household_id), str(image_id)),
+                    )
+                keys = (original_key, finalized_key) if finalized_key else (original_key,)
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    return keys
+
+
+def finish_image_deletion(connection: Connection, *, household_id: UUID, image_id: UUID) -> None:
+    with closing(connection.cursor()) as cursor:
+        cursor.execute(
+            """
+            UPDATE household_image
+            SET status = 'deleted', updated_at = UTC_TIMESTAMP(6)
+            WHERE household_id = %s AND id = %s AND status = 'deleting'
+            """,
+            (str(household_id), str(image_id)),
+        )
+        if cursor.rowcount != 1:
+            cursor.execute(
+                "SELECT status FROM household_image WHERE household_id = %s AND id = %s",
+                (str(household_id), str(image_id)),
+            )
+            if cursor.fetchone() != ("deleted",):
+                raise RuntimeError("Image deletion could not be completed")

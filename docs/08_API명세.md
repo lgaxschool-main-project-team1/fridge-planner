@@ -42,6 +42,8 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 
 사진 콘텐츠 조회는 `stored`의 원본 또는 `finalized`의 달력용 이미지를 선택해 `307`과 `Location` 헤더를 반환한다. 그 외 상태, 없는 사진, 다른 가구 또는 철회된 구성원은 `404 IMAGE_NOT_FOUND`다. 앱은 S3로 이동할 때 원잇 Authorization 헤더를 전달하지 않고, 서명 URL을 저장하거나 로그에 남기지 않는다. 발급된 URL은 최대 60초 동안 접근에 사용할 수 있다.
 
+사진 삭제는 활성 부모만 할 수 있다. 가구 밖·철회된 구성원과 없는 사진은 `404 IMAGE_NOT_FOUND`, 활성 비부모는 `403 FORBIDDEN`, 업로드·달력용 사진 생성 중에는 `409 IMAGE_PROCESSING`을 반환한다. 삭제를 시작하면 새 콘텐츠 URL 발급을 차단한다. 원본과 달력용 객체의 삭제가 완료되거나 이미 삭제된 사진을 다시 요청하면 `200`과 `image_id`, `status: deleted`를 반환한다. 저장소 실패 시 `503 IMAGE_STORE_UNAVAILABLE`을 반환하며 같은 삭제 요청을 다시 보낼 수 있다.
+
 이미지 유형은 `fridge`, `plate_after`, `meal_schedule`이다. 오류·재촬영에는 코드와 사용자 안내를 포함한다. 얼굴이 감지된 접시 사진은 영속 저장과 외부 Vision 호출 전에 차단한다(`422 FACE_DETECTED` 제안). 확인한 식단표는 메뉴 저장 후 원본 삭제를 추적한다. 객체 저장 키를 별도 응답 필드로 제공하지 않으며 영구 공개 URL은 발급하지 않는다. 허용 파일 형식·크기와 사진 보존 기간은 합의 대상이다.
 
 가족 조건 프로필은 첫 수정 전 버전이 `0`이다. `members` 항목은 프로필 내부의 UUID `member_id`, `kind`(`adult` 또는 `child`), `nickname`을 받는다. 아이는 `age`(4~8세)와 `affiliation`(`elementary_school`, `kindergarten`, `daycare`, `none`)을 함께 받는다. 프로필 구성원 ID는 로그인 계정이나 가구 초대의 멤버십 ID와 별개다. `adult_count`·`child_count`는 구성원 목록 기준으로 반환한다.

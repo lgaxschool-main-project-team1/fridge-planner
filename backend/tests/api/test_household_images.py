@@ -288,3 +288,58 @@ def test_s3_content_url_uses_regional_host_and_expires_in_one_minute(client, mon
     assert location.scheme == "https"
     assert location.hostname == f"{BUCKET}.s3.ap-northeast-2.amazonaws.com"
     assert parse_qs(location.query)["X-Amz-Expires"] == ["60"]
+
+
+def test_delete_image_can_retry_after_partial_storage_failure(client, monkeypatch):
+    keys = ("images/test/original", "images/test/finalized")
+    begin = Mock(side_effect=[keys, keys, ()])
+    finish = Mock()
+    s3 = Mock()
+    s3.delete_object.side_effect = [None, OSError("unavailable"), None, None]
+    monkeypatch.setattr(household_images, "begin_image_deletion", begin)
+    monkeypatch.setattr(household_images, "finish_image_deletion", finish)
+    monkeypatch.setattr(household_images, "_s3_client", lambda: s3)
+    image_id = uuid4()
+    path = f"/v1/households/{uuid4()}/images/{image_id}"
+
+    failed = client.delete(path)
+    assert failed.status_code == 503
+    assert failed.json()["error"]["code"] == "IMAGE_STORE_UNAVAILABLE"
+    finish.assert_not_called()
+
+    retried = client.delete(path)
+    repeated = client.delete(path)
+    assert retried.status_code == repeated.status_code == 200
+    assert retried.json() == repeated.json() == {"image_id": str(image_id), "status": "deleted"}
+    assert retried.headers["Cache-Control"] == "no-store"
+    assert [call.kwargs for call in s3.delete_object.call_args_list] == [
+        {"Bucket": BUCKET, "Key": key} for key in keys * 2
+    ]
+    finish.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    ("error", "status", "code"),
+    [
+        (None, 401, "UNAUTHENTICATED"),
+        (household_images.ImageDeletionForbidden, 403, "FORBIDDEN"),
+        (household_images.ImageHouseholdNotFound, 404, "IMAGE_NOT_FOUND"),
+        (household_images.ImageDeletionConflict, 409, "IMAGE_PROCESSING"),
+    ],
+)
+def test_delete_image_rejected_requests_do_not_call_s3(client, monkeypatch, error, status, code):
+    if error is None:
+        monkeypatch.setitem(app.dependency_overrides, get_authenticated_user, lambda: None)
+    begin = Mock(side_effect=error)
+    s3 = Mock()
+    monkeypatch.setattr(household_images, "begin_image_deletion", begin)
+    monkeypatch.setattr(household_images, "_s3_client", s3)
+
+    response = client.delete(f"/v1/households/{uuid4()}/images/{uuid4()}")
+
+    assert response.status_code == status
+    assert response.json()["error"]["code"] == code
+    assert response.headers["Cache-Control"] == "no-store"
+    s3.assert_not_called()
+    if status == 401:
+        begin.assert_not_called()
