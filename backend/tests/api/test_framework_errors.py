@@ -14,6 +14,7 @@ def test_unknown_route_returns_common_404():
     error = response.json()["error"]
     assert error["code"] == "NOT_FOUND"
     assert UUID(error["request_id"]).version == 4
+    assert response.headers["X-Request-ID"] == error["request_id"]
 
 
 def test_unsupported_method_returns_common_405_and_preserves_allow():
@@ -49,3 +50,16 @@ def test_unexpected_error_returns_common_500_with_logged_request_id(monkeypatch,
         f"Unhandled API error request_id={error['request_id']} "
         "exception_type=RuntimeError method=GET route=/v1/me"
     ]
+    assert response.headers["X-Request-ID"] == error["request_id"]
+
+
+def test_successful_requests_receive_distinct_request_ids():
+    with TestClient(app) as client:
+        first = client.get("/health", headers={"X-Request-ID": "client-supplied"})
+        second = client.get("/health")
+
+    assert first.status_code == second.status_code == 200
+    first_id = first.headers["X-Request-ID"]
+    second_id = second.headers["X-Request-ID"]
+    assert UUID(first_id).version == UUID(second_id).version == 4
+    assert first_id != second_id
