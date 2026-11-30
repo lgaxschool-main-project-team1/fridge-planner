@@ -1,6 +1,7 @@
 from contextlib import nullcontext
 from pathlib import Path
 from unittest.mock import Mock
+from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
 import pytest
@@ -213,3 +214,77 @@ def test_get_image_status_errors(client, monkeypatch, result, status, code):
     assert response.status_code == status
     assert response.json()["error"]["code"] == code
     assert response.headers["Cache-Control"] == "no-store"
+
+
+def test_image_content_redirects_to_short_lived_url(client, monkeypatch):
+    reader = Mock(return_value="images/test/finalized")
+    s3 = Mock()
+    s3.generate_presigned_url.return_value = "https://example.test/image?signature=test"
+    monkeypatch.setattr(household_images, "read_image_content_key", reader)
+    monkeypatch.setattr(household_images, "_s3_client", lambda: s3)
+    household_id, image_id = uuid4(), uuid4()
+
+    response = client.get(
+        f"/v1/households/{household_id}/images/{image_id}/content", follow_redirects=False
+    )
+
+    assert response.status_code == 307
+    assert response.headers["Location"] == "https://example.test/image?signature=test"
+    assert response.headers["Cache-Control"] == "no-store"
+    assert response.headers["Referrer-Policy"] == "no-referrer"
+    assert reader.call_args.kwargs["household_id"] == household_id
+    assert reader.call_args.kwargs["image_id"] == image_id
+    s3.generate_presigned_url.assert_called_once_with(
+        "get_object",
+        Params={
+            "Bucket": BUCKET,
+            "Key": "images/test/finalized",
+            "ResponseCacheControl": "private, no-store",
+            "ResponseContentType": "image/jpeg",
+        },
+        ExpiresIn=60,
+    )
+
+
+@pytest.mark.parametrize("status", [401, 404, 503])
+def test_image_content_errors_do_not_sign(client, monkeypatch, status):
+    if status == 401:
+        monkeypatch.setitem(app.dependency_overrides, get_authenticated_user, lambda: None)
+    reader = Mock(return_value=None, side_effect=OSError() if status == 503 else None)
+    signer = Mock()
+    monkeypatch.setattr(household_images, "read_image_content_key", reader)
+    monkeypatch.setattr(household_images, "_s3_client", signer)
+
+    response = client.get(f"/v1/households/{uuid4()}/images/{uuid4()}/content")
+
+    assert response.status_code == status
+    assert response.headers["Cache-Control"] == "no-store"
+    assert "Location" not in response.headers
+    signer.assert_not_called()
+    if status == 401:
+        reader.assert_not_called()
+
+
+def test_s3_content_url_uses_regional_host_and_expires_in_one_minute(client, monkeypatch):
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "ap-northeast-2")
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "test-access-key")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "test-secret-key")
+    monkeypatch.delenv("AWS_SESSION_TOKEN", raising=False)
+    monkeypatch.delenv("AWS_SECURITY_TOKEN", raising=False)
+    monkeypatch.setattr(household_images.boto3, "DEFAULT_SESSION", None)
+    monkeypatch.setattr(
+        household_images, "read_image_content_key", Mock(return_value="images/test/original")
+    )
+    household_images._s3_client.cache_clear()
+    try:
+        response = client.get(
+            f"/v1/households/{uuid4()}/images/{uuid4()}/content", follow_redirects=False
+        )
+    finally:
+        household_images._s3_client.cache_clear()
+
+    assert response.status_code == 307
+    location = urlsplit(response.headers["Location"])
+    assert location.scheme == "https"
+    assert location.hostname == f"{BUCKET}.s3.ap-northeast-2.amazonaws.com"
+    assert parse_qs(location.query)["X-Amz-Expires"] == ["60"]
