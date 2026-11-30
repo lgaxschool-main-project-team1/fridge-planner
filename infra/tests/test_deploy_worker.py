@@ -96,6 +96,57 @@ class DeployWorkerTests(unittest.TestCase):
             [call.args[0][8] for call in run.call_args_list],
             ["config", "pull", "up", "exec", "up", "exec"],
         )
+        deploy_smoke = run.call_args_list[3].args[0][-4:]
+        rollback_smoke = run.call_args_list[5].args[0][-4:]
+        self.assertEqual(deploy_smoke, ["python", "-m", "app.worker.check", "smoke"])
+        self.assertEqual(
+            rollback_smoke,
+            ["python", "-c", deploy_worker.SELECT_CHECK_MODULE, "smoke"],
+        )
+
+
+class RollbackCheckModuleTests(unittest.TestCase):
+    """Run the rollback probe against both backend image layouts."""
+
+    CHECK = "import sys\nprint(__name__, __spec__.name, sys.argv[1:])\n"
+
+    def run_probe(self, files):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for relative, content in files.items():
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(content)
+            result = subprocess.run(
+                [sys.executable, "-c", deploy_worker.SELECT_CHECK_MODULE, "smoke"],
+                cwd=root,
+                capture_output=True,
+                text=True,
+                check=True,
+                timeout=30,
+            )
+        return result.stdout.strip()
+
+    def test_image_before_package_split_uses_worker_check(self):
+        output = self.run_probe(
+            {
+                "app/__init__.py": "",
+                # The old Celery module must not be imported by the probe.
+                "app/worker.py": "raise RuntimeError('celery app imported')\n",
+                "app/worker_check.py": self.CHECK,
+            }
+        )
+        self.assertEqual(output, "__main__ app.worker_check ['smoke']")
+
+    def test_image_after_package_split_uses_worker_package(self):
+        output = self.run_probe(
+            {
+                "app/__init__.py": "",
+                "app/worker/__init__.py": "",
+                "app/worker/check.py": self.CHECK,
+            }
+        )
+        self.assertEqual(output, "__main__ app.worker.check ['smoke']")
 
 
 if __name__ == "__main__":

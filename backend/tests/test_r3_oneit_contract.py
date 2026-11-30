@@ -185,6 +185,9 @@ def test_a8_label_must_match_current_product_and_cannot_clear_allergy_unknown(ve
         tools.apply_ingredient_resolutions(
             conditions, result, [choice], current_product_ids={"soy_sauce": "new"}
         )
+    for broken in ({"resolution": "exclude"}, {"ingredient_id": "soy_sauce"}):
+        with pytest.raises(ValueError):
+            tools.apply_ingredient_resolutions(conditions, result, [broken], current_product_ids={})
     applied = tools.apply_ingredient_resolutions(
         conditions,
         result,
@@ -470,3 +473,25 @@ def test_d_report_uses_calendar_month_and_revalidates_suggestions(verified_catal
         tools.suggest_next_month_menus({**conditions, "allergies": ["닭고기"]}, report["summary"])
         == []
     )
+
+
+def test_next_challenge_waits_14_days_and_skips_previous_vegetables(verified_catalog):
+    tools = R3MenuTools(verified_catalog)
+    conditions = confirmed_conditions(verified_catalog)
+    start = date(2026, 11, 1)
+    assert (
+        tools.suggest_next_challenge(conditions, start_date=start, as_of=date(2026, 11, 14)) is None
+    )
+    nxt = tools.suggest_next_challenge(conditions, start_date=start, as_of=date(2026, 11, 15))
+    assert nxt is not None and nxt["vegetable"] != "브로콜리" and nxt["menu_id"] == "C001"
+    assert (
+        tools.suggest_next_challenge(
+            conditions,
+            start_date=start,
+            as_of=date(2026, 11, 15),
+            previous_vegetables=[nxt["vegetable"]],
+        )
+        is None
+    )
+    unknown = {**conditions, "allergy_status": "unknown"}
+    assert tools.suggest_next_challenge(unknown, start_date=start, as_of=date(2026, 11, 15)) is None

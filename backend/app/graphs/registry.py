@@ -1,7 +1,7 @@
 """Graph name -> builder, the single place the Worker picks a graph (R2).
 
 The job ledger stores ``graph`` (``GraphName`` in ``state.py``). The Worker
-(``app.celery_jobs``) calls ``build_graph`` with that name, so swapping a graph's
+(``app.worker.tasks``) calls ``build_graph`` with that name, so swapping a graph's
 implementation only changes this table, not R6's job code.
 
 When a builder changes under the same name, jobs already ``waiting`` would resume
