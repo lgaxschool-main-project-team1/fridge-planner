@@ -8,7 +8,12 @@ from uuid import UUID, uuid4
 
 from app.db.connection import open_mysql
 from app.db.household_images import (
+    ImageDeletionConflict,
+    ImageDeletionForbidden,
+    ImageHouseholdNotFound,
     ImageUploadKeyConflict,
+    begin_image_deletion,
+    finish_image_deletion,
     mark_image_stored,
     mark_image_upload_failed,
     read_image_content_key,
@@ -207,6 +212,68 @@ def main() -> None:
 
     print(
         "MySQL image status: active membership, missing images, and household isolation verified."
+    )
+
+    with open_mysql() as connection, closing(connection.cursor()) as cursor:
+        cursor.execute(
+            "UPDATE household_membership SET revoked_at = NULL "
+            "WHERE household_id = %s AND user_id = %s",
+            (str(household_id), member_id),
+        )
+        for candidate, error_type in [
+            ({**plate_lookup, "user_id": member_id}, ImageDeletionForbidden),
+            (
+                {
+                    **plate_lookup,
+                    "household_id": other_household_id,
+                    "user_id": member_id,
+                },
+                ImageHouseholdNotFound,
+            ),
+        ]:
+            try:
+                begin_image_deletion(connection, **candidate)
+            except error_type:
+                pass
+            else:
+                raise AssertionError("Unauthorized photo deletion was allowed")
+
+        busy = reserve_image_upload(
+            connection,
+            household_id=household_id,
+            user_id=user_id,
+            image_type="fridge",
+            request_key=uuid4(),
+            request_hash=request_hash,
+        )
+        try:
+            begin_image_deletion(
+                connection,
+                household_id=household_id,
+                image_id=UUID(busy.image_id),
+                user_id=user_id,
+            )
+        except ImageDeletionConflict:
+            pass
+        else:
+            raise AssertionError("Deleting an active upload was allowed")
+
+        keys = (plate.object_key, finalized_key)
+        assert begin_image_deletion(connection, **plate_lookup, user_id=user_id) == keys
+        assert read_image_status(connection, **plate_lookup, user_id=user_id) == (
+            "plate_after",
+            "deleting",
+        )
+        assert (
+            read_image_content_key(connection, **plate_lookup, user_id=user_id) is None
+        )
+        assert begin_image_deletion(connection, **plate_lookup, user_id=user_id) == keys
+        finish_image_deletion(connection, **plate_lookup)
+        finish_image_deletion(connection, **plate_lookup)
+        assert begin_image_deletion(connection, **plate_lookup, user_id=user_id) == ()
+
+    print(
+        "MySQL image deletion: parent access, blocked content, and repeat deletion verified."
     )
 
 

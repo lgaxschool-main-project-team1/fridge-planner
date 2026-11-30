@@ -17,12 +17,16 @@ from app.api.auth import AuthenticatedUser, get_authenticated_user
 from app.api.errors import api_error
 from app.db.connection import open_mysql
 from app.db.household_images import (
+    ImageDeletionConflict,
+    ImageDeletionForbidden,
     ImageHouseholdNotFound,
     ImageStatus,
     ImageType,
     ImageUploadForbidden,
     ImageUploadKeyConflict,
+    begin_image_deletion,
     check_image_upload_permission,
+    finish_image_deletion,
     mark_image_stored,
     mark_image_upload_failed,
     read_image_content_key,
@@ -281,3 +285,56 @@ def upload_image(
 
     response.headers["Cache-Control"] = "no-store"
     return ImageUploaded(image_id=reservation.image_id, status="stored")
+
+
+class ImageDeleted(BaseModel):
+    image_id: UUID
+    status: Literal["deleted"]
+
+
+@router.delete("/households/{hid}/images/{image_id}", response_model=ImageDeleted)
+def delete_image(
+    hid: UUID,
+    image_id: UUID,
+    response: Response,
+    user: Annotated[AuthenticatedUser | None, Depends(get_authenticated_user)],
+) -> ImageDeleted | JSONResponse:
+    if user is None:
+        return api_error(401, "UNAUTHENTICATED", "로그인이 필요합니다.", no_store=True)
+
+    try:
+        with open_mysql() as connection:
+            keys = begin_image_deletion(
+                connection, household_id=hid, image_id=image_id, user_id=user.user_id
+            )
+        if keys:
+            bucket = os.environ.get("ONEEAT_PHOTO_BUCKET", "").strip()
+            if not bucket:
+                raise ValueError("ONEEAT_PHOTO_BUCKET is required for image deletion")
+            s3 = _s3_client()
+            for key in keys:
+                s3.delete_object(Bucket=bucket, Key=key)
+            with open_mysql() as connection:
+                finish_image_deletion(connection, household_id=hid, image_id=image_id)
+    except ImageHouseholdNotFound:
+        return api_error(404, "IMAGE_NOT_FOUND", "사진을 찾을 수 없습니다.", no_store=True)
+    except ImageDeletionForbidden:
+        return api_error(403, "FORBIDDEN", "사진을 삭제할 권한이 없습니다.", no_store=True)
+    except ImageDeletionConflict:
+        return api_error(409, "IMAGE_PROCESSING", "사진 처리 후 다시 시도해 주세요.", no_store=True)
+    except (
+        BotoCoreError,
+        ClientError,
+        MySQLError,
+        OSError,
+        KeyError,
+        ValueError,
+        RuntimeError,
+    ) as error:
+        logger.error("image deletion unavailable exception_type=%s", type(error).__name__)
+        return api_error(
+            503, "IMAGE_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True
+        )
+
+    response.headers["Cache-Control"] = "no-store"
+    return ImageDeleted(image_id=image_id, status="deleted")
