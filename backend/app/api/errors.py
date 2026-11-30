@@ -1,8 +1,19 @@
+import logging
+from collections.abc import Mapping
 from uuid import uuid4
 
 from fastapi import Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+logger = logging.getLogger(__name__)
+
+ROUTING_ERRORS = {
+    404: ("NOT_FOUND", "요청한 경로를 찾을 수 없습니다."),
+    405: ("METHOD_NOT_ALLOWED", "이 경로에서 허용되지 않는 요청 방식입니다."),
+}
 
 
 def api_error(
@@ -11,21 +22,23 @@ def api_error(
     message: str,
     *,
     no_store: bool = False,
+    headers: Mapping[str, str] | None = None,
+    request_id: str | None = None,
 ) -> JSONResponse:
-    headers = {}
+    response_headers = dict(headers or {})
     if status_code == 401:
-        headers["WWW-Authenticate"] = "Bearer"
+        response_headers["WWW-Authenticate"] = "Bearer"
     if no_store:
-        headers["Cache-Control"] = "no-store"
+        response_headers["Cache-Control"] = "no-store"
 
     return JSONResponse(
         status_code=status_code,
-        headers=headers,
+        headers=response_headers,
         content={
             "error": {
                 "code": code,
                 "message": message,
-                "request_id": str(uuid4()),
+                "request_id": request_id or str(uuid4()),
             }
         },
     )
@@ -40,4 +53,31 @@ async def request_validation_error_handler(
         "VALIDATION_ERROR",
         "요청 형식을 확인해 주세요.",
         no_store=True,
+    )
+
+
+async def routing_error_handler(
+    request: Request,
+    error: StarletteHTTPException,
+) -> Response:
+    routing_error = ROUTING_ERRORS.get(error.status_code)
+    if routing_error is None:
+        return await http_exception_handler(request, error)
+
+    code, message = routing_error
+    return api_error(error.status_code, code, message, headers=error.headers)
+
+
+async def unexpected_error_handler(
+    _request: Request,
+    _error: Exception,
+) -> JSONResponse:
+    request_id = str(uuid4())
+    logger.error("Unhandled API error request_id=%s", request_id)
+    return api_error(
+        500,
+        "INTERNAL_SERVER_ERROR",
+        "서버에서 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+        no_store=True,
+        request_id=request_id,
     )
