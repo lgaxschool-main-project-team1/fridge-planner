@@ -7,13 +7,13 @@ from celery import Celery
 from conftest import base_conditions
 from langgraph.checkpoint.memory import InMemorySaver
 
-from app import celery_jobs
-from app.celery_config import JOB_TASK
 from app.graphs.graph_a import build_graph_a
 from app.graphs.graph_b import build_graph_b
 from app.graphs.graph_d import build_graph_d
 from app.graphs.registry import GRAPH_BUILDERS, build_graph
-from app.mysql_worker_job import ClaimedJob
+from app.jobs.worker_claim import ClaimedJob
+from app.worker import tasks as worker_tasks
+from app.worker.config import JOB_TASK
 
 JOB_ID = "3f2b6c1e-8a4d-4e2b-9c7a-1d2e3f4a5b6c"
 
@@ -71,10 +71,10 @@ def test_worker_starts_graph_a_and_keeps_request_fields(monkeypatch):
         outputs["out"] = invoke_graph(job, None)
         return "saved"
 
-    monkeypatch.setattr(celery_jobs, "open_mysql_checkpointer", fake_saver)
-    monkeypatch.setattr(celery_jobs, "run_pending_job", fake_run)
+    monkeypatch.setattr(worker_tasks, "open_mysql_checkpointer", fake_saver)
+    monkeypatch.setattr(worker_tasks, "run_pending_job", fake_run)
     app = Celery("test")
-    celery_jobs.register_job_task(app, tools_for_job=lambda job: Tools())
+    worker_tasks.register_job_task(app, tools_for_job=lambda job: Tools())
 
     assert app.tasks[JOB_TASK].run(JOB_ID) == "saved"
 

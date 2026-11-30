@@ -10,6 +10,17 @@ from pathlib import Path
 
 from deploy_backend import atomic_write
 
+# Rollback may restore an image built before the package split (PR #132), which only
+# has ``app.worker_check``. Probe that top-level name: probing ``app.worker.check``
+# would import the old ``app.worker`` module and fail instead of returning None.
+SELECT_CHECK_MODULE = (
+    "import importlib.util, runpy, sys; "
+    "name = 'app.worker_check' if importlib.util.find_spec('app.worker_check') "
+    "else 'app.worker.check'; "
+    "sys.argv = [name, *sys.argv[1:]]; "
+    "runpy.run_module(name, run_name='__main__', alter_sys=True)"
+)
+
 
 def deploy(directory: Path, source: Path, image: str) -> None:
     if not re.fullmatch(
@@ -57,7 +68,8 @@ def deploy(directory: Path, source: Path, image: str) -> None:
         )
 
     start = ("up", "-d", "--no-deps", "--wait", "--wait-timeout", "120", "worker")
-    smoke = ("exec", "-T", "worker", "python", "-m", "app.worker_check", "smoke")
+    smoke = ("exec", "-T", "worker", "python", "-m", "app.worker.check", "smoke")
+    rollback_smoke = ("exec", "-T", "worker", "python", "-c", SELECT_CHECK_MODULE, "smoke")
 
     # Validate and pull before altering the installed configuration.
     with tempfile.TemporaryDirectory(prefix=".worker-deploy-", dir=directory) as temp:
@@ -83,7 +95,7 @@ def deploy(directory: Path, source: Path, image: str) -> None:
             atomic_write(compose_file, previous_compose, 0o644)
             atomic_write(env_file, previous_env)
             compose(env_file, compose_file, *start)
-            compose(env_file, compose_file, *smoke)
+            compose(env_file, compose_file, *rollback_smoke)
         except Exception as rollback_error:
             raise RuntimeError(
                 "Worker rollback failed; manual recovery is required"
