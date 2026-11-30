@@ -60,9 +60,11 @@ jobs:
         run: docker compose config --quiet
       - name: Validate deployment Compose files
         env:
-          # Validation-only values: no registry credentials or server connection required.
           BACKEND_IMAGE: fridge-backend:ci-validation
           BACKEND_BIND_IP: 127.0.0.1
+          BACKEND_AUTH_SECRETS_DIR: /tmp/oneeat-ci-auth
+          ONEEAT_JWT_ISSUER: oneeat-ci
+          ONEEAT_KAKAO_AUDIENCE: ci-validation
         run: |
           docker compose -f infra/compose.front.yaml config --quiet
           docker compose -f infra/compose.backend.yaml config --quiet

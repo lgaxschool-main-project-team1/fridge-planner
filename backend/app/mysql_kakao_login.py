@@ -9,7 +9,15 @@ from pymysql.err import IntegrityError
 from .kakao_auth import KakaoIdentity
 
 _NONCE_TTL_SECONDS = 300
+_EXPIRED_NONCE_BATCH_SIZE = 100
 _DUPLICATE_KEY = 1062
+
+_DELETE_EXPIRED_NONCES = """
+DELETE FROM kakao_login_nonce
+WHERE expires_at <= UTC_TIMESTAMP(6)
+ORDER BY expires_at
+LIMIT %s
+"""
 
 _INSERT_NONCE = """
 INSERT INTO kakao_login_nonce (nonce_hash, expires_at)
@@ -44,9 +52,10 @@ class _ConcurrentRegistration(RuntimeError):
 
 
 def issue_kakao_login_nonce(connection: Connection) -> str:
-    """Issue a challenge on an autocommit connection."""
+    """Remove a batch of expired challenges and issue a new one."""
     nonce = token_urlsafe(32)
     with closing(connection.cursor()) as cursor:
+        cursor.execute(_DELETE_EXPIRED_NONCES, (_EXPIRED_NONCE_BATCH_SIZE,))
         cursor.execute(_INSERT_NONCE, (sha256(nonce.encode()).digest(), _NONCE_TTL_SECONDS))
     return nonce
 

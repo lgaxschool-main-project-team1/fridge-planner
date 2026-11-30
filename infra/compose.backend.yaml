@@ -6,8 +6,29 @@ services:
     restart: unless-stopped
     ports:
       - "${BACKEND_BIND_IP:?BACKEND_BIND_IP is required}:8000:8000"
+    environment:
+      ONEEAT_JWT_KEY_FILE: /run/secrets/oneeat_jwt_key
+      ONEEAT_JWT_ISSUER: ${ONEEAT_JWT_ISSUER:?Set the OneEat JWT issuer}
+      ONEEAT_KAKAO_AUDIENCE: ${ONEEAT_KAKAO_AUDIENCE:?Set the Kakao native app key}
+      ONEEAT_MYSQL_HOST: ${BACKEND_BIND_IP:?BACKEND_BIND_IP is required}
+      ONEEAT_MYSQL_USER: fridge_runtime
+      ONEEAT_MYSQL_DATABASE: fridge_planner
+      ONEEAT_MYSQL_PASSWORD_FILE: /run/secrets/mysql_runtime_password
+      ONEEAT_MYSQL_CA_FILE: /run/secrets/mysql_ca
+    secrets:
+      - oneeat_jwt_key
+      - mysql_runtime_password
+      - mysql_ca
     logging:
       driver: json-file
       options:
         max-size: "10m"
         max-file: "3"
+
+secrets:
+  oneeat_jwt_key:
+    file: ${BACKEND_AUTH_SECRETS_DIR:?Set the absolute backend auth secrets directory}/jwt.key
+  mysql_runtime_password:
+    file: ${BACKEND_AUTH_SECRETS_DIR:?Set the absolute backend auth secrets directory}/mysql_runtime_password
+  mysql_ca:
+    file: ${BACKEND_AUTH_SECRETS_DIR:?Set the absolute backend auth secrets directory}/mysql-ca.crt
