@@ -16,10 +16,13 @@ the same rules become conditional INSERT/UPDATE statements.
 Status flow (docs/contracts/state.md section 5, agreed 2026-11-21):
 queued -> running -> waiting -> resuming -> running -> done | failed,
 waiting | resuming -> expired. ``done`` carries ``result_status``
-(approved | rejected | held).
+(approved | rejected | held). Graph B's B2/B5 waits come after ``ate: true``,
+so their deadline ends ``done(approved)`` with the dinner recorded
+(``close_on_deadline``, state.md section 5, #87).
 """
 
 import copy
+import logging
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass, replace
@@ -28,10 +31,13 @@ from typing import Any, Literal
 
 from langgraph.types import Command
 
+from app.graphs.graph_b import DEADLINE_DONE_KINDS, deadline_record, meal_record_result
 from app.graphs.graph_c import schedule_answer_rows
 
 JobStatus = Literal["queued", "running", "waiting", "resuming", "done", "failed", "expired"]
 ResultStatus = Literal["approved", "rejected", "held", "substitute"]
+logger = logging.getLogger(__name__)
+
 EXPIRABLE: frozenset[str] = frozenset({"waiting", "resuming"})
 
 # Proposal: who may answer each wait point (server re-checks this, R6).
@@ -189,6 +195,42 @@ class InMemoryJobLedger:
             self._rows[job_id] = expired
             return _snapshot(expired)
 
+    def finish_waiting(
+        self,
+        job_id: str,
+        expected_version: int,
+        pending_kinds: frozenset[str],
+        commit: Callable[[], dict[str, Any]],
+    ) -> JobRecord | None:
+        """waiting@expected_version (one of ``pending_kinds``) -> done, in one step.
+
+        Stand-in for one MySQL transaction (state.md section 5, B2/B5): the
+        conditional UPDATE and ``commit()`` (the record write) succeed together.
+        None, and ``commit`` is not called, when an answer or another
+        transition got there first. If ``commit`` raises, nothing changes.
+        """
+        with self._lock:
+            row = self._rows.get(job_id)
+            if (
+                row is None
+                or row.status != "waiting"
+                or row.version != expected_version
+                or (row.pending or {}).get("kind") not in pending_kinds
+            ):
+                return None
+            result = commit()
+            done = replace(
+                row,
+                status="done",
+                version=row.version + 1,
+                pending=None,
+                accepted_input=None,
+                result_status=result["status"],
+                result=copy.deepcopy(result),
+            )
+            self._rows[job_id] = done
+            return _snapshot(done)
+
 
 class GraphRunner:
     def __init__(
@@ -263,6 +305,48 @@ class GraphRunner:
         if claimed is None:
             raise StaleVersion(f"{job_id}@{expected_version} was already answered")
         return self._run(claimed, Command(resume=claimed.accepted_input))
+
+    def close_on_deadline(
+        self,
+        job_id: str,
+        expected_version: int,
+        save_meal_record: Callable[[dict[str, Any], str], dict[str, Any]],
+        cleanup_plate_image: Callable[[str], Any] | None = None,
+    ) -> JobRecord | None:
+        """Graph B, B2/B5 deadline passed: record the eaten dinner, end done(approved).
+
+        Called by R6's expiry job (#101). This method and the in-memory ledger do
+        not look at the clock: the ledger's conditional UPDATE must check
+        ``deadline_at <= now`` (UTC) in the same transaction as the record write.
+        Pass R6 ``finalize_plate_image`` as ``cleanup_plate_image``.
+        Other waits are not handled here (they use ``ledger.expire``), and None
+        means nothing changed: an answer was claimed first or the job moved on.
+        ``cleanup_plate_image`` runs after the commit for a photo that passed
+        B3 (R6 deletes the original, keeps the calendar crop); its failure is
+        logged and left to R6's retrying cleanup job.
+        """
+        if self._graph_name != "meal_record":
+            raise ValueError(f"{self._graph_name} has no deadline record")
+        record = self._ledger.get(job_id)
+        if record is None:
+            raise JobNotFound(job_id)
+        kind = (record.pending or {}).get("kind")
+        if record.status != "waiting" or kind not in DEADLINE_DONE_KINDS:
+            return None
+        values = self._graph.get_state(self._config(job_id)).values
+        out = deadline_record(kind, values)
+
+        def commit() -> dict[str, Any]:
+            saved = save_meal_record(out["record"], job_id)
+            return meal_record_result(saved, out["plate_state"], None, deadline_passed=True)
+
+        done = self._ledger.finish_waiting(job_id, expected_version, DEADLINE_DONE_KINDS, commit)
+        if done is not None and out["plate_image_id"] and cleanup_plate_image is not None:
+            try:
+                cleanup_plate_image(out["plate_image_id"])
+            except Exception as exc:
+                logger.warning("Plate image cleanup deferred (%s)", type(exc).__name__)
+        return done
 
     def _run(self, record: JobRecord, graph_input) -> JobRecord:
         # The worker takes over the job: queued/resuming -> running.

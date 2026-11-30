@@ -23,11 +23,14 @@ INPUT = {"child_id": "child-별님", "meal_date": "2026-12-01", "plan": PLAN}
 class Tools:
     """R6/R1 stand-ins. Each photo check result is taken in order."""
 
-    def __init__(self, checks=None, plate_state="reduced", save_fails=False, revision=1):
+    def __init__(
+        self, checks=None, plate_state="reduced", save_fails=False, revision=1, finalize_fails=False
+    ):
         self.checks = list(checks or [{"ok": True, "issues": [], "face_detected": False}])
         self.plate_state = plate_state
         self.save_fails = save_fails
         self.revision = revision
+        self.finalize_fails = finalize_fails
         self.calls: dict[str, list] = {}
 
     def _log(self, name, value):
@@ -57,6 +60,12 @@ class Tools:
         saved = {**record, "revision": self.revision}
         self._log("save", (saved, job_id))
         return saved
+
+    def finalize_plate_image(self, image_id):
+        self._log("finalize", image_id)
+        if self.finalize_fails:
+            raise OSError("s3 down")
+        return {"finalized": True}
 
     def refresh_balance(self, household_id, child_id, meal_date):
         self._log("balance", (household_id, child_id, meal_date))
@@ -106,7 +115,10 @@ def test_full_path_with_photo_and_taste():
     assert record["food_groups"] == ["곡류", "단백질", "채소"]
     assert job.result["record_key"] == record["record_key"]
     assert job.result["balance"] == {"basis": "recorded_meals"}
-    assert "delete" not in tools.calls  # a passing photo is kept (retention: R6)
+    assert job.result["deadline_passed"] is False  # always present (R6 #126)
+    assert "delete" not in tools.calls  # a passing photo is not rejected
+    # After the record: R6 deletes the original and keeps the calendar crop (#126).
+    assert tools.calls["finalize"] == ["plate-1"]
 
 
 def test_not_eaten_skips_photo_and_taste():
@@ -270,6 +282,30 @@ def test_only_an_approved_plan_starts_graph_b(inputs):
 def test_requires_checkpointer():
     with pytest.raises(ValueError, match="checkpointer"):
         build_graph_b(Tools(), checkpointer=None)
+
+
+def test_skipped_or_rejected_photo_is_not_finalized():
+    tools = Tools(checks=[{"ok": False, "issues": ["too_dark"], "face_detected": False}])
+    runner, job = start(tools)
+    job = reply(runner, job, {"ate": True})
+    for _ in range(MAX_PLATE_PHOTOS):
+        job = reply(runner, job, {"image_id": "plate-bad"})
+    job = reply(runner, job, {"tasted_knowingly": False})
+
+    assert job.status == "done"
+    assert "finalize" not in tools.calls  # rejected photos were deleted at B3
+
+
+def test_finalize_failure_does_not_block_the_record(caplog):
+    tools = Tools(finalize_fails=True)
+    runner, job = start(tools)
+    job = reply(runner, job, {"ate": True})
+    job = reply(runner, job, {"image_id": "plate-1"})
+    with caplog.at_level("WARNING"):
+        job = reply(runner, job, {"tasted_knowingly": True})
+
+    assert (job.status, job.result_status) == ("done", "approved")
+    assert "cleanup deferred" in caplog.text
 
 
 def test_starts_from_a_real_graph_a_approved_result():
