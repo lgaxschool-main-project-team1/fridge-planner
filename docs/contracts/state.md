@@ -189,6 +189,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 `held` 사유(2026-11-24 변경분은 제안): `validation_failed`(검증 실패, 아래 설명), `no_candidate`(사전 검증 통과 후보 0개. `rank_menus`가 후보 생성과 반려를 한 번에 처리하므로 같은 입력으로 다시 호출하지 않는다, 2026-11-26 기획서 수정본 13쪽), `alternative_declined`(없는 재료의 대안 거절), `needs_confirmation`(성분·알레르기 또는 급식 등록의 기간·칸·잘린 범위가 미확인), `no_safe_menu`(확인 기회를 모두 쓴 뒤 보유가 확인된 재료만으로 만들 수 있는 대체 메뉴가 없음, R3 제안·6절), `schedule_unreadable`(C 식단표 사진을 재촬영 2회 뒤에도 판독할 수 없음. 저장할 행이 없으므로 이 작업의 사진을 바로 삭제, 2026-11-26 R6 #65 답), `schedule_reader_unavailable`(C에서 ‘급식 없음’ 확인 행을 처리할 수 없는 배포 환경. 저장 없이 보류로 종료하고 호환 버전 배포 후 새 등록 안내. 원본 사진 삭제는 04 설계 6-5절), `next_step_not_built`(초안 기간 전용: 그래프 A의 A4a 대체 상품이 아직 없어 그 지점에서 멈춤. `result.next_step`에 다음 노드를 담고 `approved`는 반환하지 않는다. A4a가 들어오면 삭제. A8·A9는 2026-11-26 구현, A10은 A9 `approved` 결과의 `to_buy`로 넘긴다. R6는 그 전까지 운영 서버에서 `ONEEAT_JOB_READER=mysql`과 Tool 팩토리를 켜지 않는다, 2026-11-26 R6 #59 리뷰). NEIS 실패로 급식 정보가 없는 경우는 보류 사유가 아니며 '급식 정보 없음'으로 계속 진행한다.
 
 - `validation_failed`는 별도 대기 지점 없이 종료한다. `held`의 `validation_failed` 사유로 `result.details`에 실패 사유와 확인할 조건(검증 결과의 `issues`)을 담아 보호자에게 보여준다. 보호자는 조건을 수정한 뒤 **새 작업**을 시작한다.
+  - 예외(제안, 2026-11-30 R6 #121): A9의 `menu_name_missing`(마지막 재검사와 선택한 메뉴 모두에 이름이 없음)은 부모가 조건을 고쳐도 풀리지 않는 **메뉴 데이터 문제**다. 화면은 "메뉴 정보를 확인하고 있어요"처럼 안내하고 조건 수정을 요청하지 않으며, R3·R5 메뉴 검수 대상으로 기록한다.
 
 ## 8. 작업 ID와 멱등성 — 제안
 
@@ -230,6 +231,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 - **반영(2026-11-24, A5\~A6):** `backend/app/graphs/fridge_check.py`에 A5\~A6 루프를 단독 그래프로 구현했다. fridge_vision 출력을 받는 `recognize_ingredients`, 분기 `decide()`, 합산 상한 2회와 상한 밖 최종 묶음 질문, `confirm_ingredients`(`items`, `present` 또는 `without`, 확인자 ID 필수), A7 뒤 사진 없는 재확인, R3 전달(`presence`·`presence_reason`·`without_ingredient_ids`·`confirmation_budget_exhausted`).
 - **반영(2026-11-26):** 예전 그래프(`dinner_plan.py`)와 `inventory_confirm`·재고 수량 입력을 삭제했다. Worker는 그래프 레지스트리(`graphs/registry.py`)로 그래프 A를 실행한다.
 - **반영(2026-11-26, A8·A9):** runner의 `resolve_ingredients` 응답 검사를 6절 형식(`items`·`resolution`·`basis`·`product_id`·`proof_id`, 항목별 `allowed` 안에서만)으로 바꿨다. 그래프 A에 A8 재검사(`recheck_plan`, 최신 `current_product_ids`)·성분 확인 1회·A9 승인 시 최신 조건 재검사를 넣었다. A9 `approved` 결과에 A10용 `to_buy`를 담는다
+- **반영(2026-11-27, A9 → 그래프 B 시작 입력, R3 #91):** A9 `approved` 결과에 마지막 재검사(`recheck_plan`)의 `menu.name`·`challenge_vegetable`·`food_groups`를 싣는다. `challenge_vegetable`은 R3가 이 메뉴에 도전 옵션으로 실제 넣었을 때만 값이 있고, 비었거나 형식이 틀리면 `null`이다. `food_groups`는 글자 값만 중복 없이 남기고 모르면 `[]`다(추측 없음). 이름은 R3 값이 없으면 선택한 메뉴 이름을 쓴다. `plan_id`는 R6가 승인 저장 때 붙이고, B 시작 입력은 서버가 저장된 계획에서 만든다(R6 #87 제안). 이름이 끝내 없으면 승인하지 않고 `held(validation_failed)`, `details.issues`에 `menu_name_missing`(데이터 문제, 7절, R6 #121).
 - **남음:** A10 후속 선택(`choose_followups`), A4a 대체 상품, 불일치·미매핑 코드 입력 형식(R3·R6)
 - 메모리 원장 → MySQL `agent_job`. 원자적 선점(`claim_waiting`)·최초 생성(`create_if_absent`)·상태·버전 조건 저장(`update_if`)은 메모리 원장에 구현돼 있으며 조건부 UPDATE·INSERT로 옮긴다
 
