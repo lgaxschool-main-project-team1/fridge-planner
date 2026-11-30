@@ -7,6 +7,7 @@ services:
     ports:
       - "${BACKEND_BIND_IP:?BACKEND_BIND_IP is required}:8000:8000"
     environment:
+      ONEEAT_PHOTO_BUCKET: ${ONEEAT_PHOTO_BUCKET:-}
       ONEEAT_JWT_KEY_FILE: /run/secrets/oneeat_jwt_key
       ONEEAT_INVITATION_KEY_FILE: /run/secrets/oneeat_invitation_key
       ONEEAT_JWT_ISSUER: ${ONEEAT_JWT_ISSUER:?Set the OneEat JWT issuer}

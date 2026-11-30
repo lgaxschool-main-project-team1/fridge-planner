@@ -1,0 +1,155 @@
+import json
+from contextlib import closing
+from dataclasses import dataclass
+from typing import Literal
+from uuid import UUID, uuid4
+
+from pymysql.connections import Connection
+
+ImageType = Literal["fridge", "plate_after", "meal_schedule"]
+_UPLOAD_PATH = "/v1/households/{hid}/images"
+_ACTIVE_MEMBERSHIP = """
+SELECT role FROM household_membership
+WHERE household_id = %s AND user_id = %s AND revoked_at IS NULL
+"""
+
+
+class ImageHouseholdNotFound(Exception):
+    """The household is missing or the caller has no active membership."""
+
+
+class ImageUploadForbidden(Exception):
+    """The caller cannot upload this kind of image."""
+
+
+class ImageUploadKeyConflict(Exception):
+    """The request key has already been used with different input."""
+
+
+@dataclass(frozen=True)
+class ImageUploadReservation:
+    image_id: str
+    status: str
+    object_key: str | None = None
+
+
+def _require_upload_role(membership: tuple | None, image_type: ImageType) -> None:
+    if membership is None:
+        raise ImageHouseholdNotFound
+    if membership[0] != "parent" and image_type != "plate_after":
+        raise ImageUploadForbidden
+
+
+def check_image_upload_permission(
+    connection: Connection,
+    *,
+    household_id: UUID,
+    user_id: str,
+    image_type: ImageType,
+) -> None:
+    with closing(connection.cursor()) as cursor:
+        cursor.execute(_ACTIVE_MEMBERSHIP, (str(household_id), user_id))
+        _require_upload_role(cursor.fetchone(), image_type)
+
+
+def reserve_image_upload(
+    connection: Connection,
+    *,
+    household_id: UUID,
+    user_id: str,
+    image_type: ImageType,
+    request_key: UUID,
+    request_hash: bytes,
+) -> ImageUploadReservation:
+    household = str(household_id)
+    key_scope = (user_id, household, _UPLOAD_PATH, str(request_key))
+
+    connection.begin()
+    try:
+        with closing(connection.cursor()) as cursor:
+            cursor.execute(_ACTIVE_MEMBERSHIP + "FOR SHARE", (household, user_id))
+            _require_upload_role(cursor.fetchone(), image_type)
+
+            cursor.execute(
+                """
+                INSERT INTO idempotency_record (
+                    user_id, household_id, request_path, request_key, request_hash, created_at
+                )
+                VALUES (%s, %s, %s, %s, %s, UTC_TIMESTAMP(6))
+                ON DUPLICATE KEY UPDATE request_key = request_key
+                """,
+                (*key_scope, request_hash),
+            )
+            cursor.execute(
+                """
+                SELECT request_hash, result FROM idempotency_record
+                WHERE user_id = %s AND household_id = %s
+                    AND request_path = %s AND request_key = %s
+                FOR UPDATE
+                """,
+                key_scope,
+            )
+            stored_hash, result = cursor.fetchone()
+            if stored_hash != request_hash:
+                raise ImageUploadKeyConflict
+
+            if result is not None:
+                image_id = json.loads(result)["image_id"]
+                cursor.execute(
+                    """
+                    SELECT status FROM household_image
+                    WHERE household_id = %s AND id = %s
+                    """,
+                    (household, image_id),
+                )
+                row = cursor.fetchone()
+                if row is None:
+                    raise RuntimeError("Upload reservation is missing its image row")
+                reservation = ImageUploadReservation(image_id=image_id, status=row[0])
+            else:
+                image_id = str(uuid4())
+                object_key = f"images/{household}/{image_type}/{image_id}/original"
+                cursor.execute(
+                    """
+                    INSERT INTO household_image (
+                        id, household_id, uploaded_by, image_type, status,
+                        original_object_key, created_at, updated_at
+                    )
+                    VALUES (%s, %s, %s, %s, 'uploading', %s, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))
+                    """,
+                    (image_id, household, user_id, image_type, object_key),
+                )
+                cursor.execute(
+                    """
+                    UPDATE idempotency_record SET result = %s
+                    WHERE user_id = %s AND household_id = %s
+                        AND request_path = %s AND request_key = %s
+                    """,
+                    (json.dumps({"image_id": image_id}), *key_scope),
+                )
+                reservation = ImageUploadReservation(image_id, "uploading", object_key)
+
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+
+    return reservation
+
+
+def mark_image_stored(
+    connection: Connection,
+    *,
+    household_id: UUID,
+    image_id: str,
+) -> bool:
+    with closing(connection.cursor()) as cursor:
+        cursor.execute(
+            """
+            UPDATE household_image
+            SET status = 'stored', updated_at = UTC_TIMESTAMP(6)
+            WHERE household_id = %s AND id = %s AND status = 'uploading'
+            """,
+            (str(household_id), image_id),
+        )
+        return cursor.rowcount == 1
