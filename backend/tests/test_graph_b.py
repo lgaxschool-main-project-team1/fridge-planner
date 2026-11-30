@@ -1,6 +1,8 @@
 """Graph B (meal_record) through the registered builder, the runner and R3 records."""
 
 import pytest
+from graph_a_fakes import at_approval, plan_ok
+from graph_a_fakes import reply as reply_a
 from langgraph.checkpoint.memory import InMemorySaver
 
 from app.graphs.graph_b import MAX_PLATE_PHOTOS, build_graph_b
@@ -303,3 +305,23 @@ def test_finalize_failure_does_not_block_the_record(caplog):
 
     assert (job.status, job.result_status) == ("done", "approved")
     assert "cleanup deferred" in caplog.text
+
+
+def test_starts_from_a_real_graph_a_approved_result():
+    # Graph A A9 result (R3 #91 fields) + plan_id the server adds on approval (R6 #87).
+    served = {"name": "두부 브로콜리 조림", "challenge_vegetable": "브로콜리"}
+    final = {**plan_ok(), **served, "food_groups": ["단백질", "채소"]}
+    _, runner_a, job_a = at_approval(rechecks=[plan_ok(), final])
+    job_a = reply_a(runner_a, job_a, {"approved": True})
+    plan = {**job_a.result, "plan_id": "plan-9"}
+
+    tools = Tools()
+    runner, job = start(tools, {"child_id": "child-별님", "meal_date": "2026-12-01", "plan": plan})
+    assert job.pending == {"kind": "confirm_meal", "menu": {"name": "두부 브로콜리 조림"}}
+    job = reply(runner, job, {"ate": True})
+    job = reply(runner, job, {"image_id": None})
+    assert job.pending["vegetable"] == "브로콜리"
+    job = reply(runner, job, {"tasted_knowingly": True})
+
+    record = saved_record(tools)
+    assert (record["vegetable"], record["food_groups"]) == ("브로콜리", ["단백질", "채소"])
