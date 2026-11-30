@@ -9,10 +9,16 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 from pymysql.err import MySQLError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api import auth as auth_api
 from app.api.auth import AuthenticatedUser, get_authenticated_user
-from app.api.errors import api_error, request_validation_error_handler
+from app.api.errors import (
+    api_error,
+    request_validation_error_handler,
+    routing_error_handler,
+    unexpected_error_handler,
+)
 from app.db.connection import open_mysql
 from app.graphs.runner import InMemoryJobLedger
 from app.jobs.creation import IdempotencyConflict, create_job_once
@@ -25,6 +31,8 @@ app = FastAPI(title="Fridge Planner API")
 app.include_router(auth_api.router)
 app.add_exception_handler(auth_api.AuthUnavailable, auth_api.auth_unavailable_handler)
 app.add_exception_handler(RequestValidationError, request_validation_error_handler)
+app.add_exception_handler(StarletteHTTPException, routing_error_handler)
+app.add_exception_handler(Exception, unexpected_error_handler)
 job_ledger = InMemoryJobLedger()
 
 DINNER_PLAN_ROUTE = "/v1/households/{hid}/dinner-plans"
