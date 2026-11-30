@@ -6,3 +6,4 @@ langgraph==1.2.24
 langgraph-checkpoint==4.3.2
 langgraph-checkpoint-mysql[pymysql]==3.0.0
 PyMySQL[rsa]>=1.1,<2
+PyJWT[crypto]>=2.10.1,<3
