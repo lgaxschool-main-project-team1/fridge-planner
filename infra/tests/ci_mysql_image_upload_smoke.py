@@ -3,7 +3,9 @@
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from hashlib import sha256
+from io import BytesIO
 from threading import Barrier
+from unittest.mock import Mock
 from uuid import UUID, uuid4
 
 from app.db.connection import open_mysql
@@ -20,6 +22,8 @@ from app.db.household_images import (
     read_image_status,
     reserve_image_upload,
 )
+from app.tools.plate_image import CalendarCrop, finalize_plate_image
+from PIL import Image
 
 
 def main() -> None:
@@ -274,6 +278,63 @@ def main() -> None:
 
     print(
         "MySQL image deletion: parent access, blocked content, and repeat deletion verified."
+    )
+
+    with open_mysql() as connection:
+        photo = reserve_image_upload(
+            connection,
+            household_id=household_id,
+            user_id=user_id,
+            image_type="plate_after",
+            request_key=uuid4(),
+            request_hash=request_hash,
+        )
+        assert mark_image_stored(
+            connection, household_id=household_id, image_id=photo.image_id
+        )
+
+    jpeg = BytesIO()
+    Image.new("RGB", (96, 96), "blue").save(jpeg, format="JPEG")
+    jpeg.seek(0)
+    storage = Mock()
+    storage.get_object.return_value = {"Body": jpeg}
+    storage.delete_object.side_effect = [
+        OSError("storage temporarily unavailable"),
+        None,
+    ]
+    finalization = {
+        "household_id": household_id,
+        "crop": CalendarCrop(0.25, 0.25, 0.5, 0.5),
+        "s3": storage,
+        "bucket": "ci-photo-bucket",
+    }
+    try:
+        finalize_plate_image(photo.image_id, **finalization)
+    except OSError:
+        pass
+    else:
+        raise AssertionError("A storage failure did not interrupt plate finalization")
+
+    lookup = {
+        "household_id": household_id,
+        "image_id": UUID(photo.image_id),
+        "user_id": user_id,
+    }
+    with open_mysql() as connection:
+        assert read_image_status(connection, **lookup) == ("plate_after", "finalizing")
+        assert read_image_content_key(connection, **lookup) is None
+
+    expected = {"image_id": photo.image_id, "status": "finalized"}
+    assert finalize_plate_image(photo.image_id, **finalization) == expected
+    assert finalize_plate_image(photo.image_id, **finalization) == expected
+    storage.get_object.assert_called_once()
+    storage.put_object.assert_called_once()
+    assert storage.delete_object.call_count == 2
+    with open_mysql() as connection:
+        assert read_image_status(connection, **lookup) == ("plate_after", "finalized")
+        assert read_image_content_key(connection, **lookup).endswith("/calendar")
+    print(
+        "MySQL plate finalization: derivative survives an interrupted original deletion."
     )
 
 
