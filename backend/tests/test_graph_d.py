@@ -42,11 +42,12 @@ def lunch(day):
 
 
 class Tools:
-    """R6 mock month data; R3 next-month suggestion is a stub returning ``menus``."""
+    """R6 mock month data; R3 next-month plan is a stub returning ``menus``."""
 
-    def __init__(self, conditions=None, menus=None, extra=None):
+    def __init__(self, conditions=None, menus=None, extra=None, plan=None):
         self.conditions = conditions or base_conditions()
         self.menus = [MENU] if menus is None else menus
+        self.plan = plan
         self.extra = {"data_source": "mock"} if extra is None else extra
         self.calls: dict[str, list] = {}
 
@@ -62,9 +63,13 @@ class Tools:
         }
         return {key: value for key, value in data.items() if value is not ...}
 
-    def suggest_next_month_menus(self, conditions, summary, *, recent_menu_ids=()):
+    def next_month_menu_plan(self, conditions, summary, *, recent_menu_ids=()):
         self.calls.setdefault("suggest", []).append((summary, list(recent_menu_ids)))
-        return self.menus
+        if self.plan is not None:
+            return self.plan
+        status = "ok" if self.menus else "no_reviewed_menu"
+        held = {"needs_confirmation": 0, "excluded": 0}
+        return {"menus": self.menus, "status": status, "reviewed_menus": 3, "held": held}
 
 
 def run(tools, inputs=None):
@@ -170,6 +175,79 @@ def test_no_reviewed_menu_is_explained():
 
     assert result["next_month_menus"] == []
     assert result["next_month_note"] == "no_reviewed_menu"
+    assert result["next_month_held"] == {"needs_confirmation": 0, "excluded": 0}
+
+
+@pytest.mark.parametrize("status", ["needs_confirmation", "excluded", "no_reviewed_menu"])
+def test_r3_reason_for_no_menu_reaches_the_screen(status):
+    # "needs_confirmation": a parent's label check would unlock menus (R6·R3 #89).
+    held = {"needs_confirmation": 2, "excluded": 1}
+    plan = {"menus": [], "status": status, "reviewed_menus": 3, "held": held}
+    result = run(Tools(plan=plan)).result
+
+    assert result["next_month_menus"] == []
+    assert result["next_month_note"] == status
+    assert result["next_month_held"] == held
+
+
+NO_HELD = {"needs_confirmation": 0, "excluded": 0}
+
+
+@pytest.mark.parametrize(
+    ("plan", "menus", "note", "held"),
+    [
+        # The old list shape must not be read as a dict.
+        ([MENU], [], "no_reviewed_menu", NO_HELD),
+        ({"menus": "C001", "status": "ok"}, [], "no_reviewed_menu", NO_HELD),
+        # Unknown status is not passed on; held counts must be real ints (not bool or text).
+        (
+            {"menus": [MENU], "status": "surprise", "held": {"excluded": True}},
+            [MENU],
+            None,
+            NO_HELD,
+        ),
+        (
+            {"menus": [], "status": "surprise", "held": {"needs_confirmation": "2"}},
+            [],
+            "no_reviewed_menu",
+            NO_HELD,
+        ),
+        ({}, [], "no_reviewed_menu", NO_HELD),
+    ],
+)
+def test_malformed_menu_plan_is_safe(plan, menus, note, held):
+    job = run(Tools(plan=plan))
+
+    assert job.status == "done"
+    result = job.result
+    assert result["next_month_menus"] == menus
+    assert result["next_month_note"] == note
+    assert result["next_month_held"] == held
+
+
+def test_all_offered_menus_dropped_is_not_reported_as_ok():
+    plan = {"menus": [{"menu_id": "C9"}], "status": "ok", "held": {}}
+    result = run(Tools(plan=plan)).result
+
+    assert result["next_month_menus"] == []
+    assert result["next_month_note"] == "no_reviewed_menu"
+
+
+def test_finished_month_has_full_coverage():
+    result = run(Tools()).result
+
+    assert (result["end_date"], result["complete"]) == ("2026-11-30", True)
+
+
+def test_month_in_progress_counts_up_to_as_of():
+    full = run(Tools()).result
+    job = run(Tools(), {"child_id": CHILD, "month": "2026-11", "as_of": "2026-11-05"})
+    result = job.result
+
+    assert (result["end_date"], result["complete"]) == ("2026-11-05", False)
+    # Days after as_of are not "unrecorded" (R3 #128).
+    assert result["dinner"]["unrecorded_days"] < full["dinner"]["unrecorded_days"]
+    assert result["dinner"]["confirmed_meals"] == 1
 
 
 @pytest.mark.parametrize(
@@ -178,6 +256,10 @@ def test_no_reviewed_menu_is_explained():
         {"child_id": CHILD, "month": "2026-13"},
         {"child_id": CHILD},
         {"child_id": "", "month": "2026-11"},
+        {"child_id": CHILD, "month": "2026-11", "as_of": "11/05"},
+        {"child_id": CHILD, "month": "2026-11", "as_of": 5},
+        # as_of before the month: would be an empty report (R6 #142).
+        {"child_id": CHILD, "month": "2026-11", "as_of": "2026-10-15"},
     ],
 )
 def test_bad_input_fails_the_job(inputs):
@@ -214,7 +296,17 @@ def test_real_r3_suggests_reviewed_menus(verified_catalog):
     result = run(R3Tools(verified_catalog, conditions)).result
 
     assert result["next_month_menus"]
+    assert result["next_month_note"] is None
     assert all(
         set(menu) == {"menu_id", "version", "name", "main_food_group"}
         for menu in result["next_month_menus"]
     )
+
+
+def test_real_r3_explains_menus_waiting_for_label_check(verified_catalog):
+    # No label proofs: menus only wait for a parent's check (R3 #128).
+    result = run(R3Tools(verified_catalog, base_conditions())).result
+
+    assert result["next_month_menus"] == []
+    assert result["next_month_note"] == "needs_confirmation"
+    assert result["next_month_held"]["needs_confirmation"] > 0

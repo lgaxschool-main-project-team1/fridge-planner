@@ -90,6 +90,8 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 - **R2 추가 제안(R6 확인 필요):** 원장 저장 후 Celery 등록이 실패하면 `queued`에도 멈출 수 있다. 일정 시간이 지난 `queued`는 `resuming`과 같은 복구 규칙(재등록)으로 처리한다.
 - **A10·A11은 그래프 대기가 아니다(2026-11-30 R2 결정·2안, R6 확인 필요(#112·#113)):** 그래프 A는 A9 부모 승인에서 `done`(`result_status=approved`)으로 끝나고 `choose_followups` 대기를 만들지 않는다. 장보기 외부 연결과 가상 오븐 예열은 AI 판단이 없는 조회·외부 호출이므로, 부모가 누른 경우에만 R6 API가 처리한다(장보기 #112, 오븐 #113, 04 6-3절). 누르지 않으면 실행하지 않으므로 기한 처리가 없다. 기한 뒤에 도착한 응답은 `409 DEADLINE_PASSED`다. 아래 B2·B5를 뺀 다른 확인 종류의 기한 초과와 `schema_version` 변경은 그대로 `expired`다.
 - **B2·B5 미응답(제안, 2026-11-27 R6 #87 요청·R2 수용):** `submit_plate_image`·`confirm_taste`는 B1에서 `ate: true`를 받은 뒤의 대기라서, 기한이 지나도 `expired`가 아니라 `done`(`result_status=approved`)으로 종료한다. 확인된 저녁이 집계에서 빠지지 않게 하기 위해서다. 전이는 `UPDATE … SET status='done', result_status='approved', version=version+1 WHERE id=? AND status='waiting' AND pending_type IN ('submit_plate_image','confirm_taste') AND version=? AND deadline_at <= :now`로 하고, **같은 트랜잭션에서** 이미 받은 `ate: true`로 식후 기록을 저장한다(사진 없음, `tasted_knowingly: null`, 맛봄 횟수 제외, 식품군은 승인된 계획 기준). 0행이면 응답이 먼저 선점한 것이므로 기록하지 않는다. 통과한 접시 사진이 있으면 원본 삭제와 달력용 자르기도 R6 만료 처리가 하며, 실패하면 정리 작업이 다시 시도한다. B1 `confirm_meal` 기한 초과만 `expired`이고, 그날 `record_key` 행이 없을 때만 `unconfirmed`를 쓴다(6절).
+  - **R2 구현(#122):** R6 만료 작업이 `deadline_at <= now`를 확인한 뒤 `GraphRunner.close_on_deadline(job_id, version, save_meal_record, cleanup_plate_image)`를 부른다. 체크포인트에서 `graph_b.deadline_record()`로 기록을 만들고, 원장 조건부 전이와 `save_meal_record`를 한 단계로 처리한다(메모리 원장 `finish_waiting`, MySQL에서는 위 UPDATE와 저장을 한 트랜잭션). 저장이 실패하면 작업은 `waiting` 그대로 남아 재시도된다. 결과는 B 정상 결과와 같은 형식에 `balance: null`, `deadline_passed: true`다(정상 경로는 항상 `deadline_passed: false`, R6 #126). B5에서 B3를 통과한 사진이 있으면 커밋 뒤 `cleanup_plate_image(image_id)`(R6 `finalize_plate_image`를 넘긴다)를 부르고, 실패는 로그만 남긴다(R6 정리 작업이 재시도). **기한 검사는 호출자가 아니라 원장 UPDATE가 한다:** `close_on_deadline`과 메모리 원장은 시각을 보지 않으므로, MySQL `finish_waiting`의 조건부 UPDATE에 `deadline_at <= :now`(UTC)를 반드시 넣고, 한 연결·한 트랜잭션에서 UPDATE(1행일 때만) → `save_meal_record` → 커밋 순서로 처리한다(R6 #126).
+  - **정상 B6 경로의 사진 정리(2026-11-30 R2 결정, R6 #126):** 그래프가 `save_meal_record` 뒤에 B3를 통과한 사진에 대해 R6 `finalize_plate_image(image_id)`(원본 삭제, 달력용 자르기만 보관)를 부른다. 기한 경로와 같은 Tool이며, 실패는 기록을 막지 않고 로그만 남긴다(R6 정리 작업이 재시도).
 - 종료 상태는 `done`·`failed`·`expired`다. 승인·거절·보류는 상태가 아니라 `result_status`로 구분한다.
 - `expired` 작업은 재개할 수 없다(응답은 `409`). R4 화면은 새 작업으로 다시 시작하도록 안내한다.
 - **재개 규칙**
@@ -189,6 +191,11 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 - `validation_failed`는 별도 대기 지점 없이 종료한다. `held`의 `validation_failed` 사유로 `result.details`에 실패 사유와 확인할 조건(검증 결과의 `issues`)을 담아 보호자에게 보여준다. 보호자는 조건을 수정한 뒤 **새 작업**을 시작한다.
   - 예외(제안, 2026-11-30 R6 #121): A9의 `menu_name_missing`(마지막 재검사와 선택한 메뉴 모두에 이름이 없음)은 부모가 조건을 고쳐도 풀리지 않는 **메뉴 데이터 문제**다. 화면은 "메뉴 정보를 확인하고 있어요"처럼 안내하고 조건 수정을 요청하지 않으며, R3·R5 메뉴 검수 대상으로 기록한다.
 
+- **D 월간 리포트(`monthly_report`, 제안, 2026-11-30 R2·R3·R6 #142):**
+  - **시작 입력:** `child_id`(별칭 ID), `month`(`YYYY-MM`), `as_of`(선택, `YYYY-MM-DD`). **`as_of`는 서버만 정한다**(요청 본문에 와도 쓰지 않음, R6 #117). 이번 달(KST)이면 오늘(KST), 지난 달이면 넣지 않는다. 다음 달 이후는 API가 `422`로 거절하고, 그래프도 `as_of`가 대상 월 시작보다 앞이면 `failed`로 끝낸다(빈 '0일 리포트' 방지).
+  - **결과(`approved`):** `month`, `end_date`(집계 마지막 날, 화면 "○일까지 기준"), `complete`(한 달 전체 집계면 `true`), `basis: "recorded_meals"`, `data_source`(`mock`·`stored`·`null`, `mock`이면 "가상 30일 데이터"), `school_lunch`·`dinner`·`tastes`·`taste_total`·`conflicts`·`weeks`(R3 `monthly_report`), `next_month_menus`, `next_month_note`(빈 이유: `allergy_unconfirmed`·`no_reviewed_menu`·`needs_confirmation`·`excluded`, 메뉴가 있으면 `null`), `next_month_held`(`{"needs_confirmation", "excluded"}` 메뉴 수), `auto_send: false`.
+  - 대기 지점이 없어 `queued → running → done`으로 끝나고, 가구·아이·월 단위 결과는 하나만 저장한다(R6 #89 제안, 8절).
+
 ## 8. 작업 ID와 멱등성 — 제안
 
 - 작업 ID: UUID v4, `agent_job.id = thread_id`.
@@ -210,7 +217,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 4. 구성원(`member`)의 응답 권한 범위(사진 제출·식후 한 탭·맛봄 확인)
 5. ~~`choose_followups`의 위치~~ → 그래프 밖 별도 API로 정함(2026-11-30 R2 결정·2안, R6 확인 필요(#112·#113)). 장보기·예열 API 경로는 R6가 08 명세에 정한다
 6. B 식후 확인 기한·알림 시각과 채널
-7. D 리포트의 가상 30일 데이터 형식과 작업 원장 사용 여부(대기 없음, `graph` enum의 `monthly_report`도 이 결정 후 확정)
+7. ~~D 리포트의 작업 원장 사용 여부~~ → 원장으로 실행(대기 없음, R6 #89 동의, 7절 D). 남은 것: 가상 30일 데이터 형식(R6 #103)
 8. 승인 강제 설정(CODEOWNERS·브랜치 보호)
 
 ## 10. 현재 코드와의 차이
