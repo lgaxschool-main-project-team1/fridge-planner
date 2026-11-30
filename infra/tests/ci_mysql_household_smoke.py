@@ -6,7 +6,12 @@ from threading import Barrier
 from uuid import uuid4
 
 from app.db.connection import open_mysql
-from app.db.households import HouseholdCreationConflict, create_household_once
+from app.db.households import (
+    HouseholdCreationConflict,
+    HouseholdDetailForbidden,
+    create_household_once,
+    read_household_detail,
+)
 from pymysql.err import IntegrityError
 
 user_id = str(uuid4())
@@ -76,3 +81,34 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     assert cursor.fetchone() == (0,)
 
 print("MySQL household creation, replay, conflict, concurrent requests and rollback verified.")
+
+member_id, revoked_id, outsider_id = (str(uuid4()) for _ in range(3))
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    cursor.executemany(
+        "INSERT INTO app_user (id) VALUES (%s)",
+        [(member_id,), (revoked_id,), (outsider_id,)],
+    )
+    cursor.execute(
+        """
+        INSERT INTO household_membership (household_id, user_id, role, nickname, revoked_at)
+        VALUES (%s, %s, 'member', '가족', NULL),
+               (%s, %s, 'member', '철회됨', UTC_TIMESTAMP(6))
+        """,
+        (household_id, member_id, household_id, revoked_id),
+    )
+    detail = read_household_detail(connection, household_id=household_id, user_id=user_id)
+    assert detail == (display_name, [(user_id, None, "parent"), (member_id, "가족", "member")])
+    for hidden_user_id in (outsider_id, revoked_id):
+        assert (
+            read_household_detail(connection, household_id=household_id, user_id=hidden_user_id)
+            is None
+        )
+    assert read_household_detail(connection, household_id=str(uuid4()), user_id=user_id) is None
+    try:
+        read_household_detail(connection, household_id=household_id, user_id=member_id)
+    except HouseholdDetailForbidden:
+        pass
+    else:
+        raise AssertionError("An active member must not see the roster")
+
+print("MySQL household detail, nickname and membership access verified.")

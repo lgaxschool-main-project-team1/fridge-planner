@@ -30,6 +30,46 @@ def test_create_requires_authentication(client):
     assert response.json()["error"]["code"] == "UNAUTHENTICATED"
 
 
+def test_detail_requires_authentication(client):
+    response = client.get(f"/v1/households/{uuid4()}")
+
+    assert response.status_code == 401
+    assert response.headers["WWW-Authenticate"] == "Bearer"
+
+
+@pytest.mark.parametrize("status", [200, 403, 404])
+def test_household_detail(client, signed_in, monkeypatch, status):
+    household_id = str(uuid4())
+
+    @contextmanager
+    def connection():
+        yield object()
+
+    def read_detail(_connection, *, household_id, user_id):
+        assert user_id == signed_in.user_id
+        if status == 403:
+            raise households.HouseholdDetailForbidden
+        if status == 404:
+            return None
+        return "우리 집", [(user_id, None, "parent")]
+
+    monkeypatch.setattr(households, "open_mysql", connection)
+    monkeypatch.setattr(households, "read_household_detail", read_detail)
+    response = client.get(f"/v1/households/{household_id}")
+
+    assert response.status_code == status
+    if status == 200:
+        assert response.json() == {
+            "household_id": household_id,
+            "display_name": "우리 집",
+            "members": [{"member_id": signed_in.user_id, "nickname": None, "role": "parent"}],
+        }
+    else:
+        assert response.json()["error"]["code"] == (
+            "FORBIDDEN" if status == 403 else "HOUSEHOLD_NOT_FOUND"
+        )
+
+
 @pytest.mark.parametrize(
     ("name", "key", "code"),
     [
