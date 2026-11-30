@@ -1,6 +1,7 @@
 from contextlib import nullcontext
 from pathlib import Path
 from unittest.mock import Mock
+from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
 import pytest
@@ -262,3 +263,28 @@ def test_image_content_errors_do_not_sign(client, monkeypatch, status):
     signer.assert_not_called()
     if status == 401:
         reader.assert_not_called()
+
+
+def test_s3_content_url_uses_regional_host_and_expires_in_one_minute(client, monkeypatch):
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "ap-northeast-2")
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "test-access-key")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "test-secret-key")
+    monkeypatch.delenv("AWS_SESSION_TOKEN", raising=False)
+    monkeypatch.delenv("AWS_SECURITY_TOKEN", raising=False)
+    monkeypatch.setattr(household_images.boto3, "DEFAULT_SESSION", None)
+    monkeypatch.setattr(
+        household_images, "read_image_content_key", Mock(return_value="images/test/original")
+    )
+    household_images._s3_client.cache_clear()
+    try:
+        response = client.get(
+            f"/v1/households/{uuid4()}/images/{uuid4()}/content", follow_redirects=False
+        )
+    finally:
+        household_images._s3_client.cache_clear()
+
+    assert response.status_code == 307
+    location = urlsplit(response.headers["Location"])
+    assert location.scheme == "https"
+    assert location.hostname == f"{BUCKET}.s3.ap-northeast-2.amazonaws.com"
+    assert parse_qs(location.query)["X-Amz-Expires"] == ["60"]

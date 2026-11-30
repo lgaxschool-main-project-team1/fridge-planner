@@ -87,6 +87,7 @@ def _s3_client():
         region_name=os.environ.get("AWS_DEFAULT_REGION") or None,
         config=Config(
             signature_version="s3v4",
+            s3={"addressing_style": "virtual"},
             connect_timeout=3,
             read_timeout=15,
             retries={"mode": "standard", "total_max_attempts": 2},
