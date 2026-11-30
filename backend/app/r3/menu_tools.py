@@ -19,7 +19,6 @@ A8_CONFIRMATIONS = frozenset({"allergy_unknown", "allergy_status_unknown", "labe
 PRESENCE_REASONS = {
     None: {
         None,
-        "not_seen",  # Earlier R3 callers used the Vision status as the reason.
         "uncertain",
         "no_visible_evidence",
         "partially_occluded",
@@ -398,11 +397,12 @@ class R3MenuTools:
         parsed = parse(conditions, self.catalog)
         seen, excluded, unresolved = set(), set(), set()
         for choice in resolutions:
-            ingredient_id = choice["ingredient_id"]
+            # Resume payload from the parent: a missing key is a ValueError, not a crash.
+            ingredient_id = choice.get("ingredient_id")
             if ingredient_id not in pending or ingredient_id in seen:
                 raise ValueError("ingredient is not pending or was submitted twice")
             seen.add(ingredient_id)
-            resolution = choice["resolution"]
+            resolution = choice.get("resolution")
             if resolution == "exclude":
                 excluded.add(ingredient_id)
             elif resolution == "unresolved":
@@ -541,11 +541,34 @@ class R3MenuTools:
         }
 
     def suggest_next_month_menus(self, conditions, summary, *, recent_menu_ids=()):
-        """Use observed food-group coverage as a tie-breaker, then recheck safety."""
+        """Use observed food-group coverage as a tie-breaker, then recheck safety.
+
+        Returns the menu list only; ``next_month_menu_plan`` also says why it is empty.
+        """
+        return self.next_month_menu_plan(conditions, summary, recent_menu_ids=recent_menu_ids)[
+            "menus"
+        ]
+
+    def next_month_menu_plan(self, conditions, summary, *, recent_menu_ids=()):
+        """Next-month menus plus the reason when none are offered (#89).
+
+        ``status`` is ``ok`` when menus are offered; otherwise, checked in order:
+        ``allergy_unconfirmed`` (allergy status not ``known``), ``no_reviewed_menu``
+        (no latest ``verified`` menu), ``needs_confirmation`` (some menus wait only
+        for a parent's label or allergy check), ``excluded`` (every reviewed menu
+        fails a known allergy or condition). ``held`` counts menus left out by kind.
+        """
         # A single day-specific school lunch must not filter the whole next month.
         conditions = {**conditions, "school_meal": None}
+        reviewed = len(self.catalog.published(("verified",)))
+        plan = {
+            "menus": [],
+            "status": "allergy_unconfirmed",
+            "reviewed_menus": reviewed,
+            "held": {"needs_confirmation": 0, "excluded": 0},
+        }
         if self._conditions(conditions, ()).allergy_status != "known":
-            return []
+            return plan
         counts = Counter(summary["school_lunch"]["food_groups"])
         counts.update(summary["dinner"]["food_groups"])
         ranked = self.rank_menus(
@@ -553,11 +576,23 @@ class R3MenuTools:
             recent_menu_ids=recent_menu_ids,
             food_group_counts=counts,
             require_resolved_labels=True,
-        )["candidates"]
-        return [
+        )
+        for item in ranked["rejected"]:
+            kind = "excluded" if item["issues"] else "needs_confirmation"
+            plan["held"][kind] += 1
+        plan["menus"] = [
             {key: item[key] for key in ("menu_id", "version", "name", "main_food_group")}
-            for item in ranked
+            for item in ranked["candidates"]
         ]
+        if plan["menus"]:
+            plan["status"] = "ok"
+        elif not reviewed:
+            plan["status"] = "no_reviewed_menu"
+        elif plan["held"]["needs_confirmation"]:
+            plan["status"] = "needs_confirmation"
+        else:
+            plan["status"] = "excluded"
+        return plan
 
     def suggest_next_challenge(
         self, conditions, *, start_date: date, as_of: date, previous_vegetables=()

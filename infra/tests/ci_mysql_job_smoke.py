@@ -11,11 +11,11 @@ from datetime import UTC, datetime
 from typing import TypedDict
 from uuid import uuid4
 
-from app.mysql_checkpointer import open_mysql_checkpointer
-from app.mysql_connection import open_mysql
-from app.mysql_job_creation import create_job_once
-from app.mysql_job_execution import run_pending_job
-from app.mysql_job_resume import accept_job_response
+from app.db.checkpointer import open_mysql_checkpointer
+from app.db.connection import open_mysql
+from app.jobs.creation import create_job_once
+from app.jobs.execution import run_pending_job
+from app.jobs.accept_response import accept_job_response
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 

@@ -165,8 +165,6 @@ def parse(raw: Any, catalog: Catalog) -> Conditions:
             unresolved_exclusions.append(value)
 
     status = raw.get("allergy_status")
-    if status is None and isinstance(raw.get("allergy_unknown"), bool):  # early-draft key
-        status = "unknown" if raw["allergy_unknown"] else "known"
     if status not in ALLERGY_STATUSES:
         status = "missing"
 

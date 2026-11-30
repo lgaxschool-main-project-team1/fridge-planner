@@ -3,10 +3,10 @@
 ## 범위·담당·계약
 
 R6 인프라 연결용 `infra.ping` 작업만 제공한다. 공개 API·LangGraph 업무 태스크·DB 변경은 없다.
-`backend/app/worker.py`의 Celery 앱을 R2가 이후 업무 태스크 연결 시 사용한다.
+`backend/app/worker/celery_app.py`의 Celery 앱을 R2가 이후 업무 태스크 연결 시 사용한다.
 `infra.ping`의 입력은 없음, 출력은 `{"status":"ok"}`이다. 큐는 `fridge-infra`(인프라 점검)와 `oneeat-jobs`(저녁 작업)를 소비한다.
 저녁 작업 태스크 `oneeat.run_job`은 `ONEEAT_DINNER_TOOLS_FACTORY`가 설정된 경우에만 등록된다. 값은 `worker.env`의 `ONEEAT_DINNER_TOOLS_FACTORY`로 넣으면 Compose가 컨테이너에 전달한다(Tool 팩토리는 R2·R3 제공 예정). 설정 전에는 `oneeat-jobs` 메시지가 미등록 태스크로 로그에 남고 버려지며 작업은 `queued`로 남는다.
-현재 구현에서 작업 발행은 `python -m app.mysql_job_dispatch`를 실행할 때 1회만 일어나며(`queued`·`resuming` 작업 대상), 주기 실행 스케줄러는 없다. 남은 작업을 다시 보내려면 이 명령을 수동으로 다시 실행한다. 한 번 실행에 `updated_at`이 오래된 순으로 최대 50개만 발행하므로, 발행은 작업 상태를 바꾸지 않으므로, 바로 다시 실행하면 아직 선점되지 않은 같은 50개가 다시 발행되어 뒤의 작업이 계속 밀릴 수 있다. 출력이 `Published 50 …`이면 Worker가 선점할 시간(예: 1분)을 둔 뒤, 아래처럼 남은 `queued`·`resuming` 수가 줄었는지 확인하고 남아 있을 때만 다시 실행한다(아래 명령은 백엔드 서버 `infra`에서 실행). 수가 줄지 않으면 재실행 대신 Worker 로그(미등록 태스크·DB 연결 오류)를 먼저 확인한다. 중복 발행된 작업도 Worker의 상태·버전 조건 선점으로 한 번만 실행된다.
+현재 구현에서 작업 발행은 `python -m app.jobs.dispatch`를 실행할 때 1회만 일어나며(`queued`·`resuming` 작업 대상), 주기 실행 스케줄러는 없다. 남은 작업을 다시 보내려면 이 명령을 수동으로 다시 실행한다. 한 번 실행에 `updated_at`이 오래된 순으로 최대 50개만 발행하므로, 발행은 작업 상태를 바꾸지 않으므로, 바로 다시 실행하면 아직 선점되지 않은 같은 50개가 다시 발행되어 뒤의 작업이 계속 밀릴 수 있다. 출력이 `Published 50 …`이면 Worker가 선점할 시간(예: 1분)을 둔 뒤, 아래처럼 남은 `queued`·`resuming` 수가 줄었는지 확인하고 남아 있을 때만 다시 실행한다(아래 명령은 백엔드 서버 `infra`에서 실행). 수가 줄지 않으면 재실행 대신 Worker 로그(미등록 태스크·DB 연결 오류)를 먼저 확인한다. 중복 발행된 작업도 Worker의 상태·버전 조건 선점으로 한 번만 실행된다.
 
 ```bash
 docker compose --env-file data.env -f compose.data.yaml -f compose.data.tls.yaml exec -T mysql sh -ec 'MYSQL_PWD="$(cat /run/secrets/mysql_password)" mysql --protocol=TCP -h 127.0.0.1 -u fridge_app -D fridge_planner -Nse "SELECT status, COUNT(*) FROM agent_job WHERE status IN (\"queued\", \"resuming\") GROUP BY status"'
@@ -44,7 +44,7 @@ docker compose --env-file data.env -f compose.data.yaml -f compose.data.tls.yaml
 ```
 
 5. 백엔드의 `redis-tls/ca.crt`만 Agent의 `/opt/fridge-planner/infra/secrets/redis-ca.crt`로 SSH 경유 복사한다. CA 인증서는 비밀키가 아니지만 위조되지 않도록 신뢰된 SSH 경로를 사용한다. **ca.key와 redis.key는 Agent에 전달하지 않는다.**
-6. 아래 Worker 배포 후 smoke와 `python -m app.worker_check reject-untrusted`를 실행한다. 전자는 정상 TLS 큐 처리, 후자는 신뢰하지 않는 CA 거부를 확인한다.
+6. 아래 Worker 배포 후 smoke와 `python -m app.worker.check reject-untrusted`를 실행한다. 전자는 정상 TLS 큐 처리, 후자는 신뢰하지 않는 CA 거부를 확인한다.
 
 CA 키는 백엔드 0700 디렉터리 안 0600 파일이다. 서버 키는 컨테이너 UID 읽기를 위해 0644이며 부모 디렉터리 0700으로 호스트 접근을 제한한다.
 서버 인증서는 90일, CA는 365일 유효하다. 만료 전에 새 디렉터리에 인증서를 발급해 새 CA를 Agent와 서버에 배포하고 REDIS_TLS_DIR을 갱신한 뒤 Redis·Worker를 재생성·검증한다. 생성기는 기존 인증서를 덮어쓰지 않는다.
@@ -90,13 +90,13 @@ chmod 700 /opt/fridge-planner/infra/secrets
 chmod 644 /opt/fridge-planner/infra/secrets/redis_password /opt/fridge-planner/infra/secrets/redis-ca.crt /opt/fridge-planner/infra/secrets/mysql_runtime_password
 docker compose --env-file worker.env -f compose.worker.yaml config --quiet
 docker compose --env-file worker.env -f compose.worker.yaml up -d --wait --wait-timeout 120
-docker compose --env-file worker.env -f compose.worker.yaml exec -T worker python -m app.worker_check smoke
-docker compose --env-file worker.env -f compose.worker.yaml exec -T worker python -m app.mysql_connection check
+docker compose --env-file worker.env -f compose.worker.yaml exec -T worker python -m app.worker.check smoke
+docker compose --env-file worker.env -f compose.worker.yaml exec -T worker python -m app.db.connection check
 ```
 
 `mysql_connection check`의 정상 결과는 `MySQL connection ok (TLS: yes).`이다.
 
-저녁 작업 배포 순서: 백엔드의 MySQL 런타임 계정·TLS 적용과 체크포인트 테이블 생성을 먼저 마치고, 위 `mysql_connection check`가 통과해야 한다. 저녁 작업 생성(`ONEEAT_JOB_READER=mysql`)을 켜기 전에 `worker.env`의 `ONEEAT_DINNER_TOOLS_FACTORY`를 설정하고 위 `up` 명령으로 Worker를 다시 띄운다. 팩토리 없이 받은 `oneeat-jobs` 메시지는 버려지지만 DB 작업은 `queued`로 남는다. 그런 작업이 있으면 팩토리 설정 후 backend에서 `python -m app.mysql_job_dispatch`를 다시 실행해 재발행한다(자동 재발행 정책은 미확정).
+저녁 작업 배포 순서: 백엔드의 MySQL 런타임 계정·TLS 적용과 체크포인트 테이블 생성을 먼저 마치고, 위 `mysql_connection check`가 통과해야 한다. 저녁 작업 생성(`ONEEAT_JOB_READER=mysql`)을 켜기 전에 `worker.env`의 `ONEEAT_DINNER_TOOLS_FACTORY`를 설정하고 위 `up` 명령으로 Worker를 다시 띄운다. 팩토리 없이 받은 `oneeat-jobs` 메시지는 버려지지만 DB 작업은 `queued`로 남는다. 그런 작업이 있으면 팩토리 설정 후 backend에서 `python -m app.jobs.dispatch`를 다시 실행해 재발행한다(자동 재발행 정책은 미확정).
 
 Agent는 EC2 IAM 역할로 서울 ECR에 Docker 로그인한 뒤 digest를 pull한다. AWS CLI가 설치된 서버에서 Docker를 sudo로 실행할 경우 로그인과 pull에도 동일한 Docker 설정을 사용한다. 키는 Git·문서·채팅에 넣지 않는다.
 기동 확인 시 해당 Worker의 Celery ping을 검사하며 smoke는 큐에 작업을 발행하고 실행 결과를 실제로 조회한다.
