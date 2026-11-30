@@ -13,6 +13,7 @@ from app.auth.membership_reader import HouseholdRole
 from app.db.connection import open_mysql
 from app.db.household_invitations import InvitationKeyConflict
 from app.db.invitation_acceptance import (
+    InvitationAlreadyMember,
     InvitationMembershipRevoked,
     InvitationUnavailable,
     accept_invitation_once,
@@ -67,6 +68,8 @@ def accept_invitation(
         )
     except InvitationMembershipRevoked:
         return api_error(409, "MEMBERSHIP_REVOKED", "철회된 가구 멤버십입니다.", no_store=True)
+    except InvitationAlreadyMember:
+        return api_error(409, "ALREADY_MEMBER", "이미 이 가구의 구성원입니다.", no_store=True)
     except InvitationKeyConflict:
         return api_error(
             409,

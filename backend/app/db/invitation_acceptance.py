@@ -4,16 +4,17 @@ from hashlib import sha256
 from uuid import UUID
 
 from pymysql.connections import Connection
+from pymysql.err import IntegrityError
 
 from app.db.household_invitations import InvitationKeyConflict
 
 _ACCEPT_PATH = "/v1/invitations/accept"
+_DUPLICATE_KEY = 1062
 
 _READ_MEMBERSHIP = """
 SELECT role, revoked_at
 FROM household_membership
 WHERE household_id = %s AND user_id = %s
-FOR UPDATE
 """
 
 
@@ -23,6 +24,10 @@ class InvitationUnavailable(Exception):
 
 class InvitationMembershipRevoked(Exception):
     """An invitation cannot restore a revoked membership."""
+
+
+class InvitationAlreadyMember(Exception):
+    """An active member cannot consume an invitation."""
 
 
 def accept_invitation_once(
@@ -66,7 +71,7 @@ def accept_invitation_once(
             if stored_result is not None:
                 saved = json.loads(stored_result)
                 household_id, role = saved["household_id"], saved["role"]
-                cursor.execute(_READ_MEMBERSHIP, (household_id, user_id))
+                cursor.execute(_READ_MEMBERSHIP + "FOR UPDATE", (household_id, user_id))
                 membership = cursor.fetchone()
                 if membership is None or membership[1] is not None:
                     raise InvitationMembershipRevoked
@@ -86,18 +91,26 @@ def accept_invitation_once(
                     raise InvitationUnavailable
 
                 invitation_id, household_id = invitation
-                cursor.execute(
-                    """
-                    INSERT INTO household_membership (household_id, user_id, role)
-                    VALUES (%s, %s, 'member')
-                    ON DUPLICATE KEY UPDATE user_id = user_id
-                    """,
-                    (household_id, user_id),
-                )
-                cursor.execute(_READ_MEMBERSHIP, (household_id, user_id))
-                role, revoked_at = cursor.fetchone()
-                if revoked_at is not None:
-                    raise InvitationMembershipRevoked
+                try:
+                    cursor.execute(
+                        """
+                        INSERT INTO household_membership (household_id, user_id, role)
+                        VALUES (%s, %s, 'member')
+                        """,
+                        (household_id, user_id),
+                    )
+                except IntegrityError as error:
+                    if not error.args or error.args[0] != _DUPLICATE_KEY:
+                        raise
+                    cursor.execute(_READ_MEMBERSHIP + "FOR SHARE", (household_id, user_id))
+                    membership = cursor.fetchone()
+                    if membership is None:
+                        raise
+                    if membership[1] is not None:
+                        raise InvitationMembershipRevoked from error
+                    raise InvitationAlreadyMember from error
+
+                role = "member"
 
                 cursor.execute(
                     """

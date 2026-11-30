@@ -11,6 +11,7 @@ from app.db.connection import open_mysql
 from app.db.household_invitations import InvitationKeyConflict, issue_member_invitation_once
 from app.db.households import create_household_once
 from app.db.invitation_acceptance import (
+    InvitationAlreadyMember,
     InvitationMembershipRevoked,
     InvitationUnavailable,
     accept_invitation_once,
@@ -87,6 +88,26 @@ class InvitationAcceptanceSmoke(unittest.TestCase):
             self.assertEqual(
                 set(cursor.fetchall()), {(self.parent_id, "parent"), (winner, "member")}
             )
+
+    def test_active_parent_and_member_do_not_consume_invitation(self):
+        initial = self.issue()
+        self.accept(self.first_id, initial.token, uuid4())
+
+        invitation = self.issue()
+        for user_id in (self.parent_id, self.first_id):
+            with self.assertRaises(InvitationAlreadyMember):
+                self.accept(user_id, invitation.token, uuid4())
+
+        self.assertEqual(
+            self.accept(self.second_id, invitation.token, uuid4()),
+            (self.household_id, "member"),
+        )
+        with open_mysql() as connection, closing(connection.cursor()) as cursor:
+            cursor.execute(
+                "SELECT accepted_by FROM household_invitation WHERE id = %s",
+                (invitation.invitation_id,),
+            )
+            self.assertEqual(cursor.fetchone(), (self.second_id,))
 
     def test_expired_and_revoked_memberships_do_not_consume_invitations(self):
         accepted = self.issue()
