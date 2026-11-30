@@ -34,12 +34,12 @@ from app.r3.meal_records import monthly_report
 
 BASIS = "recorded_meals"  # screen: "기록된 끼니 기준"
 MENU_FIELDS = ("menu_id", "version", "name", "main_food_group")
-DATA_SOURCES = frozenset({"mock", "stored"})
+DATA_SOURCES = frozenset({"mock", "stored"})  # screen: "가상 30일 데이터" for mock (R6 #89)
 # R3 ``next_month_menu_plan`` status when no menu is offered (#123); "ok" otherwise.
 EMPTY_REASONS = frozenset(
     {"allergy_unconfirmed", "no_reviewed_menu", "needs_confirmation", "excluded"}
 )
-HELD_KINDS = ("needs_confirmation", "excluded")  # screen: "가상 30일 데이터" for mock (R6 #89)
+HELD_KINDS = ("needs_confirmation", "excluded")
 
 
 def _text(value: Any) -> bool:
@@ -108,12 +108,17 @@ def _month_start(month: Any) -> date:
     return date.fromisoformat(f"{month}-01")
 
 
-def _as_of(value: Any) -> date | None:
+def _as_of(value: Any, month_start: date) -> date | None:
+    """Today for a month in progress. Set by the server only (R6 #142)."""
     if value is None:
         return None
     if not isinstance(value, str):
         raise ValueError("as_of must be YYYY-MM-DD")
-    return date.fromisoformat(value)
+    as_of = date.fromisoformat(value)
+    if as_of < month_start:
+        # A future month would end as an empty "0-day" report with no end_date.
+        raise ValueError("as_of is before the report month")
+    return as_of
 
 
 def _held(plan: Any) -> dict[str, int]:
@@ -144,7 +149,7 @@ def build_graph_d(tools: MonthlyReportTools, checkpointer):
             household_id=state["household_id"],
             child_id=child_id,
             school_source_id=data.get("school_source_id"),
-            as_of=_as_of(state.get("as_of")),
+            as_of=_as_of(state.get("as_of"), start),
         )
         conditions = data.get("conditions")
         source = data.get("data_source")

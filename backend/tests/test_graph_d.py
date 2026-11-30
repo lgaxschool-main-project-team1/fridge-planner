@@ -190,26 +190,39 @@ def test_r3_reason_for_no_menu_reaches_the_screen(status):
     assert result["next_month_held"] == held
 
 
+NO_HELD = {"needs_confirmation": 0, "excluded": 0}
+
+
 @pytest.mark.parametrize(
-    "plan",
+    ("plan", "menus", "note", "held"),
     [
-        [MENU],  # the old list shape must not be read as a dict
-        {"menus": "C001", "status": "ok"},
-        {"menus": [MENU], "status": "surprise", "held": {"excluded": True}},
-        None,
+        # The old list shape must not be read as a dict.
+        ([MENU], [], "no_reviewed_menu", NO_HELD),
+        ({"menus": "C001", "status": "ok"}, [], "no_reviewed_menu", NO_HELD),
+        # Unknown status is not passed on; held counts must be real ints (not bool or text).
+        (
+            {"menus": [MENU], "status": "surprise", "held": {"excluded": True}},
+            [MENU],
+            None,
+            NO_HELD,
+        ),
+        (
+            {"menus": [], "status": "surprise", "held": {"needs_confirmation": "2"}},
+            [],
+            "no_reviewed_menu",
+            NO_HELD,
+        ),
+        ({}, [], "no_reviewed_menu", NO_HELD),
     ],
 )
-def test_malformed_menu_plan_is_safe(plan):
-    job = run(Tools(plan=plan if plan is not None else {}))
+def test_malformed_menu_plan_is_safe(plan, menus, note, held):
+    job = run(Tools(plan=plan))
 
     assert job.status == "done"
     result = job.result
-    assert result["next_month_held"]["excluded"] in (0,)
-    if result["next_month_menus"]:
-        assert result["next_month_menus"] == [MENU]
-        assert result["next_month_note"] is None
-    else:
-        assert result["next_month_note"] == "no_reviewed_menu"
+    assert result["next_month_menus"] == menus
+    assert result["next_month_note"] == note
+    assert result["next_month_held"] == held
 
 
 def test_all_offered_menus_dropped_is_not_reported_as_ok():
@@ -245,6 +258,8 @@ def test_month_in_progress_counts_up_to_as_of():
         {"child_id": "", "month": "2026-11"},
         {"child_id": CHILD, "month": "2026-11", "as_of": "11/05"},
         {"child_id": CHILD, "month": "2026-11", "as_of": 5},
+        # as_of before the month: would be an empty report (R6 #142).
+        {"child_id": CHILD, "month": "2026-11", "as_of": "2026-10-15"},
     ],
 )
 def test_bad_input_fails_the_job(inputs):
