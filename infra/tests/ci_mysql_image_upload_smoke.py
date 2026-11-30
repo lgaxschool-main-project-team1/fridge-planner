@@ -4,13 +4,14 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from hashlib import sha256
 from threading import Barrier
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from app.db.connection import open_mysql
 from app.db.household_images import (
     ImageUploadKeyConflict,
     mark_image_stored,
     mark_image_upload_failed,
+    read_image_status,
     reserve_image_upload,
 )
 
@@ -110,6 +111,60 @@ def main() -> None:
         )
     else:
         raise AssertionError("The same request key accepted different photo bytes")
+
+    with open_mysql() as connection, closing(connection.cursor()) as cursor:
+        member_id = str(uuid4())
+        other_household_id = uuid4()
+        cursor.execute("INSERT INTO app_user (id) VALUES (%s)", (member_id,))
+        cursor.execute(
+            "INSERT INTO household (id, display_name) VALUES (%s, 'CI other household')",
+            (str(other_household_id),),
+        )
+        cursor.execute(
+            "INSERT INTO household_membership (household_id, user_id, role) "
+            "VALUES (%s, %s, 'parent')",
+            (str(other_household_id), member_id),
+        )
+        lookup = {"household_id": household_id, "image_id": UUID(image_id)}
+        assert read_image_status(connection, **lookup, user_id=user_id) == (
+            "fridge",
+            "stored",
+        )
+        assert read_image_status(connection, **lookup, user_id=member_id) is None
+        assert (
+            read_image_status(
+                connection,
+                household_id=other_household_id,
+                image_id=UUID(image_id),
+                user_id=member_id,
+            )
+            is None
+        )
+        assert (
+            read_image_status(
+                connection, household_id=household_id, image_id=uuid4(), user_id=user_id
+            )
+            is None
+        )
+        cursor.execute(
+            "INSERT INTO household_membership (household_id, user_id, role) "
+            "VALUES (%s, %s, 'member')",
+            (str(household_id), member_id),
+        )
+        assert read_image_status(connection, **lookup, user_id=member_id) == (
+            "fridge",
+            "stored",
+        )
+        cursor.execute(
+            "UPDATE household_membership SET revoked_at = UTC_TIMESTAMP(6) "
+            "WHERE household_id = %s AND user_id = %s",
+            (str(household_id), member_id),
+        )
+        assert read_image_status(connection, **lookup, user_id=member_id) is None
+
+    print(
+        "MySQL image status: active membership, missing images, and household isolation verified."
+    )
 
 
 if __name__ == "__main__":

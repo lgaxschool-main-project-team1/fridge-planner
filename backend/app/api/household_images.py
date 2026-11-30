@@ -18,12 +18,14 @@ from app.api.errors import api_error
 from app.db.connection import open_mysql
 from app.db.household_images import (
     ImageHouseholdNotFound,
+    ImageStatus,
     ImageType,
     ImageUploadForbidden,
     ImageUploadKeyConflict,
     check_image_upload_permission,
     mark_image_stored,
     mark_image_upload_failed,
+    read_image_status,
     reserve_image_upload,
 )
 from app.tools.image_validation import (
@@ -40,6 +42,41 @@ logger = logging.getLogger(__name__)
 class ImageUploaded(BaseModel):
     image_id: str
     status: Literal["stored", "finalized"]
+
+
+class ImageStatusResponse(BaseModel):
+    image_id: UUID
+    image_type: ImageType
+    status: ImageStatus
+
+
+@router.get("/households/{hid}/images/{image_id}", response_model=ImageStatusResponse)
+def get_image_status(
+    hid: UUID,
+    image_id: UUID,
+    response: Response,
+    user: Annotated[AuthenticatedUser | None, Depends(get_authenticated_user)],
+) -> ImageStatusResponse | JSONResponse:
+    if user is None:
+        return api_error(401, "UNAUTHENTICATED", "로그인이 필요합니다.", no_store=True)
+
+    try:
+        with open_mysql() as connection:
+            image = read_image_status(
+                connection, household_id=hid, image_id=image_id, user_id=user.user_id
+            )
+    except (MySQLError, OSError, KeyError, ValueError) as error:
+        logger.error("image status unavailable exception_type=%s", type(error).__name__)
+        return api_error(
+            503, "IMAGE_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True
+        )
+
+    if image is None:
+        return api_error(404, "IMAGE_NOT_FOUND", "사진을 찾을 수 없습니다.", no_store=True)
+
+    image_type, status = image
+    response.headers["Cache-Control"] = "no-store"
+    return ImageStatusResponse(image_id=image_id, image_type=image_type, status=status)
 
 
 @lru_cache(maxsize=1)

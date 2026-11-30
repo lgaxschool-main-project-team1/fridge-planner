@@ -168,3 +168,48 @@ def test_in_progress_upload_returns_conflict_without_writing(client, monkeypatch
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "IMAGE_UPLOAD_PENDING"
     s3_client.assert_not_called()
+
+
+def test_get_image_status_returns_only_metadata(client, monkeypatch):
+    reader = Mock(return_value=("plate_after", "stored"))
+    monkeypatch.setattr(household_images, "read_image_status", reader)
+    household_id, image_id = uuid4(), uuid4()
+
+    response = client.get(f"/v1/households/{household_id}/images/{image_id}")
+
+    assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-store"
+    assert response.json() == {
+        "image_id": str(image_id),
+        "image_type": "plate_after",
+        "status": "stored",
+    }
+    assert reader.call_args.kwargs["household_id"] == household_id
+    assert reader.call_args.kwargs["image_id"] == image_id
+
+
+def test_get_image_status_requires_authentication(client, monkeypatch):
+    monkeypatch.setitem(app.dependency_overrides, get_authenticated_user, lambda: None)
+    reader = Mock()
+    monkeypatch.setattr(household_images, "read_image_status", reader)
+
+    response = client.get(f"/v1/households/{uuid4()}/images/{uuid4()}")
+
+    assert response.status_code == 401
+    assert response.headers["WWW-Authenticate"] == "Bearer"
+    reader.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("result", "status", "code"),
+    [(None, 404, "IMAGE_NOT_FOUND"), (OSError(), 503, "IMAGE_STORE_UNAVAILABLE")],
+)
+def test_get_image_status_errors(client, monkeypatch, result, status, code):
+    reader = Mock(return_value=None, side_effect=result)
+    monkeypatch.setattr(household_images, "read_image_status", reader)
+
+    response = client.get(f"/v1/households/{uuid4()}/images/{uuid4()}")
+
+    assert response.status_code == status
+    assert response.json()["error"]["code"] == code
+    assert response.headers["Cache-Control"] == "no-store"

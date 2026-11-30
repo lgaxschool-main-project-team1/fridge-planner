@@ -7,6 +7,9 @@ from uuid import UUID, uuid4
 from pymysql.connections import Connection
 
 ImageType = Literal["fridge", "plate_after", "meal_schedule"]
+ImageStatus = Literal[
+    "uploading", "upload_failed", "stored", "finalizing", "finalized", "deleting", "deleted"
+]
 _UPLOAD_PATH = "/v1/households/{hid}/images"
 _ACTIVE_MEMBERSHIP = """
 SELECT role FROM household_membership
@@ -50,6 +53,27 @@ def check_image_upload_permission(
     with closing(connection.cursor()) as cursor:
         cursor.execute(_ACTIVE_MEMBERSHIP, (str(household_id), user_id))
         _require_upload_role(cursor.fetchone(), image_type)
+
+
+def read_image_status(
+    connection: Connection,
+    *,
+    household_id: UUID,
+    image_id: UUID,
+    user_id: str,
+) -> tuple[ImageType, ImageStatus] | None:
+    with closing(connection.cursor()) as cursor:
+        cursor.execute(
+            """
+            SELECT image.image_type, image.status
+            FROM household_image AS image
+            JOIN household_membership AS membership ON membership.household_id = image.household_id
+            WHERE image.household_id = %s AND image.id = %s
+                AND membership.user_id = %s AND membership.revoked_at IS NULL
+            """,
+            (str(household_id), str(image_id), user_id),
+        )
+        return cursor.fetchone()
 
 
 def reserve_image_upload(
