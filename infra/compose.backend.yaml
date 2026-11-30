@@ -8,6 +8,7 @@ services:
       - "${BACKEND_BIND_IP:?BACKEND_BIND_IP is required}:8000:8000"
     environment:
       ONEEAT_JWT_KEY_FILE: /run/secrets/oneeat_jwt_key
+      ONEEAT_INVITATION_KEY_FILE: /run/secrets/oneeat_invitation_key
       ONEEAT_JWT_ISSUER: ${ONEEAT_JWT_ISSUER:?Set the OneEat JWT issuer}
       ONEEAT_KAKAO_AUDIENCE: ${ONEEAT_KAKAO_AUDIENCE:?Set the Kakao native app key}
       ONEEAT_MYSQL_HOST: ${BACKEND_BIND_IP:?BACKEND_BIND_IP is required}
@@ -17,6 +18,7 @@ services:
       ONEEAT_MYSQL_CA_FILE: /run/secrets/mysql_ca
     secrets:
       - oneeat_jwt_key
+      - oneeat_invitation_key
       - mysql_runtime_password
       - mysql_ca
     logging:
@@ -28,6 +30,8 @@ services:
 secrets:
   oneeat_jwt_key:
     file: ${BACKEND_AUTH_SECRETS_DIR:?Set the absolute backend auth secrets directory}/jwt.key
+  oneeat_invitation_key:
+    file: ${BACKEND_AUTH_SECRETS_DIR:?Set the absolute backend auth secrets directory}/invitation.key
   mysql_runtime_password:
     file: ${BACKEND_AUTH_SECRETS_DIR:?Set the absolute backend auth secrets directory}/mysql_runtime_password
   mysql_ca:
