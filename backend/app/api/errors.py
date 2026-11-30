@@ -79,11 +79,11 @@ async def unexpected_error_handler(
     request_id = getattr(request.state, "request_id", None) or str(uuid4())
     route = getattr(request.scope.get("route"), "path", "<unmatched>")
     logger.error(
-        "Unhandled API error request_id=%s exception_type=%s method=%s route=%s",
-        request_id,
+        "Unhandled API error exception_type=%s method=%s route=%s",
         type(error).__name__,
         request.method,
         route,
+        extra={"request_id": request_id},
     )
     return api_error(
         500,

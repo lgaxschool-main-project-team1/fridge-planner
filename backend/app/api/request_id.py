@@ -29,9 +29,10 @@ class RequestIDMiddleware:
                 status = message["status"]
                 if status >= 400:
                     route = getattr(scope.get("route"), "path", "<unmatched>")
-                    logger.warning(
-                        "API error request_id=%s status=%s method=%s route=%s",
-                        request_id,
+                    level = logging.WARNING if status >= 500 else logging.INFO
+                    logger.log(
+                        level,
+                        "API error status=%s method=%s route=%s",
                         status,
                         scope["method"],
                         route,
