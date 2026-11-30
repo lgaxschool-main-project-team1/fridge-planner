@@ -97,15 +97,28 @@ def reserve_image_upload(
                 image_id = json.loads(result)["image_id"]
                 cursor.execute(
                     """
-                    SELECT status FROM household_image
+                    SELECT status, original_object_key FROM household_image
                     WHERE household_id = %s AND id = %s
+                    FOR UPDATE
                     """,
                     (household, image_id),
                 )
                 row = cursor.fetchone()
                 if row is None:
                     raise RuntimeError("Upload reservation is missing its image row")
-                reservation = ImageUploadReservation(image_id=image_id, status=row[0])
+                status, object_key = row
+                if status == "upload_failed":
+                    cursor.execute(
+                        """
+                        UPDATE household_image
+                        SET status = 'uploading', updated_at = UTC_TIMESTAMP(6)
+                        WHERE household_id = %s AND id = %s AND status = 'upload_failed'
+                        """,
+                        (household, image_id),
+                    )
+                    reservation = ImageUploadReservation(image_id, "uploading", object_key)
+                else:
+                    reservation = ImageUploadReservation(image_id, status)
             else:
                 image_id = str(uuid4())
                 object_key = f"images/{household}/{image_type}/{image_id}/original"
@@ -153,3 +166,15 @@ def mark_image_stored(
             (str(household_id), image_id),
         )
         return cursor.rowcount == 1
+
+
+def mark_image_upload_failed(connection: Connection, *, household_id: UUID, image_id: str) -> None:
+    with closing(connection.cursor()) as cursor:
+        cursor.execute(
+            """
+            UPDATE household_image
+            SET status = 'upload_failed', updated_at = UTC_TIMESTAMP(6)
+            WHERE household_id = %s AND id = %s AND status = 'uploading'
+            """,
+            (str(household_id), image_id),
+        )

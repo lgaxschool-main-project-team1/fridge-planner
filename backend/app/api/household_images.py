@@ -23,6 +23,7 @@ from app.db.household_images import (
     ImageUploadKeyConflict,
     check_image_upload_permission,
     mark_image_stored,
+    mark_image_upload_failed,
     reserve_image_upload,
 )
 from app.tools.image_validation import (
@@ -45,6 +46,7 @@ class ImageUploaded(BaseModel):
 def _s3_client():
     return boto3.client(
         "s3",
+        region_name=os.environ.get("AWS_DEFAULT_REGION") or None,
         config=Config(
             connect_timeout=3,
             read_timeout=15,
@@ -114,17 +116,46 @@ def upload_image(
                 409, "IMAGE_UNAVAILABLE", "이 사진을 사용할 수 없습니다.", no_store=True
             )
 
-        _s3_client().put_object(
-            Bucket=bucket,
-            Key=reservation.object_key,
-            Body=jpeg,
-            ContentType="image/jpeg",
-            CacheControl="private, no-store",
-        )
+        try:
+            try:
+                _s3_client().put_object(
+                    Bucket=bucket,
+                    Key=reservation.object_key,
+                    Body=jpeg,
+                    ContentType="image/jpeg",
+                    CacheControl="private, no-store",
+                    IfNoneMatch="*",
+                )
+            except ClientError as error:
+                # A prior attempt can have written this reserved key before losing its response.
+                if error.response.get("ResponseMetadata", {}).get("HTTPStatusCode") != 412:
+                    raise
 
-        with open_mysql() as connection:
-            if not mark_image_stored(connection, household_id=hid, image_id=reservation.image_id):
-                raise RuntimeError("Image reservation could not be published")
+            with open_mysql() as connection:
+                if not mark_image_stored(
+                    connection, household_id=hid, image_id=reservation.image_id
+                ):
+                    raise RuntimeError("Image reservation could not be published")
+        except (
+            BotoCoreError,
+            ClientError,
+            MySQLError,
+            OSError,
+            KeyError,
+            ValueError,
+            RuntimeError,
+        ):
+            try:
+                with open_mysql() as connection:
+                    mark_image_upload_failed(
+                        connection, household_id=hid, image_id=reservation.image_id
+                    )
+            except (MySQLError, OSError, KeyError, ValueError) as error:
+                logger.error(
+                    "image upload failure could not be recorded exception_type=%s",
+                    type(error).__name__,
+                )
+            raise
 
     except ImageHouseholdNotFound:
         return api_error(404, "HOUSEHOLD_NOT_FOUND", "가구를 찾을 수 없습니다.", no_store=True)

@@ -10,6 +10,7 @@ from app.db.connection import open_mysql
 from app.db.household_images import (
     ImageUploadKeyConflict,
     mark_image_stored,
+    mark_image_upload_failed,
     reserve_image_upload,
 )
 
@@ -47,17 +48,41 @@ def main() -> None:
                 request_hash=source_hash,
             )
 
-    with ThreadPoolExecutor(max_workers=request_count) as pool:
-        pending = [
-            pool.submit(reserve, request_hash, synchronize=True)
-            for _ in range(request_count)
-        ]
-        reservations = [future.result() for future in pending]
+    def reserve_concurrently():
+        with ThreadPoolExecutor(max_workers=request_count) as pool:
+            return list(
+                pool.map(
+                    lambda _: reserve(request_hash, synchronize=True),
+                    range(request_count),
+                )
+            )
 
+    reservations = reserve_concurrently()
     image_id = reservations[0].image_id
     assert {reservation.image_id for reservation in reservations} == {image_id}
     assert {reservation.status for reservation in reservations} == {"uploading"}
-    assert sum(reservation.object_key is not None for reservation in reservations) == 1
+    object_keys = [
+        reservation.object_key for reservation in reservations if reservation.object_key
+    ]
+    assert len(object_keys) == 1
+    print(
+        "MySQL image upload: five concurrent requests reserved one image and one uploader."
+    )
+
+    with open_mysql() as connection:
+        mark_image_upload_failed(
+            connection, household_id=household_id, image_id=image_id
+        )
+
+    retries = reserve_concurrently()
+    assert {reservation.image_id for reservation in retries} == {image_id}
+    assert {reservation.status for reservation in retries} == {"uploading"}
+    assert [
+        reservation.object_key for reservation in retries if reservation.object_key
+    ] == object_keys
+    print(
+        "MySQL image upload: five retries reclaimed the same image and object key once."
+    )
 
     with open_mysql() as connection, closing(connection.cursor()) as cursor:
         cursor.execute(
@@ -68,10 +93,6 @@ def main() -> None:
         assert mark_image_stored(
             connection, household_id=household_id, image_id=image_id
         )
-
-    print(
-        "MySQL image upload: five concurrent requests reserved one image and one uploader."
-    )
 
     replay = reserve(request_hash)
     assert (replay.image_id, replay.status, replay.object_key) == (

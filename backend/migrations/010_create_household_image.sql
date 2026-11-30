@@ -22,7 +22,7 @@ CREATE TABLE household_image (
     CONSTRAINT ck_household_image_type
         CHECK (image_type IN ('fridge', 'plate_after', 'meal_schedule')),
     CONSTRAINT ck_household_image_status
-        CHECK (status IN ('uploading', 'stored', 'finalizing', 'finalized', 'deleting', 'deleted')),
+        CHECK (status IN ('uploading', 'upload_failed', 'stored', 'finalizing', 'finalized', 'deleting', 'deleted')),
     CONSTRAINT ck_household_image_finalized
         CHECK (status <> 'finalized' OR (
             image_type = 'plate_after' AND finalized_object_key IS NOT NULL
