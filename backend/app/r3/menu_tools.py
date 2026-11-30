@@ -19,7 +19,6 @@ A8_CONFIRMATIONS = frozenset({"allergy_unknown", "allergy_status_unknown", "labe
 PRESENCE_REASONS = {
     None: {
         None,
-        "not_seen",  # Earlier R3 callers used the Vision status as the reason.
         "uncertain",
         "no_visible_evidence",
         "partially_occluded",
@@ -398,11 +397,12 @@ class R3MenuTools:
         parsed = parse(conditions, self.catalog)
         seen, excluded, unresolved = set(), set(), set()
         for choice in resolutions:
-            ingredient_id = choice["ingredient_id"]
+            # Resume payload from the parent: a missing key is a ValueError, not a crash.
+            ingredient_id = choice.get("ingredient_id")
             if ingredient_id not in pending or ingredient_id in seen:
                 raise ValueError("ingredient is not pending or was submitted twice")
             seen.add(ingredient_id)
-            resolution = choice["resolution"]
+            resolution = choice.get("resolution")
             if resolution == "exclude":
                 excluded.add(ingredient_id)
             elif resolution == "unresolved":
