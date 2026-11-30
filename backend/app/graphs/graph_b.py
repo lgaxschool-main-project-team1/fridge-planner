@@ -76,6 +76,14 @@ class MealRecordTools(Protocol):
         """
         ...
 
+    def finalize_plate_image(self, image_id: str) -> dict[str, Any]:
+        """After the record is stored: delete the original, keep only the calendar crop.
+
+        Called for a photo that passed B3, on both the normal B6 path and the
+        deadline path (R6 #126). Idempotent; a failure is retried by R6's cleanup job.
+        """
+        ...
+
     def refresh_balance(self, household_id: str, child_id: str, meal_date: str) -> dict[str, Any]:
         """R6 loads records, R3 ``weekly_balance`` counts them (recorded meals only)."""
         ...
@@ -251,6 +259,13 @@ def build_graph_b(tools: MealRecordTools, checkpointer):
 
     def save_record(state: MealRecordState) -> dict[str, Any]:
         saved = tools.save_meal_record(meal_record_input(state), state["job_id"])
+        kept = state.get("image_id")
+        if _text(kept):
+            # Only a photo that passed B3 is still set here (rejected ones are None).
+            try:
+                tools.finalize_plate_image(kept)
+            except Exception as exc:
+                logger.warning("Plate image cleanup deferred (%s)", type(exc).__name__)
         return {"stage": "save_meal_record", "record": saved}
 
     def refresh(state: MealRecordState) -> dict[str, Any]:

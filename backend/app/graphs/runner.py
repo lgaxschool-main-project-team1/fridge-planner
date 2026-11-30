@@ -315,7 +315,10 @@ class GraphRunner:
     ) -> JobRecord | None:
         """Graph B, B2/B5 deadline passed: record the eaten dinner, end done(approved).
 
-        Called by R6's expiry job after it checked ``deadline_at <= now`` (#101).
+        Called by R6's expiry job (#101). This method and the in-memory ledger do
+        not look at the clock: the ledger's conditional UPDATE must check
+        ``deadline_at <= now`` (UTC) in the same transaction as the record write.
+        Pass R6 ``finalize_plate_image`` as ``cleanup_plate_image``.
         Other waits are not handled here (they use ``ledger.expire``), and None
         means nothing changed: an answer was claimed first or the job moved on.
         ``cleanup_plate_image`` runs after the commit for a photo that passed
