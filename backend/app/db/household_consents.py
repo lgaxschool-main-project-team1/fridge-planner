@@ -78,6 +78,11 @@ def read_household_consents(
     return _state_from_row(row)
 
 
+def read_current_consent(cursor, household_id: str) -> ConsentState:
+    cursor.execute(_LATEST_CONSENT, (household_id,))
+    return _state_from_row(cursor.fetchone())
+
+
 def update_household_consents(
     connection: Connection,
     *,
@@ -106,12 +111,19 @@ def update_household_consents(
             # The household exists even before its first consent revision.
             cursor.execute("SELECT id FROM household WHERE id = %s FOR UPDATE", (household_id,))
             cursor.fetchone()
-            cursor.execute(_LATEST_CONSENT, (household_id,))
-            current = _state_from_row(cursor.fetchone())
+            current = read_current_consent(cursor, household_id)
             if current.version != expected_version:
                 raise HouseholdConsentVersionConflict
 
             if current.version == 0 or current.choices != choices:
+                if current.choices.allergy_sensitive_data and not choices.allergy_sensitive_data:
+                    cursor.execute(
+                        """
+                        UPDATE household_profile SET allergies = NULL, version = version + 1
+                        WHERE household_id = %s AND allergies IS NOT NULL
+                        """,
+                        (household_id,),
+                    )
                 current = ConsentState(current.version + 1, choices)
                 cursor.execute(
                     """
