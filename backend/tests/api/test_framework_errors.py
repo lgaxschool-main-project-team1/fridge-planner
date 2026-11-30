@@ -33,14 +33,19 @@ def test_unexpected_error_returns_common_500_with_logged_request_id(monkeypatch,
 
     monkeypatch.setitem(app.dependency_overrides, get_authenticated_user, fail_authentication)
 
+    # Starlette re-raises after sending the response. This test checks the
+    # client response and our application record, independently of ASGI server logs.
     with TestClient(app, raise_server_exceptions=False) as client:
-        response = client.get("/v1/me")
+        response = client.get("/v1/me?value=test-private-query")
 
     assert response.status_code == 500
     assert response.headers["Cache-Control"] == "no-store"
     error = response.json()["error"]
     assert error["code"] == "INTERNAL_SERVER_ERROR"
     assert UUID(error["request_id"]).version == 4
-    assert error["request_id"] in caplog.text
     assert private_detail not in response.text
-    assert private_detail not in caplog.text
+    records = [record.getMessage() for record in caplog.records if record.name == "app.api.errors"]
+    assert records == [
+        f"Unhandled API error request_id={error['request_id']} "
+        "exception_type=RuntimeError method=GET route=/v1/me"
+    ]

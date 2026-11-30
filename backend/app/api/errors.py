@@ -69,11 +69,18 @@ async def routing_error_handler(
 
 
 async def unexpected_error_handler(
-    _request: Request,
-    _error: Exception,
+    request: Request,
+    error: Exception,
 ) -> JSONResponse:
     request_id = str(uuid4())
-    logger.error("Unhandled API error request_id=%s", request_id)
+    route = getattr(request.scope.get("route"), "path", "<unmatched>")
+    logger.error(
+        "Unhandled API error request_id=%s exception_type=%s method=%s route=%s",
+        request_id,
+        type(error).__name__,
+        request.method,
+        route,
+    )
     return api_error(
         500,
         "INTERNAL_SERVER_ERROR",
