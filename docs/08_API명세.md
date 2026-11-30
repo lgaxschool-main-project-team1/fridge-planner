@@ -24,8 +24,8 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 | POST /households/{hid}/invitations | 가족 구성원 초대 · 부모 | 부여할 역할(`member`) → 만료 시각, 초대 정보 |
 | POST /invitations/accept | 초대 수락 | 인증과 초대 토큰 → 멤버십 |
 | DELETE /households/{hid}/members/{member_id} | 구성원 접근 철회 · 활성 부모 | 같은 가구의 `member` ID → `204`. 이미 철회된 경우에도 `204` |
-| GET /households/{hid}/consents | 동의 상태 조회 | 가구 ID → 서비스 이용·민감정보(알레르기)·제품 개선·제휴 표시 동의 상태 |
-| PUT /households/{hid}/consents | 동의·철회 · 부모 | 동의 항목별 값·기대 버전 → 갱신 결과 |
+| GET /households/{hid}/consents | 동의 상태 조회 · 활성 구성원 | 가구 ID → 현재 동의 상태와 버전 |
+| PUT /households/{hid}/consents | 동의·철회 · 활성 부모 | 동의 항목 네 개와 `expected_version` → 갱신된 동의 상태와 버전 |
 | GET /households/{hid}/profile | 가족 조건 조회 | 가구 ID → 구성·인원, 아이 별칭·나이·소속, 구성원별 알레르기(`present`/`absent`/`unknown`)와 재료, 어른 목표, 버전 |
 | PATCH /households/{hid}/profile | 가족 조건 수정 · 부모 | 조건·기대 버전 → 갱신 결과. 알레르기 수정은 부모 외 `403` |
 | POST /households/{hid}/images | 냉장고·접시·식단표 사진 업로드 | multipart 파일·유형 → 이미지 ID·처리 상태 |
@@ -35,6 +35,8 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 | GET /households/{hid}/jobs | 작업 이력 | 그래프·상태·페이지 → 작업 목록 |
 | GET /households/{hid}/jobs/{job_id} | 작업 상태·결과 | 작업 ID → 작업 스냅샷 |
 | POST /households/{hid}/jobs/{job_id}/responses | 확인 후 작업 재개 | 기대 버전·확인 종류·입력 → 작업 스냅샷 |
+
+동의 조회·갱신 성공 응답은 `200`이며 `household_id`, `version`과 네 불리언 필드(`service_use`, `allergy_sensitive_data`, `product_improvement`, `partner_display`)를 반환한다. 미응답 가구는 버전 `0`이며 네 값이 모두 `false`다. `PUT`은 네 값과 `expected_version`을 함께 받는다. 첫 제출이나 상태 변경은 버전을 1 올리고 변경자·시각과 함께 이력을 저장한다. 현재 버전에서 같은 상태를 제출하면 버전을 유지한다. 버전이 다르면 `409 VERSION_CONFLICT`를 반환한다.
 
 이미지 유형은 `fridge`, `plate_after`, `meal_schedule`이다. 오류·재촬영에는 코드와 사용자 안내를 포함한다. 얼굴이 감지된 접시 사진은 영속 저장과 외부 Vision 호출 전에 차단한다(`422 FACE_DETECTED` 제안). 확인한 식단표는 메뉴 저장 후 원본 삭제를 추적한다. 객체 저장 키와 영구 공개 URL은 응답에서 제공하지 않는다. 허용 파일 형식·크기와 사진 보존 기간은 합의 대상이다.
 

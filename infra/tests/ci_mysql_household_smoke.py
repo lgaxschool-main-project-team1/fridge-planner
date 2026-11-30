@@ -11,6 +11,15 @@ from pymysql.err import IntegrityError
 
 from app.auth.membership_reader import read_memberships_by_user_id
 from app.db.connection import open_mysql
+from app.db.household_consents import (
+    ConsentChoices,
+    ConsentState,
+    HouseholdConsentForbidden,
+    HouseholdConsentNotFound,
+    HouseholdConsentVersionConflict,
+    read_household_consents,
+    update_household_consents,
+)
 from app.db.household_invitations import issue_member_invitation_once
 from app.db.households import (
     HouseholdCreationConflict,
@@ -205,3 +214,97 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     )
 
 print("MySQL household revocation, permissions, idempotency and access removal verified.")
+
+second_parent_id = str(uuid4())
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    cursor.execute("INSERT INTO app_user (id) VALUES (%s)", (second_parent_id,))
+    cursor.executemany(
+        "INSERT INTO household_membership (household_id, user_id, role) VALUES (%s, %s, %s)",
+        [(household_id, second_parent_id, "parent"), (household_id, outsider_id, "member")],
+    )
+    assert read_household_consents(
+        connection, household_id=household_id, user_id=outsider_id
+    ) == ConsentState(0, ConsentChoices())
+    try:
+        read_household_consents(connection, household_id=household_id, user_id=member_id)
+    except HouseholdConsentNotFound:
+        pass
+    else:
+        raise AssertionError("A revoked member read household consents")
+
+    try:
+        update_household_consents(
+            connection,
+            household_id=household_id,
+            user_id=outsider_id,
+            expected_version=0,
+            choices=ConsentChoices(service_use=True),
+        )
+    except HouseholdConsentForbidden:
+        pass
+    else:
+        raise AssertionError("A regular member updated household consents")
+
+    assert update_household_consents(
+        connection,
+        household_id=household_id,
+        user_id=user_id,
+        expected_version=0,
+        choices=ConsentChoices(),
+    ) == ConsentState(1, ConsentChoices())
+
+consent_barrier = Barrier(2)
+granted_choices = ConsentChoices(service_use=True, allergy_sensitive_data=True)
+
+
+def update_concurrently(parent_id):
+    with open_mysql() as connection:
+        consent_barrier.wait(timeout=15)
+        try:
+            state = update_household_consents(
+                connection,
+                household_id=household_id,
+                user_id=parent_id,
+                expected_version=1,
+                choices=granted_choices,
+            )
+        except HouseholdConsentVersionConflict:
+            return None
+        assert state == ConsentState(2, granted_choices)
+        return parent_id
+
+
+with ThreadPoolExecutor(max_workers=2) as executor:
+    outcomes = list(executor.map(update_concurrently, (user_id, second_parent_id)))
+assert outcomes.count(None) == 1
+winner = next(outcome for outcome in outcomes if outcome is not None)
+
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    assert update_household_consents(
+        connection,
+        household_id=household_id,
+        user_id=user_id,
+        expected_version=2,
+        choices=granted_choices,
+    ) == ConsentState(2, granted_choices)
+    withdrawn_choices = ConsentChoices(service_use=True)
+    assert update_household_consents(
+        connection,
+        household_id=household_id,
+        user_id=user_id,
+        expected_version=2,
+        choices=withdrawn_choices,
+    ) == ConsentState(3, withdrawn_choices)
+    assert read_household_consents(
+        connection, household_id=household_id, user_id=outsider_id
+    ) == ConsentState(3, withdrawn_choices)
+    cursor.execute(
+        """
+        SELECT version, allergy_sensitive_data, changed_by, changed_at IS NOT NULL
+        FROM household_consent_history WHERE household_id = %s ORDER BY version
+        """,
+        (household_id,),
+    )
+    assert cursor.fetchall() == ((1, 0, user_id, 1), (2, 1, winner, 1), (3, 0, user_id, 1))
+
+print("MySQL household consents, concurrent updates, withdrawal and history verified.")
