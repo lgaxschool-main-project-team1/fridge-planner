@@ -9,13 +9,17 @@ from uuid import uuid4
 
 from pymysql.err import IntegrityError
 
+from app.auth.membership_reader import read_memberships_by_user_id
 from app.db.connection import open_mysql
 from app.db.household_invitations import issue_member_invitation_once
 from app.db.households import (
     HouseholdCreationConflict,
     HouseholdDetailForbidden,
+    HouseholdMembershipNotFound,
+    HouseholdRevocationForbidden,
     create_household_once,
     read_household_detail,
+    revoke_household_member,
 )
 
 user_id = str(uuid4())
@@ -161,3 +165,43 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     assert first.token not in cursor.fetchone()[0]
 
 print("MySQL household invitation, replay, concurrency, hash storage and expiration verified.")
+
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    for actor, target, expected_error in (
+        (outsider_id, member_id, HouseholdMembershipNotFound),
+        (user_id, outsider_id, HouseholdMembershipNotFound),
+        (member_id, member_id, HouseholdRevocationForbidden),
+        (user_id, user_id, HouseholdRevocationForbidden),
+    ):
+        try:
+            revoke_household_member(
+                connection, household_id=household_id, parent_id=actor, member_id=target
+            )
+        except expected_error:
+            pass
+        else:
+            raise AssertionError("An ineligible actor or target passed revocation")
+
+    revoke_household_member(
+        connection, household_id=household_id, parent_id=user_id, member_id=member_id
+    )
+    revoked_at_query = """
+    SELECT revoked_at FROM household_membership WHERE household_id = %s AND user_id = %s
+    """
+    cursor.execute(revoked_at_query, (household_id, member_id))
+    original_timestamp = cursor.fetchone()[0]
+    assert original_timestamp is not None
+
+    revoke_household_member(
+        connection, household_id=household_id, parent_id=user_id, member_id=member_id
+    )
+    cursor.execute(revoked_at_query, (household_id, member_id))
+    assert cursor.fetchone() == (original_timestamp,)
+    assert read_memberships_by_user_id(connection, member_id).households == ()
+    assert read_household_detail(connection, household_id=household_id, user_id=member_id) is None
+    assert read_household_detail(connection, household_id=household_id, user_id=user_id) == (
+        display_name,
+        [(user_id, None, "parent")],
+    )
+
+print("MySQL household revocation, permissions, idempotency and access removal verified.")

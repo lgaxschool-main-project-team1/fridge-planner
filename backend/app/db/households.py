@@ -39,6 +39,65 @@ class HouseholdDetailForbidden(Exception):
     """An active member cannot access the household roster."""
 
 
+class HouseholdMembershipNotFound(Exception):
+    """The caller is outside the household or the target is missing."""
+
+
+class HouseholdRevocationForbidden(Exception):
+    """Only an active parent can revoke a regular member."""
+
+
+def revoke_household_member(
+    connection: Connection,
+    *,
+    household_id: str,
+    parent_id: str,
+    member_id: str,
+) -> None:
+    connection.begin()
+    try:
+        with closing(connection.cursor()) as cursor:
+            cursor.execute(
+                """
+                SELECT role FROM household_membership
+                WHERE household_id = %s AND user_id = %s AND revoked_at IS NULL
+                FOR UPDATE
+                """,
+                (household_id, parent_id),
+            )
+            parent = cursor.fetchone()
+            if parent is None:
+                raise HouseholdMembershipNotFound
+            if parent[0] != "parent":
+                raise HouseholdRevocationForbidden
+
+            cursor.execute(
+                """
+                SELECT role FROM household_membership
+                WHERE household_id = %s AND user_id = %s
+                FOR UPDATE
+                """,
+                (household_id, member_id),
+            )
+            member = cursor.fetchone()
+            if member is None:
+                raise HouseholdMembershipNotFound
+            if member[0] != "member":
+                raise HouseholdRevocationForbidden
+
+            cursor.execute(
+                """
+                UPDATE household_membership SET revoked_at = UTC_TIMESTAMP(6)
+                WHERE household_id = %s AND user_id = %s AND revoked_at IS NULL
+                """,
+                (household_id, member_id),
+            )
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+
+
 def read_household_detail(
     connection: Connection,
     *,
