@@ -1,3 +1,4 @@
+import logging
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -12,6 +13,7 @@ from app.db.connection import open_mysql
 from app.db.households import HouseholdCreationConflict, create_household_once
 
 router = APIRouter(prefix="/v1", tags=["households"])
+logger = logging.getLogger(__name__)
 
 
 class HouseholdCreateRequest(BaseModel):
@@ -55,6 +57,7 @@ def create_household(
             409, "IDEMPOTENCY_CONFLICT", "같은 요청 키에 다른 입력을 사용할 수 없습니다."
         )
     except (MySQLError, OSError, KeyError, ValueError):
+        logger.exception("household store unavailable")
         return api_error(503, "HOUSEHOLD_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.")
 
     return HouseholdCreated(household_id=household_id, display_name=request.display_name)

@@ -158,6 +158,7 @@ jobs:
           mysql_check=$("${worker[@]}" exec -T worker python -m app.db.connection check)
           [[ "$mysql_check" == 'MySQL connection ok (TLS: yes).' ]]
           "${worker[@]}" exec -T worker python - < infra/tests/ci_mysql_job_smoke.py
+          "${worker[@]}" exec -T worker python - < infra/tests/ci_mysql_household_smoke.py
           backup_config="$DATA_SECRETS_DIR/backup-config"
           mkdir -p "$backup_config"
           cp infra/compose.data.yaml infra/compose.data.tls.yaml "$backup_config/"
