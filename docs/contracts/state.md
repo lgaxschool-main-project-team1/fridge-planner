@@ -193,6 +193,11 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 - `validation_failed`는 별도 대기 지점 없이 종료한다. `held`의 `validation_failed` 사유로 `result.details`에 실패 사유와 확인할 조건(검증 결과의 `issues`)을 담아 보호자에게 보여준다. 보호자는 조건을 수정한 뒤 **새 작업**을 시작한다.
   - 예외(제안, 2026-11-30 R6 #121): A9의 `menu_name_missing`(마지막 재검사와 선택한 메뉴 모두에 이름이 없음)은 부모가 조건을 고쳐도 풀리지 않는 **메뉴 데이터 문제**다. 화면은 "메뉴 정보를 확인하고 있어요"처럼 안내하고 조건 수정을 요청하지 않으며, R3·R5 메뉴 검수 대상으로 기록한다.
 
+- **D 월간 리포트(`monthly_report`, 제안, 2026-11-30 R2·R3·R6 #142):**
+  - **시작 입력:** `child_id`(별칭 ID), `month`(`YYYY-MM`), `as_of`(선택, `YYYY-MM-DD`). **`as_of`는 서버만 정한다**(요청 본문에 와도 쓰지 않음, R6 #117). 이번 달(KST)이면 오늘(KST), 지난 달이면 넣지 않는다. 다음 달 이후는 API가 `422`로 거절하고, 그래프도 `as_of`가 대상 월 시작보다 앞이면 `failed`로 끝낸다(빈 '0일 리포트' 방지).
+  - **결과(`approved`):** `month`, `end_date`(집계 마지막 날, 화면 "○일까지 기준"), `complete`(한 달 전체 집계면 `true`), `basis: "recorded_meals"`, `data_source`(`mock`·`stored`·`null`, `mock`이면 "가상 30일 데이터"), `school_lunch`·`dinner`·`tastes`·`taste_total`·`conflicts`·`weeks`(R3 `monthly_report`), `next_month_menus`, `next_month_note`(빈 이유: `allergy_unconfirmed`·`no_reviewed_menu`·`needs_confirmation`·`excluded`, 메뉴가 있으면 `null`), `next_month_held`(`{"needs_confirmation", "excluded"}` 메뉴 수), `auto_send: false`.
+  - 대기 지점이 없어 `queued → running → done`으로 끝나고, 가구·아이·월 단위 결과는 하나만 저장한다(R6 #89 제안, 8절).
+
 ## 8. 작업 ID와 멱등성 — 제안
 
 - 작업 ID: UUID v4, `agent_job.id = thread_id`.
@@ -214,7 +219,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 4. 구성원(`member`)의 응답 권한 범위(사진 제출·식후 한 탭·맛봄 확인)
 5. `choose_followups`의 위치(그래프 안 대기 vs 별도 API)와 미응답 기한 값(미응답 시 종료 방식은 5절 제안)
 6. B 식후 확인 기한·알림 시각과 채널
-7. D 리포트의 가상 30일 데이터 형식과 작업 원장 사용 여부(대기 없음, `graph` enum의 `monthly_report`도 이 결정 후 확정)
+7. ~~D 리포트의 작업 원장 사용 여부~~ → 원장으로 실행(대기 없음, R6 #89 동의, 7절 D). 남은 것: 가상 30일 데이터 형식(R6 #103)
 8. 승인 강제 설정(CODEOWNERS·브랜치 보호)
 
 ## 10. 현재 코드와의 차이

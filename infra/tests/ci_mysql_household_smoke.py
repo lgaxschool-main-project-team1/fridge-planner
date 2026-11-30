@@ -2,17 +2,21 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+from hashlib import sha256
+from secrets import token_bytes
 from threading import Barrier
 from uuid import uuid4
 
+from pymysql.err import IntegrityError
+
 from app.db.connection import open_mysql
+from app.db.household_invitations import issue_member_invitation_once
 from app.db.households import (
     HouseholdCreationConflict,
     HouseholdDetailForbidden,
     create_household_once,
     read_household_detail,
 )
-from pymysql.err import IntegrityError
 
 user_id = str(uuid4())
 request_key = uuid4()
@@ -112,3 +116,48 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
         raise AssertionError("An active member must not see the roster")
 
 print("MySQL household detail, nickname and membership access verified.")
+
+invitation_key = uuid4()
+invitation_signing_key = token_bytes(32)
+invitation_barrier = Barrier(concurrent_requests)
+
+
+def issue_invitation(connection):
+    return issue_member_invitation_once(
+        connection,
+        household_id=household_id,
+        user_id=user_id,
+        request_key=invitation_key,
+        signing_key=invitation_signing_key,
+    )
+
+
+def issue_concurrently(_attempt):
+    with open_mysql() as connection:
+        invitation_barrier.wait(timeout=15)
+        return issue_invitation(connection)
+
+
+with ThreadPoolExecutor(max_workers=concurrent_requests) as executor:
+    invitations = list(executor.map(issue_concurrently, range(concurrent_requests)))
+
+first = invitations[0]
+assert all(invitation == first for invitation in invitations)
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    assert issue_invitation(connection) == first
+    cursor.execute(
+        """
+        SELECT id, token_hash, TIMESTAMPDIFF(SECOND, created_at, expires_at)
+        FROM household_invitation WHERE household_id = %s
+        """,
+        (household_id,),
+    )
+    token_hash = sha256(first.token.encode("ascii")).digest()
+    assert cursor.fetchall() == ((first.invitation_id, token_hash, 86400),)
+    cursor.execute(
+        "SELECT result FROM idempotency_record WHERE user_id = %s AND request_key = %s",
+        (user_id, str(invitation_key)),
+    )
+    assert first.token not in cursor.fetchone()[0]
+
+print("MySQL household invitation, replay, concurrency, hash storage and expiration verified.")
