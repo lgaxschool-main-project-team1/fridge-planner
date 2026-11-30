@@ -5,6 +5,8 @@ from uuid import UUID, uuid4
 
 from pymysql.connections import Connection
 
+from app.auth.membership_reader import HouseholdRole
+
 _CREATE_PATH = "/v1/households"
 
 _RESERVE_KEY = """
@@ -31,6 +33,46 @@ WHERE user_id = %s AND household_id = %s AND request_path = %s AND request_key =
 
 class HouseholdCreationConflict(Exception):
     """The request key has already been used with a different display name."""
+
+
+class HouseholdDetailForbidden(Exception):
+    """An active member cannot access the household roster."""
+
+
+def read_household_detail(
+    connection: Connection,
+    *,
+    household_id: str,
+    user_id: str,
+) -> tuple[str, list[tuple[str, str | None, HouseholdRole]]] | None:
+    """Return the roster only for an active parent of this household."""
+    with closing(connection.cursor()) as cursor:
+        cursor.execute(
+            """
+            SELECT h.display_name, viewer.role, roster.user_id, roster.nickname, roster.role
+            FROM household AS h
+            JOIN household_membership AS viewer
+                ON viewer.household_id = h.id
+                AND viewer.user_id = %s
+                AND viewer.revoked_at IS NULL
+            LEFT JOIN household_membership AS roster
+                ON roster.household_id = h.id
+                AND roster.revoked_at IS NULL
+                AND viewer.role = 'parent'
+            WHERE h.id = %s
+            ORDER BY roster.created_at, roster.user_id
+            """,
+            (user_id, household_id),
+        )
+        rows = cursor.fetchall()
+
+    if not rows:
+        return None
+    display_name, viewer_role, *_ = rows[0]
+    if viewer_role != "parent":
+        raise HouseholdDetailForbidden
+
+    return display_name, [(member_id, nickname, role) for _, _, member_id, nickname, role in rows]
 
 
 def create_household_once(
