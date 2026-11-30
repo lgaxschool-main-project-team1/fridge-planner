@@ -8,6 +8,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.api.request_id import current_request_id
+
 logger = logging.getLogger(__name__)
 
 ROUTING_ERRORS = {
@@ -25,7 +27,9 @@ def api_error(
     headers: Mapping[str, str] | None = None,
     request_id: str | None = None,
 ) -> JSONResponse:
+    request_id = request_id or current_request_id.get() or str(uuid4())
     response_headers = dict(headers or {})
+    response_headers["X-Request-ID"] = request_id
     if status_code == 401:
         response_headers["WWW-Authenticate"] = "Bearer"
     if no_store:
@@ -38,7 +42,7 @@ def api_error(
             "error": {
                 "code": code,
                 "message": message,
-                "request_id": request_id or str(uuid4()),
+                "request_id": request_id,
             }
         },
     )
@@ -72,7 +76,7 @@ async def unexpected_error_handler(
     request: Request,
     error: Exception,
 ) -> JSONResponse:
-    request_id = str(uuid4())
+    request_id = getattr(request.state, "request_id", None) or str(uuid4())
     route = getattr(request.scope.get("route"), "path", "<unmatched>")
     logger.error(
         "Unhandled API error request_id=%s exception_type=%s method=%s route=%s",

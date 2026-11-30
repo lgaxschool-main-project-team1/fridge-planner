@@ -19,6 +19,7 @@ from app.api.errors import (
     routing_error_handler,
     unexpected_error_handler,
 )
+from app.api.request_id import RequestIDMiddleware
 from app.db.connection import open_mysql
 from app.graphs.runner import InMemoryJobLedger
 from app.jobs.creation import IdempotencyConflict, create_job_once
@@ -28,6 +29,7 @@ from app.jobs.status import JobSummary, get_household_job_summary
 logger = logging.getLogger(__name__)
 
 app = FastAPI(title="Fridge Planner API")
+app.add_middleware(RequestIDMiddleware)
 app.include_router(auth_api.router)
 app.add_exception_handler(auth_api.AuthUnavailable, auth_api.auth_unavailable_handler)
 app.add_exception_handler(RequestValidationError, request_validation_error_handler)
