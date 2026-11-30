@@ -30,7 +30,7 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 | PATCH /households/{hid}/profile | 가족 조건 수정 · 활성 부모 | `expected_version`과 바꿀 필드 → 갱신된 프로필. 민감정보 동의 없이 알레르기 필드를 보내면 `403 ALLERGY_CONSENT_REQUIRED` |
 | POST /households/{hid}/images | 냉장고·접시·식단표 사진 업로드 | multipart 파일·유형 → 이미지 ID·처리 상태 |
 | GET /households/{hid}/images/{image_id} | 사진 상태 조회 · 활성 구성원 | 이미지 ID → 유형·상태 |
-| GET /households/{hid}/images/{image_id}/content | 허용된 사진 조회 | 이미지 ID → 인증된 이미지 응답 |
+| GET /households/{hid}/images/{image_id}/content | 허용된 사진 조회 · 활성 구성원 | 이미지 ID → 60초 S3 서명 URL로 307 이동 |
 | DELETE /households/{hid}/images/{image_id} | 사진 삭제 · 부모 | 이미지 ID → 삭제 상태 |
 | GET /households/{hid}/jobs | 작업 이력 | 그래프·상태·페이지 → 작업 목록 |
 | GET /households/{hid}/jobs/{job_id} | 작업 상태·결과 | 작업 ID → 작업 스냅샷 |
@@ -40,7 +40,9 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 
 사진 상태 조회 성공 응답은 `200`이며 `image_id`, `image_type`, `status`를 반환한다. 상태는 `uploading`, `upload_failed`, `stored`, `finalizing`, `finalized`, `deleting`, `deleted`다. 사진이 없거나 해당 가구의 활성 구성원이 아니면 동일하게 `404 IMAGE_NOT_FOUND`를 반환한다. 재촬영 사유는 업로드 실패 응답에서 전달한다.
 
-이미지 유형은 `fridge`, `plate_after`, `meal_schedule`이다. 오류·재촬영에는 코드와 사용자 안내를 포함한다. 얼굴이 감지된 접시 사진은 영속 저장과 외부 Vision 호출 전에 차단한다(`422 FACE_DETECTED` 제안). 확인한 식단표는 메뉴 저장 후 원본 삭제를 추적한다. 객체 저장 키와 영구 공개 URL은 응답에서 제공하지 않는다. 허용 파일 형식·크기와 사진 보존 기간은 합의 대상이다.
+사진 콘텐츠 조회는 `stored`의 원본 또는 `finalized`의 달력용 이미지를 선택해 `307`과 `Location` 헤더를 반환한다. 그 외 상태, 없는 사진, 다른 가구 또는 철회된 구성원은 `404 IMAGE_NOT_FOUND`다. 앱은 S3로 이동할 때 원잇 Authorization 헤더를 전달하지 않고, 서명 URL을 저장하거나 로그에 남기지 않는다. 발급된 URL은 최대 60초 동안 접근에 사용할 수 있다.
+
+이미지 유형은 `fridge`, `plate_after`, `meal_schedule`이다. 오류·재촬영에는 코드와 사용자 안내를 포함한다. 얼굴이 감지된 접시 사진은 영속 저장과 외부 Vision 호출 전에 차단한다(`422 FACE_DETECTED` 제안). 확인한 식단표는 메뉴 저장 후 원본 삭제를 추적한다. 객체 저장 키를 별도 응답 필드로 제공하지 않으며 영구 공개 URL은 발급하지 않는다. 허용 파일 형식·크기와 사진 보존 기간은 합의 대상이다.
 
 가족 조건 프로필은 첫 수정 전 버전이 `0`이다. `members` 항목은 프로필 내부의 UUID `member_id`, `kind`(`adult` 또는 `child`), `nickname`을 받는다. 아이는 `age`(4~8세)와 `affiliation`(`elementary_school`, `kindergarten`, `daycare`, `none`)을 함께 받는다. 프로필 구성원 ID는 로그인 계정이나 가구 초대의 멤버십 ID와 별개다. `adult_count`·`child_count`는 구성원 목록 기준으로 반환한다.
 

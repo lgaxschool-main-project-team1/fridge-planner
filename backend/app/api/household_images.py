@@ -9,7 +9,7 @@ import boto3
 from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import APIRouter, Depends, File, Form, Header, Response, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel
 from pymysql.err import MySQLError
 
@@ -25,6 +25,7 @@ from app.db.household_images import (
     check_image_upload_permission,
     mark_image_stored,
     mark_image_upload_failed,
+    read_image_content_key,
     read_image_status,
     reserve_image_upload,
 )
@@ -85,10 +86,59 @@ def _s3_client():
         "s3",
         region_name=os.environ.get("AWS_DEFAULT_REGION") or None,
         config=Config(
+            signature_version="s3v4",
             connect_timeout=3,
             read_timeout=15,
             retries={"mode": "standard", "total_max_attempts": 2},
         ),
+    )
+
+
+@router.get(
+    "/households/{hid}/images/{image_id}/content",
+    status_code=307,
+    response_class=RedirectResponse,
+    response_model=None,
+)
+def get_image_content(
+    hid: UUID,
+    image_id: UUID,
+    user: Annotated[AuthenticatedUser | None, Depends(get_authenticated_user)],
+) -> RedirectResponse | JSONResponse:
+    if user is None:
+        return api_error(401, "UNAUTHENTICATED", "로그인이 필요합니다.", no_store=True)
+
+    try:
+        with open_mysql() as connection:
+            object_key = read_image_content_key(
+                connection, household_id=hid, image_id=image_id, user_id=user.user_id
+            )
+        if object_key is None:
+            return api_error(404, "IMAGE_NOT_FOUND", "사진을 찾을 수 없습니다.", no_store=True)
+
+        bucket = os.environ.get("ONEEAT_PHOTO_BUCKET", "").strip()
+        if not bucket:
+            raise ValueError("ONEEAT_PHOTO_BUCKET is required for image downloads")
+        url = _s3_client().generate_presigned_url(
+            "get_object",
+            Params={
+                "Bucket": bucket,
+                "Key": object_key,
+                "ResponseCacheControl": "private, no-store",
+                "ResponseContentType": "image/jpeg",
+            },
+            ExpiresIn=60,
+        )
+    except (BotoCoreError, ClientError, MySQLError, OSError, KeyError, ValueError) as error:
+        logger.error("image content unavailable exception_type=%s", type(error).__name__)
+        return api_error(
+            503, "IMAGE_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True
+        )
+
+    return RedirectResponse(
+        url,
+        status_code=307,
+        headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"},
     )
 
 

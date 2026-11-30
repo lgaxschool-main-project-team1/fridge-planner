@@ -11,6 +11,7 @@ from app.db.household_images import (
     ImageUploadKeyConflict,
     mark_image_stored,
     mark_image_upload_failed,
+    read_image_content_key,
     read_image_status,
     reserve_image_upload,
 )
@@ -161,6 +162,48 @@ def main() -> None:
             (str(household_id), member_id),
         )
         assert read_image_status(connection, **lookup, user_id=member_id) is None
+
+        assert (
+            read_image_content_key(connection, **lookup, user_id=user_id)
+            == object_keys[0]
+        )
+        assert read_image_content_key(connection, **lookup, user_id=member_id) is None
+        assert (
+            read_image_content_key(
+                connection,
+                household_id=other_household_id,
+                image_id=UUID(image_id),
+                user_id=member_id,
+            )
+            is None
+        )
+
+        plate = reserve_image_upload(
+            connection,
+            household_id=household_id,
+            user_id=user_id,
+            image_type="plate_after",
+            request_key=uuid4(),
+            request_hash=request_hash,
+        )
+        plate_lookup = {"household_id": household_id, "image_id": UUID(plate.image_id)}
+        assert (
+            read_image_content_key(connection, **plate_lookup, user_id=user_id) is None
+        )
+        finalized_key = f"images/{household_id}/plate_after/{plate.image_id}/finalized"
+        cursor.execute(
+            "UPDATE household_image SET status = 'finalized', finalized_object_key = %s "
+            "WHERE id = %s",
+            (finalized_key, plate.image_id),
+        )
+        assert (
+            read_image_content_key(connection, **plate_lookup, user_id=user_id)
+            == finalized_key
+        )
+
+    print(
+        "MySQL image content: original and finalized keys respect state and household access."
+    )
 
     print(
         "MySQL image status: active membership, missing images, and household isolation verified."

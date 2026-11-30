@@ -55,6 +55,14 @@ def check_image_upload_permission(
         _require_upload_role(cursor.fetchone(), image_type)
 
 
+_IMAGE_FOR_ACTIVE_MEMBER = """
+FROM household_image AS image
+JOIN household_membership AS membership ON membership.household_id = image.household_id
+WHERE image.household_id = %s AND image.id = %s
+    AND membership.user_id = %s AND membership.revoked_at IS NULL
+"""
+
+
 def read_image_status(
     connection: Connection,
     *,
@@ -64,16 +72,33 @@ def read_image_status(
 ) -> tuple[ImageType, ImageStatus] | None:
     with closing(connection.cursor()) as cursor:
         cursor.execute(
-            """
-            SELECT image.image_type, image.status
-            FROM household_image AS image
-            JOIN household_membership AS membership ON membership.household_id = image.household_id
-            WHERE image.household_id = %s AND image.id = %s
-                AND membership.user_id = %s AND membership.revoked_at IS NULL
-            """,
+            "SELECT image.image_type, image.status " + _IMAGE_FOR_ACTIVE_MEMBER,
             (str(household_id), str(image_id), user_id),
         )
         return cursor.fetchone()
+
+
+def read_image_content_key(
+    connection: Connection,
+    *,
+    household_id: UUID,
+    image_id: UUID,
+    user_id: str,
+) -> str | None:
+    with closing(connection.cursor()) as cursor:
+        cursor.execute(
+            """
+            SELECT CASE image.status
+                WHEN 'stored' THEN image.original_object_key
+                WHEN 'finalized' THEN image.finalized_object_key
+            END
+            """
+            + _IMAGE_FOR_ACTIVE_MEMBER
+            + " AND image.status IN ('stored', 'finalized')",
+            (str(household_id), str(image_id), user_id),
+        )
+        row = cursor.fetchone()
+        return row[0] if row else None
 
 
 def reserve_image_upload(
