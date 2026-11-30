@@ -3,7 +3,7 @@
 Skeleton (2026-11-27 R2, docs/04 section 6-6; state.md section 9 item 7 open):
 
 D1 R6 ``load_report_data`` -> R3 ``monthly_report``   recorded meals only
-D2 R3 ``suggest_next_month_menus``                    reviewed menus, safety rechecked
+D2 R3 ``next_month_menu_plan``                        reviewed menus + why none (R3 #128)
 D3 verify                                             drop anything outside the rules
 D4 screen data                                        "기록된 끼니 기준", no auto send
 
@@ -15,6 +15,10 @@ Rules kept here (CLAUDE.md, planning doc graph D):
 - Next-month menus need known allergy status (R3 returns none otherwise); the
   screen then shows why instead of an empty list.
 - No calories or intake claims; food groups and taste counts only.
+
+A month still in progress is counted up to ``as_of`` (today, KST, given by the
+server in the start input; R3 #128): later days are not "unrecorded", and the
+screen shows ``end_date`` ("○일까지 기준"). Omit it for a finished month.
 
 The demo uses 30 days of mock data from R6 (format: state.md section 9 item 7,
 R2 proposal below until R6/R5 agree).
@@ -30,7 +34,12 @@ from app.r3.meal_records import monthly_report
 
 BASIS = "recorded_meals"  # screen: "기록된 끼니 기준"
 MENU_FIELDS = ("menu_id", "version", "name", "main_food_group")
-DATA_SOURCES = frozenset({"mock", "stored"})  # screen: "가상 30일 데이터" for mock (R6 #89)
+DATA_SOURCES = frozenset({"mock", "stored"})
+# R3 ``next_month_menu_plan`` status when no menu is offered (#123); "ok" otherwise.
+EMPTY_REASONS = frozenset(
+    {"allergy_unconfirmed", "no_reviewed_menu", "needs_confirmation", "excluded"}
+)
+HELD_KINDS = ("needs_confirmation", "excluded")  # screen: "가상 30일 데이터" for mock (R6 #89)
 
 
 def _text(value: Any) -> bool:
@@ -67,10 +76,14 @@ class MonthlyReportTools(Protocol):
         """
         ...
 
-    def suggest_next_month_menus(
+    def next_month_menu_plan(
         self, conditions: dict[str, Any], summary: dict[str, Any], *, recent_menu_ids=()
-    ) -> list[dict[str, Any]]:
-        """R3 ``R3MenuTools.suggest_next_month_menus`` (safety rechecked)."""
+    ) -> dict[str, Any]:
+        """R3 ``R3MenuTools.next_month_menu_plan`` (safety rechecked, #128).
+
+        {"menus": [...], "status": "ok" | <EMPTY_REASONS>, "reviewed_menus": int,
+         "held": {"needs_confirmation": int, "excluded": int}}
+        """
         ...
 
 
@@ -78,11 +91,14 @@ class MonthlyReportState(CommonState, total=False):
     # Input: child alias ID and the month as "YYYY-MM".
     child_id: str
     month: str
+    as_of: str | None  # "YYYY-MM-DD" for a month in progress
     conditions: dict[str, Any]
     recent_menu_ids: list[str]
     data_source: str | None
     report: dict[str, Any]
     menus: list[dict[str, Any]]
+    menu_status: str | None
+    menu_held: dict[str, int]
     menu_note: str | None
 
 
@@ -90,6 +106,25 @@ def _month_start(month: Any) -> date:
     if not isinstance(month, str) or len(month) != 7:
         raise ValueError("month must be YYYY-MM")
     return date.fromisoformat(f"{month}-01")
+
+
+def _as_of(value: Any) -> date | None:
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError("as_of must be YYYY-MM-DD")
+    return date.fromisoformat(value)
+
+
+def _held(plan: Any) -> dict[str, int]:
+    held = plan.get("held") if isinstance(plan, dict) else None
+    held = held if isinstance(held, dict) else {}
+    return {
+        kind: held[kind]
+        if isinstance(held.get(kind), int) and not isinstance(held.get(kind), bool)
+        else 0
+        for kind in HELD_KINDS
+    }
 
 
 def build_graph_d(tools: MonthlyReportTools, checkpointer):
@@ -109,6 +144,7 @@ def build_graph_d(tools: MonthlyReportTools, checkpointer):
             household_id=state["household_id"],
             child_id=child_id,
             school_source_id=data.get("school_source_id"),
+            as_of=_as_of(state.get("as_of")),
         )
         conditions = data.get("conditions")
         source = data.get("data_source")
@@ -126,13 +162,21 @@ def build_graph_d(tools: MonthlyReportTools, checkpointer):
         if state["conditions"].get("allergy_status") != "known":
             # R3 returns nothing without known allergy status; do not call it
             # with missing conditions (verify explains the empty list).
-            return {"stage": "plan", "menus": []}
-        menus = tools.suggest_next_month_menus(
+            return {"stage": "plan", "menus": [], "menu_status": None, "menu_held": _held(None)}
+        plan = tools.next_month_menu_plan(
             state["conditions"],
             state["report"]["summary"],
             recent_menu_ids=state["recent_menu_ids"],
         )
-        return {"stage": "plan", "menus": list(menus or [])}
+        # R6 #89: read the dict fields; never treat the dict itself as a menu list.
+        menus = plan.get("menus") if isinstance(plan, dict) else None
+        status = plan.get("status") if isinstance(plan, dict) else None
+        return {
+            "stage": "plan",
+            "menus": list(menus) if isinstance(menus, list) else [],
+            "menu_status": status if status in EMPTY_REASONS else None,
+            "menu_held": _held(plan),
+        }
 
     def verify(state: MonthlyReportState) -> dict[str, Any]:
         # R3 already rechecked safety; here only the shape and the scope are kept.
@@ -149,7 +193,9 @@ def build_graph_d(tools: MonthlyReportTools, checkpointer):
         if state["conditions"].get("allergy_status") != "known":
             menus, note = [], "allergy_unconfirmed"
         elif not menus:
-            note = "no_reviewed_menu"
+            # R3's reason (e.g. "needs_confirmation": a label check would unlock
+            # menus). Menus R3 offered but D3 dropped are reported as none reviewed.
+            note = state.get("menu_status") or "no_reviewed_menu"
         return {"stage": "verify", "menus": menus, "menu_note": note}
 
     def build_screen(state: MonthlyReportState) -> dict[str, Any]:
@@ -160,6 +206,9 @@ def build_graph_d(tools: MonthlyReportTools, checkpointer):
             "result": {
                 "status": "approved",
                 "month": report["month"],
+                # "○일까지 기준" for a month in progress (R3 #128).
+                "end_date": report["end_date"],
+                "complete": report["complete"],
                 "basis": BASIS,
                 "data_source": state.get("data_source"),
                 "school_lunch": summary["school_lunch"],
@@ -170,6 +219,7 @@ def build_graph_d(tools: MonthlyReportTools, checkpointer):
                 "weeks": report["weeks"],
                 "next_month_menus": state["menus"],
                 "next_month_note": state.get("menu_note"),
+                "next_month_held": state.get("menu_held") or _held(None),
                 "auto_send": False,
             },
         }
