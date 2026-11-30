@@ -42,8 +42,9 @@ approved result also carries graph B's start input from that final recheck:
 
 Draft: A4a (substitute product) is not built yet and stops with
 ``held(next_step_not_built)``. A10/A11 (shopping link, oven preheat) are not
-graph waits: the graph ends at A9 and R6 APIs use the approved result's
-``to_buy`` only when the parent asks (2026-11-30 R2 option 2, #112/#113).
+graph waits: the graph ends at A9. R6 creates the shopping list from the
+approved result's ``to_buy`` once when it stores the approval; the external
+shop link and the oven preheat run only when the parent asks (option 2, #143).
 """
 
 from typing import Any, Protocol

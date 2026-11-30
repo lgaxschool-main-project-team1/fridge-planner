@@ -74,14 +74,15 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 | PATCH /households/{hid}/shopping-list/{item_id} | 구매 상태 변경 · 부모 | 구매 여부·기대 버전 → 갱신 항목 |
 | POST /households/{hid}/shopping-list/{item_id}/partner-link | 제휴몰 연결 요청 · 부모 | 항목 ID → 외부 연결 정보(시연은 모의), 이동 기록 |
 | GET /households/{hid}/appliances | 연결 가전 조회 | 가구 ID → 가상 오븐 지원 여부·`source` |
+| POST /households/{hid}/dinner-plans/{plan_id}/oven-preheat | 가상 오븐 예열 · 부모 | `Idempotency-Key` 필수, `approved` 계획만(아니면 `409`) → 예열 상태·`source`(`thinq_virtual`·`team_mock`) (#113) |
 
-A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `submit_fridge_image`, `confirm_ingredients`, `choose_alternative`, `resolve_ingredients`, `approve_plan`이다(입력 형식은 `contracts/state.md` 6절). A10 장보기 연결·A11 오븐 예열은 대기 종류가 아니라 승인 후 별도 API다(2026-11-30 R2 결정·2안, R6 확인 필요, #112·#113).
+A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `submit_fridge_image`, `confirm_ingredients`, `choose_alternative`, `resolve_ingredients`, `approve_plan`이다(입력 형식은 `contracts/state.md` 6절). A10 장보기 연결·A11 오븐 예열은 대기 종류가 아니라 승인 후 별도 API다(확정: 2026-11-30 R2 결정·2안, R6 동의 #143).
 
 - 사전 검증(급식 겹침·알레르기)을 통과한 후보만 `choose_menu`에 담는다. 반려 후보는 내보내지 않는다.
 - `confirm_ingredients`는 사진에서 미확인인 재료와 사진 없이 확인할 양념·한도 초과 재료의 있어요/없어요 응답이다. 질문 항목은 `source: photo|manual`과 `pantry`를 포함한다. Flutter는 `pantry: true`만 묶고 나머지는 개별 확인한다(기획서 13·20쪽).
 - 승인 시 부모 역할과 계획 버전을 확인하고 최종 알레르기·성분 검증을 다시 적용한다. 미확인 성분·알레르기 모름이 남아 있으면 `409 CONFIRMATION_REQUIRED`로 거부한다.
 - 장보기 연결은 부모 요청 시 부족 재료 1개부터다. 제휴 표시를 끈 가구에는 제휴 연결·대체 상품을 노출하지 않는다.
-- 가상 오븐 예열은 승인된 계획에서 부모가 예열을 요청한 경우에만 서버가 호출한다(그래프 밖 별도 API, 경로는 R6 #113에서 정함). 응답 `source`(`thinq_virtual`·`team_mock`)로 실제 호출과 팀 Mock을 구분한다. ThinQ 토큰은 서버에만 두고 응답·로그에 넣지 않는다.
+- 가상 오븐 예열은 승인된 계획에서 부모가 예열을 요청한 경우에만 서버가 호출한다(그래프 밖 별도 API, 아래 A 표 `oven-preheat`). 응답 `source`(`thinq_virtual`·`team_mock`)로 실제 호출과 팀 Mock을 구분한다. ThinQ 토큰은 서버에만 두고 응답·로그에 넣지 않는다.
 
 ## B. 채소 한 입·식후 기록·주간 균형
 

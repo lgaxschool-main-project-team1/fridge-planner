@@ -88,7 +88,8 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 
 - 작업 생성 시 원장 상태는 `queued`이며, Worker가 작업을 인수하면 `running`으로 바꾼다(`WHERE status='queued' AND version=?`).
 - **R2 추가 제안(R6 확인 필요):** 원장 저장 후 Celery 등록이 실패하면 `queued`에도 멈출 수 있다. 일정 시간이 지난 `queued`는 `resuming`과 같은 복구 규칙(재등록)으로 처리한다.
-- **A10·A11은 그래프 대기가 아니다(2026-11-30 R2 결정·2안, R6 확인 필요(#112·#113)):** 그래프 A는 A9 부모 승인에서 `done`(`result_status=approved`)으로 끝나고 `choose_followups` 대기를 만들지 않는다. 장보기 외부 연결과 가상 오븐 예열은 AI 판단이 없는 조회·외부 호출이므로, 부모가 누른 경우에만 R6 API가 처리한다(장보기 #112, 오븐 #113, 04 6-3절). 누르지 않으면 실행하지 않으므로 기한 처리가 없다. 기한 뒤에 도착한 응답은 `409 DEADLINE_PASSED`다. 아래 B2·B5를 뺀 다른 확인 종류의 기한 초과와 `schema_version` 변경은 그대로 `expired`다.
+- **A10·A11은 그래프 대기가 아니다(확정: 2026-11-30 R2 결정·2안, R6 동의 #143):** 그래프 A는 A9 부모 승인에서 `done`(`result_status=approved`)으로 끝나고 `choose_followups` 대기를 만들지 않는다. 장보기 외부 연결과 가상 오븐 예열은 AI 판단이 없는 조회·외부 호출이므로, 부모가 누른 경우에만 R6 API가 처리한다(장보기 #112, 오븐 #113, 04 6-3절). 누르지 않으면 실행하지 않으므로 기한 처리가 없다. 장보기 항목은 A9 승인 저장 트랜잭션에서 `to_buy`로 `plan_id`별 한 번만 만들고(서버 재계산 없음), 외부 연결만 부모가 누를 때 한다(R6 #143).
+- **기한 공통 규칙:** 모든 대기에서 `deadline_at` 뒤에 도착한 응답은 `409 DEADLINE_PASSED`다(재개 단계 3). 아래 B2·B5를 뺀 다른 확인 종류의 기한 초과와 `schema_version` 변경은 그대로 `expired`다.
 - **B2·B5 미응답(제안, 2026-11-27 R6 #87 요청·R2 수용):** `submit_plate_image`·`confirm_taste`는 B1에서 `ate: true`를 받은 뒤의 대기라서, 기한이 지나도 `expired`가 아니라 `done`(`result_status=approved`)으로 종료한다. 확인된 저녁이 집계에서 빠지지 않게 하기 위해서다. 전이는 `UPDATE … SET status='done', result_status='approved', version=version+1 WHERE id=? AND status='waiting' AND pending_type IN ('submit_plate_image','confirm_taste') AND version=? AND deadline_at <= :now`로 하고, **같은 트랜잭션에서** 이미 받은 `ate: true`로 식후 기록을 저장한다(사진 없음, `tasted_knowingly: null`, 맛봄 횟수 제외, 식품군은 승인된 계획 기준). 0행이면 응답이 먼저 선점한 것이므로 기록하지 않는다. 통과한 접시 사진이 있으면 원본 삭제와 달력용 자르기도 R6 만료 처리가 하며, 실패하면 정리 작업이 다시 시도한다. B1 `confirm_meal` 기한 초과만 `expired`이고, 그날 `record_key` 행이 없을 때만 `unconfirmed`를 쓴다(6절).
   - **R2 구현(#122):** R6 만료 작업이 `deadline_at <= now`를 확인한 뒤 `GraphRunner.close_on_deadline(job_id, version, save_meal_record, cleanup_plate_image)`를 부른다. 체크포인트에서 `graph_b.deadline_record()`로 기록을 만들고, 원장 조건부 전이와 `save_meal_record`를 한 단계로 처리한다(메모리 원장 `finish_waiting`, MySQL에서는 위 UPDATE와 저장을 한 트랜잭션). 저장이 실패하면 작업은 `waiting` 그대로 남아 재시도된다. 결과는 B 정상 결과와 같은 형식에 `balance: null`, `deadline_passed: true`다(정상 경로는 항상 `deadline_passed: false`, R6 #126). B5에서 B3를 통과한 사진이 있으면 커밋 뒤 `cleanup_plate_image(image_id)`(R6 `finalize_plate_image`를 넘긴다)를 부르고, 실패는 로그만 남긴다(R6 정리 작업이 재시도). **기한 검사는 호출자가 아니라 원장 UPDATE가 한다:** `close_on_deadline`과 메모리 원장은 시각을 보지 않으므로, MySQL `finish_waiting`의 조건부 UPDATE에 `deadline_at <= :now`(UTC)를 반드시 넣고, 한 연결·한 트랜잭션에서 UPDATE(1행일 때만) → `save_meal_record` → 커밋 순서로 처리한다(R6 #126).
   - **정상 B6 경로의 사진 정리(2026-11-30 R2 결정, R6 #126):** 그래프가 `save_meal_record` 뒤에 B3를 통과한 사진에 대해 R6 `finalize_plate_image(image_id)`(원본 삭제, 달력용 자르기만 보관)를 부른다. 기한 경로와 같은 Tool이며, 실패는 기록을 막지 않고 로그만 남긴다(R6 정리 작업이 재시도).
@@ -160,7 +161,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
     - **A8 진입 조건(R6 #42 리뷰):** A5\~A6 루프(`fridge_check`) 결과의 `unresolved_ingredient_ids == []`일 때만 A8로 간다. 결과 `status`가 `approved`여도 이 목록이 비어 있지 않으면(확인 기회를 다 쓴 뒤 미확인 재료가 남음) A8로 가지 않고 A7(`confirmation_budget_exhausted: true`)으로 보내며, 확인된 재료만으로 만들 메뉴가 없으면 `held(no_safe_menu)`로 끝낸다.
     - 이전 촬영의 확인 위치·시각을 저장해 안내에 쓰는 것은 후속 논의다.
     - 앞서 검토한 선택지 (a) 모름 불허, (b) 재질문 후 `held`(R6 제안), (c) A7 대안 중 R3 안은 (a)에 '위치 안내'와 '이 재료 없이 추천받기'를 더한 형태다.
-- A10 후속 선택은 대기 종류가 아니다(2026-11-30 R2 결정·2안, R6 확인 필요(#112·#113)). 장보기·오븐은 A9 `approved` 결과(`plan_id`, `to_buy`)를 받아 R6 API가 처리한다(5절).
+- A10 후속 선택은 대기 종류가 아니다(확정: 2026-11-30 R2 결정·2안, R6 동의 #143). 장보기·오븐은 A9 `approved` 결과(`plan_id`, `to_buy`)를 받아 R6 API가 처리한다(5절).
 
 ### B 식후 기록 · C 급식 등록
 
@@ -215,7 +216,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 2. `resolve_ingredients`의 응답 형식 및 근거 필드: 2026-11-26 #60에서 확정(6절, `product_id`·`proof_id`). 불일치·미매핑 입력 형식은 R3·R6 합의 남음
 3. 체크포인트 삭제·보존 기간
 4. 구성원(`member`)의 응답 권한 범위(사진 제출·식후 한 탭·맛봄 확인)
-5. ~~`choose_followups`의 위치~~ → 그래프 밖 별도 API로 정함(2026-11-30 R2 결정·2안, R6 확인 필요(#112·#113)). 장보기·예열 API 경로는 R6가 08 명세에 정한다
+5. ~~`choose_followups`의 위치~~ → 그래프 밖 별도 API로 정함(확정: 2026-11-30 R2 결정·2안, R6 동의 #143). 장보기·예열 API 경로는 R6가 08 명세에 정한다
 6. B 식후 확인 기한·알림 시각과 채널
 7. ~~D 리포트의 작업 원장 사용 여부~~ → 원장으로 실행(대기 없음, R6 #89 동의, 7절 D). 남은 것: 가상 30일 데이터 형식(R6 #103)
 8. 승인 강제 설정(CODEOWNERS·브랜치 보호)
