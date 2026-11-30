@@ -1,0 +1,170 @@
+from contextlib import nullcontext
+from pathlib import Path
+from unittest.mock import Mock
+from uuid import uuid4
+
+import pytest
+from botocore.exceptions import ClientError
+from fastapi.testclient import TestClient
+
+from app.api import household_images
+from app.api.auth import AuthenticatedUser, get_authenticated_user
+from app.api.main import app
+from app.db.household_images import ImageUploadReservation
+
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "image_validation"
+BUCKET = "test-photo-bucket"
+
+
+@pytest.fixture
+def client(monkeypatch):
+    user = AuthenticatedUser(str(uuid4()), frozenset())
+    monkeypatch.setitem(app.dependency_overrides, get_authenticated_user, lambda: user)
+    monkeypatch.setattr(household_images, "open_mysql", nullcontext)
+    monkeypatch.setattr(household_images, "check_image_upload_permission", Mock())
+    monkeypatch.setenv("ONEEAT_PHOTO_BUCKET", BUCKET)
+
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+def upload(client, path, key, filename):
+    return client.post(
+        path,
+        headers={"Idempotency-Key": str(key)},
+        data={"image_type": "plate_after"},
+        files={"file": (filename, (FIXTURES / filename).read_bytes(), "image/jpeg")},
+    )
+
+
+def test_face_rejection_never_reserves_or_uploads(client, monkeypatch):
+    reserve = Mock()
+    s3_client = Mock()
+    monkeypatch.setattr(household_images, "reserve_image_upload", reserve)
+    monkeypatch.setattr(household_images, "_s3_client", s3_client)
+
+    response = upload(
+        client,
+        f"/v1/households/{uuid4()}/images",
+        uuid4(),
+        "plate_with_distant_face.jpg",
+    )
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "FACE_DETECTED"
+    reserve.assert_not_called()
+    s3_client.assert_not_called()
+
+
+def test_completed_upload_replay_does_not_write_to_s3_again(client, monkeypatch):
+    image_id = str(uuid4())
+    object_key = "test/plate/original"
+    reserve = Mock(
+        side_effect=[
+            ImageUploadReservation(image_id, "uploading", object_key),
+            ImageUploadReservation(image_id, "stored"),
+        ]
+    )
+    mark_stored = Mock(return_value=True)
+    s3 = Mock()
+    monkeypatch.setattr(household_images, "reserve_image_upload", reserve)
+    monkeypatch.setattr(household_images, "mark_image_stored", mark_stored)
+    monkeypatch.setattr(household_images, "_s3_client", lambda: s3)
+
+    path = f"/v1/households/{uuid4()}/images"
+    key = uuid4()
+    first = upload(client, path, key, "plate_without_face.jpg")
+    replay = upload(client, path, key, "plate_without_face.jpg")
+
+    assert first.status_code == replay.status_code == 201
+    assert first.json() == replay.json() == {"image_id": image_id, "status": "stored"}
+    assert first.headers["Cache-Control"] == "no-store"
+    assert (
+        reserve.call_args_list[0].kwargs["request_hash"]
+        == (reserve.call_args_list[1].kwargs["request_hash"])
+    )
+    s3.put_object.assert_called_once()
+    stored = s3.put_object.call_args.kwargs
+    assert stored["Bucket"] == BUCKET
+    assert stored["Key"] == object_key
+    assert stored["ContentType"] == "image/jpeg"
+    assert stored["Body"].startswith(b"\xff\xd8")
+    mark_stored.assert_called_once()
+
+
+@pytest.mark.parametrize("already_written", [False, True])
+def test_failed_upload_retries_with_same_image_and_key(client, monkeypatch, already_written):
+    image_id = str(uuid4())
+    object_key = "test/image"
+    reservation = ImageUploadReservation(image_id, "uploading", object_key)
+    reserve = Mock(return_value=reservation)
+    mark_stored = Mock(side_effect=[False, True] if already_written else [True])
+    mark_failed = Mock()
+    s3 = Mock()
+    if already_written:
+        precondition_failed = ClientError(
+            {"ResponseMetadata": {"HTTPStatusCode": 412}}, "PutObject"
+        )
+        s3.put_object.side_effect = [None, precondition_failed]
+    else:
+        s3.put_object.side_effect = [OSError("test storage failure"), None]
+    monkeypatch.setattr(household_images, "reserve_image_upload", reserve)
+    monkeypatch.setattr(household_images, "mark_image_stored", mark_stored)
+    monkeypatch.setattr(household_images, "mark_image_upload_failed", mark_failed)
+    monkeypatch.setattr(household_images, "_s3_client", lambda: s3)
+
+    household_id = uuid4()
+    path = f"/v1/households/{household_id}/images"
+    key = uuid4()
+    failed = upload(client, path, key, "plate_without_face.jpg")
+    assert failed.status_code == 503
+    assert failed.json()["error"]["code"] == "IMAGE_STORE_UNAVAILABLE"
+    mark_failed.assert_called_once_with(None, household_id=household_id, image_id=image_id)
+    assert mark_stored.call_count == int(already_written)
+
+    retried = upload(client, path, key, "plate_without_face.jpg")
+    assert retried.status_code == 201
+    assert retried.json() == {"image_id": image_id, "status": "stored"}
+    assert reserve.call_args_list[0] == reserve.call_args_list[1]
+    assert s3.put_object.call_args_list[0] == s3.put_object.call_args_list[1]
+    assert s3.put_object.call_args.kwargs["IfNoneMatch"] == "*"
+    assert mark_stored.call_count == int(already_written) + 1
+
+
+@pytest.mark.parametrize("bucket", ["", "   "])
+def test_blank_photo_bucket_never_reserves_or_uploads(client, monkeypatch, bucket):
+    monkeypatch.setenv("ONEEAT_PHOTO_BUCKET", bucket)
+    reserve = Mock()
+    s3_client = Mock()
+    monkeypatch.setattr(household_images, "reserve_image_upload", reserve)
+    monkeypatch.setattr(household_images, "_s3_client", s3_client)
+
+    response = upload(
+        client,
+        f"/v1/households/{uuid4()}/images",
+        uuid4(),
+        "plate_without_face.jpg",
+    )
+
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "IMAGE_STORE_UNAVAILABLE"
+    reserve.assert_not_called()
+    s3_client.assert_not_called()
+
+
+def test_in_progress_upload_returns_conflict_without_writing(client, monkeypatch):
+    reserve = Mock(return_value=ImageUploadReservation(str(uuid4()), "uploading"))
+    s3_client = Mock()
+    monkeypatch.setattr(household_images, "reserve_image_upload", reserve)
+    monkeypatch.setattr(household_images, "_s3_client", s3_client)
+
+    response = upload(
+        client,
+        f"/v1/households/{uuid4()}/images",
+        uuid4(),
+        "plate_without_face.jpg",
+    )
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "IMAGE_UPLOAD_PENDING"
+    s3_client.assert_not_called()

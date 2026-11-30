@@ -13,6 +13,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api import auth as auth_api
 from app.api import household_consents as household_consents_api
+from app.api import household_images as household_images_api
 from app.api import household_invitations as household_invitations_api
 from app.api import household_profiles as household_profiles_api
 from app.api import households as households_api
@@ -41,6 +42,7 @@ app.include_router(household_consents_api.router)
 app.include_router(household_profiles_api.router)
 app.include_router(household_invitations_api.router)
 app.include_router(invitation_acceptance_api.router)
+app.include_router(household_images_api.router)
 app.add_exception_handler(auth_api.AuthUnavailable, auth_api.auth_unavailable_handler)
 app.add_exception_handler(RequestValidationError, request_validation_error_handler)
 app.add_exception_handler(StarletteHTTPException, routing_error_handler)

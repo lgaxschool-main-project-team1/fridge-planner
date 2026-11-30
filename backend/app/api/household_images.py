@@ -1,0 +1,195 @@
+import logging
+import os
+from functools import lru_cache
+from hashlib import sha256
+from typing import Annotated, Literal
+from uuid import UUID
+
+import boto3
+from botocore.config import Config
+from botocore.exceptions import BotoCoreError, ClientError
+from fastapi import APIRouter, Depends, File, Form, Header, Response, UploadFile
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+from pymysql.err import MySQLError
+
+from app.api.auth import AuthenticatedUser, get_authenticated_user
+from app.api.errors import api_error
+from app.db.connection import open_mysql
+from app.db.household_images import (
+    ImageHouseholdNotFound,
+    ImageType,
+    ImageUploadForbidden,
+    ImageUploadKeyConflict,
+    check_image_upload_permission,
+    mark_image_stored,
+    mark_image_upload_failed,
+    reserve_image_upload,
+)
+from app.tools.image_validation import (
+    MAX_IMAGE_BYTES,
+    ImageInspectionUnavailable,
+    ImageRejected,
+    inspect_image,
+)
+
+router = APIRouter(prefix="/v1", tags=["households"])
+logger = logging.getLogger(__name__)
+
+
+class ImageUploaded(BaseModel):
+    image_id: str
+    status: Literal["stored", "finalized"]
+
+
+@lru_cache(maxsize=1)
+def _s3_client():
+    return boto3.client(
+        "s3",
+        region_name=os.environ.get("AWS_DEFAULT_REGION") or None,
+        config=Config(
+            connect_timeout=3,
+            read_timeout=15,
+            retries={"mode": "standard", "total_max_attempts": 2},
+        ),
+    )
+
+
+@router.post("/households/{hid}/images", status_code=201, response_model=ImageUploaded)
+def upload_image(
+    hid: UUID,
+    response: Response,
+    user: Annotated[AuthenticatedUser | None, Depends(get_authenticated_user)],
+    image_type: Annotated[ImageType, Form()],
+    file: Annotated[UploadFile, File()],
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+) -> ImageUploaded | JSONResponse:
+    if user is None:
+        return api_error(401, "UNAUTHENTICATED", "로그인이 필요합니다.", no_store=True)
+
+    try:
+        request_key = UUID(idempotency_key or "")
+    except ValueError:
+        return api_error(
+            422, "INVALID_IDEMPOTENCY_KEY", "요청 키는 UUID여야 합니다.", no_store=True
+        )
+
+    try:
+        with open_mysql() as connection:
+            check_image_upload_permission(
+                connection,
+                household_id=hid,
+                user_id=user.user_id,
+                image_type=image_type,
+            )
+
+        original = file.file.read(MAX_IMAGE_BYTES + 1)
+        jpeg = inspect_image(original)
+        digest = sha256(image_type.encode("ascii") + b"\0")
+        digest.update(original)
+        bucket = os.environ.get("ONEEAT_PHOTO_BUCKET", "").strip()
+        if not bucket:
+            raise ValueError("ONEEAT_PHOTO_BUCKET is required for image uploads")
+
+        with open_mysql() as connection:
+            reservation = reserve_image_upload(
+                connection,
+                household_id=hid,
+                user_id=user.user_id,
+                image_type=image_type,
+                request_key=request_key,
+                request_hash=digest.digest(),
+            )
+
+        if reservation.object_key is None:
+            if reservation.status in ("stored", "finalized"):
+                response.headers["Cache-Control"] = "no-store"
+                return ImageUploaded(image_id=reservation.image_id, status=reservation.status)
+            if reservation.status == "uploading":
+                return api_error(
+                    409,
+                    "IMAGE_UPLOAD_PENDING",
+                    "사진 업로드 상태를 다시 확인해 주세요.",
+                    no_store=True,
+                )
+            return api_error(
+                409, "IMAGE_UNAVAILABLE", "이 사진을 사용할 수 없습니다.", no_store=True
+            )
+
+        try:
+            try:
+                _s3_client().put_object(
+                    Bucket=bucket,
+                    Key=reservation.object_key,
+                    Body=jpeg,
+                    ContentType="image/jpeg",
+                    CacheControl="private, no-store",
+                    IfNoneMatch="*",
+                )
+            except ClientError as error:
+                # A prior attempt can have written this reserved key before losing its response.
+                if error.response.get("ResponseMetadata", {}).get("HTTPStatusCode") != 412:
+                    raise
+
+            with open_mysql() as connection:
+                if not mark_image_stored(
+                    connection, household_id=hid, image_id=reservation.image_id
+                ):
+                    raise RuntimeError("Image reservation could not be published")
+        except (
+            BotoCoreError,
+            ClientError,
+            MySQLError,
+            OSError,
+            KeyError,
+            ValueError,
+            RuntimeError,
+        ):
+            try:
+                with open_mysql() as connection:
+                    mark_image_upload_failed(
+                        connection, household_id=hid, image_id=reservation.image_id
+                    )
+            except (MySQLError, OSError, KeyError, ValueError) as error:
+                logger.error(
+                    "image upload failure could not be recorded exception_type=%s",
+                    type(error).__name__,
+                )
+            raise
+
+    except ImageHouseholdNotFound:
+        return api_error(404, "HOUSEHOLD_NOT_FOUND", "가구를 찾을 수 없습니다.", no_store=True)
+    except ImageUploadForbidden:
+        return api_error(403, "FORBIDDEN", "사진을 올릴 권한이 없습니다.", no_store=True)
+    except ImageUploadKeyConflict:
+        return api_error(
+            409,
+            "IDEMPOTENCY_CONFLICT",
+            "같은 요청 키에 다른 입력을 사용할 수 없습니다.",
+            no_store=True,
+        )
+    except ImageRejected as error:
+        return api_error(error.status_code, error.code, str(error), no_store=True)
+    except ImageInspectionUnavailable:
+        return api_error(
+            503,
+            "IMAGE_INSPECTION_UNAVAILABLE",
+            "잠시 후 다시 시도해 주세요.",
+            no_store=True,
+        )
+    except (
+        BotoCoreError,
+        ClientError,
+        MySQLError,
+        OSError,
+        KeyError,
+        ValueError,
+        RuntimeError,
+    ) as error:
+        logger.error("image upload unavailable exception_type=%s", type(error).__name__)
+        return api_error(
+            503, "IMAGE_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True
+        )
+
+    response.headers["Cache-Control"] = "no-store"
+    return ImageUploaded(image_id=reservation.image_id, status="stored")
