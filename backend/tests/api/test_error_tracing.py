@@ -3,6 +3,7 @@ from uuid import UUID
 from fastapi.testclient import TestClient
 
 from app.api import main
+from app.api.logging_context import RequestIDFilter
 
 
 def test_validation_error_reuses_request_id():
@@ -18,6 +19,8 @@ def test_validation_error_reuses_request_id():
 
 
 def test_job_store_outage_reuses_request_id_in_response_and_logs(monkeypatch, caplog):
+    caplog.handler.addFilter(RequestIDFilter())
+
     def unavailable_mysql():
         raise OSError("test store unavailable")
 
@@ -39,10 +42,14 @@ def test_job_store_outage_reuses_request_id_in_response_and_logs(monkeypatch, ca
     assert error["request_id"] == request_id
     assert error["code"] == "JOB_STORE_UNAVAILABLE"
 
-    records = {(record.name, record.getMessage()) for record in caplog.records}
-    assert ("app.api.main", f"job store unavailable request_id={request_id}") in records
+    records = {
+        (record.name, record.levelname, record.request_id, record.getMessage())
+        for record in caplog.records
+    }
+    assert ("app.api.main", "ERROR", request_id, "job store unavailable") in records
     assert (
         "app.api.request_id",
-        f"API error request_id={request_id} status=503 "
-        "method=GET route=/v1/households/{hid}/jobs/{job_id}",
+        "WARNING",
+        request_id,
+        "API error status=503 method=GET route=/v1/households/{hid}/jobs/{job_id}",
     ) in records

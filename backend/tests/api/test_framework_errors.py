@@ -1,3 +1,4 @@
+import logging
 from uuid import UUID
 
 from fastapi.testclient import TestClient
@@ -45,10 +46,12 @@ def test_unexpected_error_returns_common_500_with_logged_request_id(monkeypatch,
     assert error["code"] == "INTERNAL_SERVER_ERROR"
     assert UUID(error["request_id"]).version == 4
     assert private_detail not in response.text
-    records = [record.getMessage() for record in caplog.records if record.name == "app.api.errors"]
-    assert records == [
-        f"Unhandled API error request_id={error['request_id']} "
-        "exception_type=RuntimeError method=GET route=/v1/me"
+    records = [record for record in caplog.records if record.name == "app.api.errors"]
+    assert [(record.request_id, record.getMessage()) for record in records] == [
+        (
+            error["request_id"],
+            "Unhandled API error exception_type=RuntimeError method=GET route=/v1/me",
+        )
     ]
     assert response.headers["X-Request-ID"] == error["request_id"]
 
@@ -66,6 +69,10 @@ def test_successful_requests_receive_distinct_request_ids():
 
 
 def test_unauthenticated_response_logs_the_same_request_id(caplog):
+    from app.api.logging_context import RequestIDFilter
+
+    caplog.handler.addFilter(RequestIDFilter())
+    caplog.set_level(logging.INFO, logger="app.api.request_id")
     with TestClient(app) as client:
         response = client.get("/v1/me")
 
@@ -73,6 +80,6 @@ def test_unauthenticated_response_logs_the_same_request_id(caplog):
     request_id = response.headers["X-Request-ID"]
     assert response.json()["error"]["request_id"] == request_id
     records = [record for record in caplog.records if record.name == "app.api.request_id"]
-    assert [(record.levelname, record.getMessage()) for record in records] == [
-        ("WARNING", f"API error request_id={request_id} status=401 method=GET route=/v1/me")
+    assert [(record.levelname, record.request_id, record.getMessage()) for record in records] == [
+        ("INFO", request_id, "API error status=401 method=GET route=/v1/me")
     ]
