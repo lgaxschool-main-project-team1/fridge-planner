@@ -12,6 +12,7 @@ from pymysql.err import MySQLError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api import auth as auth_api
+from app.api import households as households_api
 from app.api.auth import AuthenticatedUser, get_authenticated_user
 from app.api.errors import (
     api_error,
@@ -31,6 +32,7 @@ logger = logging.getLogger(__name__)
 app = FastAPI(title="Fridge Planner API")
 app.add_middleware(RequestIDMiddleware)
 app.include_router(auth_api.router)
+app.include_router(households_api.router)
 app.add_exception_handler(auth_api.AuthUnavailable, auth_api.auth_unavailable_handler)
 app.add_exception_handler(RequestValidationError, request_validation_error_handler)
 app.add_exception_handler(StarletteHTTPException, routing_error_handler)
