@@ -65,6 +65,9 @@ WAIT_POINTS: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {
         },
         {"period": {"year": 2026, "month": 11}, "cells": [], "ranges": []},
     ),
+    "confirm_meal": ({"menu": {"name": "두부 조림"}}, {"ate": True}),
+    "submit_plate_image": ({"optional": True, "issues": []}, {"image_id": "plate-1"}),
+    "confirm_taste": ({"vegetable": "브로콜리", "plate_state": None}, {"tasted_knowingly": True}),
 }
 
 
@@ -113,7 +116,48 @@ def test_every_allowed_kind_has_a_test_wait_point():
     assert set(WAIT_POINTS) == set(ALLOWED_ROLES)
 
 
-@pytest.mark.parametrize("kind", sorted(ALLOWED_ROLES))
+MEMBER_KINDS = {"confirm_meal", "submit_plate_image"}  # graph B, R2 for R5 (#87)
+
+
+def test_member_may_answer_only_meal_check_and_plate_photo():
+    assert {kind for kind, roles in ALLOWED_ROLES.items() if "member" in roles} == MEMBER_KINDS
+
+
+@pytest.mark.parametrize("kind", sorted(MEMBER_KINDS))
+def test_member_answers_meal_check_and_plate_photo(kind):
+    runner = make_runner(kind)
+    job = runner.start("job-1", HOUSEHOLD)
+    _, valid = WAIT_POINTS[kind]
+    assert answer(runner, job, valid, role="member").accepted_by["role"] == "member"
+
+
+@pytest.mark.parametrize(
+    ("kind", "bad"),
+    [
+        ("confirm_meal", {"ate": "yes"}),
+        ("confirm_meal", {"ate": None}),
+        ("confirm_taste", {"tasted_knowingly": 1}),
+        ("confirm_taste", {}),
+        ("submit_plate_image", {"image_id": ""}),
+        ("submit_plate_image", {}),
+    ],
+)
+def test_graph_b_answers_are_checked_before_the_claim(kind, bad):
+    runner = make_runner(kind)
+    job = runner.start("job-1", HOUSEHOLD)
+    with pytest.raises(InvalidAnswer):
+        answer(runner, job, bad)
+    _, valid = WAIT_POINTS[kind]
+    assert answer(runner, job, valid).version > job.version
+
+
+def test_plate_photo_can_be_skipped_with_null():
+    runner = make_runner("submit_plate_image")
+    job = runner.start("job-1", HOUSEHOLD)
+    assert answer(runner, job, {"image_id": None}).status == "done"
+
+
+@pytest.mark.parametrize("kind", sorted(set(ALLOWED_ROLES) - MEMBER_KINDS))
 def test_member_cannot_answer_until_rights_are_agreed(kind):
     runner = make_runner(kind)
     job = runner.start("job-1", HOUSEHOLD)

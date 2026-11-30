@@ -1,6 +1,5 @@
 import logging
 import os
-from dataclasses import dataclass
 from datetime import date
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
@@ -10,6 +9,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 from pymysql.err import MySQLError
 
+from . import auth_api
+from .auth_api import AuthenticatedUser, get_authenticated_user
 from .graphs.runner import InMemoryJobLedger
 from .job_status import JobSummary, get_household_job_summary
 from .mysql_connection import open_mysql
@@ -19,15 +20,11 @@ from .mysql_job_reader import read_mysql_job_summary
 logger = logging.getLogger(__name__)
 
 app = FastAPI(title="Fridge Planner API")
+app.include_router(auth_api.router)
+app.add_exception_handler(auth_api.AuthUnavailable, auth_api.auth_unavailable_handler)
 job_ledger = InMemoryJobLedger()
 
 DINNER_PLAN_ROUTE = "/v1/households/{hid}/dinner-plans"
-
-
-@dataclass(frozen=True)
-class AuthenticatedUser:
-    user_id: str
-    household_ids: frozenset[str]
 
 
 class DinnerPlanRequest(BaseModel):
@@ -47,11 +44,6 @@ class DinnerPlanAccepted(BaseModel):
 def health() -> dict[str, str]:
     """Report API process liveness."""
     return {"status": "ok"}
-
-
-def get_authenticated_user() -> AuthenticatedUser | None:
-    """Resolve the verified user and memberships after auth integration."""
-    return None
 
 
 def get_authorized_household_ids(

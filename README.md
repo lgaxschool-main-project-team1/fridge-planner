@@ -2,7 +2,7 @@
 
 원잇은 냉장고·접시·식단표 사진과 LangGraph 멀티 에이전트로 만 4\~8세 아이의 저녁 메뉴 결정과 채소 한 입 경험을 돕는 Flutter 모바일 서비스입니다. 핵심 기능은 급식 연계 저녁 추천, 주간 식품군 균형, 채소 한 입·접시 달력입니다. 기준은 [2026-11-26 팀 기획서(그래프 A 수정본)](docs/planning-review/프로젝트_기획서_1호선_원잇.pdf)입니다. 13쪽 그래프 A 수정 실행 흐름과 20쪽 개정 이력·팀 결정 사항, 21·22쪽 알레르기 데이터 적용 기준, 23쪽 NEIS 부모 확인 기준이 포함된 판입니다.
 현재 구현 범위는 초기 백엔드·CI, 그래프 A 저녁 계획의 A1\~A9(`backend/app/graphs/graph_a.py`: 조회 → 메뉴 후보 → 부모 메뉴 선택 → 냉장고 사진·한 탭 재료 확인 → 없는 재료의 대체 메뉴/구매 의사 선택 → 분량·부족량·성분 재검사와 성분 확인 → 부모 승인), R3 계획·검증 Tool(`backend/app/r3/`), 작업 상태 조회 API입니다. A10 후속 연결(장보기·오븐)과 A4a 대체 상품, 그래프 B\~D는 미구현입니다. 성분표 증빙 조회(R6 `load_label_context`)와 실제 Tool 팩토리는 아직 연결 전입니다. 기획 범위와 구현 현황은 [프로젝트 현황](docs/03_프로젝트현황.md)을 참고하세요.
-배포 대상은 AWS 서울 리전입니다. 백엔드 CD 워크플로를 구현하고 실제 서버의 정상 자동 배포를 검증했습니다. 프론트 배포는 수동입니다.
+AWS 서울 리전에서 API·Agent·Front Nginx 자동 배포를 검증했습니다. Flutter 모바일 앱은 기본 프로젝트를 준비한 단계입니다.
 
 ## 로컬 실행
 
@@ -18,6 +18,10 @@ docker compose up --build --wait
 
 현재 `/health`는 API 프로세스의 생존 여부만 확인합니다.
 위 로컬 Compose는 API만 실행합니다. 클라우드에서는 MySQL·Redis TLS·Celery Worker의 인프라 테스트 작업을 검증했습니다. MySQL 작업 원장의 상태 조회 API(`GET /v1/households/{hid}/jobs/{job_id}`)는 구현했고, 저녁 계획 시작 API(`POST /v1/households/{hid}/dinner-plans`)와 Celery Worker의 작업 실행(MySQL 원장·체크포인트)을 구현했고, Worker는 그래프 이름으로 그래프 A를 실행합니다(`backend/app/graphs/registry.py`). 실제 Tool 팩토리 연결·재개 API·인증은 아직 미구현입니다.
+
+## Flutter 모바일 앱
+
+Android·iOS 앱은 `frontend/`에서 개발합니다. 로컬 준비와 실행은 [Flutter README](frontend/README.md)를 참고하세요.
 
 ## 백엔드 검사
 
@@ -43,12 +47,12 @@ python -m pytest -q
 PR에서는 인증정보 없이 코드·테스트·Docker 실행을 검증합니다.
 main에서는 GitHub OIDC 역할로 검증한 백엔드 이미지를 ECR에 업로드합니다.
 `main` push의 검사·이미지 업로드 성공 후 `Deploy backend`가 검증된 digest로 백엔드를 자동 배포하도록 구현했습니다. PR·`develop`·수동 CI 실행에서는 배포하지 않습니다. AWS 서버에서 정상 자동 배포를 확인했습니다. 실패 시 복구는 실서버 미검증입니다.
-프론트엔드가 추가되면 해당 기술에 맞는 CI job을 추가합니다.
+Flutter 모바일 앱의 CI와 배포 절차는 추후 별도로 구성합니다.
 의존성은 초기 호환 범위로 지정했으며 재현 가능한 배포 전 잠금 파일을 도입해야 합니다.
 
 ## 협업
 
-기능별 브랜치에서 작업하고 `develop` 대상 PR로 병합합니다. 배포할 때는 `develop` → `main` PR을 검토·병합합니다. `main` push에서 검사·ECR 이미지 발행 성공 후 백엔드 자동 배포를 실행하는 구성이며, 실제 서버 정상 배포를 확인했으며 실패 시 복구는 미검증입니다. 프론트 배포는 수동입니다.
+기능별 브랜치에서 작업하고 `develop` 대상 PR로 병합합니다. 배포할 때는 `develop` → `main` PR을 검토·병합합니다. `main` push에서 검사·ECR 이미지 발행 성공 후 API·Agent 자동 배포와 설정 변경 시 Front Nginx 자동 배포를 실행합니다. 정상 배포는 실서버에서 확인했고, 배포 실패 후 복구는 실서버 검증이 남아 있습니다.
 현재 조직의 비공개 저장소는 요금제 제한으로 main 보호 규칙을 적용하지 못했습니다.
 팀 규칙으로 두 CI 검사 통과와 팀원 1명 검토 후 병합합니다. 요금제 변경 시 필수 검사로 설정합니다.
 `.env`, 인증키, API 키를 커밋하지 않습니다.
@@ -77,7 +81,7 @@ main에서는 GitHub OIDC 역할로 검증한 백엔드 이미지를 ECR에 업�
 ## 배포 현황
 
 - AWS 서울 리전에서 Front·API·Agent를 실행합니다. Front의 Nginx가 HTTPS 요청을 API로 전달합니다. [공개 상태 확인](https://oneeat.duckdns.org/api/health)
-- main CI와 ECR 기반 API 자동 배포, MySQL·Redis TLS와 Worker 큐 처리, 서버 3대 재부팅 후 자동 기동을 확인했습니다.
+- main CI의 API·Agent·Front Nginx 자동 배포와 공개 HTTPS를 확인했습니다. MySQL·Redis TLS, Worker 큐 처리, 서버 3대 재부팅 후 자동 기동도 확인했습니다.
 - MySQL 암호화 백업의 S3 왕복·자동 실행과 Mac 복호화를 확인했습니다. Flutter 화면 배포, AWS 사진 업무 연동, 실제 배포 실패 후 복구는 확인이 필요합니다.
 
 Agent 자동 배포는 Worker 교체 시 종료 유예 60초를 적용합니다. 업무 Tool 팩토리 활성화 전에 실행 중 작업의 종료 대기 또는 중단 복구 절차를 검증합니다.
@@ -89,7 +93,7 @@ Agent 자동 배포는 Worker 교체 시 종료 유예 60초를 적용합니다.
 - 기능 브랜치는 최신 `develop`에서 만들고 `develop` 대상으로 PR을 엽니다.
 - 기능 PR은 Squash로 병합합니다. CI·CodeRabbit 검토 및 작성자 외 팀원 승인을 확인합니다.
 - 배포할 때 `develop` → `main` PR을 열고 Merge commit으로 병합합니다. 장기 브랜치는 삭제하지 않습니다.
-- main 병합 후 push CI의 검사·ECR 이미지 발행 성공 시 백엔드 자동 배포가 실행되도록 구성했습니다. 백엔드 정상 자동 배포는 검증했고, 프론트 배포는 수동입니다.
+- main 병합 후 검사·ECR 이미지 발행이 성공하면 API를 배포하고, 이어서 Agent와 변경된 Front Nginx 설정을 배포합니다.
 - develop push와 develop/main 대상 PR에서 CI를 실행하지만 develop에서는 ECR에 업로드하지 않습니다.
 - HJin-00 작성 PR은 parksh4622-cell, parksh4622-cell 작성 PR은 HJin-00에게 자동 리뷰 요청합니다.
 - 다른 작성자의 PR에는 PR 번호에 따라 두 사람 중 한 명에게만 요청합니다(처리량을 측정한 부하 분산은 아님). 기존 리뷰 요청은 유지하며 Draft는 Ready 전환 시 요청합니다.

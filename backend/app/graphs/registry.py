@@ -15,11 +15,15 @@ from collections.abc import Callable
 from typing import Any
 
 from app.graphs.graph_a import build_graph_a
+from app.graphs.graph_b import build_graph_b
 from app.graphs.graph_c import build_graph_c
+from app.graphs.graph_d import build_graph_d
 
 GRAPH_BUILDERS: dict[str, Callable[..., Any]] = {
     "dinner_plan": build_graph_a,
     "school_meal": build_graph_c,
+    "meal_record": build_graph_b,
+    "monthly_report": build_graph_d,
 }
 
 
