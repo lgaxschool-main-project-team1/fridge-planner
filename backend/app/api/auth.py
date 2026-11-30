@@ -3,7 +3,6 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
-from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
@@ -11,6 +10,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
 from pymysql.err import MySQLError
 
+from app.api.errors import api_error
 from app.auth.access_token import (
     ACCESS_TOKEN_TTL_SECONDS,
     AccessTokenService,
@@ -99,14 +99,7 @@ def _configured_kakao_verifier() -> KakaoTokenVerifier:
 
 
 def _auth_error(status: int, code: str, message: str) -> JSONResponse:
-    headers = {"Cache-Control": "no-store"}
-    if status == 401:
-        headers["WWW-Authenticate"] = "Bearer"
-    return JSONResponse(
-        status_code=status,
-        headers=headers,
-        content={"error": {"code": code, "message": message, "request_id": str(uuid4())}},
-    )
+    return api_error(status, code, message, no_store=True)
 
 
 async def auth_unavailable_handler(_request: Request, _error: Exception) -> JSONResponse:

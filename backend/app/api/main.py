@@ -2,15 +2,17 @@ import logging
 import os
 from datetime import date
 from typing import Annotated, Literal
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from fastapi import Depends, FastAPI, Header
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 from pymysql.err import MySQLError
 
 from app.api import auth as auth_api
 from app.api.auth import AuthenticatedUser, get_authenticated_user
+from app.api.errors import api_error, request_validation_error_handler
 from app.db.connection import open_mysql
 from app.graphs.runner import InMemoryJobLedger
 from app.jobs.creation import IdempotencyConflict, create_job_once
@@ -22,6 +24,7 @@ logger = logging.getLogger(__name__)
 app = FastAPI(title="Fridge Planner API")
 app.include_router(auth_api.router)
 app.add_exception_handler(auth_api.AuthUnavailable, auth_api.auth_unavailable_handler)
+app.add_exception_handler(RequestValidationError, request_validation_error_handler)
 job_ledger = InMemoryJobLedger()
 
 DINNER_PLAN_ROUTE = "/v1/households/{hid}/dinner-plans"
@@ -52,20 +55,6 @@ def get_authorized_household_ids(
     return None if user is None else user.household_ids
 
 
-def job_error(status_code: int, code: str, message: str) -> JSONResponse:
-    return JSONResponse(
-        status_code=status_code,
-        content={
-            "error": {
-                "code": code,
-                "message": message,
-                "request_id": str(uuid4()),
-            }
-        },
-        headers={"WWW-Authenticate": "Bearer"} if status_code == 401 else None,
-    )
-
-
 @app.get("/v1/households/{hid}/jobs/{job_id}", response_model=None)
 def read_job(
     hid: str,
@@ -75,10 +64,10 @@ def read_job(
     ],
 ) -> JobSummary | JSONResponse:
     if authorized_household_ids is None:
-        return job_error(401, "UNAUTHENTICATED", "로그인이 필요합니다.")
+        return api_error(401, "UNAUTHENTICATED", "로그인이 필요합니다.")
 
     if hid not in authorized_household_ids:
-        return job_error(404, "JOB_NOT_FOUND", "작업을 찾을 수 없습니다.")
+        return api_error(404, "JOB_NOT_FOUND", "작업을 찾을 수 없습니다.")
 
     if os.environ.get("ONEEAT_JOB_READER") == "mysql":
         try:
@@ -86,12 +75,12 @@ def read_job(
                 summary = read_mysql_job_summary(connection, job_id, hid)
         except (MySQLError, OSError):
             logger.exception("job store unavailable")
-            return job_error(503, "JOB_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.")
+            return api_error(503, "JOB_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.")
     else:
         summary = get_household_job_summary(job_ledger, job_id, hid)
 
     if summary is None:
-        return job_error(404, "JOB_NOT_FOUND", "작업을 찾을 수 없습니다.")
+        return api_error(404, "JOB_NOT_FOUND", "작업을 찾을 수 없습니다.")
 
     return summary
 
@@ -104,18 +93,18 @@ def start_dinner_plan(
     idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> DinnerPlanAccepted | JSONResponse:
     if user is None:
-        return job_error(401, "UNAUTHENTICATED", "로그인이 필요합니다.")
+        return api_error(401, "UNAUTHENTICATED", "로그인이 필요합니다.")
 
     if hid not in user.household_ids:
-        return job_error(404, "HOUSEHOLD_NOT_FOUND", "가구를 찾을 수 없습니다.")
+        return api_error(404, "HOUSEHOLD_NOT_FOUND", "가구를 찾을 수 없습니다.")
 
     try:
         request_key = UUID(idempotency_key or "")
     except ValueError:
-        return job_error(422, "INVALID_IDEMPOTENCY_KEY", "요청 키는 UUID여야 합니다.")
+        return api_error(422, "INVALID_IDEMPOTENCY_KEY", "요청 키는 UUID여야 합니다.")
 
     if os.environ.get("ONEEAT_JOB_READER") != "mysql":
-        return job_error(503, "JOB_STORE_UNAVAILABLE", "작업 저장소를 사용할 수 없습니다.")
+        return api_error(503, "JOB_STORE_UNAVAILABLE", "작업 저장소를 사용할 수 없습니다.")
 
     try:
         with open_mysql() as connection:
@@ -129,13 +118,13 @@ def start_dinner_plan(
                 request_payload=request.model_dump(mode="json", exclude_none=True),
             )
     except IdempotencyConflict:
-        return job_error(
+        return api_error(
             409,
             "IDEMPOTENCY_CONFLICT",
             "같은 요청 키에 다른 입력을 사용할 수 없습니다.",
         )
     except (MySQLError, OSError):
         logger.exception("job store unavailable")
-        return job_error(503, "JOB_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.")
+        return api_error(503, "JOB_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.")
 
     return DinnerPlanAccepted(job_id=job_id)
