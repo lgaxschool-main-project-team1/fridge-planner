@@ -141,9 +141,9 @@ def test_malformed_conditions_are_held_not_trusted(verified_catalog, override):
     assert "conditions_invalid" in check(verified_catalog, "C001", **override)[1]
 
 
-def test_legacy_allergy_flag_must_be_bool(verified_catalog):
+def test_old_allergy_flag_does_not_replace_allergy_status(verified_catalog):
     raw = {k: v for k, v in base_conditions().items() if k != "allergy_status"}
-    cond = parse({**raw, "allergy_unknown": None}, verified_catalog)
+    cond = parse({**raw, "allergy_unknown": False}, verified_catalog)
     _, confirm = rules.check_combo(verified_catalog.get("C001", 1), cond, verified_catalog)
     assert "allergy_status_missing" in [e["code"] for e in confirm]
 
