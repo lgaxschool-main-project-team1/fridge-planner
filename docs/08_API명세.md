@@ -23,7 +23,7 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 | GET /households/{hid} | 가구·구성원 조회 | 가구 ID → 표시명, 구성원 별칭·역할 |
 | POST /households/{hid}/invitations | 가족 구성원 초대 · 부모 | 부여할 역할(`member`) → 만료 시각, 초대 정보 |
 | POST /invitations/accept | 초대 수락 | 인증과 초대 토큰 → 멤버십 |
-| DELETE /households/{hid}/members/{member_id} | 구성원 접근 철회 · 부모 | 멤버 ID → 삭제 응답 |
+| DELETE /households/{hid}/members/{member_id} | 구성원 접근 철회 · 활성 부모 | 같은 가구의 `member` ID → `204`. 이미 철회된 경우에도 `204` |
 | GET /households/{hid}/consents | 동의 상태 조회 | 가구 ID → 서비스 이용·민감정보(알레르기)·제품 개선·제휴 표시 동의 상태 |
 | PUT /households/{hid}/consents | 동의·철회 · 부모 | 동의 항목별 값·기대 버전 → 갱신 결과 |
 | GET /households/{hid}/profile | 가족 조건 조회 | 가구 ID → 구성·인원, 아이 별칭·나이·소속, 구성원별 알레르기(`present`/`absent`/`unknown`)와 재료, 어른 목표, 버전 |

@@ -1,4 +1,4 @@
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from uuid import uuid4
 
 import pytest
@@ -28,6 +28,45 @@ def test_create_requires_authentication(client):
     assert response.status_code == 401
     assert response.headers["WWW-Authenticate"] == "Bearer"
     assert response.json()["error"]["code"] == "UNAUTHENTICATED"
+
+
+def test_revoke_requires_authentication(client):
+    response = client.delete(f"/v1/households/{uuid4()}/members/{uuid4()}")
+
+    assert response.status_code == 401
+    assert response.headers["WWW-Authenticate"] == "Bearer"
+
+
+@pytest.mark.parametrize(
+    ("failure", "status", "code"),
+    [
+        (None, 204, None),
+        (households.HouseholdMembershipNotFound, 404, "MEMBER_NOT_FOUND"),
+        (households.HouseholdRevocationForbidden, 403, "FORBIDDEN"),
+        (OSError, 503, "HOUSEHOLD_STORE_UNAVAILABLE"),
+    ],
+)
+def test_revoke_member(client, signed_in, monkeypatch, failure, status, code):
+    expected_household_id, expected_member_id = str(uuid4()), str(uuid4())
+
+    def revoke(_connection, *, household_id, parent_id, member_id):
+        assert (household_id, parent_id, member_id) == (
+            expected_household_id,
+            signed_in.user_id,
+            expected_member_id,
+        )
+        if failure is not None:
+            raise failure
+
+    monkeypatch.setattr(households, "open_mysql", nullcontext)
+    monkeypatch.setattr(households, "revoke_household_member", revoke)
+    response = client.delete(f"/v1/households/{expected_household_id}/members/{expected_member_id}")
+
+    assert response.status_code == status
+    if code is None:
+        assert response.content == b""
+    else:
+        assert response.json()["error"]["code"] == code
 
 
 def test_detail_requires_authentication(client):

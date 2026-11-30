@@ -2,7 +2,7 @@ import logging
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header
+from fastapi import APIRouter, Depends, Header, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, StringConstraints
 from pymysql.err import MySQLError
@@ -14,8 +14,11 @@ from app.db.connection import open_mysql
 from app.db.households import (
     HouseholdCreationConflict,
     HouseholdDetailForbidden,
+    HouseholdMembershipNotFound,
+    HouseholdRevocationForbidden,
     create_household_once,
     read_household_detail,
+    revoke_household_member,
 )
 
 router = APIRouter(prefix="/v1", tags=["households"])
@@ -46,6 +49,34 @@ class HouseholdDetailResponse(BaseModel):
     household_id: str
     display_name: str
     members: list[HouseholdMemberResponse]
+
+
+@router.delete("/households/{hid}/members/{member_id}", status_code=204, response_class=Response)
+def revoke_member(
+    hid: UUID,
+    member_id: UUID,
+    user: Annotated[AuthenticatedUser | None, Depends(get_authenticated_user)],
+) -> Response:
+    if user is None:
+        return api_error(401, "UNAUTHENTICATED", "로그인이 필요합니다.")
+
+    try:
+        with open_mysql() as connection:
+            revoke_household_member(
+                connection,
+                household_id=str(hid),
+                parent_id=user.user_id,
+                member_id=str(member_id),
+            )
+    except HouseholdMembershipNotFound:
+        return api_error(404, "MEMBER_NOT_FOUND", "가구 구성원을 찾을 수 없습니다.")
+    except HouseholdRevocationForbidden:
+        return api_error(403, "FORBIDDEN", "이 구성원의 접근을 철회할 권한이 없습니다.")
+    except (MySQLError, OSError, KeyError, ValueError) as error:
+        logger.error("household revocation unavailable exception_type=%s", type(error).__name__)
+        return api_error(503, "HOUSEHOLD_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.")
+
+    return Response(status_code=204)
 
 
 @router.get("/households/{hid}", response_model=HouseholdDetailResponse)
