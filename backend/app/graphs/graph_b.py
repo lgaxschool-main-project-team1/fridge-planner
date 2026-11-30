@@ -130,8 +130,13 @@ def meal_record_input(values: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def meal_record_result(
-    saved: Mapping[str, Any], plate_state: str | None, balance: Any, **extra: Any
+    saved: Mapping[str, Any],
+    plate_state: str | None,
+    balance: Any,
+    *,
+    deadline_passed: bool = False,
 ) -> dict[str, Any]:
+    # ``deadline_passed`` is always present so the screen (R4) never guesses (R6 #126).
     return {
         "status": "approved",
         "record_key": saved["record_key"],
@@ -140,7 +145,7 @@ def meal_record_result(
         "tasted_knowingly": saved["tasted_knowingly"],
         "plate_state": plate_state,
         "balance": balance,
-        **extra,
+        "deadline_passed": deadline_passed,
     }
 
 

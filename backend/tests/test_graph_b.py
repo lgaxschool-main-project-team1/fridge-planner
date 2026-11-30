@@ -115,6 +115,7 @@ def test_full_path_with_photo_and_taste():
     assert record["food_groups"] == ["곡류", "단백질", "채소"]
     assert job.result["record_key"] == record["record_key"]
     assert job.result["balance"] == {"basis": "recorded_meals"}
+    assert job.result["deadline_passed"] is False  # always present (R6 #126)
     assert "delete" not in tools.calls  # a passing photo is not rejected
     # After the record: R6 deletes the original and keeps the calendar crop (#126).
     assert tools.calls["finalize"] == ["plate-1"]
