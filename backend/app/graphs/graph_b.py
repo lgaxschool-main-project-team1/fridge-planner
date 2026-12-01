@@ -33,6 +33,7 @@ separate from this graph.
 """
 
 import logging
+import math
 from collections.abc import Mapping
 from datetime import date
 from typing import Any, Protocol
@@ -65,7 +66,12 @@ class MealRecordTools(Protocol):
         ...
 
     def read_plate_state(self, image_id: str, menu_name: str) -> dict[str, Any]:
-        """R1/R6 Vision: {"plate_state": "as_is" | "reduced" | "almost_gone" | "unknown"}."""
+        """R1/R6 Vision: {"plate_state": "as_is" | "reduced" | "almost_gone" | "unknown",
+        "calendar_crop": {"x", "y", "width", "height"} | None}.
+
+        ``calendar_crop`` is normalized to the orientation-corrected photo
+        (R1 ``plate_vision.md``); ``None`` when the target plate is unclear.
+        """
         ...
 
     def save_meal_record(self, record: dict[str, Any], job_id: str) -> dict[str, Any]:
@@ -76,11 +82,17 @@ class MealRecordTools(Protocol):
         """
         ...
 
-    def finalize_plate_image(self, image_id: str) -> dict[str, Any]:
+    def finalize_plate_image(
+        self, image_id: str, calendar_crop: dict[str, float] | None
+    ) -> dict[str, Any]:
         """After the record is stored: delete the original, keep only the calendar crop.
 
         Called for a photo that passed B3, on both the normal B6 path and the
-        deadline path (R6 #126). Idempotent; a failure is retried by R6's cleanup job.
+        deadline path (R6 #126). ``calendar_crop`` is the validated crop from B4, or
+        ``None`` (unclear plate, Vision error, bad crop): then R6 deletes the original
+        and ends ``deleted`` with no calendar image (#152). Returns
+        ``{"image_id", "status": "finalized" | "deleted"}``. The Worker adapter binds
+        household, S3 and bucket. Idempotent; a failure is retried by R6's cleanup job.
         """
         ...
 
@@ -100,12 +112,35 @@ class MealRecordState(CommonState, total=False):
     issues: list[str]
     image_id: str | None
     plate_state: str | None
+    calendar_crop: dict[str, float] | None
     tasted_knowingly: bool | None
     record: dict[str, Any]
 
 
 def _text(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
+
+
+CROP_KEYS = ("x", "y", "width", "height")
+
+
+def valid_calendar_crop(value: Any) -> dict[str, float] | None:
+    """R1 ``calendar_crop`` as plain floats, or None when it is missing or malformed.
+
+    Same bounds as R6 ``CalendarCrop`` (#152): numbers in [0, 1], positive size,
+    inside the photo. A malformed crop becomes None so R6 still deletes the
+    original after the record is stored. A crop smaller than one pixel can pass
+    here and still fail in R6 (pixel size is unknown to the graph).
+    """
+    if not isinstance(value, dict) or set(value) != set(CROP_KEYS):
+        return None
+    nums = [value[key] for key in CROP_KEYS]
+    if not all(type(n) in (int, float) and math.isfinite(n) and 0 <= n <= 1 for n in nums):
+        return None
+    x, y, width, height = (float(n) for n in nums)
+    if width <= 0 or height <= 0 or x + width > 1 or y + height > 1:
+        return None
+    return {"x": x, "y": y, "width": width, "height": height}
 
 
 def meal_record_input(values: Mapping[str, Any]) -> dict[str, Any]:
@@ -154,8 +189,9 @@ def deadline_record(pending_type: str, values: Mapping[str, Any]) -> dict[str, A
 
     B1 already answered ``ate: true``, so the dinner is recorded as eaten instead
     of being lost: no new photo, ``tasted_knowingly: null`` (not a taste).
-    A photo that already passed B3 is returned as ``plate_image_id`` so the
-    expiry job can delete the original and keep only the calendar crop.
+    A photo that already passed B3 is returned as ``plate_image_id`` with its
+    ``calendar_crop`` so the expiry job can delete the original and keep only the
+    calendar crop (#153).
     """
     if pending_type not in DEADLINE_DONE_KINDS:
         raise ValueError(f"{pending_type} has no deadline record")
@@ -167,6 +203,9 @@ def deadline_record(pending_type: str, values: Mapping[str, Any]) -> dict[str, A
         "record": record,
         "plate_image_id": kept if _text(kept) else None,
         "plate_state": values.get("plate_state") if pending_type == "confirm_taste" else None,
+        "calendar_crop": (
+            valid_calendar_crop(values.get("calendar_crop")) if _text(kept) else None
+        ),
     }
 
 
@@ -189,6 +228,7 @@ def build_graph_b(tools: MealRecordTools, checkpointer):
             "issues": [],
             "image_id": None,
             "plate_state": None,
+            "calendar_crop": None,
             "tasted_knowingly": None,
             "hold_reason": None,
             "result": None,
@@ -224,7 +264,7 @@ def build_graph_b(tools: MealRecordTools, checkpointer):
                 raise ValueError("invalid plate photo check")
         except PermissionError:
             # A reference outside this job must never be sent to deletion or Vision.
-            return {**update, "image_id": None, "issues": ["check_failed"]}
+            return {**update, "image_id": None, "issues": ["check_failed"], "calendar_crop": None}
         except Exception as exc:
             logger.warning("Plate photo check failed (%s)", type(exc).__name__)
             check = {"ok": False, "issues": ["check_failed"], "face_detected": False}
@@ -240,16 +280,22 @@ def build_graph_b(tools: MealRecordTools, checkpointer):
                 tools.delete_plate_image(image_id)
             except Exception as exc:
                 logger.warning("Plate image cleanup deferred (%s)", type(exc).__name__)
-            return {**update, "image_id": None, "issues": issues}
+            return {**update, "image_id": None, "issues": issues, "calendar_crop": None}
         try:
             result = tools.read_plate_state(image_id, state["plan"]["menu"]["name"])
         except Exception as exc:
             logger.warning("Plate state lookup failed (%s)", type(exc).__name__)
             result = {}
-        plate_state = result.get("plate_state") if isinstance(result, dict) else None
+        result = result if isinstance(result, dict) else {}
+        plate_state = result.get("plate_state")
         if not isinstance(plate_state, str) or plate_state not in PLATE_STATES:
             plate_state = "unknown"
-        return {**update, "issues": [], "plate_state": plate_state}
+        return {
+            **update,
+            "issues": [],
+            "plate_state": plate_state,
+            "calendar_crop": valid_calendar_crop(result.get("calendar_crop")),
+        }
 
     def confirm_taste(state: MealRecordState) -> dict[str, Any]:
         answer = interrupt(
@@ -268,7 +314,7 @@ def build_graph_b(tools: MealRecordTools, checkpointer):
         if _text(kept):
             # Only a photo that passed B3 is still set here (rejected ones are None).
             try:
-                tools.finalize_plate_image(kept)
+                tools.finalize_plate_image(kept, state.get("calendar_crop"))
             except Exception as exc:
                 logger.warning("Plate image cleanup deferred (%s)", type(exc).__name__)
         return {"stage": "save_meal_record", "record": saved}

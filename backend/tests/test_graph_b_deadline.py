@@ -7,7 +7,7 @@ import logging
 
 import pytest
 from langgraph.checkpoint.memory import InMemorySaver
-from test_graph_b import INPUT, PLAN, Tools, reply, start
+from test_graph_b import CROP, INPUT, PLAN, Tools, reply, start
 
 from app.graphs.graph_b import deadline_record
 from app.graphs.registry import build_graph
@@ -31,7 +31,7 @@ def at_taste(tools, image_id="plate-1"):
 
 
 def close(runner, job, tools, cleaned=None):
-    cleanup = None if cleaned is None else cleaned.append
+    cleanup = None if cleaned is None else (lambda image_id, crop: cleaned.append((image_id, crop)))
     return runner.close_on_deadline(job.job_id, job.version, tools.save_meal_record, cleanup)
 
 
@@ -77,7 +77,7 @@ def test_taste_wait_deadline_keeps_plate_hint_and_cleans_the_photo():
     assert (done.status, done.result_status) == ("done", "approved")
     assert saved(tools)["tasted_knowingly"] is None
     assert done.result["plate_state"] == "reduced"
-    assert cleaned == ["plate-1"]  # R6 deletes the original, keeps the crop
+    assert cleaned == [("plate-1", CROP)]  # R6 deletes the original, keeps the crop (#153)
 
 
 def test_taste_wait_after_skipped_photo_has_nothing_to_clean():
@@ -148,7 +148,7 @@ def test_cleanup_failure_is_logged_and_the_job_is_done(caplog):
     tools = Tools()
     runner, job = at_taste(tools)
 
-    def broken(image_id):
+    def broken(image_id, crop):
         raise OSError("s3 down")
 
     with caplog.at_level(logging.WARNING):
@@ -200,3 +200,29 @@ def test_deadline_record_without_challenge_vegetable():
     assert out["record"]["vegetable"] is None
     assert out["record"]["food_groups"] == []
     assert out["plate_image_id"] is None
+
+
+def test_taste_wait_deadline_without_crop_still_cleans_the_photo():
+    # Unclear plate (R1 crop null): R6 deletes the original without a calendar image.
+    tools = Tools(crop=None)
+    runner, job = at_taste(tools)
+    cleaned: list = []
+
+    close(runner, job, tools, cleaned)
+
+    assert cleaned == [("plate-1", None)]
+
+
+def test_deadline_record_drops_a_malformed_crop():
+    state = {
+        **INPUT,
+        "household_id": "house-1",
+        "ate": True,
+        "image_id": "plate-1",
+        "calendar_crop": {"x": 0.9, "y": 0, "width": 0.5, "height": 1},
+    }
+
+    out = deadline_record("confirm_taste", state)
+
+    assert (out["plate_image_id"], out["calendar_crop"]) == ("plate-1", None)
+    assert deadline_record("submit_plate_image", state)["calendar_crop"] is None
