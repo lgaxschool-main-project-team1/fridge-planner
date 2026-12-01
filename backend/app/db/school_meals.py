@@ -55,8 +55,8 @@ def _confirmed_rows(source_id: str, rows: list[dict[str, Any]]) -> list[dict[str
     return sorted(canonical, key=lambda row: (row["date"], row["meal"]))
 
 
-def save_school_meals(source_id: str, rows: list[dict[str, Any]], job_id: str) -> None:
-    """Save confirmed rows once for a graph C job."""
+def save_school_meals(source_id: str, rows: list[dict[str, Any]], job_id: str) -> int:
+    """Return how many rows the first save of this graph C job applied."""
     job_id = str(UUID(job_id))
     confirmed = _confirmed_rows(source_id, rows)
     payload = json.dumps(confirmed, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
@@ -80,7 +80,7 @@ def save_school_meals(source_id: str, rows: list[dict[str, Any]], job_id: str) -
             household_id, accepted_at = job
 
             cursor.execute(
-                "SELECT payload_hash FROM school_meal_save WHERE job_id = %s",
+                "SELECT payload_hash, applied_count FROM school_meal_save WHERE job_id = %s",
                 (job_id,),
             )
             saved = cursor.fetchone()
@@ -88,7 +88,7 @@ def save_school_meals(source_id: str, rows: list[dict[str, Any]], job_id: str) -
                 if saved[0] != payload_hash:
                     raise SchoolMealSaveConflict("School meal job payload changed")
                 connection.commit()
-                return
+                return saved[1]
 
             if accepted_at is None:
                 raise ValueError("School meal job has no accepted confirmation time")
@@ -125,14 +125,24 @@ def save_school_meals(source_id: str, rows: list[dict[str, Any]], job_id: str) -
                     for row in confirmed
                 ],
             )
+            # The upsert holds the affected rows until the receipt is committed.
             cursor.execute(
                 """
-                INSERT INTO school_meal_save (job_id, payload_hash, saved_at)
-                VALUES (%s, %s, UTC_TIMESTAMP(6))
+                SELECT COUNT(*) FROM school_meal
+                WHERE household_id = %s AND source_id = %s AND confirming_job_id = %s
                 """,
-                (job_id, payload_hash),
+                (household_id, source_id, job_id),
+            )
+            (applied_count,) = cursor.fetchone()
+            cursor.execute(
+                """
+                INSERT INTO school_meal_save (job_id, payload_hash, applied_count, saved_at)
+                VALUES (%s, %s, %s, UTC_TIMESTAMP(6))
+                """,
+                (job_id, payload_hash, applied_count),
             )
             connection.commit()
+            return applied_count
         except Exception:
             connection.rollback()
             raise
