@@ -14,7 +14,13 @@ def test_menu_context_refreshes_allergies_and_excludes_today_from_history(monkey
     connection = object()
     monkeypatch.setattr(menu_context, "open_mysql", lambda: nullcontext(connection))
 
-    profile = Mock(return_value={"allergy_status": "unknown", "allergies": []})
+    profile = Mock(
+        return_value={
+            "allergy_status": "unknown",
+            "allergies": [],
+            "servings": {"adults": 1, "children": 2},
+        }
+    )
     monkeypatch.setattr(menu_context, "read_profile_menu_conditions", profile)
 
     today_lunch = {
@@ -77,7 +83,7 @@ def test_menu_context_refreshes_allergies_and_excludes_today_from_history(monkey
         start=date(2026, 11, 24),
         end=date(2026, 12, 1),
     )
-    assert result["conditions"] == {"allergy_status": "unknown", "allergies": []}
+    assert result["conditions"] == profile.return_value
     assert result["school_schedules"] == [today_lunch]
     assert result["food_group_counts"] == {"곡류": 1, "채소": 1}
     assert result["favorite_menu_ids"] == ["favorite-1"]

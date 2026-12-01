@@ -16,6 +16,7 @@ services:
       ONEEAT_MYSQL_DATABASE: fridge_planner
       ONEEAT_MYSQL_PASSWORD_FILE: /run/secrets/mysql_runtime_password
       ONEEAT_MYSQL_CA_FILE: /run/secrets/redis_ca
+      ONEEAT_NEIS_API_KEY: ${ONEEAT_NEIS_API_KEY:-}
       # Dotted path to the dinner Tools factory (R2/R3). Empty: oneeat.run_job is not registered.
       ONEEAT_DINNER_TOOLS_FACTORY: ${ONEEAT_DINNER_TOOLS_FACTORY:-}
     secrets:
