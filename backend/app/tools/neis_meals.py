@@ -5,6 +5,7 @@ import logging
 import os
 import re
 from datetime import date, datetime
+from http.client import HTTPException
 from typing import Any
 from urllib.error import URLError
 from urllib.parse import urlencode
@@ -103,8 +104,6 @@ def _parse_rows(
         seen.add(day)
 
         items = parse_neis_dishes(row.get("DDISH_NM"))
-        if not items:
-            raise ValueError("NEIS meal row has no readable menu")
         output.append(
             {
                 "source_id": source_id,
@@ -154,7 +153,7 @@ def fetch_neis_meals(source_id: str, start: str, end: str) -> dict[str, Any]:
             start=first,
             end=last,
         )
-    except (URLError, OSError, ValueError) as error:
+    except (HTTPException, URLError, OSError, ValueError) as error:
         # HTTP errors can include the URL, which contains the API key.
         logger.warning("NEIS meal lookup failed exception_type=%s", type(error).__name__)
         return {"status": "unavailable", "rows": []}

@@ -1,8 +1,10 @@
+from http.client import IncompleteRead
 from unittest.mock import Mock
 from urllib.error import URLError
 
 import pytest
 
+from app.planning.school_meal import draft_from_neis
 from app.tools import neis_meals
 
 SOURCE = "neis:B10:1234567"
@@ -125,3 +127,33 @@ def test_invalid_request_is_rejected_before_http(monkeypatch, source, start, end
         neis_meals.fetch_neis_meals(source, start, end)
 
     request.assert_not_called()
+
+
+def test_incomplete_http_body_is_unavailable(monkeypatch, caplog):
+    monkeypatch.setattr(neis_meals, "_get_json", Mock(side_effect=IncompleteRead(b"test-neis-key")))
+
+    assert neis_meals.fetch_neis_meals(SOURCE, START, END) == {
+        "status": "unavailable",
+        "rows": [],
+    }
+    assert "IncompleteRead" in caplog.text
+    assert "test-neis-key" not in caplog.text
+
+
+def test_empty_menu_goes_to_parent_review_without_losing_other_days(monkeypatch):
+    payload = response_with_row()
+    head, data = payload["mealServiceDietInfo"]
+    head["head"][0]["list_total_count"] = 2
+    data["row"].append({**data["row"][0], "MLSV_YMD": "20261202", "DDISH_NM": ""})
+    monkeypatch.setattr(neis_meals, "_get_json", Mock(return_value=payload))
+
+    response = neis_meals.fetch_neis_meals(SOURCE, START, END)
+
+    assert response["status"] == "ok"
+    first, second = response["rows"]
+    assert first["date"] == START and first["items"]
+    assert second["date"] == END and second["items"] == []
+    assert [cell["needs_review"] for cell in draft_from_neis(response["rows"])["cells"]] == [
+        False,
+        True,
+    ]
