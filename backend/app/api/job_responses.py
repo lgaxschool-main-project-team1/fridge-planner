@@ -1,4 +1,4 @@
-"""Accept a parent response for a waiting workflow job."""
+"""Accept a household response for a waiting workflow job."""
 
 import logging
 import os

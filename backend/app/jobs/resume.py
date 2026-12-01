@@ -10,7 +10,7 @@ from uuid import UUID
 from pymysql.connections import Connection
 
 from app.db.idempotency import claim_request_key, save_request_result
-from app.graphs.runner import InvalidAnswer, JobForbidden, validate_answer
+from app.graphs.runner import InvalidAnswer, validate_answer
 from app.jobs.accept_response import accept_job_response
 from app.jobs.creation import IdempotencyConflict
 from app.jobs.reader import is_job_id
@@ -93,8 +93,6 @@ def resume_job_once(
                 raise ResumeNotFound
 
             (role,) = membership
-            if role != "parent":
-                raise JobForbidden("Only an active parent may resume a job")
 
             stored_hash, stored_result = claim_request_key(cursor, key_scope, request_hash)
             if stored_hash != request_hash:

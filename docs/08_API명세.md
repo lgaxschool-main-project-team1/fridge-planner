@@ -74,7 +74,7 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 
 ### 작업 재개 응답
 
-`POST /households/{hid}/jobs/{job_id}/responses`는 Bearer 토큰과 UUID 형식의 `Idempotency-Key`를 받는다. 본문에는 `expected_version`, `type`, `data`를 보낸다. 서버는 현재 활성 부모 멤버십과 저장된 대기 종류·선택지를 기준으로 검사한다. 활성 구성원이지만 부모가 아니면 `403 FORBIDDEN`, 가구 밖·철회·없는 작업은 `404 JOB_NOT_FOUND`다.
+`POST /households/{hid}/jobs/{job_id}/responses`는 Bearer 토큰과 UUID 형식의 `Idempotency-Key`를 받는다. 본문에는 `expected_version`, `type`, `data`를 보낸다. 서버는 현재 활성 멤버십과 저장된 대기 종류·선택지를 기준으로 검사한다. `confirm_meal`과 `submit_plate_image`에는 부모와 구성원이 응답할 수 있다. 해당 확인에 응답할 수 없는 활성 구성원은 `403 FORBIDDEN`, 가구 밖·철회·없는 작업은 `404 JOB_NOT_FOUND`를 받는다.
 
 기한 초과는 `409 DEADLINE_PASSED`, 상태·버전 불일치는 `409 VERSION_CONFLICT`, 같은 키에 다른 입력은 `409 IDEMPOTENCY_CONFLICT`를 반환한다. 대기 종류나 답변이 유효하지 않으면 `422 INVALID_JOB_RESPONSE`를 반환한다. 요청 키가 없거나 UUID가 아니면 `422 INVALID_IDEMPOTENCY_KEY`다.
 

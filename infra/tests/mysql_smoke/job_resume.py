@@ -22,6 +22,7 @@ def main() -> None:
     household, parent, member, revoked, job_id, expired_id = (
         str(uuid4()) for _ in range(6)
     )
+    meal_id, plate_id, taste_id = (str(uuid4()) for _ in range(3))
     now = datetime.now(UTC)
     deadline = (now + timedelta(minutes=5)).replace(tzinfo=None)
     key = uuid4()
@@ -53,13 +54,30 @@ def main() -> None:
                 pending_type, pending_payload, deadline_at, created_at, updated_at
             )
             VALUES (
-                %s, %s, %s, 'dinner_plan', 'waiting', 3,
-                'approve_plan', '{}', %s, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6)
+                %s, %s, %s, %s, 'waiting', 3,
+                %s, '{}', %s, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6)
             )
             """,
             [
-                (job_id, household, parent, deadline),
-                (expired_id, household, parent, now.replace(tzinfo=None)),
+                (job_id, household, parent, "dinner_plan", "approve_plan", deadline),
+                (
+                    expired_id,
+                    household,
+                    parent,
+                    "dinner_plan",
+                    "approve_plan",
+                    now.replace(tzinfo=None),
+                ),
+                (meal_id, household, parent, "meal_record", "confirm_meal", deadline),
+                (
+                    plate_id,
+                    household,
+                    parent,
+                    "meal_record",
+                    "submit_plate_image",
+                    deadline,
+                ),
+                (taste_id, household, parent, "meal_record", "confirm_taste", deadline),
             ],
         )
 
@@ -92,6 +110,27 @@ def main() -> None:
     expect_error(ResumeVersionConflict, expected_version=2)
     expect_error(InvalidAnswer, confirmation_type="confirm_meal", data={"ate": True})
     expect_error(InvalidAnswer, data={"approved": "true"})
+
+    expect_error(
+        JobForbidden,
+        job_id=taste_id,
+        actor_id=member,
+        confirmation_type="confirm_taste",
+        data={"tasted_knowingly": True},
+    )
+    for target_id, kind, answer in (
+        (meal_id, "confirm_meal", {"ate": True}),
+        (plate_id, "submit_plate_image", {"image_id": str(uuid4())}),
+    ):
+        member_response = {
+            "job_id": target_id,
+            "confirmation_type": kind,
+            "data": answer,
+        }
+        expect_error(ResumeNotFound, actor_id=revoked, **member_response)
+        snapshot, accepted = submit(actor_id=member, **member_response)
+        assert accepted and snapshot["version"] == 4
+        assert submit(actor_id=member, **member_response) == (snapshot, False)
 
     # The invalid submissions above must leave the waiting version and key usable.
     ready = Barrier(2)
