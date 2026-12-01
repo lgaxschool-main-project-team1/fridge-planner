@@ -447,7 +447,9 @@ def build_graph_a(tools: GraphATools, checkpointer):
             ),
         ]
         conditions, ctx = _with_products(
-            state["conditions"], state["household_id"], [i["ingredient_id"] for i in items]
+            _with_latest_allergies(state),
+            state["household_id"],
+            [item["ingredient_id"] for item in items],
         )
         try:
             applied = tools.apply_ingredient_resolutions(

@@ -105,6 +105,38 @@ def test_label_check_round_then_recheck_reaches_approval():
     assert second["conditions"]["product_labels"]["soy_sauce"]["product_id"] == "prod-soy"
 
 
+def test_label_confirmation_uses_allergies_updated_while_waiting(monkeypatch):
+    initial = {**base_conditions(), "allergy_status": "unknown", "allergies": []}
+    latest = {**initial, "allergy_status": "known", "allergies": ["대두"]}
+
+    def load_unknown(self, household_id, meal_date):
+        return {"conditions": initial, "school_source_id": None}
+
+    monkeypatch.setattr(Tools, "load_menu_context", load_unknown)
+    tools, runner, job = at_approval(rechecks=[plan_with(needs=[LABEL_NEED]), plan_ok()])
+    assert job.pending["kind"] == "resolve_ingredients"
+
+    def load_latest(household_id, meal_date):
+        assert household_id == HOUSEHOLD
+        assert meal_date == "2026-12-01"
+        return {"conditions": latest, "school_source_id": None}
+
+    apply_resolutions = tools.apply_ingredient_resolutions
+    observed = []
+
+    def capture_conditions(conditions, recheck, resolutions, **kwargs):
+        observed.append((conditions["allergy_status"], conditions["allergies"]))
+        return apply_resolutions(conditions, recheck, resolutions, **kwargs)
+
+    monkeypatch.setattr(tools, "load_menu_context", load_latest)
+    monkeypatch.setattr(tools, "apply_ingredient_resolutions", capture_conditions)
+
+    job = reply(runner, job, {"items": [LABEL_OK]})
+
+    assert observed == [("known", ["대두"])]
+    assert job.pending["kind"] == "approve_plan"
+
+
 def test_label_confirmation_shows_product_and_facts_doubts():
     need = {
         **LABEL_NEED,
