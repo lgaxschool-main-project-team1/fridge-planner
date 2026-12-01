@@ -155,13 +155,15 @@ def test_old_version_is_refused_without_running_the_graph_again(shared):
     assert tools.vision_requests == [["tofu"]]  # one photo, read once
 
 
-def test_resent_approval_after_done_does_not_start_another_meal_record(shared):
+def test_resent_approval_after_done_changes_nothing(shared):
+    ledger, _ = shared
     runner_a, job_a = plan_until_approval(shared, HouseholdTools())
     waiting = job_a
     job_a = reply(runner_a, job_a, {"approved": True})
 
     with pytest.raises(JobNotWaiting):  # the double-tapped approval
         reply(runner_a, waiting, {"approved": True})
+    assert unchanged(ledger, job_a)
     assert runner_a.start("dinner-job", HOUSEHOLD, {}).result == job_a.result
 
 
