@@ -609,8 +609,12 @@ class R3MenuTools:
             confirm.append(
                 _entry("allergy_unknown", "allergy", unknown, "알레르기 '모름' 가족 확인 필요")
             )
-        if facts.doubts:
-            doubt = {**target, "facts_doubts": list(facts.doubts)}
+        doubts = list(facts.doubts)
+        if product["product_facts"].get("allergy_numbers") == []:
+            # Facts alone approve a substitute: an empty list may be a failed parse, not "none".
+            doubts.append("allergy_numbers_empty")
+        if doubts:
+            doubt = {**target, "facts_doubts": doubts}
             confirm.append(_entry("label_unconfirmed", "label", doubt, f"{name}: 성분표 확인 필요"))
         contact = allergens.hits(facts.cross_contact, cond.avoid)
         if contact:

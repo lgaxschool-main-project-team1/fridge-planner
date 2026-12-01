@@ -68,6 +68,7 @@ def test_registered_allergy_is_an_issue_not_a_question(seed, allergy, facts):
         ({"flagged_allergens": ["soybean", "wheat", "unknown-x"]}, "flag_unmapped"),
         ({"unknown_components": ["복합조미료"]}, "unknown_components"),
         ({"label_hash": None}, "facts_label_hash_missing"),
+        ({"allergy_numbers": [], "flagged_allergens": []}, "allergy_numbers_empty"),
     ],
 )
 def test_doubtful_facts_are_never_offered(seed, facts, doubt):
@@ -76,6 +77,15 @@ def test_doubtful_facts_are_never_offered(seed, facts, doubt):
     assert result["ok"] is False
     entry = next(e for e in result["needs_confirmation"] if e["code"] == "label_unconfirmed")
     assert doubt in entry["target"]["facts_doubts"]
+
+
+def test_empty_numbers_and_flags_are_unconfirmed_not_allergen_free(seed):
+    # PR #173 review: [] behaved like "no allergens" while null was held.
+    empty = product(allergy_numbers=[], flagged_allergens=[])
+    result = check(seed, base_conditions(allergies=["대두"]), empty)
+
+    assert result["ok"] is False
+    assert "label_unconfirmed" in codes(result, "needs_confirmation")
 
 
 def test_cross_contact_is_kept_apart_from_contained(seed):

@@ -157,7 +157,7 @@ A8 결과는 `ok`, `menu_id`, `version`, `basis_servings`, `ingredients`, `issue
 | 원문 번호·플래그 합집합에 등록 알레르기 | `issues` | `allergen_hit` (부모 확인으로 해제 불가) |
 | 알레르기 상태 미등록·조건 형식 오류·해석 불가 알레르기/제외 | `issues` | `allergy_status_missing`·`conditions_invalid`·`allergy_unresolved`·`exclusion_unresolved` |
 | 알레르기 '모름' 가족 | `needs_confirmation` | `allergy_unknown` |
-| 원본 의심(번호 없음·불일치·미매핑·미확인 원재료·해시 없음) | `needs_confirmation` | `label_unconfirmed` (`target.facts_doubts`) |
+| 원본 의심(번호 없음·불일치·미매핑·미확인 원재료·해시 없음, 번호가 빈 목록 `[]`) | `needs_confirmation` | `label_unconfirmed` (`target.facts_doubts`, 빈 목록은 `allergy_numbers_empty`) |
 | 혼입 우려가 등록 알레르기와 겹침 | `needs_confirmation` | `cross_contact` |
 | 재료 제외 조건이 있음(원본은 알레르기만 알려 주므로 확인 불가) | `needs_confirmation` | `exclusion_unverified` |
 | `seen_label_hash`(A4a-3에서 부모가 본 해시)와 최신 해시가 다름 | `needs_confirmation` | `label_changed` |
