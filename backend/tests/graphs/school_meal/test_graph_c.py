@@ -124,6 +124,18 @@ def test_neis_fallback_does_not_write(lookup_status):
     assert tools.saved == []
 
 
+def test_neis_empty_success_finishes_as_no_data_without_saving(monkeypatch):
+    tools, _, runner = setup_job()
+    monkeypatch.setattr(tools, "fetch_neis_meals", lambda *_: {"status": "ok", "rows": []})
+
+    job = runner.start("job", "home", NEIS)
+
+    assert (job.status, job.result_status) == ("done", "approved")
+    assert job.pending is None
+    assert job.result == {"status": "approved", "lookup_status": "no_data"}
+    assert tools.saved == []
+
+
 @pytest.mark.parametrize("applied_count", [0, 1, 2])
 def test_c7_reports_applied_rows_and_cleans_photo(applied_count):
     tools, _, runner = setup_job()

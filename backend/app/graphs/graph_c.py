@@ -207,7 +207,7 @@ def build_graph_c(tools: SchoolMealTools, checkpointer):
         ):
             raise ValueError("NEIS row belongs to a different source")
         if not rows:
-            return {**update, "result": {"status": "approved", "lookup_status": "unavailable"}}
+            return {**update, "result": {"status": "approved", "lookup_status": "no_data"}}
         return {**update, "draft": draft_from_neis(rows)}
 
     def request_photo(state: SchoolMealState) -> dict[str, Any]:
