@@ -380,6 +380,7 @@ def test_changed_servings_need_approval_of_updated_plan(monkeypatch):
     tools, runner, job = at_approval(rechecks=[plan_ok(), updated])
     first_version = job.version
     assert job.pending["basis_servings"] == {"adult": 2, "child": 1}
+    assert job.pending["servings_changed"] is False
 
     latest = base_conditions(servings={"adults": 1, "children": 2})
     monkeypatch.setattr(
@@ -392,6 +393,7 @@ def test_changed_servings_need_approval_of_updated_plan(monkeypatch):
     assert job.version > first_version
     assert (job.status, job.result_status) == ("waiting", None)
     assert job.pending["kind"] == "approve_plan"
+    assert job.pending["servings_changed"] is True  # R4 tells the parent why it is back
     assert job.pending["basis_servings"] == updated["basis_servings"]
     assert job.pending["ingredients"][0]["need_max"] == 240
     assert job.pending["ingredients"][0]["to_buy"] is True

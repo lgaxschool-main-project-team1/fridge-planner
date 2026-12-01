@@ -168,6 +168,8 @@ class GraphAState(MenuChoiceState, FridgeCheckState, total=False):
     shopping_chosen: bool
     # A8: latest recheck result, confirmation round (R3 allows 0 -> 1), answers.
     plan: dict[str, Any] | None
+    # A9 is shown again because the household head count changed while waiting.
+    servings_changed: bool
     recheck_count: int
     ingredient_resolutions: list[dict[str, Any]]
     substitute_product: dict[str, Any]
@@ -538,6 +540,8 @@ def build_graph_a(tools: GraphATools, checkpointer):
                 "basis_servings": plan.get("basis_servings"),
                 # Shown as a note only, never used for amounts (R3 #60).
                 "adult_goal": state.get("adult_goal"),
+                # True when this is the plan updated for a new head count (R4 notice).
+                "servings_changed": bool(state.get("servings_changed")),
             }
         )
         if not answer["approved"]:
@@ -590,7 +594,7 @@ def build_graph_a(tools: GraphATools, checkpointer):
                 },
             }
         if final.get("basis_servings") != plan.get("basis_servings"):
-            return {"stage": "approve_plan", "plan": final}
+            return {"stage": "approve_plan", "plan": final, "servings_changed": True}
 
         rows = final.get("ingredients") or []
         return {
