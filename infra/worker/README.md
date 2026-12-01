@@ -16,6 +16,20 @@ R6 인프라 연결용 `infra.ping` 작업만 제공한다. 공개 API·LangGrap
 - 그래프 C의 NEIS 분기는 같은 가구의 확인된 급식 대체 조회와 부모 확인 후 저장을 사용한다. 저장 건수는 그대로 그래프에 전달한다. 식단표 사진 처리는 작업 소유권과 사진 검사·Vision을 연결할 때까지 판독 불가로 응답하고 원본 삭제 완료로 표시하지 않는다.
 - 운영 활성화 전 #95의 실제 Worker 시연과 #102의 재시작·복구를 검증한다.
 
+#### #125 첫 시연용 C001 카탈로그
+
+저장소 루트에서 `python infra/worker/demo/prepare_c001.py`를 실행한다. 현재 C001만 담은 테스트 카탈로그를 만들고 합성 검수 증빙으로 스키마 조건을 채운다. 생성 파일은 Git에 포함되지 않는다. 이 증빙은 시연용이다.
+
+격리된 시연 환경의 API와 Worker가 같은 시연용 Redis·MySQL을 사용하게 준비한다. `infra/demo-worker.env`에는 Worker 이미지와 **시연 전용** 데이터 서비스 주소·비밀 파일 디렉터리를 지정한다. 시연 이미지와 마이그레이션에는 #175·#177·#178의 변경이 포함돼야 한다. 다음 명령은 Worker 컨테이너에 테스트 카탈로그를 읽기 전용으로 연결한다.
+
+```bash
+cd infra
+docker compose -p fridge-agent-demo --env-file demo-worker.env -f compose.worker.yaml -f compose.worker.demo.yaml config --quiet
+docker compose -p fridge-agent-demo --env-file demo-worker.env -f compose.worker.yaml -f compose.worker.demo.yaml up -d worker
+```
+
+활성 부모와 알레르기 조건이 확인된 테스트 가구에서 저녁 계획을 생성한다. 응답의 `job_id`로 작업을 조회해 `needs_input`, `pending_input.type: choose_menu`, 후보 `C001`을 확인한다. Worker 로그에서 같은 작업 ID의 인수를 확인한다. 서버 실행 결과는 [#125 체크리스트](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125#issuecomment-7298531387)에 남긴다.
+
 ```bash
 docker compose --env-file data.env -f compose.data.yaml -f compose.data.tls.yaml exec -T mysql sh -ec 'MYSQL_PWD="$(cat /run/secrets/mysql_password)" mysql --protocol=TCP -h 127.0.0.1 -u fridge_app -D fridge_planner -Nse "SELECT status, COUNT(*) FROM agent_job WHERE status IN (\"queued\", \"resuming\") GROUP BY status"'
 ```
