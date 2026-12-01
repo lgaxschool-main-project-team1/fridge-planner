@@ -53,18 +53,21 @@ def main() -> None:
             }
         ]
 
-    def concurrent_save(_attempt: int) -> None:
+    def concurrent_save(_attempt: int) -> int:
         ready.wait(timeout=15)
-        save_school_meals(source, meal("현미밥"), first)
+        return save_school_meals(source, meal("현미밥"), first)
 
     with ThreadPoolExecutor(max_workers=2) as pool:
-        list(pool.map(concurrent_save, range(2)))
+        counts = list(pool.map(concurrent_save, range(2)))
+    assert counts == [1, 1], counts
 
-    save_school_meals(source, meal("보리밥"), replacement)
-    save_school_meals(source, meal("현미밥"), first)
-    save_school_meals(source, meal("잡곡밥"), other_job)
-    save_school_meals(source, meal("늦게 저장한 메뉴"), delayed)
-    save_school_meals(source, meal("확인 시각이 같은 메뉴"), same_time)
+    assert save_school_meals(source, meal("보리밥"), replacement) == 1
+    assert save_school_meals(source, meal("현미밥"), first) == 1
+    assert save_school_meals(source, meal("잡곡밥"), other_job) == 1
+    assert save_school_meals(source, meal("늦게 저장한 메뉴"), delayed) == 0
+    assert save_school_meals(source, meal("확인 시각이 같은 메뉴"), same_time) == 0
+
+    assert save_school_meals(source, meal("늦게 저장한 메뉴"), delayed) == 0
 
     try:
         save_school_meals(source, meal("미확인 메뉴"), unconfirmed)
