@@ -170,7 +170,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 | --- | --- | --- | --- |
 | `confirm_meal` | B1 식후 한 탭 | `{"ate": bool}` | 부모·구성원 (2026-11-27 R2가 R5 대행 결정, #87) |
 | `submit_plate_image` | B2 선택 접시 사진·재촬영 | `{"image_id"}`, 건너뛰기는 `{"image_id": null}` | 부모·구성원 (2026-11-27 R2가 R5 대행 결정, #87) |
-| `confirm_taste` | B5 맛봄 확인 | `{"tasted_knowingly": bool}` — 아이가 알고 자발적으로 맛봤는지 | 부모 (구성원 불가, 2026-11-27 R2 결정, #87) |
+| `confirm_taste` | B5 맛봄 확인 | `{"tasted_knowingly": bool}` — 아이가 알고 자발적으로 맛봤는지. 대기 데이터 `plate_state`는 참고값 `unchanged`·`reduced`·`almost_none`·`indeterminate`(R1 값, #153) 또는 `null`(사진 없음) | 부모 (구성원 불가, 2026-11-27 R2 결정, #87) |
 | `submit_schedule_image` | C3 식단표 사진·재촬영(제안) | `{"image_id"}` | 부모 |
 | `confirm_schedule_cells` | C6 NEIS·식단표 공통 부모 확인 | 제안(2026-11-26 R2, R3·R6 #65 답 반영): `{"period": {"year", "month"}, "cells": [{"cell_id"?, "date": "YYYY-MM-DD", "meal": "lunch" \| "am_snack" \| "pm_snack" \| ..., "menus": [{"name", "allergy_numbers": [int] \| null}], "confirmed_empty"?: true}], "ranges": [{"issue_id", "resolved": true}]}`. 메뉴가 여럿일 수 있고, 알레르기 번호가 없으면 `null`(미확인). 부모가 '없음'으로 확인한 칸은 `menus: []`와 `confirmed_empty: true`. 질문한 칸(`cell_id`)과 잘린 범위(`issue_id`)를 모두 답해야 확인 완료 | 부모 |
 
