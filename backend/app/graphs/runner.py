@@ -47,6 +47,8 @@ EXPIRABLE: frozenset[str] = frozenset({"waiting", "resuming"})
 # changes and the taste record stay parent-only.
 ALLOWED_ROLES: dict[str, frozenset[str]] = {
     "choose_menu": frozenset({"parent"}),
+    "choose_substitute": frozenset({"parent"}),
+    "approve_substitute": frozenset({"parent"}),
     "submit_fridge_image": frozenset({"parent"}),
     "confirm_ingredients": frozenset({"parent"}),
     "choose_alternative": frozenset({"parent"}),
@@ -60,6 +62,8 @@ ALLOWED_ROLES: dict[str, frozenset[str]] = {
 }
 
 REQUIRED_ANSWER_KEYS: dict[str, str] = {
+    "choose_substitute": "accepted",
+    "approve_substitute": "approved",
     "submit_fridge_image": "image_id",
     "confirm_ingredients": "items",
     "choose_alternative": "option_id",
@@ -494,6 +498,9 @@ def _check_answer(kind: str, answer: dict[str, Any], pending: dict[str, Any]) ->
             raise InvalidAnswer("option_id must be an offered option id or null")
     if kind == "approve_plan" and not isinstance(answer["approved"], bool):
         raise InvalidAnswer("approved must be a boolean")
+    if kind in ("choose_substitute", "approve_substitute"):
+        if not isinstance(answer[key], bool) or answer.keys() != {key}:
+            raise InvalidAnswer(f"{kind} requires only the boolean field {key}")
     if kind == "confirm_meal" and not isinstance(answer["ate"], bool):
         raise InvalidAnswer("ate must be a boolean")
     if kind == "confirm_taste" and not isinstance(answer["tasted_knowingly"], bool):

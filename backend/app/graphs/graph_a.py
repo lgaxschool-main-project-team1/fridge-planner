@@ -40,9 +40,9 @@ approved result also carries graph B's start input from that final recheck:
 ``menu.name``, ``challenge_vegetable`` and ``food_groups`` (R3 #91). R6 adds
 ``plan_id`` when it stores the approval (#87).
 
-Draft: A4a (substitute product) is not built yet and stops with
-``held(next_step_not_built)``. A10/A11 (shopping link, oven preheat) are not
-graph waits: the graph ends at A9. R6 creates the shopping list from the
+A4a offers one verified substitute and asks for selection and final approval.
+It rechecks consent, the label and household conditions after both waits.
+A10/A11 (shopping link, oven preheat) are separate APIs. R6 creates the shopping list from the
 approved result's ``to_buy`` once when it stores the approval; the external
 shop link and the oven preheat run only when the parent asks (option 2, #143).
 """
@@ -60,8 +60,6 @@ from app.graphs.fridge_check import (
 )
 from app.graphs.menu_choice import MenuChoiceState, MenuChoiceTools, add_menu_choice_nodes
 
-# Draft-only hold reason; removed when A4a is wired in.
-NOT_BUILT = "next_step_not_built"
 # Neither R3 nor the chosen candidate named the menu (graph B needs it, R6 #121).
 MENU_NAME_MISSING = {"code": "menu_name_missing", "rule": "integrity", "target": {}}
 # A8 issues that rule out only this menu, so A7 can look for another (R3 #60).
@@ -142,6 +140,21 @@ class RecheckTools(Protocol):
 class GraphATools(MenuChoiceTools, FridgeCheckTools, AlternativeTools, RecheckTools, Protocol):
     """R6 lookups, R3 ranking/lunch/alternative/recheck Tools and R1/R6 Vision."""
 
+    def load_substitute_candidates(self, household_id: str, meal_date: str) -> dict[str, Any]:
+        """R6: return partner_display and candidates in presentation order."""
+
+    def load_product_facts(self, household_id: str, product_id: str) -> dict[str, Any] | None:
+        """R6: return the current candidate, or None if missing or consent is off."""
+
+    def check_substitute_product(
+        self,
+        conditions: dict[str, Any],
+        product: dict[str, Any],
+        *,
+        seen_label_hash: str | None = None,
+    ) -> dict[str, Any]:
+        """R3: return the verdict and the fields needed by graph B."""
+
 
 class GraphAState(MenuChoiceState, FridgeCheckState, total=False):
     # Start input from the API request (``meal_date`` is in MenuChoiceState).
@@ -157,6 +170,7 @@ class GraphAState(MenuChoiceState, FridgeCheckState, total=False):
     plan: dict[str, Any] | None
     recheck_count: int
     ingredient_resolutions: list[dict[str, Any]]
+    substitute_product: dict[str, Any]
 
 
 def required_ids(state: GraphAState) -> list[str]:
@@ -226,6 +240,29 @@ def _required_from(menu: dict[str, Any]) -> tuple[list[dict[str, Any]], list[str
 
 def _text(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
+
+
+def _substitute_summary(product: Any) -> dict[str, Any] | None:
+    if not isinstance(product, dict) or product.get("is_partner") is not True:
+        return None
+    facts = product.get("product_facts")
+    product_id = product.get("product_id")
+    if (
+        not isinstance(facts, dict)
+        or not _text(product_id)
+        or facts.get("product_id") != product_id
+    ):
+        return None
+    label_hash = facts.get("label_hash")
+    if not all(_text(value) for value in (product.get("name"), product.get("source"), label_hash)):
+        return None
+    return {
+        "product_id": product_id,
+        "name": product["name"].strip(),
+        "is_partner": True,
+        "source": product["source"],
+        "label_hash": label_hash,
+    }
 
 
 def _served(final: dict[str, Any], menu: dict[str, Any]) -> dict[str, Any]:
@@ -563,13 +600,63 @@ def build_graph_a(tools: GraphATools, checkpointer):
             },
         }
 
-    def not_built(state: GraphAState) -> dict:
-        # Draft stop for A4a (substitute product): never "approved".
-        result = {"status": "held", "reason": NOT_BUILT, "next_step": "A4a"}
-        return {"stage": "not_built", "result": result}
-
     def cannot_cook(state: GraphAState) -> dict:
-        return {"stage": "cannot_cook", "next_step": "A4a"}
+        household_id, meal_date = state["household_id"], state["meal_date"]
+        lookup = tools.load_substitute_candidates(household_id, meal_date)
+        candidates = lookup["candidates"] if lookup["partner_display"] is True else []
+        if candidates:
+            conditions = tools.load_menu_context(household_id, meal_date)["conditions"]
+            for product in candidates:
+                summary = _substitute_summary(product)
+                if (
+                    summary is not None
+                    and tools.check_substitute_product(conditions, product)["ok"] is True
+                ):
+                    return {"stage": "cannot_cook", "substitute_product": summary}
+        return {"stage": "cannot_cook", "result": {"status": "held", "reason": "no_substitute"}}
+
+    def choose_substitute(state: GraphAState) -> dict:
+        answer = interrupt({"kind": "choose_substitute", "product": state["substitute_product"]})
+        if not answer["accepted"]:
+            return {"stage": "choose_substitute", "result": {"status": "rejected"}}
+        return {"stage": "choose_substitute"}
+
+    def check_current_substitute(state: GraphAState) -> dict:
+        shown = state["substitute_product"]
+        household_id = state["household_id"]
+        product = tools.load_product_facts(household_id, shown["product_id"])
+        if product is None:
+            return {"status": "held", "reason": "no_substitute"}
+        summary = _substitute_summary(product)
+        if summary is None or summary["product_id"] != shown["product_id"]:
+            return {"status": "held", "reason": "needs_confirmation"}
+        conditions = tools.load_menu_context(household_id, state["meal_date"])["conditions"]
+        checked = tools.check_substitute_product(
+            conditions, product, seen_label_hash=shown["label_hash"]
+        )
+        if checked["issues"]:
+            return {"status": "held", "reason": "validation_failed"}
+        if checked["ok"] is not True:
+            return {"status": "held", "reason": "needs_confirmation"}
+        return {
+            "status": "substitute",
+            "accepted": True,
+            "product": summary,
+            "menu": {"name": checked["name"]},
+            "food_groups": checked["food_groups"],
+            "challenge_vegetable": None,
+        }
+
+    def recheck_substitute(state: GraphAState) -> dict:
+        checked = check_current_substitute(state)
+        if checked["status"] == "held":
+            return {"stage": "recheck_substitute", "result": checked}
+        return {"stage": "recheck_substitute", "substitute_product": checked["product"]}
+
+    def approve_substitute(state: GraphAState) -> dict:
+        answer = interrupt({"kind": "approve_substitute", "product": state["substitute_product"]})
+        result = check_current_substitute(state) if answer["approved"] else {"status": "rejected"}
+        return {"stage": "approve_substitute", "result": result}
 
     def hold(state: GraphAState) -> dict:
         reason = state["hold_reason"]
@@ -615,7 +702,9 @@ def build_graph_a(tools: GraphATools, checkpointer):
     builder.add_node("resolve_ingredients", resolve_ingredients)
     builder.add_node("approve_plan", approve_plan)
     builder.add_node("cannot_cook", cannot_cook)
-    builder.add_node("not_built", not_built)
+    builder.add_node("choose_substitute", choose_substitute)
+    builder.add_node("recheck_substitute", recheck_substitute)
+    builder.add_node("approve_substitute", approve_substitute)
     builder.add_node("hold", hold)
 
     builder.add_edge(START, "load_menu_context")
@@ -642,7 +731,21 @@ def build_graph_a(tools: GraphATools, checkpointer):
         ["recheck", "hold"],
     )
     builder.add_edge("approve_plan", END)
-    builder.add_edge("cannot_cook", "not_built")
-    builder.add_edge("not_built", END)
+    builder.add_conditional_edges(
+        "cannot_cook",
+        lambda state: END if state.get("result") else "choose_substitute",
+        [END, "choose_substitute"],
+    )
+    builder.add_conditional_edges(
+        "choose_substitute",
+        lambda state: END if state.get("result") else "recheck_substitute",
+        [END, "recheck_substitute"],
+    )
+    builder.add_conditional_edges(
+        "recheck_substitute",
+        lambda state: END if state.get("result") else "approve_substitute",
+        [END, "approve_substitute"],
+    )
+    builder.add_edge("approve_substitute", END)
     builder.add_edge("hold", END)
     return builder.compile(checkpointer=checkpointer)

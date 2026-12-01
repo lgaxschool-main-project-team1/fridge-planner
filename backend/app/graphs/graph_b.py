@@ -221,7 +221,10 @@ def build_graph_b(tools: MealRecordTools, checkpointer):
 
     def start(state: MealRecordState) -> dict[str, Any]:
         plan = state.get("plan")
-        if not isinstance(plan, dict) or plan.get("status") != "approved":
+        if not isinstance(plan, dict) or (
+            plan.get("status") != "approved"
+            and not (plan.get("status") == "substitute" and plan.get("accepted") is True)
+        ):
             raise ValueError("graph B starts only from an approved dinner plan")
         if not _text(plan.get("plan_id")) or not _text((plan.get("menu") or {}).get("name")):
             raise ValueError("plan_id and menu name are required")

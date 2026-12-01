@@ -7,7 +7,7 @@ from conftest import all_labels, base_conditions
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 
-from app.graphs.graph_a import NOT_BUILT, build_graph_a
+from app.graphs.graph_a import build_graph_a
 from app.graphs.menu_choice import lunch_food_groups, with_today_lunch
 from app.graphs.runner import GraphRunner, InMemoryJobLedger, InvalidAnswer, JobForbidden
 from app.planning.menu_tools import R3MenuTools
@@ -60,6 +60,9 @@ class FakeTools:
 
     def check_photo_quality(self, image_id):
         return {"ok": True, "reason": None}
+
+    def load_substitute_candidates(self, household_id, meal_date):
+        return {"partner_display": False, "candidates": []}
 
     def recognize_ingredients(self, image_id, required):
         raise AssertionError("A1-A4 tests stop before Vision")
@@ -308,7 +311,7 @@ def test_cannot_cook_stops_before_photos_without_approval():
     job = answer(runner, job, {"cannot_cook": True})
 
     assert (job.status, job.result_status) == ("done", "held")
-    assert job.result == {"status": "held", "reason": NOT_BUILT, "next_step": "A4a"}
+    assert job.result == {"status": "held", "reason": "no_substitute"}
 
 
 def test_no_candidate_holds_without_waiting():

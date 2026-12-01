@@ -12,6 +12,8 @@ WAIT_POINTS: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {
         {"options": [{"candidate_id": "C001"}], "cannot_cook_option": True},
         {"candidate_id": "C001"},
     ),
+    "choose_substitute": ({"product": {"product_id": "p1"}}, {"accepted": True}),
+    "approve_substitute": ({"product": {"product_id": "p1"}}, {"approved": True}),
     "submit_fridge_image": ({"target": "fridge", "required": []}, {"image_id": "img-1"}),
     "confirm_ingredients": (
         {"final": False, "items": [{"ingredient_id": "tofu"}]},
