@@ -17,30 +17,37 @@ class SchoolMealSaveConflict(ValueError):
 def _confirmed_rows(source_id: str, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     if not isinstance(source_id, str) or not source_id.strip() or len(source_id) > 191:
         raise ValueError("Invalid school meal source")
-    if not rows:
+    if not isinstance(rows, list) or not rows:
         raise ValueError("At least one confirmed school meal is required")
 
     cells = []
     for row in rows:
+        if not isinstance(row, dict):
+            raise ValueError("School meal row must be an object")
         if row.get("source_id") != source_id or row.get("confirmed") is not True:
             raise ValueError("Only confirmed rows for the requested source can be saved")
 
-        items = row["items"]
+        items = row.get("items")
         if not isinstance(items, list):
             raise ValueError("School meal items must be an array")
 
+        meal = row.get("meal")
+        confirmed_empty = row.get("confirmed_empty", False)
+        if not isinstance(meal, str) or type(confirmed_empty) is not bool:
+            raise ValueError("Invalid school meal or confirmed_empty")
+
+        menus = []
+        for item in items:
+            if not isinstance(item, dict) or "menu" not in item or "allergy_numbers" not in item:
+                raise ValueError("School meal item requires menu and allergy_numbers")
+            menus.append({"name": item["menu"], "allergy_numbers": item["allergy_numbers"]})
+
         cells.append(
             {
-                "date": row["date"],
-                "meal": row["meal"],
-                "confirmed_empty": row.get("confirmed_empty", False),
-                "menus": [
-                    {
-                        "name": item["menu"],
-                        "allergy_numbers": item["allergy_numbers"],
-                    }
-                    for item in items
-                ],
+                "date": row.get("date"),
+                "meal": meal,
+                "confirmed_empty": confirmed_empty,
+                "menus": menus,
             }
         )
 
