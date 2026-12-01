@@ -447,6 +447,62 @@ def main() -> None:
         "MySQL schedule cleanup: type, household, failed deletion and retry verified."
     )
 
+    with open_mysql() as connection:
+        tiny_crop_photo = reserve_image_upload(
+            connection,
+            household_id=household_id,
+            user_id=user_id,
+            image_type="plate_after",
+            request_key=uuid4(),
+            request_hash=request_hash,
+        )
+        assert mark_image_stored(
+            connection, household_id=household_id, image_id=tiny_crop_photo.image_id
+        )
+
+    jpeg = BytesIO()
+    Image.new("RGB", (96, 96), "blue").save(jpeg, format="JPEG")
+    jpeg.seek(0)
+    storage = Mock()
+    storage.get_object.return_value = {"Body": jpeg}
+    storage.delete_object.side_effect = [
+        None,
+        OSError("original deletion failed"),
+        None,
+        None,
+    ]
+    finalization = {
+        "household_id": household_id,
+        "crop": CalendarCrop(0, 0, 0.001, 0.5),
+        "s3": storage,
+        "bucket": "ci-photo-bucket",
+    }
+    try:
+        finalize_plate_image(tiny_crop_photo.image_id, **finalization)
+    except OSError:
+        pass
+    else:
+        raise AssertionError("Original deletion failure was not reported")
+
+    lookup = {
+        "household_id": household_id,
+        "image_id": UUID(tiny_crop_photo.image_id),
+        "user_id": user_id,
+    }
+    with open_mysql() as connection:
+        assert read_image_status(connection, **lookup) == ("plate_after", "deleting")
+        assert read_image_content_key(connection, **lookup) is None
+    expected = {"image_id": tiny_crop_photo.image_id, "status": "deleted"}
+    assert finalize_plate_image(tiny_crop_photo.image_id, **finalization) == expected
+    assert finalize_plate_image(tiny_crop_photo.image_id, **finalization) == expected
+    storage.get_object.assert_called_once()
+    storage.put_object.assert_not_called()
+    assert storage.delete_object.call_count == 4
+    assert storage.delete_object.call_args.kwargs["Key"] == tiny_crop_photo.object_key
+    print(
+        "MySQL plate finalization: subpixel crop deletes the original and retries safely."
+    )
+
 
 if __name__ == "__main__":
     main()

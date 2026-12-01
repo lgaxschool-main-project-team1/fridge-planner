@@ -35,6 +35,10 @@ class CalendarCrop:
             raise ValueError("Invalid normalized plate crop")
 
 
+class PlateCropTooSmall(ValueError):
+    """The requested region contains no full pixel."""
+
+
 def crop_plate_image(content: bytes, crop: CalendarCrop) -> bytes:
     if len(content) > MAX_IMAGE_BYTES:
         raise ValueError("Plate image exceeds the upload size limit")
@@ -49,7 +53,7 @@ def crop_plate_image(content: bytes, crop: CalendarCrop) -> bytes:
             floor((crop.y + crop.height) * height),
         )
         if box[0] >= box[2] or box[1] >= box[3]:
-            raise ValueError("Plate crop does not contain a full pixel")
+            raise PlateCropTooSmall("Plate crop does not contain a full pixel")
         cropped = image.crop(box).convert("RGB")
         cropped.thumbnail((1024, 1024))
         output = BytesIO()
@@ -87,7 +91,7 @@ def _lock_plate(cursor, household: str, image_id: str):
         (household, image_id),
     )
     row = cursor.fetchone()
-    if row is None or row[0] not in ("finalizing", "finalized", "deleted"):
+    if row is None or row[0] not in ("finalizing", "finalized", "deleting", "deleted"):
         raise ValueError("Plate image is unavailable for finalization")
     return row
 
@@ -116,16 +120,27 @@ def finalize_plate_image(
         try:
             status, original, calendar = _lock_plate(cursor, household, image_id)
             if status == "finalizing" and calendar is None and crop is not None:
-                calendar = calendar_key
-                _store_calendar_photo(s3, bucket, original, calendar, crop)
-                cursor.execute(
-                    """
-                    UPDATE household_image
-                    SET finalized_object_key = %s, updated_at = UTC_TIMESTAMP(6)
-                    WHERE household_id = %s AND id = %s
-                    """,
-                    (calendar, household, image_id),
-                )
+                try:
+                    _store_calendar_photo(s3, bucket, original, calendar_key, crop)
+                except PlateCropTooSmall:
+                    # Persist the no-crop decision before touching the original.
+                    cursor.execute(
+                        """
+                        UPDATE household_image
+                        SET status = 'deleting', updated_at = UTC_TIMESTAMP(6)
+                        WHERE household_id = %s AND id = %s
+                        """,
+                        (household, image_id),
+                    )
+                else:
+                    cursor.execute(
+                        """
+                        UPDATE household_image
+                        SET finalized_object_key = %s, updated_at = UTC_TIMESTAMP(6)
+                        WHERE household_id = %s AND id = %s
+                        """,
+                        (calendar_key, household, image_id),
+                    )
             connection.commit()
         except Exception:
             connection.rollback()
@@ -135,9 +150,10 @@ def finalize_plate_image(
         connection.begin()
         try:
             status, original, calendar = _lock_plate(cursor, household, image_id)
-            if status == "finalizing":
+            if status == "finalizing" or (status == "deleting" and calendar is None):
+                previous_status = status
                 if calendar is None:
-                    if crop is not None:
+                    if crop is not None and previous_status == "finalizing":
                         raise RuntimeError("Calendar photo was not recorded")
                     # A prior write can have succeeded before its database commit failed.
                     s3.delete_object(Bucket=bucket, Key=calendar_key)
@@ -146,9 +162,9 @@ def finalize_plate_image(
                 cursor.execute(
                     """
                     UPDATE household_image SET status = %s, updated_at = UTC_TIMESTAMP(6)
-                    WHERE household_id = %s AND id = %s
+                    WHERE household_id = %s AND id = %s AND status = %s
                     """,
-                    (status, household, image_id),
+                    (status, household, image_id, previous_status),
                 )
             connection.commit()
         except Exception:
