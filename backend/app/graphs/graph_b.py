@@ -15,8 +15,10 @@ Rules kept here (CLAUDE.md, planning doc graph B):
 - ``ate: false`` skips the photo and taste questions and records ``not_eaten``.
 - A face in the plate photo: the photo is deleted and Vision is never called.
 - Photos are optional: after 3 tries (1 + 2 retakes) the graph goes on without
-  one. A quality tool error uses a retake and a Vision error leaves the hint unknown.
-- The plate state is a hint shown on the taste screen; "unknown" asks nothing.
+  one. A quality tool error uses a retake and a Vision error leaves the hint
+  ``indeterminate``.
+- The plate state is a hint shown on the taste screen; ``indeterminate`` asks
+  nothing. ``None`` means there is no photo (skipped, rejected or out of tries).
 - No answer before the deadline is handled outside the graph; silence is never
   turned into "not eaten". B1 ``confirm_meal`` -> ``expired`` (R6 writes one
   ``unconfirmed`` row only if the record key has no row, in the expiry
@@ -48,7 +50,9 @@ logger = logging.getLogger(__name__)
 
 # 1 first photo + 2 retakes (CLAUDE.md "재촬영 최대 2회").
 MAX_PLATE_PHOTOS = 3
-PLATE_STATES = frozenset({"as_is", "reduced", "almost_gone", "unknown"})
+# R1 ``plate_vision.md`` ``remaining_state`` values (2026-12-01 decision, #153).
+# Anything else, including the old names, becomes ``indeterminate``.
+PLATE_STATES = frozenset({"unchanged", "reduced", "almost_none", "indeterminate"})
 # Waits after B1 ``ate: true``: a passed deadline records the dinner and ends
 # ``done(approved)`` instead of ``expired`` (state.md section 5, #87).
 DEADLINE_DONE_KINDS = frozenset({"submit_plate_image", "confirm_taste"})
@@ -66,8 +70,10 @@ class MealRecordTools(Protocol):
         ...
 
     def read_plate_state(self, image_id: str, menu_name: str) -> dict[str, Any]:
-        """R1/R6 Vision: {"plate_state": "as_is" | "reduced" | "almost_gone" | "unknown",
-        "calendar_crop": {"x", "y", "width", "height"} | None}.
+        """R1/R6 Vision: {"plate_state": "unchanged" | "reduced" | "almost_none"
+        | "indeterminate", "calendar_crop": {"x", "y", "width", "height"} | None}.
+
+        ``plate_state`` carries R1's ``remaining_state`` value (key unchanged, #153).
 
         ``calendar_crop`` is normalized to the orientation-corrected photo
         (R1 ``plate_vision.md``); ``None`` when the target plate is unclear.
@@ -289,7 +295,7 @@ def build_graph_b(tools: MealRecordTools, checkpointer):
         result = result if isinstance(result, dict) else {}
         plate_state = result.get("plate_state")
         if not isinstance(plate_state, str) or plate_state not in PLATE_STATES:
-            plate_state = "unknown"
+            plate_state = "indeterminate"
         return {
             **update,
             "issues": [],
@@ -302,7 +308,8 @@ def build_graph_b(tools: MealRecordTools, checkpointer):
             {
                 "kind": "confirm_taste",
                 "vegetable": state["plan"]["challenge_vegetable"],
-                # Hint only; "unknown" is shown as "사진으로 판단하기 어려워요" (R4).
+                # Hint only; "indeterminate" is shown as "사진으로 판단하기 어려워요" (R4),
+                # None means no photo.
                 "plate_state": state.get("plate_state"),
             }
         )

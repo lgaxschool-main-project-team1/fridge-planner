@@ -239,14 +239,39 @@ def test_out_of_scope_photo_is_not_read_or_deleted():
     assert "vision" not in tools.calls and "delete" not in tools.calls
 
 
-@pytest.mark.parametrize("plate_state", ["eaten_all", RuntimeError("vision unavailable")])
-def test_unexpected_plate_state_becomes_unknown(plate_state):
+@pytest.mark.parametrize("plate_state", ["unchanged", "reduced", "almost_none", "indeterminate"])
+def test_r1_remaining_state_values_pass_through(plate_state):
+    # R1 plate_vision.md values (2026-12-01, #153). Before, unchanged and
+    # almost_none were silently turned into the fallback.
     tools = Tools(plate_state=plate_state)
     runner, job = start(tools)
     job = reply(runner, job, {"ate": True})
     job = reply(runner, job, {"image_id": "plate-1"})
 
-    assert job.pending["plate_state"] == "unknown"
+    assert job.pending["plate_state"] == plate_state
+    job = reply(runner, job, {"tasted_knowingly": False})
+    assert job.result["plate_state"] == plate_state
+
+
+@pytest.mark.parametrize(
+    "plate_state",
+    [
+        "as_is",  # old graph B names are no longer accepted (#153)
+        "almost_gone",
+        "unknown",
+        "eaten_all",
+        None,
+        3,
+        RuntimeError("vision unavailable"),
+    ],
+)
+def test_unexpected_plate_state_becomes_indeterminate(plate_state):
+    tools = Tools(plate_state=plate_state)
+    runner, job = start(tools)
+    job = reply(runner, job, {"ate": True})
+    job = reply(runner, job, {"image_id": "plate-1"})
+
+    assert job.pending["plate_state"] == "indeterminate"
     job = reply(runner, job, {"tasted_knowingly": True})
     assert job.result_status == "approved"
     assert saved_record(tools)["tasted_knowingly"] is True
@@ -394,7 +419,7 @@ def test_vision_error_finalizes_without_crop():
     runner, job = start(tools)
     job = reply(runner, job, {"ate": True})
     job = reply(runner, job, {"image_id": "plate-1"})
-    assert job.pending["plate_state"] == "unknown"
+    assert job.pending["plate_state"] == "indeterminate"
     reply(runner, job, {"tasted_knowingly": True})
 
     assert tools.calls["finalize"] == [("plate-1", None)]
