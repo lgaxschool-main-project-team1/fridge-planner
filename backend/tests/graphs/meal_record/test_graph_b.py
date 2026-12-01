@@ -1,7 +1,8 @@
 """Graph B (meal_record) through the registered builder, the runner and R3 records."""
 
 import pytest
-from graph_a_fakes import at_approval, plan_ok
+from graph_a_fakes import SOY, TOFU, menu, plan_ok, seen
+from graph_a_fakes import Tools as DinnerPlanTools
 from graph_a_fakes import reply as reply_a
 from langgraph.checkpoint.memory import InMemorySaver
 
@@ -341,23 +342,51 @@ def test_finalize_failure_does_not_block_the_record(caplog):
     assert "cleanup deferred" in caplog.text
 
 
-def test_starts_from_a_real_graph_a_approved_result():
-    # Graph A A9 result (R3 #91 fields) + plan_id the server adds on approval (R6 #87).
+def test_dinner_plan_starts_then_hands_off_to_meal_record():
     served = {"name": "두부 브로콜리 조림", "challenge_vegetable": "브로콜리"}
     final = {**plan_ok(), **served, "food_groups": ["단백질", "채소"]}
-    _, runner_a, job_a = at_approval(rechecks=[plan_ok(), final])
+    dinner_tools = DinnerPlanTools(
+        menu([TOFU], [SOY]), results=[seen("tofu")], rechecks=[plan_ok(), final]
+    )
+    ledger = InMemoryJobLedger()
+    checkpointer = InMemorySaver()
+    dinner_graph = build_graph("dinner_plan", dinner_tools, checkpointer=checkpointer)
+    runner_a = GraphRunner(dinner_graph, "dinner_plan", ledger)
+    job_a = runner_a.start("dinner-job", HOUSEHOLD, {"meal_date": INPUT["meal_date"]})
+    assert job_a.pending["kind"] == "choose_menu"
+    job_a = reply_a(runner_a, job_a, {"candidate_id": "C001"})
+    assert job_a.pending["kind"] == "submit_fridge_image"
+    job_a = reply_a(runner_a, job_a, {"image_id": "img-1"})
+    assert job_a.pending["kind"] == "confirm_ingredients"
+    job_a = reply_a(runner_a, job_a, {"items": [{"ingredient_id": "soy_sauce", "present": True}]})
+    assert job_a.pending["kind"] == "approve_plan"
     job_a = reply_a(runner_a, job_a, {"approved": True})
-    plan = {**job_a.result, "plan_id": "plan-9"}
+    assert (job_a.status, job_a.result_status) == ("done", "approved")
+    assert "plan_id" not in job_a.result
 
+    # Supply the plan_id that the approval store will generate (#101).
+    meal_input = {**INPUT, "plan": {**job_a.result, "plan_id": "plan-9"}}
     tools = Tools()
-    runner, job = start(tools, {"child_id": "child-별님", "meal_date": "2026-12-01", "plan": plan})
+    meal_graph = build_graph("meal_record", tools, checkpointer=checkpointer)
+    runner = GraphRunner(meal_graph, "meal_record", ledger)
+    job = runner.start("meal-job", HOUSEHOLD, meal_input)
     assert job.pending == {"kind": "confirm_meal", "menu": {"name": "두부 브로콜리 조림"}}
-    job = reply(runner, job, {"ate": True})
+    job = reply(runner, job, {"ate": True}, role="member")
+    assert job.pending["kind"] == "submit_plate_image"
     job = reply(runner, job, {"image_id": None})
-    assert job.pending["vegetable"] == "브로콜리"
+    assert (job.pending["kind"], job.pending["vegetable"]) == ("confirm_taste", "브로콜리")
     job = reply(runner, job, {"tasted_knowingly": True})
+    assert (job.status, job.result_status) == ("done", "approved")
 
-    record = saved_record(tools)
+    replay = runner.start("meal-job", HOUSEHOLD, meal_input)
+    assert replay.result == job.result
+    ((record, saved_job_id),) = tools.calls["save"]
+    assert saved_job_id == "meal-job"
+    assert (record["plan_id"], record["status"], record["tasted_knowingly"]) == (
+        "plan-9",
+        "confirmed",
+        True,
+    )
     assert (record["vegetable"], record["food_groups"]) == ("브로콜리", ["단백질", "채소"])
 
 
