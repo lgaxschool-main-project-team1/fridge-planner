@@ -143,3 +143,28 @@ def test_dinner_adapter_holds_when_no_reviewed_menu_is_available(monkeypatch):
 
     assert (result.status, result.result_status) == ("done", "held")
     assert result.result["reason"] == "no_candidate"
+
+
+def test_dinner_adapter_offers_reviewed_menu_without_appliance_data(monkeypatch, verified_catalog):
+    job = claimed_job("dinner_plan")
+    monkeypatch.setattr(tools_factory, "_dinner_catalog", lambda: verified_catalog)
+
+    def menu_context(household_id, meal_date, *, conditions, **kwargs):
+        assert (household_id, meal_date) == (job.household_id, DAY)
+        return {
+            "conditions": {**conditions, "allergy_status": "known", "allergies": []},
+            "school_source_id": None,
+            "food_group_counts": {},
+        }
+
+    monkeypatch.setattr(tools_factory, "build_menu_context", menu_context)
+    runner = GraphRunner(
+        build_graph(job.graph, tools_factory.tools_for_job(job), checkpointer=InMemorySaver()),
+        "dinner_plan",
+        InMemoryJobLedger(),
+    )
+
+    result = runner.start(job.job_id, job.household_id, {"meal_date": DAY})
+
+    assert result.pending["kind"] == "choose_menu"
+    assert result.pending["options"][0]["candidate_id"] == "C001"

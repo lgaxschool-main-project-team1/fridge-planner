@@ -55,7 +55,7 @@ class DinnerPlanTools(R3MenuTools):
             dinners=[],
             favorite_menu_ids=[],
             recent_menu_ids=[],
-            conditions={"appliances": []},
+            conditions={},
         )
 
     build_school_meal = staticmethod(build_school_meal)
