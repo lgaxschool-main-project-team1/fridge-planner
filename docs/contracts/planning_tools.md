@@ -43,6 +43,7 @@ R6가 파싱만 하고 판단 없이 넘기며, R3가 판정한다. `current_pro
 | `allergy_numbers` | 표준 번호(1~19) 정수 목록, 빈 값·파싱 실패는 `null` | `null`이면 `allergy_numbers_missing`. 1~19 밖이면 `allergy_number_unmapped` |
 | `flagged_allergens` | 알레르기 코드 목록(출처 cdNNYn) | 해석 못 한 코드는 `flag_unmapped` |
 | `unknown_components` | 출처를 붙인 미매핑 코드(`sfic:cd20` 등) | 있으면 `unknown_components`(의미를 추측하지 않음) |
+| `cross_contact` | 혼입 우려 알레르기 코드 목록(선택, 기본 `[]`) | 실제 함유(`known`)와 따로 둔다. 해석 못 한 코드는 `cross_contact_unmapped`. 지금은 A4a 대체 상품 검사에서만 판정에 쓴다(#112) |
 | `allergy_text`·`ingredients_text`·`cross_contact_status`·`source_id`·`source_record_id`·`retrieved_on` | 원문·출처 | R3 판정에 쓰지 않고 R6·R4가 부모 확인 화면에 보여 준다 |
 
 - **번호와 플래그의 합집합**에 등록 알레르기·제외가 있으면 부모 확인 전에도 `allergen_hit`(`issues`)이다. 부모 확인으로 풀지 않는다.
@@ -62,7 +63,7 @@ R6가 파싱만 하고 판단 없이 넘기며, R3가 판정한다. `current_pro
   - **증빙 해시 = 부모가 본 해시:** `label_proofs`의 `label_hash`는 클라이언트가 보낸 값이 아니라, **부모가 확인 화면에서 본 원본의 해시**여야 한다. 화면을 띄운 뒤 응답 전에 원본이 바뀌어(H1 → H2) 두 해시가 다르면 그 응답을 H2의 확인으로 인정하지 않는다. 다시 묻는 방식은 R6가 정한다. 확인 화면 응답에 본 해시(`label_hash`)를 함께 실으면 R3도 위처럼 거절한다.
   - R6는 위 조건을 `load_label_context` Mock 테스트로 고정한다.
 - **확인 필요(R5·R6):** 원본 자료가 아예 없는 제품(SFIC·푸드QR에 없음)은 해시를 비교할 근거가 없어 부모의 포장 확인 증빙만으로 인정된다. 이 경우 승인을 막을지, 지금처럼 부모 확인으로 진행할지는 팀 결정이다. 막으면 DB에 없는 제품을 쓰는 가정은 승인할 수 없다.
-- **확인 필요:** 혼입 우려(`cross_contact_status`) 처리와 법정 표시 밖 알레르기(들깨·키위)의 `ingredients_text` 대조는 R5 결정 후 구현한다.
+- **확인 필요:** 재료(A2~A9)의 혼입 우려 처리(대체 상품은 `cross_contact`로 구현, #112)와 법정 표시 밖 알레르기(들깨·키위)의 `ingredients_text` 대조는 R5 결정 후 구현한다.
 
 ## 3. 공통 규칙 결과 코드 — 구현됨
 
@@ -143,6 +144,26 @@ A8 결과는 `ok`, `menu_id`, `version`, `basis_servings`, `ingredients`, `issue
 - `label_unchecked`의 `label_checked_ok`는 성분표를 확인한 현재 제품에만 적용한다. `basis: product_label`, `product_id`, `proof_id`를 서버가 검증해 Tool에 넘긴다. `label_proofs`의 키는 증빙 ID이며, 값에는 `ingredient_id`, `product_id`, `status: confirmed`, `allergens`가 필요하다. 성분표 저장 시 확인자와 확인 시각은 R6가 기록한다. `current_product_ids`는 현재 제품 전체 스냅샷이며 제품 ID가 빠졌거나 변경되면 이전 성분표 승인을 다시 이용할 수 없다.
 - `allergy_unknown`은 `exclude`·`unresolved`만 허용한다. 이미 등록된 알레르기와 필수 제외 조건은 응답으로 바뀌지 않는다.
 - 급식 행의 `items`는 `menu`와 구조화한 `allergy_numbers`를 받는다. 예시 `쇠고기양팟국(송파) ⑤⑥⑯` 또는 `쇠고기양팟국5.6.16.`을 `쇠고기/국`으로 매핑한다. 번호 미입력은 `null`이다. 일부만 매핑되면 `partial`로 알려진 메뉴의 겹침을 적용한다. 매핑된 메뉴가 하나도 없으면 `mapping_failed`로 확인이 필요하고, 조회할 자료가 없으면 `none`으로 진행한다.
+
+### A4a 대체 상품 검사 — 구현됨(형식은 #112 제안)
+
+`check_substitute_product(conditions, product, *, seen_label_hash=None)`는 "오늘은 요리 못 해요" 대체 상품 1개가 제시해도 되는지 본다. A4a-2(후보마다)와 A4a-4(최신 원본으로 재검사)에서 같은 함수를 쓴다.
+
+- 입력 `product`: `{product_id, name, food_groups?, product_facts}`. `product_facts`는 위 "제품 원본 값"과 같은 모양이고 `product_id`가 같아야 한다. 형식이 틀리거나 이름이 비면 `issues`에 `product_invalid`만 담는다.
+- 반환: `{ok, issues, needs_confirmation, name, food_groups, challenge_vegetable: null}`. 항목은 3절과 같은 `{code, rule, target, message}`이며 `target.product_id`를 갖는다. **A4a는 `ok: true`인 상품만 제시**하고, A4a 안에서 부모 확인 질문은 만들지 않는다.
+
+| 경우 | 위치 | 코드 |
+| --- | --- | --- |
+| 원문 번호·플래그 합집합에 등록 알레르기 | `issues` | `allergen_hit` (부모 확인으로 해제 불가) |
+| 알레르기 상태 미등록·조건 형식 오류·해석 불가 알레르기/제외 | `issues` | `allergy_status_missing`·`conditions_invalid`·`allergy_unresolved`·`exclusion_unresolved` |
+| 알레르기 '모름' 가족 | `needs_confirmation` | `allergy_unknown` |
+| 원본 의심(번호 없음·불일치·미매핑·미확인 원재료·해시 없음, 번호가 빈 목록 `[]`) | `needs_confirmation` | `label_unconfirmed` (`target.facts_doubts`, 빈 목록은 `allergy_numbers_empty`) |
+| 혼입 우려가 등록 알레르기와 겹침 | `needs_confirmation` | `cross_contact` |
+| 재료 제외 조건이 있음(원본은 알레르기만 알려 주므로 확인 불가) | `needs_confirmation` | `exclusion_unverified` |
+| `seen_label_hash`(A4a-3에서 부모가 본 해시)와 최신 해시가 다름 | `needs_confirmation` | `label_changed` |
+
+- `food_groups`: 검수된 상품 자료의 값만 쓴다. 목록이 비었거나 5개 식품군(곡류·단백질·채소·과일·유제품) 밖의 값이 하나라도 있으면 `[]`이다. 상품 이름으로 추정하지 않는다(B 식후 기록 집계에 들어감).
+- 급식 겹침은 상품에 주재료·조리법 분류가 없어 검사하지 않는다.
 
 ### C 급식 등록 변환 — 구현됨(형식은 #65 제안)
 

@@ -26,12 +26,14 @@ class ProductFacts:
     (their union, plan 14:38 p.21). ``doubts``: why the data cannot be trusted
     alone (numbers missing, numbers and flags disagree, unmapped codes). Facts
     never approve a label by themselves; the parent still checks the package.
+    ``cross_contact``: may-contain allergens, kept apart from what is contained.
     """
 
     product_id: str
     label_hash: str | None
     known: frozenset[str]
     doubts: tuple[str, ...]
+    cross_contact: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -78,6 +80,7 @@ def _product_facts(fact: Any) -> ProductFacts | None:
     numbers = fact.get("allergy_numbers")
     flags = fact.get("flagged_allergens", [])
     unknown = fact.get("unknown_components", [])
+    contact = fact.get("cross_contact", [])
     if (
         not isinstance(product, str)
         or not product
@@ -85,9 +88,11 @@ def _product_facts(fact: Any) -> ProductFacts | None:
         or (numbers is not None and not isinstance(numbers, list))
         or not isinstance(flags, list)
         or not isinstance(unknown, list)
+        or not isinstance(contact, list)
         or any(type(n) is not int for n in numbers or [])
         or any(not isinstance(f, str) for f in flags)
         or any(not isinstance(u, str) for u in unknown)
+        or any(not isinstance(c, str) for c in contact)
     ):
         return None
     doubts: list[str] = []
@@ -114,11 +119,19 @@ def _product_facts(fact: Any) -> ProductFacts | None:
         doubts.append("numbers_flags_disagree")
     if unknown:
         doubts.append("unknown_components")
+    from_contact: set[str] = set()
+    for code in contact:
+        try:
+            from_contact.add(allergens.normalize(code))
+        except allergens.UnknownAllergen:
+            if "cross_contact_unmapped" not in doubts:
+                doubts.append("cross_contact_unmapped")
     return ProductFacts(
         product_id=product,
         label_hash=label_hash,
         known=frozenset(from_numbers | from_flags),
         doubts=tuple(doubts),
+        cross_contact=frozenset(from_contact),
     )
 
 

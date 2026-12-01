@@ -8,7 +8,7 @@ from typing import Any
 
 from app.planning import allergens
 from app.planning.catalog import PANTRY, Catalog, load_catalog
-from app.planning.conditions import ProductFacts, parse
+from app.planning.conditions import ProductFacts, _product_facts, parse
 from app.planning.planner import active_rows
 from app.planning.quantities import merge_amounts
 from app.planning.rules import _entry, check_combo
@@ -539,6 +539,107 @@ class R3MenuTools:
             },
             "held_reason": "no_safe_menu" if not replacements and not can_shop else None,
         }
+
+    def check_substitute_product(self, conditions, product, *, seen_label_hash=None):
+        """A4a: whether one packaged substitute is safe to offer, from its source facts.
+
+        Same rules as ingredients (numbers and flags as a union, a registered hit
+        cannot be confirmed away). Anything that needs the parent (unknown allergy
+        status, doubtful facts, may-contain, ingredient exclusions the facts cannot
+        show, a label that changed since ``seen_label_hash``) goes to
+        ``needs_confirmation``; A4a offers only ``ok`` products. Food groups come
+        from the reviewed source only, never guessed from the name (#112).
+        """
+        cond = parse(conditions, self.catalog)
+        result: dict[str, Any] = {
+            "ok": False,
+            "issues": [],
+            "needs_confirmation": [],
+            "name": None,
+            "food_groups": [],
+            "challenge_vegetable": None,
+        }
+        issues, confirm = result["issues"], result["needs_confirmation"]
+        valid = isinstance(product, Mapping)
+        product_id = product.get("product_id") if valid else None
+        name = product.get("name") if valid else None
+        facts = _product_facts(product.get("product_facts")) if valid else None
+        target = {"product_id": product_id if isinstance(product_id, str) else None}
+        if (
+            facts is None
+            or facts.product_id != product_id
+            or not isinstance(name, str)
+            or not name.strip()
+        ):
+            issues.append(_entry("product_invalid", "integrity", target, "상품 자료 형식 오류"))
+            return result
+
+        # Conditions that cannot be read: never "no allergies".
+        if cond.invalid_fields:
+            fields = {**target, "fields": list(cond.invalid_fields)}
+            issues.append(
+                _entry("conditions_invalid", "conditions", fields, "형식이 잘못된 가족 조건")
+            )
+        if cond.allergy_status == "missing":
+            issues.append(
+                _entry("allergy_status_missing", "allergy", target, "알레르기 상태 미등록")
+            )
+        for value in cond.unresolved_allergies:
+            issues.append(
+                _entry(
+                    "allergy_unresolved",
+                    "allergy",
+                    {**target, "value": value},
+                    "해석 불가 알레르기",
+                )
+            )
+        for value in cond.unresolved_exclusions:
+            issues.append(
+                _entry(
+                    "exclusion_unresolved", "allergy", {**target, "value": value}, "해석 불가 제외"
+                )
+            )
+
+        found = allergens.hits(facts.known, cond.avoid)
+        if found:
+            hit = {**target, "allergens": sorted(found)}
+            issues.append(_entry("allergen_hit", "allergy", hit, f"{name}: 가족 알레르기 재료"))
+        if cond.allergy_status == "unknown":
+            unknown = {**target, "allergens": sorted(facts.known)}
+            confirm.append(
+                _entry("allergy_unknown", "allergy", unknown, "알레르기 '모름' 가족 확인 필요")
+            )
+        doubts = list(facts.doubts)
+        if product["product_facts"].get("allergy_numbers") == []:
+            # Facts alone approve a substitute: an empty list may be a failed parse, not "none".
+            doubts.append("allergy_numbers_empty")
+        if doubts:
+            doubt = {**target, "facts_doubts": doubts}
+            confirm.append(_entry("label_unconfirmed", "label", doubt, f"{name}: 성분표 확인 필요"))
+        contact = allergens.hits(facts.cross_contact, cond.avoid)
+        if contact:
+            may = {**target, "allergens": sorted(contact)}
+            confirm.append(_entry("cross_contact", "allergy", may, f"{name}: 혼입 우려 확인 필요"))
+        if cond.excluded_ids:
+            # Facts list allergens, not ingredients: an excluded ingredient cannot be ruled out.
+            excluded = {**target, "ingredient_ids": sorted(cond.excluded_ids)}
+            confirm.append(
+                _entry("exclusion_unverified", "allergy", excluded, "제외 재료 확인 불가")
+            )
+        if seen_label_hash is not None and seen_label_hash != facts.label_hash:
+            confirm.append(
+                _entry("label_changed", "label", target, f"{name}: 부모 확인 뒤 성분표 변경")
+            )
+
+        groups = product.get("food_groups")
+        if (
+            isinstance(groups, list)
+            and groups
+            and all(group in FOOD_GROUP_ORDER for group in groups)
+        ):
+            result["food_groups"] = [group for group in FOOD_GROUP_ORDER if group in groups]
+        result.update(name=name.strip(), ok=not issues and not confirm)
+        return result
 
     def suggest_next_month_menus(self, conditions, summary, *, recent_menu_ids=()):
         """Use observed food-group coverage as a tie-breaker, then recheck safety.
