@@ -385,9 +385,13 @@ def build_graph_a(tools: GraphATools, checkpointer):
         )
 
     def recheck(state: GraphAState) -> dict:
-        conditions, _ = _with_products(
-            state["conditions"], state["household_id"], required_ids(state)
-        )
+        latest = tools.load_menu_context(state["household_id"], state["meal_date"])["conditions"]
+        current = {
+            **state["conditions"],
+            "allergy_status": latest.get("allergy_status", "unknown"),
+            "allergies": list(latest.get("allergies") or []),
+        }
+        conditions, _ = _with_products(current, state["household_id"], required_ids(state))
         plan = _recheck(state, conditions)
         codes = _issue_codes(plan)
         if "presence_not_ready" in codes:

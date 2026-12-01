@@ -47,6 +47,39 @@ def test_recheck_uses_latest_product_ids():
     assert call["excluded_ingredient_ids"] == []
 
 
+def test_a8_and_a9_use_latest_allergy_conditions(monkeypatch):
+    snapshots = iter(
+        [
+            ("known", ["대두"]),  # A1 최초 조회
+            ("unknown", []),  # A8 재검사 전 철회
+            ("known", ["밀"]),  # A9 승인 전 재동의 후 수정
+        ]
+    )
+
+    def load_menu_context(self, household_id, meal_date):
+        status, allergies = next(snapshots)
+        return {
+            "conditions": {
+                **base_conditions(),
+                "allergy_status": status,
+                "allergies": allergies,
+            },
+            "school_source_id": None,
+        }
+
+    monkeypatch.setattr(Tools, "load_menu_context", load_menu_context)
+
+    tools, runner, job = at_approval()
+    assert job.pending["kind"] == "approve_plan"
+    assert tools.a8_calls[0]["conditions"]["allergy_status"] == "unknown"
+    assert tools.a8_calls[0]["conditions"]["allergies"] == []
+
+    reply(runner, job, {"approved": True})
+
+    assert tools.a8_calls[-1]["conditions"]["allergy_status"] == "known"
+    assert tools.a8_calls[-1]["conditions"]["allergies"] == ["밀"]
+
+
 def test_label_check_round_then_recheck_reaches_approval():
     tools, runner, job = at_approval(rechecks=[plan_with(needs=[LABEL_NEED]), plan_ok()])
     assert job.pending == {
