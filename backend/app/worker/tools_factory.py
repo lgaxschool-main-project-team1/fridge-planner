@@ -1,9 +1,7 @@
 """Worker adapters for dinner planning and NEIS school meal registration."""
 
-import os
 from collections.abc import Callable
 from functools import lru_cache
-from pathlib import Path
 from typing import Any
 from uuid import UUID
 
@@ -108,11 +106,7 @@ class SchoolMealTools:
 
 @lru_cache(maxsize=1)
 def _dinner_catalog() -> Catalog:
-    demo_catalog_dir = os.environ.get("ONEEAT_DEMO_CATALOG_DIR")
-    if demo_catalog_dir is None:
-        return load_catalog()
-    directory = Path(demo_catalog_dir)
-    return load_catalog(directory / "combos.json", directory / "ingredients.json")
+    return load_catalog()
 
 
 def _dinner_tools(job: ClaimedJob) -> DinnerPlanTools:

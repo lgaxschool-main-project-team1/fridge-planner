@@ -5,6 +5,7 @@ from typing import Any
 from pymysql.connections import Connection
 
 from app.db.households.consents import read_current_consent
+from app.planning.conditions import DEFAULT_SERVINGS
 
 
 class ProfileNotFound(Exception):
@@ -145,7 +146,8 @@ def read_profile_menu_conditions(connection: Connection, *, household_id: str) -
     }
     if members:
         conditions["servings"] = {
-            "adults": sum(member["kind"] == "adult" for member in members),
+            "adults": sum(member["kind"] == "adult" for member in members)
+            or DEFAULT_SERVINGS["adults"],
             "children": sum(member["kind"] == "child" for member in members),
         }
     return conditions

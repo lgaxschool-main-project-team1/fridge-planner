@@ -168,21 +168,3 @@ def test_dinner_adapter_offers_reviewed_menu_without_appliance_data(monkeypatch,
 
     assert result.pending["kind"] == "choose_menu"
     assert result.pending["options"][0]["candidate_id"] == "C001"
-
-
-def test_dinner_catalog_is_selected_only_by_explicit_demo_path(monkeypatch, tmp_path):
-    load = Mock()
-    monkeypatch.setattr(tools_factory, "load_catalog", load)
-    monkeypatch.delenv("ONEEAT_DEMO_CATALOG_DIR", raising=False)
-    tools_factory._dinner_catalog.cache_clear()
-    try:
-        assert tools_factory._dinner_catalog() is load.return_value
-        load.assert_called_once_with()
-
-        load.reset_mock()
-        monkeypatch.setenv("ONEEAT_DEMO_CATALOG_DIR", str(tmp_path))
-        tools_factory._dinner_catalog.cache_clear()
-        assert tools_factory._dinner_catalog() is load.return_value
-        load.assert_called_once_with(tmp_path / "combos.json", tmp_path / "ingredients.json")
-    finally:
-        tools_factory._dinner_catalog.cache_clear()

@@ -352,7 +352,7 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     assert read_profile_menu_conditions(connection, household_id=household_id) == {
         "allergy_status": "unknown",
         "allergies": [],
-        "servings": {"adults": 0, "children": 1},
+        "servings": {"adults": 2, "children": 1},
     }
     update_household_consents(
         connection,
@@ -365,7 +365,7 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     assert read_profile_menu_conditions(connection, household_id=household_id) == {
         "allergy_status": "known",
         "allergies": ["대두"],
-        "servings": {"adults": 0, "children": 1},
+        "servings": {"adults": 2, "children": 1},
     }
     update_household_consents(
         connection,
@@ -381,7 +381,7 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     assert read_profile_menu_conditions(connection, household_id=household_id) == {
         "allergy_status": "unknown",
         "allergies": [],
-        "servings": {"adults": 0, "children": 1},
+        "servings": {"adults": 2, "children": 1},
     }
     update_household_consents(
         connection,

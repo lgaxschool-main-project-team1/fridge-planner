@@ -1,12 +1,13 @@
-# Apply only to an isolated demonstration stack.
+# Use with compose.worker.yaml and the isolated demo service configuration.
 services:
   worker:
+    restart: "no"
     environment:
-      ONEEAT_DEMO_CATALOG_DIR: /run/oneeat/demo-catalog
+      ONEEAT_DINNER_TOOLS_FACTORY: app.worker.tools_factory:tools_for_job
     volumes:
       - type: bind
-        source: ${DEMO_CATALOG_DIR:?Set the approved demonstration catalog directory}
-        target: /run/oneeat/demo-catalog
+        source: ./worker/demo/.generated/combos.json
+        target: /app/app/planning/data/combos.json
         read_only: true
         bind:
           create_host_path: false
