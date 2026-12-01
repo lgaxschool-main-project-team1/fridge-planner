@@ -24,7 +24,7 @@ so their deadline ends ``done(approved)`` with the dinner recorded
 import copy
 import logging
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any, Literal
@@ -286,16 +286,8 @@ class GraphRunner:
             raise JobNotWaiting(job_id)
         if record.version != expected_version:
             raise StaleVersion(f"expected {expected_version}, current {record.version}")
-        kind = record.pending["kind"]
-        if actor_role not in ALLOWED_ROLES[kind]:
-            raise JobForbidden(f"{actor_role} cannot answer {kind}")
         # Validate before claiming so a bad answer can be resent at the same version.
-        _check_answer(kind, answer, record.pending)
-        # These are stored as confirmation records with who/when (docs/04 section 3).
-        if kind in ("resolve_ingredients", "confirm_ingredients") and not _is_text(actor_id):
-            raise InvalidAnswer("ingredient confirmation requires a confirmer ID")
-        if kind == "confirm_schedule_cells" and not _is_text(actor_id):
-            raise InvalidAnswer("schedule confirmation requires a confirmer ID")
+        validate_answer(record.pending, answer, actor_role=actor_role, actor_id=actor_id)
         confirmed = {
             **answer,
             "confirmed_by": {"role": actor_role, "id": actor_id},
@@ -430,6 +422,50 @@ def _check_menu_choice(answer: dict[str, Any], pending: dict[str, Any]) -> None:
     candidate_id = answer["candidate_id"]
     if not _is_text(candidate_id) or candidate_id not in offered:
         raise InvalidAnswer("candidate_id must be an offered candidate id")
+
+
+# Answers stored as confirmation records with who/when (docs/04 section 3).
+CONFIRMER_REQUIRED = frozenset(
+    {"resolve_ingredients", "confirm_ingredients", "confirm_schedule_cells"}
+)
+
+
+def validate_answer(
+    pending: Mapping[str, Any],
+    answer: Any,
+    *,
+    actor_role: str,
+    actor_id: str | None = None,
+) -> None:
+    """Check one answer to a waiting job before it is claimed (R6 #98 resume API).
+
+    ``pending`` is the wait point as the graph raised it: ``{"kind": pending_type,
+    **pending_payload}``, always built from the **stored** ledger row, never from
+    the request. A client-sent kind may only be compared against it, and the same
+    stored ``pending_type`` goes to ``accept_job_response``; otherwise a member
+    could name a member kind against a parent-only wait. The same rules run in
+    ``GraphRunner.resume`` and in the
+    MySQL resume API right before ``accept_job_response``, so a bad answer is
+    rejected without using up the version and can be resent.
+
+    Raises ``JobForbidden`` when ``actor_role`` may not answer this kind
+    (``ALLOWED_ROLES``) and ``InvalidAnswer`` for anything else: unknown kind,
+    missing or wrong-typed keys, choices that were not offered, client-sent
+    ``confirmed_by``/``confirmed_at``, or a missing confirmer ID where a
+    confirmation record is stored. The caller still checks the household,
+    current membership, status, version and deadline. Returns None when valid.
+    """
+    if not isinstance(pending, Mapping):
+        raise InvalidAnswer("pending must be an object with a kind")
+    kind = pending.get("kind")
+    if not isinstance(kind, str) or kind not in ALLOWED_ROLES:
+        raise InvalidAnswer(f"unknown confirmation kind: {kind!r}")
+    if actor_role not in ALLOWED_ROLES[kind]:
+        raise JobForbidden(f"{actor_role} cannot answer {kind}")
+    _check_answer(kind, answer, dict(pending))
+    if kind in CONFIRMER_REQUIRED and not _is_text(actor_id):
+        what = "schedule" if kind == "confirm_schedule_cells" else "ingredient"
+        raise InvalidAnswer(f"{what} confirmation requires a confirmer ID")
 
 
 def _check_answer(kind: str, answer: dict[str, Any], pending: dict[str, Any]) -> None:

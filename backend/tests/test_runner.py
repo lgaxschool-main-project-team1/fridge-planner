@@ -14,6 +14,7 @@ import pytest
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
+from runner_fakes import MEMBER_KINDS, WAIT_POINTS
 
 from app.graphs.runner import (
     ALLOWED_ROLES,
@@ -26,49 +27,6 @@ from app.graphs.runner import (
 )
 
 HOUSEHOLD = "house-1"
-
-# A pending payload and a valid parent answer for every confirmation kind.
-WAIT_POINTS: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {
-    "choose_menu": (
-        {"options": [{"candidate_id": "C001"}], "cannot_cook_option": True},
-        {"candidate_id": "C001"},
-    ),
-    "submit_fridge_image": ({"target": "fridge", "required": []}, {"image_id": "img-1"}),
-    "confirm_ingredients": (
-        {"final": False, "items": [{"ingredient_id": "tofu"}]},
-        {"items": [{"ingredient_id": "tofu", "present": True}]},
-    ),
-    "choose_alternative": ({"options": [{"id": "menu:C002"}]}, {"option_id": "menu:C002"}),
-    "resolve_ingredients": (
-        {"items": [{"ingredient_id": "soy_sauce", "allowed": ["label_checked_ok", "exclude"]}]},
-        {
-            "items": [
-                {
-                    "ingredient_id": "soy_sauce",
-                    "resolution": "label_checked_ok",
-                    "basis": "product_label",
-                    "product_id": "prod-1",
-                    "proof_id": "proof-1",
-                }
-            ]
-        },
-    ),
-    "approve_plan": ({"plan": {}}, {"approved": True}),
-    "submit_schedule_image": ({"issues": []}, {"image_id": "img-1"}),
-    "confirm_schedule_cells": (
-        {
-            "source_type": "photo",
-            "source_id": "daycare",
-            "cells": [],
-            "image_issues": [],
-            "standard_numbers_confirmed": False,
-        },
-        {"period": {"year": 2026, "month": 11}, "cells": [], "ranges": []},
-    ),
-    "confirm_meal": ({"menu": {"name": "두부 조림"}}, {"ate": True}),
-    "submit_plate_image": ({"optional": True, "issues": []}, {"image_id": "plate-1"}),
-    "confirm_taste": ({"vegetable": "브로콜리", "plate_state": None}, {"tasted_knowingly": True}),
-}
 
 
 class StubState(TypedDict, total=False):
@@ -114,9 +72,6 @@ def answer(runner, job, value, role="parent", *, actor_id="test-user"):
 def test_every_allowed_kind_has_a_test_wait_point():
     # A new confirmation kind must get a stub entry here, not be skipped silently.
     assert set(WAIT_POINTS) == set(ALLOWED_ROLES)
-
-
-MEMBER_KINDS = {"confirm_meal", "submit_plate_image"}  # graph B, R2 for R5 (#87)
 
 
 def test_member_may_answer_only_meal_check_and_plate_photo():

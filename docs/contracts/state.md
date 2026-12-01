@@ -97,7 +97,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 - 종료 상태는 `done`·`failed`·`expired`다. 승인·거절·보류는 상태가 아니라 `result_status`로 구분한다.
 - `expired` 작업은 재개할 수 없다(응답은 `409`). R4 화면은 새 작업으로 다시 시작하도록 안내한다.
 - **재개 규칙**
-  1. 응답 형식·역할은 선점 전에 검사한다. 잘못된 응답은 `422`이며 같은 대기 버전으로 다시 보낼 수 있다.
+  1. 응답 형식·역할은 선점 전에 검사한다. 잘못된 응답은 `422`이며 같은 대기 버전으로 다시 보낼 수 있다. 검사는 R2 `app.graphs.runner.validate_answer(pending, answer, actor_role=, actor_id=)` 하나로 한다(`pending` = `{"kind": pending_type, **pending_payload}`, #98). `pending`은 **원장에 저장된** `pending_type`·`pending_payload`로만 만든다. 요청에 온 확인 종류는 그것과 비교만 하고, `accept_job_response`에도 같은 저장값 `pending_type`을 넘긴다(구성원이 부모 전용 대기에 구성원 종류를 적어 통과하는 일 방지). `JobForbidden` → `403`, `InvalidAnswer` → `422`. 메모리 runner(`GraphRunner.resume`)도 같은 함수를 쓰므로 규칙이 두 곳에서 갈라지지 않는다. 가구·현재 멤버십·상태·버전·기한은 호출자(재개 API)가 따로 확인한다.
   2. 조건부 UPDATE: `UPDATE agent_job SET status='resuming', version=version+1, accepted_input=?, accepted_version=? WHERE id=? AND household_id=? AND status='waiting' AND version=? AND (deadline_at IS NULL OR deadline_at > :now)` — 기한이 지난 응답은 선점하지 않고 `409`로 거절하며, 해당 끼니는 미확인으로 남아 기록·집계에서 제외한다(만료 전이가 아직 실행되지 않았어도 동일). `pending_type`·`pending_payload`는 Worker가 다음 상태를 저장할 때까지 유지한다.
   3. 1행 성공했을 때만 Celery에 재개 작업(작업 ID만 전달)을 넣는다. 0행이면 행을 다시 읽어 `deadline_at <= now`이면 `409 DEADLINE_PASSED`(제안·R2 확인 필요, 08 명세에 추가), 그 밖에는 `409 VERSION_CONFLICT`를 반환한다. 여기서 `now`는 UPDATE를 시도할 때 고정한 요청 시각(UTC)이며, 재조회 시각이 아니다. 버전 불일치가 기한 이전에 발생했다면 이후 기한이 지났어도 `VERSION_CONFLICT`다. Worker는 원장의 `accepted_input`을 읽어 재개한다.
   4. UPDATE 후 Celery 등록이 실패하면 `resuming`에 멈출 수 있다. 일정 시간이 지난 `resuming`은 둘 중 하나로 처리한다. 시간 기준·방식(outbox 등)은 **확인 필요**.
