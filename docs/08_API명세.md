@@ -82,12 +82,14 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 
 ## A. 단골 메뉴·저녁 계획·장보기·가상 오븐
 
+저녁 계획 시작 API는 새 작업과 멱등성 결과를 MySQL에 커밋한 뒤 Celery에 작업 ID를 발행한다. 같은 키·같은 입력의 재요청은 기존 ID를 반환한다. 큐 발행에 실패해도 저장된 작업은 `queued`로 남으며 API는 `202`를 반환한다.
+
 | 메서드 · 경로 | 기능 | 주요 입력 → 응답 |
 | --- | --- | --- |
 | GET /menus | 검수 메뉴 검색 | 검색어·페이지 → 메뉴 ID·이름·필요 재료 수·채소 포함 여부 |
 | GET /households/{hid}/favorite-menus | 단골 메뉴 조회 | 가구 ID → 단골 메뉴 목록·버전 |
 | PUT /households/{hid}/favorite-menus | 단골 메뉴 설정 | 칩 선택(최대 20개)·검색 추가·건너뛰기·기대 버전 → 갱신 결과 |
-| POST /households/{hid}/dinner-plans | 저녁 계획 작업 시작 | 식사일, 선택 입력(어른 점심·어른 목표) → 작업 |
+| POST /households/{hid}/dinner-plans | 저녁 계획 작업 시작 | 식사일, 선택 입력(어른 점심·어른 목표) → 202, 작업 ID·queued 상태 |
 | GET /households/{hid}/dinner-plans | 저녁 계획 이력 | 날짜 범위·페이지 → 확정 메뉴 목록 |
 | GET /households/{hid}/dinner-plans/{plan_id} | 계획 상세 | 계획 ID → 확정 메뉴·아이 몫 팁·재료 확인 결과·부족 재료·검증 상태·승인자 |
 | GET /households/{hid}/shopping-list | 장보기 조회 | 페이지 → 부족 재료 항목·상태 |

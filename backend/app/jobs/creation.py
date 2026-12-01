@@ -30,8 +30,8 @@ def create_job_once(
     idempotency_key: UUID,
     graph: GraphName,
     request_payload: dict[str, Any] | None = None,
-) -> str:
-    """Create or replay a job using a connection dedicated to this transaction."""
+) -> tuple[str, bool]:
+    """Return the job ID and whether this transaction created it."""
     key_scope = (created_by, household_id, request_path, str(idempotency_key))
     payload_json = json.dumps(
         request_payload if request_payload is not None else {},
@@ -62,7 +62,7 @@ def create_job_once(
                 job_id = json.loads(stored_result)["job_id"]
 
         connection.commit()
-        return job_id
+        return job_id, stored_result is None
     except Exception:
         connection.rollback()
         raise

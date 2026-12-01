@@ -37,7 +37,7 @@ def api(monkeypatch):
     persist = Mock()
     publish = Mock()
     monkeypatch.setattr(job_responses, "resume_job_once", persist)
-    monkeypatch.setattr(job_responses, "_publish_resume", publish)
+    monkeypatch.setattr(job_responses, "publish_job", publish)
     with TestClient(app) as client:
         yield client, persist, publish
 

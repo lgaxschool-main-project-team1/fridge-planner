@@ -16,6 +16,7 @@ from app.api.errors import api_error
 from app.db.connection import open_mysql
 from app.graphs.runner import InMemoryJobLedger
 from app.jobs.creation import IdempotencyConflict, create_job_once
+from app.jobs.dispatch import publish_job
 from app.jobs.reader import read_mysql_job_summary
 from app.jobs.status import JobSummary, get_household_job_summary
 
@@ -98,7 +99,7 @@ def start_dinner_plan(
 
     try:
         with open_mysql() as connection:
-            job_id = create_job_once(
+            job_id, created = create_job_once(
                 connection,
                 household_id=hid,
                 created_by=user.user_id,
@@ -116,5 +117,16 @@ def start_dinner_plan(
     except (MySQLError, OSError):
         logger.exception("job store unavailable")
         return api_error(503, "JOB_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.")
+
+    if created:
+        try:
+            publish_job(job_id)
+        except Exception as error:
+            # The queued job has committed and can be picked up by recovery.
+            logger.warning(
+                "job start dispatch deferred job_id=%s exception_type=%s",
+                job_id,
+                type(error).__name__,
+            )
 
     return DinnerPlanAccepted(job_id=job_id)

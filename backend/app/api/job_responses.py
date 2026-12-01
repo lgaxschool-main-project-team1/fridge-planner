@@ -16,6 +16,7 @@ from app.api.errors import api_error
 from app.db.connection import open_mysql
 from app.graphs.runner import InvalidAnswer, JobForbidden
 from app.jobs.creation import IdempotencyConflict
+from app.jobs.dispatch import publish_job
 from app.jobs.reader import is_job_id
 from app.jobs.resume import (
     ResumeDeadlinePassed,
@@ -23,7 +24,6 @@ from app.jobs.resume import (
     ResumeVersionConflict,
     resume_job_once,
 )
-from app.worker.config import JOB_QUEUE, JOB_TASK, create_app
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -35,11 +35,6 @@ class JobResponseRequest(BaseModel):
     expected_version: Annotated[int, Field(strict=True, ge=1)]
     type: Annotated[str, Field(min_length=1, max_length=64)]
     data: dict[str, Any]
-
-
-def _publish_resume(job_id: str) -> None:
-    with create_app() as celery:
-        celery.send_task(JOB_TASK, args=[job_id], queue=JOB_QUEUE)
 
 
 @router.post(
@@ -122,7 +117,7 @@ def submit_job_response(
 
     if accepted:
         try:
-            _publish_resume(job_id)
+            publish_job(job_id)
         except Exception as error:
             # The response is already committed. Recovery can republish the job ID.
             logger.warning(
