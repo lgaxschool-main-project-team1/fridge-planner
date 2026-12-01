@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from app.r3.catalog import DATA_DIR, Catalog, load_catalog
+from app.planning.catalog import DATA_DIR, Catalog, load_catalog
 
 VERIFIED_EVIDENCE = {
     "cooked": True,

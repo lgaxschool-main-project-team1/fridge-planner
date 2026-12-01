@@ -6,34 +6,14 @@ from uuid import UUID
 
 from pymysql.connections import Connection
 
+from app.db.idempotency import claim_request_key, save_request_result
 from app.graphs.state import GraphName
 from app.jobs.writer import create_queued_job
-
-_RESERVE_KEY = """
-INSERT INTO idempotency_record (
-    user_id, household_id, request_path, request_key, request_hash, created_at
-)
-VALUES (%s, %s, %s, %s, %s, UTC_TIMESTAMP(6))
-ON DUPLICATE KEY UPDATE request_key = request_key
-"""
-
-_READ_RECORD = """
-SELECT request_hash, result
-FROM idempotency_record
-WHERE user_id = %s AND household_id = %s AND request_path = %s AND request_key = %s
-FOR UPDATE
-"""
 
 _SAVE_REQUEST = """
 UPDATE agent_job
 SET request_payload = %s
 WHERE id = %s AND household_id = %s
-"""
-
-_SAVE_RESULT = """
-UPDATE idempotency_record
-SET result = %s
-WHERE user_id = %s AND household_id = %s AND request_path = %s AND request_key = %s
 """
 
 
@@ -64,9 +44,7 @@ def create_job_once(
     connection.begin()
     try:
         with closing(connection.cursor()) as cursor:
-            cursor.execute(_RESERVE_KEY, (*key_scope, request_hash))
-            cursor.execute(_READ_RECORD, key_scope)
-            stored_hash, stored_result = cursor.fetchone()
+            stored_hash, stored_result = claim_request_key(cursor, key_scope, request_hash)
 
             if stored_hash != request_hash:
                 raise IdempotencyConflict("Request key was used for different input")
@@ -79,7 +57,7 @@ def create_job_once(
                     graph=graph,
                 )
                 cursor.execute(_SAVE_REQUEST, (payload_json, job_id, household_id))
-                cursor.execute(_SAVE_RESULT, (json.dumps({"job_id": job_id}), *key_scope))
+                save_request_result(cursor, key_scope, {"job_id": job_id})
             else:
                 job_id = json.loads(stored_result)["job_id"]
 

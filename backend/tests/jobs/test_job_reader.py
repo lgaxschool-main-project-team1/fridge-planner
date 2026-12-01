@@ -5,7 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pymysql.err import OperationalError
 
-from app.api import main
+from app.api import jobs, main
 from app.jobs import reader as job_reader
 from app.jobs.reader import read_mysql_job_summary
 
@@ -205,7 +205,7 @@ def mysql_client(monkeypatch):
     monkeypatch.setenv("ONEEAT_JOB_READER", "mysql")
     monkeypatch.setitem(
         main.app.dependency_overrides,
-        main.get_authorized_household_ids,
+        jobs.get_authorized_household_ids,
         lambda: frozenset({"home-1"}),
     )
     with TestClient(main.app) as client:
@@ -222,7 +222,7 @@ def use_connection(monkeypatch, connection=None, error=None):
             raise error
         yield connection
 
-    monkeypatch.setattr(main, "open_mysql", fake_open)
+    monkeypatch.setattr(jobs, "open_mysql", fake_open)
     return opened
 
 
@@ -268,7 +268,7 @@ def test_reader_switch_is_off_by_default(monkeypatch):
     monkeypatch.delenv("ONEEAT_JOB_READER", raising=False)
     monkeypatch.setitem(
         main.app.dependency_overrides,
-        main.get_authorized_household_ids,
+        jobs.get_authorized_household_ids,
         lambda: frozenset({"home-1"}),
     )
     opened = use_connection(monkeypatch, FakeConnection(row()))
