@@ -324,6 +324,7 @@ def main() -> None:
         assert read_image_status(connection, **lookup) == ("plate_after", "finalizing")
         assert read_image_content_key(connection, **lookup) is None
 
+    finalization["crop"] = None
     expected = {"image_id": photo.image_id, "status": "finalized"}
     assert finalize_plate_image(photo.image_id, **finalization) == expected
     assert finalize_plate_image(photo.image_id, **finalization) == expected
@@ -335,6 +336,48 @@ def main() -> None:
         assert read_image_content_key(connection, **lookup).endswith("/calendar")
     print(
         "MySQL plate finalization: derivative survives an interrupted original deletion."
+    )
+
+    with open_mysql() as connection:
+        photo = reserve_image_upload(
+            connection,
+            household_id=household_id,
+            user_id=user_id,
+            image_type="plate_after",
+            request_key=uuid4(),
+            request_hash=request_hash,
+        )
+        assert mark_image_stored(
+            connection, household_id=household_id, image_id=photo.image_id
+        )
+    storage.reset_mock()
+    storage.delete_object.side_effect = [
+        None,
+        OSError("original deletion failed"),
+        None,
+        None,
+    ]
+    lookup["image_id"] = UUID(photo.image_id)
+
+    try:
+        finalize_plate_image(photo.image_id, **finalization)
+    except OSError:
+        pass
+    else:
+        raise AssertionError("Original deletion failure was not reported")
+    with open_mysql() as connection:
+        assert read_image_status(connection, **lookup) == ("plate_after", "finalizing")
+    expected = {"image_id": photo.image_id, "status": "deleted"}
+    assert finalize_plate_image(photo.image_id, **finalization) == expected
+    assert finalize_plate_image(photo.image_id, **finalization) == expected
+    storage.get_object.assert_not_called()
+    storage.put_object.assert_not_called()
+    assert storage.delete_object.call_count == 4
+    with open_mysql() as connection:
+        assert read_image_status(connection, **lookup) == ("plate_after", "deleted")
+        assert read_image_content_key(connection, **lookup) is None
+    print(
+        "MySQL plate finalization: missing crop removes the original and retries safely."
     )
 
 

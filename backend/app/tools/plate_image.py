@@ -87,17 +87,18 @@ def _lock_plate(cursor, household: str, image_id: str):
         (household, image_id),
     )
     row = cursor.fetchone()
-    if row is None or row[0] not in ("finalizing", "finalized"):
+    if row is None or row[0] not in ("finalizing", "finalized", "deleted"):
         raise ValueError("Plate image is unavailable for finalization")
     return row
 
 
 def finalize_plate_image(
-    image_id: str, *, household_id: UUID, crop: CalendarCrop, s3, bucket: str
+    image_id: str, *, household_id: UUID, crop: CalendarCrop | None, s3, bucket: str
 ) -> dict[str, str]:
     """Call after saving the meal record, with its household and validated Vision crop."""
     image_id = str(UUID(image_id))
     household = str(household_id)
+    calendar_key = f"images/{household}/plate_after/{image_id}/calendar"
     if not bucket.strip():
         raise ValueError("Photo bucket is required")
 
@@ -114,8 +115,8 @@ def finalize_plate_image(
         connection.begin()
         try:
             status, original, calendar = _lock_plate(cursor, household, image_id)
-            if status == "finalizing" and calendar is None:
-                calendar = f"images/{household}/plate_after/{image_id}/calendar"
+            if status == "finalizing" and calendar is None and crop is not None:
+                calendar = calendar_key
                 _store_calendar_photo(s3, bucket, original, calendar, crop)
                 cursor.execute(
                     """
@@ -136,18 +137,22 @@ def finalize_plate_image(
             status, original, calendar = _lock_plate(cursor, household, image_id)
             if status == "finalizing":
                 if calendar is None:
-                    raise RuntimeError("Calendar photo was not recorded")
+                    if crop is not None:
+                        raise RuntimeError("Calendar photo was not recorded")
+                    # A prior write can have succeeded before its database commit failed.
+                    s3.delete_object(Bucket=bucket, Key=calendar_key)
+                status = "finalized" if calendar else "deleted"
                 s3.delete_object(Bucket=bucket, Key=original)
                 cursor.execute(
                     """
-                    UPDATE household_image SET status = 'finalized', updated_at = UTC_TIMESTAMP(6)
+                    UPDATE household_image SET status = %s, updated_at = UTC_TIMESTAMP(6)
                     WHERE household_id = %s AND id = %s
                     """,
-                    (household, image_id),
+                    (status, household, image_id),
                 )
             connection.commit()
         except Exception:
             connection.rollback()
             raise
 
-    return {"image_id": image_id, "status": "finalized"}
+    return {"image_id": image_id, "status": status}
