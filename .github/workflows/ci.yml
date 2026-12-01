@@ -161,6 +161,7 @@ jobs:
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/households.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/invitation_acceptance.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/image_upload.py
+          "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/school_meals.py
           backup_config="$DATA_SECRETS_DIR/backup-config"
           mkdir -p "$backup_config"
           cp infra/compose.data.yaml infra/compose.data.tls.yaml "$backup_config/"

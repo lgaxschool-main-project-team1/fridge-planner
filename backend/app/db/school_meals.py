@@ -1,0 +1,122 @@
+"""Persist school meals confirmed by a parent in graph C."""
+
+import json
+from contextlib import closing
+from hashlib import sha256
+from typing import Any
+from uuid import UUID
+
+from app.db.connection import open_mysql
+from app.planning.school_meal import rows_from_confirmation
+
+
+class SchoolMealSaveConflict(ValueError):
+    """The same job ID was reused with different confirmed meals."""
+
+
+def _confirmed_rows(source_id: str, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    if not isinstance(source_id, str) or not source_id.strip() or len(source_id) > 191:
+        raise ValueError("Invalid school meal source")
+    if not rows:
+        raise ValueError("At least one confirmed school meal is required")
+
+    cells = []
+    for row in rows:
+        if row.get("source_id") != source_id or row.get("confirmed") is not True:
+            raise ValueError("Only confirmed rows for the requested source can be saved")
+
+        items = row["items"]
+        if not isinstance(items, list):
+            raise ValueError("School meal items must be an array")
+
+        cells.append(
+            {
+                "date": row["date"],
+                "meal": row["meal"],
+                "confirmed_empty": row.get("confirmed_empty", False),
+                "menus": [
+                    {
+                        "name": item["menu"],
+                        "allergy_numbers": item["allergy_numbers"],
+                    }
+                    for item in items
+                ],
+            }
+        )
+
+    canonical = rows_from_confirmation({"cells": cells}, source_id=source_id)
+    return sorted(canonical, key=lambda row: (row["date"], row["meal"]))
+
+
+def save_school_meals(source_id: str, rows: list[dict[str, Any]], job_id: str) -> None:
+    """Save confirmed rows once for a graph C job."""
+    job_id = str(UUID(job_id))
+    confirmed = _confirmed_rows(source_id, rows)
+    payload = json.dumps(confirmed, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    payload_hash = sha256(payload.encode("utf-8")).digest()
+
+    with open_mysql() as connection, closing(connection.cursor()) as cursor:
+        connection.begin()
+        try:
+            cursor.execute(
+                """
+                SELECT household_id
+                FROM agent_job
+                WHERE id = %s AND graph = 'school_meal'
+                FOR UPDATE
+                """,
+                (job_id,),
+            )
+            job = cursor.fetchone()
+            if job is None:
+                raise ValueError("School meal job not found")
+            (household_id,) = job
+
+            cursor.execute(
+                "SELECT payload_hash FROM school_meal_save WHERE job_id = %s",
+                (job_id,),
+            )
+            saved = cursor.fetchone()
+            if saved is not None:
+                if saved[0] != payload_hash:
+                    raise SchoolMealSaveConflict("School meal job payload changed")
+                connection.commit()
+                return
+
+            cursor.executemany(
+                """
+                INSERT INTO school_meal (
+                    household_id, source_id, meal_date, meal, items,
+                    confirmed_empty, confirming_job_id, confirmed_at
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s, UTC_TIMESTAMP(6)) AS incoming
+                ON DUPLICATE KEY UPDATE
+                    items = incoming.items,
+                    confirmed_empty = incoming.confirmed_empty,
+                    confirming_job_id = incoming.confirming_job_id,
+                    confirmed_at = incoming.confirmed_at
+                """,
+                [
+                    (
+                        household_id,
+                        source_id,
+                        row["date"],
+                        row["meal"],
+                        json.dumps(row["items"], ensure_ascii=False),
+                        row.get("confirmed_empty", False),
+                        job_id,
+                    )
+                    for row in confirmed
+                ],
+            )
+            cursor.execute(
+                """
+                INSERT INTO school_meal_save (job_id, payload_hash, saved_at)
+                VALUES (%s, %s, UTC_TIMESTAMP(6))
+                """,
+                (job_id, payload_hash),
+            )
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
