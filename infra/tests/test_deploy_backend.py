@@ -1,10 +1,14 @@
 import importlib.util
 import json
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
+
+if sys.platform == "win32":
+    raise unittest.SkipTest("Linux 서버용 스크립트(fcntl)")
 
 spec = importlib.util.spec_from_file_location(
     "deploy_backend", Path(__file__).parents[1] / "scripts/deploy_backend.py"
