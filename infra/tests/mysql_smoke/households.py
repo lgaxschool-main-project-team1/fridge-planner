@@ -7,8 +7,6 @@ from secrets import token_bytes
 from threading import Barrier
 from uuid import uuid4
 
-from pymysql.err import IntegrityError
-
 from app.auth.membership_reader import read_memberships_by_user_id
 from app.db.connection import open_mysql
 from app.db.households.consents import (
@@ -20,6 +18,15 @@ from app.db.households.consents import (
     read_household_consents,
     update_household_consents,
 )
+from app.db.households.household import (
+    HouseholdCreationConflict,
+    HouseholdDetailForbidden,
+    HouseholdMembershipNotFound,
+    HouseholdRevocationForbidden,
+    create_household_once,
+    read_household_detail,
+    revoke_household_member,
+)
 from app.db.households.invitations import issue_member_invitation_once
 from app.db.households.profiles import (
     AllergyConsentRequired,
@@ -30,15 +37,7 @@ from app.db.households.profiles import (
     read_profile_menu_conditions,
     update_household_profile,
 )
-from app.db.households.household import (
-    HouseholdCreationConflict,
-    HouseholdDetailForbidden,
-    HouseholdMembershipNotFound,
-    HouseholdRevocationForbidden,
-    create_household_once,
-    read_household_detail,
-    revoke_household_member,
-)
+from pymysql.err import IntegrityError
 
 user_id = str(uuid4())
 request_key = uuid4()
@@ -54,7 +53,10 @@ def create_concurrently(_attempt):
     with open_mysql() as connection:
         ready.wait(timeout=15)
         return create_household_once(
-            connection, user_id=user_id, display_name=display_name, request_key=request_key
+            connection,
+            user_id=user_id,
+            display_name=display_name,
+            request_key=request_key,
         )
 
 
@@ -67,13 +69,19 @@ assert household_ids == [household_id] * concurrent_requests
 with open_mysql() as connection, closing(connection.cursor()) as cursor:
     assert (
         create_household_once(
-            connection, user_id=user_id, display_name=display_name, request_key=request_key
+            connection,
+            user_id=user_id,
+            display_name=display_name,
+            request_key=request_key,
         )
         == household_id
     )
     try:
         create_household_once(
-            connection, user_id=user_id, display_name="다른 이름", request_key=request_key
+            connection,
+            user_id=user_id,
+            display_name="다른 이름",
+            request_key=request_key,
         )
     except HouseholdCreationConflict:
         pass
@@ -94,19 +102,28 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     rollback_name = f"CI rollback {missing_user_id}"
     try:
         create_household_once(
-            connection, user_id=missing_user_id, display_name=rollback_name, request_key=uuid4()
+            connection,
+            user_id=missing_user_id,
+            display_name=rollback_name,
+            request_key=uuid4(),
         )
     except IntegrityError as error:
         assert error.args[0] == 1452
     else:
         raise AssertionError("A missing parent must fail the membership insert")
 
-    cursor.execute("SELECT COUNT(*) FROM household WHERE display_name = %s", (rollback_name,))
+    cursor.execute(
+        "SELECT COUNT(*) FROM household WHERE display_name = %s", (rollback_name,)
+    )
     assert cursor.fetchone() == (0,)
-    cursor.execute("SELECT COUNT(*) FROM idempotency_record WHERE user_id = %s", (missing_user_id,))
+    cursor.execute(
+        "SELECT COUNT(*) FROM idempotency_record WHERE user_id = %s", (missing_user_id,)
+    )
     assert cursor.fetchone() == (0,)
 
-print("MySQL household creation, replay, conflict, concurrent requests and rollback verified.")
+print(
+    "MySQL household creation, replay, conflict, concurrent requests and rollback verified."
+)
 
 member_id, revoked_id, outsider_id = (str(uuid4()) for _ in range(3))
 with open_mysql() as connection, closing(connection.cursor()) as cursor:
@@ -122,14 +139,24 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
         """,
         (household_id, member_id, household_id, revoked_id),
     )
-    detail = read_household_detail(connection, household_id=household_id, user_id=user_id)
-    assert detail == (display_name, [(user_id, None, "parent"), (member_id, "가족", "member")])
+    detail = read_household_detail(
+        connection, household_id=household_id, user_id=user_id
+    )
+    assert detail == (
+        display_name,
+        [(user_id, None, "parent"), (member_id, "가족", "member")],
+    )
     for hidden_user_id in (outsider_id, revoked_id):
         assert (
-            read_household_detail(connection, household_id=household_id, user_id=hidden_user_id)
+            read_household_detail(
+                connection, household_id=household_id, user_id=hidden_user_id
+            )
             is None
         )
-    assert read_household_detail(connection, household_id=str(uuid4()), user_id=user_id) is None
+    assert (
+        read_household_detail(connection, household_id=str(uuid4()), user_id=user_id)
+        is None
+    )
     try:
         read_household_detail(connection, household_id=household_id, user_id=member_id)
     except HouseholdDetailForbidden:
@@ -182,7 +209,9 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     )
     assert first.token not in cursor.fetchone()[0]
 
-print("MySQL household invitation, replay, concurrency, hash storage and expiration verified.")
+print(
+    "MySQL household invitation, replay, concurrency, hash storage and expiration verified."
+)
 
 with open_mysql() as connection, closing(connection.cursor()) as cursor:
     for actor, target, expected_error in (
@@ -216,26 +245,38 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     cursor.execute(revoked_at_query, (household_id, member_id))
     assert cursor.fetchone() == (original_timestamp,)
     assert read_memberships_by_user_id(connection, member_id).households == ()
-    assert read_household_detail(connection, household_id=household_id, user_id=member_id) is None
-    assert read_household_detail(connection, household_id=household_id, user_id=user_id) == (
+    assert (
+        read_household_detail(connection, household_id=household_id, user_id=member_id)
+        is None
+    )
+    assert read_household_detail(
+        connection, household_id=household_id, user_id=user_id
+    ) == (
         display_name,
         [(user_id, None, "parent")],
     )
 
-print("MySQL household revocation, permissions, idempotency and access removal verified.")
+print(
+    "MySQL household revocation, permissions, idempotency and access removal verified."
+)
 
 second_parent_id = str(uuid4())
 with open_mysql() as connection, closing(connection.cursor()) as cursor:
     cursor.execute("INSERT INTO app_user (id) VALUES (%s)", (second_parent_id,))
     cursor.executemany(
         "INSERT INTO household_membership (household_id, user_id, role) VALUES (%s, %s, %s)",
-        [(household_id, second_parent_id, "parent"), (household_id, outsider_id, "member")],
+        [
+            (household_id, second_parent_id, "parent"),
+            (household_id, outsider_id, "member"),
+        ],
     )
     assert read_household_consents(
         connection, household_id=household_id, user_id=outsider_id
     ) == ConsentState(0, ConsentChoices())
     try:
-        read_household_consents(connection, household_id=household_id, user_id=member_id)
+        read_household_consents(
+            connection, household_id=household_id, user_id=member_id
+        )
     except HouseholdConsentNotFound:
         pass
     else:
@@ -314,23 +355,42 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
         """,
         (household_id,),
     )
-    assert cursor.fetchall() == ((1, 0, user_id, 1), (2, 1, winner, 1), (3, 0, user_id, 1))
+    assert cursor.fetchall() == (
+        (1, 0, user_id, 1),
+        (2, 1, winner, 1),
+        (3, 0, user_id, 1),
+    )
 
 print("MySQL household consents, concurrent updates, withdrawal and history verified.")
 
 child_id = str(uuid4())
 profile_members = [
-    {"member_id": child_id, "kind": "child", "nickname": "CI 별칭", "age": 6, "affiliation": "none"}
+    {
+        "member_id": child_id,
+        "kind": "child",
+        "nickname": "CI 별칭",
+        "age": 6,
+        "affiliation": "none",
+    }
 ]
-profile_allergies = [{"member_id": child_id, "status": "present", "ingredients": ["대두"]}]
+profile_allergies = [
+    {"member_id": child_id, "status": "present", "ingredients": ["대두"]}
+]
 with open_mysql() as connection, closing(connection.cursor()) as cursor:
-    for viewer, error in ((outsider_id, ProfileForbidden), (member_id, ProfileNotFound)):
+    for viewer, error in (
+        (outsider_id, ProfileForbidden),
+        (member_id, ProfileNotFound),
+    ):
         try:
-            read_household_profile(connection, household_id=household_id, user_id=viewer)
+            read_household_profile(
+                connection, household_id=household_id, user_id=viewer
+            )
         except error:
             pass
         else:
-            raise AssertionError("A non-parent was allowed access to the family profile")
+            raise AssertionError(
+                "A non-parent was allowed access to the family profile"
+            )
 
     def patch_profile(version, **changes):
         return update_household_profile(
@@ -352,6 +412,7 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     assert read_profile_menu_conditions(connection, household_id=household_id) == {
         "allergy_status": "unknown",
         "allergies": [],
+        "servings": {"adults": 0, "children": 1},
     }
     update_household_consents(
         connection,
@@ -364,6 +425,7 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     assert read_profile_menu_conditions(connection, household_id=household_id) == {
         "allergy_status": "known",
         "allergies": ["대두"],
+        "servings": {"adults": 0, "children": 1},
     }
     update_household_consents(
         connection,
@@ -373,12 +435,14 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
         choices=ConsentChoices(service_use=True),
     )
     cursor.execute(
-        "SELECT version, allergies FROM household_profile WHERE household_id = %s", (household_id,)
+        "SELECT version, allergies FROM household_profile WHERE household_id = %s",
+        (household_id,),
     )
     assert cursor.fetchone() == (3, None)
     assert read_profile_menu_conditions(connection, household_id=household_id) == {
         "allergy_status": "unknown",
         "allergies": [],
+        "servings": {"adults": 0, "children": 1},
     }
     update_household_consents(
         connection,
@@ -387,7 +451,12 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
         expected_version=5,
         choices=ConsentChoices(service_use=True, allergy_sensitive_data=True),
     )
-    assert read_household_profile(connection, household_id=household_id, user_id=user_id)[2] == []
+    assert (
+        read_household_profile(connection, household_id=household_id, user_id=user_id)[
+            2
+        ]
+        == []
+    )
     try:
         patch_profile(2, allergies=profile_allergies)
     except ProfileVersionConflict:
@@ -395,4 +464,6 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     else:
         raise AssertionError("A stale profile could restore purged allergy data")
 
-print("MySQL family profile permissions, allergy consent, deletion and stale updates verified.")
+print(
+    "MySQL family profile permissions, allergy consent, deletion and stale updates verified."
+)

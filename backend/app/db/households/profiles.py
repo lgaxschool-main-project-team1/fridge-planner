@@ -139,7 +139,13 @@ def read_profile_menu_conditions(connection: Connection, *, household_id: str) -
     members = profile["members"]
     known_ids = {row["member_id"] for row in allergies if row["status"] != "unknown"}
     all_known = bool(members) and known_ids == {member["member_id"] for member in members}
-    return {
+    conditions: dict[str, Any] = {
         "allergy_status": "known" if all_known else "unknown",
         "allergies": sorted({item for row in allergies for item in row["ingredients"]}),
     }
+    if members:
+        conditions["servings"] = {
+            "adults": sum(member["kind"] == "adult" for member in members),
+            "children": sum(member["kind"] == "child" for member in members),
+        }
+    return conditions

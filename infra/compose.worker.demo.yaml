@@ -1,0 +1,12 @@
+# Apply only to an isolated demonstration stack.
+services:
+  worker:
+    environment:
+      ONEEAT_DEMO_CATALOG_DIR: /run/oneeat/demo-catalog
+    volumes:
+      - type: bind
+        source: ${DEMO_CATALOG_DIR:?Set the approved demonstration catalog directory}
+        target: /run/oneeat/demo-catalog
+        read_only: true
+        bind:
+          create_host_path: false
