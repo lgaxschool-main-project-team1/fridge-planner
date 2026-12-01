@@ -15,7 +15,7 @@ class Tools:
     status = "ok"
     quality = True
     save_fails = False
-    applied_count = None
+    applied_count = ...  # Ellipsis: return len(rows); any other value is returned as is
 
     def __init__(self):
         self.saved = []
@@ -61,7 +61,7 @@ class Tools:
         if self.save_fails:
             raise OSError("store unavailable")
         self.saved.append((source_id, rows, job_id))
-        return len(rows) if self.applied_count is None else self.applied_count
+        return len(rows) if self.applied_count is ... else self.applied_count
 
     def delete_schedule_image(self, image_id):
         self.deleted.append(image_id)
@@ -217,3 +217,31 @@ def test_store_failure_keeps_original_image():
         answer(runner, job, confirmation(job, ranges=[{"issue_id": issue_id, "resolved": True}]))
     assert ledger.get("job").status == "failed"
     assert tools.deleted == []
+
+
+@pytest.mark.parametrize("bad_count", [None, True, False, -1, 2, 1.0, "1"])
+def test_c7_rejects_a_save_result_that_is_not_an_applied_row_count(bad_count):
+    # The save Tool must return 0..len(rows) as an int (#100, R6 #165). Anything
+    # else fails the job instead of reporting a wrong count to the screen.
+    tools, ledger, runner = setup_job()
+    tools.applied_count = bad_count
+    job = runner.start("job", "home", NEIS)
+    payload = confirmation(job)
+
+    with pytest.raises(ValueError, match="number of applied rows"):
+        answer(runner, job, payload)
+
+    assert len(tools.saved[0][1]) == 1  # one row asked: 2 is out of range
+    assert ledger.get("job").status == "failed"
+
+
+def test_c7_zero_applied_rows_is_still_approved():
+    # A newer confirmation already stored: nothing changed, but not a failure.
+    tools, _, runner = setup_job()
+    tools.applied_count = 0
+    job = runner.start("job", "home", NEIS)
+
+    result = answer(runner, job, confirmation(job))
+
+    assert (result.status, result.result_status) == ("done", "approved")
+    assert result.result["saved_count"] == 0
