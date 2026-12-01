@@ -23,6 +23,7 @@ from app.db.household_images import (
     reserve_image_upload,
 )
 from app.tools.plate_image import CalendarCrop, finalize_plate_image
+from app.tools.schedule_image import delete_schedule_image
 from PIL import Image
 
 
@@ -378,6 +379,72 @@ def main() -> None:
         assert read_image_content_key(connection, **lookup) is None
     print(
         "MySQL plate finalization: missing crop removes the original and retries safely."
+    )
+
+    with open_mysql() as connection:
+        schedule = reserve_image_upload(
+            connection,
+            household_id=household_id,
+            user_id=user_id,
+            image_type="meal_schedule",
+            request_key=uuid4(),
+            request_hash=request_hash,
+        )
+        assert mark_image_stored(
+            connection, household_id=household_id, image_id=schedule.image_id
+        )
+
+    storage = Mock()
+    cleanup = {"s3": storage, "bucket": "ci-photo-bucket"}
+    for target, target_household in [
+        (schedule.image_id, other_household_id),
+        (photo.image_id, household_id),
+    ]:
+        try:
+            delete_schedule_image(target, household_id=target_household, **cleanup)
+        except ImageHouseholdNotFound:
+            pass
+        else:
+            raise AssertionError(
+                "Schedule cleanup accepted the wrong household or photo type"
+            )
+    storage.delete_object.assert_not_called()
+
+    storage.delete_object.side_effect = [OSError("temporary S3 failure"), None]
+    try:
+        delete_schedule_image(schedule.image_id, household_id=household_id, **cleanup)
+    except OSError:
+        pass
+    else:
+        raise AssertionError("Schedule cleanup did not report the storage failure")
+    lookup = {
+        "household_id": household_id,
+        "image_id": UUID(schedule.image_id),
+        "user_id": user_id,
+    }
+    with open_mysql() as connection:
+        assert read_image_status(connection, **lookup) == ("meal_schedule", "deleting")
+        assert read_image_content_key(connection, **lookup) is None
+
+    assert delete_schedule_image(
+        schedule.image_id, household_id=household_id, **cleanup
+    ) == {
+        "deleted": True,
+    }
+    assert delete_schedule_image(
+        schedule.image_id, household_id=household_id, **cleanup
+    ) == {
+        "deleted": True,
+    }
+    assert storage.delete_object.call_count == 2
+    assert storage.delete_object.call_args.kwargs == {
+        "Bucket": "ci-photo-bucket",
+        "Key": schedule.object_key,
+    }
+    with open_mysql() as connection:
+        assert read_image_status(connection, **lookup) == ("meal_schedule", "deleted")
+    print(
+        "MySQL schedule cleanup: type, household, failed deletion and retry verified."
     )
 
 
