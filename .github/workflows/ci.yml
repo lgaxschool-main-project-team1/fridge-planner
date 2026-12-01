@@ -131,7 +131,7 @@ jobs:
             -e ONEEAT_MYSQL_DATABASE=fridge_planner \
             -e ONEEAT_MYSQL_PASSWORD_FILE=/run/secrets/mysql_password \
             -e ONEEAT_MYSQL_CA_FILE=/run/secrets/mysql_ca \
-            "$WORKER_IMAGE" python -m app.mysql_checkpointer
+            "$WORKER_IMAGE" python -m app.db.checkpointer
           "${data[@]}" exec -T mysql sh -ec \
             'MYSQL_PWD=$(cat /run/secrets/mysql_password) mysql --protocol=TCP -h 127.0.0.1 -u fridge_app -D fridge_planner -e "CREATE TABLE ci_probe (id INT PRIMARY KEY); INSERT INTO ci_probe VALUES (1);"'
           root_hosts=$("${data[@]}" exec -T mysql sh -ec \
@@ -153,11 +153,17 @@ jobs:
           [[ "$result" == ok ]]
           docker compose -f infra/compose.worker.yaml config --quiet
           "${worker[@]}" up -d --wait --wait-timeout 120
-          "${worker[@]}" exec -T worker python -m app.worker_check smoke
-          "${worker[@]}" exec -T worker python -m app.worker_check reject-untrusted
-          mysql_check=$("${worker[@]}" exec -T worker python -m app.mysql_connection check)
+          "${worker[@]}" exec -T worker python -m app.worker.check smoke
+          "${worker[@]}" exec -T worker python -m app.worker.check reject-untrusted
+          mysql_check=$("${worker[@]}" exec -T worker python -m app.db.connection check)
           [[ "$mysql_check" == 'MySQL connection ok (TLS: yes).' ]]
-          "${worker[@]}" exec -T worker python - < infra/tests/ci_mysql_job_smoke.py
+          "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/jobs.py
+          "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/job_resume.py
+          "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/households.py
+          "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/invitation_acceptance.py
+          "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/image_upload.py
+          "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/school_meals.py
+          "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/school_meal_fallback.py
           backup_config="$DATA_SECRETS_DIR/backup-config"
           mkdir -p "$backup_config"
           cp infra/compose.data.yaml infra/compose.data.tls.yaml "$backup_config/"

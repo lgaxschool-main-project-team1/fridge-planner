@@ -1,5 +1,6 @@
 *
 !requirements.txt
+!logging.json
 !app/
 !app/**
 app/**/__pycache__/

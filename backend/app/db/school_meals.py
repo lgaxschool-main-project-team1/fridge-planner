@@ -1,0 +1,148 @@
+"""Persist school meals confirmed by a parent in graph C."""
+
+import json
+from contextlib import closing
+from hashlib import sha256
+from typing import Any
+from uuid import UUID
+
+from app.db.connection import open_mysql
+from app.planning.school_meal import rows_from_confirmation
+
+
+class SchoolMealSaveConflict(ValueError):
+    """The same job ID was reused with different confirmed meals."""
+
+
+def _confirmed_rows(source_id: str, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    if not isinstance(source_id, str) or not source_id.strip() or len(source_id) > 191:
+        raise ValueError("Invalid school meal source")
+    if not isinstance(rows, list) or not rows:
+        raise ValueError("At least one confirmed school meal is required")
+
+    cells = []
+    for row in rows:
+        if not isinstance(row, dict):
+            raise ValueError("School meal row must be an object")
+        if row.get("source_id") != source_id or row.get("confirmed") is not True:
+            raise ValueError("Only confirmed rows for the requested source can be saved")
+
+        items = row.get("items")
+        if not isinstance(items, list):
+            raise ValueError("School meal items must be an array")
+
+        meal = row.get("meal")
+        confirmed_empty = row.get("confirmed_empty", False)
+        if not isinstance(meal, str) or type(confirmed_empty) is not bool:
+            raise ValueError("Invalid school meal or confirmed_empty")
+
+        menus = []
+        for item in items:
+            if not isinstance(item, dict) or "menu" not in item or "allergy_numbers" not in item:
+                raise ValueError("School meal item requires menu and allergy_numbers")
+            menus.append({"name": item["menu"], "allergy_numbers": item["allergy_numbers"]})
+
+        cells.append(
+            {
+                "date": row.get("date"),
+                "meal": meal,
+                "confirmed_empty": confirmed_empty,
+                "menus": menus,
+            }
+        )
+
+    canonical = rows_from_confirmation({"cells": cells}, source_id=source_id)
+    return sorted(canonical, key=lambda row: (row["date"], row["meal"]))
+
+
+def save_school_meals(source_id: str, rows: list[dict[str, Any]], job_id: str) -> int:
+    """Return how many rows the first save of this graph C job applied."""
+    job_id = str(UUID(job_id))
+    confirmed = _confirmed_rows(source_id, rows)
+    payload = json.dumps(confirmed, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    payload_hash = sha256(payload.encode("utf-8")).digest()
+
+    with open_mysql() as connection, closing(connection.cursor()) as cursor:
+        connection.begin()
+        try:
+            cursor.execute(
+                """
+                SELECT household_id, accepted_at
+                FROM agent_job
+                WHERE id = %s AND graph = 'school_meal'
+                FOR UPDATE
+                """,
+                (job_id,),
+            )
+            job = cursor.fetchone()
+            if job is None:
+                raise ValueError("School meal job not found")
+            household_id, accepted_at = job
+
+            cursor.execute(
+                "SELECT payload_hash, applied_count FROM school_meal_save WHERE job_id = %s",
+                (job_id,),
+            )
+            saved = cursor.fetchone()
+            if saved is not None:
+                if saved[0] != payload_hash:
+                    raise SchoolMealSaveConflict("School meal job payload changed")
+                connection.commit()
+                return saved[1]
+
+            if accepted_at is None:
+                raise ValueError("School meal job has no accepted confirmation time")
+
+            # Assign confirmed_at last so every field compares against the previous time.
+            cursor.executemany(
+                """
+                INSERT INTO school_meal (
+                    household_id, source_id, meal_date, meal, items,
+                    confirmed_empty, confirming_job_id, confirmed_at
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s) AS incoming
+                ON DUPLICATE KEY UPDATE
+                    items = IF(incoming.confirmed_at > school_meal.confirmed_at,
+                               incoming.items, school_meal.items),
+                    confirmed_empty = IF(incoming.confirmed_at > school_meal.confirmed_at,
+                                         incoming.confirmed_empty, school_meal.confirmed_empty),
+                    confirming_job_id = IF(incoming.confirmed_at > school_meal.confirmed_at,
+                                           incoming.confirming_job_id,
+                                           school_meal.confirming_job_id),
+                    confirmed_at = GREATEST(school_meal.confirmed_at, incoming.confirmed_at)
+                """,
+                [
+                    (
+                        household_id,
+                        source_id,
+                        row["date"],
+                        row["meal"],
+                        json.dumps(row["items"], ensure_ascii=False),
+                        row.get("confirmed_empty", False),
+                        job_id,
+                        accepted_at,
+                    )
+                    for row in confirmed
+                ],
+            )
+            # The upsert holds the affected rows until the receipt is committed.
+            cursor.execute(
+                """
+                SELECT COUNT(*) FROM school_meal
+                WHERE household_id = %s AND source_id = %s AND confirming_job_id = %s
+                """,
+                (household_id, source_id, job_id),
+            )
+            (applied_count,) = cursor.fetchone()
+            cursor.execute(
+                """
+                INSERT INTO school_meal_save (job_id, payload_hash, applied_count, saved_at)
+                VALUES (%s, %s, %s, UTC_TIMESTAMP(6))
+                """,
+                (job_id, payload_hash, applied_count),
+            )
+            connection.commit()
+            return applied_count
+        except Exception:
+            connection.rollback()
+            raise

@@ -9,7 +9,11 @@ from langgraph.types import interrupt
 from pydantic import BaseModel, ConfigDict
 
 from app.graphs.state import CommonState
-from app.r3.school_meal import draft_from_neis, draft_from_schedule_vision, rows_from_confirmation
+from app.planning.school_meal import (
+    draft_from_neis,
+    draft_from_schedule_vision,
+    rows_from_confirmation,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -29,8 +33,8 @@ class SchoolMealTools(Protocol):
         """Return the R1 Vision result, raising ValueError for unusable output."""
         ...
 
-    def save_school_meals(self, source_id: str, rows: list[dict[str, Any]], job_id: str) -> None:
-        """Atomically replace rows once per job; raise on failure."""
+    def save_school_meals(self, source_id: str, rows: list[dict[str, Any]], job_id: str) -> int:
+        """Return rows inserted or replaced by this job, including on replay."""
         ...
 
     def delete_schedule_image(self, image_id: str) -> dict[str, Any]:
@@ -203,7 +207,7 @@ def build_graph_c(tools: SchoolMealTools, checkpointer):
         ):
             raise ValueError("NEIS row belongs to a different source")
         if not rows:
-            return {**update, "result": {"status": "approved", "lookup_status": "unavailable"}}
+            return {**update, "result": {"status": "approved", "lookup_status": "no_data"}}
         return {**update, "draft": draft_from_neis(rows)}
 
     def request_photo(state: SchoolMealState) -> dict[str, Any]:
@@ -301,12 +305,15 @@ def build_graph_c(tools: SchoolMealTools, checkpointer):
         }
 
     def save(state: SchoolMealState) -> dict[str, Any]:
-        tools.save_school_meals(state["source_id"], state["rows"], state["job_id"])
+        rows = state["rows"]
+        saved_count = tools.save_school_meals(state["source_id"], rows, state["job_id"])
+        if type(saved_count) is not int or not 0 <= saved_count <= len(rows):
+            raise ValueError("School meal save must return the number of applied rows")
         return {
             "stage": "save_school_meals",
             "result": {
                 "status": "approved",
-                "saved_count": len(state["rows"]),
+                "saved_count": saved_count,
                 "cleanup_pending_image_ids": cleanup(state),
             },
         }

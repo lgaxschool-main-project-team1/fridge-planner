@@ -1,0 +1,90 @@
+from contextlib import nullcontext
+from datetime import date
+from unittest.mock import Mock
+
+from app.tools import menu_context
+
+HOUSEHOLD = "home-1"
+CHILD = "child-1"
+SOURCE = "neis:B10:1234567"
+TODAY = "2026-12-01"
+
+
+def test_menu_context_refreshes_allergies_and_excludes_today_from_history(monkeypatch):
+    connection = object()
+    monkeypatch.setattr(menu_context, "open_mysql", lambda: nullcontext(connection))
+
+    profile = Mock(
+        return_value={
+            "allergy_status": "unknown",
+            "allergies": [],
+            "servings": {"adults": 1, "children": 2},
+        }
+    )
+    monkeypatch.setattr(menu_context, "read_profile_menu_conditions", profile)
+
+    today_lunch = {
+        "source_id": SOURCE,
+        "date": TODAY,
+        "meal": "lunch",
+        "confirmed": True,
+        "items": [{"menu": "현미밥", "allergy_numbers": None}],
+    }
+    previous_lunch = {**today_lunch, "date": "2026-11-24"}
+    reader = Mock(return_value=[previous_lunch, today_lunch])
+    monkeypatch.setattr(menu_context, "read_confirmed_school_meals", reader)
+
+    def build_lunch(rows, *, source_id, meal_date, allergies):
+        (row,) = rows
+        assert row["date"] == meal_date.isoformat()
+        assert allergies == []
+        return {
+            "source_id": source_id,
+            "date": row["date"],
+            "meal": "lunch",
+            "status": "ok",
+            "items": [{"food_groups": ["곡류"], "food_group_source": "reviewed"}],
+        }
+
+    monkeypatch.setattr(menu_context, "build_school_meal", build_lunch)
+
+    dinner = {
+        "household_id": HOUSEHOLD,
+        "child_id": CHILD,
+        "meal": "dinner",
+        "date": "2026-11-30",
+        "status": "confirmed",
+        "food_groups": ["채소"],
+        "vegetable": None,
+        "tasted_knowingly": None,
+    }
+
+    result = menu_context.build_menu_context(
+        HOUSEHOLD,
+        TODAY,
+        child_id=CHILD,
+        school_source_id=SOURCE,
+        dinners=[
+            dinner,
+            {**dinner, "date": TODAY, "food_groups": ["과일"]},
+            {**dinner, "date": "2026-11-23", "food_groups": ["유제품"]},
+            {**dinner, "child_id": "other-child", "food_groups": ["단백질"]},
+        ],
+        favorite_menu_ids=["favorite-1"],
+        recent_menu_ids=["recent-1"],
+        conditions={"allergy_status": "known", "allergies": ["대두"]},
+    )
+
+    profile.assert_called_once_with(connection, household_id=HOUSEHOLD)
+    reader.assert_called_once_with(
+        connection,
+        household_id=HOUSEHOLD,
+        source_id=SOURCE,
+        start=date(2026, 11, 24),
+        end=date(2026, 12, 1),
+    )
+    assert result["conditions"] == profile.return_value
+    assert result["school_schedules"] == [today_lunch]
+    assert result["food_group_counts"] == {"곡류": 1, "채소": 1}
+    assert result["favorite_menu_ids"] == ["favorite-1"]
+    assert result["recent_menu_ids"] == ["recent-1"]

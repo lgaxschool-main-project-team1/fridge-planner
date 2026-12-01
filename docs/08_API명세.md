@@ -23,20 +23,32 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 | GET /households/{hid} | 가구·구성원 조회 | 가구 ID → 표시명, 구성원 별칭·역할 |
 | POST /households/{hid}/invitations | 가족 구성원 초대 · 부모 | 부여할 역할(`member`) → 만료 시각, 초대 정보 |
 | POST /invitations/accept | 초대 수락 | 인증과 초대 토큰 → 멤버십 |
-| DELETE /households/{hid}/members/{member_id} | 구성원 접근 철회 · 부모 | 멤버 ID → 삭제 응답 |
-| GET /households/{hid}/consents | 동의 상태 조회 | 가구 ID → 서비스 이용·민감정보(알레르기)·제품 개선·제휴 표시 동의 상태 |
-| PUT /households/{hid}/consents | 동의·철회 · 부모 | 동의 항목별 값·기대 버전 → 갱신 결과 |
-| GET /households/{hid}/profile | 가족 조건 조회 | 가구 ID → 구성·인원, 아이 별칭·나이·소속, 구성원별 알레르기(`present`/`absent`/`unknown`)와 재료, 어른 목표, 버전 |
-| PATCH /households/{hid}/profile | 가족 조건 수정 · 부모 | 조건·기대 버전 → 갱신 결과. 알레르기 수정은 부모 외 `403` |
+| DELETE /households/{hid}/members/{member_id} | 구성원 접근 철회 · 활성 부모 | 같은 가구의 `member` ID → `204`. 이미 철회된 경우에도 `204` |
+| GET /households/{hid}/consents | 동의 상태 조회 · 활성 구성원 | 가구 ID → 현재 동의 상태와 버전 |
+| PUT /households/{hid}/consents | 동의·철회 · 활성 부모 | 동의 항목 네 개와 `expected_version` → 갱신된 동의 상태와 버전 |
+| GET /households/{hid}/profile | 가족 조건 조회 · 활성 부모 | 가구 ID → 구성·인원, 아이 별칭·나이·소속, 구성원별 알레르기(`present`/`absent`/`unknown`)와 재료, 어른 목표, 버전 |
+| PATCH /households/{hid}/profile | 가족 조건 수정 · 활성 부모 | `expected_version`과 바꿀 필드 → 갱신된 프로필. 민감정보 동의 없이 알레르기 필드를 보내면 `403 ALLERGY_CONSENT_REQUIRED` |
 | POST /households/{hid}/images | 냉장고·접시·식단표 사진 업로드 | multipart 파일·유형 → 이미지 ID·처리 상태 |
-| GET /households/{hid}/images/{image_id} | 사진 상태 조회 | 이미지 ID → 상태·재촬영 사유 |
-| GET /households/{hid}/images/{image_id}/content | 허용된 사진 조회 | 이미지 ID → 인증된 이미지 응답 |
+| GET /households/{hid}/images/{image_id} | 사진 상태 조회 · 활성 구성원 | 이미지 ID → 유형·상태 |
+| GET /households/{hid}/images/{image_id}/content | 허용된 사진 조회 · 활성 구성원 | 이미지 ID → 60초 S3 서명 URL로 307 이동 |
 | DELETE /households/{hid}/images/{image_id} | 사진 삭제 · 부모 | 이미지 ID → 삭제 상태 |
 | GET /households/{hid}/jobs | 작업 이력 | 그래프·상태·페이지 → 작업 목록 |
 | GET /households/{hid}/jobs/{job_id} | 작업 상태·결과 | 작업 ID → 작업 스냅샷 |
 | POST /households/{hid}/jobs/{job_id}/responses | 확인 후 작업 재개 | 기대 버전·확인 종류·입력 → 작업 스냅샷 |
 
-이미지 유형은 `fridge`, `plate_after`, `meal_schedule`이다. 오류·재촬영에는 코드와 사용자 안내를 포함한다. 얼굴이 감지된 접시 사진은 영속 저장과 외부 Vision 호출 전에 차단한다(`422 FACE_DETECTED` 제안). 확인한 식단표는 메뉴 저장 후 원본 삭제를 추적한다. 객체 저장 키와 영구 공개 URL은 응답에서 제공하지 않는다. 허용 파일 형식·크기와 사진 보존 기간은 합의 대상이다.
+동의 조회·갱신 성공 응답은 `200`이며 `household_id`, `version`과 네 불리언 필드(`service_use`, `allergy_sensitive_data`, `product_improvement`, `partner_display`)를 반환한다. 미응답 가구는 버전 `0`이며 네 값이 모두 `false`다. `PUT`은 네 값과 `expected_version`을 함께 받는다. 첫 제출이나 상태 변경은 버전을 1 올리고 변경자·시각과 함께 이력을 저장한다. 현재 버전에서 같은 상태를 제출하면 버전을 유지한다. 버전이 다르면 `409 VERSION_CONFLICT`를 반환한다.
+
+사진 상태 조회 성공 응답은 `200`이며 `image_id`, `image_type`, `status`를 반환한다. 상태는 `uploading`, `upload_failed`, `stored`, `finalizing`, `finalized`, `deleting`, `deleted`다. 사진이 없거나 해당 가구의 활성 구성원이 아니면 동일하게 `404 IMAGE_NOT_FOUND`를 반환한다. 재촬영 사유는 업로드 실패 응답에서 전달한다.
+
+사진 콘텐츠 조회는 `stored`의 원본 또는 `finalized`의 달력용 이미지를 선택해 `307`과 `Location` 헤더를 반환한다. 그 외 상태, 없는 사진, 다른 가구 또는 철회된 구성원은 `404 IMAGE_NOT_FOUND`다. 앱은 S3로 이동할 때 원잇 Authorization 헤더를 전달하지 않고, 서명 URL을 저장하거나 로그에 남기지 않는다. 발급된 URL은 최대 60초 동안 접근에 사용할 수 있다.
+
+사진 삭제는 활성 부모만 할 수 있다. 가구 밖·철회된 구성원과 없는 사진은 `404 IMAGE_NOT_FOUND`, 활성 비부모는 `403 FORBIDDEN`, 업로드·달력용 사진 생성 중에는 `409 IMAGE_PROCESSING`을 반환한다. 삭제를 시작하면 새 콘텐츠 URL 발급을 차단한다. 원본과 달력용 객체의 삭제가 완료되거나 이미 삭제된 사진을 다시 요청하면 `200`과 `image_id`, `status: deleted`를 반환한다. 저장소 실패 시 `503 IMAGE_STORE_UNAVAILABLE`을 반환하며 같은 삭제 요청을 다시 보낼 수 있다.
+
+이미지 유형은 `fridge`, `plate_after`, `meal_schedule`이다. 오류·재촬영에는 코드와 사용자 안내를 포함한다. 얼굴이 감지된 접시 사진은 영속 저장과 외부 Vision 호출 전에 차단한다(`422 FACE_DETECTED` 제안). 식단표 원본 정리는 확인한 메뉴의 저장이 성공한 뒤 또는 재촬영 후에도 판독 불가로 종료할 때 실행한다. 삭제 실패 시 같은 이미지 ID로 재시도할 수 있으며, 그동안 콘텐츠 URL 발급을 차단한다. 객체 저장 키를 별도 응답 필드로 제공하지 않으며 영구 공개 URL은 발급하지 않는다. 허용 파일 형식·크기와 사진 보존 기간은 합의 대상이다.
+
+가족 조건 프로필은 첫 수정 전 버전이 `0`이다. `members` 항목은 프로필 내부의 UUID `member_id`, `kind`(`adult` 또는 `child`), `nickname`을 받는다. 아이는 `age`(4~8세)와 `affiliation`(`elementary_school`, `kindergarten`, `daycare`, `none`)을 함께 받는다. 프로필 구성원 ID는 로그인 계정이나 가구 초대의 멤버십 ID와 별개다. `adult_count`·`child_count`는 구성원 목록 기준으로 반환한다.
+
+`PATCH`는 `members`, `adult_goal`, `allergies` 중 전달된 필드를 갱신한다. 목록을 전달하면 해당 목록 전체를 교체한다. `adult_goal: null`은 목표를 지운다. 알레르기 항목에는 `member_id`, `status`, `ingredients`가 필요하다. `present`는 재료를 하나 이상 받으며 `absent`·`unknown`은 빈 배열을 받는다. 미등록·동의 철회 시에는 해당 구성원의 알레르기 상태를 `unknown`으로 반환한다. 철회 시 저장값을 삭제하고 프로필 버전을 올린다. 재동의 후 필요한 정보를 다시 등록한다.
 
 작업 사례
 
@@ -58,30 +70,41 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 }
 ```
 
-상태는 `queued`, `running`, `needs_input`, `completed`, `failed`, `expired`를 제안한다(원장 대응은 `contracts/state.md` 5절). 만료된 작업은 재개할 수 없으며 새 작업으로 다시 시작한다. `stage`는 화면 안내 단계이며 `pending_input.type`은 허용되는 응답 종류다. 예: `{"expected_version":3,"type":"choose_menu","data":{"candidate_id":"c1"}}`. 응답 처리와 작업 재개 요청을 MySQL 트랜잭션에 저장한다. 초기 진행 화면은 조회 API로 연결하고 SSE 또는 WebSocket을 추가한다. 재접속하면 작업 조회로 최신 상태를 복원한다.
+상태는 `queued`, `running`, `needs_input`, `completed`, `failed`, `expired`를 제안한다(원장 대응은 `contracts/state.md` 5절). 만료된 작업은 재개할 수 없으며 새 작업으로 다시 시작한다. `stage`는 화면 안내 단계이며 `pending_input.type`은 허용되는 응답 종류다. 예: `{"expected_version":3,"type":"choose_menu","data":{"candidate_id":"c1"}}`. 응답 선점과 멱등성 결과를 MySQL 트랜잭션으로 저장한 뒤 Celery에 작업 ID를 발행한다. 초기 진행 화면은 조회 API로 연결하고 SSE 또는 WebSocket을 추가한다. 재접속하면 작업 조회로 최신 상태를 복원한다.
+
+### 작업 재개 응답
+
+`POST /households/{hid}/jobs/{job_id}/responses`는 Bearer 토큰과 UUID 형식의 `Idempotency-Key`를 받는다. 본문에는 `expected_version`, `type`, `data`를 보낸다. 서버는 현재 활성 멤버십과 저장된 대기 종류·선택지를 기준으로 검사한다. `confirm_meal`과 `submit_plate_image`에는 부모와 구성원이 응답할 수 있다. 해당 확인에 응답할 수 없는 활성 구성원은 `403 FORBIDDEN`, 가구 밖·철회·없는 작업은 `404 JOB_NOT_FOUND`를 받는다.
+
+기한 초과는 `409 DEADLINE_PASSED`, 상태·버전 불일치는 `409 VERSION_CONFLICT`, 같은 키에 다른 입력은 `409 IDEMPOTENCY_CONFLICT`를 반환한다. 대기 종류나 답변이 유효하지 않으면 `422 INVALID_JOB_RESPONSE`를 반환한다. 요청 키가 없거나 UUID가 아니면 `422 INVALID_IDEMPOTENCY_KEY`다.
+
+수락된 요청은 `202`와 버전이 증가한 `running` 스냅샷을 반환한다. 같은 키·같은 입력의 재요청은 최초 스냅샷을 반환한다. Celery 발행에 실패해도 이미 저장한 응답은 보존하므로 `202`를 반환한다. 앱은 작업 조회로 다음 상태를 확인한다.
 
 ## A. 단골 메뉴·저녁 계획·장보기·가상 오븐
+
+저녁 계획 시작 API는 새 작업과 멱등성 결과를 MySQL에 커밋한 뒤 Celery에 작업 ID를 발행한다. 같은 키·같은 입력의 재요청은 기존 ID를 반환한다. 큐 발행에 실패해도 저장된 작업은 `queued`로 남으며 API는 `202`를 반환한다.
 
 | 메서드 · 경로 | 기능 | 주요 입력 → 응답 |
 | --- | --- | --- |
 | GET /menus | 검수 메뉴 검색 | 검색어·페이지 → 메뉴 ID·이름·필요 재료 수·채소 포함 여부 |
 | GET /households/{hid}/favorite-menus | 단골 메뉴 조회 | 가구 ID → 단골 메뉴 목록·버전 |
 | PUT /households/{hid}/favorite-menus | 단골 메뉴 설정 | 칩 선택(최대 20개)·검색 추가·건너뛰기·기대 버전 → 갱신 결과 |
-| POST /households/{hid}/dinner-plans | 저녁 계획 작업 시작 | 식사일, 선택 입력(어른 점심·어른 목표) → 작업 |
+| POST /households/{hid}/dinner-plans | 저녁 계획 작업 시작 | 식사일, 선택 입력(어른 점심·어른 목표) → 202, 작업 ID·queued 상태 |
 | GET /households/{hid}/dinner-plans | 저녁 계획 이력 | 날짜 범위·페이지 → 확정 메뉴 목록 |
 | GET /households/{hid}/dinner-plans/{plan_id} | 계획 상세 | 계획 ID → 확정 메뉴·아이 몫 팁·재료 확인 결과·부족 재료·검증 상태·승인자 |
 | GET /households/{hid}/shopping-list | 장보기 조회 | 페이지 → 부족 재료 항목·상태 |
 | PATCH /households/{hid}/shopping-list/{item_id} | 구매 상태 변경 · 부모 | 구매 여부·기대 버전 → 갱신 항목 |
 | POST /households/{hid}/shopping-list/{item_id}/partner-link | 제휴몰 연결 요청 · 부모 | 항목 ID → 외부 연결 정보(시연은 모의), 이동 기록 |
 | GET /households/{hid}/appliances | 연결 가전 조회 | 가구 ID → 가상 오븐 지원 여부·`source` |
+| POST /households/{hid}/dinner-plans/{plan_id}/oven-preheat | 가상 오븐 예열 · 부모 | `Idempotency-Key` 필수, `approved` 계획만(아니면 `409`) → 예열 상태·`source`(`thinq_virtual`·`team_mock`) (#113) |
 
-A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `submit_fridge_image`, `confirm_ingredients`, `choose_alternative`, `resolve_ingredients`, `approve_plan`, `choose_followups`다(입력 형식은 `contracts/state.md` 6절).
+A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `approve_substitute`, `submit_fridge_image`, `confirm_ingredients`, `choose_alternative`, `resolve_ingredients`, `approve_plan`이다(입력 형식은 `contracts/state.md` 6절). A10 장보기 연결·A11 오븐 예열은 대기 종류가 아니라 승인 후 별도 API다(확정: 2026-11-30 R2 결정·2안, R6 동의 #143).
 
 - 사전 검증(급식 겹침·알레르기)을 통과한 후보만 `choose_menu`에 담는다. 반려 후보는 내보내지 않는다.
 - `confirm_ingredients`는 사진에서 미확인인 재료와 사진 없이 확인할 양념·한도 초과 재료의 있어요/없어요 응답이다. 질문 항목은 `source: photo|manual`과 `pantry`를 포함한다. Flutter는 `pantry: true`만 묶고 나머지는 개별 확인한다(기획서 13·20쪽).
 - 승인 시 부모 역할과 계획 버전을 확인하고 최종 알레르기·성분 검증을 다시 적용한다. 미확인 성분·알레르기 모름이 남아 있으면 `409 CONFIRMATION_REQUIRED`로 거부한다.
 - 장보기 연결은 부모 요청 시 부족 재료 1개부터다. 제휴 표시를 끈 가구에는 제휴 연결·대체 상품을 노출하지 않는다.
-- 가상 오븐 예열은 `choose_followups`에서 부모가 승인한 경우에만 서버가 호출한다. ThinQ 토큰은 서버에만 두고 응답·로그에 넣지 않는다. 그래프 밖 별도 경로로 분리할지는 R2·R6 결정 필요다.
+- 가상 오븐 예열은 승인된 계획에서 부모가 예열을 요청한 경우에만 서버가 호출한다(그래프 밖 별도 API, 아래 A 표 `oven-preheat`). 응답 `source`(`thinq_virtual`·`team_mock`)로 실제 호출과 팀 Mock을 구분한다. ThinQ 토큰은 서버에만 두고 응답·로그에 넣지 않는다.
 
 ## B. 채소 한 입·식후 기록·주간 균형
 

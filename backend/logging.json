@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "disable_existing_loggers": false,
+  "filters": {
+    "request_id": {"()": "app.api.request_context.RequestIDFilter"}
+  },
+  "formatters": {
+    "app": {
+      "format": "%(asctime)s %(levelname)s %(name)s request_id=%(request_id)s %(message)s"
+    },
+    "uvicorn": {
+      "format": "%(asctime)s %(levelname)s %(name)s %(message)s"
+    }
+  },
+  "handlers": {
+    "app": {
+      "class": "logging.StreamHandler",
+      "formatter": "app",
+      "filters": ["request_id"],
+      "stream": "ext://sys.stderr"
+    },
+    "uvicorn": {
+      "class": "logging.StreamHandler",
+      "formatter": "uvicorn",
+      "stream": "ext://sys.stderr"
+    }
+  },
+  "loggers": {
+    "app": {"handlers": ["app"], "level": "INFO", "propagate": false},
+    "uvicorn": {"handlers": ["uvicorn"], "level": "INFO", "propagate": false},
+    "uvicorn.access": {"level": "INFO"}
+  }
+}

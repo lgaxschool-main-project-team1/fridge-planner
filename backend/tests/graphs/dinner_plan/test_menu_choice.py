@@ -1,0 +1,397 @@
+"""Graph A, A1-A4: context lookup, ranked candidates and the parent's menu choice."""
+
+from datetime import date
+
+import pytest
+from conftest import all_labels, base_conditions
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.types import Command
+
+from app.graphs.graph_a import build_graph_a
+from app.graphs.menu_choice import lunch_food_groups, with_today_lunch
+from app.graphs.runner import GraphRunner, InMemoryJobLedger, InvalidAnswer, JobForbidden
+from app.planning.menu_tools import R3MenuTools
+from app.planning.school_meal import build_school_meal
+
+HOUSEHOLD = "house-1"
+MEAL_DATE = "2026-12-01"
+
+CANDIDATE = {
+    "candidate_id": "C001",
+    "menu_id": "C001",
+    "version": 3,
+    "name": "두부 채소 카레",
+    "is_new": False,
+    "main_food_group": "grain",
+    "child_tip": "카레 가루 넣기 전 아이 몫을 덜어 주세요.",
+    "photo_targets": [{"ingredient_id": "tofu", "name": "두부"}],
+    "manual_ingredients": [{"ingredient_id": "soy_sauce", "name": "간장"}],
+    "needs_confirmation": [],
+}
+
+
+class FakeTools:
+    """Stand-ins for R6 lookups, R3 ranking and fridge Vision. No rules computed here."""
+
+    def __init__(self, candidates=None, rejected=None, source_id="school-1"):
+        self.candidates = [CANDIDATE] if candidates is None else candidates
+        self.rejected = rejected or []
+        self.source_id = source_id
+        self.calls: list[tuple[str, dict]] = []
+
+    def load_menu_context(self, household_id, meal_date):
+        self.calls.append(("load_menu_context", {"meal_date": meal_date}))
+        return {
+            "conditions": base_conditions(allergies=["우유"]),
+            "favorite_menu_ids": ["C001"],
+            "recent_menu_ids": [],
+            "food_group_counts": {"grain": 2},
+            "school_source_id": self.source_id,
+            "school_schedules": [],
+        }
+
+    def build_school_meal(self, schedules, *, source_id, meal_date, allergies):
+        self.calls.append(("build_school_meal", {"meal_date": meal_date, "allergies": allergies}))
+        return {"status": "none", "items": [], "source_id": source_id}
+
+    def rank_menus(self, conditions, **kw):
+        self.calls.append(("rank_menus", {"conditions": conditions, **kw}))
+        return {"candidates": self.candidates, "rejected": self.rejected}
+
+    def check_photo_quality(self, image_id):
+        return {"ok": True, "reason": None}
+
+    def load_substitute_candidates(self, household_id, meal_date):
+        return {"partner_display": False, "candidates": []}
+
+    def recognize_ingredients(self, image_id, required):
+        raise AssertionError("A1-A4 tests stop before Vision")
+
+
+def start(tools):
+    graph = build_graph_a(tools, checkpointer=InMemorySaver())
+    runner = GraphRunner(graph, "dinner_plan", InMemoryJobLedger())
+    return runner, runner.start("job-1", HOUSEHOLD, {"meal_date": MEAL_DATE})
+
+
+def answer(runner, job, value, role="parent"):
+    return runner.resume(job.job_id, HOUSEHOLD, role, job.version, value)
+
+
+def test_waits_for_menu_choice_with_screen_fields_only():
+    runner, job = start(FakeTools())
+
+    assert job.status == "waiting"
+    assert job.pending == {
+        "kind": "choose_menu",
+        "options": [
+            {
+                "candidate_id": "C001",
+                "name": "두부 채소 카레",
+                "is_new": False,
+                "child_tip": "카레 가루 넣기 전 아이 몫을 덜어 주세요.",
+                "main_food_group": "grain",
+            }
+        ],
+        "cannot_cook_option": True,
+        "lunch_food_groups": NO_LUNCH_GUIDE,
+    }
+
+
+NO_LUNCH_GUIDE = {"status": "none", "lunch": [], "to_add": [], "partial": False, "estimated": False}
+
+
+@pytest.mark.parametrize(
+    ("school_meal", "expected"),
+    [
+        (None, NO_LUNCH_GUIDE),
+        ({"status": "none", "items": []}, NO_LUNCH_GUIDE),
+        ({"status": "none", "reason": "conflicting_records", "items": []}, NO_LUNCH_GUIDE),
+        (
+            {"status": "mapping_failed", "items": [{"menu": "특식", "food_groups": None}]},
+            NO_LUNCH_GUIDE,
+        ),
+        (
+            # Menus outside R3's overlap dictionary still carry rule food groups (#83 R3).
+            {
+                "status": "mapping_failed",
+                "items": [
+                    {"menu": "현미밥", "food_groups": ["곡류"], "food_group_source": "rule"},
+                    {"menu": "우유", "food_groups": ["유제품"], "food_group_source": "rule"},
+                ],
+            },
+            {
+                "status": "ok",
+                "lunch": ["곡류", "유제품"],
+                "to_add": ["단백질", "채소", "과일"],
+                "partial": False,
+                "estimated": True,
+            },
+        ),
+        (
+            {
+                "status": "ok",
+                "items": [
+                    {"menu": "흰쌀밥", "food_groups": ["곡류"]},
+                    {"menu": "쇠고기양팟국", "food_groups": ["단백질", "채소"]},
+                ],
+            },
+            {
+                "status": "ok",
+                "lunch": ["곡류", "단백질", "채소"],
+                "to_add": ["과일", "유제품"],
+                "partial": False,
+                "estimated": False,
+            },
+        ),
+        (
+            {
+                "status": "partial",
+                "items": [
+                    {
+                        "menu": "요구르트(딸기)",
+                        "food_groups": ["유제품"],
+                        "food_group_source": "rule",
+                    },
+                    {"menu": "특식", "food_groups": None, "food_group_source": None},
+                ],
+            },
+            {
+                "status": "ok",
+                "lunch": ["유제품"],
+                "to_add": ["곡류", "단백질", "채소", "과일"],
+                "partial": True,
+                "estimated": True,
+            },
+        ),
+    ],
+)
+def test_lunch_food_groups_use_confirmed_lunch_only(school_meal, expected):
+    assert lunch_food_groups(school_meal) == expected
+
+
+def test_real_school_meal_rule_groups_reach_the_a4_guide():
+    # Menus outside R3's overlap dictionary: status mapping_failed, groups from #80 rules.
+    row = {
+        "source_id": "school-1",
+        "date": MEAL_DATE,
+        "meal": "lunch",
+        "confirmed": True,
+        "items": [
+            {"menu": menu, "allergy_numbers": None}
+            for menu in ("현미밥", "소고기미역국", "바나나우유")
+        ],
+    }
+    meal = build_school_meal([row], source_id="school-1", meal_date=date(2026, 12, 1))
+
+    assert meal["status"] == "mapping_failed"
+    assert lunch_food_groups(meal) == {
+        "status": "ok",
+        "lunch": ["곡류", "단백질", "채소", "유제품"],
+        "to_add": ["과일"],  # flavoured milk is dairy, not fruit
+        "partial": False,
+        "estimated": True,
+    }
+
+
+class LunchTools(FakeTools):
+    """Today's lunch: rice and beef soup; R6 counts up to yesterday."""
+
+    def load_menu_context(self, household_id, meal_date):
+        return {
+            **super().load_menu_context(household_id, meal_date),
+            "food_group_counts": {
+                "곡류": 5,
+                "채소": 3,
+            },
+        }
+
+    def build_school_meal(self, schedules, *, source_id, meal_date, allergies):
+        return {
+            "status": "ok",
+            "source_id": source_id,
+            "items": [
+                {"menu": "흰쌀밥", "food_groups": ["곡류"]},
+                {"menu": "쇠고기양팟국", "food_groups": ["단백질", "채소"]},
+            ],
+        }
+
+
+def test_confirmed_lunch_groups_reach_a4_and_ranking():
+    tools = LunchTools()
+    runner, job = start(tools)
+
+    assert job.pending["lunch_food_groups"]["lunch"] == ["곡류", "단백질", "채소"]
+    assert job.pending["lunch_food_groups"]["to_add"] == ["과일", "유제품"]
+    # Option 1 (#86): counts up to yesterday + 1 per group in today's lunch.
+    assert dict(tools.calls)["rank_menus"]["food_group_counts"] == {
+        "곡류": 6,
+        "채소": 4,
+        "단백질": 1,
+    }
+
+
+def test_no_confirmed_lunch_leaves_weekly_counts_as_loaded():
+    tools = FakeTools()  # build_school_meal returns status none
+    start(tools)
+
+    assert dict(tools.calls)["rank_menus"]["food_group_counts"] == {"grain": 2}
+
+
+def test_today_lunch_is_added_once_without_changing_the_loaded_counts():
+    loaded = {"곡류": 2}
+    guide = lunch_food_groups(
+        {"status": "ok", "items": [{"menu": "현미밥", "food_groups": ["곡류", "곡류"]}]}
+    )
+
+    assert with_today_lunch(loaded, guide) == {"곡류": 3}  # one meal, counted once
+    assert loaded == {"곡류": 2}
+    assert with_today_lunch(None, lunch_food_groups(None)) == {}
+
+
+def test_a4_without_lunch_field_falls_back_to_general_guide():
+    # A job checkpointed at A4 before this field existed resumes with no key.
+    graph = build_graph_a(FakeTools(), checkpointer=InMemorySaver())
+    config = {"configurable": {"thread_id": "old-job"}}
+    graph.invoke({"household_id": HOUSEHOLD, "meal_date": MEAL_DATE}, config)
+    graph.update_state(config, {"lunch_food_groups": None})
+
+    graph.invoke(None, config)  # re-runs choose_menu and waits again
+    (pending,) = graph.get_state(config).interrupts
+    assert pending.value["lunch_food_groups"] == NO_LUNCH_GUIDE
+
+    graph.invoke(Command(resume={"candidate_id": "C001"}), config)
+    assert graph.get_state(config).values["selected_menu"]["candidate_id"] == "C001"
+
+
+def test_lookup_feeds_school_meal_and_history_into_ranking():
+    tools = FakeTools()
+    start(tools)
+
+    meal = dict(tools.calls)["build_school_meal"]
+    assert meal == {"meal_date": date(2026, 12, 1), "allergies": ["우유"]}
+    ranked = dict(tools.calls)["rank_menus"]
+    assert ranked["conditions"]["school_meal"]["status"] == "none"
+    assert ranked["favorite_menu_ids"] == ["C001"]
+    assert ranked["food_group_counts"] == {"grain": 2}
+    assert ranked["tried_menu_ids"] == []
+
+
+def test_no_registered_school_continues_without_lunch_info():
+    tools = FakeTools(source_id=None)
+    runner, job = start(tools)
+
+    assert "build_school_meal" not in dict(tools.calls)
+    assert dict(tools.calls)["rank_menus"]["conditions"]["school_meal"]["status"] == "none"
+    assert job.pending["kind"] == "choose_menu"
+
+
+def test_ranking_is_called_once_and_one_candidate_is_offered():
+    tools = FakeTools()
+    runner, job = start(tools)
+
+    assert [name for name, _ in tools.calls].count("rank_menus") == 1
+    assert len(job.pending["options"]) == 1
+
+
+def test_chosen_menu_asks_for_photo_of_ranked_targets_only():
+    runner, job = start(FakeTools())
+
+    job = answer(runner, job, {"candidate_id": "C001"})
+
+    # Photo targets come from the ranked candidate in state, not from the client;
+    # seasonings (manual items) are not part of the photo request.
+    assert job.pending["kind"] == "submit_fridge_image"
+    assert job.pending["required"] == [{"ingredient_id": "tofu", "name": "두부"}]
+
+
+def test_cannot_cook_stops_before_photos_without_approval():
+    runner, job = start(FakeTools())
+
+    job = answer(runner, job, {"cannot_cook": True})
+
+    assert (job.status, job.result_status) == ("done", "held")
+    assert job.result == {"status": "held", "reason": "no_substitute"}
+
+
+def test_no_candidate_holds_without_waiting():
+    rejected = [{"menu_id": "C001", "issues": [{"code": "allergen_hit"}]}]
+    runner, job = start(FakeTools(candidates=[], rejected=rejected))
+
+    assert (job.status, job.result_status) == ("done", "held")
+    assert job.result["reason"] == "no_candidate"
+    assert job.result["details"] == {"rejected_codes": ["allergen_hit"]}
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {},
+        {"candidate_id": "C999"},
+        {"candidate_id": ""},
+        {"candidate_id": "C001", "cannot_cook": True},
+        {"cannot_cook": False},
+        {"candidate_id": "C001", "confirmed_by": {"role": "parent"}},
+        "C001",
+    ],
+)
+def test_invalid_choice_is_rejected_and_can_be_resent(bad):
+    runner, job = start(FakeTools())
+
+    with pytest.raises(InvalidAnswer):
+        answer(runner, job, bad)
+
+    # Rejected before the claim, so the same version still accepts a valid answer.
+    assert answer(runner, job, {"candidate_id": "C001"}).pending["kind"] == "submit_fridge_image"
+
+
+def test_member_cannot_choose_menu():
+    runner, job = start(FakeTools())
+
+    with pytest.raises(JobForbidden):
+        answer(runner, job, {"candidate_id": "C001"}, role="member")
+
+
+def test_requires_checkpointer():
+    with pytest.raises(ValueError, match="checkpointer"):
+        build_graph_a(FakeTools(), checkpointer=None)
+
+
+class R3Tools(R3MenuTools):
+    """Real R3 ranking and lunch Tools; R6 lookup and Vision are stubbed."""
+
+    def __init__(self, catalog, conditions):
+        super().__init__(catalog)
+        self._conditions_in = conditions
+
+    def load_menu_context(self, household_id, meal_date):
+        return {
+            "conditions": self._conditions_in,
+            "favorite_menu_ids": [],
+            "recent_menu_ids": [],
+            "food_group_counts": {},
+            "school_source_id": "school-1",
+            "school_schedules": [],
+        }
+
+    def build_school_meal(self, schedules, **kw):
+        return build_school_meal(schedules, **kw)
+
+    def check_photo_quality(self, image_id):
+        return {"ok": True, "reason": None}
+
+    def recognize_ingredients(self, image_id, required):
+        raise AssertionError("not reached")
+
+
+def test_real_r3_tools_offer_verified_menu(verified_catalog):
+    tools = R3Tools(verified_catalog, base_conditions(product_labels=all_labels(verified_catalog)))
+    runner, job = start(tools)
+
+    assert job.pending["kind"] == "choose_menu"
+    offered = [option["candidate_id"] for option in job.pending["options"]]
+    assert offered
+    job = answer(runner, job, {"candidate_id": offered[0]})
+    assert job.pending["kind"] in ("submit_fridge_image", "confirm_ingredients")
+    if job.pending["kind"] == "submit_fridge_image":
+        assert len(job.pending["required"]) <= 6

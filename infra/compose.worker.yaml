@@ -16,17 +16,18 @@ services:
       ONEEAT_MYSQL_DATABASE: fridge_planner
       ONEEAT_MYSQL_PASSWORD_FILE: /run/secrets/mysql_runtime_password
       ONEEAT_MYSQL_CA_FILE: /run/secrets/redis_ca
+      ONEEAT_NEIS_API_KEY: ${ONEEAT_NEIS_API_KEY:-}
       # Dotted path to the dinner Tools factory (R2/R3). Empty: oneeat.run_job is not registered.
       ONEEAT_DINNER_TOOLS_FACTORY: ${ONEEAT_DINNER_TOOLS_FACTORY:-}
     secrets:
       - redis_password
       - redis_ca
       - mysql_runtime_password
-    command: [celery, -A, app.worker:app, worker, --loglevel=INFO, --concurrency=2, "--queues=fridge-infra,oneeat-jobs", --hostname=celery@%h]
+    command: [celery, -A, app.worker.celery_app:app, worker, --loglevel=INFO, --concurrency=2, "--queues=fridge-infra,oneeat-jobs", --hostname=celery@%h]
     stop_grace_period: 60s
     healthcheck:
       # Override the API image's HTTP healthcheck: Worker has no HTTP port.
-      test: [CMD, python, -m, app.worker_check, health]
+      test: [CMD, python, -m, app.worker.check, health]
       interval: 30s
       timeout: 15s
       retries: 3

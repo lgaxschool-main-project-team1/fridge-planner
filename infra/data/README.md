@@ -62,7 +62,7 @@ python3 scripts/init_mysql_runtime_user.py \
   --password-file /opt/fridge-planner/infra/secrets/mysql_runtime_password
 ```
 
-5) 마이그레이션(`backend/migrations/*.sql`)을 순서대로 `fridge_app`으로 적용하고, LangGraph 체크포인트 테이블을 `fridge_app`으로 한 번 만든다. 이미지에 들어 있는 `python -m app.mysql_checkpointer`를 아래처럼 실행한다(`WORKER_IMAGE`는 검증한 backend 이미지 digest).
+5) 마이그레이션(`backend/migrations/*.sql`)을 순서대로 `fridge_app`으로 적용하고, LangGraph 체크포인트 테이블을 `fridge_app`으로 한 번 만든다. 이미지에 들어 있는 `python -m app.db.checkpointer`를 아래처럼 실행한다(`WORKER_IMAGE`는 검증한 backend 이미지 digest).
 
 ```bash
 docker run --rm --network fridge-data_default \
@@ -70,7 +70,7 @@ docker run --rm --network fridge-data_default \
   -v /opt/fridge-planner/infra/redis-tls/ca.crt:/run/secrets/mysql_ca:ro \
   -e ONEEAT_MYSQL_HOST=mysql -e ONEEAT_MYSQL_USER=fridge_app -e ONEEAT_MYSQL_DATABASE=fridge_planner \
   -e ONEEAT_MYSQL_PASSWORD_FILE=/run/secrets/mysql_password -e ONEEAT_MYSQL_CA_FILE=/run/secrets/mysql_ca \
-  "$WORKER_IMAGE" python -m app.mysql_checkpointer
+  "$WORKER_IMAGE" python -m app.db.checkpointer
 ```
 
 6) `secrets/mysql_runtime_password`만 Agent의 `/opt/fridge-planner/infra/secrets/mysql_runtime_password`로 SSH 경유 복사한다(0644, 부모 0700). `mysql_password`·`mysql_root_password`는 Agent에 복사하지 않는다. 이후 Agent 절차는 `../worker/README.md`를 따른다.

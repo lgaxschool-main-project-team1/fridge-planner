@@ -1,7 +1,7 @@
 # 원잇 (Fridge Planner)
 
 원잇은 냉장고·접시·식단표 사진과 LangGraph 멀티 에이전트로 만 4\~8세 아이의 저녁 메뉴 결정과 채소 한 입 경험을 돕는 Flutter 모바일 서비스입니다. 핵심 기능은 급식 연계 저녁 추천, 주간 식품군 균형, 채소 한 입·접시 달력입니다. 기준은 [2026-11-26 팀 기획서(그래프 A 수정본)](docs/planning-review/프로젝트_기획서_1호선_원잇.pdf)입니다. 13쪽 그래프 A 수정 실행 흐름과 20쪽 개정 이력·팀 결정 사항, 21·22쪽 알레르기 데이터 적용 기준, 23쪽 NEIS 부모 확인 기준이 포함된 판입니다.
-현재 구현 범위는 초기 백엔드·CI, 그래프 A 저녁 계획의 A1\~A9(`backend/app/graphs/graph_a.py`: 조회 → 메뉴 후보 → 부모 메뉴 선택 → 냉장고 사진·한 탭 재료 확인 → 없는 재료의 대체 메뉴/구매 의사 선택 → 분량·부족량·성분 재검사와 성분 확인 → 부모 승인), R3 계획·검증 Tool(`backend/app/r3/`), 작업 상태 조회 API입니다. A10 후속 연결(장보기·오븐)과 A4a 대체 상품, 그래프 B\~D는 미구현입니다. 성분표 증빙 조회(R6 `load_label_context`)와 실제 Tool 팩토리는 아직 연결 전입니다. 기획 범위와 구현 현황은 [프로젝트 현황](docs/03_프로젝트현황.md)을 참고하세요.
+현재 구현 범위는 초기 백엔드·CI, 그래프 A 저녁 계획의 A1\~A9(`backend/app/graphs/graph_a.py`: 조회 → 메뉴 후보 → 부모 메뉴 선택 → 냉장고 사진·한 탭 재료 확인 → 없는 재료의 대체 메뉴/구매 의사 선택 → 분량·부족량·성분 재검사와 성분 확인 → 부모 승인), R3 계획·검증 Tool(`backend/app/planning/`), 작업 상태 조회 API입니다. A10 후속 연결(장보기·오븐)과 A4a 대체 상품, 그래프 B\~D는 미구현입니다. 성분표 증빙 조회(R6 `load_label_context`)와 실제 Tool 팩토리는 아직 연결 전입니다. 기획 범위와 구현 현황은 [프로젝트 현황](docs/03_프로젝트현황.md)을 참고하세요.
 AWS 서울 리전에서 API·Agent·Front Nginx 자동 배포를 검증했습니다. Flutter 모바일 앱은 기본 프로젝트를 준비한 단계입니다.
 
 ## 로컬 실행
@@ -17,7 +17,26 @@ docker compose up --build --wait
 - 종료: `docker compose down`
 
 현재 `/health`는 API 프로세스의 생존 여부만 확인합니다.
-위 로컬 Compose는 API만 실행합니다. 클라우드에서는 MySQL·Redis TLS·Celery Worker의 인프라 테스트 작업을 검증했습니다. MySQL 작업 원장의 상태 조회 API(`GET /v1/households/{hid}/jobs/{job_id}`)는 구현했고, 저녁 계획 시작 API(`POST /v1/households/{hid}/dinner-plans`)와 Celery Worker의 작업 실행(MySQL 원장·체크포인트)을 구현했고, Worker는 그래프 이름으로 그래프 A를 실행합니다(`backend/app/graphs/registry.py`). 실제 Tool 팩토리 연결·재개 API·인증은 아직 미구현입니다.
+위 로컬 Compose는 API만 실행합니다. 클라우드에서는 MySQL·Redis TLS·Celery Worker의 인프라 테스트 작업을 검증했습니다. MySQL 작업 원장의 상태 조회 API(`GET /v1/households/{hid}/jobs/{job_id}`)는 구현했고, 저녁 계획 시작 API(`POST /v1/households/{hid}/dinner-plans`)와 Celery Worker의 작업 실행(MySQL 원장·체크포인트)을 구현했고, Worker는 그래프 이름으로 그래프 A를 실행합니다(`backend/app/graphs/registry.py`). 인증은 카카오 로그인(`POST /auth/kakao/challenge`, `POST /auth/kakao`)과 원잇 액세스 토큰 확인(`GET /me`)까지 구현했습니다. 실제 Tool 팩토리 연결·재개 API는 아직 미구현입니다.
+
+## 백엔드 폴더 구조
+
+| 경로 | 맡는 일 | 담당 |
+| --- | --- | --- |
+| `backend/app/api/` | FastAPI 앱 조립(`main.py`), 인증(`auth.py`), 작업 조회·저녁 계획 시작(`jobs.py`), 공통 오류(`errors.py`), 요청 ID(`request_context.py`) | R6 |
+| `backend/app/api/households/` | 가구·구성원 철회, 동의, 가족 조건 프로필, 초대 발급·수락, 사진 업로드·조회·삭제 라우터 | R6 |
+| `backend/app/auth/` | 카카오 ID 토큰 검증, 원잇 액세스 토큰, 로그인 nonce·가구 멤버십 조회 | R6 |
+| `backend/app/db/` | MySQL 연결(TLS), LangGraph 체크포인트, `Idempotency-Key` 기록(`idempotency.py`) | R6 |
+| `backend/app/db/households/` | 가구·동의·프로필·초대·사진 저장소 | R6 |
+| `backend/app/jobs/` | 작업 원장: 생성·멱등성, 발행, Worker 선점·실행·결과 저장, 재개 접수, API 상태 변환 | R6 |
+| `backend/app/worker/` | Celery 앱·설정·작업 태스크와 Worker 점검 명령 | R6 |
+| `backend/app/graphs/` | 그래프 A~D와 실행기 | R2 |
+| `backend/app/planning/` | 계획·검증 규칙과 Tool(메뉴·알레르기·급식·식후 기록 집계) | R3 |
+| `backend/app/tools/` | 그래프가 쓰는 Tool 공통 오류(`errors.py`) | R2 |
+| `backend/app/tools/images/` | 사진 Tool: 업로드 검사(OpenCV·얼굴), 접시 달력용 자르기, 식단표 원본 삭제 | R6 |
+| `backend/migrations/` | 번호순으로 적용하는 MySQL 마이그레이션 | R6 |
+
+테스트는 `backend/tests/`에 있고, 앱과 같은 이름의 폴더 아래에 기능별로 묶습니다. `api/`(`common/` 공통 오류·`households/`·`test_jobs.py`), `auth/`, `db/`, `jobs/`, `worker/`, `graphs/`(`dinner_plan/`·`meal_record/`·`school_meal/`·`monthly_report/`·`runner/`), `planning/`(`menus/`·`school_meals/`·`meal_records/`), `tools/images/`입니다. 여러 테스트가 함께 쓰는 보조 파일은 `graphs/support/`·`planning/support/`(`pyproject.toml`의 `pythonpath`), 공용 픽스처는 `tests/conftest.py`와 `tests/fixtures/`에 있습니다. 실제 MySQL로 확인하는 CI 스모크는 `infra/tests/mysql_smoke/`에 있습니다.
 
 ## Flutter 모바일 앱
 

@@ -14,6 +14,7 @@ __pycache__/
 secrets/
 data.env
 worker.env
+/infra/demo-worker.env
 redis-tls/
 
 # Local document generation outputs and temporary render files

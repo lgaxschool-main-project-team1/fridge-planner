@@ -4,6 +4,7 @@ import gzip
 import importlib.util
 import json
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -44,8 +45,10 @@ class MySQLBackupTests(unittest.TestCase):
         archive = self.create_archive()
         self.assertIn(b"INSERT INTO demo", gzip.decompress(archive.read_bytes()))
         self.assertEqual(backup.validate_archive(archive)["source_image"], IMAGE)
-        self.assertEqual(archive.stat().st_mode & 0o777, 0o600)
-        self.assertEqual(archive.parent.stat().st_mode & 0o777, 0o700)
+        # Windows cannot express POSIX permission bits.
+        if sys.platform != "win32":
+            self.assertEqual(archive.stat().st_mode & 0o777, 0o600)
+            self.assertEqual(archive.parent.stat().st_mode & 0o777, 0o700)
 
     def test_failed_dump_is_not_published(self):
         def fail_dump(command, **kwargs):
