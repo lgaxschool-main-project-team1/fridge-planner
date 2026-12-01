@@ -60,7 +60,7 @@ def save_school_meals(source_id: str, rows: list[dict[str, Any]], job_id: str) -
         try:
             cursor.execute(
                 """
-                SELECT household_id
+                SELECT household_id, accepted_at
                 FROM agent_job
                 WHERE id = %s AND graph = 'school_meal'
                 FOR UPDATE
@@ -70,7 +70,7 @@ def save_school_meals(source_id: str, rows: list[dict[str, Any]], job_id: str) -
             job = cursor.fetchone()
             if job is None:
                 raise ValueError("School meal job not found")
-            (household_id,) = job
+            household_id, accepted_at = job
 
             cursor.execute(
                 "SELECT payload_hash FROM school_meal_save WHERE job_id = %s",
@@ -83,18 +83,26 @@ def save_school_meals(source_id: str, rows: list[dict[str, Any]], job_id: str) -
                 connection.commit()
                 return
 
+            if accepted_at is None:
+                raise ValueError("School meal job has no accepted confirmation time")
+
+            # Assign confirmed_at last so every field compares against the previous time.
             cursor.executemany(
                 """
                 INSERT INTO school_meal (
                     household_id, source_id, meal_date, meal, items,
                     confirmed_empty, confirming_job_id, confirmed_at
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, UTC_TIMESTAMP(6)) AS incoming
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s) AS incoming
                 ON DUPLICATE KEY UPDATE
-                    items = incoming.items,
-                    confirmed_empty = incoming.confirmed_empty,
-                    confirming_job_id = incoming.confirming_job_id,
-                    confirmed_at = incoming.confirmed_at
+                    items = IF(incoming.confirmed_at > school_meal.confirmed_at,
+                               incoming.items, school_meal.items),
+                    confirmed_empty = IF(incoming.confirmed_at > school_meal.confirmed_at,
+                                         incoming.confirmed_empty, school_meal.confirmed_empty),
+                    confirming_job_id = IF(incoming.confirmed_at > school_meal.confirmed_at,
+                                           incoming.confirming_job_id,
+                                           school_meal.confirming_job_id),
+                    confirmed_at = GREATEST(school_meal.confirmed_at, incoming.confirmed_at)
                 """,
                 [
                     (
@@ -105,6 +113,7 @@ def save_school_meals(source_id: str, rows: list[dict[str, Any]], job_id: str) -
                         json.dumps(row["items"], ensure_ascii=False),
                         row.get("confirmed_empty", False),
                         job_id,
+                        accepted_at,
                     )
                     for row in confirmed
                 ],
