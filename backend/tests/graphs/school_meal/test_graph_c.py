@@ -15,6 +15,7 @@ class Tools:
     status = "ok"
     quality = True
     save_fails = False
+    applied_count = None
 
     def __init__(self):
         self.saved = []
@@ -60,6 +61,7 @@ class Tools:
         if self.save_fails:
             raise OSError("store unavailable")
         self.saved.append((source_id, rows, job_id))
+        return len(rows) if self.applied_count is None else self.applied_count
 
     def delete_schedule_image(self, image_id):
         self.deleted.append(image_id)
@@ -120,6 +122,27 @@ def test_neis_fallback_does_not_write(lookup_status):
     job = runner.start("job", "home", NEIS)
     assert job.result["lookup_status"] == lookup_status
     assert tools.saved == []
+
+
+@pytest.mark.parametrize("applied_count", [0, 1, 2])
+def test_c7_reports_applied_rows_and_cleans_photo(applied_count):
+    tools, _, runner = setup_job()
+    tools.applied_count = applied_count
+    tools.vision["cells"].append({**tools.vision["cells"][0], "cell_id": "next-day", "day": 19})
+    job = answer(runner, runner.start("job", "home", PHOTO), {"image_id": "img"})
+    issue_id = job.pending["image_issues"][0]["issue_id"]
+    payload = confirmation(job, ranges=[{"issue_id": issue_id, "resolved": True}])
+    second = job.pending["cells"][1]
+    payload["cells"].append(
+        {**payload["cells"][0], "cell_id": second["cell_id"], "date": second["date"]}
+    )
+
+    result = answer(runner, job, payload)
+
+    assert result.result_status == "approved"
+    assert len(tools.saved[0][1]) == 2
+    assert result.result["saved_count"] == applied_count
+    assert tools.deleted == ["img"]
 
 
 def test_neis_empty_menu_requires_explicit_parent_confirmation():
