@@ -106,7 +106,9 @@ class Tools:
         }
 
     def suggest_alternatives(self, menu_id, version, conditions, presence, **kw):
-        self.a7_calls.append({"menu_id": menu_id, "presence": presence, **kw})
+        self.a7_calls.append(
+            {"menu_id": menu_id, "conditions": conditions, "presence": presence, **kw}
+        )
         return self.alternatives[min(len(self.a7_calls), len(self.alternatives)) - 1]
 
     def load_menu_context(self, household_id, meal_date):

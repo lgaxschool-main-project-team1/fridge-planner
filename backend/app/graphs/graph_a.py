@@ -286,6 +286,14 @@ def build_graph_a(tools: GraphATools, checkpointer):
             next_step = "A8"
         return {"stage": "route_after_fridge", "next_step": next_step}
 
+    def _with_latest_allergies(state: GraphAState) -> dict[str, Any]:
+        latest = tools.load_menu_context(state["household_id"], state["meal_date"])["conditions"]
+        return {
+            **state["conditions"],
+            "allergy_status": latest.get("allergy_status", "unknown"),
+            "allergies": list(latest.get("allergies") or []),
+        }
+
     def suggest_alternatives(state: GraphAState) -> dict:
         menu = state["selected_menu"]
         budget_used = bool(state.get("final_confirm_used")) or bool(
@@ -294,7 +302,7 @@ def build_graph_a(tools: GraphATools, checkpointer):
         result = tools.suggest_alternatives(
             menu["menu_id"],
             menu["version"],
-            state["conditions"],
+            _with_latest_allergies(state),
             to_r3_presence_rows(state),
             excluded_ingredient_ids=list(state.get("excluded_ingredient_ids") or []),
             without_ingredient_ids=list(state.get("without_ingredient_ids") or []),
@@ -385,13 +393,9 @@ def build_graph_a(tools: GraphATools, checkpointer):
         )
 
     def recheck(state: GraphAState) -> dict:
-        latest = tools.load_menu_context(state["household_id"], state["meal_date"])["conditions"]
-        current = {
-            **state["conditions"],
-            "allergy_status": latest.get("allergy_status", "unknown"),
-            "allergies": list(latest.get("allergies") or []),
-        }
-        conditions, _ = _with_products(current, state["household_id"], required_ids(state))
+        conditions, _ = _with_products(
+            _with_latest_allergies(state), state["household_id"], required_ids(state)
+        )
         plan = _recheck(state, conditions)
         codes = _issue_codes(plan)
         if "presence_not_ready" in codes:

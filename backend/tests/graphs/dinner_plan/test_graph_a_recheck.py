@@ -589,3 +589,48 @@ def test_real_r3_resolution_checks_hash_seen_by_parent(verified_catalog, seen_ha
         assert job.pending["kind"] == "approve_plan"
         job = reply(runner, job, {"approved": True})
         assert (job.status, job.result_status) == ("done", "approved")
+
+
+@pytest.mark.parametrize("through_a8", [False, True])
+def test_a7_uses_latest_household_allergies(monkeypatch, through_a8):
+    snapshots = iter([[], ["밀"], ["대두"]] if through_a8 else [[], ["대두"]])
+    lookups = []
+
+    def load_menu_context(self, household_id, meal_date):
+        assert household_id == HOUSEHOLD
+        assert meal_date == "2026-12-01"
+        lookups.append((household_id, meal_date))
+        return {
+            "conditions": {
+                **base_conditions(),
+                "allergy_status": "known",
+                "allergies": next(snapshots),
+            },
+            "school_source_id": None,
+        }
+
+    monkeypatch.setattr(Tools, "load_menu_context", load_menu_context)
+    tools = Tools(
+        menu([TOFU], [SOY]),
+        results=[seen("tofu")],
+        rechecks=[plan_with(issues=[MENU_UNAVAILABLE])],
+        alternatives=[NO_SAFE_MENU],
+    )
+    runner, job = choose(tools)
+    job = reply(runner, job, {"image_id": "img-1"})
+    job = reply(
+        runner,
+        job,
+        {"items": [{"ingredient_id": "soy_sauce", "present": through_a8}]},
+    )
+
+    assert job.result["reason"] == "no_safe_menu"
+    (alternative,) = tools.a7_calls
+    assert alternative["conditions"]["allergies"] == ["대두"]
+    if through_a8:
+        (recheck,) = tools.a8_calls
+        assert recheck["conditions"]["allergies"] == ["밀"]
+        assert len(lookups) == 3
+    else:
+        assert tools.a8_calls == []
+        assert len(lookups) == 2
