@@ -2,7 +2,8 @@ from copy import deepcopy
 from datetime import date, datetime, timedelta
 
 import pytest
-from conftest import VERIFIED_EVIDENCE, all_labels, base_conditions, make_catalog
+from conftest import VERIFIED_EVIDENCE, all_labels, make_catalog
+from planning_helpers import confirmations, confirmed_conditions
 
 from app.planning.meal_records import build_meal_record, monthly_report, weekly_balance
 from app.planning.menu_tools import R3MenuTools
@@ -69,17 +70,6 @@ def test_meal_record_rejects_a_timestamp():
         )
 
 
-def confirmed_conditions(catalog, **overrides):
-    labels = all_labels(catalog)
-    return base_conditions(
-        **{
-            "product_labels": labels,
-            "current_product_ids": {iid: label["product_id"] for iid, label in labels.items()},
-            **overrides,
-        }
-    )
-
-
 def test_a2_search_does_not_need_refrigerator_inventory(verified_catalog, seed):
     tools = R3MenuTools(verified_catalog)
     conditions = confirmed_conditions(verified_catalog)
@@ -108,14 +98,6 @@ def test_a2_manual_ingredients_mark_pantry_apart_from_photo_overflow(verified_ca
     assert all(row["pantry"] is (row["ingredient_id"] in PANTRY) for row in manual)
     # Both kinds exist here, so a screen must not bundle every manual row.
     assert {row["pantry"] for row in manual} == {True, False}
-
-
-def confirmations(tools, conditions):
-    menu = tools.rank_menus(conditions)["candidates"][0]
-    return [
-        {"ingredient_id": i["ingredient_id"], "present": True}
-        for i in menu["photo_targets"] + menu["manual_ingredients"]
-    ]
 
 
 def test_a8_does_not_turn_existence_into_quantity(verified_catalog):

@@ -3,7 +3,7 @@
 from datetime import date, timedelta
 
 from conftest import base_conditions
-from test_oneit_contract import confirmed_conditions
+from planning_helpers import confirmed_conditions
 
 from app.planning.meal_records import build_meal_record, monthly_report
 from app.planning.menu_tools import R3MenuTools

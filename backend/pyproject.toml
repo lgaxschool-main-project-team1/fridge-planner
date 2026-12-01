@@ -1,5 +1,5 @@
 [tool.pytest.ini_options]
-pythonpath = ["."]
+pythonpath = [".", "tests/graphs/support", "tests/planning/support"]
 testpaths = ["tests"]
 
 [tool.ruff]

@@ -36,7 +36,7 @@ docker compose up --build --wait
 | `backend/app/tools/images/` | 사진 Tool: 업로드 검사(OpenCV·얼굴), 접시 달력용 자르기, 식단표 원본 삭제 | R6 |
 | `backend/migrations/` | 번호순으로 적용하는 MySQL 마이그레이션 | R6 |
 
-테스트는 `backend/tests/`에 있고, 앱과 같은 이름의 하위 폴더(`api/`·`api/households/`, `auth/`, `db/`, `jobs/`, `worker/`, `graphs/`, `planning/`, `tools/images/`)에 둡니다. 여러 폴더가 쓰는 픽스처는 `tests/fixtures/`와 `tests/conftest.py`에 있습니다. 실제 MySQL로 확인하는 CI 스모크는 `infra/tests/mysql_smoke/`에 있습니다.
+테스트는 `backend/tests/`에 있고, 앱과 같은 이름의 폴더 아래에 기능별로 묶습니다. `api/`(`common/` 공통 오류·`households/`·`test_jobs.py`), `auth/`, `db/`, `jobs/`, `worker/`, `graphs/`(`dinner_plan/`·`meal_record/`·`school_meal/`·`monthly_report/`·`runner/`), `planning/`(`menus/`·`school_meals/`·`meal_records/`), `tools/images/`입니다. 여러 테스트가 함께 쓰는 보조 파일은 `graphs/support/`·`planning/support/`(`pyproject.toml`의 `pythonpath`), 공용 픽스처는 `tests/conftest.py`와 `tests/fixtures/`에 있습니다. 실제 MySQL로 확인하는 CI 스모크는 `infra/tests/mysql_smoke/`에 있습니다.
 
 ## Flutter 모바일 앱
 

@@ -9,7 +9,7 @@ import pytest
 
 from app.planning.importers import foodsafety as fs
 
-FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "cookrcp01_sample.json"
+FIXTURE = Path(__file__).resolve().parents[2] / "fixtures" / "cookrcp01_sample.json"
 TODAY = dt.date(2026, 11, 21)
 
 

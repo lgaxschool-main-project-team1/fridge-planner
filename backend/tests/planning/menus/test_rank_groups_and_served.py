@@ -4,7 +4,7 @@ import copy
 
 import pytest
 from conftest import VERIFIED_EVIDENCE, make_catalog
-from test_oneit_contract import confirmations, confirmed_conditions
+from planning_helpers import confirmations, confirmed_conditions
 
 from app.planning.meal_records import build_meal_record
 from app.planning.menu_tools import R3MenuTools
