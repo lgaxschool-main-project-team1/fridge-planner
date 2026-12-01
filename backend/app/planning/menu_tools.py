@@ -641,17 +641,8 @@ class R3MenuTools:
         result.update(name=name.strip(), ok=not issues and not confirm)
         return result
 
-    def suggest_next_month_menus(self, conditions, summary, *, recent_menu_ids=()):
-        """Use observed food-group coverage as a tie-breaker, then recheck safety.
-
-        Returns the menu list only; ``next_month_menu_plan`` also says why it is empty.
-        """
-        return self.next_month_menu_plan(conditions, summary, recent_menu_ids=recent_menu_ids)[
-            "menus"
-        ]
-
     def next_month_menu_plan(self, conditions, summary, *, recent_menu_ids=()):
-        """Next-month menus plus the reason when none are offered (#89).
+        """Next-month menus plus the reason when none are offered (#89, graph D2).
 
         ``status`` is ``ok`` when menus are offered; otherwise, checked in order:
         ``allergy_unconfirmed`` (allergy status not ``known``), ``no_reviewed_menu``

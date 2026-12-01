@@ -71,7 +71,7 @@ def test_label_check_left_is_not_reported_as_no_menu(verified_catalog):
     assert plan["menus"] == []
     assert plan["status"] == "needs_confirmation"
     assert plan["held"] == {"needs_confirmation": 1, "excluded": 0}
-    assert tools.suggest_next_month_menus(base_conditions(), summary()) == []
+    assert tools.next_month_menu_plan(base_conditions(), summary())["menus"] == []
 
 
 def test_known_allergy_excludes_every_menu(verified_catalog):
