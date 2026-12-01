@@ -18,6 +18,7 @@ R6 인프라 연결용 `infra.ping` 작업만 제공한다. 공개 API·LangGrap
 
 - 가족 프로필에 등록된 어른·아이 수를 분량 계산에 전달한다. 아이만 등록한 경우 어른은 기본 2명으로 계산하고 등록된 아이 수를 유지한다. 등록 인원이 없으면 기본 2명·1명을 사용한다.
 - NEIS 연동에는 권한 0600인 `worker.env` 또는 시연용 `demo-worker.env`에 `ONEEAT_NEIS_API_KEY`를 설정한다. 설정 검증은 키가 출력되지 않도록 `docker compose config --quiet`로 한다.
+- Compose를 실행할 셸에서 `[ "${ONEEAT_NEIS_API_KEY+x}" = x ] && echo '셸의 NEIS 변수가 파일보다 우선합니다'`로 확인한다. 이 문구가 출력되면 값이 비어 있어도 파일의 설정을 덮어쓴다. 파일 설정을 사용하려면 같은 셸에서 `unset ONEEAT_NEIS_API_KEY`를 실행한 뒤 Compose 명령을 실행한다.
 
 #### #125 첫 시연용 C001 카탈로그
 
