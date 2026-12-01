@@ -180,8 +180,9 @@ def test_first_request_creates_job_and_records_result():
     payload = {"meal_date": "2026-11-27"}
     conn = FakeConnection(rows=[(stored_hash(payload), None)])
 
-    job_id = create(conn, payload)
+    job_id, created = create(conn, payload)
 
+    assert created is True
     assert UUID(job_id).version == 4
     statements = [sql.split()[0] for sql, _ in conn.executed]
     assert statements == ["INSERT", "SELECT", "INSERT", "UPDATE", "UPDATE"]
@@ -193,7 +194,7 @@ def test_same_key_same_input_replays_job():
     payload = {"meal_date": "2026-11-27"}
     conn = FakeConnection(rows=[(stored_hash(payload), json.dumps({"job_id": JOB_ID}))])
 
-    assert create(conn, payload) == JOB_ID
+    assert create(conn, payload) == (JOB_ID, False)
     assert len(conn.executed) == 2  # reserve + read only, no new job
 
 

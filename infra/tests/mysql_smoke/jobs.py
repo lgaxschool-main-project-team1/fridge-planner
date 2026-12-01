@@ -13,9 +13,9 @@ from uuid import uuid4
 
 from app.db.checkpointer import open_mysql_checkpointer
 from app.db.connection import open_mysql
+from app.jobs.accept_response import accept_job_response
 from app.jobs.creation import create_job_once
 from app.jobs.execution import run_pending_job
-from app.jobs.accept_response import accept_job_response
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
@@ -81,9 +81,10 @@ request = {
     "request_payload": {"meal_date": "2026-11-27"},
 }
 with open_mysql() as connection:
-    job_id = create_job_once(connection, **request)
+    job_id, created = create_job_once(connection, **request)
+    assert created is True
 with open_mysql() as connection:
-    assert create_job_once(connection, **request) == job_id, (
+    assert create_job_once(connection, **request) == (job_id, False), (
         "replay must return the same job"
     )
 

@@ -16,6 +16,12 @@ LIMIT %s
 """
 
 
+def publish_job(job_id: str) -> None:
+    """Publish a committed job ID to the worker queue."""
+    with create_app() as app:
+        app.send_task(JOB_TASK, args=[job_id], queue=JOB_QUEUE)
+
+
 def dispatch_pending_jobs(
     connection: Connection,
     *,
