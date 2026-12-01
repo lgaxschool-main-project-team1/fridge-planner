@@ -34,6 +34,28 @@ docker compose -p fridge-agent-demo --env-file demo-worker.env -f compose.worker
 
 활성 부모와 알레르기 조건이 확인된 테스트 가구에서 저녁 계획을 생성한다. 응답의 `job_id`로 작업을 조회해 `needs_input`, `pending_input.type: choose_menu`, 후보 `C001`을 확인한다. Worker 로그에서 같은 작업 ID의 인수를 확인한다. 서버 실행 결과는 [#125 체크리스트](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125#issuecomment-7298531387)에 남긴다.
 
+##### 승인까지 시연할 때 (Mock 성분표)
+
+`compose.worker.demo.yaml`은 시연 전용 팩토리 `app.worker.demo_tools_factory:tools_for_job`를 마운트해 지정한다. 진간장·고추장·식용유의 **가상 제품(Mock)** 확인 증빙을 넣는 팩토리이며 실제 성분표 확인이 아니다. 식용유는 카놀라유로 가정한다. 기본 팩토리는 증빙이 없어 `resolve_ingredients`에서 보류되는 것이 정상이다. 원본 성분 자료가 없는 제품 경로라 `label_hash` 일치 검사는 시연하지 않는다.
+
+`resolve_ingredients` 대기 화면에는 제품 ID가 실리지 않으므로 아래 값을 그대로 보낸다. 화면의 `items`에 있는 재료만 모두 한 번씩 담는다. `expected_version`은 작업 조회 값을 쓴다.
+
+```json
+{
+  "expected_version": 0,
+  "type": "resolve_ingredients",
+  "data": {
+    "items": [
+      {"ingredient_id": "soy_sauce", "resolution": "label_checked_ok", "basis": "product_label", "product_id": "mock:soy_sauce", "proof_id": "mock-proof:soy_sauce"},
+      {"ingredient_id": "oil", "resolution": "label_checked_ok", "basis": "product_label", "product_id": "mock:oil", "proof_id": "mock-proof:oil"},
+      {"ingredient_id": "gochujang", "resolution": "label_checked_ok", "basis": "product_label", "product_id": "mock:gochujang", "proof_id": "mock-proof:gochujang"}
+    ]
+  }
+}
+```
+
+시연 결과에는 "시험 카탈로그(C001 합성 검수)·Mock 성분표"라고 표시한다.
+
 ```bash
 docker compose --env-file data.env -f compose.data.yaml -f compose.data.tls.yaml exec -T mysql sh -ec 'MYSQL_PWD="$(cat /run/secrets/mysql_password)" mysql --protocol=TCP -h 127.0.0.1 -u fridge_app -D fridge_planner -Nse "SELECT status, COUNT(*) FROM agent_job WHERE status IN (\"queued\", \"resuming\") GROUP BY status"'
 ```

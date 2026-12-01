@@ -3,11 +3,18 @@ services:
   worker:
     restart: "no"
     environment:
-      ONEEAT_DINNER_TOOLS_FACTORY: app.worker.tools_factory:tools_for_job
+      # Demo-only factory: default adapters plus mock product label proofs (Mock).
+      ONEEAT_DINNER_TOOLS_FACTORY: app.worker.demo_tools_factory:tools_for_job
     volumes:
       - type: bind
         source: ./worker/demo/.generated/combos.json
         target: /app/app/planning/data/combos.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./worker/demo/demo_tools_factory.py
+        target: /app/app/worker/demo_tools_factory.py
         read_only: true
         bind:
           create_host_path: false
