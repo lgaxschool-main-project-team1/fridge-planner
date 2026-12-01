@@ -88,7 +88,7 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 | GET /households/{hid}/appliances | 연결 가전 조회 | 가구 ID → 가상 오븐 지원 여부·`source` |
 | POST /households/{hid}/dinner-plans/{plan_id}/oven-preheat | 가상 오븐 예열 · 부모 | `Idempotency-Key` 필수, `approved` 계획만(아니면 `409`) → 예열 상태·`source`(`thinq_virtual`·`team_mock`) (#113) |
 
-A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `submit_fridge_image`, `confirm_ingredients`, `choose_alternative`, `resolve_ingredients`, `approve_plan`이다(입력 형식은 `contracts/state.md` 6절). A10 장보기 연결·A11 오븐 예열은 대기 종류가 아니라 승인 후 별도 API다(확정: 2026-11-30 R2 결정·2안, R6 동의 #143).
+A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `approve_substitute`, `submit_fridge_image`, `confirm_ingredients`, `choose_alternative`, `resolve_ingredients`, `approve_plan`이다(입력 형식은 `contracts/state.md` 6절). A10 장보기 연결·A11 오븐 예열은 대기 종류가 아니라 승인 후 별도 API다(확정: 2026-11-30 R2 결정·2안, R6 동의 #143).
 
 - 사전 검증(급식 겹침·알레르기)을 통과한 후보만 `choose_menu`에 담는다. 반려 후보는 내보내지 않는다.
 - `confirm_ingredients`는 사진에서 미확인인 재료와 사진 없이 확인할 양념·한도 초과 재료의 있어요/없어요 응답이다. 질문 항목은 `source: photo|manual`과 `pantry`를 포함한다. Flutter는 `pantry: true`만 묶고 나머지는 개별 확인한다(기획서 13·20쪽).

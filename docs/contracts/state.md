@@ -127,7 +127,8 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 | `pending_type` | 그래프 지점 | 응답 `data` | 응답 가능 역할 |
 | --- | --- | --- | --- |
 | `choose_menu` | A4 통과 후보 최대 3개 + 요리 못 해요(1개만 통과하면 그 1개 + 요리 못 해요) | `{"candidate_id": "<후보 id>"}`, 요리 못 해요는 `{"cannot_cook": true}` | 부모 |
-| `choose_substitute` | A4a 검증된 대체 상품 1개(성분 미확인·알레르기 모름 상품은 후보에서 제외, 제안·팀 결정 필요) | `{"accepted": bool}` | 부모 |
+| `choose_substitute` | A4a 검증된 대체 상품 1개. 대기 데이터 `product`에 표시할 상품과 서버가 확인한 라벨 해시를 담는다 | `{"accepted": bool}` | 부모 |
+| `approve_substitute` | A4a 최신 성분 재검사를 통과한 상품의 최종 승인. 대기 데이터는 같은 `product` 형식 | `{"approved": bool}` | 부모 |
 | `submit_fridge_image` | A5 재료 사진 요청·재촬영 | `{"image_id"}` | 부모 (구성원 허용 여부 확인 필요) |
 | `confirm_ingredients` | A6 Vision 결과가 `uncertain`·`not_seen`인 재료 질문. 상한 이후에는 `presence`가 정해지지 않은 모든 요청 재료(마지막 사진이 `unreadable`이면 요청 재료 전체)([fridge_vision](fridge_vision.md) 5절) | `{"items": [{"ingredient_id": "broccoli", "present": true}, {"ingredient_id": "tofu", "without": true}]}` — 재료가 하나여도 `items` 배열. 항목마다 `present: true \| false` 또는 `without: true`(이 재료 없이 추천받기) 중 하나만. '모르겠어요'는 응답이 아니라 확인 위치 안내(아래, 제안) | 부모 (구성원 허용 여부 확인 필요) |
 | `choose_alternative` | A7 없는 재료(또는 `without` 재료)의 대체 메뉴·장보기 | `{"option_id": "<선택지 id>"}`, 거절은 `{"option_id": null}` | 부모 |
@@ -184,7 +185,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 | 값 | 의미 |
 | --- | --- |
 | `approved` | A: 부모 승인으로 메뉴 확정 / B·C: 기록·저장 완료 / D: 리포트 생성 완료 |
-| `substitute` | A: 요리 못 해요 경로 종료. `result.accepted`에 대체 상품 수락 여부 |
+| `substitute` | A4a: 부모가 최종 승인한 대체 상품. `accepted: true`, `product`, `menu.name`, 검수된 `food_groups`, `challenge_vegetable: null`을 반환한다. R6가 승인 저장 시 `plan_id`를 발급하면 B를 시작할 수 있다(#101·#111). 선택 또는 승인에서 거절하면 `rejected`다. |
 | `rejected` | 부모 거절 |
 | `held` | 보류. `result.reason`에 사유 |
 
@@ -193,6 +194,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 - `validation_failed`는 별도 대기 지점 없이 종료한다. `held`의 `validation_failed` 사유로 `result.details`에 실패 사유와 확인할 조건(검증 결과의 `issues`)을 담아 보호자에게 보여준다. 보호자는 조건을 수정한 뒤 **새 작업**을 시작한다.
   - 예외(제안, 2026-11-30 R6 #121): A9의 `menu_name_missing`(마지막 재검사와 선택한 메뉴 모두에 이름이 없음)은 부모가 조건을 고쳐도 풀리지 않는 **메뉴 데이터 문제**다. 화면은 "메뉴 정보를 확인하고 있어요"처럼 안내하고 조건 수정을 요청하지 않으며, R3·R5 메뉴 검수 대상으로 기록한다.
 
+- **A4a 보류:** 제휴 동의가 없거나 후보·최신 상품을 찾을 수 없으면 `no_substitute`, 성분표가 바뀌거나 확인이 필요하면 `needs_confirmation`, 최신 조건과 충돌하면 `validation_failed`로 종료한다. 선택과 최종 승인 응답 후에 상품 ID로 현재 원본과 제휴 동의를 다시 확인한다. 비교에 쓰는 해시는 그래프가 기록한 값이다.
 - **C NEIS 조회 종료(`school_meal`):** 조회 성공 응답(`ok`)에 행이 없으면 결과는 `status: approved`, `lookup_status: no_data`다. 조회 실패(`unavailable`)와 부모 확인 저장값 대체 조회(`cached`)는 각 상태를 그대로 전달한다. 세 경우 모두 부모 확인 대기와 새 급식 저장 없이 종료한다. 행이 있는 정상 조회는 C6 부모 확인으로 이어진다.
 - **C 급식 등록 결과(`school_meal`, 2026-12-01 R2·R6 결정 #100, 구현 #164·#165):** `approved` 결과의 `saved_count`는 **이번 작업이 실제로 추가하거나 최신 확인으로 교체한 급식 행 수**다. 같은 기관·날짜·끼니에 더 최신(또는 같은 시각) 부모 확인이 이미 저장돼 건너뛴 행은 세지 않는다. 같은 작업의 재실행은 처음 확정한 수를 돌려준다. 마이그레이션 012 이전에 저장한 작업은 재실행 시 기본값 0을 돌려준다. **0이어도 `status: approved`**이며, 화면(R4)은 "이번 요청으로 변경된 급식이 없어요"로 안내한다. 저장 Tool이 `0`~요청 행 수 범위의 정수가 아닌 값을 돌려주면 그래프는 작업을 `failed`로 끝낸다(저장은 이미 커밋된 뒤이므로, R6 #95 어댑터는 Tool 반환값을 그대로 넘긴다). `cleanup_pending_image_ids`는 원본 삭제에 실패해 정리 작업이 다시 지울 식단표 사진 ID다.
 - **D 월간 리포트(`monthly_report`, 제안, 2026-11-30 R2·R3·R6 #142):**

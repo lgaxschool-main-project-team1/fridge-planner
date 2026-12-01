@@ -300,6 +300,9 @@ def test_save_failure_fails_the_job():
     "inputs",
     [
         {**INPUT, "plan": {**PLAN, "status": "held"}},
+        {**INPUT, "plan": {**PLAN, "status": "substitute", "accepted": False}},
+        {**INPUT, "plan": {**PLAN, "status": "substitute"}},
+        {**INPUT, "plan": {**PLAN, "status": "substitute", "accepted": True, "plan_id": ""}},
         {**INPUT, "plan": {**PLAN, "plan_id": ""}},
         {**INPUT, "child_id": ""},
         {key: value for key, value in INPUT.items() if key != "plan"},
@@ -316,6 +319,22 @@ def test_only_an_approved_plan_starts_graph_b(inputs):
 def test_requires_checkpointer():
     with pytest.raises(ValueError, match="checkpointer"):
         build_graph_b(Tools(), checkpointer=None)
+
+
+def test_parent_approved_substitute_is_recorded_without_a_taste_question():
+    tools = Tools()
+    plan = {**PLAN, "status": "substitute", "accepted": True, "challenge_vegetable": None}
+    runner, job = start(tools, {**INPUT, "plan": plan})
+    assert job.pending["menu"] == plan["menu"]
+
+    job = reply(runner, job, {"ate": True})
+    job = reply(runner, job, {"image_id": None})
+
+    assert (job.status, job.result_status) == ("done", "approved")
+    record = saved_record(tools)
+    assert record["plan_id"] == plan["plan_id"]
+    assert record["food_groups"] == plan["food_groups"]
+    assert record["tasted_knowingly"] is None
 
 
 def test_skipped_or_rejected_photo_is_not_finalized():
