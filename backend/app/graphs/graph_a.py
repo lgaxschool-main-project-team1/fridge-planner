@@ -40,9 +40,11 @@ approved result also carries graph B's start input from that final recheck:
 ``menu.name``, ``challenge_vegetable`` and ``food_groups`` (R3 #91). R6 adds
 ``plan_id`` when it stores the approval (#87).
 
-Draft: A4a (substitute product) and A10 (follow-ups) are not built yet. A4a
-stops with ``held(next_step_not_built)``; A10's input (``to_buy``) is in the
-approved result.
+Draft: A4a (substitute product) is not built yet and stops with
+``held(next_step_not_built)``. A10/A11 (shopping link, oven preheat) are not
+graph waits: the graph ends at A9. R6 creates the shopping list from the
+approved result's ``to_buy`` once when it stores the approval; the external
+shop link and the oven preheat run only when the parent asks (option 2, #143).
 """
 
 from typing import Any, Protocol
