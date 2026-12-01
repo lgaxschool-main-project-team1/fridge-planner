@@ -285,17 +285,32 @@ def test_parent_approval_rechecks_then_approves_with_to_buy():
     assert len(tools.a8_calls) == 2  # A8, then again on approval
 
 
-def test_approved_result_carries_graph_b_fields_from_final_recheck():
-    served = {"name": "두부 브로콜리 조림", "challenge_vegetable": "브로콜리"}
-    final = {**plan_ok(), **served, "food_groups": ["단백질", "채소"]}
-    # A8 saw no challenge vegetable; the final A9 recheck is what counts.
-    _, runner, job = at_approval(rechecks=[plan_ok(), final])
+@pytest.mark.parametrize(
+    ("challenge_vegetable", "food_groups"),
+    [("브로콜리", ["단백질", "채소"]), (None, ["단백질"])],
+)
+def test_approved_result_uses_final_recheck_for_graph_b(challenge_vegetable, food_groups):
+    first = {
+        **plan_ok(),
+        "name": "초안 메뉴",
+        "challenge_vegetable": "당근",
+        "food_groups": ["곡류"],
+    }
+    final = {
+        **plan_ok(),
+        "name": "두부 브로콜리 조림",
+        "challenge_vegetable": challenge_vegetable,
+        "food_groups": food_groups,
+    }
+    _, runner, job = at_approval(rechecks=[first, final])
 
     job = reply(runner, job, {"approved": True})
 
-    assert job.result["menu"] == {"menu_id": "C001", "version": 3, "name": "두부 브로콜리 조림"}
-    assert job.result["challenge_vegetable"] == "브로콜리"
-    assert job.result["food_groups"] == ["단백질", "채소"]
+    assert (job.status, job.result_status) == ("done", "approved")
+    assert job.result["menu"] == {"menu_id": "C001", "version": 3, "name": final["name"]}
+    assert job.result["challenge_vegetable"] == challenge_vegetable
+    assert job.result["food_groups"] == food_groups
+    assert "plan_id" not in job.result
 
 
 @pytest.mark.parametrize(
