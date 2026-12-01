@@ -293,3 +293,40 @@ def finish_image_deletion(connection: Connection, *, household_id: UUID, image_i
             )
             if cursor.fetchone() != ("deleted",):
                 raise RuntimeError("Image deletion could not be completed")
+
+
+def begin_schedule_image_deletion(
+    connection: Connection, *, household_id: UUID, image_id: UUID
+) -> str | None:
+    """Claim cleanup for a schedule image belonging to the graph's household."""
+    params = (str(household_id), str(image_id))
+    connection.begin()
+    try:
+        with closing(connection.cursor()) as cursor:
+            cursor.execute(
+                """
+                SELECT status, original_object_key FROM household_image
+                WHERE household_id = %s AND id = %s AND image_type = 'meal_schedule'
+                FOR UPDATE
+                """,
+                params,
+            )
+            row = cursor.fetchone()
+            if row is None:
+                raise ImageHouseholdNotFound
+            status, key = row
+            if status not in ("stored", "upload_failed", "deleting", "deleted"):
+                raise ImageDeletionConflict
+            if status in ("stored", "upload_failed"):
+                cursor.execute(
+                    """
+                    UPDATE household_image SET status = 'deleting', updated_at = UTC_TIMESTAMP(6)
+                    WHERE household_id = %s AND id = %s
+                    """,
+                    params,
+                )
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    return None if status == "deleted" else key
