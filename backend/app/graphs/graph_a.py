@@ -34,8 +34,8 @@ A8 (R3 ``recheck_plan``, latest product data from R6 ``load_label_context``):
 - ``presence_not_ready`` -> error: A8 must only be reached with every presence set
 
 A9 asks the parent. On approval the plan is checked again with the latest
-household conditions and product IDs; only ``ok`` returns ``approved`` (with
-A8's ``to_buy`` for A10). ``approved`` is never returned anywhere else. The
+household conditions and product IDs. If servings changed, A9 asks the parent
+to approve the updated plan. The approved result includes ``to_buy`` for A10. The
 approved result also carries graph B's start input from that final recheck:
 ``menu.name``, ``challenge_vegetable`` and ``food_groups`` (R3 #91). R6 adds
 ``plan_id`` when it stores the approval (#87).
@@ -168,6 +168,8 @@ class GraphAState(MenuChoiceState, FridgeCheckState, total=False):
     shopping_chosen: bool
     # A8: latest recheck result, confirmation round (R3 allows 0 -> 1), answers.
     plan: dict[str, Any] | None
+    # A9 is shown again because the household head count changed while waiting.
+    servings_changed: bool
     recheck_count: int
     ingredient_resolutions: list[dict[str, Any]]
     substitute_product: dict[str, Any]
@@ -323,13 +325,18 @@ def build_graph_a(tools: GraphATools, checkpointer):
             next_step = "A8"
         return {"stage": "route_after_fridge", "next_step": next_step}
 
-    def _with_latest_allergies(state: GraphAState) -> dict[str, Any]:
+    def _with_latest_household_checks(state: GraphAState) -> dict[str, Any]:
         latest = tools.load_menu_context(state["household_id"], state["meal_date"])["conditions"]
-        return {
+        conditions = {
             **state["conditions"],
             "allergy_status": latest.get("allergy_status", "unknown"),
             "allergies": list(latest.get("allergies") or []),
         }
+        if "servings" in latest:
+            conditions["servings"] = latest["servings"]
+        else:
+            conditions.pop("servings", None)
+        return conditions
 
     def suggest_alternatives(state: GraphAState) -> dict:
         menu = state["selected_menu"]
@@ -339,7 +346,7 @@ def build_graph_a(tools: GraphATools, checkpointer):
         result = tools.suggest_alternatives(
             menu["menu_id"],
             menu["version"],
-            _with_latest_allergies(state),
+            _with_latest_household_checks(state),
             to_r3_presence_rows(state),
             excluded_ingredient_ids=list(state.get("excluded_ingredient_ids") or []),
             without_ingredient_ids=list(state.get("without_ingredient_ids") or []),
@@ -431,7 +438,7 @@ def build_graph_a(tools: GraphATools, checkpointer):
 
     def recheck(state: GraphAState) -> dict:
         conditions, _ = _with_products(
-            _with_latest_allergies(state), state["household_id"], required_ids(state)
+            _with_latest_household_checks(state), state["household_id"], required_ids(state)
         )
         plan = _recheck(state, conditions)
         codes = _issue_codes(plan)
@@ -484,7 +491,7 @@ def build_graph_a(tools: GraphATools, checkpointer):
             ),
         ]
         conditions, ctx = _with_products(
-            _with_latest_allergies(state),
+            _with_latest_household_checks(state),
             state["household_id"],
             [item["ingredient_id"] for item in items],
         )
@@ -533,6 +540,8 @@ def build_graph_a(tools: GraphATools, checkpointer):
                 "basis_servings": plan.get("basis_servings"),
                 # Shown as a note only, never used for amounts (R3 #60).
                 "adult_goal": state.get("adult_goal"),
+                # True when this is the plan updated for a new head count (R4 notice).
+                "servings_changed": bool(state.get("servings_changed")),
             }
         )
         if not answer["approved"]:
@@ -584,6 +593,9 @@ def build_graph_a(tools: GraphATools, checkpointer):
                     "ingredient_resolutions": resolutions,
                 },
             }
+        if final.get("basis_servings") != plan.get("basis_servings"):
+            return {"stage": "approve_plan", "plan": final, "servings_changed": True}
+
         rows = final.get("ingredients") or []
         return {
             "stage": "approve_plan",
@@ -730,7 +742,11 @@ def build_graph_a(tools: GraphATools, checkpointer):
         lambda state: "hold" if state.get("hold_reason") else "recheck",
         ["recheck", "hold"],
     )
-    builder.add_edge("approve_plan", END)
+    builder.add_conditional_edges(
+        "approve_plan",
+        lambda state: END if state.get("result") else "approve_plan",
+        [END, "approve_plan"],
+    )
     builder.add_conditional_edges(
         "cannot_cook",
         lambda state: END if state.get("result") else "choose_substitute",

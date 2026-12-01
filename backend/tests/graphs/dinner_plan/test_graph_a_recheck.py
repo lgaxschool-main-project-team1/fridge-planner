@@ -80,6 +80,30 @@ def test_a8_and_a9_use_latest_allergy_conditions(monkeypatch):
     assert tools.a8_calls[-1]["conditions"]["allergies"] == ["밀"]
 
 
+@pytest.mark.parametrize("latest_servings", [{"adults": 1, "children": 2}, None])
+def test_a8_refreshes_or_clears_initial_servings(monkeypatch, latest_servings):
+    initial = base_conditions(servings={"adults": 3, "children": 0})
+    latest = base_conditions()
+    if latest_servings is None:
+        del latest["servings"]
+    else:
+        latest["servings"] = latest_servings
+    snapshots = iter([initial, latest])
+
+    def load_menu_context(self, household_id, meal_date):
+        return {"conditions": next(snapshots), "school_source_id": None}
+
+    monkeypatch.setattr(Tools, "load_menu_context", load_menu_context)
+
+    tools, _, job = at_approval()
+    assert job.pending["kind"] == "approve_plan"
+    conditions = tools.a8_calls[0]["conditions"]
+    if latest_servings is None:
+        assert "servings" not in conditions
+    else:
+        assert conditions["servings"] == latest_servings
+
+
 def test_label_check_round_then_recheck_reaches_approval():
     tools, runner, job = at_approval(rechecks=[plan_with(needs=[LABEL_NEED]), plan_ok()])
     assert job.pending == {
@@ -348,6 +372,42 @@ def test_parent_approval_rechecks_then_approves_with_to_buy():
     assert job.result["challenge_vegetable"] is None
     assert job.result["food_groups"] == []
     assert len(tools.a8_calls) == 2  # A8, then again on approval
+
+
+def test_changed_servings_need_approval_of_updated_plan(monkeypatch):
+    updated = {**plan_ok(to_buy=("tofu",)), "basis_servings": {"adult": 1, "child": 2}}
+    updated["ingredients"][0].update(need_min=180, need_max=240)
+    tools, runner, job = at_approval(rechecks=[plan_ok(), updated])
+    first_version = job.version
+    assert job.pending["basis_servings"] == {"adult": 2, "child": 1}
+    assert job.pending["servings_changed"] is False
+
+    latest = base_conditions(servings={"adults": 1, "children": 2})
+    monkeypatch.setattr(
+        tools,
+        "load_menu_context",
+        lambda household_id, meal_date: {"conditions": latest, "school_source_id": None},
+    )
+    job = reply(runner, job, {"approved": True})
+
+    assert job.version > first_version
+    assert (job.status, job.result_status) == ("waiting", None)
+    assert job.pending["kind"] == "approve_plan"
+    assert job.pending["servings_changed"] is True  # R4 tells the parent why it is back
+    assert job.pending["basis_servings"] == updated["basis_servings"]
+    assert job.pending["ingredients"][0]["need_max"] == 240
+    assert job.pending["ingredients"][0]["to_buy"] is True
+
+    job = reply(runner, job, {"approved": True})
+
+    assert (job.status, job.result_status) == ("done", "approved")
+    assert job.result["basis_servings"] == updated["basis_servings"]
+    assert job.result["to_buy"] == ["tofu"]
+    assert [call["conditions"]["servings"] for call in tools.a8_calls] == [
+        {"adults": 2, "children": 1},
+        latest["servings"],
+        latest["servings"],
+    ]
 
 
 @pytest.mark.parametrize(
