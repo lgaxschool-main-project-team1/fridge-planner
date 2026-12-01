@@ -8,6 +8,14 @@ R6 인프라 연결용 `infra.ping` 작업만 제공한다. 공개 API·LangGrap
 저녁 작업 태스크 `oneeat.run_job`은 `ONEEAT_DINNER_TOOLS_FACTORY`가 설정된 경우에만 등록된다. 값은 `worker.env`의 `ONEEAT_DINNER_TOOLS_FACTORY`로 넣으면 Compose가 컨테이너에 전달한다(Tool 팩토리는 R2·R3 제공 예정). 설정 전에는 `oneeat-jobs` 메시지가 미등록 태스크로 로그에 남고 버려지며 작업은 `queued`로 남는다.
 저녁 계획 시작 API는 새 작업을, 재개 API는 수락된 확인 응답을 MySQL에 커밋한 뒤 작업 ID를 발행한다. 같은 요청을 재전송하면 기존 결과를 반환한다. 발행 실패로 남은 작업은 수동 발행으로 복구한다. 아직 선점되지 않은 저녁 계획(`dinner_plan`)의 `queued`·`resuming` 작업은 `python -m app.jobs.dispatch`로 수동 발행할 수 있다. 주기 실행 스케줄러는 아직 없다. 한 번 실행에 `updated_at`이 오래된 순으로 최대 50개만 발행하므로, 발행은 작업 상태를 바꾸지 않으므로, 바로 다시 실행하면 아직 선점되지 않은 같은 50개가 다시 발행되어 뒤의 작업이 계속 밀릴 수 있다. 출력이 `Published 50 …`이면 Worker가 선점할 시간(예: 1분)을 둔 뒤, 아래처럼 남은 `queued`·`resuming` 수가 줄었는지 확인하고 남아 있을 때만 다시 실행한다(아래 명령은 백엔드 서버 `infra`에서 실행). 수가 줄지 않으면 재실행 대신 Worker 로그(미등록 태스크·DB 연결 오류)를 먼저 확인한다. 중복 발행된 작업도 Worker의 상태·버전 조건 선점으로 한 번만 실행된다.
 
+
+### 그래프 A·C Tool 어댑터
+
+- 격리된 통합 환경에서 `ONEEAT_DINNER_TOOLS_FACTORY=app.worker.tools_factory:tools_for_job`로 지정한다. 팩토리는 Worker가 선점한 작업의 그래프와 가구를 사용한다.
+- 그래프 A는 검수 카탈로그와 동의가 반영된 가족 조건을 사용한다. 가구별 급식 출처·아이·저녁 기록·제품 근거·제휴 후보 조회와 냉장고 Vision은 연결 전이다. 검수 후보가 없으면 `held(no_candidate)`로 종료한다.
+- 그래프 C의 NEIS 분기는 같은 가구의 확인된 급식 대체 조회와 부모 확인 후 저장을 사용한다. 저장 건수는 그대로 그래프에 전달한다. 식단표 사진 처리는 작업 소유권과 사진 검사·Vision을 연결할 때까지 판독 불가로 응답하고 원본 삭제 완료로 표시하지 않는다.
+- 운영 활성화 전 #95의 실제 Worker 시연과 #102의 재시작·복구를 검증한다.
+
 ```bash
 docker compose --env-file data.env -f compose.data.yaml -f compose.data.tls.yaml exec -T mysql sh -ec 'MYSQL_PWD="$(cat /run/secrets/mysql_password)" mysql --protocol=TCP -h 127.0.0.1 -u fridge_app -D fridge_planner -Nse "SELECT status, COUNT(*) FROM agent_job WHERE status IN (\"queued\", \"resuming\") GROUP BY status"'
 ```

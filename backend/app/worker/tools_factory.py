@@ -1,0 +1,122 @@
+"""Worker adapters for dinner planning and NEIS school meal registration."""
+
+from collections.abc import Callable
+from functools import lru_cache
+from typing import Any
+from uuid import UUID
+
+from app.db.school_meals import save_school_meals
+from app.jobs.worker_claim import ClaimedJob
+from app.planning.catalog import Catalog, load_catalog
+from app.planning.menu_tools import R3MenuTools
+from app.planning.school_meal import build_school_meal
+from app.tools.errors import VisionUnavailable
+from app.tools.menu_context import build_menu_context
+from app.tools.school_meal_fallback import fetch_neis_meals_with_fallback
+
+ToolsBuilder = Callable[[ClaimedJob], Any]
+
+
+def create_tools_factory(
+    *,
+    dinner_plan: ToolsBuilder,
+    school_meal: ToolsBuilder,
+) -> ToolsBuilder:
+    builders = {"dinner_plan": dinner_plan, "school_meal": school_meal}
+
+    def select_tools(job: ClaimedJob) -> Any:
+        builder = builders.get(job.graph)
+        if builder is None:
+            raise ValueError(f"No tool adapter registered for graph: {job.graph}")
+        return builder(job)
+
+    return select_tools
+
+
+class DinnerPlanTools(R3MenuTools):
+    """Use real rules and consent-filtered data with photo recognition disabled."""
+
+    def __init__(self, job: ClaimedJob, catalog: Catalog):
+        super().__init__(catalog)
+        self.household_id = job.household_id
+
+    def _require_household(self, household_id: str) -> None:
+        if household_id != self.household_id:
+            raise ValueError("Tool household does not match the claimed job")
+
+    def load_menu_context(self, household_id: str, meal_date: str) -> dict[str, Any]:
+        self._require_household(household_id)
+        # The household source, child and meal history readers are not wired yet.
+        return build_menu_context(
+            self.household_id,
+            meal_date,
+            child_id="",
+            school_source_id=None,
+            dinners=[],
+            favorite_menu_ids=[],
+            recent_menu_ids=[],
+            conditions={},
+        )
+
+    build_school_meal = staticmethod(build_school_meal)
+
+    def check_photo_quality(self, image_id: str) -> dict[str, Any]:
+        return {"ok": False, "reason": "vision_unavailable"}
+
+    def recognize_ingredients(self, image_id: str, required: list[dict]) -> dict[str, Any]:
+        raise VisionUnavailable("Fridge Vision is not configured")
+
+    def load_label_context(self, household_id: str, ingredient_ids: list[str]) -> dict[str, Any]:
+        self._require_household(household_id)
+        return {"current_product_ids": {}, "product_facts": {}, "label_proofs": {}}
+
+    def load_substitute_candidates(self, household_id: str, meal_date: str) -> dict[str, Any]:
+        self._require_household(household_id)
+        return {"partner_display": False, "candidates": []}
+
+    def load_product_facts(self, household_id: str, product_id: str) -> None:
+        self._require_household(household_id)
+
+
+class SchoolMealTools:
+    """Use real NEIS and storage; reject photo operations until job ownership is wired."""
+
+    def __init__(self, job: ClaimedJob):
+        self.job = job
+
+    def fetch_neis_meals(self, source_id: str, start: str, end: str) -> dict[str, Any]:
+        return fetch_neis_meals_with_fallback(
+            source_id, start, end, household_id=self.job.household_id
+        )
+
+    def save_school_meals(self, source_id: str, rows: list[dict[str, Any]], job_id: str) -> int:
+        if job_id != self.job.job_id:
+            raise ValueError("Tool job ID does not match the claimed job")
+        return save_school_meals(source_id, rows, job_id)
+
+    def check_schedule_quality(self, image_id: str) -> dict[str, Any]:
+        return {"ok": False, "issues": ["schedule_unreadable"]}
+
+    def recognize_schedule(self, image_id: str) -> dict[str, Any]:
+        raise ValueError("Schedule Vision is not configured")
+
+    def delete_schedule_image(self, image_id: str) -> dict[str, bool]:
+        return {"deleted": False}
+
+
+@lru_cache(maxsize=1)
+def _dinner_catalog() -> Catalog:
+    return load_catalog()
+
+
+def _dinner_tools(job: ClaimedJob) -> DinnerPlanTools:
+    return DinnerPlanTools(job, _dinner_catalog())
+
+
+def tools_for_job(job: ClaimedJob) -> Any:
+    """Entry point for ONEEAT_DINNER_TOOLS_FACTORY in integration environments."""
+    UUID(job.household_id)
+    return _select_tools(job)
+
+
+_select_tools = create_tools_factory(dinner_plan=_dinner_tools, school_meal=SchoolMealTools)
