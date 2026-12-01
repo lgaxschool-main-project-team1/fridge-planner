@@ -69,17 +69,17 @@ def test_successful_requests_receive_distinct_request_ids():
 
 
 def test_unauthenticated_response_logs_the_same_request_id(caplog):
-    from app.api.logging_context import RequestIDFilter
+    from app.api.request_context import RequestIDFilter
 
     caplog.handler.addFilter(RequestIDFilter())
-    caplog.set_level(logging.INFO, logger="app.api.request_id")
+    caplog.set_level(logging.INFO, logger="app.api.request_context")
     with TestClient(app) as client:
         response = client.get("/v1/me")
 
     assert response.status_code == 401
     request_id = response.headers["X-Request-ID"]
     assert response.json()["error"]["request_id"] == request_id
-    records = [record for record in caplog.records if record.name == "app.api.request_id"]
+    records = [record for record in caplog.records if record.name == "app.api.request_context"]
     assert [(record.levelname, record.request_id, record.getMessage()) for record in records] == [
         ("INFO", request_id, "API error status=401 method=GET route=/v1/me")
     ]

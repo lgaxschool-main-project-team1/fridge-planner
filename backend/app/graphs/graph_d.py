@@ -30,7 +30,7 @@ from typing import Any, Protocol
 from langgraph.graph import END, START, StateGraph
 
 from app.graphs.state import CommonState
-from app.r3.meal_records import monthly_report
+from app.planning.meal_records import monthly_report
 
 BASIS = "recorded_meals"  # screen: "기록된 끼니 기준"
 MENU_FIELDS = ("menu_id", "version", "name", "main_food_group")

@@ -2,8 +2,8 @@ from uuid import UUID
 
 from fastapi.testclient import TestClient
 
-from app.api import main
-from app.api.logging_context import RequestIDFilter
+from app.api import jobs, main
+from app.api.request_context import RequestIDFilter
 
 
 def test_validation_error_reuses_request_id():
@@ -25,10 +25,10 @@ def test_job_store_outage_reuses_request_id_in_response_and_logs(monkeypatch, ca
         raise OSError("test store unavailable")
 
     monkeypatch.setenv("ONEEAT_JOB_READER", "mysql")
-    monkeypatch.setattr(main, "open_mysql", unavailable_mysql)
+    monkeypatch.setattr(jobs, "open_mysql", unavailable_mysql)
     monkeypatch.setitem(
         main.app.dependency_overrides,
-        main.get_authorized_household_ids,
+        jobs.get_authorized_household_ids,
         lambda: frozenset({"household-test"}),
     )
 
@@ -46,9 +46,9 @@ def test_job_store_outage_reuses_request_id_in_response_and_logs(monkeypatch, ca
         (record.name, record.levelname, record.request_id, record.getMessage())
         for record in caplog.records
     }
-    assert ("app.api.main", "ERROR", request_id, "job store unavailable") in records
+    assert ("app.api.jobs", "ERROR", request_id, "job store unavailable") in records
     assert (
-        "app.api.request_id",
+        "app.api.request_context",
         "WARNING",
         request_id,
         "API error status=503 method=GET route=/v1/households/{hid}/jobs/{job_id}",

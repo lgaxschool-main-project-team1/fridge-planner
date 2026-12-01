@@ -44,7 +44,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
 from app.graphs.state import CommonState
-from app.r3.meal_records import build_meal_record
+from app.planning.meal_records import build_meal_record
 
 logger = logging.getLogger(__name__)
 

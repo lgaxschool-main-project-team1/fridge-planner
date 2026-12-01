@@ -9,7 +9,11 @@ from langgraph.types import interrupt
 from pydantic import BaseModel, ConfigDict
 
 from app.graphs.state import CommonState
-from app.r3.school_meal import draft_from_neis, draft_from_schedule_vision, rows_from_confirmation
+from app.planning.school_meal import (
+    draft_from_neis,
+    draft_from_schedule_vision,
+    rows_from_confirmation,
+)
 
 logger = logging.getLogger(__name__)
 
