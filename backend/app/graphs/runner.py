@@ -311,7 +311,7 @@ class GraphRunner:
         job_id: str,
         expected_version: int,
         save_meal_record: Callable[[dict[str, Any], str], dict[str, Any]],
-        cleanup_plate_image: Callable[[str], Any] | None = None,
+        cleanup_plate_image: Callable[[str, dict[str, float] | None], Any] | None = None,
     ) -> JobRecord | None:
         """Graph B, B2/B5 deadline passed: record the eaten dinner, end done(approved).
 
@@ -343,7 +343,7 @@ class GraphRunner:
         done = self._ledger.finish_waiting(job_id, expected_version, DEADLINE_DONE_KINDS, commit)
         if done is not None and out["plate_image_id"] and cleanup_plate_image is not None:
             try:
-                cleanup_plate_image(out["plate_image_id"])
+                cleanup_plate_image(out["plate_image_id"], out["calendar_crop"])
             except Exception as exc:
                 logger.warning("Plate image cleanup deferred (%s)", type(exc).__name__)
         return done

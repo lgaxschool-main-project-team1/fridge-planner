@@ -18,19 +18,27 @@ PLAN = {
     "food_groups": ["곡류", "단백질", "채소"],
 }
 INPUT = {"child_id": "child-별님", "meal_date": "2026-12-01", "plan": PLAN}
+CROP = {"x": 0.12, "y": 0.16, "width": 0.75, "height": 0.7}  # R1 plate_vision.md example
 
 
 class Tools:
     """R6/R1 stand-ins. Each photo check result is taken in order."""
 
     def __init__(
-        self, checks=None, plate_state="reduced", save_fails=False, revision=1, finalize_fails=False
+        self,
+        checks=None,
+        plate_state="reduced",
+        save_fails=False,
+        revision=1,
+        finalize_fails=False,
+        crop=CROP,
     ):
         self.checks = list(checks or [{"ok": True, "issues": [], "face_detected": False}])
         self.plate_state = plate_state
         self.save_fails = save_fails
         self.revision = revision
         self.finalize_fails = finalize_fails
+        self.crop = crop
         self.calls: dict[str, list] = {}
 
     def _log(self, name, value):
@@ -51,7 +59,7 @@ class Tools:
         self._log("vision", (image_id, menu_name))
         if isinstance(self.plate_state, Exception):
             raise self.plate_state
-        return {"plate_state": self.plate_state}
+        return {"plate_state": self.plate_state, "calendar_crop": self.crop}
 
     def save_meal_record(self, record, job_id):
         if self.save_fails:
@@ -61,8 +69,8 @@ class Tools:
         self._log("save", (saved, job_id))
         return saved
 
-    def finalize_plate_image(self, image_id):
-        self._log("finalize", image_id)
+    def finalize_plate_image(self, image_id, calendar_crop):
+        self._log("finalize", (image_id, calendar_crop))
         if self.finalize_fails:
             raise OSError("s3 down")
         return {"finalized": True}
@@ -118,7 +126,7 @@ def test_full_path_with_photo_and_taste():
     assert job.result["deadline_passed"] is False  # always present (R6 #126)
     assert "delete" not in tools.calls  # a passing photo is not rejected
     # After the record: R6 deletes the original and keeps the calendar crop (#126).
-    assert tools.calls["finalize"] == ["plate-1"]
+    assert tools.calls["finalize"] == [("plate-1", CROP)]  # crop from B4 (#153)
 
 
 def test_not_eaten_skips_photo_and_taste():
@@ -326,3 +334,67 @@ def test_starts_from_a_real_graph_a_approved_result():
 
     record = saved_record(tools)
     assert (record["vegetable"], record["food_groups"]) == ("브로콜리", ["단백질", "채소"])
+
+
+@pytest.mark.parametrize(
+    "crop",
+    [
+        None,  # R1: target plate unclear
+        {"x": 0.5, "y": 0, "width": 0.6, "height": 1},  # outside the photo
+        {"x": 0, "y": 0, "width": 0, "height": 1},  # zero size
+        {"x": True, "y": 0, "width": 1, "height": 1},  # bool is not a number
+        {"x": float("nan"), "y": 0, "width": 1, "height": 1},
+        {"x": 0, "y": 0, "width": 1},  # missing key
+        {"x": 0, "y": 0, "width": 1, "height": 1, "extra": 1},
+        [0, 0, 1, 1],
+    ],
+)
+def test_missing_or_bad_crop_still_finalizes_without_a_calendar_image(crop):
+    # R6 deletes the original without a calendar image (#152); a bad crop must not
+    # reach R6's CalendarCrop, where it would fail and leave the original behind.
+    tools = Tools(crop=crop)
+    runner, job = start(tools)
+    job = reply(runner, job, {"ate": True})
+    job = reply(runner, job, {"image_id": "plate-1"})
+    job = reply(runner, job, {"tasted_knowingly": True})
+
+    assert job.status == "done"
+    assert tools.calls["finalize"] == [("plate-1", None)]
+
+
+def test_crop_is_normalized_to_floats():
+    tools = Tools(crop={"x": 0, "y": 0, "width": 1, "height": 1})
+    runner, job = start(tools)
+    job = reply(runner, job, {"ate": True})
+    job = reply(runner, job, {"image_id": "plate-1"})
+    reply(runner, job, {"tasted_knowingly": False})
+
+    ((_, crop),) = tools.calls["finalize"]
+    assert crop == {"x": 0.0, "y": 0.0, "width": 1.0, "height": 1.0}
+    assert all(type(v) is float for v in crop.values())
+
+
+def test_crop_of_a_rejected_retake_is_not_kept():
+    # Only the photo that passed B3 is finalized, with its own crop.
+    rejected = {"ok": False, "issues": ["too_dark"], "face_detected": False}
+    passed = {"ok": True, "issues": [], "face_detected": False}
+    tools = Tools(checks=[rejected, passed])
+    runner, job = start(tools)
+    job = reply(runner, job, {"ate": True})
+    job = reply(runner, job, {"image_id": "plate-bad"})
+    job = reply(runner, job, {"image_id": "plate-2"})
+    reply(runner, job, {"tasted_knowingly": True})
+
+    assert tools.calls["finalize"] == [("plate-2", CROP)]
+    assert tools.calls["delete"] == ["plate-bad"]
+
+
+def test_vision_error_finalizes_without_crop():
+    tools = Tools(plate_state=RuntimeError("vision down"))
+    runner, job = start(tools)
+    job = reply(runner, job, {"ate": True})
+    job = reply(runner, job, {"image_id": "plate-1"})
+    assert job.pending["plate_state"] == "unknown"
+    reply(runner, job, {"tasted_knowingly": True})
+
+    assert tools.calls["finalize"] == [("plate-1", None)]
