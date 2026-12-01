@@ -158,6 +158,7 @@ jobs:
           mysql_check=$("${worker[@]}" exec -T worker python -m app.db.connection check)
           [[ "$mysql_check" == 'MySQL connection ok (TLS: yes).' ]]
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/jobs.py
+          "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/job_resume.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/households.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/invitation_acceptance.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/image_upload.py
