@@ -2,6 +2,7 @@
 
 import importlib.util
 import stat
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -34,7 +35,9 @@ class SecretInitializationTests(unittest.TestCase):
             self.assertIn(
                 "requirepass " + passwords[3], (directory / "redis.conf").read_text()
             )
-            self.assertEqual(stat.S_IMODE(directory.stat().st_mode), 0o700)
+            # Windows cannot express POSIX permission bits.
+            if sys.platform != "win32":
+                self.assertEqual(stat.S_IMODE(directory.stat().st_mode), 0o700)
 
     def test_existing_or_partial_credentials_are_never_overwritten(self):
         with tempfile.TemporaryDirectory() as temporary:
