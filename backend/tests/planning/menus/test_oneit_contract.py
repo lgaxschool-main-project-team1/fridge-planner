@@ -449,10 +449,12 @@ def test_d_report_uses_calendar_month_and_revalidates_suggestions(verified_catal
     tools = R3MenuTools(verified_catalog)
     conditions = confirmed_conditions(verified_catalog)
     assert [
-        row["menu_id"] for row in tools.suggest_next_month_menus(conditions, report["summary"])
+        row["menu_id"] for row in tools.next_month_menu_plan(conditions, report["summary"])["menus"]
     ] == ["C001"]
     assert (
-        tools.suggest_next_month_menus({**conditions, "allergies": ["닭고기"]}, report["summary"])
+        tools.next_month_menu_plan({**conditions, "allergies": ["닭고기"]}, report["summary"])[
+            "menus"
+        ]
         == []
     )
 
