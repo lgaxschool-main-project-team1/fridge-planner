@@ -1,0 +1,77 @@
+"""Assemble the stored menu context consumed by graph A."""
+
+from collections import Counter
+from datetime import date, timedelta
+from typing import Any
+
+from app.db.connection import open_mysql
+from app.db.households.profiles import read_profile_menu_conditions
+from app.db.school_meal_reader import read_confirmed_school_meals
+from app.planning.meal_records import weekly_balance
+from app.planning.school_meal import build_school_meal
+
+
+def build_menu_context(
+    household_id: str,
+    meal_date: str,
+    *,
+    child_id: str,
+    school_source_id: str | None,
+    dinners: list[dict[str, Any]],
+    favorite_menu_ids: list[str],
+    recent_menu_ids: list[str],
+    conditions: dict[str, Any],
+) -> dict[str, Any]:
+    """Build graph A context from trusted household data and meal records."""
+    day = date.fromisoformat(meal_date)
+    week_start = day - timedelta(days=7)
+
+    with open_mysql() as connection:
+        allergy_conditions = read_profile_menu_conditions(connection, household_id=household_id)
+        schedules = (
+            read_confirmed_school_meals(
+                connection,
+                household_id=household_id,
+                source_id=school_source_id,
+                start=week_start,
+                end=day,
+            )
+            if school_source_id
+            else []
+        )
+
+    current_conditions = {**conditions, **allergy_conditions}
+    today = [row for row in schedules if row["date"] == day.isoformat()]
+    historical_lunches = (
+        [
+            build_school_meal(
+                [row],
+                source_id=school_source_id,
+                meal_date=date.fromisoformat(row["date"]),
+                allergies=allergy_conditions["allergies"],
+            )
+            for row in schedules
+            if row["date"] < day.isoformat()
+        ]
+        if school_source_id
+        else []
+    )
+    balance = weekly_balance(
+        week_start,
+        historical_lunches,
+        dinners,
+        household_id=household_id,
+        child_id=child_id,
+        school_source_id=school_source_id,
+    )
+    counts = Counter(balance["school_lunch"]["food_groups"])
+    counts.update(balance["dinner"]["food_groups"])
+
+    return {
+        "conditions": current_conditions,
+        "favorite_menu_ids": list(favorite_menu_ids),
+        "recent_menu_ids": list(recent_menu_ids),
+        "food_group_counts": dict(counts),
+        "school_source_id": school_source_id,
+        "school_schedules": today,
+    }
