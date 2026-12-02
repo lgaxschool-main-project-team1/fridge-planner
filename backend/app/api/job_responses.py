@@ -12,7 +12,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from pymysql.err import MySQLError
 
 from app.api.auth import AuthenticatedUser, get_authenticated_user
-from app.api.errors import api_error
+from app.api.errors import ErrorResponse, api_error
+from app.api.job_models import JobSnapshot
 from app.db.connection import open_mysql
 from app.graphs.runner import InvalidAnswer, JobForbidden
 from app.jobs.creation import IdempotencyConflict
@@ -40,7 +41,14 @@ class JobResponseRequest(BaseModel):
 @router.post(
     "/v1/households/{hid}/jobs/{job_id}/responses",
     status_code=202,
-    response_model=None,
+    response_model=JobSnapshot,
+    responses={
+        401: {"model": ErrorResponse, "description": "로그인 필요"},
+        403: {"model": ErrorResponse, "description": "현재 단계에 응답할 권한 없음"},
+        404: {"model": ErrorResponse, "description": "작업 없음 또는 접근 권한 없음"},
+        409: {"model": ErrorResponse, "description": "버전·기한·멱등성 키 충돌"},
+        503: {"model": ErrorResponse, "description": "작업 저장소 사용 불가"},
+    },
 )
 def submit_job_response(
     hid: str,

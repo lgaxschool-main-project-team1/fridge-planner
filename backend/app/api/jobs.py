@@ -12,7 +12,8 @@ from pydantic import BaseModel, ConfigDict
 from pymysql.err import MySQLError
 
 from app.api.auth import AuthenticatedUser, get_authenticated_user
-from app.api.errors import api_error
+from app.api.errors import ErrorResponse, api_error
+from app.api.job_models import JobSnapshot
 from app.db.connection import open_mysql
 from app.graphs.runner import InMemoryJobLedger
 from app.jobs.creation import IdempotencyConflict, create_job_once
@@ -46,7 +47,15 @@ def get_authorized_household_ids(
     return None if user is None else user.household_ids
 
 
-@router.get("/v1/households/{hid}/jobs/{job_id}", response_model=None)
+@router.get(
+    "/v1/households/{hid}/jobs/{job_id}",
+    response_model=JobSnapshot,
+    responses={
+        401: {"model": ErrorResponse, "description": "로그인 필요"},
+        404: {"model": ErrorResponse, "description": "작업 없음 또는 조회 권한 없음"},
+        503: {"model": ErrorResponse, "description": "작업 저장소 오류"},
+    },
+)
 def read_job(
     hid: str,
     job_id: str,
@@ -76,7 +85,17 @@ def read_job(
     return summary
 
 
-@router.post(DINNER_PLAN_ROUTE, status_code=202, response_model=DinnerPlanAccepted)
+@router.post(
+    DINNER_PLAN_ROUTE,
+    status_code=202,
+    response_model=DinnerPlanAccepted,
+    responses={
+        401: {"model": ErrorResponse, "description": "로그인 필요"},
+        404: {"model": ErrorResponse, "description": "가구 없음 또는 접근 권한 없음"},
+        409: {"model": ErrorResponse, "description": "멱등성 키 충돌"},
+        503: {"model": ErrorResponse, "description": "작업 저장소 사용 불가"},
+    },
+)
 def start_dinner_plan(
     hid: str,
     request: DinnerPlanRequest,
