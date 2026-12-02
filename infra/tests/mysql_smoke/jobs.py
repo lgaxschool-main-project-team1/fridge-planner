@@ -35,6 +35,7 @@ def ask(state: State) -> dict:
         "stage": "ask",
         "result": {
             "status": "approved",
+            "menu": {"name": "CI 메뉴"},
             "ate": answer["ate"],
             "role": answer["confirmed_by"]["role"],
         },

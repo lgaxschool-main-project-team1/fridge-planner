@@ -104,6 +104,30 @@ def test_a8_refreshes_or_clears_initial_servings(monkeypatch, latest_servings):
         assert conditions["servings"] == latest_servings
 
 
+@pytest.mark.parametrize("latest_exclusions", [["양파"], None])
+def test_a8_refreshes_or_clears_required_exclusions(monkeypatch, latest_exclusions):
+    initial = base_conditions(required_exclusions=["당근"])
+    latest = base_conditions()
+    if latest_exclusions is None:
+        del latest["required_exclusions"]
+    else:
+        latest["required_exclusions"] = latest_exclusions
+    snapshots = iter([initial, latest])
+
+    def load_menu_context(self, household_id, meal_date):
+        return {"conditions": next(snapshots), "school_source_id": None}
+
+    monkeypatch.setattr(Tools, "load_menu_context", load_menu_context)
+
+    tools, _, job = at_approval()
+    assert job.pending["kind"] == "approve_plan"
+    conditions = tools.a8_calls[0]["conditions"]
+    if latest_exclusions is None:
+        assert "required_exclusions" not in conditions
+    else:
+        assert conditions["required_exclusions"] == latest_exclusions
+
+
 def test_label_check_round_then_recheck_reaches_approval():
     tools, runner, job = at_approval(rechecks=[plan_with(needs=[LABEL_NEED]), plan_ok()])
     assert job.pending == {
