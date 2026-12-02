@@ -25,6 +25,7 @@
       "stream": "ext://sys.stderr"
     }
   },
+  "root": {"handlers": ["app"], "level": "WARNING"},
   "loggers": {
     "app": {"handlers": ["app"], "level": "INFO", "propagate": false},
     "uvicorn": {"handlers": ["uvicorn"], "level": "INFO", "propagate": false},
