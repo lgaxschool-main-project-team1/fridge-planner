@@ -173,4 +173,17 @@ sudo docker compose --env-file .env -f compose.backend.yaml exec -T api python -
 
 기본 한 번에 최대 50건을 종료한다. 실행 시작 시각까지 기한이 지난 작업을 페이지로 조회한다. 실패한 작업을 건너뛰고 다음 페이지를 확인하며, 실패한 작업은 다음 실행에서 다시 시도한다. 마감 전이거나 응답이 먼저 선점된 작업은 유지한다. 자동 실행이 필요한 환경에서는 이 디렉터리의 `worker/fridge-meal-expiry.service`와 `worker/fridge-meal-expiry.timer`를 API 서버의 `/etc/systemd/system/`에 설치한다. `sudo systemctl daemon-reload`와 `sudo systemctl enable --now fridge-meal-expiry.timer`를 실행한다. 실행 기록은 `sudo journalctl -u fridge-meal-expiry.service`로 확인한다.
 
-B5 체크포인트에 같은 가구의 정리 대상 접시 사진이 있으면, 종료·기록과 같은 트랜잭션에서 내부 `meal_photo_cleanup` 목록에 정리 요청을 남긴다. 사진 정리 작업이 연결될 때까지 객체를 비공개로 유지한다. 실제 삭제·달력용 자르기와 재시도 주기는 #97·#102에서 연결한다.
+B5 체크포인트에 같은 가구의 정리 대상 접시 사진이 있으면, 종료·기록과 같은 트랜잭션에서 내부 `meal_photo_cleanup` 목록에 정리 요청을 남긴다. 실제 객체 정리는 아래 작업에서 처리한다.
+
+
+### 접시 사진 정리 작업 (API 서버)
+
+마이그레이션 014·016과 새 API 이미지를 적용하고, 운영 사진 버킷 설정 및 API 역할의 사진 객체 읽기·쓰기·삭제 권한을 확인한 뒤 실행한다.
+
+```bash
+sudo docker compose --env-file .env -f compose.backend.yaml exec -T api python -m app.jobs.cleanup_meal_photos
+```
+
+기본 실행 한 번에 최대 50건을 시도하며 실패도 포함한다. 오류와 미완료 요청은 10분 뒤부터 재시도할 수 있다. 시도 가능한 요청은 예약 시각이 오래된 순으로 처리하므로 앞 요청이 실패해도 뒤 요청이 다음 실행에서 처리된다. 잘못된 자르기 좌표는 값 없이 경고하고 달력용 사진을 만들지 않는다. 사용자가 삭제 중인 사진의 달력용 객체 삭제는 일반 사진 삭제 복구 경로에서 처리한다(#102).
+
+자동 실행이 필요한 경우 `worker/fridge-meal-photo-cleanup.service`와 `worker/fridge-meal-photo-cleanup.timer`를 API 서버의 `/etc/systemd/system/`에 설치한다. `sudo systemctl daemon-reload` 후 `sudo systemctl enable --now fridge-meal-photo-cleanup.timer`를 실행한다. 기본 주기는 이전 실행 종료 후 5분이고 서비스 실행 제한은 120초다. `sudo journalctl -u fridge-meal-photo-cleanup.service`에서 `completed`와 `pending`을 확인한다.

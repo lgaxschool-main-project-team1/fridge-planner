@@ -1,12 +1,9 @@
 import logging
 import os
-from functools import lru_cache
 from hashlib import sha256
 from typing import Annotated, Literal
 from uuid import UUID
 
-import boto3
-from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import APIRouter, Depends, File, Form, Header, Response, UploadFile
 from fastapi.responses import JSONResponse, RedirectResponse
@@ -33,6 +30,7 @@ from app.db.households.images import (
     read_image_status,
     reserve_image_upload,
 )
+from app.tools.images.storage import photo_s3_client as _s3_client
 from app.tools.images.validation import (
     MAX_IMAGE_BYTES,
     ImageInspectionUnavailable,
@@ -82,21 +80,6 @@ def get_image_status(
     image_type, status = image
     response.headers["Cache-Control"] = "no-store"
     return ImageStatusResponse(image_id=image_id, image_type=image_type, status=status)
-
-
-@lru_cache(maxsize=1)
-def _s3_client():
-    return boto3.client(
-        "s3",
-        region_name=os.environ.get("AWS_DEFAULT_REGION") or None,
-        config=Config(
-            signature_version="s3v4",
-            s3={"addressing_style": "virtual"},
-            connect_timeout=3,
-            read_timeout=15,
-            retries={"mode": "standard", "total_max_attempts": 2},
-        ),
-    )
 
 
 @router.get(

@@ -4,15 +4,18 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from datetime import date, datetime, timezone
-from unittest.mock import patch
+from io import BytesIO
+from unittest.mock import Mock, patch
 from uuid import uuid4
 
 from celery import Celery
+from PIL import Image
 
 from app.db.connection import open_mysql
 from app.db.dinner_plans import list_dinner_plans, read_dinner_plan
 from app.db.meal_records import save_meal_record
 from app.jobs.accept_response import accept_job_response
+from app.jobs.cleanup_meal_photos import cleanup_meal_photos
 from app.jobs.dispatch import dispatch_pending_jobs
 from app.jobs.execution import run_pending_job
 from app.jobs.expire_meals import _checkpoint_values, expire_due_meals, expire_waiting_meal
@@ -435,6 +438,76 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     cursor.execute("SELECT status FROM household_image WHERE id=%s", (photo_id,))
     assert cursor.fetchone() == ("stored",)
 print("MySQL meal expiry: B5 records the meal and queues photo cleanup once.")
+
+other_photo = str(uuid4())
+other_job = jobs[eaten]
+original_key = f"images/smoke/{photo_id}"
+other_key = f"images/smoke/{other_photo}"
+s3 = Mock()
+jpeg = BytesIO()
+Image.new("RGB", (48, 48), "green").save(jpeg, format="JPEG")
+s3.get_object.return_value = {"Body": BytesIO(jpeg.getvalue())}
+deletes = []
+
+
+def delete_object(**kwargs):
+    key = kwargs["Key"]
+    deletes.append(key)
+    if key == original_key and deletes.count(key) == 1:
+        raise OSError("temporary S3 failure")
+
+
+s3.delete_object.side_effect = delete_object
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    cursor.execute(
+        """
+        INSERT INTO household_image
+            (id, household_id, uploaded_by, image_type, status, original_object_key,
+             created_at, updated_at)
+        VALUES (%s, %s, %s, 'plate_after', 'stored', %s, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))
+        """,
+        (other_photo, household_id, user_id, other_key),
+    )
+    cursor.execute(
+        """
+        INSERT INTO meal_photo_cleanup (job_id, household_id, image_id, created_at)
+        VALUES (%s, %s, %s, UTC_TIMESTAMP(6)+INTERVAL 1 MICROSECOND)
+        """,
+        (other_job, household_id, other_photo),
+    )
+    cursor.execute(
+        "UPDATE meal_photo_cleanup SET created_at=created_at-INTERVAL 1 SECOND WHERE job_id=%s",
+        (photo_job,),
+    )
+    assert cleanup_meal_photos(connection, s3=s3, bucket="smoke", limit=1) == (0, 1)
+    cursor.execute("SELECT COUNT(*) FROM meal_photo_cleanup")
+    assert cursor.fetchone() == (2,)
+    assert cleanup_meal_photos(connection, s3=s3, bucket="smoke", limit=1) == (1, 0)
+    cursor.execute("SELECT job_id FROM meal_photo_cleanup")
+    assert cursor.fetchall() == ((photo_job,),)
+    cursor.execute("SELECT status FROM household_image WHERE id=%s", (photo_id,))
+    assert cursor.fetchone() == ("finalizing",)
+    cursor.execute("SELECT status FROM household_image WHERE id=%s", (other_photo,))
+    assert cursor.fetchone() == ("deleted",)
+
+    assert cleanup_meal_photos(connection, s3=s3, bucket="smoke", limit=1) == (0, 0)
+    cursor.execute(
+        "UPDATE meal_photo_cleanup SET next_attempt_at=UTC_TIMESTAMP(6) WHERE job_id=%s",
+        (photo_job,),
+    )
+    assert cleanup_meal_photos(connection, s3=s3, bucket="smoke", limit=1) == (1, 0)
+    assert cleanup_meal_photos(connection, s3=s3, bucket="smoke", limit=1) == (0, 0)
+    cursor.execute(
+        "SELECT status, finalized_object_key FROM household_image WHERE id=%s", (photo_id,)
+    )
+    assert cursor.fetchone() == (
+        "finalized",
+        f"images/{household_id}/plate_after/{photo_id}/calendar",
+    )
+    assert deletes.count(original_key) == 2 and deletes.count(other_key) == 1
+    s3.get_object.assert_called_once()
+    s3.put_object.assert_called_once()
+print("MySQL meal photo cleanup: retry retains request and continues past the blocked row.")
 
 app.close()
 print("MySQL meal expiry: late waits, stale versions, preserved records and repeat runs verified.")
