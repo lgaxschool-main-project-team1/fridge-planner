@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 from pymysql.err import MySQLError
 
 from app.api.auth import AuthenticatedUser, get_authenticated_user
-from app.api.errors import api_error
+from app.api.errors import api_error, documented_errors
 from app.auth.membership_reader import HouseholdRole
 from app.db.connection import open_mysql
 from app.db.households.household import (
@@ -51,7 +51,12 @@ class HouseholdDetailResponse(BaseModel):
     members: list[HouseholdMemberResponse]
 
 
-@router.delete("/households/{hid}/members/{member_id}", status_code=204, response_class=Response)
+@router.delete(
+    "/households/{hid}/members/{member_id}",
+    status_code=204,
+    response_class=Response,
+    responses=documented_errors(401, 403, 404, 503),
+)
 def revoke_member(
     hid: UUID,
     member_id: UUID,
@@ -79,7 +84,11 @@ def revoke_member(
     return Response(status_code=204)
 
 
-@router.get("/households/{hid}", response_model=HouseholdDetailResponse)
+@router.get(
+    "/households/{hid}",
+    response_model=HouseholdDetailResponse,
+    responses=documented_errors(401, 403, 404, 503),
+)
 def get_household(
     hid: UUID,
     user: Annotated[AuthenticatedUser | None, Depends(get_authenticated_user)],
@@ -113,7 +122,12 @@ def get_household(
     )
 
 
-@router.post("/households", status_code=201, response_model=HouseholdCreated)
+@router.post(
+    "/households",
+    status_code=201,
+    response_model=HouseholdCreated,
+    responses=documented_errors(401, 409, 503),
+)
 def create_household(
     request: HouseholdCreateRequest,
     user: Annotated[AuthenticatedUser | None, Depends(get_authenticated_user)],

@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool
 from pymysql.err import MySQLError
 
 from app.api.auth import AuthenticatedUser, get_authenticated_user
-from app.api.errors import api_error
+from app.api.errors import api_error, documented_errors
 from app.db.connection import open_mysql
 from app.db.households.consents import (
     ConsentChoices,
@@ -52,7 +52,11 @@ def _consent_store_unavailable(error: Exception) -> JSONResponse:
     return api_error(503, "CONSENT_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True)
 
 
-@router.get("/households/{hid}/consents", response_model=ConsentResponse)
+@router.get(
+    "/households/{hid}/consents",
+    response_model=ConsentResponse,
+    responses=documented_errors(401, 404, 503),
+)
 def get_consents(
     hid: UUID,
     response: Response,
@@ -78,7 +82,11 @@ def get_consents(
     )
 
 
-@router.put("/households/{hid}/consents", response_model=ConsentResponse)
+@router.put(
+    "/households/{hid}/consents",
+    response_model=ConsentResponse,
+    responses=documented_errors(401, 403, 404, 409, 503),
+)
 def put_consents(
     hid: UUID,
     request: ConsentUpdate,

@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 from pymysql.err import MySQLError
 
 from app.api.auth import AuthenticatedUser, get_authenticated_user
-from app.api.errors import api_error
+from app.api.errors import api_error, documented_errors
 from app.db.connection import open_mysql
 from app.db.dinner_plans import InvalidDinnerPlanData, list_dinner_plans, read_dinner_plan
 
@@ -126,7 +126,7 @@ def _decode_cursor(value: str) -> tuple[date, str]:
     return parsed_day, str(parsed_id)
 
 
-@router.get("", response_model=DinnerPlanPage)
+@router.get("", response_model=DinnerPlanPage, responses=documented_errors(401, 404, 500, 503))
 def get_dinner_plans(
     hid: UUID,
     response: Response,
@@ -169,7 +169,9 @@ def get_dinner_plans(
     )
 
 
-@router.get("/{plan_id}", response_model=DinnerPlanDetail)
+@router.get(
+    "/{plan_id}", response_model=DinnerPlanDetail, responses=documented_errors(401, 404, 500, 503)
+)
 def get_dinner_plan(
     hid: UUID,
     plan_id: UUID,

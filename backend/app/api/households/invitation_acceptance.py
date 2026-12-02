@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from pymysql.err import MySQLError
 
 from app.api.auth import AuthenticatedUser, get_authenticated_user
-from app.api.errors import api_error
+from app.api.errors import api_error, documented_errors
 from app.auth.membership_reader import HouseholdRole
 from app.db.connection import open_mysql
 from app.db.households.invitation_acceptance import (
@@ -34,7 +34,12 @@ class InvitationAccepted(BaseModel):
     role: HouseholdRole
 
 
-@router.post("/invitations/accept", status_code=201, response_model=InvitationAccepted)
+@router.post(
+    "/invitations/accept",
+    status_code=201,
+    response_model=InvitationAccepted,
+    responses=documented_errors(401, 404, 409, 503),
+)
 def accept_invitation(
     request: InvitationAcceptRequest,
     response: Response,

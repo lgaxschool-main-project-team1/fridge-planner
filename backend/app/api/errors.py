@@ -43,6 +43,16 @@ class ErrorResponse(BaseModel):
     error: ErrorResponseDetail
 
 
+def documented_errors(*statuses: int) -> dict[int, dict]:
+    """Describe the error responses shared by the API routes."""
+    responses = {status: {"model": ErrorResponse} for status in statuses}
+    if 401 in responses:
+        responses[401]["headers"] = {
+            "WWW-Authenticate": {"schema": {"type": "string", "enum": ["Bearer"]}}
+        }
+    return responses
+
+
 def api_error(
     status_code: int,
     code: str,
