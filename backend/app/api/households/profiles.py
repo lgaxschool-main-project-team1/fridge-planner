@@ -139,6 +139,13 @@ def _profile_error(error: Exception) -> JSONResponse:
             "UNKNOWN_ALLERGY_INGREDIENT",
             "알레르기 재료 이름을 확인해 주세요.",
             no_store=True,
+            fields=[
+                {
+                    "loc": ["body", "allergies", member, "ingredients", ingredient],
+                    "type": "unknown_allergy_ingredient",
+                }
+                for member, ingredient in error.positions
+            ],
         )
     mysql_code = error.args[0] if isinstance(error, MySQLError) and error.args else None
     logger.error(

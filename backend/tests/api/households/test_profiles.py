@@ -77,7 +77,6 @@ def test_patch_rejects_invalid_or_extra_fields(client, changes):
         (profiles.ProfileNotFound, 404, "HOUSEHOLD_NOT_FOUND"),
         (profiles.ProfileVersionConflict, 409, "VERSION_CONFLICT"),
         (profiles.ProfileMemberMismatch, 422, "PROFILE_MEMBER_NOT_FOUND"),
-        (profiles.UnknownProfileIngredient, 422, "UNKNOWN_ALLERGY_INGREDIENT"),
     ],
 )
 def test_patch_maps_authorization_and_validation_errors(client, monkeypatch, failure, status, code):
@@ -125,3 +124,32 @@ def test_patch_returns_updated_counts_and_fills_missing_allergy_status(client, m
     ]
     assert store.call_args.kwargs["expected_version"] == 1
     assert store.call_args.kwargs["changes"]["allergies"] == allergies
+
+
+def test_unsupported_ingredients_return_only_their_locations(client, monkeypatch):
+    def reject(*args, **kwargs):
+        raise profiles.UnknownProfileIngredient([(0, 1), (1, 0)])
+
+    monkeypatch.setattr(profiles, "update_household_profile", reject)
+    first, second = str(uuid4()), str(uuid4())
+    response = client.patch(
+        f"/v1/households/{uuid4()}/profile",
+        json={
+            "expected_version": 0,
+            "allergies": [
+                {"member_id": first, "status": "present", "ingredients": ["대두", "private-food"]},
+                {"member_id": second, "status": "present", "ingredients": ["private-food"]},
+            ],
+        },
+    )
+
+    assert response.status_code == 422
+    assert response.headers["Cache-Control"] == "no-store"
+    error = response.json()["error"]
+    assert error["code"] == "UNKNOWN_ALLERGY_INGREDIENT"
+    assert error["request_id"] == response.headers["X-Request-ID"]
+    assert error["fields"] == [
+        {"loc": ["body", "allergies", 0, "ingredients", 1], "type": "unknown_allergy_ingredient"},
+        {"loc": ["body", "allergies", 1, "ingredients", 0], "type": "unknown_allergy_ingredient"},
+    ]
+    assert all(value not in response.text for value in (first, second, "private-food"))

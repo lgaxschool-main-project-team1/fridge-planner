@@ -32,7 +32,9 @@ class ProfileMemberMismatch(Exception):
 
 
 class UnknownProfileIngredient(Exception):
-    pass
+    def __init__(self, positions: list[tuple[int, int]]) -> None:
+        super().__init__("Unrecognized profile allergy ingredient")
+        self.positions = positions
 
 
 @cache
@@ -136,8 +138,18 @@ def update_household_profile(
                 _, exclusions = _split_allergy_ingredients(
                     {value for row in allergies for value in row["ingredients"]}
                 )
-                if any(_profile_catalog().id_for_name(value) is None for value in exclusions):
-                    raise UnknownProfileIngredient
+                invalid = {
+                    value for value in exclusions if _profile_catalog().id_for_name(value) is None
+                }
+                if invalid:
+                    raise UnknownProfileIngredient(
+                        [
+                            (member_index, ingredient_index)
+                            for member_index, row in enumerate(allergies)
+                            for ingredient_index, value in enumerate(row["ingredients"])
+                            if value in invalid
+                        ]
+                    )
             allergies = [row for row in allergies if row["member_id"] in member_ids]
             version += 1
             cursor.execute(

@@ -38,7 +38,9 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 
 동의 조회·갱신 성공 응답은 `200`이며 `household_id`, `version`과 네 불리언 필드(`service_use`, `allergy_sensitive_data`, `product_improvement`, `partner_display`)를 반환한다. 미응답 가구는 버전 `0`이며 네 값이 모두 `false`다. `PUT`은 네 값과 `expected_version`을 함께 받는다. 첫 제출이나 상태 변경은 버전을 1 올리고 변경자·시각과 함께 이력을 저장한다. 현재 버전에서 같은 상태를 제출하면 버전을 유지한다. 버전이 다르면 `409 VERSION_CONFLICT`를 반환한다. 응답을 받지 못한 뒤 같은 버전으로 다시 보냈다가 409가 오면, `GET /households/{hid}/consents`로 현재 값을 조회해 의도한 변경과 비교한다. 값이 다르고 사용자가 계속 변경하려면 조회한 최신 버전으로 다시 제출한다.
 
-가족 프로필은 알레르기 상태를 입력하지 않은 구성원도 `unknown`과 빈 재료 목록으로 반환한다. 그래프 A에서 `known`으로 판단하려면 어른과 아이를 포함한 등록 구성원 모두가 `present` 또는 `absent`여야 한다. 앱은 `unknown`인 구성원을 표시한다. 등록 재료에는 표준 알레르기 코드·별칭 또는 카탈로그 식재료 ID·이름을 쓸 수 있다. 둘 다 인식되지 않은 값은 `422 UNKNOWN_ALLERGY_INGREDIENT`로 반환한다.
+가족 프로필은 알레르기 상태를 입력하지 않은 구성원도 `unknown`과 빈 재료 목록으로 반환한다. 그래프 A에서 `known`으로 판단하려면 어른과 아이를 포함한 등록 구성원 모두가 `present` 또는 `absent`여야 한다. 앱은 `unknown`인 구성원을 표시한다. 등록 재료에는 표준 알레르기 코드·별칭 또는 카탈로그 식재료 ID·이름을 쓸 수 있다. 둘 다 인식되지 않은 값은 `422 UNKNOWN_ALLERGY_INGREDIENT`로 반환한다. `error.fields`에 잘못된 항목 각각의 경로(0부터 시작하는 인덱스)와 오류 종류를 담는다. 예를 들어 첫 번째 구성원 항목의 두 번째 재료는 `{"loc":["body","allergies",0,"ingredients",1],"type":"unknown_allergy_ingredient"}`다. 입력 문자열과 구성원 ID는 오류에 포함하지 않는다.
+
+입력이 거절되면 저장된 값과 버전은 그대로다. 기존 값이 ‘없음’이면 앱은 “아직 ‘없음’으로 저장되어 있어요”를 안내하고, 재료를 수정하거나 부모가 ‘아직 몰라요’(`unknown`, 빈 재료 목록)를 직접 저장하도록 한다. `unknown`은 저녁 승인 전 확인 대상이며 도전 채소 선택과 다음 달 메뉴 추천은 `allergy_unconfirmed`로 보류된다.
 
 사진 상태 조회 성공 응답은 `200`이며 `image_id`, `image_type`, `status`를 반환한다. 상태는 `uploading`, `upload_failed`, `stored`, `finalizing`, `finalized`, `deleting`, `deleted`다. 사진이 없거나 해당 가구의 활성 구성원이 아니면 동일하게 `404 IMAGE_NOT_FOUND`를 반환한다. 재촬영 사유는 업로드 실패 응답에서 전달한다.
 
