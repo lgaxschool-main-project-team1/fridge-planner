@@ -479,7 +479,10 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
         "UPDATE meal_photo_cleanup SET created_at=created_at-INTERVAL 1 SECOND WHERE job_id=%s",
         (photo_job,),
     )
-    assert cleanup_meal_photos(connection, s3=s3, bucket="smoke", limit=1) == (1, 1)
+    assert cleanup_meal_photos(connection, s3=s3, bucket="smoke", limit=1) == (0, 1)
+    cursor.execute("SELECT COUNT(*) FROM meal_photo_cleanup")
+    assert cursor.fetchone() == (2,)
+    assert cleanup_meal_photos(connection, s3=s3, bucket="smoke", limit=1) == (1, 0)
     cursor.execute("SELECT job_id FROM meal_photo_cleanup")
     assert cursor.fetchall() == ((photo_job,),)
     cursor.execute("SELECT status FROM household_image WHERE id=%s", (photo_id,))
@@ -487,6 +490,11 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     cursor.execute("SELECT status FROM household_image WHERE id=%s", (other_photo,))
     assert cursor.fetchone() == ("deleted",)
 
+    assert cleanup_meal_photos(connection, s3=s3, bucket="smoke", limit=1) == (0, 0)
+    cursor.execute(
+        "UPDATE meal_photo_cleanup SET next_attempt_at=UTC_TIMESTAMP(6) WHERE job_id=%s",
+        (photo_job,),
+    )
     assert cleanup_meal_photos(connection, s3=s3, bucket="smoke", limit=1) == (1, 0)
     assert cleanup_meal_photos(connection, s3=s3, bucket="smoke", limit=1) == (0, 0)
     cursor.execute(

@@ -17,12 +17,20 @@ from app.tools.images.storage import photo_s3_client
 logger = logging.getLogger(__name__)
 
 _PENDING = """
-SELECT job_id, household_id, image_id, calendar_crop, created_at
+SELECT job_id, household_id, image_id, calendar_crop
 FROM meal_photo_cleanup
-WHERE created_at <= %s
-  AND (%s IS NULL OR created_at > %s OR (created_at = %s AND job_id > %s))
-ORDER BY created_at, job_id
+WHERE available_at <= UTC_TIMESTAMP(6)
+ORDER BY available_at, job_id
 LIMIT %s
+"""
+
+_DEFER = """
+UPDATE meal_photo_cleanup SET next_attempt_at=UTC_TIMESTAMP(6)+INTERVAL 10 MINUTE
+WHERE job_id=%s AND household_id=%s AND image_id=%s
+"""
+
+_REMOVE = """
+DELETE FROM meal_photo_cleanup WHERE job_id=%s AND household_id=%s AND image_id=%s
 """
 
 
@@ -34,25 +42,16 @@ def cleanup_meal_photos(
     if not 1 <= limit <= 500:
         raise ValueError("Batch size must be between 1 and 500")
     with closing(connection.cursor()) as cursor:
-        cursor.execute("SELECT UTC_TIMESTAMP(6)")
-        (cutoff,) = cursor.fetchone()
+        cursor.execute(_PENDING, (limit,))
+        rows = cursor.fetchall()
 
-    completed = pending = 0
-    last_created = last_id = None
-    while completed < limit:
-        with closing(connection.cursor()) as cursor:
-            cursor.execute(
-                _PENDING,
-                (cutoff, last_created, last_created, last_created, last_id, limit - completed),
-            )
-            rows = cursor.fetchall()
-        if not rows:
-            break
-
-        for job_id, household_id, image_id, raw_crop, last_created in rows:
-            last_id = job_id
+        completed = pending = 0
+        for job_id, household_id, image_id, raw_crop in rows:
+            identity = (job_id, household_id, image_id)
             try:
                 bounds = valid_calendar_crop(json.loads(raw_crop)) if raw_crop is not None else None
+                if raw_crop is not None and bounds is None:
+                    logger.warning("Invalid meal photo crop job_id=%s", job_id)
                 result = finalize_plate_image(
                     image_id,
                     household_id=UUID(household_id),
@@ -60,30 +59,24 @@ def cleanup_meal_photos(
                     s3=s3,
                     bucket=bucket,
                 )
-                if result["status"] not in {"finalized", "deleted"}:
-                    pending += 1
+                terminal = result["status"] in {"finalized", "deleted"}
+                if not terminal:
                     logger.warning(
                         "Meal photo cleanup waiting job_id=%s status=%s", job_id, result["status"]
                     )
-                    continue
             except Exception as error:
-                pending += 1
+                terminal = False
                 logger.warning(
                     "Meal photo cleanup failed job_id=%s exception_type=%s",
                     job_id,
                     type(error).__name__,
                 )
-                continue
 
-            with closing(connection.cursor()) as cursor:
-                cursor.execute(
-                    """
-                    DELETE FROM meal_photo_cleanup
-                    WHERE job_id=%s AND household_id=%s AND image_id=%s
-                    """,
-                    (job_id, household_id, image_id),
-                )
+            cursor.execute(_REMOVE if terminal else _DEFER, identity)
+            if terminal:
                 completed += cursor.rowcount
+            else:
+                pending += cursor.rowcount
             connection.commit()
 
     return completed, pending
@@ -91,7 +84,14 @@ def cleanup_meal_photos(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--limit", type=int, choices=range(1, 501), metavar="1..500", default=50)
+    parser.add_argument(
+        "--limit",
+        type=int,
+        choices=range(1, 501),
+        metavar="1..500",
+        default=50,
+        help="maximum number of requests attempted, including failures",
+    )
     options = parser.parse_args()
     bucket = os.environ.get("ONEEAT_PHOTO_BUCKET", "").strip()
     if not bucket:
