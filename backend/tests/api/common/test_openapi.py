@@ -92,6 +92,7 @@ def test_household_and_auth_openapi_matches_success_and_errors(route, method, su
             "$ref": "#/components/schemas/ErrorResponse"
         }
     if 401 in errors:
+        assert responses["401"]["description"] == "로그인 필요"
         assert responses["401"]["headers"]["WWW-Authenticate"]["schema"]["enum"] == ["Bearer"]
 
 

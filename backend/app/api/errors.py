@@ -22,6 +22,18 @@ ROUTING_ERRORS = {
 }
 
 
+ERROR_DESCRIPTIONS = {
+    401: "로그인 필요",
+    403: "권한 부족",
+    404: "리소스를 찾을 수 없음",
+    409: "요청 또는 현재 상태 충돌",
+    413: "요청 크기 제한 초과",
+    415: "지원하지 않는 형식",
+    500: "서버 오류",
+    503: "서비스를 일시적으로 사용할 수 없음",
+}
+
+
 class ErrorField(TypedDict):
     loc: list[str | int]
     type: str
@@ -45,7 +57,10 @@ class ErrorResponse(BaseModel):
 
 def documented_errors(*statuses: int) -> dict[int, dict]:
     """Describe the error responses shared by the API routes."""
-    responses = {status: {"model": ErrorResponse} for status in statuses}
+    responses = {
+        status: {"model": ErrorResponse, "description": ERROR_DESCRIPTIONS[status]}
+        for status in statuses
+    }
     if 401 in responses:
         responses[401]["headers"] = {
             "WWW-Authenticate": {"schema": {"type": "string", "enum": ["Bearer"]}}
