@@ -1,6 +1,7 @@
 import pytest
 from conftest import base_conditions
 
+from app.planning.catalog import Catalog
 from app.planning.menu_tools import R3MenuTools
 
 
@@ -43,7 +44,12 @@ def test_list_pages_are_stable_and_selectable_vegetables_come_first(verified_cat
 
 
 def test_draft_allergen_codes_are_never_selectable(verified_catalog):
-    tools = R3MenuTools(verified_catalog)
+    # A vegetable added later with unchecked codes is shown but cannot be picked.
+    ingredients = {
+        **verified_catalog.ingredients,
+        "eggplant": {**verified_catalog.ingredients["eggplant"], "allergens_reviewed": False},
+    }
+    tools = R3MenuTools(Catalog(verified_catalog.combos, ingredients))
     cond = base_conditions(challenge=None)
     eggplant = tools.challenge_vegetables(cond, query="가지")["items"][0]
     assert eggplant["selectable"] is False and eggplant["reason"] == "allergy_unreviewed"
@@ -174,7 +180,8 @@ def test_custom_check_reuses_the_list_and_rejects_non_vegetables(verified_catalo
     assert tools.check_custom_vegetable(cond, "토마토")["status"] == "blocked"
     listed = tools.check_custom_vegetable(cond, "브로콜리")
     assert listed["status"] == "ok" and listed["custom"] is False
-    assert tools.check_custom_vegetable(cond, "가지")["status"] == "not_ready"
+    eggplant = tools.check_custom_vegetable(cond, "가지")
+    assert eggplant["status"] == "not_ready" and eggplant["reason"] == "menu_pending"
     assert tools.check_custom_vegetable(cond, "두부")["status"] == "not_vegetable"
     for bad in ("", "   ", None, "가지!", "가" * 21):
         assert tools.check_custom_vegetable(cond, bad)["status"] == "invalid_name"
