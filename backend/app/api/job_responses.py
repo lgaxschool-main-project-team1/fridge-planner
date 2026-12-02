@@ -41,8 +41,9 @@ class JobResponseRequest(BaseModel):
 @router.post(
     "/v1/households/{hid}/jobs/{job_id}/responses",
     status_code=202,
-    response_model=JobSnapshot,
+    response_model=None,
     responses={
+        202: {"model": JobSnapshot},
         401: {"model": ErrorResponse, "description": "로그인 필요"},
         403: {"model": ErrorResponse, "description": "현재 단계에 응답할 권한 없음"},
         404: {"model": ErrorResponse, "description": "작업 없음 또는 접근 권한 없음"},

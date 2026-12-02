@@ -42,7 +42,7 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 | GET /households/{hid}/jobs/{job_id} | 작업 상태·결과 | 작업 ID → 작업 스냅샷 |
 | POST /households/{hid}/jobs/{job_id}/responses | 확인 후 작업 재개 | 기대 버전·확인 종류·입력 → 작업 스냅샷 |
 
-작업 조회 `200`과 재개 `202`는 OpenAPI의 `JobSnapshot` 모델을 공유한다. `pending_input`과 `result`는 그래프·단계에 따라 구조가 달라지며 해당 값이 없으면 `null`이다. 저녁 계획 시작 `202`의 모델은 `DinnerPlanAccepted`다.
+작업 조회 `200`과 재개 `202`는 OpenAPI의 `JobSnapshot` 모델을 공유한다. `pending_input`과 `result`는 그래프·단계에 따라 구조가 달라지며 해당 값이 없으면 `null`이다. 저녁 계획 시작 `202`의 모델은 `DinnerPlanAccepted`다. 작업 조회의 성공과 오류 응답에 `Cache-Control: no-store`를 설정한다.
 
 동의 조회·갱신 성공 응답은 `200`이며 `household_id`, `version`과 네 불리언 필드(`service_use`, `allergy_sensitive_data`, `product_improvement`, `partner_display`)를 반환한다. 미응답 가구는 버전 `0`이며 네 값이 모두 `false`다. `PUT`은 네 값과 `expected_version`을 함께 받는다. 첫 제출이나 상태 변경은 버전을 1 올리고 변경자·시각과 함께 이력을 저장한다. 현재 버전에서 같은 상태를 제출하면 버전을 유지한다. 버전이 다르면 `409 VERSION_CONFLICT`를 반환한다. 응답을 받지 못한 뒤 같은 버전으로 다시 보냈다가 409가 오면, `GET /households/{hid}/consents`로 현재 값을 조회해 의도한 변경과 비교한다. 값이 다르고 사용자가 계속 변경하려면 조회한 최신 버전으로 다시 제출한다.
 

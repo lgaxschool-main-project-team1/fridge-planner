@@ -36,6 +36,7 @@ def test_job_store_outage_reuses_request_id_in_response_and_logs(monkeypatch, ca
         response = client.get("/v1/households/household-test/jobs/job-test")
 
     assert response.status_code == 503
+    assert response.headers["Cache-Control"] == "no-store"
     error = response.json()["error"]
     request_id = response.headers["X-Request-ID"]
     assert UUID(request_id).version == 4

@@ -38,6 +38,7 @@ def test_job_lookup_requires_authentication(client):
     response = client.get("/v1/households/home-1/jobs/job-1")
 
     assert response.status_code == 401
+    assert response.headers["Cache-Control"] == "no-store"
     assert response.headers["WWW-Authenticate"] == "Bearer"
     assert response.json()["error"]["code"] == "UNAUTHENTICATED"
     assert response.json()["error"]["request_id"] == response.headers["X-Request-ID"]
@@ -47,6 +48,7 @@ def test_member_can_read_own_household_job(authenticated_client):
     response = authenticated_client.get("/v1/households/home-1/jobs/job-1")
 
     assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-store"
     assert response.json() == {
         "job_id": "job-1",
         "graph": "dinner_plan",
@@ -73,6 +75,7 @@ def test_waiting_job_returns_pending_input_type(authenticated_client):
     response = authenticated_client.get("/v1/households/home-1/jobs/job-2")
 
     assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-store"
     body = response.json()
     assert body["status"] == "needs_input"
     assert body["pending_input"] == {
@@ -93,6 +96,7 @@ def test_job_lookup_returns_not_found(authenticated_client, path):
     response = authenticated_client.get(path)
 
     assert response.status_code == 404
+    assert response.headers["Cache-Control"] == "no-store"
     assert response.json()["error"]["code"] == "JOB_NOT_FOUND"
     assert response.json()["error"]["request_id"] == response.headers["X-Request-ID"]
 
@@ -107,5 +111,6 @@ def test_job_id_cannot_be_used_through_another_household(client, monkeypatch):
     response = client.get("/v1/households/home-2/jobs/job-1")
 
     assert response.status_code == 404
+    assert response.headers["Cache-Control"] == "no-store"
     assert response.json()["error"]["code"] == "JOB_NOT_FOUND"
     assert response.json()["error"]["request_id"] == response.headers["X-Request-ID"]

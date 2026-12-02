@@ -6,7 +6,7 @@ from datetime import date
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header
+from fastapi import APIRouter, Depends, Header, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 from pymysql.err import MySQLError
@@ -49,8 +49,9 @@ def get_authorized_household_ids(
 
 @router.get(
     "/v1/households/{hid}/jobs/{job_id}",
-    response_model=JobSnapshot,
+    response_model=None,
     responses={
+        200: {"model": JobSnapshot},
         401: {"model": ErrorResponse, "description": "로그인 필요"},
         404: {"model": ErrorResponse, "description": "작업 없음 또는 조회 권한 없음"},
         503: {"model": ErrorResponse, "description": "작업 저장소 오류"},
@@ -59,15 +60,16 @@ def get_authorized_household_ids(
 def read_job(
     hid: str,
     job_id: str,
+    response: Response,
     authorized_household_ids: Annotated[
         frozenset[str] | None, Depends(get_authorized_household_ids)
     ],
 ) -> JobSummary | JSONResponse:
     if authorized_household_ids is None:
-        return api_error(401, "UNAUTHENTICATED", "로그인이 필요합니다.")
+        return api_error(401, "UNAUTHENTICATED", "로그인이 필요합니다.", no_store=True)
 
     if hid not in authorized_household_ids:
-        return api_error(404, "JOB_NOT_FOUND", "작업을 찾을 수 없습니다.")
+        return api_error(404, "JOB_NOT_FOUND", "작업을 찾을 수 없습니다.", no_store=True)
 
     if os.environ.get("ONEEAT_JOB_READER") == "mysql":
         try:
@@ -75,13 +77,16 @@ def read_job(
                 summary = read_mysql_job_summary(connection, job_id, hid)
         except (MySQLError, OSError):
             logger.exception("job store unavailable")
-            return api_error(503, "JOB_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.")
+            return api_error(
+                503, "JOB_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True
+            )
     else:
         summary = get_household_job_summary(job_ledger, job_id, hid)
 
     if summary is None:
-        return api_error(404, "JOB_NOT_FOUND", "작업을 찾을 수 없습니다.")
+        return api_error(404, "JOB_NOT_FOUND", "작업을 찾을 수 없습니다.", no_store=True)
 
+    response.headers["Cache-Control"] = "no-store"
     return summary
 
 
