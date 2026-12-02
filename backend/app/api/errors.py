@@ -1,5 +1,6 @@
 import logging
 from collections.abc import Mapping
+from typing import TypedDict
 from uuid import uuid4
 
 from fastapi import Request
@@ -18,6 +19,11 @@ ROUTING_ERRORS = {
 }
 
 
+class ErrorField(TypedDict):
+    loc: list[str | int]
+    type: str
+
+
 def api_error(
     status_code: int,
     code: str,
@@ -26,6 +32,7 @@ def api_error(
     no_store: bool = False,
     headers: Mapping[str, str] | None = None,
     request_id: str | None = None,
+    fields: list[ErrorField] | None = None,
 ) -> JSONResponse:
     request_id = request_id or current_request_id.get() or str(uuid4())
     response_headers = dict(headers or {})
@@ -43,6 +50,7 @@ def api_error(
                 "code": code,
                 "message": message,
                 "request_id": request_id,
+                **({"fields": fields} if fields is not None else {}),
             }
         },
     )
