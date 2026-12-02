@@ -1,0 +1,9 @@
+[Unit]
+Description=Process OneEat meal photo cleanup requests
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/fridge-planner/infra
+ExecStart=/usr/bin/docker compose --env-file .env -f compose.backend.yaml exec -T api python -m app.jobs.cleanup_meal_photos
