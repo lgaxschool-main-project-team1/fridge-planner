@@ -8,7 +8,7 @@ import pytest
 from langgraph.checkpoint.memory import InMemorySaver
 
 from app.graphs.registry import build_graph
-from app.graphs.runner import GraphRunner, InMemoryJobLedger
+from app.graphs.runner import GraphRunner, InMemoryJobLedger, InvalidAnswer
 from app.jobs.worker_claim import ClaimedJob
 from app.worker import tools_factory
 
@@ -87,6 +87,10 @@ def test_demo_proofs_let_the_dinner_plan_reach_approval(monkeypatch, demo, verif
     assert {item["ingredient_id"] for item in record.pending["items"]} <= set(
         demo.MOCK_PRODUCT_ALLERGENS
     )
+    # The screen shows which product to check (#186), so the app can answer with it.
+    for item in record.pending["items"]:
+        label = next(c for c in item["checks"] if c["type"] == "label_unchecked")
+        assert label["product_id"] == f"mock:{item['ingredient_id']}"
 
     record = reply(label_answers(record.pending))
     assert record.pending["kind"] == "approve_plan"
@@ -97,8 +101,17 @@ def test_demo_proofs_let_the_dinner_plan_reach_approval(monkeypatch, demo, verif
 
 def test_default_factory_still_holds_without_proofs(monkeypatch, demo, verified_catalog):
     record, reply = run_to_resolve(monkeypatch, tools_factory, verified_catalog, [])
+    # No current product: the label check is not offered at all (#186).
+    for item in record.pending["items"]:
+        assert "label_checked_ok" not in item["allowed"]
+    with pytest.raises(InvalidAnswer):
+        reply(label_answers(record.pending))
 
-    record = reply(label_answers(record.pending))
+    items = [
+        {"ingredient_id": item["ingredient_id"], "resolution": "unresolved"}
+        for item in record.pending["items"]
+    ]
+    record = reply({"items": items})
 
     assert (record.status, record.result_status) == ("done", "held")
     assert record.result["reason"] == "needs_confirmation"

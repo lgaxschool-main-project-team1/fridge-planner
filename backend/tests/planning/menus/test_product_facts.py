@@ -278,3 +278,16 @@ def test_answer_must_say_which_label_the_parent_saw_when_the_source_has_a_hash(v
         no_source, recheck(verified_catalog, no_source), [answer], **kwargs
     )
     assert recheck(verified_catalog, applied["conditions"])["ok"]
+
+
+def test_label_item_without_current_product_hides_facts_product(verified_catalog):
+    # PR #187 review: facts for a product that is not the current one must not
+    # be shown as the product to check, nor open label_checked_ok.
+    cond = conditions(verified_catalog, {"oil": fact()})
+    del cond["current_product_ids"]["oil"]
+    item = oil_check(recheck(verified_catalog, cond))
+
+    assert item["type"] == "label_unchecked"
+    assert item["product_id"] is None
+    assert item["allowed"] == ["exclude", "unresolved"]
+    assert "facts_product_mismatch" in item["facts_doubts"]

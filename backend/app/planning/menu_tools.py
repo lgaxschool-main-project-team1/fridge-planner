@@ -335,20 +335,30 @@ class R3MenuTools:
         )
         if not isinstance(unknown_members, Mapping):
             unknown_members = {}
+        current = (
+            conditions.get("current_product_ids", {}) if isinstance(conditions, Mapping) else {}
+        )
+        if not isinstance(current, Mapping):
+            current = {}
         label_allowed = (
             LABEL_RESOLUTIONS if cond.allergy_status == "known" else UNKNOWN_ALLERGY_RESOLUTIONS
         )
         for item in confirm:
             code, target = item["code"], item["target"]
             if code == "label_unconfirmed":
+                # Only the current product: facts for another product must not open a label check.
+                product_id = current.get(target["ingredient_id"])
+                if not isinstance(product_id, str) or not product_id:
+                    product_id = None
                 row = {
                     "type": "label_unchecked",
                     "ingredient_id": target["ingredient_id"],
-                    "allowed": label_allowed.copy(),
+                    # The product whose label the parent checks (#186); None = not chosen yet.
+                    "product_id": product_id,
+                    "allowed": [a for a in label_allowed if product_id or a != "label_checked_ok"],
                 }
                 if "facts_doubts" in target:
                     # Why the source data alone is not enough (shown to the parent).
-                    row["product_id"] = target["product_id"]
                     row["facts_doubts"] = target["facts_doubts"]
                 pending.append(row)
             elif code == "allergy_unknown":

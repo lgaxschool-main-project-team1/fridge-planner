@@ -479,3 +479,22 @@ def test_next_challenge_waits_14_days_and_skips_previous_vegetables(verified_cat
     )
     unknown = {**conditions, "allergy_status": "unknown"}
     assert tools.suggest_next_challenge(unknown, start_date=start, as_of=date(2026, 11, 15)) is None
+
+
+def test_a8_label_item_names_the_current_product(verified_catalog):
+    # #186: the parent must see which product's label to check.
+    tools = R3MenuTools(verified_catalog)
+    labels = all_labels(verified_catalog)
+    labels.pop("soy_sauce")
+    conditions = confirmed_conditions(verified_catalog, product_labels=labels)
+    checked = confirmations(tools, conditions)
+
+    item = tools.recheck_plan("C001", 1, conditions, checked)["needs_confirmation"][0]
+    assert item["type"] == "label_unchecked"
+    assert item["product_id"] == conditions["current_product_ids"]["soy_sauce"]
+    assert "label_checked_ok" in item["allowed"]
+
+    unknown_product = {**conditions, "current_product_ids": {}}
+    items = tools.recheck_plan("C001", 1, unknown_product, checked)["needs_confirmation"]
+    assert items and all(i["product_id"] is None for i in items)
+    assert all(i["allowed"] == ["exclude", "unresolved"] for i in items)
