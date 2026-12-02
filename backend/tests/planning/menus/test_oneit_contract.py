@@ -523,3 +523,33 @@ def test_a8_label_item_names_the_current_product(verified_catalog):
     items = tools.recheck_plan("C001", 1, unknown_product, checked)["needs_confirmation"]
     assert items and all(i["product_id"] is None for i in items)
     assert all(i["allowed"] == ["exclude", "unresolved"] for i in items)
+
+
+@pytest.mark.parametrize("allergy", ["대두", "밀"])  # 간장 원재료 (C001 양념)
+def test_challenge_options_never_offer_a_menu_with_a_registered_allergen(verified_catalog, allergy):
+    # PR #194 review: label-pending menus are allowed, allergens never are.
+    tools = R3MenuTools(verified_catalog)
+    result = tools.challenge_options(base_conditions(challenge=None, allergies=[allergy]))
+    assert result == {"status": "no_option", "options": []}
+
+
+def test_challenge_options_hold_when_allergy_status_is_not_known(verified_catalog):
+    tools = R3MenuTools(verified_catalog)
+    for status in ("unknown", None):
+        cond = base_conditions(challenge=None, allergy_status=status)
+        assert tools.challenge_options(cond) == {"status": "allergy_unconfirmed", "options": []}
+
+
+def test_challenge_without_a_saved_vegetable_or_with_a_future_start(verified_catalog):
+    tools = R3MenuTools(verified_catalog)
+    none_saved = confirmed_conditions(verified_catalog, challenge=None)
+    result = tools.suggest_next_challenge(
+        none_saved, start_date=date(2026, 11, 1), as_of=date(2026, 11, 5)
+    )
+    assert result["status"] == "no_current"
+    future = tools.suggest_next_challenge(
+        confirmed_conditions(verified_catalog),
+        start_date=date(2026, 11, 10),
+        as_of=date(2026, 11, 5),
+    )
+    assert future["status"] == "invalid_start"

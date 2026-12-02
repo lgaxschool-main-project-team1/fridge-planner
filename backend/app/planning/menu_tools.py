@@ -739,7 +739,8 @@ class R3MenuTools:
         ``status``: keep (within 14 days and still passes the latest conditions) |
         current_invalid (within 14 days but no longer passes: hold, ask the parent) |
         suggest (14 days over: one next vegetable for the parent to confirm) |
-        no_option | allergy_unconfirmed | no_child. First use goes to ``challenge_options``.
+        no_option | allergy_unconfirmed | no_child | no_current (no saved vegetable: use
+        ``challenge_options``) | invalid_start (``start_date`` after ``as_of``: bad saved data).
         """
         cond = self._conditions(conditions, ())
         result = {"status": None, "vegetable": None, "menu_id": None}
@@ -748,7 +749,11 @@ class R3MenuTools:
             return {**result, "status": blocker}
         combos = self.catalog.published(("verified",))
         current = cond.challenge_vegetable
+        if start_date > as_of:
+            return {**result, "status": "invalid_start"}
         if as_of < start_date + timedelta(days=14):
+            if current is None:
+                return {**result, "status": "no_current"}
             for combo in combos:
                 vegetables = {o["vegetable"] for o in combo["challenge_slot"]["options"]}
                 if current in vegetables and self._challenge_passes(combo, cond, current):
