@@ -14,6 +14,7 @@ from app.db.meal_records import save_meal_record
 from app.jobs.accept_response import accept_job_response
 from app.jobs.dispatch import dispatch_pending_jobs
 from app.jobs.execution import run_pending_job
+from app.jobs.expire_meals import expire_due_meals, expire_waiting_meal
 from app.jobs.reader import read_mysql_job_summary
 from app.worker.config import JOB_TASK
 from app.worker.tasks import register_job_task
@@ -213,7 +214,6 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     assert cursor.fetchone() == ("failed", "INVALID_DINNER_APPROVAL")
     cursor.execute("SELECT COUNT(*) FROM dinner_plan WHERE source_job_id=%s", (invalid_id,))
     assert cursor.fetchone() == (0,)
-app.close()
 print("MySQL dinner approval: one plan, two independent B1 jobs and dinner records verified.")
 
 second_plan_job = str(uuid4())
@@ -267,3 +267,122 @@ with open_mysql() as connection:
         == []
     )
 print("MySQL dinner history: same-date cursor, household scope and both approval types verified.")
+
+# Use a new pair of children so B1 and B2 can create initial records.
+unanswered, eaten = str(uuid4()), str(uuid4())
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    cursor.execute(
+        "UPDATE household_profile SET profile=%s WHERE household_id=%s",
+        (
+            json.dumps(
+                {"members": [{"kind": "child", "member_id": cid} for cid in (unanswered, eaten)]}
+            ),
+            household_id,
+        ),
+    )
+
+
+def approve_for_expiry():
+    job_id = str(uuid4())
+    seed_approval(job_id, household_id)
+    assert (
+        run_pending_job(job_id, open_connection=open_mysql, invoke_graph=invoke_approved_graph)
+        == "saved"
+    )
+    with open_mysql() as connection:
+        return {
+            row["child_id"]: row["job_id"]
+            for row in read_mysql_job_summary(connection, job_id, household_id)["result"][
+                "meal_record_jobs"
+            ]
+        }
+
+
+jobs = approve_for_expiry()
+answer(eaten, "confirm_meal", {"ate": True})
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    cursor.execute(
+        "UPDATE agent_job SET deadline_at=UTC_TIMESTAMP(6)+INTERVAL 1 HOUR WHERE id IN (%s,%s)",
+        (jobs[unanswered], jobs[eaten]),
+    )
+    assert expire_due_meals(connection) == (0, 0)
+    cursor.execute(
+        "UPDATE agent_job SET deadline_at=UTC_TIMESTAMP(6) WHERE id IN (%s,%s)",
+        (jobs[unanswered], jobs[eaten]),
+    )
+    assert expire_due_meals(connection) == (2, 0)
+    assert expire_due_meals(connection) == (0, 0)
+    assert read_mysql_job_summary(connection, jobs[unanswered], household_id)["status"] == "expired"
+    completed = read_mysql_job_summary(connection, jobs[eaten], household_id)
+    assert completed["result_status"] == "approved"
+    assert completed["result"]["deadline_passed"] is True
+    assert completed["result"]["tasted_knowingly"] is None
+    cursor.execute(
+        "SELECT child_id, record FROM meal_record WHERE household_id=%s AND child_id IN (%s,%s)",
+        (household_id, unanswered, eaten),
+    )
+    expired_records = {child: json.loads(record) for child, record in cursor.fetchall()}
+    assert expired_records[unanswered]["status"] == "unconfirmed"
+    assert expired_records[eaten]["status"] == "confirmed"
+
+jobs = approve_for_expiry()
+answer(eaten, "confirm_meal", {"ate": True})
+answer(eaten, "submit_plate_image", {"image_id": None})
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    cursor.execute(
+        """
+        SELECT id, household_id, version, pending_type, request_payload
+        FROM agent_job WHERE id=%s
+        """,
+        (jobs[eaten],),
+    )
+    stale = cursor.fetchone()
+    assert expire_waiting_meal(connection, stale) is False  # still before the deadline
+    cursor.execute(
+        "UPDATE agent_job SET version=version+1, deadline_at=UTC_TIMESTAMP(6) WHERE id=%s",
+        (jobs[eaten],),
+    )
+    assert expire_waiting_meal(connection, stale) is False
+    assert expire_due_meals(connection) == (1, 0)
+    final = read_mysql_job_summary(connection, jobs[eaten], household_id)["result"]
+    assert final["deadline_passed"] is True and final["record_preserved"] is True
+    cursor.execute(
+        "SELECT record FROM meal_record WHERE household_id=%s AND child_id=%s",
+        (household_id, eaten),
+    )
+    assert json.loads(cursor.fetchone()[0]) == expired_records[eaten]
+    cursor.execute(
+        """
+        UPDATE agent_job SET pending_type='submit_plate_image', deadline_at=UTC_TIMESTAMP(6)
+        WHERE id=%s
+        """,
+        (jobs[unanswered],),
+    )
+    before_failure = read_mysql_job_summary(connection, jobs[unanswered], household_id)
+    assert expire_due_meals(connection) == (0, 1)  # B2 checkpoint missing
+    assert read_mysql_job_summary(connection, jobs[unanswered], household_id) == before_failure
+blocked = jobs[unanswered]
+jobs = approve_for_expiry()
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    cursor.execute(
+        """
+        UPDATE agent_job SET pending_type='confirm_taste',
+            deadline_at=UTC_TIMESTAMP(6)-INTERVAL 2 DAY
+        WHERE id=%s
+        """,
+        (jobs[eaten],),
+    )
+    cursor.execute(
+        "UPDATE agent_job SET deadline_at=UTC_TIMESTAMP(6)-INTERVAL 2 DAY WHERE id=%s",
+        (blocked,),
+    )
+    cursor.execute(
+        "UPDATE agent_job SET deadline_at=UTC_TIMESTAMP(6) WHERE id=%s", (jobs[unanswered],)
+    )
+    assert expire_due_meals(connection, limit=2) == (1, 2)
+    assert read_mysql_job_summary(connection, jobs[unanswered], household_id)["status"] == "expired"
+    for job_id in (blocked, jobs[eaten]):
+        assert read_mysql_job_summary(connection, job_id, household_id)["status"] == "needs_input"
+
+app.close()
+print("MySQL meal expiry: late waits, stale versions, preserved records and repeat runs verified.")
