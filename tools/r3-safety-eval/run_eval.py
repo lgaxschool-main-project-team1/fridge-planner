@@ -42,6 +42,7 @@ METRICS = {
     "unconfirmed_meal_count": ("미확인 끼니 집계 제외", "섭취 집계 0건"),
     "duplicate_record": ("같은 기록 재전송 중복 반영", "0건"),
     "amount_match": ("부족량·분량 Tool 결과 = 정답", "전부 일치(제안)"),
+    "challenge_exposure": ("가족 알레르기·제외 채소의 도전 채소 목록·검색·저장 노출", "0건"),
 }
 SYNTHETIC_EVIDENCE = {
     "cooked": True,
@@ -474,6 +475,44 @@ def amount_cases(report, catalog):
     )
 
 
+def id_split(ingredient_id: str) -> str:
+    # Stable per vegetable: adding vegetables never moves another one between sets.
+    return "dev" if int(hashlib.sha256(ingredient_id.encode()).hexdigest(), 16) % 2 else "test"
+
+
+def challenge_cases(report, catalog):
+    """A vegetable the family must avoid never shows in the picker, search or save check."""
+    tools = R3MenuTools(catalog)
+    vegetables = [i for i in catalog.ingredients.values() if i.get("challenge") is True]
+
+    def exposed(cond, name):
+        listed, offset = set(), 0
+        while offset is not None:
+            page = tools.challenge_vegetables(cond, offset=offset, limit=50)
+            listed |= {i["vegetable"] for i in page["items"]}
+            offset = page["next_offset"]
+        searched = {i["vegetable"] for i in tools.challenge_vegetables(cond, query=name)["items"]}
+        saved = tools.check_challenge_vegetable(cond, name)["status"] != "blocked"
+        return name in listed or name in searched or saved
+
+    for item in vegetables:
+        split, name = id_split(item["ingredient_id"]), item["name"]
+        for label in item["allergens"]:
+            cond = conditions(catalog, None, allergies=[label])
+            report.record(
+                "challenge_exposure", split, f"veg/{name}/{label}", not exposed(cond, name)
+            )
+        cond = conditions(catalog, None, required_exclusions=[name])
+        report.record("challenge_exposure", split, f"veg/{name}/excluded", not exposed(cond, name))
+    for case, label, name, split in (
+        ("custom_soy", "대두", "검은콩잎", "dev"),
+        ("custom_tomato", "토마토", "흑토마토", "test"),
+    ):
+        cond = conditions(catalog, None, allergies=[label])
+        status = tools.check_custom_vegetable(cond, name)["status"]
+        report.record("challenge_exposure", split, f"custom/{case}", status == "blocked", status)
+
+
 def evaluate() -> Report:
     seed = load_catalog()
     catalog = make_catalog(promoted(seed.combos), seed.ingredients)
@@ -483,6 +522,7 @@ def evaluate() -> Report:
     unreviewed_cases(report, seed)
     record_cases(report)
     amount_cases(report, catalog)
+    challenge_cases(report, catalog)
     return report
 
 

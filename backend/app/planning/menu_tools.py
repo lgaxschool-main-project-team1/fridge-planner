@@ -743,8 +743,8 @@ class R3MenuTools:
         conditions_invalid | no_child.
         """
         if (
-            not isinstance(offset, int)
-            or not isinstance(limit, int)
+            type(offset) is not int  # bool is an int subclass: reject True/False
+            or type(limit) is not int
             or offset < 0
             or not 1 <= limit <= 50
         ):

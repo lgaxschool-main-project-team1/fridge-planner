@@ -129,7 +129,9 @@ def test_save_check_accepts_only_listed_safe_vegetables(verified_catalog):
     assert tools.check_challenge_vegetable(cond, "마늘")["status"] == "not_found"
 
 
-@pytest.mark.parametrize(("offset", "limit"), [(-1, 10), (0, 0), (0, 51), ("0", 10)])
+@pytest.mark.parametrize(
+    ("offset", "limit"), [(-1, 10), (0, 0), (0, 51), ("0", 10), (True, 10), (0, True)]
+)
 def test_bad_paging_is_a_caller_error(verified_catalog, offset, limit):
     with pytest.raises(ValueError):
         R3MenuTools(verified_catalog).challenge_vegetables(
