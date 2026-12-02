@@ -1,4 +1,5 @@
 from contextlib import nullcontext
+from unittest.mock import Mock
 from uuid import uuid4
 
 import pytest
@@ -76,6 +77,7 @@ def test_patch_rejects_invalid_or_extra_fields(client, changes):
         (profiles.ProfileNotFound, 404, "HOUSEHOLD_NOT_FOUND"),
         (profiles.ProfileVersionConflict, 409, "VERSION_CONFLICT"),
         (profiles.ProfileMemberMismatch, 422, "PROFILE_MEMBER_NOT_FOUND"),
+        (profiles.UnknownProfileIngredient, 422, "UNKNOWN_ALLERGY_INGREDIENT"),
     ],
 )
 def test_patch_maps_authorization_and_validation_errors(client, monkeypatch, failure, status, code):
@@ -90,3 +92,36 @@ def test_patch_maps_authorization_and_validation_errors(client, monkeypatch, fai
     assert response.status_code == status
     assert response.headers["Cache-Control"] == "no-store"
     assert response.json()["error"]["code"] == code
+
+
+def test_patch_returns_updated_counts_and_fills_missing_allergy_status(client, monkeypatch):
+    adult_id, child_id = str(uuid4()), str(uuid4())
+    members = [
+        {"member_id": adult_id, "kind": "adult", "nickname": "부모"},
+        {
+            "member_id": child_id,
+            "kind": "child",
+            "nickname": "아이",
+            "age": 6,
+            "affiliation": "none",
+        },
+    ]
+    allergies = [{"member_id": child_id, "status": "present", "ingredients": ["양파"]}]
+    store = Mock(return_value=(2, {"members": members, "adult_goal": None}, allergies))
+    monkeypatch.setattr(profiles, "update_household_profile", store)
+
+    response = client.patch(
+        f"/v1/households/{uuid4()}/profile",
+        json={"expected_version": 1, "members": members, "allergies": allergies},
+    )
+
+    assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-store"
+    body = response.json()
+    assert (body["version"], body["adult_count"], body["child_count"]) == (2, 1, 1)
+    assert body["allergies"] == [
+        {"member_id": adult_id, "status": "unknown", "ingredients": []},
+        *allergies,
+    ]
+    assert store.call_args.kwargs["expected_version"] == 1
+    assert store.call_args.kwargs["changes"]["allergies"] == allergies

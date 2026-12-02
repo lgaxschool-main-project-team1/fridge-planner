@@ -43,7 +43,12 @@ class ConsentResponse(ConsentValues):
 
 
 def _consent_store_unavailable(error: Exception) -> JSONResponse:
-    logger.error("household consent store unavailable exception_type=%s", type(error).__name__)
+    mysql_code = error.args[0] if isinstance(error, MySQLError) and error.args else None
+    logger.error(
+        "household consent store unavailable exception_type=%s mysql_code=%s",
+        type(error).__name__,
+        mysql_code if type(mysql_code) is int else None,
+    )
     return api_error(503, "CONSENT_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True)
 
 

@@ -332,10 +332,11 @@ def build_graph_a(tools: GraphATools, checkpointer):
             "allergy_status": latest.get("allergy_status", "unknown"),
             "allergies": list(latest.get("allergies") or []),
         }
-        if "servings" in latest:
-            conditions["servings"] = latest["servings"]
-        else:
-            conditions.pop("servings", None)
+        for field in ("servings", "required_exclusions"):
+            if field in latest:
+                conditions[field] = latest[field]
+            else:
+                conditions.pop(field, None)
         return conditions
 
     def suggest_alternatives(state: GraphAState) -> dict:

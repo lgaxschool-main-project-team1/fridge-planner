@@ -16,6 +16,7 @@ from app.db.households.profiles import (
     ProfileMemberMismatch,
     ProfileNotFound,
     ProfileVersionConflict,
+    UnknownProfileIngredient,
     read_household_profile,
     update_household_profile,
 )
@@ -132,7 +133,19 @@ def _profile_error(error: Exception) -> JSONResponse:
             "알레르기 정보의 구성원을 확인해 주세요.",
             no_store=True,
         )
-    logger.error("household profile store unavailable exception_type=%s", type(error).__name__)
+    if isinstance(error, UnknownProfileIngredient):
+        return api_error(
+            422,
+            "UNKNOWN_ALLERGY_INGREDIENT",
+            "알레르기 재료 이름을 확인해 주세요.",
+            no_store=True,
+        )
+    mysql_code = error.args[0] if isinstance(error, MySQLError) and error.args else None
+    logger.error(
+        "household profile store unavailable exception_type=%s mysql_code=%s",
+        type(error).__name__,
+        mysql_code if type(mysql_code) is int else None,
+    )
     return api_error(503, "PROFILE_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True)
 
 
@@ -180,6 +193,7 @@ def patch_profile(
         AllergyConsentRequired,
         ProfileVersionConflict,
         ProfileMemberMismatch,
+        UnknownProfileIngredient,
         MySQLError,
         OSError,
         KeyError,
