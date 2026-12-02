@@ -16,7 +16,7 @@
 - [x] F01-B 두부 후보를 원본에서 확대 대조했습니다. R1 판정은 `not_seen` 초안을 유지했습니다.
 - [x] F01-B 두부 독립 검수를 R5에게 요청했습니다. [PR #190 검수 요청](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/190#issuecomment-7332727466)
 - [x] F01-B 두부 대리 검수 회신을 확인했습니다. `not_seen / no_visible_evidence` 초안 유지입니다. [검수 회신](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/190#issuecomment-7332803210)
-- [ ] R5가 F01-B 두부 후보를 독립 검수하고 정답을 확정합니다.
+- [x] F01-B 두부 한 건의 R5 독립 검수 완료를 확인했습니다. 판정은 `not_seen / no_visible_evidence`입니다.
 - [x] F02·F03 예비 사진을 한 장씩 골라 사진 ID를 붙이고, 재료 판정 초안 8건과 예비 호출 입력 2건을 작성했습니다. 평가용 등록은 출처와 이용 범위 확인 후 진행합니다.
 - [ ] F02·F03에 맞는 사진을 확보하고 사진 ID를 붙입니다. 팀원이 사용을 허락한 기존 사진으로 먼저 연습한다면 별도 ID를 붙입니다.
 - [ ] 모델을 호출하기 전에 실제 사진을 보고 재료별 정답과 근거를 확정합니다. 사진 속 근거에 따라 1번에서 적은 예상 답을 수정합니다.
