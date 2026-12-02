@@ -187,3 +187,17 @@ sudo docker compose --env-file .env -f compose.backend.yaml exec -T api python -
 기본 실행 한 번에 최대 50건을 시도하며 실패도 포함한다. 오류와 미완료 요청은 10분 뒤부터 재시도할 수 있다. 시도 가능한 요청은 예약 시각이 오래된 순으로 처리하므로 앞 요청이 실패해도 뒤 요청이 다음 실행에서 처리된다. 잘못된 자르기 좌표는 값 없이 경고하고 달력용 사진을 만들지 않는다. 사용자가 삭제 중인 사진의 달력용 객체 삭제는 일반 사진 삭제 복구 경로에서 처리한다(#102).
 
 자동 실행이 필요한 경우 `worker/fridge-meal-photo-cleanup.service`와 `worker/fridge-meal-photo-cleanup.timer`를 API 서버의 `/etc/systemd/system/`에 설치한다. `sudo systemctl daemon-reload` 후 `sudo systemctl enable --now fridge-meal-photo-cleanup.timer`를 실행한다. 기본 주기는 이전 실행 종료 후 5분이고 서비스 실행 제한은 120초다. `sudo journalctl -u fridge-meal-photo-cleanup.service`에서 `completed`와 `pending`을 확인한다.
+
+### 작업 알림 자동 재발행 (API 서버)
+
+마이그레이션 017과 새 API 이미지를 적용한다. Worker가 업무 Tool 팩토리를 사용하고 Redis에서 `oneeat.run_job`을 받을 수 있는 환경에서만 사용한다. API 서버에서 Worker 연결을 확인한 뒤 다음 명령을 실행한다.
+
+```bash
+cd /opt/fridge-planner/infra
+sudo docker compose --env-file .env -f compose.backend.yaml exec -T api \
+  python -m app.jobs.dispatch --auto
+```
+
+이 모드는 마지막 작업 전이 후 2분이 지난 A·B·C의 `queued`·`resuming` 작업을 한 번에 최대 50건 조회한다. 발행 전에 조건부 UPDATE로 5분의 재발행 간격을 예약한다. 발행이 실패하거나 프로세스가 종료돼도 간격이 지나면 다시 대상이 된다. Redis에 이미 같은 알림이 있으면 Worker의 조건부 선점이 중복 실행을 막는다. 수동 `dispatch`는 기존 대상과 동작을 유지한다.
+
+자동 실행은 배포 커밋의 `fridge-job-auto-dispatch.service`와 `fridge-job-auto-dispatch.timer`를 API 서버의 `/etc/systemd/system/`에 설치한 뒤 `sudo systemctl daemon-reload`, `sudo systemctl enable --now fridge-job-auto-dispatch.timer`로 설정한다. 실행 결과는 `sudo journalctl -u fridge-job-auto-dispatch.service`에서 확인한다. 위 사전 조건이 충족될 때까지 운영 타이머는 비활성화 상태로 둔다.

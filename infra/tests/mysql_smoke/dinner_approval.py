@@ -16,7 +16,7 @@ from app.db.dinner_plans import list_dinner_plans, read_dinner_plan
 from app.db.meal_records import save_meal_record
 from app.jobs.accept_response import accept_job_response
 from app.jobs.cleanup_meal_photos import cleanup_meal_photos
-from app.jobs.dispatch import dispatch_pending_jobs
+from app.jobs.dispatch import dispatch_pending_jobs, dispatch_stale_jobs
 from app.jobs.execution import run_pending_job
 from app.jobs.expire_meals import _checkpoint_values, expire_due_meals, expire_waiting_meal
 from app.jobs.reader import read_mysql_job_summary
@@ -133,10 +133,54 @@ def answer(child, kind, data, *, redispatch=False):
     with open_mysql() as connection:
         for _ in range(2):
             dispatch_pending_jobs(connection, publish=notifications.append)
+        auto_notifications = []
+        dispatch_stale_jobs(connection, publish=auto_notifications.append)
+        assert job_id not in auto_notifications
+
+        with closing(connection.cursor()) as cursor:
+            cursor.execute(
+                "UPDATE agent_job SET updated_at = UTC_TIMESTAMP(6) - INTERVAL 3 MINUTE "
+                "WHERE id IN (%s, %s)",
+                (job_id, jobs[second]),
+            )
+
+        attempted = []
+
+        def fail_publish(candidate):
+            if candidate == job_id:
+                attempted.append(candidate)
+                raise OSError("test publish failure")
+
+        try:
+            dispatch_stale_jobs(connection, publish=fail_publish)
+        except OSError:
+            pass
+        else:
+            raise AssertionError("expected publish failure")
+        assert attempted == [job_id]
+        dispatch_stale_jobs(connection, publish=auto_notifications.append)
+        assert job_id not in auto_notifications
+        assert jobs[second] not in auto_notifications
+
+        with closing(connection.cursor()) as cursor:
+            cursor.execute(
+                "UPDATE agent_job SET next_dispatch_at = UTC_TIMESTAMP(6) WHERE id = %s",
+                (job_id,),
+            )
+
+        def notify(_):
+            with open_mysql() as candidate_connection:
+                dispatch_stale_jobs(candidate_connection, publish=auto_notifications.append)
+
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            list(workers.map(notify, range(2)))
+        assert auto_notifications.count(job_id) == 1
+        assert jobs[second] not in auto_notifications
         pending = read_mysql_job_summary(connection, job_id, household_id)
         assert pending["status"] == "running"
         assert pending["version"] == state["version"] + 1
     assert notifications.count(job_id) == 2
+    print("MySQL automatic dispatch: age, cooldown, broker failure and waiting exclusion verified.")
     assert jobs[second] not in notifications
 
     with ThreadPoolExecutor(max_workers=2) as workers:
