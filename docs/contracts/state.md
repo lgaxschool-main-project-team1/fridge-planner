@@ -282,3 +282,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 ## #125 도전 채소 정책 연결 (2026-12-02, PM 기획 확정·필드 계약 미확정)
 
 [도전 정책](../planning-review/challenge-policy.md)·기획서 28~29쪽을 따른다. 검수 메뉴 없음·매핑 미검수·자유 입력 검수 대기는 선택·저장 불가다. 부모 확정 가구 공통 채소 1개를 A1에서 읽고 맛봄은 아이별 기록으로 분리한다. 당일 쉬기는 부모가 새 계획 시작 시 선택하는 안이며 저장된 2주 설정을 덮어쓰지 않는다. 쉬는 계획은 실제 challenge_vegetable이 없어 B 맛봄 질문을 만들지 않는다. 위는 기획 계약이며 새 요청 필드·저장 구조·그래프 밖 선택 상태·권한·버전·멱등성 스키마는 R2·R3·R6 합의 후 명세에 반영한다. 기존 동작이 이미 구현됐다는 뜻이 아니다.
+
+### #220 R2 리뷰: 도전 상태와 저녁 작업 상태 구분
+
+A1 dinner_conditions는 keep일 때만 저장 채소를 도전 조건에 반영한다. current_invalid·allergy_unconfirmed·no_current·invalid_start 등 keep 이외에는 도전만 멈추고 이번 저녁은 도전 없이 계속 진행하며 challenge_status를 choose_menu 화면으로 전달한다. 부모에게 재선택·확인을 안내하고 invalid_start는 저장값 복구 대상으로 둔다. 이 상태만으로 저녁 작업을 held로 종료하지 않는다. 별도 후보 0개·알레르기·미확인 성분 검증에 따른 보류·최종 승인 차단은 유지한다. 근거: #198 menu_choice.py dinner_conditions, #220 R2 리뷰.
