@@ -77,7 +77,7 @@ async def routing_error_handler(
         return await http_exception_handler(request, error)
 
     code, message = routing_error
-    return api_error(error.status_code, code, message, headers=error.headers)
+    return api_error(error.status_code, code, message, headers=error.headers, no_store=True)
 
 
 async def unexpected_error_handler(
