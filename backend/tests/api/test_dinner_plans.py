@@ -144,3 +144,53 @@ def test_list_requires_authentication_and_handles_store_failure(history, monkeyp
     assert client.get(path).status_code == 503
     monkeypatch.setitem(app.dependency_overrides, get_authenticated_user, lambda: None)
     assert client.get(path).status_code == 401
+
+
+@pytest.mark.parametrize("detail", [False, True])
+@pytest.mark.parametrize(
+    ("result", "invalid_approved_at"),
+    [
+        ('{"private-value":', False),
+        ('["private-value"]', False),
+        ('{"menu":"private-value"}', False),
+        ('{"status":"approved","menu":{"name":"저녁"}}', True),
+    ],
+)
+def test_invalid_stored_plan_returns_safe_500(
+    history, monkeypatch, caplog, detail, result, invalid_approved_at
+):
+    client, hid = history
+    row = plan()
+    stored = (
+        row["plan_id"],
+        row["meal_date"],
+        row["version"],
+        row["approved_by"],
+        "private-value" if invalid_approved_at else row["approved_at"],
+        result,
+    )
+    connection = Mock()
+    cursor = connection.cursor.return_value
+    cursor.fetchone.return_value = stored
+    valid = (
+        str(uuid4()),
+        row["meal_date"],
+        row["version"],
+        row["approved_by"],
+        row["approved_at"],
+        '{"status":"approved","menu":{"name":"정상 계획"}}',
+    )
+    cursor.fetchall.return_value = [] if detail else [valid, stored]
+    monkeypatch.setattr(dinner_plans, "open_mysql", lambda: nullcontext(connection))
+
+    path = f"/v1/households/{hid}/dinner-plans"
+    response = client.get(f"{path}/{row['plan_id']}" if detail else path)
+
+    assert response.status_code == 500
+    assert response.headers["Cache-Control"] == "no-store"
+    assert response.json()["error"]["code"] == "DINNER_PLAN_DATA_INVALID"
+    assert response.json()["error"]["request_id"] == response.headers["X-Request-ID"]
+    assert "invalid stored dinner plan" in caplog.text
+    assert "private-value" not in response.text
+    assert "private-value" not in caplog.text
+    assert "items" not in response.json()

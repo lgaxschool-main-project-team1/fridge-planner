@@ -109,8 +109,9 @@ A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `approve_substi
 - 확정 계획 조회는 활성 가구 구성원에게 허용한다. 가구 밖 사용자와 없는 계획은 동일하게 `404 DINNER_PLAN_NOT_FOUND`를 반환한다. 응답에는 `Cache-Control: no-store`를 설정한다.
 - 목록의 날짜 범위는 양 끝을 포함한다. 식사일·계획 ID 내림차순으로 정렬한다. 같은 식사일의 순서는 승인 시각과 무관하다. `limit`의 기본값은 20, 최대 100이다. 다음 페이지에는 같은 날짜 범위와 반환된 `next_cursor`를 사용한다. 마지막 페이지는 `next_cursor: null`이다.
 - 상세 조회에는 확정 메뉴, 승인자·UTC 시각, 아이 몫 팁, 재료·구매 목록 및 아이별 식후 기록 작업 ID가 포함된다. 이전에 팁을 저장하지 않은 계획은 `child_tip: null`이다. 대체 상품은 `status: substitute`와 `product`를 반환하며, 재료·구매 목록은 `null`이다. 확인 증빙 ID와 내부 기록은 응답에 포함하지 않는다.
+- 목록·상세에서 저장된 계획을 해석하거나 응답 형식을 검증할 수 없으면 `500 DINNER_PLAN_DATA_INVALID`를 반환한다. 목록에 정상 행과 손상된 행이 섞여 있으면 부분 목록 없이 해당 요청 전체에 같은 500을 반환한다. 저장소 연결·조회 장애는 `503 DINNER_PLAN_STORE_UNAVAILABLE`을 반환한다.
 - 그래프 A 승인 작업의 결과에는 확정 계획의 `plan_id`·`version`과 `meal_record_jobs: [{child_id, job_id}]`가 들어간다. 승인 저장 시점에 등록된 아이별로 B1 작업을 한 건씩 만들며, 등록 아이가 없으면 빈 목록을 반환한다. 각 B 작업은 해당 `job_id`로 조회·응답한다.
-- 승인 시 부모 역할과 계획 버전을 확인하고 최종 알레르기·성분 검증을 다시 적용한다. 미확인 성분·알레르기 모름이 남아 있으면 `409 CONFIRMATION_REQUIRED`로 거부한다.
+- 부모는 최신 작업 조회의 `version`을 `expected_version`으로 넣어 승인 응답을 제출한다. 제출이 수락되면 `202`를 반환하며, 작업 버전이 다르면 `409 VERSION_CONFLICT`를 반환한다. Worker는 승인 확정 전에 최신 알레르기·성분을 재검사한다. 미확인 성분이나 알레르기 모름으로 확정할 수 없으면 작업 조회에서 `status: completed`, `result_status: held`, `result.reason: needs_confirmation`을 반환한다. 별도의 검증 문제가 있으면 `result.reason: validation_failed`로 보류될 수 있다. 승인 여부는 작업 조회 결과를 기준으로 판단한다.
 - 장보기 연결은 부모 요청 시 부족 재료 1개부터다. 제휴 표시를 끈 가구에는 제휴 연결·대체 상품을 노출하지 않는다.
 - 가상 오븐 예열은 승인된 계획에서 부모가 예열을 요청한 경우에만 서버가 호출한다(그래프 밖 별도 API, 아래 A 표 `oven-preheat`). 응답 `source`(`thinq_virtual`·`team_mock`)로 실제 호출과 팀 Mock을 구분한다. ThinQ 토큰은 서버에만 두고 응답·로그에 넣지 않는다.
 
