@@ -59,7 +59,7 @@ def _split_allergy_ingredients(values: set[str]) -> tuple[list[str], list[str]]:
 _READ_PROFILE = """
 SELECT p.version, p.profile,
        CASE WHEN COALESCE((
-           SELECT c.allergy_sensitive_data FROM household_consent_history AS c
+           SELECT c.service_use AND c.allergy_sensitive_data FROM household_consent_history AS c
            WHERE c.household_id = h.id ORDER BY c.version DESC LIMIT 1
        ), 0) = 1 THEN p.allergies ELSE NULL END
 FROM household AS h LEFT JOIN household_profile AS p ON p.household_id = h.id
@@ -122,7 +122,8 @@ def update_household_profile(
             if version != expected_version:
                 raise ProfileVersionConflict
             if "allergies" in changes:
-                if not read_current_consent(cursor, household_id).choices.allergy_sensitive_data:
+                consents = read_current_consent(cursor, household_id).choices
+                if not (consents.service_use and consents.allergy_sensitive_data):
                     raise AllergyConsentRequired
                 allergies = changes["allergies"]
             profile = {
