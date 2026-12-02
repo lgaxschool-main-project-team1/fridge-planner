@@ -17,7 +17,7 @@ docker compose up --build --wait
 - 종료: `docker compose down`
 
 현재 `/health`는 API 프로세스의 생존 여부만 확인합니다.
-위 로컬 Compose는 API만 실행합니다. 클라우드에서는 MySQL·Redis TLS·Celery Worker의 인프라 테스트 작업을 검증했습니다. MySQL 작업 원장의 상태 조회 API(`GET /v1/households/{hid}/jobs/{job_id}`)는 구현했고, 저녁 계획 시작 API(`POST /v1/households/{hid}/dinner-plans`)와 Celery Worker의 작업 실행(MySQL 원장·체크포인트)을 구현했고, Worker는 그래프 이름으로 그래프 A를 실행합니다(`backend/app/graphs/registry.py`). 인증은 카카오 로그인(`POST /auth/kakao/challenge`, `POST /auth/kakao`)과 원잇 액세스 토큰 확인(`GET /me`)까지 구현했습니다. 실제 Tool 팩토리 연결·재개 API는 아직 미구현입니다.
+위 로컬 Compose는 API만 실행합니다. 클라우드에서는 MySQL·Redis TLS·Celery Worker의 인프라 테스트 작업을 검증했습니다. MySQL 작업 원장의 상태 조회 API(`GET /v1/households/{hid}/jobs/{job_id}`)는 구현했고, 저녁 계획 시작 API(`POST /v1/households/{hid}/dinner-plans`)와 Celery Worker의 작업 실행(MySQL 원장·체크포인트)을 구현했고, Worker는 그래프 이름으로 그래프 A를 실행합니다(`backend/app/graphs/registry.py`). 인증은 카카오 로그인(`POST /auth/kakao/challenge`, `POST /auth/kakao`)과 원잇 액세스 토큰 확인(`GET /me`)까지 구현했습니다. 작업 재개 API(`POST /v1/households/{hid}/jobs/{job_id}/responses`, #175)는 사용자 응답을 접수하고, Worker는 저장된 체크포인트에서 작업을 이어서 실행합니다.
 
 ### 로컬 API 요청 로그
 
