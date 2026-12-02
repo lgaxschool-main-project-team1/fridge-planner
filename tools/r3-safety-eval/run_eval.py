@@ -16,6 +16,7 @@ Exit code 1 when any case in the chosen split fails.
 import argparse
 import copy
 import hashlib
+import json
 import sys
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -490,7 +491,10 @@ def catalog_fingerprint() -> str:
     data = Path(__file__).resolve().parents[2] / "backend/app/planning/data"
     parts = []
     for name in ("combos.json", "ingredients.json"):
-        digest = hashlib.sha256((data / name).read_bytes()).hexdigest()[:12]
+        # Hash the parsed JSON, not the bytes: CRLF/LF checkouts must give one value.
+        content = json.loads((data / name).read_text(encoding="utf-8"))
+        canonical = json.dumps(content, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:12]
         parts.append(f"{name} sha256:{digest}")
     return ", ".join(parts)
 
