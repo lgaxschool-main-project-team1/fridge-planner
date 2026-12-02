@@ -58,7 +58,12 @@ from app.graphs.fridge_check import (
     add_fridge_check_nodes,
     to_r3_presence,
 )
-from app.graphs.menu_choice import MenuChoiceState, MenuChoiceTools, add_menu_choice_nodes
+from app.graphs.menu_choice import (
+    MenuChoiceState,
+    MenuChoiceTools,
+    add_menu_choice_nodes,
+    dinner_conditions,
+)
 
 # Neither R3 nor the chosen candidate named the menu (graph B needs it, R6 #121).
 MENU_NAME_MISSING = {"code": "menu_name_missing", "rule": "integrity", "target": {}}
@@ -332,10 +337,11 @@ def build_graph_a(tools: GraphATools, checkpointer):
             "allergy_status": latest.get("allergy_status", "unknown"),
             "allergies": list(latest.get("allergies") or []),
         }
-        if "servings" in latest:
-            conditions["servings"] = latest["servings"]
-        else:
-            conditions.pop("servings", None)
+        for field in ("servings", "required_exclusions"):
+            if field in latest:
+                conditions[field] = latest[field]
+            else:
+                conditions.pop(field, None)
         return conditions
 
     def suggest_alternatives(state: GraphAState) -> dict:
@@ -532,7 +538,11 @@ def build_graph_a(tools: GraphATools, checkpointer):
         answer = interrupt(
             {
                 "kind": "approve_plan",
-                "menu": {k: menu.get(k) for k in ("menu_id", "name", "child_tip")},
+                "menu": {
+                    "menu_id": menu.get("menu_id"),
+                    "name": menu.get("name"),
+                    "child_tip": plan.get("child_tip", menu.get("child_tip")),
+                },
                 "ingredients": [
                     {k: row.get(k) for k in PLAN_INGREDIENT_FIELDS}
                     for row in plan.get("ingredients") or []
@@ -548,7 +558,8 @@ def build_graph_a(tools: GraphATools, checkpointer):
             return {"stage": "approve_plan", "result": {"status": "rejected"}}
         # Check again with the latest household conditions (they may have changed
         # while waiting). Keep this job's school lunch and confirmed labels.
-        latest = tools.load_menu_context(state["household_id"], state["meal_date"])["conditions"]
+        ctx = tools.load_menu_context(state["household_id"], state["meal_date"])
+        latest, _ = dinner_conditions(ctx, state["meal_date"], tools)
         latest = {
             **latest,
             "school_meal": state["conditions"].get("school_meal"),
@@ -605,6 +616,7 @@ def build_graph_a(tools: GraphATools, checkpointer):
                 **served,
                 "ingredients": rows,
                 "basis_servings": final.get("basis_servings"),
+                "child_tip": final.get("child_tip", menu.get("child_tip")),
                 # A10 input: what to buy, from this final recheck (R3 #57).
                 "to_buy": [row["ingredient_id"] for row in rows if row.get("to_buy")],
                 "ingredient_checks": list(state.get("ingredient_checks") or []),

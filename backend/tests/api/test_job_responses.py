@@ -86,6 +86,7 @@ def test_response_errors_do_not_publish(api, error, status, code):
 
     assert response.status_code == status
     assert response.json()["error"]["code"] == code
+    assert response.json()["error"]["request_id"] == response.headers["X-Request-ID"]
     publish.assert_not_called()
 
 
@@ -110,3 +111,20 @@ def test_dispatch_failure_keeps_committed_response_accepted(api):
     assert response.status_code == 202
     assert response.json() == SNAPSHOT
     publish.assert_called_once_with(JOB)
+
+
+def test_invalid_expected_version_reports_field_without_echoing_value(api):
+    client, persist, publish = api
+    response = client.post(
+        PATH,
+        json={**BODY, "expected_version": "private-input"},
+        headers={"Idempotency-Key": str(uuid4())},
+    )
+
+    assert response.status_code == 422
+    assert {"loc": ["body", "expected_version"], "type": "int_type"} in response.json()["error"][
+        "fields"
+    ]
+    assert "private-input" not in response.text
+    persist.assert_not_called()
+    publish.assert_not_called()

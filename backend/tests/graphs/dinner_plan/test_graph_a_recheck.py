@@ -104,6 +104,30 @@ def test_a8_refreshes_or_clears_initial_servings(monkeypatch, latest_servings):
         assert conditions["servings"] == latest_servings
 
 
+@pytest.mark.parametrize("latest_exclusions", [["양파"], None])
+def test_a8_refreshes_or_clears_required_exclusions(monkeypatch, latest_exclusions):
+    initial = base_conditions(required_exclusions=["당근"])
+    latest = base_conditions()
+    if latest_exclusions is None:
+        del latest["required_exclusions"]
+    else:
+        latest["required_exclusions"] = latest_exclusions
+    snapshots = iter([initial, latest])
+
+    def load_menu_context(self, household_id, meal_date):
+        return {"conditions": next(snapshots), "school_source_id": None}
+
+    monkeypatch.setattr(Tools, "load_menu_context", load_menu_context)
+
+    tools, _, job = at_approval()
+    assert job.pending["kind"] == "approve_plan"
+    conditions = tools.a8_calls[0]["conditions"]
+    if latest_exclusions is None:
+        assert "required_exclusions" not in conditions
+    else:
+        assert conditions["required_exclusions"] == latest_exclusions
+
+
 def test_label_check_round_then_recheck_reaches_approval():
     tools, runner, job = at_approval(rechecks=[plan_with(needs=[LABEL_NEED]), plan_ok()])
     assert job.pending == {
@@ -176,6 +200,38 @@ def test_label_confirmation_shows_product_and_facts_doubts():
             "facts_doubts": ["allergy_numbers_missing"],
         }
     ]
+
+
+def test_label_check_shows_the_current_product_or_none():
+    # R3 #186: the current product is always named; without one, no label check.
+    shown = {**LABEL_NEED, "product_id": "prod-soy"}
+    unknown = {
+        **LABEL_NEED,
+        "ingredient_id": "oil",
+        "product_id": None,
+        "allowed": ["exclude", "unresolved"],
+    }
+    _, _, job = at_approval(rechecks=[plan_with(needs=[shown, unknown])])
+
+    soy, oil = job.pending["items"]
+    assert soy["checks"] == [{"type": "label_unchecked", "product_id": "prod-soy"}]
+    assert "label_checked_ok" in soy["allowed"]
+    assert oil["checks"] == [{"type": "label_unchecked", "product_id": None}]
+    assert oil["allowed"] == ["exclude", "unresolved"]
+
+
+def test_label_answer_for_another_product_can_be_sent_again():
+    need = {**LABEL_NEED, "product_id": "prod-soy"}
+    _, runner, job = at_approval(rechecks=[plan_with(needs=[need]), plan_ok()])
+    waiting = (job.status, job.version, job.pending)
+
+    with pytest.raises(InvalidAnswer, match="product shown"):
+        reply(runner, job, {"items": [{**LABEL_OK, "product_id": "prod-other"}]})
+    row = runner._ledger.get(job.job_id)
+    assert (row.status, row.version, row.pending) == waiting  # same version, answer again
+
+    job = reply(runner, job, {"items": [LABEL_OK]})
+    assert job.pending["kind"] == "approve_plan"
 
 
 def test_unresolved_answer_holds_and_records_confirmer():
@@ -557,6 +613,24 @@ def real_recheck(tools):
     return runner, job
 
 
+@pytest.mark.parametrize("child_count", [0, 1])
+def test_real_approval_carries_child_tip(verified_catalog, child_count):
+    conditions = base_conditions(
+        servings={"adults": 2, "children": child_count},
+        product_labels=all_labels(verified_catalog),
+    )
+    tools = R3Tools(verified_catalog, conditions)
+    runner, job = real_recheck(tools)
+    assert job.pending["kind"] == "approve_plan"
+    expected = verified_catalog.get("C001", 1)["split"]["instruction"] if child_count else None
+    assert job.pending["menu"]["child_tip"] == expected
+
+    job = reply(runner, job, {"approved": True})
+
+    assert (job.status, job.result_status) == ("done", "approved")
+    assert job.result["child_tip"] == expected
+
+
 @pytest.mark.parametrize("label_state", ["legacy", "unchanged", "changed", "missing"])
 def test_real_r3_recheck_checks_current_label_hash(verified_catalog, label_state):
     labels = all_labels(verified_catalog)
@@ -640,8 +714,10 @@ def test_real_r3_resolution_checks_hash_seen_by_parent(verified_catalog, seen_ha
     assert job.pending["kind"] == "resolve_ingredients"
     assert [item["ingredient_id"] for item in job.pending["items"]] == [ingredient_id]
 
-    product_id = "replacement-product"
-    tools._products[ingredient_id] = product_id
+    # The label of the product on screen changed while waiting (H1 -> H2). A
+    # different product would be refused before R3 (it was never shown, #186).
+    product_id = original_product
+    assert job.pending["items"][0]["checks"][0]["product_id"] == product_id
     tools.product_facts = {
         ingredient_id: {
             **tools.product_facts[ingredient_id],
@@ -726,3 +802,37 @@ def test_a7_uses_latest_household_allergies(monkeypatch, through_a8):
     else:
         assert tools.a8_calls == []
         assert len(lookups) == 2
+
+
+def test_a9_drops_challenge_that_became_invalid_while_waiting(monkeypatch):
+    status = "keep"
+    vegetable = "브로콜리"
+
+    def load_menu_context(self, household_id, meal_date):
+        return {
+            "conditions": base_conditions(),
+            "household_challenge": {"vegetable": vegetable, "start_date": "2026-11-28"},
+        }
+
+    def suggest_next_challenge(self, conditions, **kwargs):
+        return {"status": status, "vegetable": vegetable}
+
+    recheck_plan = Tools.recheck_plan
+
+    def recheck_with_challenge(self, menu_id, version, conditions, presence, **kwargs):
+        result = recheck_plan(self, menu_id, version, conditions, presence, **kwargs)
+        return {**result, "challenge_vegetable": conditions.get("challenge", {}).get("vegetable")}
+
+    monkeypatch.setattr(Tools, "load_menu_context", load_menu_context)
+    monkeypatch.setattr(Tools, "suggest_next_challenge", suggest_next_challenge, raising=False)
+    monkeypatch.setattr(Tools, "recheck_plan", recheck_with_challenge)
+    tools, runner, job = at_approval()
+    assert job.pending["kind"] == "approve_plan"
+    assert tools.a8_calls[-1]["conditions"]["challenge"] == {"vegetable": vegetable}
+
+    status = "current_invalid"
+    job = reply(runner, job, {"approved": True})
+
+    assert (job.status, job.result_status) == ("done", "approved")
+    assert "challenge" not in tools.a8_calls[-1]["conditions"]
+    assert job.result["challenge_vegetable"] is None

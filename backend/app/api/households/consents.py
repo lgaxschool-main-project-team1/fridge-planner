@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool
 from pymysql.err import MySQLError
 
 from app.api.auth import AuthenticatedUser, get_authenticated_user
-from app.api.errors import api_error
+from app.api.errors import api_error, documented_errors
 from app.db.connection import open_mysql
 from app.db.households.consents import (
     ConsentChoices,
@@ -43,11 +43,20 @@ class ConsentResponse(ConsentValues):
 
 
 def _consent_store_unavailable(error: Exception) -> JSONResponse:
-    logger.error("household consent store unavailable exception_type=%s", type(error).__name__)
+    mysql_code = error.args[0] if isinstance(error, MySQLError) and error.args else None
+    logger.error(
+        "household consent store unavailable exception_type=%s mysql_code=%s",
+        type(error).__name__,
+        mysql_code if type(mysql_code) is int else None,
+    )
     return api_error(503, "CONSENT_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True)
 
 
-@router.get("/households/{hid}/consents", response_model=ConsentResponse)
+@router.get(
+    "/households/{hid}/consents",
+    response_model=ConsentResponse,
+    responses=documented_errors(401, 404, 503),
+)
 def get_consents(
     hid: UUID,
     response: Response,
@@ -73,7 +82,11 @@ def get_consents(
     )
 
 
-@router.put("/households/{hid}/consents", response_model=ConsentResponse)
+@router.put(
+    "/households/{hid}/consents",
+    response_model=ConsentResponse,
+    responses=documented_errors(401, 403, 404, 409, 503),
+)
 def put_consents(
     hid: UUID,
     request: ConsentUpdate,

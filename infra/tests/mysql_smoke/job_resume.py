@@ -22,7 +22,7 @@ def main() -> None:
     household, parent, member, revoked, job_id, expired_id = (
         str(uuid4()) for _ in range(6)
     )
-    meal_id, plate_id, taste_id = (str(uuid4()) for _ in range(3))
+    meal_id, plate_id, taste_id, label_id = (str(uuid4()) for _ in range(4))
     now = datetime.now(UTC)
     deadline = (now + timedelta(minutes=5)).replace(tzinfo=None)
     key = uuid4()
@@ -80,6 +80,47 @@ def main() -> None:
                 (taste_id, household, parent, "meal_record", "confirm_taste", deadline),
             ],
         )
+        # A8 label check as graph A stores it: the product on screen (R3 #186).
+        cursor.execute(
+            """
+            INSERT INTO agent_job (
+                id, household_id, created_by, graph, status, version,
+                pending_type, pending_payload, deadline_at, created_at, updated_at
+            )
+            VALUES (
+                %s, %s, %s, 'dinner_plan', 'waiting', 3,
+                'resolve_ingredients', %s, %s, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6)
+            )
+            """,
+            (
+                label_id,
+                household,
+                parent,
+                json.dumps(
+                    {
+                        "items": [
+                            {
+                                "ingredient_id": "soy_sauce",
+                                "name": "진간장",
+                                "checks": [
+                                    {
+                                        "type": "label_unchecked",
+                                        "product_id": "prod-soy",
+                                    }
+                                ],
+                                "allowed": [
+                                    "label_checked_ok",
+                                    "exclude",
+                                    "unresolved",
+                                ],
+                            }
+                        ]
+                    },
+                    ensure_ascii=False,
+                ),
+                deadline,
+            ),
+        )
 
     request = {
         "household_id": household,
@@ -132,6 +173,48 @@ def main() -> None:
         assert accepted and snapshot["version"] == 4
         assert submit(actor_id=member, **member_response) == (snapshot, False)
 
+    # A label check for a product that was not on screen is refused before the
+    # claim (#189); the same version and key then accept the shown product.
+    def label_answer(product_id):
+        return {
+            "items": [
+                {
+                    "ingredient_id": "soy_sauce",
+                    "resolution": "label_checked_ok",
+                    "basis": "product_label",
+                    "product_id": product_id,
+                    "proof_id": "proof-soy",
+                }
+            ]
+        }
+
+    label_request = {
+        "job_id": label_id,
+        "idempotency_key": uuid4(),
+        "confirmation_type": "resolve_ingredients",
+    }
+    expect_error(InvalidAnswer, data=label_answer("prod-other"), **label_request)
+    with open_mysql() as connection, closing(connection.cursor()) as cursor:
+        cursor.execute(
+            "SELECT status, version, accepted_input FROM agent_job WHERE id = %s",
+            (label_id,),
+        )
+        assert cursor.fetchone() == ("waiting", 3, None)
+    label_snapshot, accepted = submit(data=label_answer("prod-soy"), **label_request)
+    assert accepted and label_snapshot["version"] == 4
+    assert submit(data=label_answer("prod-soy"), **label_request) == (
+        label_snapshot,
+        False,
+    )
+    with open_mysql() as connection, closing(connection.cursor()) as cursor:
+        cursor.execute(
+            "SELECT status, version, accepted_input FROM agent_job WHERE id = %s",
+            (label_id,),
+        )
+        status, version, answer = cursor.fetchone()
+        assert (status, version) == ("resuming", 4)
+        assert json.loads(answer)["items"][0]["product_id"] == "prod-soy"
+
     # The invalid submissions above must leave the waiting version and key usable.
     ready = Barrier(2)
 
@@ -172,7 +255,10 @@ def main() -> None:
         )
         assert cursor.fetchone() == ("waiting", 3, None)
 
-    print("MySQL job resume: permissions, deadline, one claim, and replay verified.")
+    print(
+        "MySQL job resume: permissions, deadline, shown label product, one claim, "
+        "and replay verified."
+    )
 
 
 if __name__ == "__main__":

@@ -395,3 +395,34 @@ def test_real_r3_tools_offer_verified_menu(verified_catalog):
     assert job.pending["kind"] in ("submit_fridge_image", "confirm_ingredients")
     if job.pending["kind"] == "submit_fridge_image":
         assert len(job.pending["required"]) <= 6
+
+
+@pytest.mark.parametrize("status", ["no_current", "keep", "suggest", "current_invalid"])
+def test_household_challenge_only_applies_kept_vegetable(status):
+    class ChallengeTools(FakeTools):
+        def load_menu_context(self, household_id, meal_date):
+            ctx = super().load_menu_context(household_id, meal_date)
+            ctx["household_challenge"] = (
+                None
+                if status == "no_current"
+                else {
+                    "vegetable": "당근",
+                    "start_date": "2026-11-18",
+                    "previous_vegetables": ["무"],
+                }
+            )
+            return ctx
+
+        def suggest_next_challenge(self, conditions, *, start_date, as_of, previous_vegetables):
+            assert status != "no_current"
+            assert conditions["challenge"]["vegetable"] == "당근"
+            assert start_date == date(2026, 11, 18)
+            assert as_of == date.fromisoformat(MEAL_DATE)
+            assert previous_vegetables == ["무"]
+            return {"status": status, "vegetable": "브로콜리" if status == "suggest" else "당근"}
+
+    tools = ChallengeTools()
+    _, job = start(tools)
+    assert job.pending["challenge_status"]["status"] == status
+    ranked = next(args["conditions"] for name, args in tools.calls if name == "rank_menus")
+    assert ranked.get("challenge") == ({"vegetable": "당근"} if status == "keep" else None)

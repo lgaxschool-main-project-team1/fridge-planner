@@ -7,9 +7,16 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 - Flutter 기본 URL 제안은 `https://oneeat.duckdns.org/api/v1`이다. Nginx가 외부 `/api/` 접두사를 제거하므로 예를 들어 FastAPI에는 `/v1/jobs`로 도달한다. 기존 상태 확인 경로는 `/api/health`다.
 - 경로의 `{hid}`는 가구 ID다. 모든 가구 경로에서 서버가 인증된 사용자와 가구 소속·역할을 검증한다. 인증 공급자·토큰 발급 흐름은 별도 합의하며, 업무 요청은 Bearer 토큰을 전제로 한다.
 - ID는 문자열, 버전은 증가하는 정수, 시각은 RFC 3339 UTC, 가구 기준 날짜는 `YYYY-MM-DD`로 표현한다. 초기 가구 시간대 제안은 `Asia/Seoul`이다. 분량은 값과 단위를 함께 보내고 미확인은 `null`로 둔다.
-- 목록은 `limit`, `cursor`로 조회하며 `items`, `next_cursor`를 반환한다. 비동기 시작·재개는 `202`와 작업 스냅샷을 반환한다. 생성은 `201`, 삭제 응답은 `204`다. 비동기 삭제 요청은 `202`와 삭제 상태를 반환한다.
-- 상태 변경 요청은 `expected_version`으로 동시 수정을 검사한다. 생성·재개·기록 관련 요청에는 `Idempotency-Key`를 사용한다. 동일 사용자·가구·작업 경로에서 동일 키와 동일 입력은 원래 결과를 반환하고, 입력이 다르면 `409`를 반환한다. 키 보존 기간은 합의 대상이다.
+- 독립적인 이력 목록(현재 저녁 계획)은 `limit`, `cursor`로 조회하며 `items`, `next_cursor`를 반환한다. 가구 상세의 구성원, 프로필의 구성원·알레르기, `/me`의 소속 가구, 계획 상세의 식후 기록 작업은 각 응답에 포함된 배열이다. 비동기 시작·재개는 `202`를 반환한다. 저녁 계획 시작은 작업 ID와 `queued` 상태를, 재개는 작업 스냅샷을 반환한다. 생성은 `201`이다. 삭제 결과 본문이 없으면 `204`를 반환한다. 사진 삭제처럼 상태 본문을 반환하는 경로는 각 절의 계약을 따른다.
+- 동의 변경·프로필 수정·작업 재개는 `expected_version`으로 동시 수정을 검사하고 버전이 다르면 `409 VERSION_CONFLICT`를 반환한다. 생성·재개·기록 관련 요청에는 `Idempotency-Key`를 사용한다. 동일 사용자·가구·작업 경로에서 동일 키와 동일 입력은 원래 결과를 반환하고, 입력이 다르면 `409`를 반환한다. 현재는 요청 키 기록을 자동 만료하지 않는다. 만료 후 동일 요청이 다시 반영되지 않도록 정리 정책과 재실행 방지 기준을 #102에서 함께 검토한다.
 - 오류 본문 형식은 `{"error":{"code":"VERSION_CONFLICT","message":"최신 상태를 다시 조회해 주세요.","request_id":"req_123"}}`이다. 미인증 `401`, 가구 내 권한 부족 `403`, 가구 밖 객체 또는 없는 객체 `404`, 버전·상태·키 충돌 `409`(재개 응답 기한 초과는 `DEADLINE_PASSED`, 제안·R2 확인 필요), 파일 용량 초과 `413`, 형식 미지원 `415`, 입력 검증 실패 `422`를 제안한다.
+- 등록되지 않은 경로의 `404 NOT_FOUND`와 허용되지 않은 메서드의 `405 METHOD_NOT_ALLOWED` 응답에는 `Cache-Control: no-store`를 설정한다. `405`에는 허용 메서드를 알리는 `Allow` 헤더도 포함한다.
+- 입력 형식이 유효하지 않으면 인증 정보가 없는 요청에서도 `422 VALIDATION_ERROR`가 먼저 반환될 수 있다. 유효한 요청의 미인증 응답은 `401 UNAUTHENTICATED`다.
+- `422 VALIDATION_ERROR`의 `error.fields`는 선택 필드이며 검증 오류 중 앞에서부터 최대 50개를 반환한다. 각 항목에는 요청 안에서의 위치 `loc`(필드명과 배열 인덱스)와 유형 `type`만 들어간다. 입력값과 내부 검증 정보는 반환하지 않으며, 스키마에 없는 필드의 이름 대신 그 상위 위치를 반환한다. Flutter는 위치를 표시할 수 없거나 `fields`가 생략되면 공통 오류 메시지를 표시한다. FastAPI `/openapi.json`의 업무 경로 422는 이 오류 모델을 사용한다.
+- 사용자 입력을 키로 받는 매핑 모델을 추가할 때는 검증 오류의 `loc`에서 그 키를 숨기고, 입력 키가 응답에 노출되지 않는지 테스트한다.
+- API 도메인 오류에는 `api_error`로 상태와 오류 코드를 지정한다. 프레임워크의 라우팅 오류는 공통 예외 처리기가 변환한다.
+- 저녁 계획 시작과 작업 재개는 MySQL 작업 저장소가 비활성화됐거나 일시적으로 연결할 수 없으면 동일하게 `503 JOB_STORE_UNAVAILABLE`을 반환한다. 앱은 같은 재시도 안내를 사용한다. DB 연결 실패는 서버 로그의 `request_id`로 추적한다.
+- 업무 API의 성공 응답 및 처리하는 오류 상태는 `/openapi.json`에서 확인할 수 있다. 인증이 필요한 가구·사진 등 경로의 `401`에는 `WWW-Authenticate: Bearer`가 포함된다. 사진 콘텐츠 `307`의 `Location`에는 만료되는 URL이 들어가고 `Cache-Control: no-store`와 `Referrer-Policy: no-referrer`를 함께 반환한다. 프록시가 직접 반환한 오류(예: 인증 경로의 `429`)는 본문 형식이 다를 수 있다.
 - LG 연계 응답에는 `source`(`thinq_virtual` · `team_mock`)를, 제휴 응답에는 `is_partner: true`를 넣어 화면에서 구분 표시한다.
 
 ## 가구·동의·사진·공통 작업
@@ -36,7 +43,13 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 | GET /households/{hid}/jobs/{job_id} | 작업 상태·결과 | 작업 ID → 작업 스냅샷 |
 | POST /households/{hid}/jobs/{job_id}/responses | 확인 후 작업 재개 | 기대 버전·확인 종류·입력 → 작업 스냅샷 |
 
-동의 조회·갱신 성공 응답은 `200`이며 `household_id`, `version`과 네 불리언 필드(`service_use`, `allergy_sensitive_data`, `product_improvement`, `partner_display`)를 반환한다. 미응답 가구는 버전 `0`이며 네 값이 모두 `false`다. `PUT`은 네 값과 `expected_version`을 함께 받는다. 첫 제출이나 상태 변경은 버전을 1 올리고 변경자·시각과 함께 이력을 저장한다. 현재 버전에서 같은 상태를 제출하면 버전을 유지한다. 버전이 다르면 `409 VERSION_CONFLICT`를 반환한다.
+작업 조회 `200`과 재개 `202`는 OpenAPI의 `JobSnapshot` 모델을 공유한다. `pending_input`과 `result`는 그래프·단계에 따라 구조가 달라지며 해당 값이 없으면 `null`이다. 저녁 계획 시작 `202`의 모델은 `DinnerPlanAccepted`다. 작업 조회의 성공과 오류 응답에 `Cache-Control: no-store`를 설정한다.
+
+동의 조회·갱신 성공 응답은 `200`이며 `household_id`, `version`과 네 불리언 필드(`service_use`, `allergy_sensitive_data`, `product_improvement`, `partner_display`)를 반환한다. 미응답 가구는 버전 `0`이며 네 값이 모두 `false`다. `PUT`은 네 값과 `expected_version`을 함께 받는다. 첫 제출이나 상태 변경은 버전을 1 올리고 변경자·시각과 함께 이력을 저장한다. 현재 버전에서 같은 상태를 제출하면 버전을 유지한다. 버전이 다르면 `409 VERSION_CONFLICT`를 반환한다. 응답을 받지 못한 뒤 같은 버전으로 다시 보냈다가 409가 오면, `GET /households/{hid}/consents`로 현재 값을 조회해 의도한 변경과 비교한다. 값이 다르고 사용자가 계속 변경하려면 조회한 최신 버전으로 다시 제출한다.
+
+가족 프로필은 알레르기 상태를 입력하지 않은 구성원도 `unknown`과 빈 재료 목록으로 반환한다. 그래프 A에서 `known`으로 판단하려면 어른과 아이를 포함한 등록 구성원 모두가 `present` 또는 `absent`여야 한다. 앱은 `unknown`인 구성원을 표시한다. 등록 재료에는 표준 알레르기 코드·별칭 또는 카탈로그 식재료 ID·이름을 쓸 수 있다. 둘 다 인식되지 않은 값은 `422 UNKNOWN_ALLERGY_INGREDIENT`로 반환한다. `error.fields`에 잘못된 항목 각각의 경로(0부터 시작하는 인덱스)와 오류 종류를 담는다. 예를 들어 첫 번째 구성원 항목의 두 번째 재료는 `{"loc":["body","allergies",0,"ingredients",1],"type":"unknown_allergy_ingredient"}`다. 입력 문자열과 구성원 ID는 오류에 포함하지 않는다.
+
+입력이 거절되면 저장된 값과 버전은 그대로다. 기존 값이 ‘없음’이면 앱은 “아직 ‘없음’으로 저장되어 있어요”를 안내하고, 재료를 수정하거나 부모가 ‘아직 몰라요’(`unknown`, 빈 재료 목록)를 직접 저장하도록 한다. `unknown`은 저녁 승인 전 확인 대상이며 도전 채소 선택과 다음 달 메뉴 추천은 `allergy_unconfirmed`로 보류된다.
 
 사진 상태 조회 성공 응답은 `200`이며 `image_id`, `image_type`, `status`를 반환한다. 상태는 `uploading`, `upload_failed`, `stored`, `finalizing`, `finalized`, `deleting`, `deleted`다. 사진이 없거나 해당 가구의 활성 구성원이 아니면 동일하게 `404 IMAGE_NOT_FOUND`를 반환한다. 재촬영 사유는 업로드 실패 응답에서 전달한다.
 
@@ -90,7 +103,7 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 | GET /households/{hid}/favorite-menus | 단골 메뉴 조회 | 가구 ID → 단골 메뉴 목록·버전 |
 | PUT /households/{hid}/favorite-menus | 단골 메뉴 설정 | 칩 선택(최대 20개)·검색 추가·건너뛰기·기대 버전 → 갱신 결과 |
 | POST /households/{hid}/dinner-plans | 저녁 계획 작업 시작 | 식사일, 선택 입력(어른 점심·어른 목표) → 202, 작업 ID·queued 상태 |
-| GET /households/{hid}/dinner-plans | 저녁 계획 이력 | 날짜 범위·페이지 → 확정 메뉴 목록 |
+| GET /households/{hid}/dinner-plans | 저녁 계획 이력 | `start_date`·`end_date`·`limit`·`cursor` → `items`·`next_cursor` |
 | GET /households/{hid}/dinner-plans/{plan_id} | 계획 상세 | 계획 ID → 확정 메뉴·아이 몫 팁·재료 확인 결과·부족 재료·검증 상태·승인자 |
 | GET /households/{hid}/shopping-list | 장보기 조회 | 페이지 → 부족 재료 항목·상태 |
 | PATCH /households/{hid}/shopping-list/{item_id} | 구매 상태 변경 · 부모 | 구매 여부·기대 버전 → 갱신 항목 |
@@ -102,7 +115,12 @@ A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `approve_substi
 
 - 사전 검증(급식 겹침·알레르기)을 통과한 후보만 `choose_menu`에 담는다. 반려 후보는 내보내지 않는다.
 - `confirm_ingredients`는 사진에서 미확인인 재료와 사진 없이 확인할 양념·한도 초과 재료의 있어요/없어요 응답이다. 질문 항목은 `source: photo|manual`과 `pantry`를 포함한다. Flutter는 `pantry: true`만 묶고 나머지는 개별 확인한다(기획서 13·20쪽).
-- 승인 시 부모 역할과 계획 버전을 확인하고 최종 알레르기·성분 검증을 다시 적용한다. 미확인 성분·알레르기 모름이 남아 있으면 `409 CONFIRMATION_REQUIRED`로 거부한다.
+- 확정 계획 조회는 활성 가구 구성원에게 허용한다. 가구 밖 사용자와 없는 계획은 동일하게 `404 DINNER_PLAN_NOT_FOUND`를 반환한다. 응답에는 `Cache-Control: no-store`를 설정한다.
+- 목록의 날짜 범위는 양 끝을 포함한다. 식사일·계획 ID 내림차순으로 정렬한다. 같은 식사일의 순서는 승인 시각과 무관하다. `limit`의 기본값은 20, 최대 100이다. 다음 페이지에는 같은 날짜 범위와 반환된 `next_cursor`를 사용한다. 마지막 페이지는 `next_cursor: null`이다.
+- 상세 조회에는 확정 메뉴, 승인자·UTC 시각, 아이 몫 팁, 재료·구매 목록 및 아이별 식후 기록 작업 ID가 포함된다. 이전에 팁을 저장하지 않은 계획은 `child_tip: null`이다. 대체 상품은 `status: substitute`와 `product`를 반환하며, 재료·구매 목록은 `null`이다. 확인 증빙 ID와 내부 기록은 응답에 포함하지 않는다.
+- 목록·상세에서 저장된 계획을 해석하거나 응답 형식을 검증할 수 없으면 `500 DINNER_PLAN_DATA_INVALID`를 반환한다. 목록에 정상 행과 손상된 행이 섞여 있으면 부분 목록 없이 해당 요청 전체에 같은 500을 반환한다. 저장소 연결·조회 장애는 `503 DINNER_PLAN_STORE_UNAVAILABLE`을 반환한다.
+- 그래프 A 승인 작업의 결과에는 확정 계획의 `plan_id`·`version`과 `meal_record_jobs: [{child_id, job_id}]`가 들어간다. 승인 저장 시점에 등록된 아이별로 B1 작업을 한 건씩 만들며, 등록 아이가 없으면 빈 목록을 반환한다. 각 B 작업은 해당 `job_id`로 조회·응답한다.
+- 부모는 최신 작업 조회의 `version`을 `expected_version`으로 넣어 승인 응답을 제출한다. 제출이 수락되면 `202`를 반환하며, 작업 버전이 다르면 `409 VERSION_CONFLICT`를 반환한다. Worker는 승인 확정 전에 최신 알레르기·성분을 재검사한다. 미확인 성분이나 알레르기 모름으로 확정할 수 없으면 작업 조회에서 `status: completed`, `result_status: held`, `result.reason: needs_confirmation`을 반환한다. 별도의 검증 문제가 있으면 `result.reason: validation_failed`로 보류될 수 있다. 승인 여부는 작업 조회 결과를 기준으로 판단한다.
 - 장보기 연결은 부모 요청 시 부족 재료 1개부터다. 제휴 표시를 끈 가구에는 제휴 연결·대체 상품을 노출하지 않는다.
 - 가상 오븐 예열은 승인된 계획에서 부모가 예열을 요청한 경우에만 서버가 호출한다(그래프 밖 별도 API, 아래 A 표 `oven-preheat`). 응답 `source`(`thinq_virtual`·`team_mock`)로 실제 호출과 팀 Mock을 구분한다. ThinQ 토큰은 서버에만 두고 응답·로그에 넣지 않는다.
 

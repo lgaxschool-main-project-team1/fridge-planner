@@ -10,7 +10,7 @@ from app.jobs.worker_claim import ClaimedJob
 
 _SELECT_RESUMING = """
 SELECT household_id, graph, version, request_payload,
-       accepted_input, accepted_by, accepted_at
+       accepted_input, accepted_by, accepted_at, pending_type
 FROM agent_job
 WHERE id = %s AND status = 'resuming'
 """
@@ -45,7 +45,16 @@ def take_resuming_job(connection: Connection, job_id: str) -> ClaimedResume | No
         if row is None:
             return None
 
-        household_id, graph, version, raw_payload, raw_input, raw_actor, accepted_at = row
+        (
+            household_id,
+            graph,
+            version,
+            raw_payload,
+            raw_input,
+            raw_actor,
+            accepted_at,
+            pending_type,
+        ) = row
         if raw_input is None or raw_actor is None or accepted_at is None:
             raise ValueError("Resuming job is missing its accepted response")
 
@@ -66,6 +75,7 @@ def take_resuming_job(connection: Connection, job_id: str) -> ClaimedResume | No
             graph=graph,
             version=version + 1,
             request_payload=payload,
+            pending_type=pending_type,
         ),
         response=response,
     )

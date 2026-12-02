@@ -1,4 +1,7 @@
 import logging
+import subprocess
+import sys
+from pathlib import Path
 from uuid import UUID
 
 from fastapi.testclient import TestClient
@@ -12,6 +15,7 @@ def test_unknown_route_returns_common_404():
         response = client.get("/missing-route")
 
     assert response.status_code == 404
+    assert response.headers["Cache-Control"] == "no-store"
     error = response.json()["error"]
     assert error["code"] == "NOT_FOUND"
     assert UUID(error["request_id"]).version == 4
@@ -23,6 +27,7 @@ def test_unsupported_method_returns_common_405_and_preserves_allow():
         response = client.post("/health")
 
     assert response.status_code == 405
+    assert response.headers["Cache-Control"] == "no-store"
     assert response.headers["Allow"] == "GET"
     assert response.json()["error"]["code"] == "METHOD_NOT_ALLOWED"
 
@@ -83,3 +88,32 @@ def test_unauthenticated_response_logs_the_same_request_id(caplog):
     assert [(record.levelname, record.request_id, record.getMessage()) for record in records] == [
         ("INFO", request_id, "API error status=401 method=GET route=/v1/me")
     ]
+
+
+def test_logging_configuration_formats_library_warning_with_request_id():
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            """
+import json
+import logging
+import logging.config
+from pathlib import Path
+
+from app.api.request_context import current_request_id
+
+logging.config.dictConfig(json.loads(Path("logging.json").read_text()))
+current_request_id.set("test-request-id")
+logging.getLogger("example.library").warning("library warning")
+""",
+        ],
+        cwd=Path(__file__).resolve().parents[3],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert (
+        result.stderr.count("WARNING example.library request_id=test-request-id library warning")
+        == 1
+    )

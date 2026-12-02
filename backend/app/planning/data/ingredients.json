@@ -151,7 +151,8 @@
     "name": "양파",
     "allergens": [],
     "processed": false,
-    "note": ""
+    "note": "",
+    "challenge": true
   },
   {
     "ingredient_id": "potato",
@@ -165,21 +166,24 @@
     "name": "무",
     "allergens": [],
     "processed": false,
-    "note": ""
+    "note": "",
+    "challenge": true
   },
   {
     "ingredient_id": "zucchini",
     "name": "애호박",
     "allergens": [],
     "processed": false,
-    "note": ""
+    "note": "",
+    "challenge": true
   },
   {
     "ingredient_id": "cabbage",
     "name": "양배추",
     "allergens": [],
     "processed": false,
-    "note": ""
+    "note": "",
+    "challenge": true
   },
   {
     "ingredient_id": "green_onion",
@@ -249,27 +253,795 @@
     "name": "브로콜리",
     "allergens": [],
     "processed": false,
-    "note": ""
+    "note": "",
+    "challenge": true
   },
   {
     "ingredient_id": "carrot",
     "name": "당근",
     "allergens": [],
     "processed": false,
-    "note": ""
+    "note": "",
+    "challenge": true
   },
   {
     "ingredient_id": "paprika",
     "name": "파프리카",
     "allergens": [],
     "processed": false,
-    "note": ""
+    "note": "",
+    "challenge": true
   },
   {
     "ingredient_id": "spinach",
     "name": "시금치",
     "allergens": [],
     "processed": false,
-    "note": ""
+    "note": "",
+    "challenge": true
+  },
+  {
+    "ingredient_id": "tomato",
+    "name": "토마토",
+    "allergens": [
+      "토마토"
+    ],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "cherry_tomato",
+    "name": "방울토마토",
+    "allergens": [
+      "토마토"
+    ],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "cucumber",
+    "name": "오이",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "eggplant",
+    "name": "가지",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "kabocha",
+    "name": "단호박",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "soybean_sprouts",
+    "name": "콩나물",
+    "allergens": [
+      "대두"
+    ],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "mung_bean_sprouts",
+    "name": "숙주",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "edamame",
+    "name": "풋콩",
+    "allergens": [
+      "대두"
+    ],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "lettuce",
+    "name": "상추",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "iceberg_lettuce",
+    "name": "양상추",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "perilla_leaf",
+    "name": "깻잎",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "napa_cabbage",
+    "name": "배추",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "bok_choy",
+    "name": "청경채",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "kale",
+    "name": "케일",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "asparagus",
+    "name": "아스파라거스",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "green_bean",
+    "name": "그린빈",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "green_pea",
+    "name": "완두콩",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "celery",
+    "name": "셀러리",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "lotus_root",
+    "name": "연근",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "burdock",
+    "name": "우엉",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "shiitake",
+    "name": "표고버섯",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "button_mushroom",
+    "name": "양송이버섯",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "enoki",
+    "name": "팽이버섯",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "king_oyster_mushroom",
+    "name": "새송이버섯",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "oyster_mushroom",
+    "name": "느타리버섯",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "minari",
+    "name": "미나리",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "crown_daisy",
+    "name": "쑥갓",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "garlic_chives",
+    "name": "부추",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "beet",
+    "name": "비트",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "cauliflower",
+    "name": "콜리플라워",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "red_cabbage",
+    "name": "적양배추",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "green_pepper",
+    "name": "피망",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "okra",
+    "name": "오크라",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "chard",
+    "name": "근대",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "mallow",
+    "name": "아욱",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "kohlrabi",
+    "name": "콜라비",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "romaine",
+    "name": "로메인",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "red_lettuce",
+    "name": "적상추",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "chicory",
+    "name": "치커리",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "mustard_leaf",
+    "name": "겨자잎",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "leaf_mustard",
+    "name": "갓",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "tatsoi",
+    "name": "비타민채",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "baby_napa_cabbage",
+    "name": "알배추",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "spring_napa_cabbage",
+    "name": "봄동",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "eolgari_cabbage",
+    "name": "얼갈이배추",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "young_radish_greens",
+    "name": "열무",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "radish_greens",
+    "name": "무청",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "chamnamul",
+    "name": "참나물",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "chwinamul",
+    "name": "취나물",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "gomchwi",
+    "name": "곰취",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "saebal_namul",
+    "name": "세발나물",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "stonecrop",
+    "name": "돌나물",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "shepherds_purse",
+    "name": "냉이",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "wild_chive",
+    "name": "달래",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "mugwort",
+    "name": "쑥",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "butterbur",
+    "name": "머위",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "bangpung_namul",
+    "name": "방풍나물",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "rape_greens",
+    "name": "유채나물",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "amaranth_greens",
+    "name": "비름나물",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "sweet_potato_stem",
+    "name": "고구마순",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "pumpkin_leaf",
+    "name": "호박잎",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "arugula",
+    "name": "루콜라",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "water_spinach",
+    "name": "공심채",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "endive",
+    "name": "엔다이브",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "ssamchu",
+    "name": "쌈추",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "aralia_shoot",
+    "name": "두릅",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "basil",
+    "name": "바질",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "parsley",
+    "name": "파슬리",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "broccoli_sprouts",
+    "name": "브로콜리새싹",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "radish_sprouts",
+    "name": "무순",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "alfalfa_sprouts",
+    "name": "알팔파",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "bellflower_root",
+    "name": "도라지",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "deodeok",
+    "name": "더덕",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "turnip",
+    "name": "순무",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "small_radish",
+    "name": "래디시",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "scallion",
+    "name": "쪽파",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "red_onion",
+    "name": "적양파",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "garlic_scape",
+    "name": "마늘종",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "zucchini_green",
+    "name": "주키니",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "ripe_pumpkin",
+    "name": "늙은호박",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "old_cucumber",
+    "name": "노각",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "mild_green_chili",
+    "name": "오이고추",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "shishito_pepper",
+    "name": "꽈리고추",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "bitter_melon",
+    "name": "여주",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "yellow_tomato",
+    "name": "노란 토마토",
+    "allergens": [
+      "토마토"
+    ],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "date_tomato",
+    "name": "대추방울토마토",
+    "allergens": [
+      "토마토"
+    ],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "brussels_sprouts",
+    "name": "방울양배추",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "romanesco",
+    "name": "로마네스코",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "broccolini",
+    "name": "브로콜리니",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "savoy_cabbage",
+    "name": "사보이양배추",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "beech_mushroom",
+    "name": "만가닥버섯",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "maitake",
+    "name": "잎새버섯",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "pine_mushroom",
+    "name": "송이버섯",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
+  },
+  {
+    "ingredient_id": "golden_enoki",
+    "name": "황금팽이버섯",
+    "allergens": [],
+    "processed": false,
+    "challenge": true,
+    "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   }
 ]

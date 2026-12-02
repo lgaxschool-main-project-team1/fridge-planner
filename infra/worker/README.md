@@ -6,7 +6,7 @@ R6 인프라 연결용 `infra.ping` 작업만 제공한다. 공개 API·LangGrap
 `backend/app/worker/celery_app.py`의 Celery 앱을 R2가 이후 업무 태스크 연결 시 사용한다.
 `infra.ping`의 입력은 없음, 출력은 `{"status":"ok"}`이다. 큐는 `fridge-infra`(인프라 점검)와 `oneeat-jobs`(저녁 작업)를 소비한다.
 저녁 작업 태스크 `oneeat.run_job`은 `ONEEAT_DINNER_TOOLS_FACTORY`가 설정된 경우에만 등록된다. 값은 `worker.env`의 `ONEEAT_DINNER_TOOLS_FACTORY`로 넣으면 Compose가 컨테이너에 전달한다(Tool 팩토리는 R2·R3 제공 예정). 설정 전에는 `oneeat-jobs` 메시지가 미등록 태스크로 로그에 남고 버려지며 작업은 `queued`로 남는다.
-저녁 계획 시작 API는 새 작업을, 재개 API는 수락된 확인 응답을 MySQL에 커밋한 뒤 작업 ID를 발행한다. 같은 요청을 재전송하면 기존 결과를 반환한다. 발행 실패로 남은 작업은 수동 발행으로 복구한다. 아직 선점되지 않은 저녁 계획(`dinner_plan`)의 `queued`·`resuming` 작업은 `python -m app.jobs.dispatch`로 수동 발행할 수 있다. 주기 실행 스케줄러는 아직 없다. 한 번 실행에 `updated_at`이 오래된 순으로 최대 50개만 발행하므로, 발행은 작업 상태를 바꾸지 않으므로, 바로 다시 실행하면 아직 선점되지 않은 같은 50개가 다시 발행되어 뒤의 작업이 계속 밀릴 수 있다. 출력이 `Published 50 …`이면 Worker가 선점할 시간(예: 1분)을 둔 뒤, 아래처럼 남은 `queued`·`resuming` 수가 줄었는지 확인하고 남아 있을 때만 다시 실행한다(아래 명령은 백엔드 서버 `infra`에서 실행). 수가 줄지 않으면 재실행 대신 Worker 로그(미등록 태스크·DB 연결 오류)를 먼저 확인한다. 중복 발행된 작업도 Worker의 상태·버전 조건 선점으로 한 번만 실행된다.
+저녁 계획 시작 API는 새 작업을, 재개 API는 수락된 확인 응답을 MySQL에 커밋한 뒤 작업 ID를 발행한다. 같은 요청을 재전송하면 기존 결과를 반환한다. 발행 실패로 남은 작업은 수동 발행으로 복구한다. 아직 선점되지 않은 저녁 계획(`dinner_plan`)의 `queued`·`resuming`과 식후 기록(`meal_record`)의 `resuming` 작업은 `python -m app.jobs.dispatch`로 수동 발행할 수 있다. 주기 실행 스케줄러는 아직 없다. 한 번 실행에 `updated_at`이 오래된 순으로 최대 50개를 발행한다. 발행은 작업 상태를 바꾸지 않으므로, 바로 다시 실행하면 아직 선점되지 않은 같은 50개가 다시 발행되어 뒤의 작업이 계속 밀릴 수 있다. 출력이 `Published 50 …`이면 Worker가 선점할 시간(예: 1분)을 둔 뒤, 아래처럼 남은 `queued`·`resuming` 수가 줄었는지 확인하고 남아 있을 때만 다시 실행한다(아래 명령은 백엔드 서버 `infra`에서 실행). 수가 줄지 않으면 재실행 대신 Worker 로그(미등록 태스크·DB 연결 오류)를 먼저 확인한다. 중복 발행된 작업도 Worker의 상태·버전 조건 선점으로 한 번만 실행된다.
 
 
 ### 그래프 A·C Tool 어댑터
@@ -34,8 +34,30 @@ docker compose -p fridge-agent-demo --env-file demo-worker.env -f compose.worker
 
 활성 부모와 알레르기 조건이 확인된 테스트 가구에서 저녁 계획을 생성한다. 응답의 `job_id`로 작업을 조회해 `needs_input`, `pending_input.type: choose_menu`, 후보 `C001`을 확인한다. Worker 로그에서 같은 작업 ID의 인수를 확인한다. 서버 실행 결과는 [#125 체크리스트](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125#issuecomment-7298531387)에 남긴다.
 
+##### 승인까지 시연할 때 (Mock 성분표)
+
+`compose.worker.demo.yaml`은 시연 전용 팩토리 `app.worker.demo_tools_factory:tools_for_job`를 마운트해 지정한다. 진간장·고추장·식용유의 **가상 제품(Mock)** 확인 증빙을 넣는 팩토리이며 실제 성분표 확인이 아니다. 식용유는 카놀라유로 가정한다. 기본 팩토리는 증빙이 없어 `resolve_ingredients`에서 보류되는 것이 정상이다. 원본 성분 자료가 없는 제품 경로라 `label_hash` 일치 검사는 시연하지 않는다.
+
+`resolve_ingredients` 대기 화면의 각 항목에서 `checks[].product_id`(시연 팩토리에서는 `mock:<재료ID>`)를 읽어 응답의 `product_id`에 그대로 넣는다. 화면에 없는 `proof_id`에는 `mock-proof:<재료ID>`를 쓴다. 화면의 `items`에 있는 재료를 모두 한 번씩 담는다. `expected_version`의 `3`은 예시이며, 요청 직전에 작업 조회 응답의 최신 `version` 숫자로 바꾼다. 기본 팩토리에서는 `product_id`가 `null`이고 `label_checked_ok`가 선택지에 없으므로, 해당 응답을 보내면 `422`가 반환된다.
+
+```json
+{
+  "expected_version": 3,
+  "type": "resolve_ingredients",
+  "data": {
+    "items": [
+      {"ingredient_id": "soy_sauce", "resolution": "label_checked_ok", "basis": "product_label", "product_id": "mock:soy_sauce", "proof_id": "mock-proof:soy_sauce"},
+      {"ingredient_id": "oil", "resolution": "label_checked_ok", "basis": "product_label", "product_id": "mock:oil", "proof_id": "mock-proof:oil"},
+      {"ingredient_id": "gochujang", "resolution": "label_checked_ok", "basis": "product_label", "product_id": "mock:gochujang", "proof_id": "mock-proof:gochujang"}
+    ]
+  }
+}
+```
+
+시연 결과에는 "시험 카탈로그(C001 합성 검수)·Mock 성분표"라고 표시한다.
+
 ```bash
-docker compose --env-file data.env -f compose.data.yaml -f compose.data.tls.yaml exec -T mysql sh -ec 'MYSQL_PWD="$(cat /run/secrets/mysql_password)" mysql --protocol=TCP -h 127.0.0.1 -u fridge_app -D fridge_planner -Nse "SELECT status, COUNT(*) FROM agent_job WHERE status IN (\"queued\", \"resuming\") GROUP BY status"'
+docker compose --env-file data.env -f compose.data.yaml -f compose.data.tls.yaml exec -T mysql sh -ec 'MYSQL_PWD="$(cat /run/secrets/mysql_password)" mysql --protocol=TCP -h 127.0.0.1 -u fridge_app -D fridge_planner -Nse "SELECT graph, status, COUNT(*) FROM agent_job WHERE (graph = \"dinner_plan\" AND status IN (\"queued\", \"resuming\")) OR (graph = \"meal_record\" AND status = \"resuming\") GROUP BY graph, status"'
 ```
 
 재전송·복구 정책(주기, 멈춘 `running` 회수)은 확정된 계약이 아니며 R2·R6 합의 후 `docs/contracts/state.md`에 반영한다.
@@ -139,3 +161,29 @@ Worker 시작 시 Broker 연결 재시도는 제한하며, 기동 실패 시 로
 - 새 이미지 배포 실패 시 이전 Worker digest로 worker.env를 복원하고 동일 up 명령으로 교체한다. 데이터 볼륨을 삭제하지 않는다.
 
 공식 근거: [Celery Redis 구성](https://docs.celeryq.dev/en/stable/getting-started/backends-and-brokers/redis.html), [Worker 실행·종료](https://docs.celeryq.dev/en/stable/userguide/workers.html).
+
+
+### 식후 미응답 만료 작업 (API 서버)
+
+마이그레이션 013·014와 새 API 이미지를 적용한 뒤 API 서버의 `/opt/fridge-planner/infra`에서 실행한다.
+
+```bash
+sudo docker compose --env-file .env -f compose.backend.yaml exec -T api python -m app.jobs.expire_meals
+```
+
+기본 한 번에 최대 50건을 종료한다. 실행 시작 시각까지 기한이 지난 작업을 페이지로 조회한다. 실패한 작업을 건너뛰고 다음 페이지를 확인하며, 실패한 작업은 다음 실행에서 다시 시도한다. 마감 전이거나 응답이 먼저 선점된 작업은 유지한다. 자동 실행이 필요한 환경에서는 이 디렉터리의 `worker/fridge-meal-expiry.service`와 `worker/fridge-meal-expiry.timer`를 API 서버의 `/etc/systemd/system/`에 설치한다. `sudo systemctl daemon-reload`와 `sudo systemctl enable --now fridge-meal-expiry.timer`를 실행한다. 실행 기록은 `sudo journalctl -u fridge-meal-expiry.service`로 확인한다.
+
+B5 체크포인트에 같은 가구의 정리 대상 접시 사진이 있으면, 종료·기록과 같은 트랜잭션에서 내부 `meal_photo_cleanup` 목록에 정리 요청을 남긴다. 실제 객체 정리는 아래 작업에서 처리한다.
+
+
+### 접시 사진 정리 작업 (API 서버)
+
+마이그레이션 014·016과 새 API 이미지를 적용하고, 운영 사진 버킷 설정 및 API 역할의 사진 객체 읽기·쓰기·삭제 권한을 확인한 뒤 실행한다.
+
+```bash
+sudo docker compose --env-file .env -f compose.backend.yaml exec -T api python -m app.jobs.cleanup_meal_photos
+```
+
+기본 실행 한 번에 최대 50건을 시도하며 실패도 포함한다. 오류와 미완료 요청은 10분 뒤부터 재시도할 수 있다. 시도 가능한 요청은 예약 시각이 오래된 순으로 처리하므로 앞 요청이 실패해도 뒤 요청이 다음 실행에서 처리된다. 잘못된 자르기 좌표는 값 없이 경고하고 달력용 사진을 만들지 않는다. 사용자가 삭제 중인 사진의 달력용 객체 삭제는 일반 사진 삭제 복구 경로에서 처리한다(#102).
+
+자동 실행이 필요한 경우 `worker/fridge-meal-photo-cleanup.service`와 `worker/fridge-meal-photo-cleanup.timer`를 API 서버의 `/etc/systemd/system/`에 설치한다. `sudo systemctl daemon-reload` 후 `sudo systemctl enable --now fridge-meal-photo-cleanup.timer`를 실행한다. 기본 주기는 이전 실행 종료 후 5분이고 서비스 실행 제한은 120초다. `sudo journalctl -u fridge-meal-photo-cleanup.service`에서 `completed`와 `pending`을 확인한다.

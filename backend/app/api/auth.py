@@ -10,7 +10,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
 from pymysql.err import MySQLError
 
-from app.api.errors import api_error
+from app.api.errors import api_error, documented_errors
 from app.auth.access_token import (
     ACCESS_TOKEN_TTL_SECONDS,
     AccessTokenService,
@@ -137,7 +137,9 @@ def get_authenticated_user(
     )
 
 
-@router.post("/auth/kakao/challenge", response_model=KakaoChallenge)
+@router.post(
+    "/auth/kakao/challenge", response_model=KakaoChallenge, responses=documented_errors(503)
+)
 def issue_kakao_challenge(response: Response) -> KakaoChallenge:
     _configured_kakao_verifier()
     _configured_access_tokens()
@@ -151,7 +153,7 @@ def issue_kakao_challenge(response: Response) -> KakaoChallenge:
     return KakaoChallenge(nonce=nonce)
 
 
-@router.post("/auth/kakao", response_model=LoginResult)
+@router.post("/auth/kakao", response_model=LoginResult, responses=documented_errors(401, 503))
 def login_with_kakao(request: KakaoLoginRequest, response: Response) -> LoginResult | JSONResponse:
     tokens = _configured_access_tokens()
     try:
@@ -169,7 +171,7 @@ def login_with_kakao(request: KakaoLoginRequest, response: Response) -> LoginRes
     return LoginResult(access_token=tokens.issue(user_id))
 
 
-@router.get("/me", response_model=CurrentUser)
+@router.get("/me", response_model=CurrentUser, responses=documented_errors(401, 503))
 def get_me(
     user: Annotated[AuthenticatedUser | None, Depends(get_authenticated_user)],
     response: Response,

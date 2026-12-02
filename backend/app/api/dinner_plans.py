@@ -1,0 +1,194 @@
+"""List and read approved plans without exposing their stored graph state."""
+
+import logging
+from datetime import date, datetime
+from typing import Annotated, Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query, Response
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, ValidationError
+from pymysql.err import MySQLError
+
+from app.api.auth import AuthenticatedUser, get_authenticated_user
+from app.api.errors import api_error, documented_errors
+from app.db.connection import open_mysql
+from app.db.dinner_plans import InvalidDinnerPlanData, list_dinner_plans, read_dinner_plan
+
+logger = logging.getLogger(__name__)
+router = APIRouter(prefix="/v1/households/{hid}/dinner-plans", tags=["dinner plans"])
+
+
+class PlanResponseModel(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+
+class Menu(PlanResponseModel):
+    name: str
+    menu_id: str | None = None
+    version: int | None = None
+
+
+class Product(PlanResponseModel):
+    product_id: str
+    name: str
+    source: str
+
+
+class Ingredient(PlanResponseModel):
+    ingredient_id: str
+    name: str
+    unit: str
+    need_min: float | None
+    need_max: float | None
+    presence: bool | None = None
+    to_buy: bool
+
+
+class IngredientCheck(PlanResponseModel):
+    ingredient_id: str
+    present: bool | None = None
+    without: bool | None = None
+
+
+class Portion(PlanResponseModel):
+    adult: int
+    child: int
+
+
+class MealRecordJob(PlanResponseModel):
+    child_id: UUID
+    job_id: UUID
+
+
+class DinnerPlanItem(PlanResponseModel):
+    plan_id: UUID
+    meal_date: date
+    version: int
+    status: Literal["approved", "substitute"]
+    menu: Menu
+    approved_at: datetime
+
+
+class DinnerPlanPage(PlanResponseModel):
+    items: list[DinnerPlanItem]
+    next_cursor: str | None
+
+
+class DinnerPlanDetail(DinnerPlanItem):
+    approved_by: str
+    child_tip: str | None = None
+    challenge_vegetable: str | None = None
+    food_groups: list[str]
+    basis_servings: Portion | None = None
+    ingredients: list[Ingredient] | None = None
+    ingredient_checks: list[IngredientCheck] | None = None
+    to_buy: list[str] | None = None
+    product: Product | None = None
+    meal_record_jobs: list[MealRecordJob]
+
+
+ActiveUser = Annotated[AuthenticatedUser | None, Depends(get_authenticated_user)]
+
+
+def _access_error(user: AuthenticatedUser | None, hid: UUID) -> JSONResponse | None:
+    if user is None:
+        return api_error(401, "UNAUTHENTICATED", "로그인이 필요합니다.", no_store=True)
+    if str(hid) not in user.household_ids:
+        return _not_found()
+    return None
+
+
+def _not_found() -> JSONResponse:
+    return api_error(404, "DINNER_PLAN_NOT_FOUND", "저녁 계획을 찾을 수 없습니다.", no_store=True)
+
+
+def _store_error(error: Exception) -> JSONResponse:
+    logger.error("dinner plan store unavailable exception_type=%s", type(error).__name__)
+    return api_error(
+        503, "DINNER_PLAN_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True
+    )
+
+
+def _data_error(error: Exception) -> JSONResponse:
+    logger.error("invalid stored dinner plan exception_type=%s", type(error).__name__)
+    return api_error(
+        500, "DINNER_PLAN_DATA_INVALID", "저녁 계획을 표시할 수 없습니다.", no_store=True
+    )
+
+
+def _decode_cursor(value: str) -> tuple[date, str]:
+    day, _, plan_id = value.partition(":")
+    parsed_day = date.fromisoformat(day)
+    parsed_id = UUID(plan_id)
+    if value != f"{parsed_day.isoformat()}:{parsed_id}":
+        raise ValueError("Invalid dinner plan cursor")
+    return parsed_day, str(parsed_id)
+
+
+@router.get("", response_model=DinnerPlanPage, responses=documented_errors(401, 404, 500, 503))
+def get_dinner_plans(
+    hid: UUID,
+    response: Response,
+    user: ActiveUser,
+    start_date: date | None = None,
+    end_date: date | None = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    cursor: Annotated[str | None, Query(max_length=47)] = None,
+) -> DinnerPlanPage | JSONResponse:
+    if error := _access_error(user, hid):
+        return error
+    if start_date is not None and end_date is not None and start_date > end_date:
+        return api_error(
+            422, "INVALID_DATE_RANGE", "조회 날짜 범위를 확인해 주세요.", no_store=True
+        )
+    try:
+        before = _decode_cursor(cursor) if cursor is not None else None
+    except ValueError:
+        return api_error(422, "INVALID_CURSOR", "조회 위치를 확인해 주세요.", no_store=True)
+
+    try:
+        with open_mysql() as connection:
+            rows = list_dinner_plans(
+                connection,
+                str(hid),
+                start_date=start_date,
+                end_date=end_date,
+                before=before,
+                limit=limit + 1,
+            )
+        items = [DinnerPlanItem.model_validate(row) for row in rows[:limit]]
+    except (InvalidDinnerPlanData, ValidationError) as error:
+        return _data_error(error)
+    except (MySQLError, OSError, KeyError, ValueError) as error:
+        return _store_error(error)
+    last = items[-1] if len(rows) > limit else None
+    response.headers["Cache-Control"] = "no-store"
+    return DinnerPlanPage(
+        items=items, next_cursor=f"{last.meal_date}:{last.plan_id}" if last else None
+    )
+
+
+@router.get(
+    "/{plan_id}", response_model=DinnerPlanDetail, responses=documented_errors(401, 404, 500, 503)
+)
+def get_dinner_plan(
+    hid: UUID,
+    plan_id: UUID,
+    response: Response,
+    user: ActiveUser,
+) -> DinnerPlanDetail | JSONResponse:
+    if error := _access_error(user, hid):
+        return error
+    try:
+        with open_mysql() as connection:
+            row = read_dinner_plan(connection, str(hid), str(plan_id))
+        if row is None:
+            return _not_found()
+        detail = DinnerPlanDetail.model_validate(row)
+    except (InvalidDinnerPlanData, ValidationError) as error:
+        return _data_error(error)
+    except (MySQLError, OSError, KeyError, ValueError) as error:
+        return _store_error(error)
+    response.headers["Cache-Control"] = "no-store"
+    return detail

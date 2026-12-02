@@ -26,6 +26,7 @@ from app.db.households.profiles import (
     ProfileForbidden,
     ProfileNotFound,
     ProfileVersionConflict,
+    UnknownProfileIngredient,
     read_household_profile,
     read_profile_menu_conditions,
     update_household_profile,
@@ -361,10 +362,30 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
         expected_version=3,
         choices=ConsentChoices(service_use=True, allergy_sensitive_data=True),
     )
+    try:
+        patch_profile(
+            1,
+            allergies=[{**profile_allergies[0], "ingredients": ["대두", "invalid_item", "invalid_item"]}],
+        )
+    except UnknownProfileIngredient as error:
+        assert error.positions == [(0, 1), (0, 2)]
+        assert read_household_profile(connection, household_id=household_id, user_id=user_id)[0] == 1
+    else:
+        raise AssertionError("An unknown profile ingredient was accepted")
+
+    profile_allergies[0]["ingredients"].append("양파")
     assert patch_profile(1, allergies=profile_allergies)[2] == profile_allergies
+    try:
+        patch_profile(2, allergies=[{**profile_allergies[0], "ingredients": ["unknown_new_value"]}])
+    except UnknownProfileIngredient:
+        saved = read_household_profile(connection, household_id=household_id, user_id=user_id)
+        assert saved[0] == 2 and saved[2] == profile_allergies
+    else:
+        raise AssertionError("An unknown ingredient overwrote a saved profile")
     assert read_profile_menu_conditions(connection, household_id=household_id) == {
         "allergy_status": "known",
         "allergies": ["대두"],
+        "required_exclusions": ["양파"],
         "servings": {"adults": 2, "children": 1},
     }
     update_household_consents(

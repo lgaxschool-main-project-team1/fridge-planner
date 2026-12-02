@@ -1,10 +1,13 @@
 import json
 from contextlib import closing
+from functools import cache
 from typing import Any
 
 from pymysql.connections import Connection
 
 from app.db.households.consents import read_current_consent
+from app.planning import allergens
+from app.planning.catalog import Catalog, load_catalog
 from app.planning.conditions import DEFAULT_SERVINGS
 
 
@@ -26,6 +29,31 @@ class AllergyConsentRequired(Exception):
 
 class ProfileMemberMismatch(Exception):
     pass
+
+
+class UnknownProfileIngredient(Exception):
+    def __init__(self, positions: list[tuple[int, int]]) -> None:
+        super().__init__("Unrecognized profile allergy ingredient")
+        self.positions = positions
+
+
+@cache
+def _profile_catalog() -> Catalog:
+    return load_catalog()
+
+
+def _split_allergy_ingredients(values: set[str]) -> tuple[list[str], list[str]]:
+    standard = []
+    exclusions = []
+    for value in sorted(values):
+        try:
+            allergens.normalize(value)
+        except allergens.UnknownAllergen:
+            # Keep legacy unknown values in the exclusions field so planning still holds.
+            exclusions.append(value)
+        else:
+            standard.append(value)
+    return standard, exclusions
 
 
 _READ_PROFILE = """
@@ -106,6 +134,22 @@ def update_household_profile(
                 row["member_id"] not in member_ids for row in allergies
             ):
                 raise ProfileMemberMismatch
+            if "allergies" in changes:
+                _, exclusions = _split_allergy_ingredients(
+                    {value for row in allergies for value in row["ingredients"]}
+                )
+                invalid = {
+                    value for value in exclusions if _profile_catalog().id_for_name(value) is None
+                }
+                if invalid:
+                    raise UnknownProfileIngredient(
+                        [
+                            (member_index, ingredient_index)
+                            for member_index, row in enumerate(allergies)
+                            for ingredient_index, value in enumerate(row["ingredients"])
+                            if value in invalid
+                        ]
+                    )
             allergies = [row for row in allergies if row["member_id"] in member_ids]
             version += 1
             cursor.execute(
@@ -140,10 +184,15 @@ def read_profile_menu_conditions(connection: Connection, *, household_id: str) -
     members = profile["members"]
     known_ids = {row["member_id"] for row in allergies if row["status"] != "unknown"}
     all_known = bool(members) and known_ids == {member["member_id"] for member in members}
+    standard, exclusions = _split_allergy_ingredients(
+        {item for row in allergies for item in row["ingredients"]}
+    )
     conditions: dict[str, Any] = {
         "allergy_status": "known" if all_known else "unknown",
-        "allergies": sorted({item for row in allergies for item in row["ingredients"]}),
+        "allergies": standard,
     }
+    if exclusions:
+        conditions["required_exclusions"] = exclusions
     if members:
         conditions["servings"] = {
             "adults": sum(member["kind"] == "adult" for member in members)

@@ -1,0 +1,513 @@
+"""Test A approval fan-out and real persisted graph B responses on MySQL."""
+
+import json
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+from datetime import date, datetime, timezone
+from io import BytesIO
+from unittest.mock import Mock, patch
+from uuid import uuid4
+
+from celery import Celery
+from PIL import Image
+
+from app.db.connection import open_mysql
+from app.db.dinner_plans import list_dinner_plans, read_dinner_plan
+from app.db.meal_records import save_meal_record
+from app.jobs.accept_response import accept_job_response
+from app.jobs.cleanup_meal_photos import cleanup_meal_photos
+from app.jobs.dispatch import dispatch_pending_jobs
+from app.jobs.execution import run_pending_job
+from app.jobs.expire_meals import _checkpoint_values, expire_due_meals, expire_waiting_meal
+from app.jobs.reader import read_mysql_job_summary
+from app.worker.config import JOB_TASK
+from app.worker.tasks import register_job_task
+from app.worker.tools_factory import tools_for_job
+
+household_id, user_id, source_id, first, second = (str(uuid4()) for _ in range(5))
+meal_date = date.today().isoformat()
+now = datetime.now(timezone.utc)
+approval = {
+    "status": "approved",
+    "menu": {"name": "시연 메뉴"},
+    "challenge_vegetable": "브로콜리",
+    "food_groups": ["채소"],
+}
+
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    cursor.execute("INSERT INTO app_user (id) VALUES (%s)", (user_id,))
+    cursor.execute(
+        "INSERT INTO household (id, display_name) VALUES (%s, 'Approval smoke')",
+        (household_id,),
+    )
+    cursor.execute(
+        "INSERT INTO household_profile (household_id, version, profile) VALUES (%s, 1, %s)",
+        (
+            household_id,
+            json.dumps(
+                {
+                    "members": [
+                        {"kind": "child", "member_id": first},
+                        {"kind": "child", "member_id": second},
+                    ]
+                }
+            ),
+        ),
+    )
+
+
+def seed_approval(job_id, household_id):
+    with open_mysql() as connection, closing(connection.cursor()) as cursor:
+        cursor.execute(
+            """
+            INSERT INTO agent_job
+              (id, household_id, created_by, graph, status, version, request_payload,
+               accepted_input, accepted_by, accepted_at, created_at, updated_at)
+            VALUES (%s, %s, %s, 'dinner_plan', 'resuming', 2, %s, %s, %s,
+                    UTC_TIMESTAMP(6), UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))
+            """,
+            (
+                job_id,
+                household_id,
+                user_id,
+                json.dumps({"meal_date": meal_date}),
+                json.dumps({"approved": True}),
+                json.dumps({"id": user_id, "role": "parent"}),
+            ),
+        )
+
+
+seed_approval(source_id, household_id)
+
+
+def invoke_approved_graph(job, response):
+    assert response["approved"] is True
+    return {"result": approval}
+
+
+def approve():
+    return run_pending_job(
+        source_id, open_connection=open_mysql, invoke_graph=invoke_approved_graph
+    )
+
+
+assert approve() == "saved"
+assert approve() == "skipped"
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    plan = read_mysql_job_summary(connection, source_id, household_id)["result"]
+    jobs = {row["child_id"]: row["job_id"] for row in plan["meal_record_jobs"]}
+    assert set(jobs) == {first, second}
+    assert plan["version"] == 1
+    cursor.execute("SELECT COUNT(*) FROM dinner_plan WHERE source_job_id=%s", (source_id,))
+    assert cursor.fetchone() == (1,)
+    cursor.execute(
+        "SELECT COUNT(*) FROM dinner_plan_child_job WHERE plan_id=%s", (plan["plan_id"],)
+    )
+    assert cursor.fetchone() == (2,)
+
+app = Celery("meal-record-smoke")
+register_job_task(app, tools_for_job=tools_for_job)
+
+
+def answer(child, kind, data, *, redispatch=False):
+    job_id = jobs[child]
+    with open_mysql() as connection:
+        state = read_mysql_job_summary(connection, job_id, household_id)
+        assert state["pending_input"]["type"] == kind
+        assert accept_job_response(
+            connection,
+            job_id=job_id,
+            household_id=household_id,
+            pending_type=kind,
+            expected_version=state["version"],
+            response_data=data,
+            actor_id=user_id,
+            actor_role="parent",
+            request_time=now,
+        )
+    if not redispatch:
+        assert app.tasks[JOB_TASK](job_id) == "saved"
+        return
+
+    notifications = []
+    with open_mysql() as connection:
+        for _ in range(2):
+            dispatch_pending_jobs(connection, publish=notifications.append)
+        pending = read_mysql_job_summary(connection, job_id, household_id)
+        assert pending["status"] == "running"
+        assert pending["version"] == state["version"] + 1
+    assert notifications.count(job_id) == 2
+    assert jobs[second] not in notifications
+
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        outcomes = list(workers.map(app.tasks[JOB_TASK], [job_id, job_id]))
+    assert sorted(outcomes) == ["saved", "skipped"], outcomes
+    with open_mysql() as connection:
+        resumed = read_mysql_job_summary(connection, job_id, household_id)
+    assert resumed["version"] == state["version"] + 3
+    assert resumed["pending_input"]["type"] == "submit_plate_image"
+    print("MySQL dinner redispatch: duplicate notifications were claimed once.")
+
+
+# Recovery can advance the ledger version before the first B1 response.
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    cursor.execute("UPDATE agent_job SET version=version+2 WHERE id=%s", (jobs[first],))
+
+answer(first, "confirm_meal", {"ate": True}, redispatch=True)
+answer(first, "submit_plate_image", {"image_id": None})
+answer(first, "confirm_taste", {"tasted_knowingly": True})
+with open_mysql() as connection:
+    assert (
+        read_mysql_job_summary(connection, jobs[second], household_id)["pending_input"]["type"]
+        == "confirm_meal"
+    )
+
+answer(second, "confirm_meal", {"ate": False})
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    cursor.execute(
+        "SELECT child_id, record FROM meal_record WHERE household_id=%s", (household_id,)
+    )
+    records = {child: json.loads(record) for child, record in cursor.fetchall()}
+assert records[first]["status"] == "confirmed"
+assert records[first]["tasted_knowingly"] is True
+assert records[second]["status"] == "not_eaten"
+assert records[second]["tasted_knowingly"] is None
+assert {row["plan_id"] for row in records.values()} == {plan["plan_id"]}
+correcting_job = str(uuid4())
+corrected = save_meal_record({**records[first], "tasted_knowingly": False}, correcting_job)
+assert corrected["revision"] == 2
+assert save_meal_record(records[first], jobs[first]) == records[first]
+assert save_meal_record(corrected, correcting_job) == corrected
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    cursor.execute(
+        "SELECT revision FROM meal_record WHERE household_id=%s AND child_id=%s",
+        (household_id, first),
+    )
+    assert cursor.fetchone() == (2,)
+
+empty_household = str(uuid4())
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    cursor.execute(
+        "INSERT INTO household (id, display_name) VALUES (%s, 'Approval without children')",
+        (empty_household,),
+    )
+
+substitute_id, invalid_id = str(uuid4()), str(uuid4())
+for job_id, target, result in (
+    (
+        substitute_id,
+        empty_household,
+        {**approval, "status": "substitute", "accepted": True, "challenge_vegetable": None},
+    ),
+    (invalid_id, household_id, {"status": "approved"}),
+):
+    seed_approval(job_id, target)
+    assert (
+        run_pending_job(
+            job_id,
+            open_connection=open_mysql,
+            invoke_graph=lambda *_: {"result": result},
+        )
+        == "saved"
+    )
+
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    result = read_mysql_job_summary(connection, substitute_id, empty_household)["result"]
+    assert result["status"] == "substitute" and result["meal_record_jobs"] == []
+    cursor.execute("SELECT status, error_code FROM agent_job WHERE id=%s", (invalid_id,))
+    assert cursor.fetchone() == ("failed", "INVALID_DINNER_APPROVAL")
+    cursor.execute("SELECT COUNT(*) FROM dinner_plan WHERE source_job_id=%s", (invalid_id,))
+    assert cursor.fetchone() == (0,)
+print("MySQL dinner approval: one plan, two independent B1 jobs and dinner records verified.")
+
+second_plan_job = str(uuid4())
+seed_approval(second_plan_job, household_id)
+assert (
+    run_pending_job(
+        second_plan_job,
+        open_connection=open_mysql,
+        invoke_graph=lambda *_: {
+            "result": {
+                **approval,
+                "status": "substitute",
+                "accepted": True,
+                "product": {"product_id": "PROBE", "name": "시연 상품", "source": "mock"},
+            },
+        },
+    )
+    == "saved"
+)
+
+day = date.fromisoformat(meal_date)
+with open_mysql() as connection:
+    (first_page,) = list_dinner_plans(
+        connection, household_id, start_date=day, end_date=day, before=None, limit=1
+    )
+    (second_page,) = list_dinner_plans(
+        connection,
+        household_id,
+        start_date=day,
+        end_date=day,
+        before=(first_page["meal_date"], first_page["plan_id"]),
+        limit=2,
+    )
+    assert first_page["plan_id"] > second_page["plan_id"]
+    ordered = (first_page, second_page)
+    assert {row["status"] for row in ordered} == {"approved", "substitute"}
+    assert all(
+        len(read_dinner_plan(connection, household_id, row["plan_id"])["meal_record_jobs"]) == 2
+        for row in ordered
+    )
+    assert read_dinner_plan(connection, empty_household, first_page["plan_id"]) is None
+    assert (
+        list_dinner_plans(
+            connection,
+            household_id,
+            start_date=None,
+            end_date=None,
+            before=(second_page["meal_date"], second_page["plan_id"]),
+            limit=2,
+        )
+        == []
+    )
+print("MySQL dinner history: same-date cursor, household scope and both approval types verified.")
+
+# Use a new pair of children so B1 and B2 can create initial records.
+unanswered, eaten = str(uuid4()), str(uuid4())
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    cursor.execute(
+        "UPDATE household_profile SET profile=%s WHERE household_id=%s",
+        (
+            json.dumps(
+                {"members": [{"kind": "child", "member_id": cid} for cid in (unanswered, eaten)]}
+            ),
+            household_id,
+        ),
+    )
+
+
+def approve_for_expiry():
+    job_id = str(uuid4())
+    seed_approval(job_id, household_id)
+    assert (
+        run_pending_job(job_id, open_connection=open_mysql, invoke_graph=invoke_approved_graph)
+        == "saved"
+    )
+    with open_mysql() as connection:
+        return {
+            row["child_id"]: row["job_id"]
+            for row in read_mysql_job_summary(connection, job_id, household_id)["result"][
+                "meal_record_jobs"
+            ]
+        }
+
+
+jobs = approve_for_expiry()
+answer(eaten, "confirm_meal", {"ate": True})
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    cursor.execute(
+        "UPDATE agent_job SET deadline_at=UTC_TIMESTAMP(6)+INTERVAL 1 HOUR WHERE id IN (%s,%s)",
+        (jobs[unanswered], jobs[eaten]),
+    )
+    assert expire_due_meals(connection) == (0, 0)
+    cursor.execute(
+        "UPDATE agent_job SET deadline_at=UTC_TIMESTAMP(6) WHERE id IN (%s,%s)",
+        (jobs[unanswered], jobs[eaten]),
+    )
+    assert expire_due_meals(connection) == (2, 0)
+    assert expire_due_meals(connection) == (0, 0)
+    assert read_mysql_job_summary(connection, jobs[unanswered], household_id)["status"] == "expired"
+    completed = read_mysql_job_summary(connection, jobs[eaten], household_id)
+    assert completed["result_status"] == "approved"
+    assert completed["result"]["deadline_passed"] is True
+    assert completed["result"]["tasted_knowingly"] is None
+    cursor.execute(
+        "SELECT child_id, record FROM meal_record WHERE household_id=%s AND child_id IN (%s,%s)",
+        (household_id, unanswered, eaten),
+    )
+    expired_records = {child: json.loads(record) for child, record in cursor.fetchall()}
+    assert expired_records[unanswered]["status"] == "unconfirmed"
+    assert expired_records[eaten]["status"] == "confirmed"
+
+jobs = approve_for_expiry()
+answer(eaten, "confirm_meal", {"ate": True})
+answer(eaten, "submit_plate_image", {"image_id": None})
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    cursor.execute(
+        """
+        SELECT id, household_id, version, pending_type, request_payload
+        FROM agent_job WHERE id=%s
+        """,
+        (jobs[eaten],),
+    )
+    stale = cursor.fetchone()
+    assert expire_waiting_meal(connection, stale) is False  # still before the deadline
+    cursor.execute(
+        "UPDATE agent_job SET version=version+1, deadline_at=UTC_TIMESTAMP(6) WHERE id=%s",
+        (jobs[eaten],),
+    )
+    assert expire_waiting_meal(connection, stale) is False
+    assert expire_due_meals(connection) == (1, 0)
+    final = read_mysql_job_summary(connection, jobs[eaten], household_id)["result"]
+    assert final["deadline_passed"] is True and final["record_preserved"] is True
+    cursor.execute(
+        "SELECT record FROM meal_record WHERE household_id=%s AND child_id=%s",
+        (household_id, eaten),
+    )
+    assert json.loads(cursor.fetchone()[0]) == expired_records[eaten]
+    cursor.execute(
+        """
+        UPDATE agent_job SET pending_type='submit_plate_image', deadline_at=UTC_TIMESTAMP(6)
+        WHERE id=%s
+        """,
+        (jobs[unanswered],),
+    )
+    before_failure = read_mysql_job_summary(connection, jobs[unanswered], household_id)
+    assert expire_due_meals(connection) == (0, 1)  # B2 checkpoint missing
+    assert read_mysql_job_summary(connection, jobs[unanswered], household_id) == before_failure
+blocked = jobs[unanswered]
+jobs = approve_for_expiry()
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    cursor.execute(
+        """
+        UPDATE agent_job SET pending_type='confirm_taste',
+            deadline_at=UTC_TIMESTAMP(6)-INTERVAL 2 DAY
+        WHERE id=%s
+        """,
+        (jobs[eaten],),
+    )
+    cursor.execute(
+        "UPDATE agent_job SET deadline_at=UTC_TIMESTAMP(6)-INTERVAL 2 DAY WHERE id=%s",
+        (blocked,),
+    )
+    cursor.execute(
+        "UPDATE agent_job SET deadline_at=UTC_TIMESTAMP(6) WHERE id=%s", (jobs[unanswered],)
+    )
+    assert expire_due_meals(connection, limit=2) == (1, 2)
+    assert read_mysql_job_summary(connection, jobs[unanswered], household_id)["status"] == "expired"
+    for job_id in (blocked, jobs[eaten]):
+        assert read_mysql_job_summary(connection, job_id, household_id)["status"] == "needs_input"
+
+jobs = approve_for_expiry()
+answer(unanswered, "confirm_meal", {"ate": True})
+answer(unanswered, "submit_plate_image", {"image_id": None})
+photo_job, photo_id = jobs[unanswered], str(uuid4())
+crop = {"x": 0.1, "y": 0.2, "width": 0.7, "height": 0.6}
+# The current Worker still skips photos. Supply the B5 state expected once B3/B4
+# accept a photo while keeping the actual graph checkpoint and SQL transitions.
+checkpoint = {**_checkpoint_values(photo_job), "image_id": photo_id, "calendar_crop": crop}
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    cursor.execute(
+        """
+        INSERT INTO household_image
+            (id, household_id, uploaded_by, image_type, status, original_object_key,
+             created_at, updated_at)
+        VALUES (%s, %s, %s, 'plate_after', 'stored', %s, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))
+        """,
+        (photo_id, household_id, user_id, f"images/smoke/{photo_id}"),
+    )
+    cursor.execute("UPDATE agent_job SET deadline_at=UTC_TIMESTAMP(6) WHERE id=%s", (photo_job,))
+    cursor.execute(
+        """
+        SELECT id, household_id, version, pending_type, request_payload
+        FROM agent_job WHERE id=%s
+        """,
+        (photo_job,),
+    )
+    candidate = cursor.fetchone()
+    assert candidate[3] == "confirm_taste"
+    with patch("app.jobs.expire_meals._checkpoint_values", return_value=checkpoint):
+        assert expire_waiting_meal(connection, candidate) is True
+        assert expire_waiting_meal(connection, candidate) is False
+
+    final = read_mysql_job_summary(connection, photo_job, household_id)
+    assert final["status"] == "completed" and final["result"]["deadline_passed"] is True
+    assert final["result"]["meal_status"] == "confirmed"
+    assert final["result"]["tasted_knowingly"] is None
+    assert photo_id not in json.dumps(final)
+    cursor.execute(
+        "SELECT household_id, image_id, calendar_crop FROM meal_photo_cleanup WHERE job_id=%s",
+        (photo_job,),
+    )
+    [(queued_household, queued_image, queued_crop)] = cursor.fetchall()
+    assert (queued_household, queued_image, json.loads(queued_crop)) == (
+        household_id,
+        photo_id,
+        crop,
+    )
+    cursor.execute("SELECT status FROM household_image WHERE id=%s", (photo_id,))
+    assert cursor.fetchone() == ("stored",)
+print("MySQL meal expiry: B5 records the meal and queues photo cleanup once.")
+
+other_photo = str(uuid4())
+other_job = jobs[eaten]
+original_key = f"images/smoke/{photo_id}"
+other_key = f"images/smoke/{other_photo}"
+s3 = Mock()
+jpeg = BytesIO()
+Image.new("RGB", (48, 48), "green").save(jpeg, format="JPEG")
+s3.get_object.return_value = {"Body": BytesIO(jpeg.getvalue())}
+deletes = []
+
+
+def delete_object(**kwargs):
+    key = kwargs["Key"]
+    deletes.append(key)
+    if key == original_key and deletes.count(key) == 1:
+        raise OSError("temporary S3 failure")
+
+
+s3.delete_object.side_effect = delete_object
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    cursor.execute(
+        """
+        INSERT INTO household_image
+            (id, household_id, uploaded_by, image_type, status, original_object_key,
+             created_at, updated_at)
+        VALUES (%s, %s, %s, 'plate_after', 'stored', %s, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))
+        """,
+        (other_photo, household_id, user_id, other_key),
+    )
+    cursor.execute(
+        """
+        INSERT INTO meal_photo_cleanup (job_id, household_id, image_id, created_at)
+        VALUES (%s, %s, %s, UTC_TIMESTAMP(6)+INTERVAL 1 MICROSECOND)
+        """,
+        (other_job, household_id, other_photo),
+    )
+    cursor.execute(
+        "UPDATE meal_photo_cleanup SET created_at=created_at-INTERVAL 1 SECOND WHERE job_id=%s",
+        (photo_job,),
+    )
+    assert cleanup_meal_photos(connection, s3=s3, bucket="smoke", limit=1) == (0, 1)
+    cursor.execute("SELECT COUNT(*) FROM meal_photo_cleanup")
+    assert cursor.fetchone() == (2,)
+    assert cleanup_meal_photos(connection, s3=s3, bucket="smoke", limit=1) == (1, 0)
+    cursor.execute("SELECT job_id FROM meal_photo_cleanup")
+    assert cursor.fetchall() == ((photo_job,),)
+    cursor.execute("SELECT status FROM household_image WHERE id=%s", (photo_id,))
+    assert cursor.fetchone() == ("finalizing",)
+    cursor.execute("SELECT status FROM household_image WHERE id=%s", (other_photo,))
+    assert cursor.fetchone() == ("deleted",)
+
+    assert cleanup_meal_photos(connection, s3=s3, bucket="smoke", limit=1) == (0, 0)
+    cursor.execute(
+        "UPDATE meal_photo_cleanup SET next_attempt_at=UTC_TIMESTAMP(6) WHERE job_id=%s",
+        (photo_job,),
+    )
+    assert cleanup_meal_photos(connection, s3=s3, bucket="smoke", limit=1) == (1, 0)
+    assert cleanup_meal_photos(connection, s3=s3, bucket="smoke", limit=1) == (0, 0)
+    cursor.execute(
+        "SELECT status, finalized_object_key FROM household_image WHERE id=%s", (photo_id,)
+    )
+    assert cursor.fetchone() == (
+        "finalized",
+        f"images/{household_id}/plate_after/{photo_id}/calendar",
+    )
+    assert deletes.count(original_key) == 2 and deletes.count(other_key) == 1
+    s3.get_object.assert_called_once()
+    s3.put_object.assert_called_once()
+print("MySQL meal photo cleanup: retry retains request and continues past the blocked row.")
+
+app.close()
+print("MySQL meal expiry: late waits, stale versions, preserved records and repeat runs verified.")

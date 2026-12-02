@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 from pymysql.err import MySQLError
 
 from app.api.auth import AuthenticatedUser, get_authenticated_user
-from app.api.errors import api_error
+from app.api.errors import api_error, documented_errors
 from app.db.connection import open_mysql
 from app.db.households.profiles import (
     AllergyConsentRequired,
@@ -16,6 +16,7 @@ from app.db.households.profiles import (
     ProfileMemberMismatch,
     ProfileNotFound,
     ProfileVersionConflict,
+    UnknownProfileIngredient,
     read_household_profile,
     update_household_profile,
 )
@@ -132,11 +133,34 @@ def _profile_error(error: Exception) -> JSONResponse:
             "알레르기 정보의 구성원을 확인해 주세요.",
             no_store=True,
         )
-    logger.error("household profile store unavailable exception_type=%s", type(error).__name__)
+    if isinstance(error, UnknownProfileIngredient):
+        return api_error(
+            422,
+            "UNKNOWN_ALLERGY_INGREDIENT",
+            "알레르기 재료 이름을 확인해 주세요.",
+            no_store=True,
+            fields=[
+                {
+                    "loc": ["body", "allergies", member, "ingredients", ingredient],
+                    "type": "unknown_allergy_ingredient",
+                }
+                for member, ingredient in error.positions
+            ],
+        )
+    mysql_code = error.args[0] if isinstance(error, MySQLError) and error.args else None
+    logger.error(
+        "household profile store unavailable exception_type=%s mysql_code=%s",
+        type(error).__name__,
+        mysql_code if type(mysql_code) is int else None,
+    )
     return api_error(503, "PROFILE_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True)
 
 
-@router.get("/households/{hid}/profile", response_model=ProfileResponse)
+@router.get(
+    "/households/{hid}/profile",
+    response_model=ProfileResponse,
+    responses=documented_errors(401, 403, 404, 503),
+)
 def get_profile(
     hid: UUID,
     response: Response,
@@ -154,7 +178,11 @@ def get_profile(
     return _profile_response(str(hid), profile, response)
 
 
-@router.patch("/households/{hid}/profile", response_model=ProfileResponse)
+@router.patch(
+    "/households/{hid}/profile",
+    response_model=ProfileResponse,
+    responses=documented_errors(401, 403, 404, 409, 503),
+)
 def patch_profile(
     hid: UUID,
     request: ProfilePatch,
@@ -180,6 +208,7 @@ def patch_profile(
         AllergyConsentRequired,
         ProfileVersionConflict,
         ProfileMemberMismatch,
+        UnknownProfileIngredient,
         MySQLError,
         OSError,
         KeyError,

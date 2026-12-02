@@ -57,6 +57,15 @@ def normalize(value: str) -> str:
         raise UnknownAllergen(value) from exc
 
 
+def codes_named_in(text: str) -> frozenset[str]:
+    """Codes whose Korean name or alias appears inside free text (conservative).
+
+    "콩" counts as soybean, so 완두콩 is held for a soybean-allergic family.
+    """
+    names = {**_ALIASES, "콩": "soybean"}
+    return frozenset(code for name, code in names.items() if name in text)
+
+
 def normalize_all(values: Iterable[str]) -> frozenset[str]:
     return frozenset(normalize(v) for v in values)
 
