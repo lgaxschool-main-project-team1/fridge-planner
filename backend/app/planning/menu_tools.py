@@ -192,9 +192,7 @@ class R3MenuTools:
                     "name": combo["name"],
                     "is_new": menu_id not in favorites and menu_id not in recent,
                     "main_food_group": MAIN_FOOD_GROUPS.get(combo["main_category"]),
-                    "child_tip": combo["split"]["instruction"]
-                    if cond.servings["children"]
-                    else None,
+                    "child_tip": _child_tip(combo) if cond.servings["children"] else None,
                     "photo_targets": photo_targets,
                     "manual_ingredients": [
                         row for row in targets.values() if row not in photo_targets
@@ -294,7 +292,7 @@ class R3MenuTools:
 
         cond = self._conditions(conditions, excluded_ingredient_ids)
         result.update(_served(combo, cond))
-        result["child_tip"] = combo["split"]["instruction"] if cond.servings["children"] else None
+        result["child_tip"] = _child_tip(combo) if cond.servings["children"] else None
         amounts = merge_amounts(active_rows(combo, cond), cond.servings)
         presence_by_id = _presence_index(presence)
         missing = {
@@ -927,3 +925,9 @@ def _not_ready(item, menus):
     if not menus.get(item["name"]):
         return "menu_pending"
     return None
+
+
+def _child_tip(combo):
+    """One line for the child's portion: the split instruction, or the tip of a no-split menu."""
+    split = combo.get("split")
+    return split["instruction"] if split else combo.get("child_tip")

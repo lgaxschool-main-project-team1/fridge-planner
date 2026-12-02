@@ -190,28 +190,36 @@
       "description": "가족 모두의 몫을 함께 준비하는 단계"
     },
     "split": {
-      "type": "object",
-      "required": [
-        "after_step",
-        "instruction"
-      ],
-      "additionalProperties": false,
-      "description": "가족별 분리 지점",
-      "properties": {
-        "after_step": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "공통 단계의 마지막 번호와 같아야 한다 (공통 단계가 남은 채 분리 금지)"
+      "description": "가족별 분리 지점. 처음부터 끝까지 함께 먹는 메뉴는 null(분리 없음): 그때 finishes는 비우고 child_tip을 쓴다",
+      "anyOf": [
+        {
+          "type": "object",
+          "required": [
+            "after_step",
+            "instruction"
+          ],
+          "additionalProperties": false,
+          "description": "가족별 분리 지점",
+          "properties": {
+            "after_step": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "공통 단계의 마지막 번호와 같아야 한다 (공통 단계가 남은 채 분리 금지)"
+            },
+            "instruction": {
+              "type": "string",
+              "description": "예: 고춧가루 넣기 전에 아이 몫을 덜어 둔다"
+            },
+            "reason": {
+              "type": "string",
+              "description": "왜 여기서 나누는가 (맵기, 질감, 간)"
+            }
+          }
         },
-        "instruction": {
-          "type": "string",
-          "description": "예: 고춧가루 넣기 전에 아이 몫을 덜어 둔다"
-        },
-        "reason": {
-          "type": "string",
-          "description": "왜 여기서 나누는가 (맵기, 질감, 간)"
+        {
+          "type": "null"
         }
-      }
+      ]
     },
     "finishes": {
       "type": "object",
@@ -339,11 +347,27 @@
               {
                 "if": {
                   "anyOf": [
-                    {"properties": {"placement": {"const": "mixed_in"}}},
-                    {"properties": {"recognizable": {"const": false}}}
+                    {
+                      "properties": {
+                        "placement": {
+                          "const": "mixed_in"
+                        }
+                      }
+                    },
+                    {
+                      "properties": {
+                        "recognizable": {
+                          "const": false
+                        }
+                      }
+                    }
                   ]
                 },
-                "then": {"required": ["awareness"]}
+                "then": {
+                  "required": [
+                    "awareness"
+                  ]
+                }
               }
             ]
           }
@@ -510,6 +534,11 @@
           "type": "string"
         }
       }
+    },
+    "child_tip": {
+      "type": "string",
+      "minLength": 1,
+      "description": "분리 없는 메뉴(split: null)의 아이 몫 팁 한 줄. 예: 아이 몫은 2cm 이하로 잘라 담는다"
     }
   },
   "$defs": {
@@ -693,8 +722,14 @@
       "then": {
         "properties": {
           "time": {
-            "required": ["measured"],
-            "properties": {"measured": {"const": true}}
+            "required": [
+              "measured"
+            ],
+            "properties": {
+              "measured": {
+                "const": true
+              }
+            }
           },
           "verification": {
             "required": [
@@ -716,7 +751,6 @@
               },
               "checklist": {
                 "required": [
-                  "split_point_works",
                   "amounts_ok",
                   "time_ok",
                   "challenge_awareness_ok"
@@ -742,6 +776,63 @@
         "required": [
           "verification"
         ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "verified"
+          },
+          "split": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "split"
+        ]
+      },
+      "then": {
+        "properties": {
+          "verification": {
+            "properties": {
+              "checklist": {
+                "required": [
+                  "split_point_works"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "split": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "split"
+        ]
+      },
+      "then": {
+        "required": [
+          "child_tip"
+        ],
+        "properties": {
+          "finishes": {
+            "properties": {
+              "adult": {
+                "maxItems": 0
+              },
+              "child": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
       }
     }
   ]
