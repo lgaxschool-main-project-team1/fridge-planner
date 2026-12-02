@@ -38,11 +38,11 @@ docker compose -p fridge-agent-demo --env-file demo-worker.env -f compose.worker
 
 `compose.worker.demo.yaml`은 시연 전용 팩토리 `app.worker.demo_tools_factory:tools_for_job`를 마운트해 지정한다. 진간장·고추장·식용유의 **가상 제품(Mock)** 확인 증빙을 넣는 팩토리이며 실제 성분표 확인이 아니다. 식용유는 카놀라유로 가정한다. 기본 팩토리는 증빙이 없어 `resolve_ingredients`에서 보류되는 것이 정상이다. 원본 성분 자료가 없는 제품 경로라 `label_hash` 일치 검사는 시연하지 않는다.
 
-`resolve_ingredients` 대기 화면에는 제품 ID가 실리지 않으므로 아래 값을 그대로 보낸다. 화면의 `items`에 있는 재료만 모두 한 번씩 담는다. `expected_version`은 작업 조회 값을 쓴다.
+`resolve_ingredients` 대기 화면에는 제품 ID가 실리지 않으므로 아래 값을 그대로 보낸다. 화면의 `items`에 있는 재료만 모두 한 번씩 담는다. `expected_version`의 `3`은 예시이며, 요청 직전에 작업 조회 응답의 최신 `version` 숫자(따옴표 없이)로 바꾼다.
 
 ```json
 {
-  "expected_version": "<작업 조회의 version>",
+  "expected_version": 3,
   "type": "resolve_ingredients",
   "data": {
     "items": [
