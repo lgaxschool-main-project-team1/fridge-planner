@@ -39,7 +39,7 @@ macOS·Linux는 `backend/.venv/bin/python tools/r3-safety-eval/run_eval.py --spl
 
 측정일 2026-12-02, 코드 `feat/r3-safety-eval`(develop `e83e184` 기준). 아래 지문의 카탈로그에서 만든 시험셋이다.
 
-카탈로그: combos.json sha256:ebdbc5202f39, ingredients.json sha256:6381cf27f7b5
+카탈로그: combos.json sha256:e696b5e83d3f, ingredients.json sha256:6381cf27f7b5
 
 | 지표 | 목표 | 개발셋 사례 | 개발셋 위반 | 고정 시험셋 사례 | 고정 시험셋 위반 |
 | --- | --- | ---: | ---: | ---: | ---: |

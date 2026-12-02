@@ -3,7 +3,7 @@
     "combo_id": "C001",
     "version": 1,
     "name": "닭고기 채소볶음 — 어른 매콤 / 아이 간장",
-    "status": "candidate",
+    "status": "testing",
     "main_category": "닭고기",
     "cooking_type": "볶음",
     "servings_basis": {
@@ -11,9 +11,9 @@
       "children": 1
     },
     "time": {
-      "total_min": 25,
+      "total_min": 26,
       "active_min": 20,
-      "measured": false
+      "measured": true
     },
     "ingredients": [
       {
@@ -272,8 +272,18 @@
       "당근은 포크로 쉽게 들어갈 만큼 익힌다"
     ],
     "verification": {
-      "cooked": false,
-      "notes": "조리 검수 전 후보. 분량·시간은 추정치"
+      "cooked": true,
+      "cooked_by": [
+        "R3"
+      ],
+      "cooked_on": "2026-12-02",
+      "checklist": {
+        "split_point_works": true,
+        "amounts_ok": true,
+        "time_ok": true,
+        "challenge_awareness_ok": true
+      },
+      "notes": "R3 실제 조리(2026-12-02, 브로콜리). 다 익을 무렵 아이 몫을 덜고 어른 몫만 양념을 달리해 볶음(분리 성립). 아이가 브로콜리를 알아봄. 분량은 R3 1인 판단(어른 2·아이 1), 다른 가족 기준 확인 전. 실측 26분(active_min 20은 추정, 미측정). 결과 사진 없음 → 다음 조리 때 직접 촬영해 photo_keys를 채우고 verified로 올린다."
     }
   },
   {
