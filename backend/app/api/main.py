@@ -5,6 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api import auth as auth_api
+from app.api import dinner_plans as dinner_plans_api
 from app.api import job_responses as job_responses_api
 from app.api import jobs as jobs_api
 from app.api.errors import (
@@ -30,6 +31,7 @@ app.include_router(household_invitations_api.router)
 app.include_router(invitation_acceptance_api.router)
 app.include_router(household_images_api.router)
 app.include_router(jobs_api.router)
+app.include_router(dinner_plans_api.router)
 app.include_router(job_responses_api.router)
 app.add_exception_handler(auth_api.AuthUnavailable, auth_api.auth_unavailable_handler)
 app.add_exception_handler(RequestValidationError, request_validation_error_handler)

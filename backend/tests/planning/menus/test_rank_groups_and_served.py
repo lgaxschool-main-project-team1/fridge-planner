@@ -53,6 +53,19 @@ def test_approved_plan_names_the_served_challenge_vegetable_and_groups(verified_
     assert result["food_groups"] == ["단백질", "채소"]
 
 
+@pytest.mark.parametrize("child_count", [0, 1])
+def test_recheck_returns_tip_only_with_a_child_serving(verified_catalog, child_count):
+    tools = R3MenuTools(verified_catalog)
+    conditions = confirmed_conditions(
+        verified_catalog, servings={"adults": 2, "children": child_count}
+    )
+    result = tools.recheck_plan("C001", 1, conditions, confirmations(tools, conditions))
+
+    assert result["ok"] is True
+    expected = verified_catalog.get("C001", 1)["split"]["instruction"] if child_count else None
+    assert result["child_tip"] == expected
+
+
 def test_vegetable_not_in_this_menu_is_not_served(verified_catalog):
     # A9 reloads the latest conditions: the week's goal changed to 시금치 while
     # waiting, but C001 offers 브로콜리·당근 only, so 시금치 is not on this plate.

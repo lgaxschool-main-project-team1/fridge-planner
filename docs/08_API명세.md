@@ -92,7 +92,7 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 | GET /households/{hid}/favorite-menus | 단골 메뉴 조회 | 가구 ID → 단골 메뉴 목록·버전 |
 | PUT /households/{hid}/favorite-menus | 단골 메뉴 설정 | 칩 선택(최대 20개)·검색 추가·건너뛰기·기대 버전 → 갱신 결과 |
 | POST /households/{hid}/dinner-plans | 저녁 계획 작업 시작 | 식사일, 선택 입력(어른 점심·어른 목표) → 202, 작업 ID·queued 상태 |
-| GET /households/{hid}/dinner-plans | 저녁 계획 이력 | 날짜 범위·페이지 → 확정 메뉴 목록 |
+| GET /households/{hid}/dinner-plans | 저녁 계획 이력 | `start_date`·`end_date`·`limit`·`cursor` → `items`·`next_cursor` |
 | GET /households/{hid}/dinner-plans/{plan_id} | 계획 상세 | 계획 ID → 확정 메뉴·아이 몫 팁·재료 확인 결과·부족 재료·검증 상태·승인자 |
 | GET /households/{hid}/shopping-list | 장보기 조회 | 페이지 → 부족 재료 항목·상태 |
 | PATCH /households/{hid}/shopping-list/{item_id} | 구매 상태 변경 · 부모 | 구매 여부·기대 버전 → 갱신 항목 |
@@ -104,6 +104,9 @@ A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `approve_substi
 
 - 사전 검증(급식 겹침·알레르기)을 통과한 후보만 `choose_menu`에 담는다. 반려 후보는 내보내지 않는다.
 - `confirm_ingredients`는 사진에서 미확인인 재료와 사진 없이 확인할 양념·한도 초과 재료의 있어요/없어요 응답이다. 질문 항목은 `source: photo|manual`과 `pantry`를 포함한다. Flutter는 `pantry: true`만 묶고 나머지는 개별 확인한다(기획서 13·20쪽).
+- 확정 계획 조회는 활성 가구 구성원에게 허용한다. 가구 밖 사용자와 없는 계획은 동일하게 `404 DINNER_PLAN_NOT_FOUND`를 반환한다. 응답에는 `Cache-Control: no-store`를 설정한다.
+- 목록의 날짜 범위는 양 끝을 포함한다. 식사일·계획 ID 내림차순으로 정렬한다. 같은 식사일의 순서는 승인 시각과 무관하다. `limit`의 기본값은 20, 최대 100이다. 다음 페이지에는 같은 날짜 범위와 반환된 `next_cursor`를 사용한다. 마지막 페이지는 `next_cursor: null`이다.
+- 상세 조회에는 확정 메뉴, 승인자·UTC 시각, 아이 몫 팁, 재료·구매 목록 및 아이별 식후 기록 작업 ID가 포함된다. 이전에 팁을 저장하지 않은 계획은 `child_tip: null`이다. 대체 상품은 `status: substitute`와 `product`를 반환하며, 재료·구매 목록은 `null`이다. 확인 증빙 ID와 내부 기록은 응답에 포함하지 않는다.
 - 그래프 A 승인 작업의 결과에는 확정 계획의 `plan_id`·`version`과 `meal_record_jobs: [{child_id, job_id}]`가 들어간다. 승인 저장 시점에 등록된 아이별로 B1 작업을 한 건씩 만들며, 등록 아이가 없으면 빈 목록을 반환한다. 각 B 작업은 해당 `job_id`로 조회·응답한다.
 - 승인 시 부모 역할과 계획 버전을 확인하고 최종 알레르기·성분 검증을 다시 적용한다. 미확인 성분·알레르기 모름이 남아 있으면 `409 CONFIRMATION_REQUIRED`로 거부한다.
 - 장보기 연결은 부모 요청 시 부족 재료 1개부터다. 제휴 표시를 끈 가구에는 제휴 연결·대체 상품을 노출하지 않는다.

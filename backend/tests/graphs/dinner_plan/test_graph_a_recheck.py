@@ -613,6 +613,24 @@ def real_recheck(tools):
     return runner, job
 
 
+@pytest.mark.parametrize("child_count", [0, 1])
+def test_real_approval_carries_child_tip(verified_catalog, child_count):
+    conditions = base_conditions(
+        servings={"adults": 2, "children": child_count},
+        product_labels=all_labels(verified_catalog),
+    )
+    tools = R3Tools(verified_catalog, conditions)
+    runner, job = real_recheck(tools)
+    assert job.pending["kind"] == "approve_plan"
+    expected = verified_catalog.get("C001", 1)["split"]["instruction"] if child_count else None
+    assert job.pending["menu"]["child_tip"] == expected
+
+    job = reply(runner, job, {"approved": True})
+
+    assert (job.status, job.result_status) == ("done", "approved")
+    assert job.result["child_tip"] == expected
+
+
 @pytest.mark.parametrize("label_state", ["legacy", "unchanged", "changed", "missing"])
 def test_real_r3_recheck_checks_current_label_hash(verified_catalog, label_state):
     labels = all_labels(verified_catalog)

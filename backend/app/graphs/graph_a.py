@@ -533,7 +533,11 @@ def build_graph_a(tools: GraphATools, checkpointer):
         answer = interrupt(
             {
                 "kind": "approve_plan",
-                "menu": {k: menu.get(k) for k in ("menu_id", "name", "child_tip")},
+                "menu": {
+                    "menu_id": menu.get("menu_id"),
+                    "name": menu.get("name"),
+                    "child_tip": plan.get("child_tip", menu.get("child_tip")),
+                },
                 "ingredients": [
                     {k: row.get(k) for k in PLAN_INGREDIENT_FIELDS}
                     for row in plan.get("ingredients") or []
@@ -606,6 +610,7 @@ def build_graph_a(tools: GraphATools, checkpointer):
                 **served,
                 "ingredients": rows,
                 "basis_servings": final.get("basis_servings"),
+                "child_tip": final.get("child_tip", menu.get("child_tip")),
                 # A10 input: what to buy, from this final recheck (R3 #57).
                 "to_buy": [row["ingredient_id"] for row in rows if row.get("to_buy")],
                 "ingredient_checks": list(state.get("ingredient_checks") or []),
