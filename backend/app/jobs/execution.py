@@ -6,6 +6,7 @@ from typing import Any, Literal
 
 from pymysql.connections import Connection
 
+from app.jobs.dinner_approval import save_dinner_approval
 from app.jobs.outcome import fail_unreadable_job, save_job_outcome
 from app.jobs.worker_claim import ClaimedJob, take_queued_job
 from app.jobs.worker_resume import take_resuming_job
@@ -75,7 +76,22 @@ def run_pending_job(
         outcome = {"status": "failed", "error_code": GRAPH_EXECUTION_FAILED}
 
     with open_connection() as connection:
-        saved = save_job_outcome(connection, job, **outcome)
-        connection.commit()
+        if job.graph == "dinner_plan" and outcome.get("result_status") in {
+            "approved",
+            "substitute",
+        }:
+            connection.begin()
+            try:
+                saved = save_dinner_approval(connection, job, outcome)
+                if not saved:
+                    connection.rollback()
+                    return "stale"
+                connection.commit()
+            except Exception:
+                connection.rollback()
+                raise
+        else:
+            saved = save_job_outcome(connection, job, **outcome)
+            connection.commit()
 
     return "saved" if saved else "stale"

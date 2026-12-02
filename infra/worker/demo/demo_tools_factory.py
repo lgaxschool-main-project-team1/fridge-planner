@@ -11,6 +11,7 @@ from uuid import UUID
 from app.jobs.worker_claim import ClaimedJob
 from app.worker.tools_factory import (
     DinnerPlanTools,
+    MealRecordTools,
     SchoolMealTools,
     _dinner_catalog,
     create_tools_factory,
@@ -47,7 +48,9 @@ def _demo_dinner_tools(job: ClaimedJob) -> DemoDinnerPlanTools:
     return DemoDinnerPlanTools(job, _dinner_catalog())
 
 
-_select_tools = create_tools_factory(dinner_plan=_demo_dinner_tools, school_meal=SchoolMealTools)
+_select_tools = create_tools_factory(
+    dinner_plan=_demo_dinner_tools, school_meal=SchoolMealTools, meal_record=MealRecordTools
+)
 
 
 def tools_for_job(job: ClaimedJob) -> Any:

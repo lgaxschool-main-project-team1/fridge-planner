@@ -25,8 +25,6 @@ def register_job_task(
             # R2 registry: the stored graph name picks the builder (unknown -> ValueError).
             graph = build_graph(job.graph, tools_for_job(job), checkpointer=saver)
             config = {"configurable": {"thread_id": job.job_id}}
-            if response is not None:
-                return graph.invoke(Command(resume=response), config)
             # Request fields (meal_date, adult lunch/goal) first; server-owned IDs win.
             graph_input = {
                 **job.request_payload,
@@ -34,7 +32,14 @@ def register_job_task(
                 "household_id": job.household_id,
                 "graph": job.graph,
             }
-            return graph.invoke(graph_input, config)
+            if response is None:
+                return graph.invoke(graph_input, config)
+            if job.graph == "meal_record" and job.version == 3:
+                # The ledger creates B1 atomically with A. Initialize the graph's
+                # checkpoint when the first committed B1 response reaches the Worker.
+                if not graph.get_state(config).values:
+                    graph.invoke(graph_input, config)
+            return graph.invoke(Command(resume=response), config)
 
     # shared=False: register on this app only. Celery's default shares the task
     # globally, so a later app would silently keep the first callable.

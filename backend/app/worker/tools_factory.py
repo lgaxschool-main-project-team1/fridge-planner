@@ -5,6 +5,7 @@ from functools import lru_cache
 from typing import Any
 from uuid import UUID
 
+from app.db.meal_records import refresh_dinner_balance, save_meal_record
 from app.db.school_meals import save_school_meals
 from app.jobs.worker_claim import ClaimedJob
 from app.planning.catalog import Catalog, load_catalog
@@ -21,8 +22,11 @@ def create_tools_factory(
     *,
     dinner_plan: ToolsBuilder,
     school_meal: ToolsBuilder,
+    meal_record: ToolsBuilder | None = None,
 ) -> ToolsBuilder:
     builders = {"dinner_plan": dinner_plan, "school_meal": school_meal}
+    if meal_record is not None:
+        builders["meal_record"] = meal_record
 
     def select_tools(job: ClaimedJob) -> Any:
         builder = builders.get(job.graph)
@@ -104,6 +108,28 @@ class SchoolMealTools:
         return {"deleted": False}
 
 
+class MealRecordTools:
+    """Record a child dinner; the optional photo path waits for the Vision integration."""
+
+    def __init__(self, job: ClaimedJob):
+        self.job = job
+
+    def save_meal_record(self, record: dict[str, Any], job_id: str) -> dict[str, Any]:
+        if (
+            job_id != self.job.job_id
+            or record["household_id"] != self.job.household_id
+            or record["child_id"] != self.job.request_payload["child_id"]
+        ):
+            raise ValueError("Meal record does not belong to the claimed job")
+        return save_meal_record(record, job_id)
+
+    refresh_balance = staticmethod(refresh_dinner_balance)
+
+    def check_plate_photo(self, image_id: str) -> dict[str, Any]:
+        # B3 handles this as an unavailable reference without reading or deleting it.
+        raise PermissionError("Plate photo tools are not connected")
+
+
 @lru_cache(maxsize=1)
 def _dinner_catalog() -> Catalog:
     return load_catalog()
@@ -119,4 +145,6 @@ def tools_for_job(job: ClaimedJob) -> Any:
     return _select_tools(job)
 
 
-_select_tools = create_tools_factory(dinner_plan=_dinner_tools, school_meal=SchoolMealTools)
+_select_tools = create_tools_factory(
+    dinner_plan=_dinner_tools, school_meal=SchoolMealTools, meal_record=MealRecordTools
+)
