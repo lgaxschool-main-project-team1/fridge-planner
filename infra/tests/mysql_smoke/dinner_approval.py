@@ -4,6 +4,7 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from datetime import date, datetime, timezone
+from unittest.mock import patch
 from uuid import uuid4
 
 from celery import Celery
@@ -14,7 +15,7 @@ from app.db.meal_records import save_meal_record
 from app.jobs.accept_response import accept_job_response
 from app.jobs.dispatch import dispatch_pending_jobs
 from app.jobs.execution import run_pending_job
-from app.jobs.expire_meals import expire_due_meals, expire_waiting_meal
+from app.jobs.expire_meals import _checkpoint_values, expire_due_meals, expire_waiting_meal
 from app.jobs.reader import read_mysql_job_summary
 from app.worker.config import JOB_TASK
 from app.worker.tasks import register_job_task
@@ -383,6 +384,57 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     assert read_mysql_job_summary(connection, jobs[unanswered], household_id)["status"] == "expired"
     for job_id in (blocked, jobs[eaten]):
         assert read_mysql_job_summary(connection, job_id, household_id)["status"] == "needs_input"
+
+jobs = approve_for_expiry()
+answer(unanswered, "confirm_meal", {"ate": True})
+answer(unanswered, "submit_plate_image", {"image_id": None})
+photo_job, photo_id = jobs[unanswered], str(uuid4())
+crop = {"x": 0.1, "y": 0.2, "width": 0.7, "height": 0.6}
+# The current Worker still skips photos. Supply the B5 state expected once B3/B4
+# accept a photo while keeping the actual graph checkpoint and SQL transitions.
+checkpoint = {**_checkpoint_values(photo_job), "image_id": photo_id, "calendar_crop": crop}
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    cursor.execute(
+        """
+        INSERT INTO household_image
+            (id, household_id, uploaded_by, image_type, status, original_object_key,
+             created_at, updated_at)
+        VALUES (%s, %s, %s, 'plate_after', 'stored', %s, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))
+        """,
+        (photo_id, household_id, user_id, f"images/smoke/{photo_id}"),
+    )
+    cursor.execute("UPDATE agent_job SET deadline_at=UTC_TIMESTAMP(6) WHERE id=%s", (photo_job,))
+    cursor.execute(
+        """
+        SELECT id, household_id, version, pending_type, request_payload
+        FROM agent_job WHERE id=%s
+        """,
+        (photo_job,),
+    )
+    candidate = cursor.fetchone()
+    assert candidate[3] == "confirm_taste"
+    with patch("app.jobs.expire_meals._checkpoint_values", return_value=checkpoint):
+        assert expire_waiting_meal(connection, candidate) is True
+        assert expire_waiting_meal(connection, candidate) is False
+
+    final = read_mysql_job_summary(connection, photo_job, household_id)
+    assert final["status"] == "completed" and final["result"]["deadline_passed"] is True
+    assert final["result"]["meal_status"] == "confirmed"
+    assert final["result"]["tasted_knowingly"] is None
+    assert photo_id not in json.dumps(final)
+    cursor.execute(
+        "SELECT household_id, image_id, calendar_crop FROM meal_photo_cleanup WHERE job_id=%s",
+        (photo_job,),
+    )
+    [(queued_household, queued_image, queued_crop)] = cursor.fetchall()
+    assert (queued_household, queued_image, json.loads(queued_crop)) == (
+        household_id,
+        photo_id,
+        crop,
+    )
+    cursor.execute("SELECT status FROM household_image WHERE id=%s", (photo_id,))
+    assert cursor.fetchone() == ("stored",)
+print("MySQL meal expiry: B5 records the meal and queues photo cleanup once.")
 
 app.close()
 print("MySQL meal expiry: late waits, stale versions, preserved records and repeat runs verified.")

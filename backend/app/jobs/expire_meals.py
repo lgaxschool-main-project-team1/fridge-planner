@@ -70,12 +70,28 @@ def expire_waiting_meal(connection: Connection, row: tuple) -> bool:
                     or record["date"] != request["meal_date"]
                 ):
                     raise ValueError("Meal checkpoint does not match the stored job")
-                if output["plate_image_id"]:
-                    raise ValueError("Meal photo deadline cleanup is not configured")
 
                 saved, preserved = write_meal_record(
                     connection, record, job_id, replace="unconfirmed"
                 )
+                if image_id := output["plate_image_id"]:
+                    crop = output["calendar_crop"]
+                    cursor.execute(
+                        """
+                        INSERT INTO meal_photo_cleanup
+                            (job_id, household_id, image_id, calendar_crop, created_at)
+                        SELECT %s, household_id, id, %s, UTC_TIMESTAMP(6)
+                        FROM household_image
+                        WHERE id=%s AND household_id=%s AND image_type='plate_after'
+                          AND status IN ('stored', 'finalizing', 'deleting')
+                        """,
+                        (
+                            job_id,
+                            json.dumps(crop) if crop is not None else None,
+                            image_id,
+                            household_id,
+                        ),
+                    )
                 result = meal_record_result(saved, None, None, deadline_passed=True)
                 if preserved:
                     result["record_preserved"] = True
