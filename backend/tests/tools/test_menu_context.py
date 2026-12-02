@@ -88,3 +88,35 @@ def test_menu_context_refreshes_allergies_and_excludes_today_from_history(monkey
     assert result["food_group_counts"] == {"곡류": 1, "채소": 1}
     assert result["favorite_menu_ids"] == ["favorite-1"]
     assert result["recent_menu_ids"] == ["recent-1"]
+
+
+def test_profile_ingredient_excludes_reviewed_menu(monkeypatch, verified_catalog):
+    import json
+
+    from app.planning.menu_tools import R3MenuTools
+
+    connection = Mock()
+    cursor = connection.cursor.return_value
+    cursor.fetchone.return_value = (
+        1,
+        json.dumps({"members": [{"member_id": CHILD, "kind": "child"}]}),
+        json.dumps([{"member_id": CHILD, "status": "present", "ingredients": ["양파"]}]),
+    )
+    monkeypatch.setattr(menu_context, "open_mysql", lambda: nullcontext(connection))
+    context = menu_context.build_menu_context(
+        HOUSEHOLD,
+        TODAY,
+        child_id=CHILD,
+        school_source_id=None,
+        dinners=[],
+        favorite_menu_ids=[],
+        recent_menu_ids=[],
+        conditions={},
+    )
+
+    conditions = context["conditions"]
+    rank = R3MenuTools(verified_catalog).rank_menus
+    assert rank({**conditions, "required_exclusions": []})["candidates"]
+    assert conditions["allergies"] == []
+    assert conditions["required_exclusions"] == ["양파"]
+    assert rank(conditions)["candidates"] == []
