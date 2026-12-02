@@ -346,7 +346,8 @@ class R3MenuTools:
         for item in confirm:
             code, target = item["code"], item["target"]
             if code == "label_unconfirmed":
-                product_id = target.get("product_id") or current.get(target["ingredient_id"])
+                # Only the current product: facts for another product must not open a label check.
+                product_id = current.get(target["ingredient_id"])
                 if not isinstance(product_id, str) or not product_id:
                     product_id = None
                 row = {
