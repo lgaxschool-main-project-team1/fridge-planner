@@ -21,6 +21,7 @@ class ClaimedJob:
     graph: str
     version: int
     request_payload: dict[str, Any]
+    pending_type: str | None = None
 
 
 def take_queued_job(connection: Connection, job_id: str) -> ClaimedJob | None:

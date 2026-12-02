@@ -34,7 +34,7 @@ def register_job_task(
             }
             if response is None:
                 return graph.invoke(graph_input, config)
-            if job.graph == "meal_record" and job.version == 3:
+            if job.graph == "meal_record" and job.pending_type == "confirm_meal":
                 # The ledger creates B1 atomically with A. Initialize the graph's
                 # checkpoint when the first committed B1 response reaches the Worker.
                 if not graph.get_state(config).values:

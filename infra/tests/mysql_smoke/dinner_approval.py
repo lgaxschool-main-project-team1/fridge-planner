@@ -8,6 +8,7 @@ from uuid import uuid4
 from celery import Celery
 
 from app.db.connection import open_mysql
+from app.db.meal_records import save_meal_record
 from app.jobs.accept_response import accept_job_response
 from app.jobs.execution import run_pending_job
 from app.jobs.reader import read_mysql_job_summary
@@ -45,23 +46,30 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
             ),
         ),
     )
-    cursor.execute(
-        """
-        INSERT INTO agent_job
-          (id, household_id, created_by, graph, status, version, request_payload,
-           accepted_input, accepted_by, accepted_at, created_at, updated_at)
-        VALUES (%s, %s, %s, 'dinner_plan', 'resuming', 2, %s, %s, %s,
-                UTC_TIMESTAMP(6), UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))
-        """,
-        (
-            source_id,
-            household_id,
-            user_id,
-            json.dumps({"meal_date": meal_date}),
-            json.dumps({"approved": True}),
-            json.dumps({"id": user_id, "role": "parent"}),
-        ),
-    )
+
+
+def seed_approval(job_id, household_id):
+    with open_mysql() as connection, closing(connection.cursor()) as cursor:
+        cursor.execute(
+            """
+            INSERT INTO agent_job
+              (id, household_id, created_by, graph, status, version, request_payload,
+               accepted_input, accepted_by, accepted_at, created_at, updated_at)
+            VALUES (%s, %s, %s, 'dinner_plan', 'resuming', 2, %s, %s, %s,
+                    UTC_TIMESTAMP(6), UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))
+            """,
+            (
+                job_id,
+                household_id,
+                user_id,
+                json.dumps({"meal_date": meal_date}),
+                json.dumps({"approved": True}),
+                json.dumps({"id": user_id, "role": "parent"}),
+            ),
+        )
+
+
+seed_approval(source_id, household_id)
 
 
 def invoke_approved_graph(job, response):
@@ -112,6 +120,10 @@ def answer(child, kind, data):
     assert app.tasks[JOB_TASK](job_id) == "saved"
 
 
+# Recovery can advance the ledger version before the first B1 response.
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    cursor.execute("UPDATE agent_job SET version=version+2 WHERE id=%s", (jobs[first],))
+
 answer(first, "confirm_meal", {"ate": True})
 answer(first, "submit_plate_image", {"image_id": None})
 answer(first, "confirm_taste", {"tasted_knowingly": True})
@@ -132,5 +144,50 @@ assert records[first]["tasted_knowingly"] is True
 assert records[second]["status"] == "not_eaten"
 assert records[second]["tasted_knowingly"] is None
 assert {row["plan_id"] for row in records.values()} == {plan["plan_id"]}
+correcting_job = str(uuid4())
+corrected = save_meal_record({**records[first], "tasted_knowingly": False}, correcting_job)
+assert corrected["revision"] == 2
+assert save_meal_record(records[first], jobs[first]) == records[first]
+assert save_meal_record(corrected, correcting_job) == corrected
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    cursor.execute(
+        "SELECT revision FROM meal_record WHERE household_id=%s AND child_id=%s",
+        (household_id, first),
+    )
+    assert cursor.fetchone() == (2,)
+
+empty_household = str(uuid4())
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    cursor.execute(
+        "INSERT INTO household (id, display_name) VALUES (%s, 'Approval without children')",
+        (empty_household,),
+    )
+
+substitute_id, invalid_id = str(uuid4()), str(uuid4())
+for job_id, target, result in (
+    (
+        substitute_id,
+        empty_household,
+        {**approval, "status": "substitute", "accepted": True, "challenge_vegetable": None},
+    ),
+    (invalid_id, household_id, {"status": "approved"}),
+):
+    seed_approval(job_id, target)
+    assert (
+        run_pending_job(
+            job_id,
+            open_connection=open_mysql,
+            invoke_graph=lambda *_: {"result": result},
+        )
+        == "saved"
+    )
+
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    result = read_mysql_job_summary(connection, substitute_id, empty_household)["result"]
+    assert result["status"] == "substitute" and result["meal_record_jobs"] == []
+    cursor.execute("SELECT status, error_code FROM agent_job WHERE id=%s", (invalid_id,))
+    assert cursor.fetchone() == ("failed", "INVALID_DINNER_APPROVAL")
+    cursor.execute("SELECT COUNT(*) FROM dinner_plan WHERE source_job_id=%s", (invalid_id,))
+    assert cursor.fetchone() == (0,)
 app.close()
 print("MySQL dinner approval: one plan, two independent B1 jobs and dinner records verified.")
