@@ -114,6 +114,13 @@ def answer(child, kind, data, *, redispatch=False):
     with open_mysql() as connection:
         state = read_mysql_job_summary(connection, job_id, household_id)
         assert state["pending_input"]["type"] == kind
+        if redispatch:
+            with closing(connection.cursor()) as cursor:
+                cursor.execute(
+                    "UPDATE agent_job SET next_dispatch_at = UTC_TIMESTAMP(6) + INTERVAL 5 MINUTE "
+                    "WHERE id = %s",
+                    (job_id,),
+                )
         assert accept_job_response(
             connection,
             job_id=job_id,
@@ -125,6 +132,10 @@ def answer(child, kind, data, *, redispatch=False):
             actor_role="parent",
             request_time=now,
         )
+        if redispatch:
+            with closing(connection.cursor()) as cursor:
+                cursor.execute("SELECT next_dispatch_at FROM agent_job WHERE id = %s", (job_id,))
+                assert cursor.fetchone() == (None,)
     if not redispatch:
         assert app.tasks[JOB_TASK](job_id) == "saved"
         return

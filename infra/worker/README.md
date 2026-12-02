@@ -190,7 +190,7 @@ sudo docker compose --env-file .env -f compose.backend.yaml exec -T api python -
 
 ### 작업 알림 자동 재발행 (API 서버)
 
-마이그레이션 017과 새 API 이미지를 적용한다. Worker가 업무 Tool 팩토리를 사용하고 Redis에서 `oneeat.run_job`을 받을 수 있는 환경에서만 사용한다. API 서버에서 Worker 연결을 확인한 뒤 다음 명령을 실행한다.
+마이그레이션 017을 먼저 적용한 뒤 API·Worker를 배포한다. 재개 API도 017의 컬럼을 사용한다. Worker가 업무 Tool 팩토리를 사용하고 Redis에서 `oneeat.run_job`을 받을 수 있는 환경에서만 사용한다. API 서버에서 Worker 연결을 확인한 뒤 다음 명령을 실행한다.
 
 ```bash
 cd /opt/fridge-planner/infra
@@ -198,6 +198,6 @@ sudo docker compose --env-file .env -f compose.backend.yaml exec -T api \
   python -m app.jobs.dispatch --auto
 ```
 
-이 모드는 마지막 작업 전이 후 2분이 지난 A·B·C의 `queued`·`resuming` 작업을 한 번에 최대 50건 조회한다. 발행 전에 조건부 UPDATE로 5분의 재발행 간격을 예약한다. 발행이 실패하거나 프로세스가 종료돼도 간격이 지나면 다시 대상이 된다. Redis에 이미 같은 알림이 있으면 Worker의 조건부 선점이 중복 실행을 막는다. 수동 `dispatch`는 기존 대상과 동작을 유지한다.
+이 모드는 마지막 작업 전이 후 2분이 지난 A·B·C의 `queued`·`resuming` 작업을 한 번에 최대 50건 조회한다. 발행 전에 조건부 UPDATE로 5분의 재발행 간격을 예약한다. 발행이 실패하거나 프로세스가 종료돼도 간격이 지나면 다시 대상이 된다. 개별 발행 오류는 기록하고 나머지를 처리한 뒤 실패로 종료한다. 브로커 연결 오류는 배치를 중단한다. 새 재개 응답을 수락하면 이전 예약을 비운다. Redis에 이미 같은 알림이 있으면 Worker의 조건부 선점이 중복 실행을 막는다. 수동 `dispatch`는 기존 대상과 동작을 유지한다.
 
 자동 실행은 배포 커밋의 `fridge-job-auto-dispatch.service`와 `fridge-job-auto-dispatch.timer`를 API 서버의 `/etc/systemd/system/`에 설치한 뒤 `sudo systemctl daemon-reload`, `sudo systemctl enable --now fridge-job-auto-dispatch.timer`로 설정한다. 실행 결과는 `sudo journalctl -u fridge-job-auto-dispatch.service`에서 확인한다. 위 사전 조건이 충족될 때까지 운영 타이머는 비활성화 상태로 둔다.

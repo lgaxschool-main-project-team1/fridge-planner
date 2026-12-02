@@ -2,6 +2,7 @@ import sys
 from collections.abc import Callable
 from contextlib import closing
 
+from kombu.exceptions import OperationalError
 from pymysql.connections import Connection
 
 from app.db.connection import open_mysql
@@ -65,6 +66,10 @@ def dispatch_pending_jobs(
     return sent
 
 
+class DispatchBatchError(RuntimeError):
+    """One or more job notifications failed during an otherwise completed batch."""
+
+
 def dispatch_stale_jobs(
     connection: Connection,
     *,
@@ -75,14 +80,27 @@ def dispatch_stale_jobs(
         cursor.execute(_SELECT_STALE_JOBS, (_AUTO_DISPATCH_LIMIT,))
         candidates = cursor.fetchall()
 
-    sent = 0
+    sent = failed = 0
     for job_id, version in candidates:
         with closing(connection.cursor()) as cursor:
             if cursor.execute(_RESERVE_DISPATCH, (job_id, version)) != 1:
                 continue
         connection.commit()
-        publish(job_id)
-        sent += 1
+        try:
+            publish(job_id)
+        except (OperationalError, OSError):
+            # A broker connection failure is likely to affect the whole batch.
+            raise
+        except Exception as error:
+            print(
+                f"Job notification failed for {job_id} ({type(error).__name__}).",
+                file=sys.stderr,
+            )
+            failed += 1
+        else:
+            sent += 1
+    if failed:
+        raise DispatchBatchError(f"Published {sent} job notification(s), {failed} failed.")
     return sent
 
 
@@ -100,6 +118,9 @@ def main() -> int:
                 app.send_task(JOB_TASK, args=[job_id], queue=JOB_QUEUE)
 
             sent = dispatch(connection, publish=publish)
+    except DispatchBatchError as error:
+        print(str(error), file=sys.stderr)
+        return 1
     except Exception as error:
         print(f"Job dispatch failed ({type(error).__name__}).", file=sys.stderr)
         return 1
