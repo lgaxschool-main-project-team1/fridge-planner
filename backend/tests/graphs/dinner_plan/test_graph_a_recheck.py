@@ -202,6 +202,38 @@ def test_label_confirmation_shows_product_and_facts_doubts():
     ]
 
 
+def test_label_check_shows_the_current_product_or_none():
+    # R3 #186: the current product is always named; without one, no label check.
+    shown = {**LABEL_NEED, "product_id": "prod-soy"}
+    unknown = {
+        **LABEL_NEED,
+        "ingredient_id": "oil",
+        "product_id": None,
+        "allowed": ["exclude", "unresolved"],
+    }
+    _, _, job = at_approval(rechecks=[plan_with(needs=[shown, unknown])])
+
+    soy, oil = job.pending["items"]
+    assert soy["checks"] == [{"type": "label_unchecked", "product_id": "prod-soy"}]
+    assert "label_checked_ok" in soy["allowed"]
+    assert oil["checks"] == [{"type": "label_unchecked", "product_id": None}]
+    assert oil["allowed"] == ["exclude", "unresolved"]
+
+
+def test_label_answer_for_another_product_can_be_sent_again():
+    need = {**LABEL_NEED, "product_id": "prod-soy"}
+    _, runner, job = at_approval(rechecks=[plan_with(needs=[need]), plan_ok()])
+    waiting = (job.status, job.version, job.pending)
+
+    with pytest.raises(InvalidAnswer, match="product shown"):
+        reply(runner, job, {"items": [{**LABEL_OK, "product_id": "prod-other"}]})
+    row = runner._ledger.get(job.job_id)
+    assert (row.status, row.version, row.pending) == waiting  # same version, answer again
+
+    job = reply(runner, job, {"items": [LABEL_OK]})
+    assert job.pending["kind"] == "approve_plan"
+
+
 def test_unresolved_answer_holds_and_records_confirmer():
     _, runner, job = at_approval(rechecks=[plan_with(needs=[LABEL_NEED])])
     answer = {"items": [{"ingredient_id": "soy_sauce", "resolution": "unresolved"}]}
@@ -664,8 +696,10 @@ def test_real_r3_resolution_checks_hash_seen_by_parent(verified_catalog, seen_ha
     assert job.pending["kind"] == "resolve_ingredients"
     assert [item["ingredient_id"] for item in job.pending["items"]] == [ingredient_id]
 
-    product_id = "replacement-product"
-    tools._products[ingredient_id] = product_id
+    # The label of the product on screen changed while waiting (H1 -> H2). A
+    # different product would be refused before R3 (it was never shown, #186).
+    product_id = original_product
+    assert job.pending["items"][0]["checks"][0]["product_id"] == product_id
     tools.product_facts = {
         ingredient_id: {
             **tools.product_facts[ingredient_id],

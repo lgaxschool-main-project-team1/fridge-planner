@@ -391,6 +391,14 @@ def _check_resolutions(items: Any, pending: dict[str, Any]) -> None:
     if not isinstance(items, list) or not items:
         raise InvalidAnswer("items must be a non-empty list")
     allowed = {item["ingredient_id"]: set(item["allowed"]) for item in pending.get("items", [])}
+    # The product whose label the parent was shown (R3 #186). Waits saved before
+    # R3 sent ``product_id`` have no key here and keep the older check only.
+    shown_products = {
+        item["ingredient_id"]: check["product_id"]
+        for item in pending.get("items", [])
+        for check in item.get("checks") or []
+        if check.get("type") == "label_unchecked" and "product_id" in check
+    }
     seen = set()
     for res in items:
         if not isinstance(res, dict) or not _is_text(res.get("ingredient_id")):
@@ -405,6 +413,11 @@ def _check_resolutions(items: Any, pending: dict[str, Any]) -> None:
                 raise InvalidAnswer("label_checked_ok needs basis: product_label")
             if not all(_is_text(res.get(key)) for key in LABEL_PROOF_KEYS):
                 raise InvalidAnswer("label_checked_ok needs product_id and proof_id")
+            shown = shown_products.get(res["ingredient_id"], res["product_id"])
+            if res["product_id"] != shown:
+                # Checked a different product than the one on screen: let the
+                # parent answer again at the same version instead of holding.
+                raise InvalidAnswer("product_id must be the product shown for this ingredient")
             if "label_hash" in res and not _is_text(res["label_hash"]):
                 raise InvalidAnswer("label_hash must be a non-empty string")
         seen.add(res["ingredient_id"])

@@ -91,7 +91,7 @@ def test_confirmation_records_need_a_confirmer_id(kind, actor_id):
 @pytest.mark.parametrize("kind", sorted(set(ALLOWED_ROLES) - CONFIRMER_REQUIRED))
 def test_other_kinds_do_not_need_a_confirmer_id(kind):
     _, valid = WAIT_POINTS[kind]
-    validate_answer(ledger_pending(kind), valid, actor_role="parent")
+    validate_answer(ledger_pending(kind), valid, actor_role="parent", actor_id="u1")
 
 
 @pytest.mark.parametrize(
@@ -127,3 +127,50 @@ def test_unknown_or_missing_kind_is_invalid(pending):
 def test_bad_answers_are_invalid(kind, bad):
     with pytest.raises(InvalidAnswer):
         validate_answer(ledger_pending(kind), bad, actor_role="parent", actor_id="u1")
+
+
+def label_wait(product_id):
+    """A8 wait as graph A shows it after R3 #186: the label check names the product."""
+    return {
+        "kind": "resolve_ingredients",
+        "items": [
+            {
+                "ingredient_id": "soy_sauce",
+                "checks": [{"type": "label_unchecked", "product_id": product_id}],
+                "allowed": ["label_checked_ok", "exclude", "unresolved"],
+            }
+        ],
+    }
+
+
+def label_answer(product_id):
+    _, valid = WAIT_POINTS["resolve_ingredients"]
+    answer = copy.deepcopy(valid)
+    answer["items"][0]["product_id"] = product_id
+    return answer
+
+
+def test_label_check_must_name_the_product_on_screen():
+    assert (
+        validate_answer(
+            label_wait("prod-1"), label_answer("prod-1"), actor_role="parent", actor_id="u1"
+        )
+        is None
+    )
+    with pytest.raises(InvalidAnswer, match="product shown"):
+        validate_answer(
+            label_wait("prod-1"), label_answer("prod-2"), actor_role="parent", actor_id="u1"
+        )
+
+
+def test_other_answers_do_not_need_the_product():
+    answer = {"items": [{"ingredient_id": "soy_sauce", "resolution": "unresolved"}]}
+    assert validate_answer(label_wait(None), answer, actor_role="parent", actor_id="u1") is None
+
+
+def test_wait_saved_before_product_ids_keeps_the_older_check():
+    # In-flight jobs stored before R3 #186 have no product_id on the check.
+    pending = ledger_pending("resolve_ingredients")
+    assert (
+        validate_answer(pending, label_answer("prod-9"), actor_role="parent", actor_id="u1") is None
+    )
