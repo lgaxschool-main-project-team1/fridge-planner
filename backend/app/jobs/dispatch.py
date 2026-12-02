@@ -10,7 +10,8 @@ from app.worker.config import JOB_QUEUE, JOB_TASK, create_app
 _SELECT_PENDING_JOBS = """
 SELECT id
 FROM agent_job
-WHERE graph = 'dinner_plan' AND status IN ('queued', 'resuming')
+WHERE (graph = 'dinner_plan' AND status IN ('queued', 'resuming'))
+   OR (graph = 'meal_record' AND status = 'resuming')
 ORDER BY updated_at, id
 LIMIT %s
 """
@@ -56,7 +57,7 @@ def main() -> int:
     except Exception as error:
         print(f"Job dispatch failed ({type(error).__name__}).", file=sys.stderr)
         return 1
-    print(f"Published {sent} dinner job notification(s).")
+    print(f"Published {sent} job notification(s).")
     return 0
 
 
