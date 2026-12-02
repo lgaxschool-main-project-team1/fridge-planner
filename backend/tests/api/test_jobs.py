@@ -40,6 +40,7 @@ def test_job_lookup_requires_authentication(client):
     assert response.status_code == 401
     assert response.headers["WWW-Authenticate"] == "Bearer"
     assert response.json()["error"]["code"] == "UNAUTHENTICATED"
+    assert response.json()["error"]["request_id"] == response.headers["X-Request-ID"]
 
 
 def test_member_can_read_own_household_job(authenticated_client):
@@ -93,6 +94,7 @@ def test_job_lookup_returns_not_found(authenticated_client, path):
 
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "JOB_NOT_FOUND"
+    assert response.json()["error"]["request_id"] == response.headers["X-Request-ID"]
 
 
 def test_job_id_cannot_be_used_through_another_household(client, monkeypatch):
@@ -106,3 +108,4 @@ def test_job_id_cannot_be_used_through_another_household(client, monkeypatch):
 
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "JOB_NOT_FOUND"
+    assert response.json()["error"]["request_id"] == response.headers["X-Request-ID"]

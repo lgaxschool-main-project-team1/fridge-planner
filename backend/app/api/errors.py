@@ -7,6 +7,7 @@ from fastapi import Request
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
+from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.request_context import current_request_id
@@ -22,6 +23,22 @@ ROUTING_ERRORS = {
 class ErrorField(TypedDict):
     loc: list[str | int]
     type: str
+
+
+class ErrorFieldResponse(BaseModel):
+    loc: list[str | int]
+    type: str
+
+
+class ErrorResponseDetail(BaseModel):
+    code: str
+    message: str
+    request_id: str
+    fields: list[ErrorFieldResponse] | None = None
+
+
+class ErrorResponse(BaseModel):
+    error: ErrorResponseDetail
 
 
 def api_error(
@@ -58,13 +75,22 @@ def api_error(
 
 async def request_validation_error_handler(
     _request: Request,
-    _error: RequestValidationError,
+    error: RequestValidationError,
 ) -> JSONResponse:
+    fields: list[ErrorField] = []
+    for issue in error.errors():
+        loc = list(issue["loc"])
+        if issue["type"] == "extra_forbidden":
+            # An unknown field name comes from the input itself.
+            loc = loc[:-1]
+        fields.append({"loc": loc, "type": issue["type"]})
+
     return api_error(
         422,
         "VALIDATION_ERROR",
         "요청 형식을 확인해 주세요.",
         no_store=True,
+        fields=fields or None,
     )
 
 
