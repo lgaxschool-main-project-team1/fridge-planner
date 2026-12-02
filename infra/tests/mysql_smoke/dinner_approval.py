@@ -1,6 +1,7 @@
 """Test A approval fan-out and real persisted graph B responses on MySQL."""
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from datetime import date, datetime, timezone
 from uuid import uuid4
@@ -11,6 +12,7 @@ from app.db.connection import open_mysql
 from app.db.dinner_plans import list_dinner_plans, read_dinner_plan
 from app.db.meal_records import save_meal_record
 from app.jobs.accept_response import accept_job_response
+from app.jobs.dispatch import dispatch_pending_jobs
 from app.jobs.execution import run_pending_job
 from app.jobs.reader import read_mysql_job_summary
 from app.worker.config import JOB_TASK
@@ -102,7 +104,7 @@ app = Celery("meal-record-smoke")
 register_job_task(app, tools_for_job=tools_for_job)
 
 
-def answer(child, kind, data):
+def answer(child, kind, data, *, redispatch=False):
     job_id = jobs[child]
     with open_mysql() as connection:
         state = read_mysql_job_summary(connection, job_id, household_id)
@@ -118,14 +120,35 @@ def answer(child, kind, data):
             actor_role="parent",
             request_time=now,
         )
-    assert app.tasks[JOB_TASK](job_id) == "saved"
+    if not redispatch:
+        assert app.tasks[JOB_TASK](job_id) == "saved"
+        return
+
+    notifications = []
+    with open_mysql() as connection:
+        for _ in range(2):
+            dispatch_pending_jobs(connection, publish=notifications.append)
+        pending = read_mysql_job_summary(connection, job_id, household_id)
+        assert pending["status"] == "running"
+        assert pending["version"] == state["version"] + 1
+    assert notifications.count(job_id) == 2
+    assert jobs[second] not in notifications
+
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        outcomes = list(workers.map(app.tasks[JOB_TASK], [job_id, job_id]))
+    assert sorted(outcomes) == ["saved", "skipped"], outcomes
+    with open_mysql() as connection:
+        resumed = read_mysql_job_summary(connection, job_id, household_id)
+    assert resumed["version"] == state["version"] + 3
+    assert resumed["pending_input"]["type"] == "submit_plate_image"
+    print("MySQL dinner redispatch: duplicate notifications were claimed once.")
 
 
 # Recovery can advance the ledger version before the first B1 response.
 with open_mysql() as connection, closing(connection.cursor()) as cursor:
     cursor.execute("UPDATE agent_job SET version=version+2 WHERE id=%s", (jobs[first],))
 
-answer(first, "confirm_meal", {"ate": True})
+answer(first, "confirm_meal", {"ate": True}, redispatch=True)
 answer(first, "submit_plate_image", {"image_id": None})
 answer(first, "confirm_taste", {"tasted_knowingly": True})
 with open_mysql() as connection:
