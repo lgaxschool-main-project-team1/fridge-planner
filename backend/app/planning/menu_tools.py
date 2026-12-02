@@ -696,23 +696,75 @@ class R3MenuTools:
             plan["status"] = "excluded"
         return plan
 
-    def suggest_next_challenge(
-        self, conditions, *, start_date: date | None, as_of: date, previous_vegetables=()
-    ):
-        """Offer one reviewed vegetable after a full 14-day challenge window.
+    def _challenge_passes(self, combo, cond, vegetable):
+        # A choice is not an approval: unchecked labels are asked at A8, anything else skips.
+        scoped = replace(cond, challenge_vegetable=vegetable, school_meal={})
+        issues, confirm = check_combo(combo, scoped, self.catalog)
+        return not issues and all(item["code"] == "label_unconfirmed" for item in confirm)
 
-        ``start_date=None`` means no challenge yet (first use): suggest right away (#125).
-        A suggestion is not an approval, so unchecked product labels (A8 asks for
-        them) do not skip a vegetable; any rule issue or other confirmation does.
-        The parent still confirms or changes the suggestion.
+    @staticmethod
+    def _challenge_blocker(cond):
+        if cond.allergy_status != "known":
+            return "allergy_unconfirmed"
+        if not cond.servings["children"]:
+            return "no_child"
+        return None
+
+    def challenge_options(self, conditions):
+        """First use (#125 PM decision): every reviewed challenge vegetable that passes the
+        household's conditions, for the parent to choose. Nothing is chosen automatically.
+
+        ``status``: ok | no_option (go on without a challenge) | allergy_unconfirmed | no_child.
         """
         cond = self._conditions(conditions, ())
-        if (
-            (start_date is not None and as_of < start_date + timedelta(days=14))
-            or cond.allergy_status != "known"
-            or not cond.servings["children"]
-        ):
-            return None
+        blocker = self._challenge_blocker(cond)
+        if blocker:
+            return {"status": blocker, "options": []}
+        options: dict[str, list[str]] = {}
+        for combo in self.catalog.published(("verified",)):
+            for option in combo["challenge_slot"]["options"]:
+                vegetable = option["vegetable"]
+                if self._challenge_passes(combo, cond, vegetable):
+                    options.setdefault(vegetable, []).append(combo["combo_id"])
+        return {
+            "status": "ok" if options else "no_option",
+            "options": [{"vegetable": v, "menu_ids": ids} for v, ids in options.items()],
+        }
+
+    def suggest_next_challenge(
+        self, conditions, *, start_date: date, as_of: date, previous_vegetables=()
+    ):
+        """The household's current challenge (``conditions.challenge.vegetable``, saved by R6).
+
+        ``status``: keep (within 14 days and still passes the latest conditions) |
+        current_invalid (within 14 days but no longer passes: hold, ask the parent) |
+        suggest (14 days over: one next vegetable for the parent to confirm) |
+        no_option | allergy_unconfirmed | no_child. First use goes to ``challenge_options``.
+        """
+        cond = self._conditions(conditions, ())
+        result = {"status": None, "vegetable": None, "menu_id": None}
+        blocker = self._challenge_blocker(cond)
+        if blocker:
+            return {**result, "status": blocker}
+        combos = self.catalog.published(("verified",))
+        current = cond.challenge_vegetable
+        if as_of < start_date + timedelta(days=14):
+            for combo in combos:
+                vegetables = {o["vegetable"] for o in combo["challenge_slot"]["options"]}
+                if current in vegetables and self._challenge_passes(combo, cond, current):
+                    return {"status": "keep", "vegetable": current, "menu_id": combo["combo_id"]}
+            return {**result, "status": "current_invalid", "vegetable": current}
+        previous = set(previous_vegetables) | {current}
+        for combo in combos:
+            for option in combo["challenge_slot"]["options"]:
+                vegetable = option["vegetable"]
+                if vegetable not in previous and self._challenge_passes(combo, cond, vegetable):
+                    return {
+                        "status": "suggest",
+                        "vegetable": vegetable,
+                        "menu_id": combo["combo_id"],
+                    }
+        return {**result, "status": "no_option"}
         combos = self.catalog.published(("verified",))
         previous = set(previous_vegetables) | {cond.challenge_vegetable}
         for combo in combos:

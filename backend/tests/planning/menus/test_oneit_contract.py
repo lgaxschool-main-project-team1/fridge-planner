@@ -459,26 +459,51 @@ def test_d_report_uses_calendar_month_and_revalidates_suggestions(verified_catal
     )
 
 
-def test_next_challenge_waits_14_days_and_skips_previous_vegetables(verified_catalog):
+def test_challenge_keeps_for_14_days_then_suggests_one_for_the_parent(verified_catalog):
     tools = R3MenuTools(verified_catalog)
-    conditions = confirmed_conditions(verified_catalog)
+    conditions = confirmed_conditions(verified_catalog)  # current: 브로콜리
     start = date(2026, 11, 1)
-    assert (
-        tools.suggest_next_challenge(conditions, start_date=start, as_of=date(2026, 11, 14)) is None
-    )
+
+    kept = tools.suggest_next_challenge(conditions, start_date=start, as_of=date(2026, 11, 14))
+    assert kept == {"status": "keep", "vegetable": "브로콜리", "menu_id": "C001"}
+
     nxt = tools.suggest_next_challenge(conditions, start_date=start, as_of=date(2026, 11, 15))
-    assert nxt is not None and nxt["vegetable"] != "브로콜리" and nxt["menu_id"] == "C001"
-    assert (
-        tools.suggest_next_challenge(
-            conditions,
-            start_date=start,
-            as_of=date(2026, 11, 15),
-            previous_vegetables=[nxt["vegetable"]],
-        )
-        is None
+    assert nxt == {"status": "suggest", "vegetable": "당근", "menu_id": "C001"}
+    done = tools.suggest_next_challenge(
+        conditions, start_date=start, as_of=date(2026, 11, 15), previous_vegetables=["당근"]
     )
+    assert done["status"] == "no_option"
+
     unknown = {**conditions, "allergy_status": "unknown"}
-    assert tools.suggest_next_challenge(unknown, start_date=start, as_of=date(2026, 11, 15)) is None
+    held = tools.suggest_next_challenge(unknown, start_date=start, as_of=date(2026, 11, 15))
+    assert held["status"] == "allergy_unconfirmed" and held["vegetable"] is None
+
+
+def test_current_challenge_is_rechecked_against_new_conditions(verified_catalog):
+    # #125: conditions changed within the 14 days -> do not reuse, ask the parent.
+    tools = R3MenuTools(verified_catalog)
+    changed = confirmed_conditions(verified_catalog, required_exclusions=["브로콜리"])
+    result = tools.suggest_next_challenge(
+        changed, start_date=date(2026, 11, 1), as_of=date(2026, 11, 5)
+    )
+    assert result == {"status": "current_invalid", "vegetable": "브로콜리", "menu_id": None}
+
+
+def test_first_use_lists_options_for_the_parent_without_label_checks(verified_catalog):
+    # #125 PM decision: list, parent picks. The real Worker has no labels before A8.
+    tools = R3MenuTools(verified_catalog)
+    listed = tools.challenge_options(base_conditions(challenge=None))
+    assert listed == {
+        "status": "ok",
+        "options": [
+            {"vegetable": "브로콜리", "menu_ids": ["C001"]},
+            {"vegetable": "당근", "menu_ids": ["C001"]},
+        ],
+    }
+    excluded = base_conditions(challenge=None, required_exclusions=["브로콜리", "당근"])
+    assert tools.challenge_options(excluded) == {"status": "no_option", "options": []}
+    no_child = base_conditions(challenge=None, servings={"adults": 2, "children": 0})
+    assert tools.challenge_options(no_child)["status"] == "no_child"
 
 
 def test_a8_label_item_names_the_current_product(verified_catalog):
@@ -498,14 +523,3 @@ def test_a8_label_item_names_the_current_product(verified_catalog):
     items = tools.recheck_plan("C001", 1, unknown_product, checked)["needs_confirmation"]
     assert items and all(i["product_id"] is None for i in items)
     assert all(i["allowed"] == ["exclude", "unresolved"] for i in items)
-
-
-def test_first_challenge_is_suggested_without_a_start_date_or_label_checks(verified_catalog):
-    # #125: no challenge yet, and the real Worker has no product labels before A8.
-    tools = R3MenuTools(verified_catalog)
-    no_labels = base_conditions(challenge=None)
-    first = tools.suggest_next_challenge(no_labels, start_date=None, as_of=date(2026, 12, 2))
-    assert first == {"vegetable": "브로콜리", "menu_id": "C001"}
-
-    excluded = base_conditions(challenge=None, required_exclusions=["브로콜리", "당근"])
-    assert tools.suggest_next_challenge(excluded, start_date=None, as_of=date(2026, 12, 2)) is None
