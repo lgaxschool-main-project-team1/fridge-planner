@@ -39,8 +39,8 @@ class Ingredient(PlanResponseModel):
     ingredient_id: str
     name: str
     unit: str
-    need_min: float
-    need_max: float
+    need_min: float | None
+    need_max: float | None
     presence: bool | None = None
     to_buy: bool
 

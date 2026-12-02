@@ -72,6 +72,17 @@ def test_detail_exposes_only_public_fields(history, monkeypatch, status):
         row["ingredient_checks"] = [
             {"ingredient_id": "onion", "present": True, "confirmed_by": "hidden"}
         ]
+        row["ingredients"] = [
+            {
+                "ingredient_id": "oil",
+                "name": "식용유",
+                "unit": "약간",
+                "need_min": None,
+                "need_max": None,
+                "presence": True,
+                "to_buy": False,
+            }
+        ]
         row["to_buy"] = []
     else:
         row["product"] = {
@@ -91,6 +102,8 @@ def test_detail_exposes_only_public_fields(history, monkeypatch, status):
     if status == "approved":
         assert response.json()["child_tip"] == row["child_tip"]
         assert response.json()["ingredient_checks"][0]["present"] is True
+        ingredient = response.json()["ingredients"][0]
+        assert ingredient["need_min"] is None and ingredient["need_max"] is None
     else:
         assert response.json()["product"]["product_id"] == "P1"
         assert response.json()["ingredients"] is None and response.json()["to_buy"] is None
