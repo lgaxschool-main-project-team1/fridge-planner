@@ -14,6 +14,8 @@ from app.api.request_context import current_request_id
 
 logger = logging.getLogger(__name__)
 
+MAX_VALIDATION_ERROR_FIELDS = 50
+
 ROUTING_ERRORS = {
     404: ("NOT_FOUND", "요청한 경로를 찾을 수 없습니다."),
     405: ("METHOD_NOT_ALLOWED", "이 경로에서 허용되지 않는 요청 방식입니다."),
@@ -78,7 +80,7 @@ async def request_validation_error_handler(
     error: RequestValidationError,
 ) -> JSONResponse:
     fields: list[ErrorField] = []
-    for issue in error.errors():
+    for issue in error.errors()[:MAX_VALIDATION_ERROR_FIELDS]:
         loc = list(issue["loc"])
         if issue["type"] == "extra_forbidden":
             # An unknown field name comes from the input itself.

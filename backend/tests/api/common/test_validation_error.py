@@ -1,5 +1,6 @@
 from uuid import UUID
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.api.main import app
@@ -58,3 +59,20 @@ def test_openapi_exposes_common_validation_error():
     detail = schema["components"]["schemas"]["ErrorResponseDetail"]
     assert "fields" in detail["properties"]
     assert "fields" not in detail["required"]
+
+
+@pytest.mark.parametrize(("count", "returned"), [(49, 49), (50, 50), (51, 50)])
+def test_validation_error_caps_field_details(count, returned):
+    unknown_fields = {f"private-extra-{index}": "private-value" for index in range(count)}
+    with TestClient(app) as client:
+        response = client.post(
+            "/v1/households/home-1/dinner-plans",
+            json={"meal_date": "2026-12-02", **unknown_fields},
+        )
+
+    assert response.status_code == 422
+    error = response.json()["error"]
+    assert error["code"] == "VALIDATION_ERROR"
+    assert error["fields"] == [{"loc": ["body"], "type": "extra_forbidden"}] * returned
+    assert "private-extra" not in response.text
+    assert "private-value" not in response.text
