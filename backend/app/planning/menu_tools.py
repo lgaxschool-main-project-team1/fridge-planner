@@ -697,12 +697,18 @@ class R3MenuTools:
         return plan
 
     def suggest_next_challenge(
-        self, conditions, *, start_date: date, as_of: date, previous_vegetables=()
+        self, conditions, *, start_date: date | None, as_of: date, previous_vegetables=()
     ):
-        """Offer one reviewed vegetable after a full 14-day challenge window."""
+        """Offer one reviewed vegetable after a full 14-day challenge window.
+
+        ``start_date=None`` means no challenge yet (first use): suggest right away (#125).
+        A suggestion is not an approval, so unchecked product labels (A8 asks for
+        them) do not skip a vegetable; any rule issue or other confirmation does.
+        The parent still confirms or changes the suggestion.
+        """
         cond = self._conditions(conditions, ())
         if (
-            as_of < start_date + timedelta(days=14)
+            (start_date is not None and as_of < start_date + timedelta(days=14))
             or cond.allergy_status != "known"
             or not cond.servings["children"]
         ):
@@ -716,6 +722,6 @@ class R3MenuTools:
                     continue
                 scoped = replace(cond, challenge_vegetable=vegetable, school_meal={})
                 issues, confirm = check_combo(combo, scoped, self.catalog)
-                if not issues and not confirm:
+                if not issues and all(item["code"] == "label_unconfirmed" for item in confirm):
                     return {"vegetable": vegetable, "menu_id": combo["combo_id"]}
         return None

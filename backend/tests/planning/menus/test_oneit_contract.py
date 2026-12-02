@@ -2,7 +2,7 @@ from copy import deepcopy
 from datetime import date, datetime, timedelta
 
 import pytest
-from conftest import VERIFIED_EVIDENCE, all_labels, make_catalog
+from conftest import VERIFIED_EVIDENCE, all_labels, base_conditions, make_catalog
 from planning_helpers import confirmations, confirmed_conditions
 
 from app.planning.meal_records import build_meal_record, monthly_report, weekly_balance
@@ -498,3 +498,14 @@ def test_a8_label_item_names_the_current_product(verified_catalog):
     items = tools.recheck_plan("C001", 1, unknown_product, checked)["needs_confirmation"]
     assert items and all(i["product_id"] is None for i in items)
     assert all(i["allowed"] == ["exclude", "unresolved"] for i in items)
+
+
+def test_first_challenge_is_suggested_without_a_start_date_or_label_checks(verified_catalog):
+    # #125: no challenge yet, and the real Worker has no product labels before A8.
+    tools = R3MenuTools(verified_catalog)
+    no_labels = base_conditions(challenge=None)
+    first = tools.suggest_next_challenge(no_labels, start_date=None, as_of=date(2026, 12, 2))
+    assert first == {"vegetable": "브로콜리", "menu_id": "C001"}
+
+    excluded = base_conditions(challenge=None, required_exclusions=["브로콜리", "당근"])
+    assert tools.suggest_next_challenge(excluded, start_date=None, as_of=date(2026, 12, 2)) is None
