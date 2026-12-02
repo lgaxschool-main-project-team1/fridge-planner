@@ -16,7 +16,7 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 - 사용자 입력을 키로 받는 매핑 모델을 추가할 때는 검증 오류의 `loc`에서 그 키를 숨기고, 입력 키가 응답에 노출되지 않는지 테스트한다.
 - API 도메인 오류에는 `api_error`로 상태와 오류 코드를 지정한다. 프레임워크의 라우팅 오류는 공통 예외 처리기가 변환한다.
 - 저녁 계획 시작과 작업 재개는 MySQL 작업 저장소가 비활성화됐거나 일시적으로 연결할 수 없으면 동일하게 `503 JOB_STORE_UNAVAILABLE`을 반환한다. 앱은 같은 재시도 안내를 사용한다. DB 연결 실패는 서버 로그의 `request_id`로 추적한다.
-- 업무 API의 성공 응답 및 처리하는 오류 상태는 `/openapi.json`에서 확인할 수 있다. 인증이 필요한 가구·사진 등 경로의 `401`에는 `WWW-Authenticate: Bearer`가 포함된다. 사진 콘텐츠 `307`의 `Location`에는 만료되는 URL이 들어가고 `Cache-Control: no-store`와 `Referrer-Policy: no-referrer`를 함께 반환한다. 프록시가 직접 반환한 오류(예: 인증 경로의 `429`)는 본문 형식이 다를 수 있다.
+- 업무 API의 성공 응답 및 처리하는 오류 상태는 `/openapi.json`에서 확인할 수 있다. 인증이 필요한 가구·사진 등 경로의 `401`에는 `WWW-Authenticate: Bearer`가 포함된다. 사진 콘텐츠 `307`의 `Location`에는 만료되는 URL이 들어가고 `Cache-Control: no-store`와 `Referrer-Policy: no-referrer`를 함께 반환한다. 프록시가 직접 반환한 오류는 공통 JSON 본문이나 요청 ID가 없을 수 있다. 예를 들어 인증 경로의 요청 제한은 `429`이고, 사진 업로드의 전체 요청 본문이 11MiB를 넘으면 Nginx가 `413`을 반환할 수 있다. API의 사진 파일 한도는 10MiB다. 앱은 HTTP 상태부터 확인해 JSON 본문이나 요청 ID가 없는 `413`에도 용량 초과 안내를 표시한다.
 - LG 연계 응답에는 `source`(`thinq_virtual` · `team_mock`)를, 제휴 응답에는 `is_partner: true`를 넣어 화면에서 구분 표시한다.
 
 ## 가구·동의·사진·공통 작업
