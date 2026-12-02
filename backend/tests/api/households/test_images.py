@@ -1,4 +1,5 @@
 from contextlib import nullcontext
+from io import BytesIO
 from pathlib import Path
 from unittest.mock import Mock
 from urllib.parse import parse_qs, urlsplit
@@ -8,6 +9,7 @@ import boto3
 import pytest
 from botocore.exceptions import ClientError
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from app.api.auth import AuthenticatedUser, get_authenticated_user
 from app.api.households import images as household_images
@@ -54,6 +56,41 @@ def test_face_rejection_never_reserves_or_uploads(client, monkeypatch):
 
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "FACE_DETECTED"
+    reserve.assert_not_called()
+    s3_client.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("status", "code"), [(413, "IMAGE_TOO_LARGE"), (415, "UNSUPPORTED_IMAGE_FORMAT")]
+)
+def test_invalid_upload_returns_common_error_without_writing(client, monkeypatch, status, code):
+    reserve = Mock()
+    s3_client = Mock()
+    monkeypatch.setattr(household_images, "reserve_image_upload", reserve)
+    monkeypatch.setattr(household_images, "_s3_client", s3_client)
+
+    if status == 413:
+        file = ("oversized.jpg", b"\0" * (10 * 1024 * 1024 + 1), "image/jpeg")
+    else:
+        with BytesIO() as buffer:
+            Image.new("RGB", (16, 16)).save(buffer, format="GIF")
+            file = ("unsupported.gif", buffer.getvalue(), "image/gif")
+
+    response = client.post(
+        f"/v1/households/{uuid4()}/images",
+        headers={"Idempotency-Key": str(uuid4())},
+        data={"image_type": "plate_after"},
+        files={"file": file},
+    )
+
+    assert response.status_code == status
+    assert response.headers["Cache-Control"] == "no-store"
+    assert set(response.json()) == {"error"}
+    error = response.json()["error"]
+    assert set(error) == {"code", "message", "request_id"}
+    assert error["code"] == code
+    assert error["message"]
+    assert error["request_id"] == response.headers["X-Request-ID"]
     reserve.assert_not_called()
     s3_client.assert_not_called()
 
