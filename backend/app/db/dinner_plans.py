@@ -2,7 +2,7 @@
 
 import json
 from contextlib import closing
-from datetime import date, timezone
+from datetime import date, datetime, timezone
 from typing import Any
 
 from pymysql.connections import Connection
@@ -10,10 +10,20 @@ from pymysql.connections import Connection
 _COLUMNS = "id, meal_date, version, approved_by, approved_at, result"
 
 
+class InvalidDinnerPlanData(ValueError):
+    """The persisted plan cannot be decoded."""
+
+
 def _decode_plan(row: tuple) -> dict[str, Any]:
     plan_id, meal_date, version, approved_by, approved_at, result = row
+    try:
+        payload = json.loads(result)
+    except (ValueError, TypeError, RecursionError) as error:
+        raise InvalidDinnerPlanData("Invalid stored plan JSON") from error
+    if not isinstance(payload, dict) or not isinstance(approved_at, datetime):
+        raise InvalidDinnerPlanData("Invalid stored plan fields")
     return {
-        **json.loads(result),
+        **payload,
         "plan_id": plan_id,
         "meal_date": meal_date,
         "version": version,
