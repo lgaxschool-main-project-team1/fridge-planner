@@ -109,6 +109,11 @@ class MenuChoiceTools(Protocol):
         ``meal_date`` (today excluded, option 1 in #86).
         """
 
+    def suggest_next_challenge(
+        self, conditions: dict, *, start_date: date, as_of: date, previous_vegetables: list[str]
+    ) -> dict:
+        """Evaluate the saved household choice against current conditions (R3)."""
+
     def build_school_meal(
         self,
         schedules: list[dict[str, Any]],
@@ -135,6 +140,7 @@ class MenuChoiceState(CommonState, total=False):
     # Input: the dinner date as ISO text (kept as text so the checkpoint stays plain).
     meal_date: str
     conditions: dict[str, Any]
+    challenge_status: dict[str, Any]
     favorite_menu_ids: list[str]
     recent_menu_ids: list[str]
     # Ranking input: R6 counts up to yesterday plus today's confirmed lunch.
@@ -149,6 +155,33 @@ class MenuChoiceState(CommonState, total=False):
     cannot_cook: bool
 
 
+def dinner_conditions(ctx: dict, meal_date: str, tools: MenuChoiceTools) -> tuple[dict, dict]:
+    """Resolve R6's household_challenge before ranking or final approval.
+
+    Older context providers can still supply pre-resolved ranking conditions.
+    A provider supplying household_challenge (even None) takes precedence.
+    """
+    conditions = dict(ctx["conditions"])
+    if "household_challenge" not in ctx and conditions.get("challenge"):
+        return conditions, {}
+    conditions.pop("challenge", None)
+    saved = ctx.get("household_challenge") or {}
+    if not saved.get("vegetable") or not saved.get("start_date"):
+        return conditions, {"status": "no_current"}
+    try:
+        start = date.fromisoformat(saved["start_date"])
+    except (ValueError, TypeError):
+        return conditions, {"status": "invalid_start"}
+    scoped = {**conditions, "challenge": {"vegetable": saved["vegetable"]}}
+    result = tools.suggest_next_challenge(
+        scoped,
+        start_date=start,
+        as_of=date.fromisoformat(meal_date),
+        previous_vegetables=saved.get("previous_vegetables") or [],
+    )
+    return (scoped if result["status"] == "keep" else conditions), result
+
+
 def add_menu_choice_nodes(
     builder: StateGraph,
     tools: MenuChoiceTools,
@@ -161,7 +194,7 @@ def add_menu_choice_nodes(
 
     def load_menu_context(state: MenuChoiceState) -> dict:
         ctx = tools.load_menu_context(state["household_id"], state["meal_date"])
-        conditions = dict(ctx["conditions"])
+        conditions, challenge_status = dinner_conditions(ctx, state["meal_date"], tools)
         source_id = ctx.get("school_source_id")
         if source_id:
             conditions["school_meal"] = tools.build_school_meal(
@@ -176,6 +209,7 @@ def add_menu_choice_nodes(
         guide = lunch_food_groups(conditions["school_meal"])
         return {
             "stage": "load_menu_context",
+            "challenge_status": challenge_status,
             "conditions": conditions,
             "favorite_menu_ids": list(ctx.get("favorite_menu_ids") or []),
             "recent_menu_ids": list(ctx.get("recent_menu_ids") or []),
@@ -209,6 +243,11 @@ def add_menu_choice_nodes(
         answer = interrupt(
             {
                 "kind": "choose_menu",
+                **(
+                    {"challenge_status": state["challenge_status"]}
+                    if state.get("challenge_status")
+                    else {}
+                ),
                 "options": [{key: c.get(key) for key in CHOICE_FIELDS} for c in candidates],
                 "cannot_cook_option": True,
                 # Jobs that reached A4 before this field existed resume without it.

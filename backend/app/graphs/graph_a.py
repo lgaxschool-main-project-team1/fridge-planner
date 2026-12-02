@@ -58,7 +58,12 @@ from app.graphs.fridge_check import (
     add_fridge_check_nodes,
     to_r3_presence,
 )
-from app.graphs.menu_choice import MenuChoiceState, MenuChoiceTools, add_menu_choice_nodes
+from app.graphs.menu_choice import (
+    MenuChoiceState,
+    MenuChoiceTools,
+    add_menu_choice_nodes,
+    dinner_conditions,
+)
 
 # Neither R3 nor the chosen candidate named the menu (graph B needs it, R6 #121).
 MENU_NAME_MISSING = {"code": "menu_name_missing", "rule": "integrity", "target": {}}
@@ -553,7 +558,8 @@ def build_graph_a(tools: GraphATools, checkpointer):
             return {"stage": "approve_plan", "result": {"status": "rejected"}}
         # Check again with the latest household conditions (they may have changed
         # while waiting). Keep this job's school lunch and confirmed labels.
-        latest = tools.load_menu_context(state["household_id"], state["meal_date"])["conditions"]
+        ctx = tools.load_menu_context(state["household_id"], state["meal_date"])
+        latest, _ = dinner_conditions(ctx, state["meal_date"], tools)
         latest = {
             **latest,
             "school_meal": state["conditions"].get("school_meal"),
