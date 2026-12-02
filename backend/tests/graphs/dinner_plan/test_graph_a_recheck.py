@@ -802,3 +802,37 @@ def test_a7_uses_latest_household_allergies(monkeypatch, through_a8):
     else:
         assert tools.a8_calls == []
         assert len(lookups) == 2
+
+
+def test_a9_drops_challenge_that_became_invalid_while_waiting(monkeypatch):
+    status = "keep"
+    vegetable = "브로콜리"
+
+    def load_menu_context(self, household_id, meal_date):
+        return {
+            "conditions": base_conditions(),
+            "household_challenge": {"vegetable": vegetable, "start_date": "2026-11-28"},
+        }
+
+    def suggest_next_challenge(self, conditions, **kwargs):
+        return {"status": status, "vegetable": vegetable}
+
+    recheck_plan = Tools.recheck_plan
+
+    def recheck_with_challenge(self, menu_id, version, conditions, presence, **kwargs):
+        result = recheck_plan(self, menu_id, version, conditions, presence, **kwargs)
+        return {**result, "challenge_vegetable": conditions.get("challenge", {}).get("vegetable")}
+
+    monkeypatch.setattr(Tools, "load_menu_context", load_menu_context)
+    monkeypatch.setattr(Tools, "suggest_next_challenge", suggest_next_challenge, raising=False)
+    monkeypatch.setattr(Tools, "recheck_plan", recheck_with_challenge)
+    tools, runner, job = at_approval()
+    assert job.pending["kind"] == "approve_plan"
+    assert tools.a8_calls[-1]["conditions"]["challenge"] == {"vegetable": vegetable}
+
+    status = "current_invalid"
+    job = reply(runner, job, {"approved": True})
+
+    assert (job.status, job.result_status) == ("done", "approved")
+    assert "challenge" not in tools.a8_calls[-1]["conditions"]
+    assert job.result["challenge_vegetable"] is None
