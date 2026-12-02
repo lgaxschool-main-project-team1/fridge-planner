@@ -19,7 +19,7 @@
 
 ## 3. 접시·식단표 정답 만들기
 
-- [ ] R5와 실제 접시 사진을 골라 사진 ID, 대상 도전 채소, 처음 제공한 상태의 근거, 남은 상태, 달력에 쓸 영역을 표시합니다.
+- [x] 도전 채소 접시 사례 P01-C04를 등록했습니다. 잎채소의 처음 제공 상태, 식후 판정과 달력용 영역을 기록했습니다. [사진 출처](https://www.mdpi.com/2076-3417/16/11/5465)
 - [x] 접시 상태 네 가지를 예비 사례로 확인했습니다. `unchanged`, `reduced`, `almost_none`, `indeterminate`를 대조하고, 대상 접시를 특정할 수 없을 때 자르기 영역이 `null`인 규칙을 확인했습니다. [접시 판정 예시](plate_vision.md)
 - [x] M2~M5 217행을 개발용 정답 `M2-M5-dev-v1`로 확정했습니다. [검수 결과 #197](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/197#issuecomment-7338165551)
 - [ ] 모델 호출 후 접시 상태·자르기와 식단표 날짜·칸 판독 결과를 정답과 비교합니다.
