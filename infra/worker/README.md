@@ -42,7 +42,7 @@ docker compose -p fridge-agent-demo --env-file demo-worker.env -f compose.worker
 
 ```json
 {
-  "expected_version": 0,
+  "expected_version": "<작업 조회의 version>",
   "type": "resolve_ingredients",
   "data": {
     "items": [

@@ -104,13 +104,27 @@ def test_default_factory_still_holds_without_proofs(monkeypatch, demo, verified_
     assert record.result["reason"] == "needs_confirmation"
 
 
-def test_demo_proofs_do_not_open_a_menu_with_a_registered_allergen(
+def test_registered_allergen_excludes_the_menu_before_any_proof(
     monkeypatch, demo, verified_catalog
 ):
     record, _ = run_to_resolve(monkeypatch, demo, verified_catalog, ["대두"])
 
     assert (record.status, record.result_status) == ("done", "held")
     assert record.result["reason"] == "no_candidate"
+
+
+def test_allergy_registered_while_waiting_is_not_bypassed_by_demo_proofs(
+    monkeypatch, demo, verified_catalog
+):
+    allergies = []
+    record, reply = run_to_resolve(monkeypatch, demo, verified_catalog, allergies)
+    assert record.pending["kind"] == "resolve_ingredients"
+
+    allergies.append("밀")
+    record = reply(label_answers(record.pending))
+
+    assert (record.status, record.result_status) == ("done", "held")
+    assert record.result["reason"] == "no_safe_menu"
 
 
 def test_mock_proofs_cover_every_processed_ingredient_of_the_demo_menu(demo):
