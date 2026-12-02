@@ -765,15 +765,3 @@ class R3MenuTools:
                         "menu_id": combo["combo_id"],
                     }
         return {**result, "status": "no_option"}
-        combos = self.catalog.published(("verified",))
-        previous = set(previous_vegetables) | {cond.challenge_vegetable}
-        for combo in combos:
-            for option in combo["challenge_slot"]["options"]:
-                vegetable = option["vegetable"]
-                if vegetable in previous:
-                    continue
-                scoped = replace(cond, challenge_vegetable=vegetable, school_meal={})
-                issues, confirm = check_combo(combo, scoped, self.catalog)
-                if not issues and all(item["code"] == "label_unconfirmed" for item in confirm):
-                    return {"vegetable": vegetable, "menu_id": combo["combo_id"]}
-        return None
