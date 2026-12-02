@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 from pymysql.err import MySQLError
 
 from app.api.auth import AuthenticatedUser, get_authenticated_user
-from app.api.errors import api_error
+from app.api.errors import api_error, documented_errors
 from app.db.connection import open_mysql
 from app.db.households.profiles import (
     AllergyConsentRequired,
@@ -156,7 +156,11 @@ def _profile_error(error: Exception) -> JSONResponse:
     return api_error(503, "PROFILE_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True)
 
 
-@router.get("/households/{hid}/profile", response_model=ProfileResponse)
+@router.get(
+    "/households/{hid}/profile",
+    response_model=ProfileResponse,
+    responses=documented_errors(401, 403, 404, 503),
+)
 def get_profile(
     hid: UUID,
     response: Response,
@@ -174,7 +178,11 @@ def get_profile(
     return _profile_response(str(hid), profile, response)
 
 
-@router.patch("/households/{hid}/profile", response_model=ProfileResponse)
+@router.patch(
+    "/households/{hid}/profile",
+    response_model=ProfileResponse,
+    responses=documented_errors(401, 403, 404, 409, 503),
+)
 def patch_profile(
     hid: UUID,
     request: ProfilePatch,

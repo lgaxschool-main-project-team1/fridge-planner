@@ -113,3 +113,9 @@ def test_consents_map_storage_errors(client, signed_in, monkeypatch, method, fai
 
     assert response.status_code == status
     assert response.json()["error"]["code"] == code
+
+    operation = app.openapi()["paths"]["/v1/households/{hid}/consents"][method.lower()]
+    declared = operation["responses"][str(response.status_code)]
+    assert declared["content"]["application/json"]["schema"] == {
+        "$ref": "#/components/schemas/ErrorResponse"
+    }

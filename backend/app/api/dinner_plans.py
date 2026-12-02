@@ -7,13 +7,13 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, ValidationError
 from pymysql.err import MySQLError
 
 from app.api.auth import AuthenticatedUser, get_authenticated_user
-from app.api.errors import api_error
+from app.api.errors import api_error, documented_errors
 from app.db.connection import open_mysql
-from app.db.dinner_plans import list_dinner_plans, read_dinner_plan
+from app.db.dinner_plans import InvalidDinnerPlanData, list_dinner_plans, read_dinner_plan
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1/households/{hid}/dinner-plans", tags=["dinner plans"])
@@ -110,6 +110,13 @@ def _store_error(error: Exception) -> JSONResponse:
     )
 
 
+def _data_error(error: Exception) -> JSONResponse:
+    logger.error("invalid stored dinner plan exception_type=%s", type(error).__name__)
+    return api_error(
+        500, "DINNER_PLAN_DATA_INVALID", "저녁 계획을 표시할 수 없습니다.", no_store=True
+    )
+
+
 def _decode_cursor(value: str) -> tuple[date, str]:
     day, _, plan_id = value.partition(":")
     parsed_day = date.fromisoformat(day)
@@ -119,7 +126,7 @@ def _decode_cursor(value: str) -> tuple[date, str]:
     return parsed_day, str(parsed_id)
 
 
-@router.get("", response_model=DinnerPlanPage)
+@router.get("", response_model=DinnerPlanPage, responses=documented_errors(401, 404, 500, 503))
 def get_dinner_plans(
     hid: UUID,
     response: Response,
@@ -151,6 +158,8 @@ def get_dinner_plans(
                 limit=limit + 1,
             )
         items = [DinnerPlanItem.model_validate(row) for row in rows[:limit]]
+    except (InvalidDinnerPlanData, ValidationError) as error:
+        return _data_error(error)
     except (MySQLError, OSError, KeyError, ValueError) as error:
         return _store_error(error)
     last = items[-1] if len(rows) > limit else None
@@ -160,7 +169,9 @@ def get_dinner_plans(
     )
 
 
-@router.get("/{plan_id}", response_model=DinnerPlanDetail)
+@router.get(
+    "/{plan_id}", response_model=DinnerPlanDetail, responses=documented_errors(401, 404, 500, 503)
+)
 def get_dinner_plan(
     hid: UUID,
     plan_id: UUID,
@@ -175,6 +186,8 @@ def get_dinner_plan(
         if row is None:
             return _not_found()
         detail = DinnerPlanDetail.model_validate(row)
+    except (InvalidDinnerPlanData, ValidationError) as error:
+        return _data_error(error)
     except (MySQLError, OSError, KeyError, ValueError) as error:
         return _store_error(error)
     response.headers["Cache-Control"] = "no-store"
