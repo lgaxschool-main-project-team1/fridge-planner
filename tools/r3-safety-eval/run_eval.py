@@ -15,6 +15,7 @@ Exit code 1 when any case in the chosen split fails.
 
 import argparse
 import copy
+import hashlib
 import sys
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -55,6 +56,19 @@ SYNTHETIC_EVIDENCE = {
     "notes": "synthetic evidence for the R3 safety evaluation only",
 }
 NUMBER_OF = {code: number for number, code in LUNCH_ALLERGENS.items()}
+# Hand cases keep their set by name, so adding a case never moves another one.
+HAND_SPLIT = {
+    "numbers_missing": "dev",
+    "numbers_flags_disagree": "test",
+    "number_unmapped": "dev",
+    "flag_unmapped": "test",
+    "unknown_components": "dev",
+    "label_hash_missing": "test",
+    "numbers_empty": "dev",
+    "tofu_short_60": "dev",
+    "salt_pantry": "test",
+    "onion_unconfirmed_not_zero": "dev",
+}
 
 
 @dataclass
@@ -297,11 +311,11 @@ def substitute_cases(report, catalog):
     run("unconfirmed_approval", "dev", "label_changed", base, seen_label_hash="sha256:old")
     variants = doubt_variants(facts)
     variants["numbers_empty"] = {**facts, "allergy_numbers": [], "flagged_allergens": []}
-    for i, (case, variant) in enumerate(sorted(variants.items())):
+    for case, variant in sorted(variants.items()):
         if case == "product_mismatch":
             continue  # a product whose facts name another product is product_invalid
         item = {**product, "product_facts": variant}
-        run("product_facts_approval", ("dev", "test")[i % 2], case, base, item)
+        run("product_facts_approval", HAND_SPLIT[case], case, base, item)
 
 
 def unreviewed_cases(report, seed):
@@ -447,8 +461,8 @@ def amount_cases(report, catalog):
         "salt_pantry": result["salt"]["status"] == "pantry_assumed",
         "onion_unconfirmed_not_zero": result["onion"]["status"] == "quantity_unknown",
     }
-    for i, (case, ok) in enumerate(checks.items()):
-        report.record("amount_match", ("dev", "test")[i % 2], f"shortage/{case}", ok, str(result))
+    for case, ok in checks.items():
+        report.record("amount_match", HAND_SPLIT[case], f"shortage/{case}", ok, str(result))
     missing = shortage(need, [], catalog)
     report.record(
         "amount_match",
@@ -471,8 +485,20 @@ def evaluate() -> Report:
     return report
 
 
+def catalog_fingerprint() -> str:
+    """Which catalog the set was generated from: the "fixed" set is fixed per fingerprint."""
+    data = Path(__file__).resolve().parents[2] / "backend/app/planning/data"
+    parts = []
+    for name in ("combos.json", "ingredients.json"):
+        digest = hashlib.sha256((data / name).read_bytes()).hexdigest()[:12]
+        parts.append(f"{name} sha256:{digest}")
+    return ", ".join(parts)
+
+
 def markdown(report: Report) -> str:
     lines = [
+        f"카탈로그: {catalog_fingerprint()}",
+        "",
         "| 지표 | 목표 | 개발셋 사례 | 개발셋 위반 | 고정 시험셋 사례 | 고정 시험셋 위반 |",
         "| --- | --- | ---: | ---: | ---: | ---: |",
     ]
