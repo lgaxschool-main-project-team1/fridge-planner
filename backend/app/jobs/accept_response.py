@@ -8,6 +8,7 @@ from pymysql.connections import Connection
 _ACCEPT_RESUME = """
 UPDATE agent_job
 SET status = 'resuming',
+    next_dispatch_at = NULL,
     version = version + 1,
     accepted_input = %s,
     accepted_version = %s,
