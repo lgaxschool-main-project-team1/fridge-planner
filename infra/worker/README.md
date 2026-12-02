@@ -161,3 +161,16 @@ Worker 시작 시 Broker 연결 재시도는 제한하며, 기동 실패 시 로
 - 새 이미지 배포 실패 시 이전 Worker digest로 worker.env를 복원하고 동일 up 명령으로 교체한다. 데이터 볼륨을 삭제하지 않는다.
 
 공식 근거: [Celery Redis 구성](https://docs.celeryq.dev/en/stable/getting-started/backends-and-brokers/redis.html), [Worker 실행·종료](https://docs.celeryq.dev/en/stable/userguide/workers.html).
+
+
+### 식후 미응답 만료 작업 (API 서버)
+
+마이그레이션 013과 새 API 이미지를 적용한 뒤 API 서버의 `/opt/fridge-planner/infra`에서 실행한다.
+
+```bash
+sudo docker compose --env-file .env -f compose.backend.yaml exec -T api python -m app.jobs.expire_meals
+```
+
+기본 한 번에 최대 50건을 처리한다. 마감 전이거나 응답이 먼저 선점된 작업은 유지한다. 자동 실행이 필요한 환경에서는 이 디렉터리의 `worker/fridge-meal-expiry.service`와 `worker/fridge-meal-expiry.timer`를 API 서버의 `/etc/systemd/system/`에 설치한다. `sudo systemctl daemon-reload`와 `sudo systemctl enable --now fridge-meal-expiry.timer`를 실행한다. 실행 기록은 `sudo journalctl -u fridge-meal-expiry.service`로 확인한다.
+
+이 경로는 접시 사진을 건너뛰는 식후 기록을 처리한다. 체크포인트에 정리할 접시 사진이 있으면 해당 작업은 대기를 유지하고 로그를 남긴다. 사진 만료 정리는 Vision·정리 작업 연동에서 처리한다(#97·#102).

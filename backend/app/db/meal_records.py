@@ -4,8 +4,9 @@ import json
 import time
 from contextlib import closing, suppress
 from datetime import date, timedelta
-from typing import Any
+from typing import Any, Literal
 
+from pymysql.connections import Connection
 from pymysql.err import MySQLError, OperationalError
 
 from app.db.connection import open_mysql
@@ -28,53 +29,69 @@ def save_meal_record(record: dict[str, Any], job_id: str) -> dict[str, Any]:
 
 
 def _save_meal_record_once(record: dict[str, Any], job_id: str) -> dict[str, Any]:
-    key = (record["household_id"], record["child_id"], record["date"])
     with open_mysql() as connection:
         connection.begin()
         try:
-            with closing(connection.cursor()) as cursor:
-                cursor.execute(
-                    """
-                    INSERT INTO meal_record (household_id, child_id, meal_date, revision, record)
-                    VALUES (%s, %s, %s, 0, NULL)
-                    ON DUPLICATE KEY UPDATE revision = revision
-                    """,
-                    key,
-                )
-                cursor.execute("SELECT record FROM meal_record_write WHERE job_id=%s", (job_id,))
-                replay = cursor.fetchone()
-                if replay is not None:
-                    connection.rollback()
-                    return json.loads(replay[0])
-
-                cursor.execute(
-                    """
-                    SELECT revision FROM meal_record
-                    WHERE household_id=%s AND child_id=%s AND meal_date=%s
-                    FOR UPDATE
-                    """,
-                    key,
-                )
-                revision = cursor.fetchone()[0] + 1
-                saved = {**record, "revision": revision}
-                encoded = json.dumps(saved, allow_nan=False)
-                cursor.execute(
-                    """
-                    UPDATE meal_record SET revision=%s, record=%s
-                    WHERE household_id=%s AND child_id=%s AND meal_date=%s
-                    """,
-                    (revision, encoded, *key),
-                )
-                cursor.execute(
-                    "INSERT INTO meal_record_write (job_id, record) VALUES (%s, %s)",
-                    (job_id, encoded),
-                )
+            saved, _ = write_meal_record(connection, record, job_id)
             connection.commit()
             return saved
         except Exception:
             with suppress(MySQLError):
                 connection.rollback()
             raise
+
+
+def write_meal_record(
+    connection: Connection,
+    record: dict[str, Any],
+    job_id: str,
+    *,
+    replace: Literal["always", "unconfirmed", "never"] = "always",
+) -> tuple[dict[str, Any], bool]:
+    """Write with the caller's transaction; return the row and whether it was preserved."""
+    key = (record["household_id"], record["child_id"], record["date"])
+    with closing(connection.cursor()) as cursor:
+        cursor.execute(
+            """
+            INSERT INTO meal_record (household_id, child_id, meal_date, revision, record)
+            VALUES (%s, %s, %s, 0, NULL)
+            ON DUPLICATE KEY UPDATE revision = revision
+            """,
+            key,
+        )
+        cursor.execute("SELECT record FROM meal_record_write WHERE job_id=%s", (job_id,))
+        replay = cursor.fetchone()
+        if replay is not None:
+            return json.loads(replay[0]), False
+
+        cursor.execute(
+            """
+            SELECT revision, record FROM meal_record
+            WHERE household_id=%s AND child_id=%s AND meal_date=%s
+            FOR UPDATE
+            """,
+            key,
+        )
+        revision, stored = cursor.fetchone()
+        if stored is not None and replace != "always":
+            existing = json.loads(stored)
+            if replace == "never" or existing["status"] != "unconfirmed":
+                return existing, True
+
+        saved = {**record, "revision": revision + 1}
+        encoded = json.dumps(saved, allow_nan=False)
+        cursor.execute(
+            """
+            UPDATE meal_record SET revision=%s, record=%s
+            WHERE household_id=%s AND child_id=%s AND meal_date=%s
+            """,
+            (revision + 1, encoded, *key),
+        )
+        cursor.execute(
+            "INSERT INTO meal_record_write (job_id, record) VALUES (%s, %s)",
+            (job_id, encoded),
+        )
+    return saved, False
 
 
 def refresh_dinner_balance(household_id: str, child_id: str, meal_date: str) -> dict[str, Any]:
