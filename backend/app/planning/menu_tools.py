@@ -732,7 +732,10 @@ class R3MenuTools:
     def challenge_vegetables(self, conditions, *, query=None, offset=0, limit=20):
         """Parent's challenge picker (#125, #194): search and "more" paging over the
         ingredient master's challenge vegetables (``challenge: true``). Only vegetables safe
-        for this household are listed; ones with reviewed menus come first.
+        for this household are listed. Each item says whether the parent may pick it now
+        (``selectable``); otherwise ``reason`` is ``allergy_unreviewed`` (allergen codes still
+        an R3 draft) or ``menu_pending`` (no verified menu passes for this household).
+        Selectable ones come first, then ones with menus, then by name.
 
         ``status``: ok | not_found (search matched nothing) | hidden (search matched only
         vegetables this household must avoid, named in ``hidden``) | allergy_unconfirmed |
@@ -762,7 +765,9 @@ class R3MenuTools:
         if not safe:
             return {**result, "status": "hidden", "hidden": hidden}
         menus = self._challenge_menus(cond)
-        safe.sort(key=lambda i: (not menus.get(i["name"]), i["name"]))
+        safe.sort(
+            key=lambda i: (_not_ready(i, menus) is not None, not menus.get(i["name"]), i["name"])
+        )
         page = safe[offset : offset + limit]
         return {
             "status": "ok",
@@ -772,6 +777,8 @@ class R3MenuTools:
                     "ingredient_id": i["ingredient_id"],
                     "vegetable": i["name"],
                     "menu_ids": menus.get(i["name"], []),
+                    "selectable": _not_ready(i, menus) is None,
+                    "reason": _not_ready(i, menus),
                 }
                 for i in page
             ],
@@ -782,10 +789,12 @@ class R3MenuTools:
     def check_challenge_vegetable(self, conditions, vegetable):
         """Save-time recheck of the parent's pick (the list may be stale).
 
-        ``status``: ok | blocked (family allergy or exclusion) | not_found (not a listed
-        challenge vegetable) | the blockers of ``challenge_vegetables``.
+        ``status``: ok (selectable: save allowed) | not_ready (listed but ``reason`` is
+        ``allergy_unreviewed`` or ``menu_pending``: do not save) | blocked (family allergy or
+        exclusion) | not_found (not a listed challenge vegetable) | the blockers of
+        ``challenge_vegetables``.
         """
-        result = {"status": None, "vegetable": vegetable, "menu_ids": []}
+        result = {"status": None, "vegetable": vegetable, "menu_ids": [], "reason": None}
         cond = self._conditions(conditions, ())
         blocker = self._vegetable_blocker(cond)
         if blocker:
@@ -802,26 +811,36 @@ class R3MenuTools:
             return {**result, "status": "not_found"}
         if self._vegetable_blocked(item, cond):
             return {**result, "status": "blocked"}
+        menus = self._challenge_menus(cond)
+        reason = _not_ready(item, menus)
         return {
             **result,
-            "status": "ok",
-            "menu_ids": self._challenge_menus(cond).get(vegetable, []),
+            "status": "not_ready" if reason else "ok",
+            "menu_ids": menus.get(vegetable, []),
+            "reason": reason,
         }
 
-    def check_custom_vegetable(self, conditions, name, *, parent_confirmed=False):
-        """A vegetable the parent types because it is not in the list (#194).
+    def check_custom_vegetable(self, conditions, name):
+        """A vegetable the parent types because it is not in the list (#125, R5 #207 rule).
 
-        Its allergen codes are unknown, so like allergy '모름' it is only added after the
-        parent confirms no family allergy. A name that mentions a family allergen (e.g.
-        "콩", "토마토") or a family exclusion is blocked before that.
+        Its allergen codes are unknown and nothing is judged automatically: the request is
+        only accepted for R3 review (``pending_review``, not selectable). It joins the list
+        after review. A name that mentions a family allergen (e.g. "콩", "토마토") or a
+        family exclusion is blocked.
 
-        ``status``: ok (``custom: true``) | needs_confirmation | blocked | not_vegetable
+        ``status``: pending_review (``custom: true``) | blocked | not_vegetable
         (a master ingredient that is not a challenge vegetable, e.g. 두부) | invalid_name |
         listed-vegetable statuses (the name is already in the list) | the blockers of
         ``challenge_vegetables``.
         """
         text = " ".join(name.split()) if isinstance(name, str) else ""
-        result = {"status": None, "vegetable": text or None, "custom": False, "menu_ids": []}
+        result = {
+            "status": None,
+            "vegetable": text or None,
+            "custom": False,
+            "menu_ids": [],
+            "reason": None,
+        }
         if not VEGETABLE_NAME.fullmatch(text):
             return {**result, "status": "invalid_name", "vegetable": None}
         known = self.catalog.id_for_name(text)
@@ -838,9 +857,7 @@ class R3MenuTools:
             excluded in text for excluded in excluded_names
         ):
             return {**result, "status": "blocked"}
-        if parent_confirmed is not True:
-            return {**result, "status": "needs_confirmation"}
-        return {**result, "status": "ok", "custom": True}
+        return {**result, "status": "pending_review", "custom": True}
 
     def _vegetable_blocker(self, cond):
         if cond.invalid_fields:
@@ -901,3 +918,12 @@ class R3MenuTools:
                         "menu_id": combo["combo_id"],
                     }
         return {**result, "status": "no_option"}
+
+
+def _not_ready(item, menus):
+    """Why a safe challenge vegetable cannot be picked yet (None = selectable)."""
+    if item.get("allergens_reviewed") is False:
+        return "allergy_unreviewed"
+    if not menus.get(item["name"]):
+        return "menu_pending"
+    return None

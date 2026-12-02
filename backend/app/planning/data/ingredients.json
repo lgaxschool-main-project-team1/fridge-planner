@@ -288,7 +288,8 @@
     ],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "cherry_tomato",
@@ -298,7 +299,8 @@
     ],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "cucumber",
@@ -306,7 +308,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "eggplant",
@@ -314,7 +317,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "kabocha",
@@ -322,7 +326,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "soybean_sprouts",
@@ -332,7 +337,8 @@
     ],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "mung_bean_sprouts",
@@ -340,7 +346,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "edamame",
@@ -350,7 +357,8 @@
     ],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "lettuce",
@@ -358,7 +366,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "iceberg_lettuce",
@@ -366,7 +375,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "perilla_leaf",
@@ -374,7 +384,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "napa_cabbage",
@@ -382,7 +393,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "bok_choy",
@@ -390,7 +402,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "kale",
@@ -398,7 +411,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "asparagus",
@@ -406,7 +420,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "green_bean",
@@ -414,7 +429,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "green_pea",
@@ -422,7 +438,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "celery",
@@ -430,7 +447,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "lotus_root",
@@ -438,7 +456,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "burdock",
@@ -446,7 +465,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "shiitake",
@@ -454,7 +474,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "button_mushroom",
@@ -462,7 +483,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "enoki",
@@ -470,7 +492,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "king_oyster_mushroom",
@@ -478,7 +501,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "oyster_mushroom",
@@ -486,7 +510,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "minari",
@@ -494,7 +519,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "crown_daisy",
@@ -502,7 +528,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "garlic_chives",
@@ -510,7 +537,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "beet",
@@ -518,7 +546,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "cauliflower",
@@ -526,7 +555,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "red_cabbage",
@@ -534,7 +564,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "green_pepper",
@@ -542,7 +573,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "okra",
@@ -550,7 +582,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "chard",
@@ -558,7 +591,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "mallow",
@@ -566,7 +600,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "kohlrabi",
@@ -574,7 +609,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "romaine",
@@ -582,7 +618,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "red_lettuce",
@@ -590,7 +627,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "chicory",
@@ -598,7 +636,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "mustard_leaf",
@@ -606,7 +645,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "leaf_mustard",
@@ -614,7 +654,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "tatsoi",
@@ -622,7 +663,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "baby_napa_cabbage",
@@ -630,7 +672,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "spring_napa_cabbage",
@@ -638,7 +681,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "eolgari_cabbage",
@@ -646,7 +690,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "young_radish_greens",
@@ -654,7 +699,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "radish_greens",
@@ -662,7 +708,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "chamnamul",
@@ -670,7 +717,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "chwinamul",
@@ -678,7 +726,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "gomchwi",
@@ -686,7 +735,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "saebal_namul",
@@ -694,7 +744,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "stonecrop",
@@ -702,7 +753,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "shepherds_purse",
@@ -710,7 +762,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "wild_chive",
@@ -718,7 +771,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "mugwort",
@@ -726,7 +780,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "butterbur",
@@ -734,7 +789,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "bangpung_namul",
@@ -742,7 +798,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "rape_greens",
@@ -750,7 +807,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "amaranth_greens",
@@ -758,7 +816,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "sweet_potato_stem",
@@ -766,7 +825,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "pumpkin_leaf",
@@ -774,7 +834,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "arugula",
@@ -782,7 +843,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "water_spinach",
@@ -790,7 +852,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "endive",
@@ -798,7 +861,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "ssamchu",
@@ -806,7 +870,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "aralia_shoot",
@@ -814,7 +879,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "basil",
@@ -822,7 +888,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "parsley",
@@ -830,7 +897,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "broccoli_sprouts",
@@ -838,7 +906,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "radish_sprouts",
@@ -846,7 +915,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "alfalfa_sprouts",
@@ -854,7 +924,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "bellflower_root",
@@ -862,7 +933,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "deodeok",
@@ -870,7 +942,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "turnip",
@@ -878,7 +951,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "small_radish",
@@ -886,7 +960,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "scallion",
@@ -894,7 +969,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "red_onion",
@@ -902,7 +978,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "garlic_scape",
@@ -910,7 +987,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "zucchini_green",
@@ -918,7 +996,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "ripe_pumpkin",
@@ -926,7 +1005,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "old_cucumber",
@@ -934,7 +1014,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "mild_green_chili",
@@ -942,7 +1023,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "shishito_pepper",
@@ -950,7 +1032,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "bitter_melon",
@@ -958,7 +1041,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "yellow_tomato",
@@ -968,7 +1052,8 @@
     ],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "date_tomato",
@@ -978,7 +1063,8 @@
     ],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "brussels_sprouts",
@@ -986,7 +1072,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "romanesco",
@@ -994,7 +1081,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "broccolini",
@@ -1002,7 +1090,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "savoy_cabbage",
@@ -1010,7 +1099,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "beech_mushroom",
@@ -1018,7 +1108,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "maitake",
@@ -1026,7 +1117,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "pine_mushroom",
@@ -1034,7 +1126,8 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   },
   {
     "ingredient_id": "golden_enoki",
@@ -1042,6 +1135,7 @@
     "allergens": [],
     "processed": false,
     "challenge": true,
-    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요"
+    "note": "R3 초안(2026-12-02) 도전 채소 목록: 알레르기 코드 검수 필요",
+    "allergens_reviewed": false
   }
 ]

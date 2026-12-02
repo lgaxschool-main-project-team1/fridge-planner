@@ -14,18 +14,41 @@ def _all_names(tools, cond, **search):
     return names
 
 
-def test_list_pages_are_stable_and_menu_vegetables_come_first(verified_catalog):
+def test_list_pages_are_stable_and_selectable_vegetables_come_first(verified_catalog):
     tools = R3MenuTools(verified_catalog)
     cond = base_conditions(challenge=None)
     first = tools.challenge_vegetables(cond, limit=7)
     names = _all_names(tools, cond)
     assert len(names) == len(set(names)) == first["total"] > 30
-    # C001 is the only verified menu: its challenge options lead, with their menu IDs.
+    # C001 is the only verified menu: its reviewed challenge options are the only picks.
     assert first["items"][:2] == [
-        {"ingredient_id": "carrot", "vegetable": "당근", "menu_ids": ["C001"]},
-        {"ingredient_id": "broccoli", "vegetable": "브로콜리", "menu_ids": ["C001"]},
+        {
+            "ingredient_id": "carrot",
+            "vegetable": "당근",
+            "menu_ids": ["C001"],
+            "selectable": True,
+            "reason": None,
+        },
+        {
+            "ingredient_id": "broccoli",
+            "vegetable": "브로콜리",
+            "menu_ids": ["C001"],
+            "selectable": True,
+            "reason": None,
+        },
     ]
-    assert all(i["menu_ids"] == [] for i in first["items"][2:])
+    assert all(i["menu_ids"] == [] and not i["selectable"] for i in first["items"][2:])
+    spinach = tools.challenge_vegetables(cond, query="시금치")["items"][0]
+    assert spinach["reason"] == "menu_pending"  # reviewed allergens, no verified menu
+
+
+def test_draft_allergen_codes_are_never_selectable(verified_catalog):
+    tools = R3MenuTools(verified_catalog)
+    cond = base_conditions(challenge=None)
+    eggplant = tools.challenge_vegetables(cond, query="가지")["items"][0]
+    assert eggplant["selectable"] is False and eggplant["reason"] == "allergy_unreviewed"
+    saved = tools.check_challenge_vegetable(cond, "가지")
+    assert saved["status"] == "not_ready" and saved["reason"] == "allergy_unreviewed"
 
 
 @pytest.mark.parametrize(
@@ -94,12 +117,15 @@ def test_unsafe_conditions_list_nothing(verified_catalog, over, status):
 def test_save_check_accepts_only_listed_safe_vegetables(verified_catalog):
     tools = R3MenuTools(verified_catalog)
     cond = base_conditions(challenge=None)
-    assert tools.check_challenge_vegetable(cond, "오이") == {
+    assert tools.check_challenge_vegetable(cond, "브로콜리") == {
         "status": "ok",
-        "vegetable": "오이",
-        "menu_ids": [],
+        "vegetable": "브로콜리",
+        "menu_ids": ["C001"],
+        "reason": None,
     }
-    assert tools.check_challenge_vegetable(cond, "브로콜리")["menu_ids"] == ["C001"]
+    # Reviewed but no verified menu: listed, not saved (2 weeks of empty dinners otherwise).
+    assert tools.check_challenge_vegetable(cond, "시금치")["reason"] == "menu_pending"
+    assert tools.check_challenge_vegetable(cond, "시금치")["status"] == "not_ready"
     assert tools.check_challenge_vegetable(cond, "마늘")["status"] == "not_found"
 
 
@@ -111,18 +137,17 @@ def test_bad_paging_is_a_caller_error(verified_catalog, offset, limit):
         )
 
 
-def test_custom_vegetable_needs_the_parent_to_confirm_no_allergy(verified_catalog):
+def test_custom_vegetable_is_only_accepted_for_review(verified_catalog):
+    # R5 #207: free input is kept for R3 review, never judged or selectable automatically.
     tools = R3MenuTools(verified_catalog)
     cond = base_conditions(challenge=None)
-    asked = tools.check_custom_vegetable(cond, "  고 수 ")
-    assert asked == {
-        "status": "needs_confirmation",
+    assert tools.check_custom_vegetable(cond, "  고 수 ") == {
+        "status": "pending_review",
         "vegetable": "고 수",
-        "custom": False,
+        "custom": True,
         "menu_ids": [],
+        "reason": None,
     }
-    added = tools.check_custom_vegetable(cond, "고수", parent_confirmed=True)
-    assert added == {"status": "ok", "vegetable": "고수", "custom": True, "menu_ids": []}
 
 
 @pytest.mark.parametrize(
@@ -137,7 +162,7 @@ def test_custom_vegetable_needs_the_parent_to_confirm_no_allergy(verified_catalo
 def test_custom_name_mentioning_a_family_allergen_is_blocked(verified_catalog, over, name):
     tools = R3MenuTools(verified_catalog)
     cond = base_conditions(challenge=None, **over)
-    result = tools.check_custom_vegetable(cond, name, parent_confirmed=True)
+    result = tools.check_custom_vegetable(cond, name)
     assert result["status"] == "blocked" and result["custom"] is False
 
 
@@ -147,6 +172,7 @@ def test_custom_check_reuses_the_list_and_rejects_non_vegetables(verified_catalo
     assert tools.check_custom_vegetable(cond, "토마토")["status"] == "blocked"
     listed = tools.check_custom_vegetable(cond, "브로콜리")
     assert listed["status"] == "ok" and listed["custom"] is False
+    assert tools.check_custom_vegetable(cond, "가지")["status"] == "not_ready"
     assert tools.check_custom_vegetable(cond, "두부")["status"] == "not_vegetable"
     for bad in ("", "   ", None, "가지!", "가" * 21):
         assert tools.check_custom_vegetable(cond, bad)["status"] == "invalid_name"
