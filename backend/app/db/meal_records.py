@@ -1,15 +1,33 @@
 """Persist one current dinner record per child and day, with job replay receipts."""
 
 import json
-from contextlib import closing
+import time
+from contextlib import closing, suppress
 from datetime import date, timedelta
 from typing import Any
+
+from pymysql.err import MySQLError, OperationalError
 
 from app.db.connection import open_mysql
 from app.planning.meal_records import weekly_balance
 
+_RETRYABLE_MYSQL_CODES = frozenset({1205, 1213, 2006, 2013})
+_SAVE_ATTEMPTS = 3
+
 
 def save_meal_record(record: dict[str, Any], job_id: str) -> dict[str, Any]:
+    """Retry transient failures, including a lost commit acknowledgement."""
+    for attempt in range(1, _SAVE_ATTEMPTS):
+        try:
+            return _save_meal_record_once(record, job_id)
+        except OperationalError as error:
+            if not error.args or error.args[0] not in _RETRYABLE_MYSQL_CODES:
+                raise
+            time.sleep(0.2 * attempt)
+    return _save_meal_record_once(record, job_id)
+
+
+def _save_meal_record_once(record: dict[str, Any], job_id: str) -> dict[str, Any]:
     key = (record["household_id"], record["child_id"], record["date"])
     with open_mysql() as connection:
         connection.begin()
@@ -54,7 +72,8 @@ def save_meal_record(record: dict[str, Any], job_id: str) -> dict[str, Any]:
             connection.commit()
             return saved
         except Exception:
-            connection.rollback()
+            with suppress(MySQLError):
+                connection.rollback()
             raise
 
 
