@@ -11,7 +11,7 @@ from pydantic import BaseModel
 from pymysql.err import MySQLError
 
 from app.api.auth import AuthenticatedUser, get_authenticated_user
-from app.api.errors import api_error
+from app.api.errors import api_error, documented_errors
 from app.db.connection import open_mysql
 from app.db.households.images import (
     ImageDeletionConflict,
@@ -53,7 +53,11 @@ class ImageStatusResponse(BaseModel):
     status: ImageStatus
 
 
-@router.get("/households/{hid}/images/{image_id}", response_model=ImageStatusResponse)
+@router.get(
+    "/households/{hid}/images/{image_id}",
+    response_model=ImageStatusResponse,
+    responses=documented_errors(401, 404, 503),
+)
 def get_image_status(
     hid: UUID,
     image_id: UUID,
@@ -87,6 +91,17 @@ def get_image_status(
     status_code=307,
     response_class=RedirectResponse,
     response_model=None,
+    responses={
+        **documented_errors(401, 404, 503),
+        307: {
+            "description": "만료되는 사진 URL로 이동",
+            "headers": {
+                "Location": {"schema": {"type": "string", "format": "uri"}},
+                "Cache-Control": {"schema": {"type": "string", "enum": ["no-store"]}},
+                "Referrer-Policy": {"schema": {"type": "string", "enum": ["no-referrer"]}},
+            },
+        },
+    },
 )
 def get_image_content(
     hid: UUID,
@@ -130,7 +145,12 @@ def get_image_content(
     )
 
 
-@router.post("/households/{hid}/images", status_code=201, response_model=ImageUploaded)
+@router.post(
+    "/households/{hid}/images",
+    status_code=201,
+    response_model=ImageUploaded,
+    responses=documented_errors(401, 403, 404, 409, 413, 415, 503),
+)
 def upload_image(
     hid: UUID,
     response: Response,
@@ -275,7 +295,11 @@ class ImageDeleted(BaseModel):
     status: Literal["deleted"]
 
 
-@router.delete("/households/{hid}/images/{image_id}", response_model=ImageDeleted)
+@router.delete(
+    "/households/{hid}/images/{image_id}",
+    response_model=ImageDeleted,
+    responses=documented_errors(401, 403, 404, 409, 503),
+)
 def delete_image(
     hid: UUID,
     image_id: UUID,

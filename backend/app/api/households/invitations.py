@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict
 from pymysql.err import MySQLError
 
 from app.api.auth import AuthenticatedUser, get_authenticated_user
-from app.api.errors import api_error
+from app.api.errors import api_error, documented_errors
 from app.db.connection import open_mysql
 from app.db.households.invitations import (
     InvitationForbidden,
@@ -37,7 +37,12 @@ class InvitationCreated(BaseModel):
     role: Literal["member"]
 
 
-@router.post("/households/{hid}/invitations", status_code=201, response_model=InvitationCreated)
+@router.post(
+    "/households/{hid}/invitations",
+    status_code=201,
+    response_model=InvitationCreated,
+    responses=documented_errors(401, 403, 404, 409, 503),
+)
 def create_invitation(
     hid: UUID,
     request: InvitationCreateRequest,
