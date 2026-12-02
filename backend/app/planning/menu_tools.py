@@ -292,6 +292,7 @@ class R3MenuTools:
 
         cond = self._conditions(conditions, excluded_ingredient_ids)
         result.update(_served(combo, cond))
+        result["child_tip"] = combo["split"]["instruction"] if cond.servings["children"] else None
         amounts = merge_amounts(active_rows(combo, cond), cond.servings)
         presence_by_id = _presence_index(presence)
         missing = {

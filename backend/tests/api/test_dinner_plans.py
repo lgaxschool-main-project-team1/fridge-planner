@@ -1,0 +1,133 @@
+from contextlib import nullcontext
+from datetime import date, datetime, timezone
+from unittest.mock import Mock
+from uuid import uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+from pymysql.err import OperationalError
+
+from app.api import dinner_plans
+from app.api.auth import AuthenticatedUser, get_authenticated_user
+from app.api.main import app
+
+
+@pytest.fixture
+def history(monkeypatch):
+    household = str(uuid4())
+    user = AuthenticatedUser(str(uuid4()), frozenset({household}))
+    monkeypatch.setitem(app.dependency_overrides, get_authenticated_user, lambda: user)
+    monkeypatch.setattr(dinner_plans, "open_mysql", nullcontext)
+    with TestClient(app) as client:
+        yield client, household
+
+
+def plan(status="approved"):
+    return {
+        "plan_id": str(uuid4()),
+        "meal_date": date(2026, 12, 2),
+        "version": 1,
+        "status": status,
+        "approved_at": datetime(2026, 12, 2, tzinfo=timezone.utc),
+        "approved_by": str(uuid4()),
+        "menu": {"name": "저녁", "internal": "hidden"},
+        "food_groups": [],
+        "meal_record_jobs": [],
+    }
+
+
+def test_list_returns_cursor_and_scopes_query(history, monkeypatch):
+    client, hid = history
+    first, second = plan(), plan("substitute")
+    store = Mock(side_effect=[[first, second], [second]])
+    monkeypatch.setattr(dinner_plans, "list_dinner_plans", store)
+    path = f"/v1/households/{hid}/dinner-plans"
+    params = {"limit": 1, "start_date": "2026-12-02", "end_date": "2026-12-02"}
+    page = client.get(path, params=params)
+    assert page.status_code == 200
+    assert page.headers["Cache-Control"] == "no-store"
+    data = page.json()
+    assert data["items"][0]["plan_id"] == first["plan_id"]
+    assert "approved_by" not in data["items"][0]
+    assert "internal" not in data["items"][0]["menu"]
+    next_page = client.get(path, params={**params, "cursor": data["next_cursor"]}).json()
+    assert next_page["items"][0]["plan_id"] == second["plan_id"]
+    assert next_page["next_cursor"] is None
+    assert store.call_args.args[1] == hid
+    assert store.call_args.kwargs == {
+        "start_date": first["meal_date"],
+        "end_date": first["meal_date"],
+        "before": (first["meal_date"], first["plan_id"]),
+        "limit": 2,
+    }
+
+
+@pytest.mark.parametrize("status", ["approved", "substitute"])
+def test_detail_exposes_only_public_fields(history, monkeypatch, status):
+    client, hid = history
+    row = plan(status)
+    row["ingredient_resolutions"] = [{"proof_id": "hidden-proof"}]
+    if status == "approved":
+        row["child_tip"] = "아이 몫을 먼저 덜어 주세요."
+        row["ingredient_checks"] = [
+            {"ingredient_id": "onion", "present": True, "confirmed_by": "hidden"}
+        ]
+        row["to_buy"] = []
+    else:
+        row["product"] = {
+            "product_id": "P1",
+            "name": "대체 메뉴",
+            "source": "mock",
+            "label_hash": "hidden",
+        }
+    store = Mock(return_value=row)
+    monkeypatch.setattr(dinner_plans, "read_dinner_plan", store)
+
+    response = client.get(f"/v1/households/{hid}/dinner-plans/{row['plan_id']}")
+    assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-store"
+    assert "hidden" not in response.text
+    assert response.json()["approved_at"].endswith("Z")
+    if status == "approved":
+        assert response.json()["child_tip"] == row["child_tip"]
+        assert response.json()["ingredient_checks"][0]["present"] is True
+    else:
+        assert response.json()["product"]["product_id"] == "P1"
+        assert response.json()["ingredients"] is None and response.json()["to_buy"] is None
+    assert store.call_args.args[1:] == (hid, row["plan_id"])
+
+
+def test_outside_household_matches_missing_plan(history, monkeypatch):
+    client, hid = history
+    store = Mock(return_value=None)
+    monkeypatch.setattr(dinner_plans, "read_dinner_plan", store)
+    plan_id = uuid4()
+    outside = client.get(f"/v1/households/{uuid4()}/dinner-plans/{plan_id}")
+    store.assert_not_called()
+    absent = client.get(f"/v1/households/{hid}/dinner-plans/{plan_id}")
+    assert outside.status_code == absent.status_code == 404
+    assert outside.json()["error"]["code"] == absent.json()["error"]["code"]
+
+
+@pytest.mark.parametrize(
+    ("params", "code"),
+    [
+        ({"cursor": "garbage"}, "INVALID_CURSOR"),
+        ({"start_date": "2026-12-03", "end_date": "2026-12-02"}, "INVALID_DATE_RANGE"),
+        ({"limit": 101}, "VALIDATION_ERROR"),
+    ],
+)
+def test_list_rejects_invalid_query(history, params, code):
+    client, hid = history
+    response = client.get(f"/v1/households/{hid}/dinner-plans", params=params)
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == code
+
+
+def test_list_requires_authentication_and_handles_store_failure(history, monkeypatch):
+    client, hid = history
+    path = f"/v1/households/{hid}/dinner-plans"
+    monkeypatch.setattr(dinner_plans, "list_dinner_plans", Mock(side_effect=OperationalError(2006)))
+    assert client.get(path).status_code == 503
+    monkeypatch.setitem(app.dependency_overrides, get_authenticated_user, lambda: None)
+    assert client.get(path).status_code == 401

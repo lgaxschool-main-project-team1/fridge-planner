@@ -8,6 +8,7 @@ from uuid import uuid4
 from celery import Celery
 
 from app.db.connection import open_mysql
+from app.db.dinner_plans import list_dinner_plans, read_dinner_plan
 from app.db.meal_records import save_meal_record
 from app.jobs.accept_response import accept_job_response
 from app.jobs.execution import run_pending_job
@@ -191,3 +192,55 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     assert cursor.fetchone() == (0,)
 app.close()
 print("MySQL dinner approval: one plan, two independent B1 jobs and dinner records verified.")
+
+second_plan_job = str(uuid4())
+seed_approval(second_plan_job, household_id)
+assert (
+    run_pending_job(
+        second_plan_job,
+        open_connection=open_mysql,
+        invoke_graph=lambda *_: {
+            "result": {
+                **approval,
+                "status": "substitute",
+                "accepted": True,
+                "product": {"product_id": "PROBE", "name": "시연 상품", "source": "mock"},
+            },
+        },
+    )
+    == "saved"
+)
+
+day = date.fromisoformat(meal_date)
+with open_mysql() as connection:
+    (first_page,) = list_dinner_plans(
+        connection, household_id, start_date=day, end_date=day, before=None, limit=1
+    )
+    (second_page,) = list_dinner_plans(
+        connection,
+        household_id,
+        start_date=day,
+        end_date=day,
+        before=(first_page["meal_date"], first_page["plan_id"]),
+        limit=2,
+    )
+    assert first_page["plan_id"] > second_page["plan_id"]
+    ordered = (first_page, second_page)
+    assert {row["status"] for row in ordered} == {"approved", "substitute"}
+    assert all(
+        len(read_dinner_plan(connection, household_id, row["plan_id"])["meal_record_jobs"]) == 2
+        for row in ordered
+    )
+    assert read_dinner_plan(connection, empty_household, first_page["plan_id"]) is None
+    assert (
+        list_dinner_plans(
+            connection,
+            household_id,
+            start_date=None,
+            end_date=None,
+            before=(second_page["meal_date"], second_page["plan_id"]),
+            limit=2,
+        )
+        == []
+    )
+print("MySQL dinner history: same-date cursor, household scope and both approval types verified.")
