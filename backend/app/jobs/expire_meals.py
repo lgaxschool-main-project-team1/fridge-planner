@@ -17,10 +17,11 @@ from app.graphs.graph_b import deadline_record, meal_record_input, meal_record_r
 logger = logging.getLogger(__name__)
 
 _DUE_MEALS = """
-SELECT id, household_id, version, pending_type, request_payload
+SELECT id, household_id, version, pending_type, request_payload, deadline_at
 FROM agent_job
-WHERE graph='meal_record' AND status='waiting' AND deadline_at <= UTC_TIMESTAMP(6)
+WHERE graph='meal_record' AND status='waiting' AND deadline_at <= %s
   AND pending_type IN ('confirm_meal', 'submit_plate_image', 'confirm_taste')
+  AND (%s IS NULL OR deadline_at > %s OR (deadline_at = %s AND id > %s))
 ORDER BY deadline_at, id
 LIMIT %s
 """
@@ -94,18 +95,30 @@ def expire_due_meals(connection: Connection, *, limit: int = 50) -> tuple[int, i
     if not 1 <= limit <= 500:
         raise ValueError("Batch size must be between 1 and 500")
     with closing(connection.cursor()) as cursor:
-        cursor.execute(_DUE_MEALS, (limit,))
-        rows = cursor.fetchall()
+        cursor.execute("SELECT UTC_TIMESTAMP(6)")
+        (cutoff,) = cursor.fetchone()
 
     expired = failed = 0
-    for row in rows:
-        try:
-            expired += expire_waiting_meal(connection, row)
-        except Exception as error:
-            failed += 1
-            logger.warning(
-                "Meal expiry failed job_id=%s exception_type=%s", row[0], type(error).__name__
+    last_deadline = last_id = None
+    while expired < limit:
+        with closing(connection.cursor()) as cursor:
+            cursor.execute(
+                _DUE_MEALS,
+                (cutoff, last_deadline, last_deadline, last_deadline, last_id, limit - expired),
             )
+            rows = cursor.fetchall()
+        if not rows:
+            break
+
+        for *row, last_deadline in rows:
+            last_id = row[0]
+            try:
+                expired += expire_waiting_meal(connection, tuple(row))
+            except Exception as error:
+                failed += 1
+                logger.warning(
+                    "Meal expiry failed job_id=%s exception_type=%s", last_id, type(error).__name__
+                )
     return expired, failed
 
 

@@ -7,4 +7,4 @@ After=docker.service
 Type=oneshot
 WorkingDirectory=/opt/fridge-planner/infra
 ExecStart=/usr/bin/docker compose --env-file .env -f compose.backend.yaml exec -T api python -m app.jobs.expire_meals
-TimeoutStartSec=120
+TimeoutStartSec=infinity

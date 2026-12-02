@@ -171,6 +171,6 @@ Worker 시작 시 Broker 연결 재시도는 제한하며, 기동 실패 시 로
 sudo docker compose --env-file .env -f compose.backend.yaml exec -T api python -m app.jobs.expire_meals
 ```
 
-기본 한 번에 최대 50건을 처리한다. 마감 전이거나 응답이 먼저 선점된 작업은 유지한다. 자동 실행이 필요한 환경에서는 이 디렉터리의 `worker/fridge-meal-expiry.service`와 `worker/fridge-meal-expiry.timer`를 API 서버의 `/etc/systemd/system/`에 설치한다. `sudo systemctl daemon-reload`와 `sudo systemctl enable --now fridge-meal-expiry.timer`를 실행한다. 실행 기록은 `sudo journalctl -u fridge-meal-expiry.service`로 확인한다.
+기본 한 번에 최대 50건을 종료한다. 실행 시작 시각까지 기한이 지난 작업을 페이지로 조회한다. 실패한 작업을 건너뛰고 다음 페이지를 확인하며, 실패한 작업은 다음 실행에서 다시 시도한다. 마감 전이거나 응답이 먼저 선점된 작업은 유지한다. 자동 실행이 필요한 환경에서는 이 디렉터리의 `worker/fridge-meal-expiry.service`와 `worker/fridge-meal-expiry.timer`를 API 서버의 `/etc/systemd/system/`에 설치한다. `sudo systemctl daemon-reload`와 `sudo systemctl enable --now fridge-meal-expiry.timer`를 실행한다. 실행 기록은 `sudo journalctl -u fridge-meal-expiry.service`로 확인한다.
 
 이 경로는 접시 사진을 건너뛰는 식후 기록을 처리한다. 체크포인트에 정리할 접시 사진이 있으면 해당 작업은 대기를 유지하고 로그를 남긴다. 사진 만료 정리는 Vision·정리 작업 연동에서 처리한다(#97·#102).

@@ -361,5 +361,28 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     before_failure = read_mysql_job_summary(connection, jobs[unanswered], household_id)
     assert expire_due_meals(connection) == (0, 1)  # B2 checkpoint missing
     assert read_mysql_job_summary(connection, jobs[unanswered], household_id) == before_failure
+blocked = jobs[unanswered]
+jobs = approve_for_expiry()
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    cursor.execute(
+        """
+        UPDATE agent_job SET pending_type='confirm_taste',
+            deadline_at=UTC_TIMESTAMP(6)-INTERVAL 2 DAY
+        WHERE id=%s
+        """,
+        (jobs[eaten],),
+    )
+    cursor.execute(
+        "UPDATE agent_job SET deadline_at=UTC_TIMESTAMP(6)-INTERVAL 2 DAY WHERE id=%s",
+        (blocked,),
+    )
+    cursor.execute(
+        "UPDATE agent_job SET deadline_at=UTC_TIMESTAMP(6) WHERE id=%s", (jobs[unanswered],)
+    )
+    assert expire_due_meals(connection, limit=2) == (1, 2)
+    assert read_mysql_job_summary(connection, jobs[unanswered], household_id)["status"] == "expired"
+    for job_id in (blocked, jobs[eaten]):
+        assert read_mysql_job_summary(connection, job_id, household_id)["status"] == "needs_input"
+
 app.close()
 print("MySQL meal expiry: late waits, stale versions, preserved records and repeat runs verified.")
