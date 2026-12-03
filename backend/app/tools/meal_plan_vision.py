@@ -55,6 +55,12 @@ class _ImageIssue(_StrictModel):
     reason_code: Literal["period_unknown", "cropped", "small_text", "blur", "glare", "not_target"]
     region: str | None
 
+    @model_validator(mode="after")
+    def check_cropped_region(self):
+        if self.reason_code == "cropped" and not (self.region and self.region.strip()):
+            raise ValueError("Cropped image issues require a region")
+        return self
+
 
 class MealPlanVisionResult(_StrictModel):
     period: _Period
