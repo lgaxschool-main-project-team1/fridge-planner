@@ -20,6 +20,15 @@ from app.db.households.consents import (
     read_household_consents,
     update_household_consents,
 )
+from app.db.households.household import (
+    HouseholdCreationConflict,
+    HouseholdDetailForbidden,
+    HouseholdMembershipNotFound,
+    HouseholdRevocationForbidden,
+    create_household_once,
+    read_household_detail,
+    revoke_household_member,
+)
 from app.db.households.invitations import issue_member_invitation_once
 from app.db.households.profiles import (
     AllergyConsentRequired,
@@ -30,15 +39,6 @@ from app.db.households.profiles import (
     read_household_profile,
     read_profile_menu_conditions,
     update_household_profile,
-)
-from app.db.households.household import (
-    HouseholdCreationConflict,
-    HouseholdDetailForbidden,
-    HouseholdMembershipNotFound,
-    HouseholdRevocationForbidden,
-    create_household_once,
-    read_household_detail,
-    revoke_household_member,
 )
 
 user_id = str(uuid4())
@@ -245,6 +245,7 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     try:
         update_household_consents(
             connection,
+            policy_version="consent-v1",
             household_id=household_id,
             user_id=outsider_id,
             expected_version=0,
@@ -257,11 +258,12 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
 
     assert update_household_consents(
         connection,
+        policy_version="consent-v1",
         household_id=household_id,
         user_id=user_id,
         expected_version=0,
         choices=ConsentChoices(),
-    ) == ConsentState(1, ConsentChoices())
+    ) == ConsentState(1, ConsentChoices(), "consent-v1")
 
 consent_barrier = Barrier(2)
 granted_choices = ConsentChoices(service_use=True, allergy_sensitive_data=True)
@@ -273,6 +275,7 @@ def update_concurrently(parent_id):
         try:
             state = update_household_consents(
                 connection,
+                policy_version="consent-v1",
                 household_id=household_id,
                 user_id=parent_id,
                 expected_version=1,
@@ -280,7 +283,7 @@ def update_concurrently(parent_id):
             )
         except HouseholdConsentVersionConflict:
             return None
-        assert state == ConsentState(2, granted_choices)
+        assert state == ConsentState(2, granted_choices, "consent-v1")
         return parent_id
 
 
@@ -292,22 +295,24 @@ winner = next(outcome for outcome in outcomes if outcome is not None)
 with open_mysql() as connection, closing(connection.cursor()) as cursor:
     assert update_household_consents(
         connection,
+        policy_version="consent-v1",
         household_id=household_id,
         user_id=user_id,
         expected_version=2,
         choices=granted_choices,
-    ) == ConsentState(2, granted_choices)
+    ) == ConsentState(2, granted_choices, "consent-v1")
     withdrawn_choices = ConsentChoices(service_use=True)
     assert update_household_consents(
         connection,
+        policy_version="consent-v1",
         household_id=household_id,
         user_id=user_id,
         expected_version=2,
         choices=withdrawn_choices,
-    ) == ConsentState(3, withdrawn_choices)
+    ) == ConsentState(3, withdrawn_choices, "consent-v1")
     assert read_household_consents(
         connection, household_id=household_id, user_id=outsider_id
-    ) == ConsentState(3, withdrawn_choices)
+    ) == ConsentState(3, withdrawn_choices, "consent-v1")
     cursor.execute(
         """
         SELECT version, allergy_sensitive_data, changed_by, changed_at IS NOT NULL
@@ -357,6 +362,7 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     }
     update_household_consents(
         connection,
+        policy_version="consent-v1",
         household_id=household_id,
         user_id=user_id,
         expected_version=3,
@@ -365,11 +371,15 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     try:
         patch_profile(
             1,
-            allergies=[{**profile_allergies[0], "ingredients": ["대두", "invalid_item", "invalid_item"]}],
+            allergies=[
+                {**profile_allergies[0], "ingredients": ["대두", "invalid_item", "invalid_item"]}
+            ],
         )
     except UnknownProfileIngredient as error:
         assert error.positions == [(0, 1), (0, 2)]
-        assert read_household_profile(connection, household_id=household_id, user_id=user_id)[0] == 1
+        assert (
+            read_household_profile(connection, household_id=household_id, user_id=user_id)[0] == 1
+        )
     else:
         raise AssertionError("An unknown profile ingredient was accepted")
 
@@ -390,10 +400,11 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     }
     update_household_consents(
         connection,
+        policy_version="consent-v1",
         household_id=household_id,
         user_id=user_id,
         expected_version=4,
-        choices=ConsentChoices(service_use=True),
+        choices=ConsentChoices(),
     )
     cursor.execute(
         "SELECT version, allergies FROM household_profile WHERE household_id = %s", (household_id,)
@@ -406,6 +417,7 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     }
     update_household_consents(
         connection,
+        policy_version="consent-v1",
         household_id=household_id,
         user_id=user_id,
         expected_version=5,
@@ -420,3 +432,40 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
         raise AssertionError("A stale profile could restore purged allergy data")
 
 print("MySQL family profile permissions, allergy consent, deletion and stale updates verified.")
+
+
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    current = read_household_consents(connection, household_id=household_id, user_id=user_id)
+    cursor.execute(
+        "UPDATE household_consent_history SET policy_version = NULL "
+        "WHERE household_id = %s AND version = %s",
+        (household_id, current.version),
+    )
+    legacy = read_household_consents(connection, household_id=household_id, user_id=user_id)
+    assert legacy == ConsentState(current.version, current.choices)
+    for old, label in ((legacy, "consent-v1"), (None, "consent-v2")):
+        before = old or read_household_consents(
+            connection, household_id=household_id, user_id=user_id
+        )
+        saved = update_household_consents(
+            connection,
+            household_id=household_id,
+            user_id=user_id,
+            expected_version=before.version,
+            choices=before.choices,
+            policy_version=label,
+        )
+        assert saved == ConsentState(before.version + 1, before.choices, label)
+        assert (
+            update_household_consents(
+                connection,
+                household_id=household_id,
+                user_id=user_id,
+                expected_version=saved.version,
+                choices=saved.choices,
+                policy_version=label,
+            )
+            == saved
+        )
+    assert read_household_consents(connection, household_id=household_id, user_id=user_id) == saved
+print("MySQL consent policy: legacy NULL, new revision and same-version replay verified.")

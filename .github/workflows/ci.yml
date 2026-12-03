@@ -63,6 +63,7 @@ jobs:
           BACKEND_IMAGE: fridge-backend:ci-validation
           BACKEND_BIND_IP: 127.0.0.1
           BACKEND_AUTH_SECRETS_DIR: /tmp/oneeat-ci-auth
+          ONEEAT_CONSENT_POLICY_VERSION: ci-v1
           ONEEAT_JWT_ISSUER: oneeat-ci
           ONEEAT_KAKAO_AUDIENCE: ci-validation
         run: |

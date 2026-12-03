@@ -28,6 +28,7 @@ def signed_in(monkeypatch):
     user = AuthenticatedUser(str(uuid4()), frozenset())
     monkeypatch.setitem(app.dependency_overrides, get_authenticated_user, lambda: user)
     monkeypatch.setattr(consents, "open_mysql", nullcontext)
+    monkeypatch.setenv("ONEEAT_CONSENT_POLICY_VERSION", "consent-v1")
     return user
 
 
@@ -56,6 +57,7 @@ def test_read_returns_current_consents_without_caching(client, signed_in, monkey
     assert response.json() == {
         "household_id": household_id,
         "version": 0,
+        "policy_version": None,
         **dict.fromkeys(CHOICES, False),
     }
 
@@ -63,11 +65,12 @@ def test_read_returns_current_consents_without_caching(client, signed_in, monkey
 def test_update_keeps_sensitive_consent_separate(client, signed_in, monkeypatch):
     expected_household_id = str(uuid4())
 
-    def update(_connection, *, household_id, user_id, expected_version, choices):
+    def update(_connection, *, household_id, user_id, expected_version, choices, policy_version):
         assert (household_id, user_id) == (expected_household_id, signed_in.user_id)
         assert expected_version == 0
         assert choices == ConsentChoices(service_use=True)
-        return ConsentState(1, choices)
+        assert policy_version == "consent-v1"
+        return ConsentState(1, choices, policy_version)
 
     monkeypatch.setattr(consents, "update_household_consents", update)
     response = client.put(
@@ -77,7 +80,12 @@ def test_update_keeps_sensitive_consent_separate(client, signed_in, monkeypatch)
 
     assert response.status_code == 200
     assert response.headers["Cache-Control"] == "no-store"
-    assert response.json() == {"household_id": expected_household_id, "version": 1, **CHOICES}
+    assert response.json() == {
+        "household_id": expected_household_id,
+        "version": 1,
+        "policy_version": "consent-v1",
+        **CHOICES,
+    }
 
 
 @pytest.mark.parametrize(
@@ -119,3 +127,40 @@ def test_consents_map_storage_errors(client, signed_in, monkeypatch, method, fai
     assert declared["content"]["application/json"]["schema"] == {
         "$ref": "#/components/schemas/ErrorResponse"
     }
+
+
+@pytest.mark.parametrize(
+    "field", ["allergy_sensitive_data", "product_improvement", "partner_display"]
+)
+def test_optional_consent_requires_service_use(client, signed_in, monkeypatch, field):
+    def unexpected_write(*args, **kwargs):
+        pytest.fail("Invalid consent combination must not write")
+
+    monkeypatch.setattr(consents, "update_household_consents", unexpected_write)
+    response = client.put(
+        f"/v1/households/{uuid4()}/consents",
+        json={**CHOICES, "expected_version": 0, "service_use": False, field: True},
+    )
+
+    assert response.status_code == 422
+    error = response.json()["error"]
+    assert set(error) == {"code", "message", "request_id"}
+    assert error["code"] == "SERVICE_CONSENT_REQUIRED"
+
+
+def test_consent_write_requires_server_policy_version(client, signed_in, monkeypatch):
+    monkeypatch.delenv("ONEEAT_CONSENT_POLICY_VERSION")
+    response = client.put(
+        f"/v1/households/{uuid4()}/consents", json={**CHOICES, "expected_version": 0}
+    )
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "CONSENT_POLICY_UNAVAILABLE"
+
+
+def test_client_cannot_supply_policy_version(client, signed_in):
+    response = client.put(
+        f"/v1/households/{uuid4()}/consents",
+        json={**CHOICES, "expected_version": 0, "policy_version": "client-invented"},
+    )
+    assert response.status_code == 422
+    assert "client-invented" not in response.text

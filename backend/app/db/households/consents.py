@@ -4,7 +4,8 @@ from dataclasses import dataclass
 from pymysql.connections import Connection
 
 _LATEST_CONSENT = """
-SELECT version, service_use, allergy_sensitive_data, product_improvement, partner_display
+SELECT version, service_use, allergy_sensitive_data, product_improvement, partner_display,
+       policy_version
 FROM household_consent_history
 WHERE household_id = %s
 ORDER BY version DESC
@@ -36,12 +37,13 @@ class ConsentChoices:
 class ConsentState:
     version: int
     choices: ConsentChoices
+    policy_version: str | None = None
 
 
 def _state_from_row(row: tuple | None) -> ConsentState:
     if row is None or row[0] is None:
         return ConsentState(0, ConsentChoices())
-    version, service_use, allergy_sensitive_data, product_improvement, partner_display = row
+    version, service_use, allergy_sensitive_data, product_improvement, partner_display, policy = row
     return ConsentState(
         version,
         ConsentChoices(
@@ -50,6 +52,7 @@ def _state_from_row(row: tuple | None) -> ConsentState:
             product_improvement=bool(product_improvement),
             partner_display=bool(partner_display),
         ),
+        policy_version=policy,
     )
 
 
@@ -60,7 +63,7 @@ def read_household_consents(
         cursor.execute(
             """
             SELECT c.version, c.service_use, c.allergy_sensitive_data,
-                   c.product_improvement, c.partner_display
+                   c.product_improvement, c.partner_display, c.policy_version
             FROM household_membership AS m
             LEFT JOIN household_consent_history AS c
                 ON c.household_id = m.household_id
@@ -90,6 +93,7 @@ def update_household_consents(
     user_id: str,
     expected_version: int,
     choices: ConsentChoices,
+    policy_version: str,
 ) -> ConsentState:
     connection.begin()
     try:
@@ -115,7 +119,7 @@ def update_household_consents(
             if current.version != expected_version:
                 raise HouseholdConsentVersionConflict
 
-            if current.version == 0 or current.choices != choices:
+            if current.choices != choices or current.policy_version != policy_version:
                 if current.choices.allergy_sensitive_data and not choices.allergy_sensitive_data:
                     cursor.execute(
                         """
@@ -124,14 +128,14 @@ def update_household_consents(
                         """,
                         (household_id,),
                     )
-                current = ConsentState(current.version + 1, choices)
+                current = ConsentState(current.version + 1, choices, policy_version)
                 cursor.execute(
                     """
                     INSERT INTO household_consent_history (
                         household_id, version, service_use, allergy_sensitive_data,
-                        product_improvement, partner_display, changed_by, changed_at
+                        product_improvement, partner_display, policy_version, changed_by, changed_at
                     )
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, UTC_TIMESTAMP(6))
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, UTC_TIMESTAMP(6))
                     """,
                     (
                         household_id,
@@ -140,6 +144,7 @@ def update_household_consents(
                         choices.allergy_sensitive_data,
                         choices.product_improvement,
                         choices.partner_display,
+                        policy_version,
                         user_id,
                     ),
                 )
