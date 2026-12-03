@@ -20,7 +20,8 @@ Rules and numbers marked "proposal" follow the #40 drafts and may still change:
   ``vision_unavailable`` (Vision not configured, consent or lookup failure,
   provider outage, invalid output twice) goes straight to the final batch
   question. ``photo_unavailable`` (photo missing or not stored for this
-  household) gets one full-frame retake, then the final question.
+  household) gets a full-frame retake only while no retake has been used yet
+  (for any reason); after that it goes to the final question.
 - Re-checking an alternative menu after A7 asks only, without a new photo (R3).
 - ``manual_ingredient_ids`` (pantry seasonings, items past the 6-photo limit) are
   never sent to Vision. They are asked with one tap, together with any photo
@@ -134,7 +135,7 @@ def decide(
     The first matching rule wins:
     0. nothing pending -> done; budget used -> final batch question;
        ``vision_unavailable`` -> final batch question (a retake cannot fix it);
-       ``photo_unavailable`` after one retake -> final batch question
+       ``photo_unavailable`` once any retake was used -> final batch question
     1. unreadable photo (or failed quality check) -> full-frame retake
     2. ``uncertain`` with a location hint -> retake that spot
     3. photo issues and a pending ``uncertain``/``not_seen`` item -> retake the issue area
