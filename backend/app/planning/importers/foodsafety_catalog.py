@@ -1,8 +1,8 @@
-"""Add the 식품안전나라 dinner drafts to the regular menu catalog (status ``candidate``).
+"""Convert the 식품안전나라 dinner drafts to catalog menus (status ``candidate``).
 
-The menus join the same catalog as the seed (``load_catalog()``); they are stored in
-``data/foodsafety_combos.json`` and ``data/foodsafety_ingredients.json`` only to keep
-the files reviewable.
+Stored in ``data/foodsafety_combos.json`` and ``data/foodsafety_ingredients.json`` and
+loaded only with ``load_catalog(include_imported=True)``: they have no team data
+review yet (#239), so recommendations, lists and the demo do not read them.
 
 Safety (CLAUDE.md allergy rules): an ingredient missing from the reviewed master gets
 a generated ID, allergen codes guessed from its name (over-inclusive, so a family
@@ -190,7 +190,7 @@ def build(drafts: list[dict], catalog: Catalog) -> tuple[list[dict], list[dict],
 
 def main() -> int:
     drafts = json.loads(DRAFTS.read_text("utf-8"))
-    combos, ingredients, skipped = build(drafts, load_catalog(include_imported=False))
+    combos, ingredients, skipped = build(drafts, load_catalog())
     for path, data in ((COMBOS_OUT, combos), (INGREDIENTS_OUT, ingredients)):
         path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", "utf-8")
     print(f"menus {len(combos)}, generated ingredients {len(ingredients)}, skipped {skipped}")

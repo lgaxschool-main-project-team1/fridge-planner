@@ -237,8 +237,9 @@ def check(catalog: Catalog) -> None:
             )
 
 
-# Menus and ingredients added from 식품안전나라 recipes (importers/foodsafety_catalog.py).
-# Same catalog as the seed; kept in their own files only so the diffs stay reviewable.
+# Menus and ingredients converted from 식품안전나라 recipes (importers/foodsafety_catalog.py).
+# Opt-in: they are not team data reviewed (#239), and the C001 demo mounts its own
+# combos.json, so service and demo consumers keep reading the seed only (#249 review).
 IMPORTED = (DATA_DIR / "foodsafety_combos.json", DATA_DIR / "foodsafety_ingredients.json")
 
 
@@ -246,12 +247,9 @@ def load_catalog(
     combos_path: Path | None = None,
     ingredients_path: Path | None = None,
     *,
-    include_imported: bool | None = None,
+    include_imported: bool = False,
 ) -> Catalog:
-    """The service catalog. With no paths it also loads the imported recipe menus;
-    explicit paths load only those files unless ``include_imported`` is true."""
-    if include_imported is None:
-        include_imported = combos_path is None and ingredients_path is None
+    """The seed catalog; ``include_imported`` adds the converted recipe menus."""
     combos = json.loads((combos_path or DATA_DIR / "combos.json").read_text("utf-8"))
     master = json.loads((ingredients_path or DATA_DIR / "ingredients.json").read_text("utf-8"))
     if include_imported and IMPORTED[0].exists():

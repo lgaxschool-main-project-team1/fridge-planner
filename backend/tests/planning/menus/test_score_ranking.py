@@ -20,6 +20,11 @@ def tools(tmp_path, seed):
     return R3MenuTools(make_catalog(tmp_path, combos))
 
 
+def rank(tools, conditions, **kwargs):
+    """The #247 score is opt-in: callers pass the version they store in the job."""
+    return tools.rank_menus(conditions, score_version=SCORE_VERSION, **kwargs)
+
+
 def cond(tools, **over):
     return confirmed_conditions(tools.catalog, **{"challenge": None, **over})
 
@@ -36,7 +41,7 @@ def every(tools, conditions, **kwargs):
     """Walk the refresh pages so every eligible menu's score can be checked."""
     shown, candidates = [], []
     while True:
-        result = tools.rank_menus(conditions, shown_menu_ids=shown, **kwargs)
+        result = rank(tools, conditions, shown_menu_ids=shown, **kwargs)
         if not result["candidates"]:
             return {**result, "candidates": candidates}
         candidates += result["candidates"]
@@ -46,7 +51,8 @@ def every(tools, conditions, **kwargs):
 def test_score_adds_up_instead_of_one_rule_winning(tools):
     # Old order: never-eaten C004 (두부, 단백질) beat C007 (면, 곡류) eaten once before.
     # Now the week's missing 곡류 outweighs one older dinner of C007.
-    result = tools.rank_menus(
+    result = rank(
+        tools,
         cond(tools),
         recent_menu_ids=["C001", "C002", "C003", "C007"],
         food_group_counts={"단백질": 6, "채소": 3},
@@ -126,8 +132,9 @@ def test_favorite_and_confirmation_terms(tools):
 
 
 def test_scoring_never_changes_the_filters(tools):
-    plain = tools.rank_menus(cond(tools, allergies=["돼지고기"]))
-    scored = tools.rank_menus(
+    plain = rank(tools, cond(tools, allergies=["돼지고기"]))
+    scored = rank(
+        tools,
         cond(tools, allergies=["돼지고기"]),
         favorite_menu_ids=["C002"],
         recent_menu_ids=["C001"],
@@ -138,33 +145,33 @@ def test_scoring_never_changes_the_filters(tools):
 
 
 def test_two_familiar_and_one_new(tools):
-    result = tools.rank_menus(cond(tools), favorite_menu_ids=["C004", "C005", "C009"])
+    result = rank(tools, cond(tools), favorite_menu_ids=["C004", "C005", "C009"])
     assert [c["is_new"] for c in result["candidates"]] == [False, False, True]
 
 
 def test_same_input_same_result(tools):
     kwargs = {"recent_menu_ids": ["C001"], "food_group_counts": {"단백질": 2}}
-    assert tools.rank_menus(cond(tools), **kwargs) == tools.rank_menus(cond(tools), **kwargs)
+    assert rank(tools, cond(tools), **kwargs) == rank(tools, cond(tools), **kwargs)
 
 
 def test_refresh_skips_shown_menus_until_exhausted(tools):
     shown = []
     for _ in range(4):
-        result = tools.rank_menus(cond(tools), shown_menu_ids=shown)
+        result = rank(tools, cond(tools), shown_menu_ids=shown)
         assert not set(ids(result)) & set(shown)
         shown += ids(result)
     assert sorted(shown) == sorted(f"C{n:03}" for n in range(1, 11))
-    last = tools.rank_menus(cond(tools), shown_menu_ids=shown)
+    last = rank(tools, cond(tools), shown_menu_ids=shown)
     assert last["candidates"] == [] and last["exhausted"] is True
 
 
 def test_filters_leaving_nothing_is_not_exhausted(tools):
-    result = tools.rank_menus(cond(tools, allergies=["대두", "돼지고기", "밀"]))
+    result = rank(tools, cond(tools, allergies=["대두", "돼지고기", "밀"]))
     assert result["candidates"] == [] and result["exhausted"] is False
 
 
 def test_shown_menus_are_not_reported_as_rejected(tools):
-    result = tools.rank_menus(cond(tools), shown_menu_ids=["C001"])
+    result = rank(tools, cond(tools), shown_menu_ids=["C001"])
     assert "C001" not in {r["menu_id"] for r in result["rejected"]}
 
 
@@ -179,3 +186,16 @@ def test_every_master_ingredient_needs_a_food_group(tmp_path, seed):
     path.write_text(json.dumps(master, ensure_ascii=False), "utf-8")
     with pytest.raises(CatalogError, match="food_group"):
         load_catalog(DATA_DIR / "combos.json", path)
+
+
+def test_without_score_version_the_demo_order_is_unchanged(tools):
+    # #239 demo contract: familiar menus by fewest recent dinners, no score fields.
+    result = tools.rank_menus(cond(tools), recent_menu_ids=["C002", "C002", "C001"])
+    assert result["scoring"] is None
+    assert all("score" not in c for c in result["candidates"])
+    assert ids(result)[:2] == ["C001", "C002"]
+
+
+def test_unknown_score_version_is_rejected(tools):
+    with pytest.raises(ValueError, match="score_version"):
+        tools.rank_menus(cond(tools), score_version="1999-01-01.v0")

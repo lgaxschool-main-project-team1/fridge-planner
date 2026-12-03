@@ -320,7 +320,7 @@ def drafts_from_rows(
     fetched_on: dt.date | None = None,
     dinner_only: bool = True,
 ) -> list[dict[str, Any]]:
-    catalog = catalog or load_catalog(include_imported=False)  # map onto the reviewed master only
+    catalog = catalog or load_catalog()
     fetched_on = fetched_on or dt.date.today()
     drafts: dict[str, dict[str, Any]] = {}
     for row in rows:

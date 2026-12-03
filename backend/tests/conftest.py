@@ -24,8 +24,7 @@ VERIFIED_EVIDENCE = {
 
 @pytest.fixture(scope="session")
 def seed() -> Catalog:
-    """The ten team seed menus only; tests count and name them (C001~C010)."""
-    return load_catalog(DATA_DIR / "combos.json", DATA_DIR / "ingredients.json")
+    return load_catalog()
 
 
 def make_catalog(tmp_path, combos) -> Catalog:

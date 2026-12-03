@@ -14,14 +14,20 @@ MILK_WORDS = ("우유", "치즈", "버터", "생크림", "요거트", "요구르
 
 @pytest.fixture(scope="module")
 def full():
-    return load_catalog()
+    return load_catalog(include_imported=True)
 
 
 def imported(catalog):
     return [c for c in catalog.combos if c["combo_id"].startswith("F")]
 
 
-def test_service_catalog_loads_seed_and_every_imported_menu(full, seed):
+def test_default_catalog_is_the_seed_only(seed):
+    # Service, worker and the C001 demo mount (combos.json only) must not see them.
+    assert not [c for c in seed.combos if c["combo_id"].startswith("F")]
+    assert not [i for i in seed.ingredients if i.startswith("fs_")]
+
+
+def test_opt_in_catalog_loads_seed_and_every_imported_menu(full, seed):
     stored = json.loads(IMPORTED[0].read_text("utf-8"))
     assert len(full.combos) == len(seed.combos) + len(stored)
     assert len(stored) > 900
@@ -51,7 +57,7 @@ def test_unmapped_ingredients_need_a_label_check_and_score_nothing(full):
 
 
 def test_milk_allergy_removes_every_menu_with_a_dairy_row():
-    full = load_catalog()  # own copy: statuses change below
+    full = load_catalog(include_imported=True)  # own copy: statuses change below
     for combo in full.combos:
         combo["status"] = "verified"  # in-memory only: rank every menu
     tools = R3MenuTools(full)
