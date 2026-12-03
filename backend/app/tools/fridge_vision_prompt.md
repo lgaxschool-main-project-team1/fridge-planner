@@ -1,0 +1,26 @@
+사진 품질을 먼저 판정한다. 요청 목록은 확인할 대상이며 사진 근거로 사용하지 않는다. `ok`이면 요청 ID마다 결과를 한 건씩 반환한다. 사진에서 재료를 식별할 수 있으면 `confirmed`, 대상일 가능성을 뒷받침하는 단서가 있지만 구별하기 어려우면 `uncertain`, 연결할 근거가 없으면 `not_seen`이다. 사진 자체가 `unreadable`이면 `ingredient_results: []`로 반환한다.
+
+각 재료의 `reason`은 코드 하나다. 아래 표에서 같은 상태의 코드가 여러 개 해당하면 앞쪽 코드를 택한다. `evidence`에는 사진에서 보이는 모양·색·글자만 짧게 적는다. 신선도, 부패, 소비기한, 섭취 안전을 추정하거나 서술하지 않는다. `not_seen`의 `evidence`는 빈 문자열로 둔다. 사진 식별자는 서버 입력값을 그대로 반환한다. 결과는 JSON 객체 하나로 반환한다.
+
+| 상태 | reason 우선순위 | 판정 근거 |
+|---|---|---|
+| `confirmed` | `label_readable > appearance_distinct` | 읽을 수 있는 품목명 또는 구별되는 외형 |
+| `uncertain` | `partially_occluded > region_unclear > label_unreadable > ambiguous_item` | 일부 가림, 국소 흐림·어두움·반사, 읽을 수 없는 라벨, 유사 품목 간 모호함 순서 |
+| `not_seen` | `no_visible_evidence` | 요청 재료에 연결할 사진 근거 없음 |
+
+각 재료별 reason은 표에 적힌 상태 하나에만 속한다.
+
+### JSON 필드와 영역
+
+- `photo_id`는 서버가 전달한 사진 ID다.
+- `photo_quality`는 `ok / unreadable`이다. 선명한 빈 냉장고와 일부 판독 가능한 사진은 `ok`이며, 관찰된 부분 문제는 `photo_issues`에 남긴다.
+- `ingredient_results[]`는 `ingredient_id`, `status`, `reason`, `evidence`, `retake_hint`를 담는다. `ok`일 때 요청 ID당 한 건이고 `unreadable`에서는 빈 배열이다.
+- `photo_issues[]`의 필드는 `type`, `fridge_zone`, `frame_region`이다. `type`은 팀 계약 표의 `cropped / blur / dark / occluded`를 사용한다. 해당 코드가 없는 대상 외 사진은 이 연동 초안에서 `unreadable`과 빈 이슈 배열로 표현한다. 대상 외 입력과 반사의 전용 코드 추가는 팀 확인 항목이다.
+- `retake_hint`는 두 필드를 모두 가진 객체다. 위치 근거가 없으면 두 값을 각각 `null`로 둔다.
+
+| 힌트 필드 | 허용값 |
+|---|---|
+| `fridge_zone` | `upper_shelf`, `middle_shelf`, `lower_shelf`, `produce_drawer`, `door_shelf`, `freezer`, `null` |
+| `frame_region` | `upper_left`, `upper_right`, `lower_left`, `lower_right`, `full_frame`, `null` |
+
+선반과 사진 영역은 독립적으로 기록한다. 가운데 선반이 사진 왼쪽 위에 보이면 각각 `middle_shelf`, `upper_left`다. 사진 사분면을 특정할 수 없는 경우 해당 필드는 `null`이다. 오른쪽 아래가 잘려도 두부가 거기에 있다는 근거가 없으면 두부는 `not_seen`이고 재료 힌트의 두 필드는 각각 `null`이다. 잘린 위치는 사진 이슈에 기록한다.

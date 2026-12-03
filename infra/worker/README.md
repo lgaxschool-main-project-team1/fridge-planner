@@ -18,6 +18,18 @@ R6 인프라 연결용 `infra.ping` 작업만 제공한다. 공개 API·LangGrap
 
 - 가족 프로필에 등록된 어른·아이 수를 분량 계산에 전달한다. 아이만 등록한 경우 어른은 기본 2명으로 계산하고 등록된 아이 수를 유지한다. 등록 인원이 없으면 기본 2명·1명을 사용한다.
 - NEIS 연동에는 권한 0600인 `worker.env` 또는 시연용 `demo-worker.env`에 `ONEEAT_NEIS_API_KEY`를 설정한다. 설정 검증은 키가 출력되지 않도록 `docker compose config --quiet`로 한다.
+
+### 냉장고 Vision 설정
+
+R1 개발 사진과 격리 환경에서 먼저 검증한다. 운영에서 사진을 전송하기 전에 부모에게 외부 AI 전송을 안내하고, 그 문구 버전으로 받은 서비스 이용 동의가 있어야 한다. 해당 버전을 Worker의 `ONEEAT_FRIDGE_VISION_POLICY_VERSION`에 지정한다. 직전 동의의 버전이 다르거나 동의가 철회됐으면 전송을 막는다.
+
+문구 버전을 변경하는 릴리스에서는 API의 `ONEEAT_CONSENT_POLICY_VERSION`과 Worker의 `ONEEAT_FRIDGE_VISION_POLICY_VERSION`을 함께 갱신한다. 두 설정에 외부 AI 전송을 안내한 동일한 버전을 사용하고, 해당 버전의 서비스 이용 동의가 저장된 테스트 가구에서 사진 전송을 점검한다.
+
+Agent에 키 파일(예: `/opt/fridge-planner/infra/secrets/openai_api_key`)을 만들고 Worker UID/GID `10001:10001` 소유와 권한 `0600`을 적용한다. 권한 0600인 서버 `worker.env`에는 키 내용 없이 `OPENAI_API_KEY_HOST_FILE`에 절대 경로만 지정한다. Compose는 파일을 컨테이너의 `/run/secrets/openai_api_key`에 읽기 전용으로 연결한다. 이 경로 설정을 비워 두면 빈 secret을 연결해 Worker는 기동하고 Vision은 비활성화된다.
+
+같은 `worker.env`에 `ONEEAT_FRIDGE_VISION_MODEL`, `ONEEAT_PHOTO_BUCKET`, `AWS_DEFAULT_REGION`을 설정한다. API는 같은 사진 버킷을 사용하고 Agent 역할에는 해당 버킷 `images/*`의 `s3:GetObject`만 허용한다. Compose 검증은 `config --quiet`로 한다. 모델·키·버킷·동의 버전 중 하나라도 비어 있으면 사진은 Vision에 전송하지 않는다. 모델은 Responses API에서 이미지 입력, 구조화 출력, `medium` 추론을 지원해야 한다.
+
+Worker는 작업 가구의 저장된 냉장고 사진만 읽고 OpenCV 품질과 YuNet 얼굴 검사를 거친 JPEG만 전송한다. 전송 직전에 사진 상태와 최신 동의를 다시 확인한다. F01 실습에서 사용한 R1 한국어 프롬프트를 이미지에 포함하며 응답 필드와 상태 코드는 냉장고 Vision 계약을 따른다. 응답 검증 실패는 한 번 재호출하고 그래프가 재촬영 또는 수동 확인을 결정한다.
 - Compose를 실행할 셸에서 `[ "${ONEEAT_NEIS_API_KEY+x}" = x ] && echo '셸의 NEIS 변수가 파일보다 우선합니다'`로 확인한다. 이 문구가 출력되면 값이 비어 있어도 파일의 설정을 덮어쓴다. 파일 설정을 사용하려면 같은 셸에서 `unset ONEEAT_NEIS_API_KEY`를 실행한 뒤 Compose 명령을 실행한다.
 
 #### #125 첫 시연용 C001 카탈로그
@@ -60,7 +72,7 @@ docker compose -p fridge-agent-demo --env-file demo-worker.env -f compose.worker
 docker compose --env-file data.env -f compose.data.yaml -f compose.data.tls.yaml exec -T mysql sh -ec 'MYSQL_PWD="$(cat /run/secrets/mysql_password)" mysql --protocol=TCP -h 127.0.0.1 -u fridge_app -D fridge_planner -Nse "SELECT graph, status, COUNT(*) FROM agent_job WHERE (graph = \"dinner_plan\" AND status IN (\"queued\", \"resuming\")) OR (graph = \"meal_record\" AND status = \"resuming\") GROUP BY graph, status"'
 ```
 
-재전송·복구 정책(주기, 멈춘 `running` 회수)은 확정된 계약이 아니며 R2·R6 합의 후 `docs/contracts/state.md`에 반영한다.
+재전송·복구 규칙은 `docs/contracts/state.md` 5절을 따른다. 아래에 중단된 Worker 작업의 수동 회수 절차를 적었다.
 TLS 인증서 검증을 적용한 Broker는 Redis DB 0, 임시 테스트 결과는 DB 1에 300초 보관하며 CLI 검증 후 삭제한다.
 이는 초기 인프라 계약이며 업무 큐·DB 번호·재시도·멱등성·실행 시간은 R2와 합의 후 갱신한다.
 승인·결과·재개 정보 원장은 MySQL이다. Redis 결과 backend를 고객 이력 저장소로 사용하지 않는다.
@@ -228,3 +240,28 @@ docker compose -p fridge-agent-demo --env-file demo-worker.env \
 C001 기준으로 R3 검사를 통과한 브로콜리 또는 당근을 최초 도전으로 저장한다. 시작일은 KST 오늘이다. 같은 날 동일 명령을 다시 실행하면 첫 저장 결과를 반환한다. 이미 다른 도전이 설정된 가구는 변경하지 않는다. 출력에는 **합성 검수 시연 데이터**를 표시한다.
 
 KST 당일 저녁 계획을 시작해 A의 `challenge_status: keep`, 승인 결과의 도전 채소, 아이별 B의 맛봄 질문을 확인한다. #235가 적용된 이미지에서는 새 키로 당일 쉬기 계획을 시작하고 A의 `challenge_status: skipped`, 승인 결과의 `challenge_vegetable: null`, B의 맛봄 질문 생략을 확인한다. 실행 결과는 [#125](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125)에 합성 데이터임을 표시해 남긴다.
+
+### 중단된 Worker의 running 작업 수동 회수
+
+먼저 019를 적용한 새 Worker에서 실행을 선점한 작업에만 사용한다. Agent 서버의 현재 Worker 컨테이너에서 아래 명령으로 읽기 전용 선점 정보를 확인한다.
+
+```bash
+sudo docker exec fridge-agent-worker-1 python -m app.jobs.recover_running '<job UUID>'
+```
+
+`claimed_by`·`claimed_at`·`claimed_task_id`를 대조해 당시 Worker 프로세스의 종료를 호스트 로그나 실행 기록에서 확인한다. 같은 이름의 Worker가 선점 이후 재시작했다는 기록도 근거가 된다. 프로세스 종료 확인은 필수다. Celery active 조회는 응답한 Worker의 실행 목록만 보여 주므로, 다른 Worker만 응답하면 원래 실행이 끝났는지는 알 수 없다. 종료를 확인한 태스크 ID를 아래 명령에 지정한다. active 조회에 태스크가 보이거나 응답한 Worker가 없으면 명령이 중단된다.
+
+```bash
+sudo docker exec fridge-agent-worker-1 python -m app.jobs.recover_running '<job UUID>' \
+  --confirmed-stopped-task '<확인한 태스크 ID>'
+```
+
+`queued`·`resuming`은 원장 상태·버전·선점 정보가 그대로일 때만 회수한다. 재개 데이터는 유지한다. `updated: true`로 회수되면 2분 뒤부터 [자동 재발행](#작업-알림-자동-재발행-api-서버) 대상이 된다. 타이머가 꺼져 있다면 업무 Tool 팩토리와 큐 소비가 준비된 환경에서, 회수 후 2분이 지난 뒤 API 서버의 다음 명령으로 재발행한다. 급식 그래프 C도 이 배치의 대상이다. 배치 한도에 걸리면 작업 상태를 확인하고 필요할 때 다시 실행한다.
+
+```bash
+cd /opt/fridge-planner/infra
+sudo docker compose --env-file .env -f compose.backend.yaml exec -T api \
+  python -m app.jobs.dispatch --auto
+```
+
+`manual`은 원장과 체크포인트를 유지한다. 종료가 확인된 `manual` 작업을 끝내기로 결정한 경우에만 같은 회수 명령에 `--fail`을 추가해 `WORKER_LOST`로 종료한다. 다시 중단된 재개 작업은 보존한 수락 버전과 판정 조건이 달라질 수 있으므로 `manual` 판정을 따른다.

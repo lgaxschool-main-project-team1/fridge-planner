@@ -50,6 +50,16 @@ APPLIANCES: dict[str, str] = {
 
 CHECKLIST = ("split_point_works", "amounts_ok", "time_ok", "challenge_awareness_ok")
 REVIEWER_IDS = frozenset({"R1", "R2", "R3", "R4", "R5", "R6"})
+# Team data review (#125 PM decision, policy #239), kept apart from cooking evidence.
+# shortcut: field names are the R3 draft; rename once the R2·R3·R6 contract settles them.
+DATA_REVIEW_CHECKLIST = (
+    "source_terms_ok",  # 출처·이용 조건
+    "ingredients_mapped",  # 원본/변환 재료·양념 원재료 매핑
+    "allergens_mapped",  # 알레르기 코드
+    "steps_amounts_ok",  # 조리 단계·단위·분량 근거
+    "challenge_awareness_ok",  # 도전 채소 실제 포함·아이에게 알리는 방법
+)
+CROSS_CHECKER_IDS = frozenset({"R2", "R5"})
 
 
 class CatalogError(ValueError):
@@ -85,11 +95,47 @@ def evidence_problems(combo: dict[str, Any], today: dt.date | None = None) -> li
     ):
         problems.append("photo_keys")
     checklist = v.get("checklist") or {}
-    if not isinstance(checklist, dict) or not all(checklist.get(k) is True for k in CHECKLIST):
+    # A menu eaten together from start to end (split: null) has no split point to check.
+    required = CHECKLIST if combo.get("split") is not None else CHECKLIST[1:]
+    if not isinstance(checklist, dict) or not all(checklist.get(k) is True for k in required):
         problems.append("checklist")
     if (combo.get("time") or {}).get("measured") is not True:
         problems.append("time_measured")
     return problems
+
+
+def data_review_problems(combo: dict[str, Any], today: dt.date | None = None) -> list[str]:
+    """Why this menu version has no team data review (empty = review complete).
+
+    Independent of ``status`` and cooking evidence: it does not make a menu
+    offerable by itself. Each version needs its own record.
+    """
+    review = combo.get("data_review")
+    if not isinstance(review, dict):
+        return ["missing"]
+    problems = []
+    author = review.get("reviewed_by")
+    if not isinstance(author, str) or author not in REVIEWER_IDS:
+        problems.append("reviewed_by")
+    checker = review.get("cross_checked_by")
+    if not isinstance(checker, str) or checker not in CROSS_CHECKER_IDS or checker == author:
+        problems.append("cross_checked_by")
+    try:
+        if dt.date.fromisoformat(review.get("reviewed_on")) > (today or dt.date.today()):
+            problems.append("reviewed_on_future")
+    except (TypeError, ValueError):
+        problems.append("reviewed_on")
+    checklist = review.get("checklist")
+    required = DATA_REVIEW_CHECKLIST
+    if not combo["challenge_slot"]["options"]:
+        required = tuple(k for k in required if k != "challenge_awareness_ok")
+    if not isinstance(checklist, dict) or not all(checklist.get(k) is True for k in required):
+        problems.append("checklist")
+    return problems
+
+
+def is_data_reviewed(combo: dict[str, Any]) -> bool:
+    return not data_review_problems(combo)
 
 
 @dataclass(frozen=True)
@@ -146,6 +192,11 @@ def check(catalog: Catalog) -> None:
             raise CatalogError(
                 f"{combo['combo_id']} v{combo['version']} verified without {problems}"
             )
+        # Absent means not reviewed yet; a record that is present must be complete.
+        if "data_review" in combo and (problems := data_review_problems(combo)):
+            raise CatalogError(
+                f"{combo['combo_id']} v{combo['version']} data_review incomplete: {problems}"
+            )
         for ing in combo["ingredients"]:
             if ing["ingredient_id"] not in catalog.ingredients:
                 raise CatalogError(
@@ -157,6 +208,17 @@ def check(catalog: Catalog) -> None:
                     raise CatalogError(
                         f"{combo['combo_id']} {ing['ingredient_id']}: {scope} min exceeds max"
                     )
+        if combo.get("split") is None:
+            finishes = combo.get("finishes") or {}
+            tip = combo.get("child_tip")
+            if (
+                finishes.get("adult")
+                or finishes.get("child")
+                or not (isinstance(tip, str) and tip.strip())
+            ):
+                raise CatalogError(
+                    f"{combo['combo_id']}: no split needs empty finishes and a child_tip"
+                )
         # Each challenge option must be backed by exactly one challenge ingredient row,
         # so allergy/exclusion checks always see the vegetable that is served.
         rows = [i["name"] for i in combo["ingredients"] if i["role"] == "challenge"]

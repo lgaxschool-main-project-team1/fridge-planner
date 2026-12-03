@@ -53,6 +53,8 @@ def is_visible(option: dict[str, Any], combo: dict[str, Any]) -> bool:
         and not is_hidden_text(option["prep"])
         and not is_hidden_text(option.get("serve", ""))
         and not any(is_hidden_text(s["text"]) for s in combo["finishes"]["child"])
+        # A menu without a split describes the child's portion only in child_tip.
+        and not is_hidden_text(combo.get("child_tip") or "")
     )
 
 
