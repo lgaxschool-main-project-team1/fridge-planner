@@ -7,7 +7,7 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 - Flutter 기본 URL 제안은 `https://oneeat.duckdns.org/api/v1`이다. Nginx가 외부 `/api/` 접두사를 제거하므로 예를 들어 FastAPI에는 `/v1/jobs`로 도달한다. 기존 상태 확인 경로는 `/api/health`다.
 - 경로의 `{hid}`는 가구 ID다. 모든 가구 경로에서 서버가 인증된 사용자와 가구 소속·역할을 검증한다. 인증 공급자·토큰 발급 흐름은 별도 합의하며, 업무 요청은 Bearer 토큰을 전제로 한다.
 - ID는 문자열, 버전은 증가하는 정수, 시각은 RFC 3339 UTC, 가구 기준 날짜는 `YYYY-MM-DD`로 표현한다. 초기 가구 시간대 제안은 `Asia/Seoul`이다. 분량은 값과 단위를 함께 보내고 미확인은 `null`로 둔다.
-- 독립적인 이력 목록(현재 저녁 계획)은 `limit`, `cursor`로 조회하며 `items`, `next_cursor`를 반환한다. 가구 상세의 구성원, 프로필의 구성원·알레르기, `/me`의 소속 가구, 계획 상세의 식후 기록 작업은 각 응답에 포함된 배열이다. 비동기 시작·재개는 `202`를 반환한다. 저녁 계획 시작은 작업 ID와 `queued` 상태를, 재개는 작업 스냅샷을 반환한다. 생성은 `201`이다. 삭제 결과 본문이 없으면 `204`를 반환한다. 사진 삭제처럼 상태 본문을 반환하는 경로는 각 절의 계약을 따른다.
+- 독립적인 이력 목록(저녁 계획·작업)은 `limit`, `cursor`로 조회하며 `items`, `next_cursor`를 반환한다. 가구 상세의 구성원, 프로필의 구성원·알레르기, `/me`의 소속 가구, 계획 상세의 식후 기록 작업은 각 응답에 포함된 배열이다. 비동기 시작·재개는 `202`를 반환한다. 저녁 계획 시작은 작업 ID와 `queued` 상태를, 재개는 작업 스냅샷을 반환한다. 생성은 `201`이다. 삭제 결과 본문이 없으면 `204`를 반환한다. 사진 삭제처럼 상태 본문을 반환하는 경로는 각 절의 계약을 따른다.
 - 동의 변경·프로필 수정·작업 재개는 `expected_version`으로 동시 수정을 검사하고 버전이 다르면 `409 VERSION_CONFLICT`를 반환한다. 생성·재개·기록 관련 요청에는 `Idempotency-Key`를 사용한다. 동일 사용자·가구·작업 경로에서 동일 키와 동일 입력은 원래 결과를 반환하고, 입력이 다르면 `409`를 반환한다. 현재는 요청 키 기록을 자동 만료하지 않는다. 만료 후 동일 요청이 다시 반영되지 않도록 정리 정책과 재실행 방지 기준을 #102에서 추적한다.
 - 오류 본문 형식은 `{"error":{"code":"VERSION_CONFLICT","message":"최신 상태를 다시 조회해 주세요.","request_id":"req_123"}}`이다. 미인증 `401`, 가구 내 권한 부족 `403`, 가구 밖 객체 또는 없는 객체 `404`, 버전·상태·키 충돌 `409`(재개 응답 기한 초과는 `DEADLINE_PASSED`), 파일 용량 초과 `413`, 형식 미지원 `415`, 입력 검증 실패 `422`를 반환한다.
 - 등록되지 않은 경로의 `404 NOT_FOUND`와 허용되지 않은 메서드의 `405 METHOD_NOT_ALLOWED` 응답에는 `Cache-Control: no-store`를 설정한다. `405`에는 허용 메서드를 알리는 `Allow` 헤더도 포함한다.
@@ -39,13 +39,13 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 | GET /households/{hid}/images/{image_id} | 사진 상태 조회 · 활성 구성원 | 이미지 ID → 유형·상태 |
 | GET /households/{hid}/images/{image_id}/content | 허용된 사진 조회 · 활성 구성원 | 이미지 ID → 60초 S3 서명 URL로 307 이동 |
 | DELETE /households/{hid}/images/{image_id} | 사진 삭제 · 부모 | 이미지 ID → 삭제 상태 |
-| GET /households/{hid}/jobs | 작업 이력 | 그래프·상태·페이지 → 작업 목록 |
+| GET /households/{hid}/jobs | 작업 이력 | 그래프·상태·커서 → 요약 목록과 다음 커서 |
 | GET /households/{hid}/jobs/{job_id} | 작업 상태·결과 | 작업 ID → 작업 스냅샷 |
 | POST /households/{hid}/jobs/{job_id}/responses | 확인 후 작업 재개 | 기대 버전·확인 종류·입력 → 작업 스냅샷 |
 
 작업 조회 `200`과 재개 `202`는 OpenAPI의 `JobSnapshot` 모델을 공유한다. `pending_input`과 `result`는 그래프·단계에 따라 구조가 달라지며 해당 값이 없으면 `null`이다. 저녁 계획 시작 `202`의 모델은 `DinnerPlanAccepted`다. 작업 조회의 성공과 오류 응답에 `Cache-Control: no-store`를 설정한다.
 
-동의 조회·갱신 성공 응답은 `200`이며 `household_id`, `version`과 네 불리언 필드(`service_use`, `allergy_sensitive_data`, `product_improvement`, `partner_display`)를 반환한다. 미응답 가구는 버전 `0`이며 네 값이 모두 `false`다. `PUT`은 네 값과 `expected_version`을 함께 받는다. 첫 제출이나 상태 변경은 버전을 1 올리고 변경자·시각과 함께 이력을 저장한다. 현재 버전에서 같은 상태를 제출하면 버전을 유지한다. 버전이 다르면 `409 VERSION_CONFLICT`를 반환한다. 응답을 받지 못한 뒤 같은 버전으로 다시 보냈다가 409가 오면, `GET /households/{hid}/consents`로 현재 값을 조회해 의도한 변경과 비교한다. 값이 다르고 사용자가 계속 변경하려면 조회한 최신 버전으로 다시 제출한다.
+동의 조회·갱신 성공 응답은 `200`이며 `household_id`, `version`과 네 불리언 필드(`service_use`, `allergy_sensitive_data`, `product_improvement`, `partner_display`)를 반환한다. 미응답 가구는 버전 `0`이며 네 값이 모두 `false`다. `PUT`은 네 값과 `expected_version`을 함께 받는다. 서비스 이용 동의가 `false`인데 다른 동의가 하나라도 `true`이면 `422 SERVICE_CONSENT_REQUIRED`이며 입력값은 반환하지 않는다. 서비스 이용 철회는 네 값을 모두 `false`로 제출한다. 기존 민감정보 동의를 철회하면 동의 이력 저장과 알레르기 삭제가 한 트랜잭션에서 처리된다. 조회·갱신 응답의 `policy_version`은 저장된 문구 버전이며 최초 미응답과 기록 전 이력은 `null`이다. 앱은 문구 버전을 보내지 않는다. 서버는 설정된 현재 문구 버전을 기록하며, 첫 제출이나 선택·문구 버전 변경 시 동의 버전을 1 올린다. 현재 버전에서 선택·문구 버전이 같으면 기존 이력을 유지한다. 버전이 다르면 `409 VERSION_CONFLICT`를 반환한다. 응답을 받지 못한 뒤 같은 버전으로 다시 보냈다가 409가 오면, `GET /households/{hid}/consents`로 현재 값을 조회해 의도한 변경과 비교한다. 값이 다르고 사용자가 계속 변경하려면 조회한 최신 버전으로 다시 제출한다.
 
 가족 프로필은 알레르기 상태를 입력하지 않은 구성원도 `unknown`과 빈 재료 목록으로 반환한다. 그래프 A에서 `known`으로 판단하려면 어른과 아이를 포함한 등록 구성원 모두가 `present` 또는 `absent`여야 한다. 앱은 `unknown`인 구성원을 표시한다. 등록 재료에는 표준 알레르기 코드·별칭 또는 카탈로그 식재료 ID·이름을 쓸 수 있다. 둘 다 인식되지 않은 값은 `422 UNKNOWN_ALLERGY_INGREDIENT`로 반환한다. `error.fields`에 잘못된 항목 각각의 경로(0부터 시작하는 인덱스)와 오류 종류를 담는다. 예를 들어 첫 번째 구성원 항목의 두 번째 재료는 `{"loc":["body","allergies",0,"ingredients",1],"type":"unknown_allergy_ingredient"}`다. 입력 문자열과 구성원 ID는 오류에 포함하지 않는다.
 
@@ -70,7 +70,6 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
   "job_id": "job_123",
   "graph": "dinner_plan",
   "status": "needs_input",
-  "stage": "menu_choice",
   "version": 3,
   "pending_input": {
     "type": "choose_menu",
@@ -79,11 +78,14 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
     ],
     "cannot_cook_option": true
   },
+  "result_status": null,
   "result": null
 }
 ```
 
-상태는 `queued`, `running`, `needs_input`, `completed`, `failed`, `expired`를 제안한다(원장 대응은 `contracts/state.md` 5절). 만료된 작업은 재개할 수 없으며 새 작업으로 다시 시작한다. `stage`는 화면 안내 단계이며 `pending_input.type`은 허용되는 응답 종류다. 예: `{"expected_version":3,"type":"choose_menu","data":{"candidate_id":"c1"}}`. 응답 선점과 멱등성 결과를 MySQL 트랜잭션으로 저장한 뒤 Celery에 작업 ID를 발행한다. 초기 진행 화면은 조회 API로 연결하고 SSE 또는 WebSocket을 추가한다. 재접속하면 작업 조회로 최신 상태를 복원한다.
+상태는 `queued`, `running`, `needs_input`, `completed`, `failed`, `expired`를 제안한다(원장 대응은 `contracts/state.md` 5절). 만료된 작업은 재개할 수 없으며 새 작업으로 다시 시작한다. `needs_input`일 때 `pending_input.type`으로 확인 화면과 응답 종류를 결정한다. 예: `{"expected_version":3,"type":"choose_menu","data":{"candidate_id":"c1"}}`. 응답 선점과 멱등성 결과를 MySQL 트랜잭션으로 저장한 뒤 Celery에 작업 ID를 발행한다. 첫 릴리스의 진행 상태 전달은 폴링을 사용한다. `queued`·`running`일 때 처음 30초는 2초 간격, 이후 5초 간격으로 조회한다. `needs_input`과 종료 상태에서는 중단하고, 재접속·응답 제출 직후에는 즉시 작업을 조회한다. 조회·재개 응답은 `confirmed_by`를 숨기고 화면 응답에 쓰는 `product_id`, `label_hash`, `allowed`는 유지한다. 부모의 보류 결과 `details.issues`에는 `code`, `message`, 선택적 `target.ingredient_id`를 반환한다. 일반 구성원은 가전 부족 등 공개 가능한 사유와 고정 안내 문구만 받는다. 알레르기 확인 항목은 `issues`, `needs_confirmation` 및 대기 화면의 확인 목록에서 제외한다. 세부 사유가 없으면 앱은 부모 확인이 필요하다고 안내한다.
+
+작업 이력은 `GET /households/{hid}/jobs`로 조회한다. 활성 가구 구성원만 조회할 수 있고, 가구 밖 요청은 404다. `graph`와 공개 `status`로 필터링하며 `running`에는 원장의 `resuming`도 포함된다. 생성 시각과 ID 내림차순으로 정렬한다. `limit` 기본값은 20, 최댓값은 100이며, 다음 페이지에는 같은 필터와 `next_cursor`를 전달한다. `items`에는 작업 ID·그래프·상태·버전·결과 상태·생성/갱신 UTC 시각이 들어간다. 상세 입력·결과는 단건 조회에서 확인한다. 마지막 페이지의 `next_cursor`는 `null`이고 응답은 `no-store`다.
 
 ### 작업 재개 응답
 
@@ -128,12 +130,16 @@ A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `approve_substi
 
 | 메서드 · 경로 | 기능 | 주요 입력 → 응답 |
 | --- | --- | --- |
-| POST /households/{hid}/challenges | 2주 도전 채소 시작 · 부모 | 채소 ID·시작일 → 도전 ID·기간 |
-| GET /households/{hid}/challenges | 도전과 진행 이력 | 기간·상태 → 도전 목록·다음 도전 제안 |
+| PUT /households/{hid}/challenge | 2주 도전 채소 저장 · 부모 | 채소명·기대 버전·멱등 키 → 저장 설정 |
+| GET /households/{hid}/challenge | 도전 설정·채소 목록 · 부모 | query·offset·limit → 현재 설정·상태·후보 |
 | POST /households/{hid}/dinner-plans/{plan_id}/meal-check | 식후 기록 작업 시작 | 계획 버전 → 식후 기록 작업 ID |
 | GET /households/{hid}/plate-calendar | 접시 달력 | 월·페이지 → 날짜별 맛봄 확인(`tasted`)·대기(`pending`)·기록 없음, 허용된 사진 ID |
 | GET /households/{hid}/weekly-balance | 주간 식품군 균형 | 주 시작일 → 한 줄 안내, 급식/저녁 구분 집계, '기록된 끼니 기준' 끼니 수 |
 | POST /households/{hid}/challenges/{challenge_id}/share-card | 카카오톡 공유 카드 준비 · 부모 | 공유 선택 → 허용된 공유용 데이터 |
+
+도전 설정 조회는 `current`(미설정 시 `null`), `version`(미설정 시 0), `challenge_status`, `options`를 반환한다. 후보는 `selectable`·`reason`과 목록의 `next_offset`·`hidden`을 제공한다. 부모가 `vegetable`과 `expected_version`을 유효한 `Idempotency-Key`와 함께 PUT하면 서버가 최신 조건으로 선택 가능 여부를 확인한다. 시작일은 서버가 확정 시점의 KST 날짜로 저장한다. 14일 내에는 현재 채소가 유효하지 않을 때 교체할 수 있고, 이후에는 서버가 제안한 채소만 확정할 수 있다. 저장할 수 없는 선택은 `422 CHALLENGE_UNAVAILABLE`다. 나중에·거절은 PUT을 보내지 않는다.
+
+저녁 계획 시작에 `skip_challenge_today: true`를 보낼 수 있는 사람은 해당 가구 부모다. 생략·`false`인 요청은 기존과 같은 지문을 사용한다. 같은 키에서 쉬기 여부를 바꾸면 `409 IDEMPOTENCY_CONFLICT`를 반환한다. 작업별 쉬기 값은 Worker의 메뉴 컨텍스트로 전달되며 가구의 저장 설정은 유지한다.
 
 B는 공통 작업 응답 경로에서 `confirm_meal`, `submit_plate_image`, `confirm_taste`를 제안한다.
 

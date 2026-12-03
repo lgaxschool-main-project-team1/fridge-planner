@@ -1,0 +1,289 @@
+// 운영 OpenAPI(#222·#223) 스키마를 따른 모델. 알 수 없는 필드는 무시하고 빠진 선택 필드는 null로 둔다.
+
+typedef Json = Map<String, dynamic>;
+
+String? _s(Object? v) => v is String ? v : null;
+int _i(Object? v, [int d = 0]) => v is int ? v : (v is num ? v.toInt() : d);
+List<Json> _list(Object? v) => [for (final x in (v as List? ?? const [])) if (x is Map) Json.from(x)];
+
+class MeHousehold {
+  MeHousehold(this.householdId, this.role);
+  final String householdId;
+  final String role; // parent | member
+  bool get isParent => role == 'parent';
+}
+
+class Me {
+  Me(this.userId, this.households);
+  final String userId;
+  final List<MeHousehold> households;
+  factory Me.fromJson(Json j) => Me('${j['user_id']}',
+      [for (final h in _list(j['households'])) MeHousehold('${h['household_id']}', '${h['role']}')]);
+}
+
+class HouseholdMember {
+  HouseholdMember(this.memberId, this.nickname, this.role);
+  final String memberId;
+  final String? nickname; // null일 수 있음(#208)
+  final String role;
+}
+
+class HouseholdDetail {
+  HouseholdDetail(this.householdId, this.displayName, this.members);
+  final String householdId;
+  final String displayName;
+  final List<HouseholdMember> members;
+  factory HouseholdDetail.fromJson(Json j) => HouseholdDetail('${j['household_id']}', '${j['display_name']}', [
+        for (final m in _list(j['members'])) HouseholdMember('${m['member_id']}', _s(m['nickname']), '${m['role']}')
+      ]);
+}
+
+class Consents {
+  Consents({
+    required this.householdId,
+    required this.version,
+    required this.serviceUse,
+    required this.allergySensitiveData,
+    required this.productImprovement,
+    required this.partnerDisplay,
+    this.policyVersion,
+  });
+  final String householdId;
+  final int version;
+  final bool serviceUse;
+  final bool allergySensitiveData;
+  final bool productImprovement;
+  final bool partnerDisplay;
+  /// 저장된 동의 문구 버전(#227). 최초 미응답·기록 전 이력은 null. 앱은 보내지 않는다.
+  final String? policyVersion;
+  factory Consents.fromJson(Json j) => Consents(
+        householdId: '${j['household_id']}',
+        version: _i(j['version']),
+        serviceUse: j['service_use'] == true,
+        allergySensitiveData: j['allergy_sensitive_data'] == true,
+        productImprovement: j['product_improvement'] == true,
+        partnerDisplay: j['partner_display'] == true,
+        policyVersion: _s(j['policy_version']),
+      );
+  /// 서비스 이용 동의가 꺼지면 나머지도 모두 false로 보낸다(아니면 422 SERVICE_CONSENT_REQUIRED, #227).
+  Json toUpdate({bool? serviceUse, bool? allergy, bool? product, bool? partner}) {
+    final service = serviceUse ?? this.serviceUse;
+    return {
+      'service_use': service,
+      'allergy_sensitive_data': service && (allergy ?? allergySensitiveData),
+      'product_improvement': service && (product ?? productImprovement),
+      'partner_display': service && (partner ?? partnerDisplay),
+      'expected_version': version,
+    };
+  }
+}
+
+const affiliations = {
+  'elementary_school': '초등학교',
+  'kindergarten': '유치원',
+  'daycare': '어린이집',
+  'none': '다니지 않음',
+};
+
+class ProfileMember {
+  ProfileMember({required this.memberId, required this.kind, required this.nickname, this.age, this.affiliation});
+  final String memberId;
+  final String kind; // adult | child
+  final String nickname;
+  final int? age;
+  final String? affiliation;
+  bool get isChild => kind == 'child';
+  factory ProfileMember.fromJson(Json j) => ProfileMember(
+      memberId: '${j['member_id']}',
+      kind: '${j['kind']}',
+      nickname: '${j['nickname']}',
+      age: j['age'] is int ? j['age'] as int : null,
+      affiliation: _s(j['affiliation']));
+  Json toJson() => {
+        'member_id': memberId,
+        'kind': kind,
+        'nickname': nickname,
+        if (isChild) 'age': age,
+        if (isChild) 'affiliation': affiliation,
+      };
+  ProfileMember copyWith({String? nickname, int? age, String? affiliation}) => ProfileMember(
+      memberId: memberId, kind: kind, nickname: nickname ?? this.nickname, age: age ?? this.age, affiliation: affiliation ?? this.affiliation);
+}
+
+/// 알레르기 상태: present(있음) · absent(없음) · unknown(모름). '모름'을 '없음'으로 바꾸지 않는다.
+class ProfileAllergy {
+  ProfileAllergy(this.memberId, this.status, this.ingredients);
+  final String memberId;
+  final String status;
+  final List<String> ingredients;
+  factory ProfileAllergy.fromJson(Json j) =>
+      ProfileAllergy('${j['member_id']}', '${j['status']}', [for (final x in (j['ingredients'] as List? ?? const [])) '$x']);
+  Json toJson() => {'member_id': memberId, 'status': status, 'ingredients': status == 'present' ? ingredients : <String>[]};
+}
+
+class Profile {
+  Profile({
+    required this.householdId,
+    required this.version,
+    required this.members,
+    required this.adultCount,
+    required this.childCount,
+    required this.adultGoal,
+    required this.allergies,
+  });
+  final String householdId;
+  final int version;
+  final List<ProfileMember> members;
+  final int adultCount;
+  final int childCount;
+  final String? adultGoal;
+  final List<ProfileAllergy> allergies;
+
+  factory Profile.fromJson(Json j) => Profile(
+        householdId: '${j['household_id']}',
+        version: _i(j['version']),
+        members: [for (final m in _list(j['members'])) ProfileMember.fromJson(m)],
+        adultCount: _i(j['adult_count']),
+        childCount: _i(j['child_count']),
+        adultGoal: _s(j['adult_goal']),
+        allergies: [for (final a in _list(j['allergies'])) ProfileAllergy.fromJson(a)],
+      );
+
+  ProfileAllergy allergyOf(String memberId) =>
+      allergies.firstWhere((a) => a.memberId == memberId, orElse: () => ProfileAllergy(memberId, 'unknown', const []));
+
+  /// 모든 구성원이 present·absent일 때만 가구가 known(#214).
+  bool get allergyKnown => members.isNotEmpty && members.every((m) => allergyOf(m.memberId).status != 'unknown');
+  List<ProfileMember> get children => [for (final m in members) if (m.isChild) m];
+  List<ProfileMember> get adults => [for (final m in members) if (!m.isChild) m];
+}
+
+/// 작업 스냅샷(JobSnapshot). 상태: queued·running·needs_input·completed·failed·expired.
+class JobSnapshot {
+  JobSnapshot({
+    required this.jobId,
+    required this.graph,
+    required this.status,
+    required this.version,
+    required this.pending,
+    required this.resultStatus,
+    required this.result,
+  });
+  final String jobId;
+  final String graph;
+  final String status;
+  final int version;
+  final Json? pending; // pending_input
+  final String? resultStatus;
+  final Json? result;
+
+  String? get pendingType => _s(pending?['type']);
+  bool get inProgress => status == 'queued' || status == 'running';
+  bool get finished => status == 'completed' || status == 'failed' || status == 'expired';
+  String? get holdReason => _s(result?['reason']);
+
+  factory JobSnapshot.fromJson(Json j) => JobSnapshot(
+        jobId: '${j['job_id']}',
+        graph: '${j['graph']}',
+        status: '${j['status']}',
+        version: _i(j['version']),
+        pending: j['pending_input'] is Map ? Json.from(j['pending_input'] as Map) : null,
+        resultStatus: _s(j['result_status']),
+        result: j['result'] is Map ? Json.from(j['result'] as Map) : null,
+      );
+}
+
+class PlanIngredient {
+  PlanIngredient(this.id, this.name, this.unit, this.needMin, this.needMax, this.presence, this.toBuy);
+  final String id;
+  final String name;
+  final String unit;
+  final num? needMin;
+  final num? needMax;
+  final bool? presence;
+  final bool toBuy;
+  factory PlanIngredient.fromJson(Json j) => PlanIngredient('${j['ingredient_id']}', '${j['name'] ?? j['ingredient_id']}',
+      '${j['unit'] ?? ''}', j['need_min'] as num?, j['need_max'] as num?, j['presence'] as bool?, j['to_buy'] == true);
+
+  /// 수량이 null이면('약간'·'적당량') 숫자 대신 안내 문구(#211).
+  String get amountText {
+    String f(num n) => n == n.roundToDouble() ? '${n.toInt()}' : n.toStringAsFixed(1);
+    if (needMin == null && needMax == null) return '적당량';
+    if (needMin != null && needMax != null && needMin != needMax) return '${f(needMin!)}~${f(needMax!)}$unit';
+    return '${f((needMin ?? needMax)!)}$unit';
+  }
+}
+
+class DinnerPlanItem {
+  DinnerPlanItem(this.planId, this.mealDate, this.status, this.menuName, this.approvedAt);
+  final String planId;
+  final String mealDate;
+  final String status;
+  final String menuName;
+  final DateTime? approvedAt;
+  factory DinnerPlanItem.fromJson(Json j) => DinnerPlanItem('${j['plan_id']}', '${j['meal_date']}', '${j['status']}',
+      '${(j['menu'] as Map?)?['name'] ?? ''}', DateTime.tryParse('${j['approved_at']}'));
+}
+
+class DinnerPlanDetail {
+  DinnerPlanDetail({
+    required this.planId,
+    required this.mealDate,
+    required this.version,
+    required this.status,
+    required this.menuName,
+    required this.approvedAt,
+    this.approvedBy,
+    this.checks = const [],
+    required this.childTip,
+    required this.challengeVegetable,
+    required this.foodGroups,
+    required this.adults,
+    required this.kids,
+    required this.ingredients,
+    required this.toBuy,
+    required this.productName,
+    required this.mealRecordJobs,
+  });
+  final String planId;
+  final String mealDate;
+  final int version;
+  final String status; // approved | substitute
+  final String menuName;
+  final DateTime? approvedAt;
+  final String? approvedBy;
+  /// 재료 확인 결과: (재료 ID, present, without)
+  final List<(String, bool?, bool)> checks;
+  final String? childTip;
+  final String? challengeVegetable;
+  final List<String> foodGroups;
+  final int? adults;
+  final int? kids;
+  final List<PlanIngredient>? ingredients;
+  final List<String>? toBuy;
+  final String? productName;
+  final List<(String childId, String jobId)> mealRecordJobs;
+
+  factory DinnerPlanDetail.fromJson(Json j) {
+    final bs = j['basis_servings'] as Map?;
+    return DinnerPlanDetail(
+      planId: '${j['plan_id']}',
+      mealDate: '${j['meal_date']}',
+      version: _i(j['version']),
+      status: '${j['status']}',
+      menuName: '${(j['menu'] as Map?)?['name'] ?? ''}',
+      approvedAt: DateTime.tryParse('${j['approved_at']}'),
+      approvedBy: _s(j['approved_by']),
+      checks: [for (final c in _list(j['ingredient_checks'])) ('${c['ingredient_id']}', c['present'] as bool?, c['without'] == true)],
+      childTip: _s(j['child_tip']),
+      challengeVegetable: _s(j['challenge_vegetable']),
+      foodGroups: [for (final x in (j['food_groups'] as List? ?? const [])) '$x'],
+      adults: bs == null ? null : _i(bs['adult']),
+      kids: bs == null ? null : _i(bs['child']),
+      ingredients: j['ingredients'] is List ? [for (final x in _list(j['ingredients'])) PlanIngredient.fromJson(x)] : null,
+      toBuy: j['to_buy'] is List ? [for (final x in j['to_buy'] as List) '$x'] : null,
+      productName: _s((j['product'] as Map?)?['name']),
+      mealRecordJobs: [for (final m in _list(j['meal_record_jobs'])) ('${m['child_id']}', '${m['job_id']}')],
+    );
+  }
+}
