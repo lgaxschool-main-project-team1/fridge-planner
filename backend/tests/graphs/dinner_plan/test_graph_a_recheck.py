@@ -693,8 +693,17 @@ def test_real_r3_recheck_checks_current_label_hash(verified_catalog, label_state
     assert job.result["food_groups"]  # reviewed main category is known
 
 
-@pytest.mark.parametrize("seen_hash", ["sha256:H1", "sha256:H2"])
-def test_real_r3_resolution_checks_hash_seen_by_parent(verified_catalog, seen_hash):
+@pytest.mark.parametrize(
+    ("current_hash", "seen_hash", "approved"),
+    [
+        ("sha256:H1", "sha256:H1", True),
+        ("sha256:H2", "sha256:H1", False),
+        ("sha256:H2", "sha256:H2", False),
+    ],
+)
+def test_real_r3_resolution_checks_hash_seen_by_parent(
+    verified_catalog, current_hash, seen_hash, approved
+):
     labels = all_labels(verified_catalog)
     ingredient_id = next(
         item["ingredient_id"]
@@ -714,15 +723,14 @@ def test_real_r3_resolution_checks_hash_seen_by_parent(verified_catalog, seen_ha
     assert job.pending["kind"] == "resolve_ingredients"
     assert [item["ingredient_id"] for item in job.pending["items"]] == [ingredient_id]
 
-    # The label of the product on screen changed while waiting (H1 -> H2). A
-    # different product would be refused before R3 (it was never shown, #186).
+    # The current source may advance while the pending screen still shows H1.
     product_id = original_product
     assert job.pending["items"][0]["checks"][0]["product_id"] == product_id
     tools.product_facts = {
         ingredient_id: {
             **tools.product_facts[ingredient_id],
             "product_id": product_id,
-            "label_hash": "sha256:H2",
+            "label_hash": current_hash,
         }
     }
     tools.label_proofs = {
@@ -731,7 +739,7 @@ def test_real_r3_resolution_checks_hash_seen_by_parent(verified_catalog, seen_ha
             "product_id": product_id,
             "status": "confirmed",
             "allergens": [],
-            "label_hash": "sha256:H2",
+            "label_hash": current_hash,
         }
     }
     job = reply(
@@ -750,7 +758,7 @@ def test_real_r3_resolution_checks_hash_seen_by_parent(verified_catalog, seen_ha
             ]
         },
     )
-    if seen_hash == "sha256:H1":
+    if not approved:
         assert (job.status, job.result_status) == ("done", "held")
         assert job.result["reason"] == "needs_confirmation"
     else:

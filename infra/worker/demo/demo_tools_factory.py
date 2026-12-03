@@ -5,10 +5,14 @@ invented for the #125 demo (Mock), not real label checks. Never point a
 production Worker at this module.
 """
 
+import json
+from hashlib import sha256
 from typing import Any
 from uuid import UUID
 
 from app.jobs.worker_claim import ClaimedJob
+from app.planning.allergens import normalize_all
+from app.planning.school_meal import LUNCH_ALLERGENS
 from app.worker.tools_factory import (
     DinnerPlanTools,
     MealRecordTools,
@@ -27,6 +31,9 @@ MOCK_PRODUCT_ALLERGENS = {
 }
 
 
+MOCK_LABEL_REVISION = 1
+
+
 class DemoDinnerPlanTools(DinnerPlanTools):
     def load_label_context(self, household_id: str, ingredient_ids: list[str]) -> dict[str, Any]:
         context = super().load_label_context(household_id, ingredient_ids)
@@ -34,12 +41,26 @@ class DemoDinnerPlanTools(DinnerPlanTools):
             if ingredient_id not in MOCK_PRODUCT_ALLERGENS:
                 continue
             product_id = f"mock:{ingredient_id}"
+            allergens = list(MOCK_PRODUCT_ALLERGENS[ingredient_id])
+            canonical = normalize_all(allergens)
+            original = {
+                "product_id": product_id,
+                "source": "team_mock",
+                "allergy_numbers": [
+                    number for number, name in LUNCH_ALLERGENS.items() if name in canonical
+                ],
+                "flagged_allergens": allergens,
+                "revision": MOCK_LABEL_REVISION,
+            }
+            label_hash = sha256(json.dumps(original, sort_keys=True).encode()).hexdigest()
             context["current_product_ids"][ingredient_id] = product_id
+            context["product_facts"][ingredient_id] = {**original, "label_hash": label_hash}
             context["label_proofs"][f"mock-proof:{ingredient_id}"] = {
                 "ingredient_id": ingredient_id,
                 "product_id": product_id,
                 "status": "confirmed",
-                "allergens": list(MOCK_PRODUCT_ALLERGENS[ingredient_id]),
+                "allergens": allergens,
+                "label_hash": label_hash,
             }
         return context
 
