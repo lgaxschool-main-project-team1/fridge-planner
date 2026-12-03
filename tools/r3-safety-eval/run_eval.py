@@ -514,7 +514,8 @@ def challenge_cases(report, catalog):
 
 
 def evaluate() -> Report:
-    seed = load_catalog()
+    # The fixed set is the seed snapshot (see catalog_fingerprint), not the imported recipes.
+    seed = load_catalog(include_imported=False)
     catalog = make_catalog(promoted(seed.combos), seed.ingredients)
     report = Report()
     menu_cases(report, catalog)
