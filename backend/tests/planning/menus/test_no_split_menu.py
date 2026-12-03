@@ -35,6 +35,13 @@ def test_no_split_menu_is_verified_without_the_split_check(tmp_path, verified_ca
     assert tools.rank_menus(no_child)["candidates"][0]["child_tip"] is None
 
 
+def test_hidden_child_tip_drops_the_challenge_menu(tmp_path, verified_catalog):
+    # The child's portion is described only by child_tip, so hiding there hides the bite.
+    combo = {**_no_split(verified_catalog.combos[0]), "child_tip": "브로콜리를 갈아 섞어 담는다"}
+    catalog = make_catalog(tmp_path, [combo])
+    assert R3MenuTools(catalog).rank_menus(confirmed_conditions(catalog))["candidates"] == []
+
+
 def test_split_menu_still_needs_the_split_check(verified_catalog):
     combo = copy.deepcopy(verified_catalog.combos[0])
     del combo["verification"]["checklist"]["split_point_works"]
