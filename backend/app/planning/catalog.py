@@ -60,6 +60,10 @@ DATA_REVIEW_CHECKLIST = (
     "challenge_awareness_ok",  # 도전 채소 실제 포함·아이에게 알리는 방법
 )
 CROSS_CHECKER_IDS = frozenset({"R2", "R5"})
+# Food group of each master ingredient (5군 used by planning, plus 양념 for seasonings,
+# stock and water that count toward no group). Every ingredient must carry one.
+# 미확인: added from a recipe source and not classified yet; no score counts it.
+INGREDIENT_FOOD_GROUPS = frozenset({"곡류", "단백질", "채소", "과일", "유제품", "양념", "미확인"})
 
 
 class CatalogError(ValueError):
@@ -166,6 +170,10 @@ class Catalog:
         item = self.ingredients.get(ingredient_id)
         return allergens.normalize_all(item["allergens"]) if item else frozenset()
 
+    def food_group(self, ingredient_id: str) -> str | None:
+        item = self.ingredients.get(ingredient_id)
+        return item["food_group"] if item else None
+
     def is_processed(self, ingredient_id: str) -> bool:
         item = self.ingredients.get(ingredient_id)
         # Unknown ingredient: treat as processed so its label must be confirmed.
@@ -229,14 +237,33 @@ def check(catalog: Catalog) -> None:
             )
 
 
-def load_catalog(combos_path: Path | None = None, ingredients_path: Path | None = None) -> Catalog:
+# Menus and ingredients added from 식품안전나라 recipes (importers/foodsafety_catalog.py).
+# Same catalog as the seed; kept in their own files only so the diffs stay reviewable.
+IMPORTED = (DATA_DIR / "foodsafety_combos.json", DATA_DIR / "foodsafety_ingredients.json")
+
+
+def load_catalog(
+    combos_path: Path | None = None,
+    ingredients_path: Path | None = None,
+    *,
+    include_imported: bool | None = None,
+) -> Catalog:
+    """The service catalog. With no paths it also loads the imported recipe menus;
+    explicit paths load only those files unless ``include_imported`` is true."""
+    if include_imported is None:
+        include_imported = combos_path is None and ingredients_path is None
     combos = json.loads((combos_path or DATA_DIR / "combos.json").read_text("utf-8"))
     master = json.loads((ingredients_path or DATA_DIR / "ingredients.json").read_text("utf-8"))
+    if include_imported and IMPORTED[0].exists():
+        combos += json.loads(IMPORTED[0].read_text("utf-8"))
+        master += json.loads(IMPORTED[1].read_text("utf-8"))
     ingredients = {}
     for item in master:
         ingredient_id = item["ingredient_id"]
         if ingredient_id in ingredients:
             raise CatalogError(f"duplicate ingredient ID: {ingredient_id}")
+        if item.get("food_group") not in INGREDIENT_FOOD_GROUPS:
+            raise CatalogError(f"{ingredient_id}: food_group must be one of the planning groups")
         ingredients[ingredient_id] = item
     catalog = Catalog(
         combos=tuple(combos),
