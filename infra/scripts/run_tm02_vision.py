@@ -1,7 +1,6 @@
 """Run #97's public T-M02 development fixture through the Responses API."""
 
 import argparse
-import base64
 import getpass
 import json
 import os
@@ -13,13 +12,14 @@ from http.client import HTTPException, HTTPSConnection
 from io import BytesIO
 from pathlib import Path
 
+from PIL import Image, ImageEnhance
+
 from app.tools.images.validation import inspect_image
 from app.tools.meal_plan_vision import MealPlanVisionResult
-from PIL import Image, ImageEnhance
+from app.tools.schedule_vision import PROMPT, PROMPT_PATH, schedule_vision_payload
 
 ROOT = Path(__file__).resolve().parents[2]
 INPUT = ROOT / "docs/vision/t-m02/images/T-M02.png"
-PROMPT = ROOT / "docs/vision/meal_plan_vision.md"
 INPUT_SHA256 = "1ceb27da1a2bf834f82e28f3e0d69226b07321cde4ac7a2b5a05b9abf495c4a0"
 BRIGHTNESS_FACTOR = 0.9
 MAX_RESPONSE_BYTES = 1024 * 1024
@@ -30,32 +30,33 @@ def prepare_input(image_format: str = "png") -> tuple[bytes, str, dict]:
     if sha256(source).hexdigest() != INPUT_SHA256:
         raise ValueError("T-M02 source image hash mismatch")
 
-    # The public PDF rendering has a bright, white background. Preserve every pixel
-    # location and use lossless PNG after the fixture-only brightness adjustment.
+    upload_jpeg = image_format == "upload-jpeg"
+    brightness_factor = 1.0 if upload_jpeg else BRIGHTNESS_FACTOR
     with Image.open(BytesIO(source)) as image:
         if image.format != "PNG" or image.size != (3200, 4528):
             raise ValueError("Unexpected T-M02 image format or dimensions")
-        normalized = ImageEnhance.Brightness(image.convert("RGB")).enhance(BRIGHTNESS_FACTOR)
-        with BytesIO() as buffer:
-            normalized.save(buffer, format="PNG")
-            png = buffer.getvalue()
-    jpeg = inspect_image(png)
-    sent_image = jpeg if image_format == "jpeg" else png
+        if not upload_jpeg:
+            adjusted = ImageEnhance.Brightness(image.convert("RGB")).enhance(brightness_factor)
+            with BytesIO() as buffer:
+                adjusted.save(buffer, format="PNG")
+                source = buffer.getvalue()
 
-    section = PROMPT.read_text(encoding="utf-8")
-    prompt = section.split("## 입력과 프롬프트", 1)[1].split("## JSON 정답 예시", 1)[0].strip()
+    jpeg = inspect_image(source, document=upload_jpeg)
+    sent_format = "png" if image_format == "png" else "jpeg"
+    sent_image = jpeg if sent_format == "jpeg" else source
     return (
         sent_image,
-        prompt,
+        PROMPT,
         {
             "input_id": "T-M02",
             "source_sha256": INPUT_SHA256,
-            "sent_image_format": image_format,
+            "sent_image_format": sent_format,
+            "input_mode": image_format,
             "sent_image_sha256": sha256(sent_image).hexdigest(),
             "dimensions": [3200, 4528],
-            "brightness_factor": BRIGHTNESS_FACTOR,
-            "prompt_file": str(PROMPT.relative_to(ROOT)),
-            "prompt_sha256": sha256(prompt.encode()).hexdigest(),
+            "brightness_factor": brightness_factor,
+            "prompt_file": str(PROMPT_PATH.relative_to(ROOT)),
+            "prompt_sha256": sha256(PROMPT.encode()).hexdigest(),
         },
     )
 
@@ -100,9 +101,9 @@ def main() -> int:
     parser.add_argument("--model", default="gpt-6-luna")
     parser.add_argument(
         "--image-format",
-        choices=("png", "jpeg"),
+        choices=("png", "jpeg", "upload-jpeg"),
         default="png",
-        help="Send the adjusted PNG or the JPEG produced by upload validation",
+        help="Send adjusted PNG/JPEG or an unadjusted JPEG using the schedule upload policy",
     )
     parser.add_argument(
         "--check-inputs", action="store_true", help="Validate the local fixture only"
@@ -126,34 +127,9 @@ def main() -> int:
     metadata.update({"model_requested": args.model, "reasoning_effort": "medium"})
     metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
     (output / "prompt.txt").write_text(prompt, encoding="utf-8")
-    payload = {
-        "model": args.model,
-        "store": False,
-        "reasoning": {"effort": "medium"},
-        "max_output_tokens": 20000,
-        "instructions": prompt,
-        "input": [
-            {
-                "role": "user",
-                "content": [
-                    {
-                        "type": "input_image",
-                        "image_url": f"data:image/{args.image_format};base64,"
-                        + base64.b64encode(sent_image).decode("ascii"),
-                        "detail": "high",
-                    }
-                ],
-            }
-        ],
-        "text": {
-            "format": {
-                "type": "json_schema",
-                "name": "meal_plan_vision",
-                "strict": True,
-                "schema": MealPlanVisionResult.model_json_schema(),
-            }
-        },
-    }
+    payload = schedule_vision_payload(
+        sent_image, model=args.model, image_format="png" if args.image_format == "png" else "jpeg"
+    )
     try:
         status, raw = request_response(payload, api_key)
     except (HTTPException, OSError) as exc:
