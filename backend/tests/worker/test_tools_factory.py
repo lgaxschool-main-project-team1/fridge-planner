@@ -168,3 +168,18 @@ def test_dinner_adapter_offers_reviewed_menu_without_appliance_data(monkeypatch,
 
     assert result.pending["kind"] == "choose_menu"
     assert result.pending["options"][0]["candidate_id"] == "C001"
+
+
+def test_dinner_context_passes_saved_challenge_and_job_skip(monkeypatch):
+    job = ClaimedJob(str(uuid4()), str(uuid4()), "dinner_plan", 2, {"skip_challenge_today": True})
+    saved = {"vegetable": "브로콜리", "start_date": DAY, "previous_vegetables": []}
+    context = Mock(return_value={"household_challenge": saved})
+    monkeypatch.setattr(tools_factory, "build_menu_context", context)
+
+    result = tools_factory.tools_for_job(job).load_menu_context(job.household_id, DAY)
+
+    assert context.call_args.kwargs["include_challenge"] is True
+    assert result == {
+        "household_challenge": saved,
+        "preferences": {"skip_challenge_today": True},
+    }

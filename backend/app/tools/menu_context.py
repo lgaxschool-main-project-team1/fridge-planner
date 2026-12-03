@@ -1,10 +1,12 @@
 """Assemble the stored menu context consumed by graph A."""
 
 from collections import Counter
+from contextlib import closing
 from datetime import date, timedelta
 from typing import Any
 
 from app.db.connection import open_mysql
+from app.db.households.challenge import read_challenge
 from app.db.households.profiles import read_profile_menu_conditions
 from app.db.school_meal_reader import read_confirmed_school_meals
 from app.planning.meal_records import weekly_balance
@@ -21,6 +23,7 @@ def build_menu_context(
     favorite_menu_ids: list[str],
     recent_menu_ids: list[str],
     conditions: dict[str, Any],
+    include_challenge: bool = False,
 ) -> dict[str, Any]:
     """Build graph A context from trusted household data and meal records."""
     day = date.fromisoformat(meal_date)
@@ -28,6 +31,10 @@ def build_menu_context(
 
     with open_mysql() as connection:
         allergy_conditions = read_profile_menu_conditions(connection, household_id=household_id)
+        challenge_context = {}
+        if include_challenge:
+            with closing(connection.cursor()) as cursor:
+                challenge_context["household_challenge"] = read_challenge(cursor, household_id)
         schedules = (
             read_confirmed_school_meals(
                 connection,
@@ -68,6 +75,7 @@ def build_menu_context(
     counts.update(balance["dinner"]["food_groups"])
 
     return {
+        **challenge_context,
         "conditions": current_conditions,
         "favorite_menu_ids": list(favorite_menu_ids),
         "recent_menu_ids": list(recent_menu_ids),

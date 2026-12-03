@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+from datetime import date
 from hashlib import sha256
 from secrets import token_bytes
 from threading import Barrier
@@ -11,6 +12,7 @@ from pymysql.err import IntegrityError
 
 from app.auth.membership_reader import read_memberships_by_user_id
 from app.db.connection import open_mysql
+from app.db.households.challenge import ChallengeVersionConflict, read_challenge, save_challenge
 from app.db.households.consents import (
     ConsentChoices,
     ConsentState,
@@ -40,6 +42,7 @@ from app.db.households.profiles import (
     read_profile_menu_conditions,
     update_household_profile,
 )
+from app.jobs.creation import IdempotencyConflict
 
 user_id = str(uuid4())
 request_key = uuid4()
@@ -469,3 +472,68 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
         )
     assert read_household_consents(connection, household_id=household_id, user_id=user_id) == saved
 print("MySQL consent policy: legacy NULL, new revision and same-version replay verified.")
+
+
+class ChallengeRules:
+    def check_challenge_vegetable(self, conditions, vegetable):
+        return {"status": "ok" if vegetable in {"브로콜리", "당근"} else "not_ready"}
+
+    def suggest_next_challenge(self, conditions, *, start_date, as_of, previous_vegetables):
+        return {"status": "suggest", "vegetable": "당근"}
+
+
+challenge_key = uuid4()
+challenge_start = date(2026, 12, 3)
+
+
+def write_challenge(key, version, vegetable, today=challenge_start):
+    with open_mysql() as connection:
+        return save_challenge(
+            connection,
+            household_id=household_id,
+            user_id=user_id,
+            request_key=key,
+            expected_version=version,
+            vegetable=vegetable,
+            today=today,
+            tools=ChallengeRules(),
+        )
+
+
+initial = write_challenge(challenge_key, 0, "브로콜리")
+assert initial == {
+    "vegetable": "브로콜리",
+    "start_date": "2026-12-03",
+    "previous_vegetables": [],
+    "version": 1,
+}
+assert write_challenge(challenge_key, 0, "브로콜리") == initial
+try:
+    write_challenge(challenge_key, 0, "당근")
+except IdempotencyConflict:
+    pass
+else:
+    raise AssertionError("Challenge request replay accepted a different vegetable")
+
+challenge_barrier = Barrier(2)
+
+
+def replace_challenge(_):
+    challenge_barrier.wait(timeout=15)
+    try:
+        return write_challenge(uuid4(), 1, "당근", date(2026, 12, 17))
+    except ChallengeVersionConflict:
+        return None
+
+
+with ThreadPoolExecutor(max_workers=2) as executor:
+    replacements = list(executor.map(replace_challenge, range(2)))
+assert replacements.count(None) == 1
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    assert read_challenge(cursor, household_id) == {
+        "vegetable": "당근",
+        "start_date": "2026-12-17",
+        "previous_vegetables": ["브로콜리"],
+        "version": 2,
+    }
+print("MySQL challenge: same-key replay, changed input conflict and concurrent revision verified.")

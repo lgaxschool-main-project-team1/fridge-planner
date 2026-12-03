@@ -8,7 +8,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Query, Response
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, StrictBool
 from pymysql.err import MySQLError
 
 from app.api.auth import AuthenticatedUser, get_authenticated_user
@@ -34,6 +34,7 @@ class DinnerPlanRequest(BaseModel):
     meal_date: date
     adult_lunch: str | None = None
     adult_goal: str | None = None
+    skip_challenge_today: StrictBool = False
 
 
 class DinnerPlanAccepted(BaseModel):
@@ -156,6 +157,7 @@ def read_job(
     response_model=DinnerPlanAccepted,
     responses={
         401: {"model": ErrorResponse, "description": "로그인 필요"},
+        403: {"model": ErrorResponse, "description": "당일 도전 쉬기는 부모만 요청 가능"},
         404: {"model": ErrorResponse, "description": "가구 없음 또는 접근 권한 없음"},
         409: {"model": ErrorResponse, "description": "멱등성 키 충돌"},
         503: {"model": ErrorResponse, "description": "작업 저장소 사용 불가"},
@@ -172,6 +174,9 @@ def start_dinner_plan(
 
     if hid not in user.household_ids:
         return api_error(404, "HOUSEHOLD_NOT_FOUND", "가구를 찾을 수 없습니다.")
+
+    if request.skip_challenge_today and not user.is_parent_in(hid):
+        return api_error(403, "FORBIDDEN", "이 작업의 도전 설정을 바꿀 권한이 없습니다.")
 
     try:
         request_key = UUID(idempotency_key or "")
@@ -190,7 +195,11 @@ def start_dinner_plan(
                 request_path=DINNER_PLAN_ROUTE,
                 idempotency_key=request_key,
                 graph="dinner_plan",
-                request_payload=request.model_dump(mode="json", exclude_none=True),
+                request_payload=request.model_dump(
+                    mode="json",
+                    exclude_none=True,
+                    exclude=set() if request.skip_challenge_today else {"skip_challenge_today"},
+                ),
             )
     except IdempotencyConflict:
         return api_error(

@@ -14,6 +14,7 @@ from app.api.errors import (
     routing_error_handler,
     unexpected_error_handler,
 )
+from app.api.households import challenge as challenge_api
 from app.api.households import consents as household_consents_api
 from app.api.households import household as households_api
 from app.api.households import images as household_images_api
@@ -28,6 +29,7 @@ for router in (
     auth_api.router,
     households_api.router,
     household_consents_api.router,
+    challenge_api.router,
     household_profiles_api.router,
     household_invitations_api.router,
     invitation_acceptance_api.router,
