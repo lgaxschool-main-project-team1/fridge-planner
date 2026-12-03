@@ -19,7 +19,7 @@ from app.graphs.runner import InMemoryJobLedger
 from app.jobs.creation import IdempotencyConflict, create_job_once
 from app.jobs.dispatch import publish_job
 from app.jobs.reader import is_job_id, list_mysql_jobs, read_mysql_job_summary
-from app.jobs.status import JobSummary, get_household_job_summary
+from app.jobs.status import JobSummary, get_household_job_summary, public_job_snapshot
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -120,6 +120,7 @@ def read_job(
     hid: str,
     job_id: str,
     response: Response,
+    user: Annotated[AuthenticatedUser | None, Depends(get_authenticated_user)],
     authorized_household_ids: Annotated[
         frozenset[str] | None, Depends(get_authorized_household_ids)
     ],
@@ -146,7 +147,7 @@ def read_job(
         return api_error(404, "JOB_NOT_FOUND", "작업을 찾을 수 없습니다.", no_store=True)
 
     response.headers["Cache-Control"] = "no-store"
-    return summary
+    return public_job_snapshot(summary, is_parent=user is not None and user.is_parent_in(hid))
 
 
 @router.post(

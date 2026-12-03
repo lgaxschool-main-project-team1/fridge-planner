@@ -137,4 +137,4 @@ def submit_job_response(
             )
 
     response.headers["Cache-Control"] = "no-store"
-    return public_job_snapshot(snapshot)
+    return public_job_snapshot(snapshot, is_parent=user.is_parent_in(hid))

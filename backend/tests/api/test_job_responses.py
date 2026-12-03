@@ -138,6 +138,6 @@ def test_replayed_snapshot_is_filtered_without_mutating_receipt(api):
     response = client.post(PATH, json=BODY, headers={"Idempotency-Key": str(uuid4())})
 
     assert response.status_code == 202
-    assert response.json()["result"] == {"details": {"reason": "held"}}
+    assert response.json()["result"] == {"details": {"reason": "held", "issues": []}}
     assert stored["result"]["details"]["issues"] == ["internal"]
     publish.assert_not_called()

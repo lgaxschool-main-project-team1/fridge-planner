@@ -39,7 +39,6 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 | GET /households/{hid}/images/{image_id} | 사진 상태 조회 · 활성 구성원 | 이미지 ID → 유형·상태 |
 | GET /households/{hid}/images/{image_id}/content | 허용된 사진 조회 · 활성 구성원 | 이미지 ID → 60초 S3 서명 URL로 307 이동 |
 | DELETE /households/{hid}/images/{image_id} | 사진 삭제 · 부모 | 이미지 ID → 삭제 상태 |
-| GET /households/{hid}/jobs | 작업 이력 | 그래프·상태·페이지 → 작업 목록 |
 | GET /households/{hid}/jobs | 작업 이력 | 그래프·상태·커서 → 요약 목록과 다음 커서 |
 | GET /households/{hid}/jobs/{job_id} | 작업 상태·결과 | 작업 ID → 작업 스냅샷 |
 | POST /households/{hid}/jobs/{job_id}/responses | 확인 후 작업 재개 | 기대 버전·확인 종류·입력 → 작업 스냅샷 |
@@ -84,7 +83,7 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 }
 ```
 
-상태는 `queued`, `running`, `needs_input`, `completed`, `failed`, `expired`를 제안한다(원장 대응은 `contracts/state.md` 5절). 만료된 작업은 재개할 수 없으며 새 작업으로 다시 시작한다. `needs_input`일 때 `pending_input.type`으로 확인 화면과 응답 종류를 결정한다. 예: `{"expected_version":3,"type":"choose_menu","data":{"candidate_id":"c1"}}`. 응답 선점과 멱등성 결과를 MySQL 트랜잭션으로 저장한 뒤 Celery에 작업 ID를 발행한다. 첫 릴리스의 진행 상태 전달은 폴링을 사용한다. `queued`·`running`일 때 처음 30초는 2초 간격, 이후 5초 간격으로 조회한다. `needs_input`과 종료 상태에서는 중단하고, 재접속·응답 제출 직후에는 즉시 작업을 조회한다. 조회·재개 응답은 `confirmed_by`와 `details.issues`를 숨기며 화면 응답에 쓰는 `product_id`, `label_hash`, `allowed`는 유지한다.
+상태는 `queued`, `running`, `needs_input`, `completed`, `failed`, `expired`를 제안한다(원장 대응은 `contracts/state.md` 5절). 만료된 작업은 재개할 수 없으며 새 작업으로 다시 시작한다. `needs_input`일 때 `pending_input.type`으로 확인 화면과 응답 종류를 결정한다. 예: `{"expected_version":3,"type":"choose_menu","data":{"candidate_id":"c1"}}`. 응답 선점과 멱등성 결과를 MySQL 트랜잭션으로 저장한 뒤 Celery에 작업 ID를 발행한다. 첫 릴리스의 진행 상태 전달은 폴링을 사용한다. `queued`·`running`일 때 처음 30초는 2초 간격, 이후 5초 간격으로 조회한다. `needs_input`과 종료 상태에서는 중단하고, 재접속·응답 제출 직후에는 즉시 작업을 조회한다. 조회·재개 응답은 `confirmed_by`를 숨기고 화면 응답에 쓰는 `product_id`, `label_hash`, `allowed`는 유지한다. 부모의 보류 결과 `details.issues`에는 `code`, `message`, 선택적 `target.ingredient_id`를 반환한다. 일반 구성원은 가전 부족 등 공개 가능한 사유와 고정 안내 문구만 받는다. 알레르기 확인 항목은 `issues`, `needs_confirmation` 및 대기 화면의 확인 목록에서 제외한다. 세부 사유가 없으면 앱은 부모 확인이 필요하다고 안내한다.
 
 작업 이력은 `GET /households/{hid}/jobs`로 조회한다. 활성 가구 구성원만 조회할 수 있고, 가구 밖 요청은 404다. `graph`와 공개 `status`로 필터링하며 `running`에는 원장의 `resuming`도 포함된다. 생성 시각과 ID 내림차순으로 정렬한다. `limit` 기본값은 20, 최댓값은 100이며, 다음 페이지에는 같은 필터와 `next_cursor`를 전달한다. `items`에는 작업 ID·그래프·상태·버전·결과 상태·생성/갱신 UTC 시각이 들어간다. 상세 입력·결과는 단건 조회에서 확인한다. 마지막 페이지의 `next_cursor`는 `null`이고 응답은 `no-store`다.
 

@@ -27,23 +27,65 @@ def ledger_statuses(public_status: str) -> tuple[str, ...]:
     )
 
 
-def _public_value(value: Any, *, in_details: bool = False) -> Any:
+_MEMBER_ISSUES = {
+    "appliance_unavailable": "필요한 가전이 없어요.",
+    "challenge_unavailable": "사용할 수 있는 도전 채소가 없어요.",
+    "meal_overlap": "오늘 점심 급식과 겹쳐요.",
+    "menu_unavailable": "이 메뉴를 사용할 수 없어요.",
+}
+_MEMBER_LABEL_FIELDS = ("type", "ingredient_id", "product_id", "label_hash", "allowed")
+
+
+def _public_issues(value: Any, *, is_parent: bool) -> list[dict[str, Any]]:
+    issues = []
+    for issue in value if isinstance(value, list) else []:
+        if not isinstance(issue, dict) or not isinstance(code := issue.get("code"), str):
+            continue
+        message = issue.get("message") if is_parent else _MEMBER_ISSUES.get(code)
+        if not isinstance(message, str):
+            continue
+        public: dict[str, Any] = {"code": code, "message": message}
+        target = issue.get("target")
+        if isinstance(target, dict) and isinstance(target.get("ingredient_id"), str):
+            public["target"] = {"ingredient_id": target["ingredient_id"]}
+        issues.append(public)
+    return issues
+
+
+def _public_value(value: Any, *, is_parent: bool, in_details: bool = False) -> Any:
     if isinstance(value, list):
-        return [_public_value(item) for item in value]
-    if isinstance(value, dict):
-        return {
-            key: _public_value(item, in_details=key == "details")
-            for key, item in value.items()
-            if key != "confirmed_by" and not (in_details and key == "issues")
-        }
-    return value
+        return [_public_value(item, is_parent=is_parent) for item in value]
+    if not isinstance(value, dict):
+        return value
+
+    result = {}
+    for key, item in value.items():
+        if key == "confirmed_by" or (
+            not is_parent and key in {"allergen", "allergens", "member_alias"}
+        ):
+            continue
+        if in_details and key == "issues":
+            result[key] = _public_issues(item, is_parent=is_parent)
+        elif not is_parent and key in {"needs_confirmation", "checks"} and isinstance(item, list):
+            result[key] = [
+                {field: check[field] for field in _MEMBER_LABEL_FIELDS if field in check}
+                for check in item
+                if isinstance(check, dict) and check.get("type") == "label_unchecked"
+            ]
+        elif not is_parent and in_details and key == "rejected_codes" and isinstance(item, list):
+            result[key] = [
+                code for code in item if isinstance(code, str) and code in _MEMBER_ISSUES
+            ]
+        else:
+            result[key] = _public_value(item, is_parent=is_parent, in_details=key == "details")
+    return result
 
 
-def public_job_snapshot(snapshot: JobSummary) -> JobSummary:
+def public_job_snapshot(snapshot: JobSummary, *, is_parent: bool) -> JobSummary:
     return {
         **snapshot,
-        "pending_input": _public_value(snapshot["pending_input"]),
-        "result": _public_value(snapshot["result"]),
+        "pending_input": _public_value(snapshot["pending_input"], is_parent=is_parent),
+        "result": _public_value(snapshot["result"], is_parent=is_parent),
     }
 
 
@@ -67,17 +109,15 @@ def to_pending_input(job: JobRecord) -> dict[str, Any] | None:
 
 
 def job_to_api_summary(job: JobRecord) -> JobSummary:
-    return public_job_snapshot(
-        {
-            "job_id": job.job_id,
-            "graph": job.graph,
-            "status": to_api_status(job.status),
-            "version": job.version,
-            "pending_input": to_pending_input(job),
-            "result_status": job.result_status,
-            "result": job.result,
-        }
-    )
+    return {
+        "job_id": job.job_id,
+        "graph": job.graph,
+        "status": to_api_status(job.status),
+        "version": job.version,
+        "pending_input": to_pending_input(job),
+        "result_status": job.result_status,
+        "result": job.result,
+    }
 
 
 def get_household_job_summary(

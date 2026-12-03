@@ -62,9 +62,62 @@ def test_snapshot_hides_internal_details_and_keeps_confirmation_fields():
     fields = {"product_id": "product", "label_hash": "hash", "allowed": ["label_checked_ok"]}
     pending = {"items": [{**fields, "confirmed_by": {"id": "internal"}}]}
     result = {"details": {"issues": [{"source": "internal"}], "reason": "held"}}
-    snapshot = public_job_snapshot({"pending_input": pending, "result": result})
+    snapshot = public_job_snapshot({"pending_input": pending, "result": result}, is_parent=False)
 
     assert snapshot["pending_input"] == {"items": [fields]}
-    assert snapshot["result"] == {"details": {"reason": "held"}}
+    assert snapshot["result"] == {"details": {"reason": "held", "issues": []}}
     assert pending["items"][0]["confirmed_by"] == {"id": "internal"}
     assert result["details"]["issues"]
+
+
+def test_lookup_uses_role_in_requested_household(monkeypatch):
+    from app.api.auth import AuthenticatedUser, get_authenticated_user
+    from app.auth.membership_reader import HouseholdMembership
+
+    household, another, job_id, user_id = (str(uuid4()) for _ in range(4))
+    result = {
+        "details": {
+            "issues": [
+                {
+                    "code": "allergen_hit",
+                    "message": "대두",
+                    "rule": "allergy",
+                    "target": {"ingredient_id": "soy_sauce", "allergens": ["soybean"]},
+                },
+                {"code": "appliance_unavailable", "message": "필요한 가전 없음"},
+            ],
+            "needs_confirmation": [
+                {"type": "allergy_unknown", "allergen": "soybean", "member_alias": "private"}
+            ],
+        }
+    }
+    monkeypatch.setenv("ONEEAT_JOB_READER", "mysql")
+    monkeypatch.setattr(jobs, "open_mysql", nullcontext)
+    monkeypatch.setattr(
+        jobs, "read_mysql_job_summary", Mock(return_value={"pending_input": None, "result": result})
+    )
+    with TestClient(main.app) as client:
+        for role in ("member", "parent"):
+            user = AuthenticatedUser(
+                user_id,
+                frozenset({household, another}),
+                (HouseholdMembership(household, role), HouseholdMembership(another, "parent")),
+            )
+            monkeypatch.setitem(main.app.dependency_overrides, get_authenticated_user, lambda: user)
+            response = client.get(f"/v1/households/{household}/jobs/{job_id}")
+            assert response.status_code == 200
+            details = response.json()["result"]["details"]
+            if role == "parent":
+                assert details["issues"][0] == {
+                    "code": "allergen_hit",
+                    "message": "대두",
+                    "target": {"ingredient_id": "soy_sauce"},
+                }
+                assert details["needs_confirmation"] == result["details"]["needs_confirmation"]
+            else:
+                assert details["issues"] == [
+                    {"code": "appliance_unavailable", "message": "필요한 가전이 없어요."}
+                ]
+                assert details["needs_confirmation"] == []
+                assert "soybean" not in response.text
+                assert "대두" not in response.text
