@@ -39,27 +39,22 @@ class _Crop(_StrictModel):
 
 
 class _PlateResult(_StrictModel):
-    remaining_state: Literal["unchanged", "reduced", "almost_none", "indeterminate"]
-    reason_code: (
-        Literal[
-            "not_target",
-            "multiple_plates",
-            "wrong_angle",
-            "cropped",
-            "occluded",
-            "glare",
-            "ambiguous_item",
-            "no_baseline",
-        ]
-        | None
-    )
+    remaining_state: Literal["indeterminate"]
+    reason_code: Literal[
+        "not_target",
+        "multiple_plates",
+        "wrong_angle",
+        "cropped",
+        "occluded",
+        "glare",
+        "ambiguous_item",
+        "no_baseline",
+    ]
     evidence: str | None = Field(max_length=80)
     calendar_crop: _Crop | None
 
     @model_validator(mode="after")
     def check_without_baseline(self):
-        if self.remaining_state != "indeterminate" or self.reason_code is None:
-            raise ValueError("Plate photos without a serving baseline require an unknown result")
         if self.reason_code in {"not_target", "multiple_plates"} and self.calendar_crop is not None:
             raise ValueError("An ambiguous plate cannot provide a calendar crop")
         return self
