@@ -3,7 +3,7 @@ from unittest.mock import MagicMock, Mock
 
 import pytest
 
-from app.tools import fridge_vision
+from app.tools import fridge_vision, vision_response
 from app.tools.errors import VisionUnavailable
 
 REQUIRED = [{"ingredient_id": "tofu", "name": "두부"}, {"ingredient_id": "egg", "name": "달걀"}]
@@ -139,7 +139,7 @@ def test_responses_transport_sends_strict_schema_and_jpeg_without_storing(monkey
         ).encode()
 
     connection.request.side_effect = send
-    monkeypatch.setattr(fridge_vision, "HTTPSConnection", Mock(return_value=connection))
+    monkeypatch.setattr(vision_response, "HTTPSConnection", Mock(return_value=connection))
 
     result = fridge_vision.recognize_fridge(
         b"jpeg", required, model="fixture-model", api_key="fixture-key", can_send=lambda: True

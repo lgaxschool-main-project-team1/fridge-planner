@@ -16,6 +16,23 @@ _RETRYABLE_MYSQL_CODES = frozenset({1205, 1213, 2006, 2013})
 _SAVE_ATTEMPTS = 3
 
 
+def enqueue_meal_photo_cleanup(
+    cursor, *, job_id: str, household_id: str, image_id: str, crop: dict | None
+) -> None:
+    cursor.execute(
+        """
+        INSERT INTO meal_photo_cleanup
+            (job_id, household_id, image_id, calendar_crop, created_at)
+        SELECT %s, household_id, id, %s, UTC_TIMESTAMP(6)
+        FROM household_image
+        WHERE id=%s AND household_id=%s AND image_type='plate_after'
+          AND status IN ('stored', 'finalizing', 'deleting')
+        ON DUPLICATE KEY UPDATE job_id=meal_photo_cleanup.job_id
+        """,
+        (job_id, json.dumps(crop) if crop is not None else None, image_id, household_id),
+    )
+
+
 def save_meal_record(record: dict[str, Any], job_id: str) -> dict[str, Any]:
     """Retry transient failures, including a lost commit acknowledgement."""
     for attempt in range(1, _SAVE_ATTEMPTS):
