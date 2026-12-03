@@ -5,6 +5,7 @@ from collections import Counter
 from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from datetime import date, timedelta
+from fractions import Fraction
 from typing import Any
 
 from app.planning import allergens
@@ -48,6 +49,23 @@ MAIN_FOOD_GROUPS = {
     "채소": "채소",
 }
 FOOD_GROUP_ORDER = ("곡류", "단백질", "채소", "과일", "유제품")
+
+# #247 score ranking (기획서 13·33쪽). Weights are an untested hypothesis: tune them on
+# the dev set and bump SCORE_VERSION whenever they change. Ties break on menu_id.
+SCORE_VERSION = "2026-12-03.v1"
+SCORE_WEIGHTS = {
+    "favorite": 2,  # parent's favorite chip (not a popularity count)
+    "recent": (-4, -3, -2, -1),  # nearest confirmed dinner first; older ones -1
+    "confirmation": -1,  # an A8 question remains before approval
+    "food_group_week": 2,  # scaled by how far the group is below the week's most served
+    "lunch_main": -2,  # same main ingredient as today's confirmed lunch
+    "protein_repeat": -1,  # same protein main ingredient as the last dinner
+    "cooking_repeat": -1,  # same cooking family as the last dinner
+    "vegetable": 1,  # a served non-pantry row is a 채소 ingredient (incl. the challenge one)
+}
+# Cooking types that count as one family for repetition (variety only, not salt or fat).
+COOKING_FAMILIES = {"국": "broth", "찌개": "broth", "조림": "broth", "튀김": "fried", "전": "fried"}
+LUNCH_CONFIRMED = frozenset({"ok", "cached", "partial"})
 
 
 def _served(combo, cond) -> dict[str, Any]:
@@ -151,18 +169,41 @@ class R3MenuTools:
         tried_menu_ids: Iterable[str] = (),
         food_group_counts: Mapping[str, int] | None = None,
         require_resolved_labels: bool = False,
+        shown_menu_ids: Iterable[str] = (),
+        score_version: str | None = None,
     ) -> dict[str, Any]:
-        """Return latest reviewed menu candidates before asking for photos."""
+        """Return latest reviewed menu candidates before asking for photos.
+
+        Filters first, then the order. Without ``score_version`` the order is the one
+        the current demo contract uses (#239: recent count, confirmation, less-served
+        food group, new menu) and ``scoring`` is ``None``. With ``score_version`` equal
+        to ``SCORE_VERSION`` the #247 weighted score orders the menus (``SCORE_WEIGHTS``);
+        the caller keeps that version in the job so a refresh uses the same rule. Any
+        other version raises ``ValueError``.
+
+        ``recent_menu_ids`` is ordered most recent dinner first. ``shown_menu_ids``
+        are menus already shown in this job (parent refresh); ``exhausted`` is true
+        when menus pass the filters but every one of them was already shown.
+        """
+        if score_version is not None and score_version != SCORE_VERSION:
+            raise ValueError(f"unsupported score_version {score_version!r}")
+        scored = score_version is not None
         cond = self._conditions(conditions, excluded_ingredient_ids)
-        favorites, recent, tried = (
+        recent_list = list(recent_menu_ids)
+        favorites, recent, tried, shown = (
             set(favorite_menu_ids),
-            Counter(recent_menu_ids),
+            set(recent_list),
             set(tried_menu_ids),
+            set(shown_menu_ids),
         )
         eligible, rejected = [], []
         allowed = () if require_resolved_labels else A8_CONFIRMATIONS
+        scoring = {"version": SCORE_VERSION, "inputs": []} if scored else None
         if require_resolved_labels and cond.allergy_status != "known":
-            return {"candidates": [], "rejected": []}
+            return {"candidates": [], "rejected": [], "exhausted": False, "scoring": scoring}
+        passed = 0
+        counts = dict(food_group_counts or {})
+        last = self._latest(recent_list[0]) if scored and recent_list else None
         for combo in self.catalog.published(("verified",)):
             menu_id = combo["combo_id"]
             if menu_id in tried:
@@ -172,6 +213,9 @@ class R3MenuTools:
                 rejected.append(
                     {"menu_id": menu_id, "issues": issues, "needs_confirmation": confirm}
                 )
+                continue
+            passed += 1
+            if menu_id in shown:
                 continue
             targets = {}
             for row in sorted(active_rows(combo, cond), key=lambda row: bool(row.get("optional"))):
@@ -184,44 +228,96 @@ class R3MenuTools:
                     "pantry": ingredient_id in PANTRY,
                 }
             photo_targets = [row for iid, row in targets.items() if iid not in PANTRY][:PHOTO_LIMIT]
-            eligible.append(
-                {
-                    "candidate_id": menu_id,
-                    "menu_id": menu_id,
-                    "version": combo["version"],
-                    "name": combo["name"],
-                    "is_new": menu_id not in favorites and menu_id not in recent,
-                    "main_food_group": MAIN_FOOD_GROUPS.get(combo["main_category"]),
-                    "child_tip": _child_tip(combo) if cond.servings["children"] else None,
-                    "photo_targets": photo_targets,
-                    "manual_ingredients": [
-                        row for row in targets.values() if row not in photo_targets
-                    ],
-                    "needs_confirmation": confirm,
-                }
+            item = {
+                "candidate_id": menu_id,
+                "menu_id": menu_id,
+                "version": combo["version"],
+                "name": combo["name"],
+                "is_new": menu_id not in favorites and menu_id not in recent,
+                "main_food_group": MAIN_FOOD_GROUPS.get(combo["main_category"]),
+                "child_tip": _child_tip(combo) if cond.servings["children"] else None,
+                "photo_targets": photo_targets,
+                "manual_ingredients": [row for row in targets.values() if row not in photo_targets],
+                "needs_confirmation": confirm,
+            }
+            if scored:
+                item["score"] = self._score(
+                    combo, cond, confirm, favorites, recent_list, counts, last
+                )
+            eligible.append(item)
+        if scored:
+            eligible.sort(key=lambda item: (-item["score"].pop("_total"), item["menu_id"]))
+            scoring["inputs"] = sorted(
+                name
+                for name, present in (
+                    ("favorite_menu_ids", favorites),
+                    ("recent_menu_ids", recent_list),
+                    ("food_group_counts", counts),
+                    ("school_meal", cond.school_meal.get("status") in LUNCH_CONFIRMED),
+                    ("challenge", cond.challenge_vegetable),
+                )
+                if present
             )
-        counts = dict(food_group_counts or {})
-        most_observed = max(counts.values(), default=0)
-
-        def group_count(group):
-            # A known group missing from the recorded meals was served 0 times,
-            # so it comes first. A menu whose group is unknown gets no head start.
-            # With no records at all every known group is 0, which is neutral.
-            return most_observed if group is None else counts.get(group, 0)
-
-        eligible.sort(
-            key=lambda item: (
-                recent[item["menu_id"]],
-                bool(item["needs_confirmation"]),
-                group_count(item["main_food_group"]),
-                item["is_new"],
-                item["menu_id"],
-            )
-        )
+        else:
+            eligible.sort(key=_legacy_order(Counter(recent_list), counts))
         familiar = [item for item in eligible if not item["is_new"]]
         fresh = [item for item in eligible if item["is_new"]]
         selected = familiar[: CANDIDATE_LIMIT - 1] + fresh if fresh else eligible
-        return {"candidates": selected[:CANDIDATE_LIMIT], "rejected": rejected}
+        return {
+            "candidates": selected[:CANDIDATE_LIMIT],
+            "rejected": rejected,
+            "exhausted": passed > 0 and not eligible,
+            "scoring": scoring,
+        }
+
+    def _score(self, combo, cond, confirm, favorites, recent, counts, last):
+        """Weighted terms for one filtered menu. Missing data scores 0, never a guess."""
+        w = SCORE_WEIGHTS
+        menu_id, main = combo["combo_id"], combo["main_category"]
+        group = MAIN_FOOD_GROUPS.get(main)
+        terms = dict.fromkeys(w, Fraction(0))
+        if menu_id in favorites:
+            terms["favorite"] = Fraction(w["favorite"])
+        if menu_id in recent:
+            index = recent.index(menu_id)
+            terms["recent"] = Fraction(w["recent"][min(index, len(w["recent"]) - 1)])
+        if confirm:
+            terms["confirmation"] = Fraction(w["confirmation"])
+        most = max(counts.values(), default=0)
+        if group is not None and most > 0:
+            terms["food_group_week"] = w["food_group_week"] * Fraction(
+                most - counts.get(group, 0), most
+            )
+        lunch = cond.school_meal
+        if lunch.get("status") in LUNCH_CONFIRMED and any(
+            item.get("main_category") == main for item in lunch.get("items") or []
+        ):
+            terms["lunch_main"] = Fraction(w["lunch_main"])
+        if last is not None:
+            if group == "단백질" and last["main_category"] == main:
+                terms["protein_repeat"] = Fraction(w["protein_repeat"])
+            family = COOKING_FAMILIES.get(combo["cooking_type"], combo["cooking_type"])
+            if COOKING_FAMILIES.get(last["cooking_type"], last["cooking_type"]) == family:
+                terms["cooking_repeat"] = Fraction(w["cooking_repeat"])
+        if group == "채소" or any(
+            row["ingredient_id"] not in PANTRY
+            # an optional garnish is not served; a chosen challenge row is
+            and (row["role"] == "challenge" or not row.get("optional"))
+            and self.catalog.food_group(row["ingredient_id"]) == "채소"
+            for row in active_rows(combo, cond)
+        ):
+            terms["vegetable"] = Fraction(w["vegetable"])
+        total = sum(terms.values())
+        # Fractions keep ties exact; the job state stores plain floats.
+        return {
+            "_total": total,
+            "total": round(float(total), 3),
+            "terms": {name: round(float(value), 3) for name, value in terms.items()},
+        }
+
+    def _latest(self, menu_id):
+        version = self.catalog.latest_version(menu_id)
+        return None if version is None else self.catalog.get(menu_id, version)
 
     def _current_combo(self, menu_id, version):
         combo = self.catalog.get(menu_id, version) if type(version) is int else None
@@ -931,3 +1027,22 @@ def _child_tip(combo):
     """One line for the child's portion: the split instruction, or the tip of a no-split menu."""
     split = combo.get("split")
     return split["instruction"] if split else combo.get("child_tip")
+
+
+def _legacy_order(recent: Counter, counts: dict[str, int]):
+    """Pre-#247 order (#239 demo contract): fewer recent dinners, no confirmation
+    question, less-served food group, familiar before new, then menu ID."""
+    most = max(counts.values(), default=0)
+
+    def group_count(group):
+        # A known group missing from the records was served 0 times, so it comes
+        # first; a menu whose group is unknown gets no head start.
+        return most if group is None else counts.get(group, 0)
+
+    return lambda item: (
+        recent[item["menu_id"]],
+        bool(item["needs_confirmation"]),
+        group_count(item["main_food_group"]),
+        item["is_new"],
+        item["menu_id"],
+    )
