@@ -120,3 +120,38 @@ def test_start_common_errors(monkeypatch, access, body, key, status, code):
     if status == 401:
         assert response.headers["WWW-Authenticate"] == "Bearer"
     open_mysql.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("role", "skip", "status"),
+    [("member", True, 403), ("member", False, 202), ("parent", True, 202)],
+)
+def test_skip_challenge_is_parent_only_and_false_preserves_payload(monkeypatch, role, skip, status):
+    from contextlib import nullcontext
+
+    from app.auth.membership_reader import HouseholdMembership
+
+    user = AuthenticatedUser(
+        str(uuid4()), frozenset({HOUSEHOLD_ID}), (HouseholdMembership(HOUSEHOLD_ID, role),)
+    )
+    monkeypatch.setitem(app.dependency_overrides, get_authenticated_user, lambda: user)
+    monkeypatch.setenv("ONEEAT_JOB_READER", "mysql")
+    monkeypatch.setattr(jobs, "open_mysql", nullcontext)
+    persist = Mock(return_value=(JOB_ID, False))
+    monkeypatch.setattr(jobs, "create_job_once", persist)
+
+    with TestClient(app) as client:
+        response = client.post(
+            URL,
+            headers={"Idempotency-Key": str(uuid4())},
+            json={"meal_date": "2026-12-03", "skip_challenge_today": skip},
+        )
+
+    assert response.status_code == status
+    if status == 403:
+        persist.assert_not_called()
+    else:
+        expected = {"meal_date": "2026-12-03"}
+        if skip:
+            expected["skip_challenge_today"] = True
+        assert persist.call_args.kwargs["request_payload"] == expected

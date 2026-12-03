@@ -160,8 +160,20 @@ def dinner_conditions(ctx: dict, meal_date: str, tools: MenuChoiceTools) -> tupl
 
     Older context providers can still supply pre-resolved ranking conditions.
     A provider supplying household_challenge (even None) takes precedence.
+
+    #125 "오늘은 도전 쉬기": R6 passes this job's parent choice as top-level
+    ``preferences.skip_challenge_today``. This dinner runs without the vegetable
+    (no taste question in graph B); the saved two-week setting is left untouched
+    and not re-judged. Only ``True`` skips; anything else is the normal plan.
     """
     conditions = dict(ctx["conditions"])
+    if (ctx.get("preferences") or {}).get("skip_challenge_today") is True:
+        conditions.pop("challenge", None)
+        conditions["preferences"] = {
+            **(conditions.get("preferences") or {}),
+            "skip_challenge_today": True,
+        }
+        return conditions, {"status": "skipped"}
     if "household_challenge" not in ctx and conditions.get("challenge"):
         return conditions, {}
     conditions.pop("challenge", None)

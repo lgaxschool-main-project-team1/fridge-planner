@@ -11,13 +11,15 @@ from datetime import UTC, datetime
 from typing import TypedDict
 from uuid import uuid4
 
+from langgraph.graph import END, START, StateGraph
+from langgraph.types import Command, interrupt
+
 from app.db.checkpointer import open_mysql_checkpointer
 from app.db.connection import open_mysql
 from app.jobs.accept_response import accept_job_response
 from app.jobs.creation import create_job_once
 from app.jobs.execution import run_pending_job
-from langgraph.graph import END, START, StateGraph
-from langgraph.types import Command, interrupt
+from app.jobs.reader import list_mysql_jobs
 
 
 class State(TypedDict, total=False):
@@ -89,9 +91,7 @@ with open_mysql() as connection:
         "replay must return the same job"
     )
 
-assert (
-    run_pending_job(job_id, open_connection=open_mysql, invoke_graph=invoke) == "saved"
-)
+assert run_pending_job(job_id, open_connection=open_mysql, invoke_graph=invoke) == "saved"
 status, version, pending_type, _ = row(job_id)
 assert (status, pending_type) == ("waiting", "confirm_meal"), (status, pending_type)
 
@@ -109,14 +109,38 @@ with open_mysql() as connection:
     )
 assert accepted, "waiting job must accept the response once"
 
-assert (
-    run_pending_job(job_id, open_connection=open_mysql, invoke_graph=invoke) == "saved"
-)
+assert run_pending_job(job_id, open_connection=open_mysql, invoke_graph=invoke) == "saved"
 status, _, _, result_status = row(job_id)
 assert (status, result_status) == ("done", "approved"), (status, result_status)
-assert (
-    run_pending_job(job_id, open_connection=open_mysql, invoke_graph=invoke)
-    == "skipped"
-)
+assert run_pending_job(job_id, open_connection=open_mysql, invoke_graph=invoke) == "skipped"
 
 print("MySQL job smoke passed: create, wait, resume and finish via runtime account.")
+
+
+history_home, foreign_home = str(uuid4()), str(uuid4())
+old_id, new_id = sorted((str(uuid4()), str(uuid4())))
+created = datetime(2026, 12, 3, 0, 0, 0, 123456)
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    cursor.executemany(
+        """
+        INSERT INTO agent_job (id, household_id, created_by, graph, status, created_at, updated_at)
+        VALUES (%s, %s, 'smoke', %s, %s, %s, %s)
+        """,
+        [
+            (old_id, history_home, "dinner_plan", "running", created, created),
+            (new_id, history_home, "dinner_plan", "resuming", created, created),
+            (str(uuid4()), history_home, "school_meal", "running", created, created),
+            (str(uuid4()), history_home, "dinner_plan", "waiting", created, created),
+            (str(uuid4()), foreign_home, "dinner_plan", "running", created, created),
+        ],
+    )
+    filters = {"graph": "dinner_plan", "status": "running", "limit": 1}
+    first = list_mysql_jobs(connection, history_home, before=None, **filters)
+    second = list_mysql_jobs(connection, history_home, before=(created, new_id), **filters)
+    assert [row["job_id"] for row in first + second] == [new_id, old_id]
+    assert all(row["status"] == "running" for row in first + second)
+    assert not list_mysql_jobs(connection, history_home, before=(created, old_id), **filters)
+    cursor.execute(
+        "DELETE FROM agent_job WHERE household_id IN (%s, %s)", (history_home, foreign_home)
+    )
+print("MySQL job history: household, public state and same-time cursor verified.")

@@ -63,6 +63,7 @@ jobs:
           BACKEND_IMAGE: fridge-backend:ci-validation
           BACKEND_BIND_IP: 127.0.0.1
           BACKEND_AUTH_SECRETS_DIR: /tmp/oneeat-ci-auth
+          ONEEAT_CONSENT_POLICY_VERSION: ci-v1
           ONEEAT_JWT_ISSUER: oneeat-ci
           ONEEAT_KAKAO_AUDIENCE: ci-validation
         run: |
@@ -158,6 +159,7 @@ jobs:
           mysql_check=$("${worker[@]}" exec -T worker python -m app.db.connection check)
           [[ "$mysql_check" == 'MySQL connection ok (TLS: yes).' ]]
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/jobs.py
+          "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/running_recovery.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/job_resume.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/dinner_approval.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/households.py

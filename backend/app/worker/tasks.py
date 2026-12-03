@@ -12,6 +12,7 @@ from app.db.connection import open_mysql
 from app.graphs.registry import build_graph
 from app.jobs.execution import run_pending_job
 from app.jobs.worker_claim import ClaimedJob
+from app.jobs.writer import WorkerClaim
 from app.worker.config import JOB_TASK
 
 
@@ -43,12 +44,18 @@ def register_job_task(
 
     # shared=False: register on this app only. Celery's default shares the task
     # globally, so a later app would silently keep the first callable.
-    @app.task(name=JOB_TASK, shared=False)
-    def run_job(job_id: str) -> str:
+    @app.task(name=JOB_TASK, shared=False, bind=True)
+    def run_job(task, job_id: str) -> str:
         try:
             parsed_id = UUID(job_id)
         except (ValueError, TypeError, AttributeError):
             return "skipped"
         if parsed_id.version != 4 or str(parsed_id) != job_id:
             return "skipped"
-        return run_pending_job(job_id, open_connection=open_mysql, invoke_graph=invoke_graph)
+        request = task.request
+        claim = (
+            WorkerClaim(request.hostname, request.id) if request.hostname and request.id else None
+        )
+        return run_pending_job(
+            job_id, open_connection=open_mysql, invoke_graph=invoke_graph, claim=claim
+        )

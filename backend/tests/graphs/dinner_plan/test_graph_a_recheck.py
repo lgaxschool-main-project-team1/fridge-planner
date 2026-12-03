@@ -693,8 +693,17 @@ def test_real_r3_recheck_checks_current_label_hash(verified_catalog, label_state
     assert job.result["food_groups"]  # reviewed main category is known
 
 
-@pytest.mark.parametrize("seen_hash", ["sha256:H1", "sha256:H2"])
-def test_real_r3_resolution_checks_hash_seen_by_parent(verified_catalog, seen_hash):
+@pytest.mark.parametrize(
+    ("current_hash", "seen_hash", "approved"),
+    [
+        ("sha256:H1", "sha256:H1", True),
+        ("sha256:H2", "sha256:H1", False),
+        ("sha256:H2", "sha256:H2", False),
+    ],
+)
+def test_real_r3_resolution_checks_hash_seen_by_parent(
+    verified_catalog, current_hash, seen_hash, approved
+):
     labels = all_labels(verified_catalog)
     ingredient_id = next(
         item["ingredient_id"]
@@ -714,15 +723,14 @@ def test_real_r3_resolution_checks_hash_seen_by_parent(verified_catalog, seen_ha
     assert job.pending["kind"] == "resolve_ingredients"
     assert [item["ingredient_id"] for item in job.pending["items"]] == [ingredient_id]
 
-    # The label of the product on screen changed while waiting (H1 -> H2). A
-    # different product would be refused before R3 (it was never shown, #186).
+    # The current source may advance while the pending screen still shows H1.
     product_id = original_product
     assert job.pending["items"][0]["checks"][0]["product_id"] == product_id
     tools.product_facts = {
         ingredient_id: {
             **tools.product_facts[ingredient_id],
             "product_id": product_id,
-            "label_hash": "sha256:H2",
+            "label_hash": current_hash,
         }
     }
     tools.label_proofs = {
@@ -731,7 +739,7 @@ def test_real_r3_resolution_checks_hash_seen_by_parent(verified_catalog, seen_ha
             "product_id": product_id,
             "status": "confirmed",
             "allergens": [],
-            "label_hash": "sha256:H2",
+            "label_hash": current_hash,
         }
     }
     job = reply(
@@ -750,7 +758,7 @@ def test_real_r3_resolution_checks_hash_seen_by_parent(verified_catalog, seen_ha
             ]
         },
     )
-    if seen_hash == "sha256:H1":
+    if not approved:
         assert (job.status, job.result_status) == ("done", "held")
         assert job.result["reason"] == "needs_confirmation"
     else:
@@ -836,3 +844,45 @@ def test_a9_drops_challenge_that_became_invalid_while_waiting(monkeypatch):
     assert (job.status, job.result_status) == ("done", "approved")
     assert "challenge" not in tools.a8_calls[-1]["conditions"]
     assert job.result["challenge_vegetable"] is None
+
+
+@pytest.mark.parametrize(
+    ("at_a1", "at_a9", "served"),
+    [
+        ("브로콜리", "브로콜리", "브로콜리"),  # unchanged: the planned challenge stays
+        ("브로콜리", "당근", None),  # replaced while waiting: no challenge tonight
+        (None, "당근", None),  # set while waiting: the menu was not chosen for it
+    ],
+)
+def test_a9_keeps_only_the_vegetable_the_menu_was_chosen_for(monkeypatch, at_a1, at_a9, served):
+    """#233 R6 review: a household change during the A9 wait never holds the dinner."""
+    saved = {"vegetable": at_a1}
+
+    def load_menu_context(self, household_id, meal_date):
+        current = saved["vegetable"]
+        return {
+            "conditions": base_conditions(),
+            "household_challenge": current and {"vegetable": current, "start_date": "2026-11-28"},
+        }
+
+    def suggest_next_challenge(self, conditions, **kwargs):
+        return {"status": "keep", "vegetable": conditions["challenge"]["vegetable"]}
+
+    recheck_plan = Tools.recheck_plan
+
+    def recheck_with_challenge(self, menu_id, version, conditions, presence, **kwargs):
+        result = recheck_plan(self, menu_id, version, conditions, presence, **kwargs)
+        return {**result, "challenge_vegetable": conditions.get("challenge", {}).get("vegetable")}
+
+    monkeypatch.setattr(Tools, "load_menu_context", load_menu_context)
+    monkeypatch.setattr(Tools, "suggest_next_challenge", suggest_next_challenge, raising=False)
+    monkeypatch.setattr(Tools, "recheck_plan", recheck_with_challenge)
+    tools, runner, job = at_approval()
+    assert job.pending["kind"] == "approve_plan"
+
+    saved["vegetable"] = at_a9  # the parent saves a new vegetable during the wait
+    job = reply(runner, job, {"approved": True})
+
+    assert (job.status, job.result_status) == ("done", "approved")
+    assert tools.a8_calls[-1]["conditions"].get("challenge", {}).get("vegetable") == served
+    assert job.result["challenge_vegetable"] == served

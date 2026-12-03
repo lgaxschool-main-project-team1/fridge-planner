@@ -1,4 +1,5 @@
 import logging
+import os
 from dataclasses import asdict
 from typing import Annotated
 from uuid import UUID
@@ -40,6 +41,7 @@ class ConsentUpdate(ConsentValues):
 class ConsentResponse(ConsentValues):
     household_id: str
     version: int
+    policy_version: str | None
 
 
 def _consent_store_unavailable(error: Exception) -> JSONResponse:
@@ -78,7 +80,10 @@ def get_consents(
 
     response.headers["Cache-Control"] = "no-store"
     return ConsentResponse(
-        household_id=household_id, version=state.version, **asdict(state.choices)
+        household_id=household_id,
+        version=state.version,
+        policy_version=state.policy_version,
+        **asdict(state.choices),
     )
 
 
@@ -96,6 +101,23 @@ def put_consents(
     if user is None:
         return api_error(401, "UNAUTHENTICATED", "로그인이 필요합니다.", no_store=True)
 
+    choices = ConsentChoices(**request.model_dump(exclude={"expected_version"}))
+    if not choices.service_use and (
+        choices.allergy_sensitive_data or choices.product_improvement or choices.partner_display
+    ):
+        return api_error(
+            422,
+            "SERVICE_CONSENT_REQUIRED",
+            "다른 항목에 동의하려면 서비스 이용에 먼저 동의해 주세요.",
+            no_store=True,
+        )
+
+    policy_version = os.environ.get("ONEEAT_CONSENT_POLICY_VERSION", "").strip()
+    if not policy_version or len(policy_version) > 64:
+        return api_error(
+            503, "CONSENT_POLICY_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True
+        )
+
     household_id = str(hid)
     try:
         with open_mysql() as connection:
@@ -104,7 +126,8 @@ def put_consents(
                 household_id=household_id,
                 user_id=user.user_id,
                 expected_version=request.expected_version,
-                choices=ConsentChoices(**request.model_dump(exclude={"expected_version"})),
+                choices=choices,
+                policy_version=policy_version,
             )
     except HouseholdConsentNotFound:
         return api_error(404, "HOUSEHOLD_NOT_FOUND", "가구를 찾을 수 없습니다.", no_store=True)
@@ -122,5 +145,8 @@ def put_consents(
 
     response.headers["Cache-Control"] = "no-store"
     return ConsentResponse(
-        household_id=household_id, version=state.version, **asdict(state.choices)
+        household_id=household_id,
+        version=state.version,
+        policy_version=state.policy_version,
+        **asdict(state.choices),
     )

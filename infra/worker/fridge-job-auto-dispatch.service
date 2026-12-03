@@ -1,0 +1,10 @@
+[Unit]
+Description=Republish overdue OneEat job notifications
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/fridge-planner/infra
+ExecStart=/usr/bin/docker compose --env-file .env -f compose.backend.yaml exec -T api python -m app.jobs.dispatch --auto
+TimeoutStartSec=120

@@ -36,9 +36,9 @@ docker compose -p fridge-agent-demo --env-file demo-worker.env -f compose.worker
 
 ##### 승인까지 시연할 때 (Mock 성분표)
 
-`compose.worker.demo.yaml`은 시연 전용 팩토리 `app.worker.demo_tools_factory:tools_for_job`를 마운트해 지정한다. 진간장·고추장·식용유의 **가상 제품(Mock)** 확인 증빙을 넣는 팩토리이며 실제 성분표 확인이 아니다. 식용유는 카놀라유로 가정한다. 기본 팩토리는 증빙이 없어 `resolve_ingredients`에서 보류되는 것이 정상이다. 원본 성분 자료가 없는 제품 경로라 `label_hash` 일치 검사는 시연하지 않는다.
+`compose.worker.demo.yaml`은 시연 전용 팩토리 `app.worker.demo_tools_factory:tools_for_job`를 마운트해 지정한다. 진간장·고추장·식용유의 **가상 제품(Mock)** 확인 증빙을 넣는 팩토리이며 실제 성분표 확인이 아니다. 식용유는 카놀라유로 가정한다. 기본 팩토리는 증빙이 없어 `resolve_ingredients`에서 보류되는 것이 정상이다. 시연 팩토리는 같은 Mock 원본에서 제품 정보와 증빙 해시를 생성한다.
 
-`resolve_ingredients` 대기 화면의 각 항목에서 `checks[].product_id`(시연 팩토리에서는 `mock:<재료ID>`)를 읽어 응답의 `product_id`에 그대로 넣는다. 화면에 없는 `proof_id`에는 `mock-proof:<재료ID>`를 쓴다. 화면의 `items`에 있는 재료를 모두 한 번씩 담는다. `expected_version`의 `3`은 예시이며, 요청 직전에 작업 조회 응답의 최신 `version` 숫자로 바꾼다. 기본 팩토리에서는 `product_id`가 `null`이고 `label_checked_ok`가 선택지에 없으므로, 해당 응답을 보내면 `422`가 반환된다.
+`resolve_ingredients` 대기 화면의 각 항목에서 `checks[].product_id`(시연 팩토리에서는 `mock:<재료ID>`)와 같은 확인 항목의 `label_hash`를 읽어 응답에 그대로 넣는다. 화면을 띄운 뒤 Mock 원본이 바뀌면 이전 해시로 확인할 수 없다. 화면에 없는 `proof_id`에는 `mock-proof:<재료ID>`를 쓴다. 화면의 `items`에 있는 재료를 모두 한 번씩 담는다. `expected_version`의 `3`은 예시이며, 요청 직전에 작업 조회 응답의 최신 `version` 숫자로 바꾼다. 기본 팩토리에서는 `product_id`가 `null`이고 `label_checked_ok`가 선택지에 없으므로, 해당 응답을 보내면 `422`가 반환된다.
 
 ```json
 {
@@ -46,9 +46,9 @@ docker compose -p fridge-agent-demo --env-file demo-worker.env -f compose.worker
   "type": "resolve_ingredients",
   "data": {
     "items": [
-      {"ingredient_id": "soy_sauce", "resolution": "label_checked_ok", "basis": "product_label", "product_id": "mock:soy_sauce", "proof_id": "mock-proof:soy_sauce"},
-      {"ingredient_id": "oil", "resolution": "label_checked_ok", "basis": "product_label", "product_id": "mock:oil", "proof_id": "mock-proof:oil"},
-      {"ingredient_id": "gochujang", "resolution": "label_checked_ok", "basis": "product_label", "product_id": "mock:gochujang", "proof_id": "mock-proof:gochujang"}
+      {"ingredient_id": "soy_sauce", "resolution": "label_checked_ok", "basis": "product_label", "product_id": "mock:soy_sauce", "proof_id": "mock-proof:soy_sauce", "label_hash": "<화면의 soy_sauce label_hash>"},
+      {"ingredient_id": "oil", "resolution": "label_checked_ok", "basis": "product_label", "product_id": "mock:oil", "proof_id": "mock-proof:oil", "label_hash": "<화면의 oil label_hash>"},
+      {"ingredient_id": "gochujang", "resolution": "label_checked_ok", "basis": "product_label", "product_id": "mock:gochujang", "proof_id": "mock-proof:gochujang", "label_hash": "<화면의 gochujang label_hash>"}
     ]
   }
 }
@@ -60,7 +60,7 @@ docker compose -p fridge-agent-demo --env-file demo-worker.env -f compose.worker
 docker compose --env-file data.env -f compose.data.yaml -f compose.data.tls.yaml exec -T mysql sh -ec 'MYSQL_PWD="$(cat /run/secrets/mysql_password)" mysql --protocol=TCP -h 127.0.0.1 -u fridge_app -D fridge_planner -Nse "SELECT graph, status, COUNT(*) FROM agent_job WHERE (graph = \"dinner_plan\" AND status IN (\"queued\", \"resuming\")) OR (graph = \"meal_record\" AND status = \"resuming\") GROUP BY graph, status"'
 ```
 
-재전송·복구 정책(주기, 멈춘 `running` 회수)은 확정된 계약이 아니며 R2·R6 합의 후 `docs/contracts/state.md`에 반영한다.
+재전송·복구 규칙은 `docs/contracts/state.md` 5절을 따른다. 아래에 중단된 Worker 작업의 수동 회수 절차를 적었다.
 TLS 인증서 검증을 적용한 Broker는 Redis DB 0, 임시 테스트 결과는 DB 1에 300초 보관하며 CLI 검증 후 삭제한다.
 이는 초기 인프라 계약이며 업무 큐·DB 번호·재시도·멱등성·실행 시간은 R2와 합의 후 갱신한다.
 승인·결과·재개 정보 원장은 MySQL이다. Redis 결과 backend를 고객 이력 저장소로 사용하지 않는다.
@@ -187,3 +187,69 @@ sudo docker compose --env-file .env -f compose.backend.yaml exec -T api python -
 기본 실행 한 번에 최대 50건을 시도하며 실패도 포함한다. 오류와 미완료 요청은 10분 뒤부터 재시도할 수 있다. 시도 가능한 요청은 예약 시각이 오래된 순으로 처리하므로 앞 요청이 실패해도 뒤 요청이 다음 실행에서 처리된다. 잘못된 자르기 좌표는 값 없이 경고하고 달력용 사진을 만들지 않는다. 사용자가 삭제 중인 사진의 달력용 객체 삭제는 일반 사진 삭제 복구 경로에서 처리한다(#102).
 
 자동 실행이 필요한 경우 `worker/fridge-meal-photo-cleanup.service`와 `worker/fridge-meal-photo-cleanup.timer`를 API 서버의 `/etc/systemd/system/`에 설치한다. `sudo systemctl daemon-reload` 후 `sudo systemctl enable --now fridge-meal-photo-cleanup.timer`를 실행한다. 기본 주기는 이전 실행 종료 후 5분이고 서비스 실행 제한은 120초다. `sudo journalctl -u fridge-meal-photo-cleanup.service`에서 `completed`와 `pending`을 확인한다.
+
+### 작업 알림 자동 재발행 (API 서버)
+
+마이그레이션 017을 먼저 적용한 뒤 API·Worker를 배포한다. 재개 API도 017의 컬럼을 사용한다. Worker가 업무 Tool 팩토리를 사용하고 Redis에서 `oneeat.run_job`을 받을 수 있는 환경에서만 사용한다. API 서버에서 Worker 연결을 확인한 뒤 다음 명령을 실행한다.
+
+```bash
+cd /opt/fridge-planner/infra
+sudo docker compose --env-file .env -f compose.backend.yaml exec -T api \
+  python -m app.jobs.dispatch --auto
+```
+
+이 모드는 마지막 작업 전이 후 2분이 지난 A·B·C의 `queued`·`resuming` 작업을 한 번에 최대 50건 조회한다. 발행 전에 조건부 UPDATE로 5분의 재발행 간격을 예약한다. 발행이 실패하거나 프로세스가 종료돼도 간격이 지나면 다시 대상이 된다. 개별 발행 오류는 기록하고 나머지를 처리한 뒤 실패로 종료한다. 브로커 연결 오류는 배치를 중단한다. 새 재개 응답을 수락하면 이전 예약을 비운다. Redis에 이미 같은 알림이 있으면 Worker의 조건부 선점이 중복 실행을 막는다. 수동 `dispatch`는 기존 대상과 동작을 유지한다.
+
+자동 실행은 배포 커밋의 `fridge-job-auto-dispatch.service`와 `fridge-job-auto-dispatch.timer`를 API 서버의 `/etc/systemd/system/`에 설치한 뒤 `sudo systemctl daemon-reload`, `sudo systemctl enable --now fridge-job-auto-dispatch.timer`로 설정한다. 실행 결과는 `sudo journalctl -u fridge-job-auto-dispatch.service`에서 확인한다. 위 사전 조건이 충족될 때까지 운영 타이머는 비활성화 상태로 둔다.
+
+### 격리 시연의 도전 채소 설정
+
+#233의 API·Worker 이미지와 마이그레이션 015가 적용된 격리 환경을 사용한다. 활성 부모와 아이가 있는 시연 가구를 만들고, 서비스 이용·민감정보 동의 및 가구원의 알레르기 상태를 입력한다. 위 절차로 C001 합성 카탈로그를 생성하고 마운트한다.
+
+Agent 호스트에서 격리 MySQL 컨테이너를 확인한다. 아래 예시는 데이터 Compose 프로젝트가 `fridge-data-demo`인 경우다. 다른 격리 프로젝트를 사용 중이면 해당 이름으로 바꾼다. Docker에서 읽은 격리 DB UUID가 Worker의 실제 연결과 일치해야 저장된다.
+
+```bash
+cd infra
+demo_data_project=fridge-data-demo
+demo_mysql_container=$(docker ps -q \
+  --filter "label=com.docker.compose.project=$demo_data_project" \
+  --filter "label=com.docker.compose.service=mysql")
+test -n "$demo_mysql_container" &&
+demo_mysql_uuid=$(docker exec "$demo_mysql_container" cat /var/lib/mysql/auto.cnf |
+  awk -F= '$1 == "server-uuid" {print $2}') &&
+test -n "$demo_mysql_uuid" &&
+docker compose -p fridge-agent-demo --env-file demo-worker.env \
+  -f compose.worker.yaml -f compose.worker.demo.yaml exec -T worker \
+  python - --household-id '<시연 가구 UUID>' --parent-id '<활성 부모 UUID>' \
+  --vegetable '브로콜리' --demo-mysql-server-uuid "$demo_mysql_uuid" \
+  < worker/demo/seed_challenge.py
+```
+
+C001 기준으로 R3 검사를 통과한 브로콜리 또는 당근을 최초 도전으로 저장한다. 시작일은 KST 오늘이다. 같은 날 동일 명령을 다시 실행하면 첫 저장 결과를 반환한다. 이미 다른 도전이 설정된 가구는 변경하지 않는다. 출력에는 **합성 검수 시연 데이터**를 표시한다.
+
+KST 당일 저녁 계획을 시작해 A의 `challenge_status: keep`, 승인 결과의 도전 채소, 아이별 B의 맛봄 질문을 확인한다. #235가 적용된 이미지에서는 새 키로 당일 쉬기 계획을 시작하고 A의 `challenge_status: skipped`, 승인 결과의 `challenge_vegetable: null`, B의 맛봄 질문 생략을 확인한다. 실행 결과는 [#125](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125)에 합성 데이터임을 표시해 남긴다.
+
+### 중단된 Worker의 running 작업 수동 회수
+
+먼저 019를 적용한 새 Worker에서 실행을 선점한 작업에만 사용한다. Agent 서버의 현재 Worker 컨테이너에서 아래 명령으로 읽기 전용 선점 정보를 확인한다.
+
+```bash
+sudo docker exec fridge-agent-worker-1 python -m app.jobs.recover_running '<job UUID>'
+```
+
+`claimed_by`·`claimed_at`·`claimed_task_id`를 대조해 당시 Worker 프로세스의 종료를 호스트 로그나 실행 기록에서 확인한다. 같은 이름의 Worker가 선점 이후 재시작했다는 기록도 근거가 된다. 프로세스 종료 확인은 필수다. Celery active 조회는 응답한 Worker의 실행 목록만 보여 주므로, 다른 Worker만 응답하면 원래 실행이 끝났는지는 알 수 없다. 종료를 확인한 태스크 ID를 아래 명령에 지정한다. active 조회에 태스크가 보이거나 응답한 Worker가 없으면 명령이 중단된다.
+
+```bash
+sudo docker exec fridge-agent-worker-1 python -m app.jobs.recover_running '<job UUID>' \
+  --confirmed-stopped-task '<확인한 태스크 ID>'
+```
+
+`queued`·`resuming`은 원장 상태·버전·선점 정보가 그대로일 때만 회수한다. 재개 데이터는 유지한다. `updated: true`로 회수되면 2분 뒤부터 [자동 재발행](#작업-알림-자동-재발행-api-서버) 대상이 된다. 타이머가 꺼져 있다면 업무 Tool 팩토리와 큐 소비가 준비된 환경에서, 회수 후 2분이 지난 뒤 API 서버의 다음 명령으로 재발행한다. 급식 그래프 C도 이 배치의 대상이다. 배치 한도에 걸리면 작업 상태를 확인하고 필요할 때 다시 실행한다.
+
+```bash
+cd /opt/fridge-planner/infra
+sudo docker compose --env-file .env -f compose.backend.yaml exec -T api \
+  python -m app.jobs.dispatch --auto
+```
+
+`manual`은 원장과 체크포인트를 유지한다. 종료가 확인된 `manual` 작업을 끝내기로 결정한 경우에만 같은 회수 명령에 `--fail`을 추가해 `WORKER_LOST`로 종료한다. 다시 중단된 재개 작업은 보존한 수락 버전과 판정 조건이 달라질 수 있으므로 `manual` 판정을 따른다.

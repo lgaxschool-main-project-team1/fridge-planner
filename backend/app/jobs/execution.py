@@ -10,6 +10,7 @@ from app.jobs.dinner_approval import save_dinner_approval
 from app.jobs.outcome import fail_unreadable_job, save_job_outcome
 from app.jobs.worker_claim import ClaimedJob, take_queued_job
 from app.jobs.worker_resume import take_resuming_job
+from app.jobs.writer import WorkerClaim
 
 logger = logging.getLogger(__name__)
 
@@ -51,13 +52,14 @@ def run_pending_job(
     job_id: str,
     *,
     open_connection: Callable[[], AbstractContextManager[Connection]],
+    claim: WorkerClaim | None = None,
     invoke_graph: Callable[[ClaimedJob, dict[str, Any] | None], dict[str, Any]],
 ) -> Literal["skipped", "saved", "stale", "failed"]:
     """Claim one job, invoke its graph, and persist the outcome."""
     with open_connection() as connection:
         try:
-            resumed = take_resuming_job(connection, job_id)
-            job = resumed.job if resumed else take_queued_job(connection, job_id)
+            resumed = take_resuming_job(connection, job_id, claim=claim)
+            job = resumed.job if resumed else take_queued_job(connection, job_id, claim=claim)
         except ValueError:
             # Broken stored input never gets better on retry.
             logger.exception("job %s has unreadable stored input", job_id)

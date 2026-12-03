@@ -1,0 +1,113 @@
+import 'dart:io';
+
+import '../core/api.dart';
+import 'models.dart';
+import 'oneeat_api.dart';
+
+/// 그래프 작업(A 저녁 계획·B 식후 기록)과 계획 조회. 실연동과 시연 시뮬레이터가 같은 계약을 따른다.
+abstract class JobBackend {
+  bool get isMock;
+  Future<String> startDinner(String mealDate);
+  Future<JobSnapshot> job(String jobId);
+  Future<JobSnapshot> respond(JobSnapshot job, String type, Json data);
+  Future<DinnerPlanDetail> plan(String planId);
+  Future<List<DinnerPlanItem>> plansBetween(String start, String end);
+
+  /// 이력 목록 한 쪽(식사일 최신순, limit 최대 100, 마지막 쪽은 next_cursor null, #211)
+  Future<(List<DinnerPlanItem>, String?)> planPage({String? cursor, int limit = 20});
+
+  /// 사진 업로드. 시연 모드에서 [file]이 null이면 예시 사진으로 처리한다.
+  Future<String> uploadImage(String imageType, File? file, String action);
+}
+
+class LiveJobBackend implements JobBackend {
+  LiveJobBackend(this.api, this.hid);
+  final OneEatApi api;
+  final String hid;
+
+  @override
+  bool get isMock => false;
+  @override
+  Future<String> startDinner(String mealDate) => api.startDinnerPlan(hid, mealDate);
+  @override
+  Future<JobSnapshot> job(String jobId) => api.job(hid, jobId);
+  @override
+  Future<JobSnapshot> respond(JobSnapshot job, String type, Json data) => api.respond(hid, job, type, data);
+  @override
+  Future<DinnerPlanDetail> plan(String planId) => api.dinnerPlan(hid, planId);
+  @override
+  Future<List<DinnerPlanItem>> plansBetween(String start, String end) async =>
+      (await api.dinnerPlans(hid, start: start, end: end, limit: 20)).$1;
+  @override
+  Future<(List<DinnerPlanItem>, String?)> planPage({String? cursor, int limit = 20}) =>
+      api.dinnerPlans(hid, limit: limit, cursor: cursor);
+  @override
+  Future<String> uploadImage(String imageType, File? file, String action) {
+    if (file == null) throw ApiException(422, code: 'INVALID_IMAGE', message: '사진을 골라 주세요.');
+    return api.uploadImage(hid, type: imageType, file: file, action: action);
+  }
+}
+
+/// 재촬영 안내 문구(#209). 서버 메시지가 있으면 그대로 쓴다.
+String photoRejectMessage(ApiException e) {
+  // Nginx가 먼저 돌려준 413·415는 공통 오류 JSON이 없을 수 있어 HTTP 상태를 먼저 본다(#209, #226).
+  if (e.status == 413) return '10MiB 이하 사진을 올려 주세요.';
+  if (e.status == 415 && e.code == null) return 'JPEG·PNG 사진만 올릴 수 있어요.';
+  if (e.message != null && e.status == 422) return e.message!;
+  return switch (e.code) {
+    'IMAGE_TOO_SMALL' => '사진이 너무 작아요. 더 가까이에서 다시 찍어 주세요.',
+    'IMAGE_LIGHTING' => '사진이 너무 어둡거나 밝아요. 밝은 곳에서 다시 찍어 주세요.',
+    'IMAGE_BLURRY' => '사진이 흐려요. 휴대폰을 잠시 멈추고 다시 찍어 주세요.',
+    'FACE_DETECTED' => '사진에 얼굴이 보여요. 아이 얼굴이 나오지 않게 다시 찍어 주세요.',
+    'INVALID_IMAGE' => '사진을 읽지 못했어요. 다른 사진으로 다시 시도해 주세요.',
+    'IMAGE_TOO_LARGE' => '사진이 너무 커요(10MB까지). 다른 사진을 골라 주세요.',
+    'UNSUPPORTED_IMAGE_FORMAT' => 'JPEG·PNG 사진만 올릴 수 있어요.',
+    'IMAGE_UPLOAD_PENDING' => '사진을 처리하고 있어요. 잠시 뒤 같은 사진으로 다시 시도할게요.',
+    'IMAGE_STORE_UNAVAILABLE' || 'IMAGE_INSPECTION_UNAVAILABLE' => '사진 저장이 잠시 어려워요. 같은 사진으로 다시 시도해 주세요.',
+    _ => e.userMessage,
+  };
+}
+
+/// Vision 재촬영 사유·위치 → 안내(state §6 '모르겠어요' 처리, fridge_vision enum)
+const fridgeZoneText = {
+  'upper_shelf': '위 칸',
+  'middle_shelf': '가운데 칸',
+  'lower_shelf': '아래 칸',
+  'produce_drawer': '야채칸',
+  'door_shelf': '문 칸',
+  'freezer': '냉동실',
+};
+const frameRegionText = {
+  'upper_left': '사진 왼쪽 위',
+  'upper_right': '사진 오른쪽 위',
+  'lower_left': '사진 왼쪽 아래',
+  'lower_right': '사진 오른쪽 아래',
+  'full_frame': '사진 전체',
+};
+
+String whereToLook(String name, Json? hint) {
+  final zone = fridgeZoneText[hint?['fridge_zone']];
+  final region = frameRegionText[hint?['frame_region']];
+  if (zone != null) return '$zone을 한 번 봐 주세요. $name${_iga(name)} 있으면 있어요를 눌러 주세요.';
+  if (region != null) return '$region 쪽을 직접 확인해 주세요.';
+  return '냉장고에 $name${_iga(name)} 있는지 직접 확인해 주세요.';
+}
+
+String _iga(String w) {
+  if (w.isEmpty) return '가';
+  final c = w.codeUnitAt(w.length - 1);
+  if (c < 0xAC00 || c > 0xD7A3) return '가';
+  return (c - 0xAC00) % 28 == 0 ? '가' : '이';
+}
+
+/// 보류(held) 사유 → 부모 안내(state §7)
+String holdText(String? reason) => switch (reason) {
+      'no_candidate' => '오늘 조건에 맞는 메뉴를 찾지 못했어요. 같은 조건으로는 다시 추천하지 않아요. 가족 조건을 확인한 뒤 새로 시작해 주세요.',
+      'needs_confirmation' => '아직 확인이 필요한 성분이나 알레르기가 있어서 승인하지 않았어요. 제품 표시를 확인한 뒤 새로 시작해 주세요.',
+      'validation_failed' => '안전 확인을 통과하지 못해 보류했어요. 가족 조건을 확인한 뒤 새로 시작해 주세요.',
+      'alternative_declined' => '대체 메뉴를 고르지 않아 오늘 계획을 멈췄어요.',
+      'no_safe_menu' => '확인된 재료만으로 만들 수 있는 메뉴가 없어요. 장을 본 뒤 새로 시작해 주세요.',
+      'no_substitute' => '지금 고를 수 있는 대체 상품이 없어요.',
+      'next_step_not_built' => '이 단계는 아직 준비 중이에요.',
+      _ => '오늘 계획을 보류했어요.',
+    };

@@ -7,6 +7,7 @@ from typing import Any
 from pymysql.connections import Connection
 
 from app.jobs.worker_claim import ClaimedJob
+from app.jobs.writer import WorkerClaim
 
 _SELECT_RESUMING = """
 SELECT household_id, graph, version, request_payload,
@@ -19,7 +20,8 @@ _CLAIM_RESUMING = """
 UPDATE agent_job
 SET status = 'running',
     version = version + 1,
-    updated_at = UTC_TIMESTAMP(6)
+    updated_at = UTC_TIMESTAMP(6),
+    claimed_by = %s, claimed_task_id = %s, claimed_at = IF(%s IS NULL, NULL, UTC_TIMESTAMP(6))
 WHERE id = %s AND household_id = %s AND status = 'resuming' AND version = %s
 """
 
@@ -37,7 +39,9 @@ def _read_object(raw: str) -> dict[str, Any]:
     return value
 
 
-def take_resuming_job(connection: Connection, job_id: str) -> ClaimedResume | None:
+def take_resuming_job(
+    connection: Connection, job_id: str, *, claim: WorkerClaim | None = None
+) -> ClaimedResume | None:
     """Return the accepted response if this worker wins the claim."""
     with closing(connection.cursor()) as cursor:
         cursor.execute(_SELECT_RESUMING, (job_id,))
@@ -64,7 +68,17 @@ def take_resuming_job(connection: Connection, job_id: str) -> ClaimedResume | No
             "confirmed_by": _read_object(raw_actor),
             "confirmed_at": accepted_at.replace(tzinfo=timezone.utc).isoformat(),
         }
-        cursor.execute(_CLAIM_RESUMING, (job_id, household_id, version))
+        cursor.execute(
+            _CLAIM_RESUMING,
+            (
+                claim.hostname if claim else None,
+                claim.task_id if claim else None,
+                claim.task_id if claim else None,
+                job_id,
+                household_id,
+                version,
+            ),
+        )
         if cursor.rowcount != 1:
             return None
 

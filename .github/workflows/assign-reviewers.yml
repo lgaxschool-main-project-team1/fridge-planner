@@ -1,7 +1,7 @@
 name: Assign reviewers
 
 on:
-  pull_request_target:
+  pull_request:
     branches: [develop, main]
     types: [opened, reopened, ready_for_review]
 
@@ -11,11 +11,13 @@ permissions:
 
 jobs:
   assign:
-    if: github.event.pull_request.draft == false
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      # No checkout or execution of PR code. Only trusted inline code and API metadata.
+      # No checkout or execution of PR code. Use inline API calls only.
       - uses: actions/github-script@v8
         with:
           script: |
