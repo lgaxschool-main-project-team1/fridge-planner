@@ -45,6 +45,7 @@ from langgraph.types import interrupt
 
 from app.graphs.state import CommonState
 from app.planning.meal_records import build_meal_record
+from app.tools.errors import PlateCleanupNotQueued
 
 logger = logging.getLogger(__name__)
 
@@ -80,11 +81,18 @@ class MealRecordTools(Protocol):
         """
         ...
 
-    def save_meal_record(self, record: dict[str, Any], job_id: str) -> dict[str, Any]:
+    def save_meal_record(
+        self,
+        record: dict[str, Any],
+        job_id: str,
+        *,
+        photo_cleanup: dict[str, dict[str, float] | None] | None = None,
+    ) -> dict[str, Any]:
         """Return the stored row, including the revision assigned by R6.
 
         Store one row per ``record_key``. Replaying the same job keeps its write
         idempotent; a new job correcting the same key increments the revision.
+        Queue photo cleanup in the same database transaction as the record.
         """
         ...
 
@@ -119,6 +127,7 @@ class MealRecordState(CommonState, total=False):
     image_id: str | None
     plate_state: str | None
     calendar_crop: dict[str, float] | None
+    deferred_plate_cleanup: list[str]
     tasted_knowingly: bool | None
     record: dict[str, Any]
 
@@ -190,6 +199,17 @@ def meal_record_result(
     }
 
 
+def _photo_cleanup_requests(
+    values: Mapping[str, Any], kept: str | None
+) -> dict[str, dict[str, float] | None]:
+    requests: dict[str, dict[str, float] | None] = dict.fromkeys(
+        values.get("deferred_plate_cleanup", [])
+    )
+    if _text(kept):
+        requests[kept] = valid_calendar_crop(values.get("calendar_crop"))
+    return requests
+
+
 def deadline_record(pending_type: str, values: Mapping[str, Any]) -> dict[str, Any]:
     """What R6's expiry stores when B2 or B5 passes its deadline (#87, #122).
 
@@ -212,6 +232,7 @@ def deadline_record(pending_type: str, values: Mapping[str, Any]) -> dict[str, A
         "calendar_crop": (
             valid_calendar_crop(values.get("calendar_crop")) if _text(kept) else None
         ),
+        "photo_cleanup": _photo_cleanup_requests(values, kept),
     }
 
 
@@ -238,6 +259,7 @@ def build_graph_b(tools: MealRecordTools, checkpointer):
             "image_id": None,
             "plate_state": None,
             "calendar_crop": None,
+            "deferred_plate_cleanup": [],
             "tasted_knowingly": None,
             "hold_reason": None,
             "result": None,
@@ -287,6 +309,10 @@ def build_graph_b(tools: MealRecordTools, checkpointer):
             # A rejected photo is not kept; a face photo never reaches Vision.
             try:
                 tools.delete_plate_image(image_id)
+            except PlateCleanupNotQueued:
+                deferred = state.get("deferred_plate_cleanup", [])
+                update["deferred_plate_cleanup"] = list(dict.fromkeys([*deferred, image_id]))
+                logger.warning("Rejected plate cleanup retained for meal record completion")
             except Exception as exc:
                 logger.warning("Plate image cleanup deferred (%s)", type(exc).__name__)
             return {**update, "image_id": None, "issues": issues, "calendar_crop": None}
@@ -319,8 +345,12 @@ def build_graph_b(tools: MealRecordTools, checkpointer):
         return {"stage": "confirm_taste", "tasted_knowingly": answer["tasted_knowingly"]}
 
     def save_record(state: MealRecordState) -> dict[str, Any]:
-        saved = tools.save_meal_record(meal_record_input(state), state["job_id"])
         kept = state.get("image_id")
+        saved = tools.save_meal_record(
+            meal_record_input(state),
+            state["job_id"],
+            photo_cleanup=_photo_cleanup_requests(state, kept),
+        )
         if _text(kept):
             # Only a photo that passed B3 is still set here (rejected ones are None).
             try:

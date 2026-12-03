@@ -11,6 +11,7 @@ MIN_SHORT_SIDE = 480
 QUALITY_IMAGE_LONG_SIDE = 1024
 MIN_MEAN_BRIGHTNESS = 35
 MAX_MEAN_BRIGHTNESS = 235
+MIN_BRIGHT_DOCUMENT_CONTRAST = 30
 MIN_SHARPNESS = 60.0
 YUNET_MODEL = (
     Path(__file__).resolve().parent / "models" / "yunet" / "face_detection_yunet_2023mar.onnx"
@@ -76,7 +77,7 @@ def _contains_face(bgr: np.ndarray) -> bool:
     return faces is not None and len(faces) > 0
 
 
-def inspect_image(content: bytes) -> bytes:
+def inspect_image(content: bytes, *, document: bool = False) -> bytes:
     """Check an image and return a metadata-stripped JPEG for storage."""
     rgb = _read_rgb(content)
 
@@ -90,7 +91,12 @@ def inspect_image(content: bytes) -> bytes:
             interpolation=cv2.INTER_AREA,
         )
         brightness = float(quality_image.mean())
-        if not MIN_MEAN_BRIGHTNESS <= brightness <= MAX_MEAN_BRIGHTNESS:
+        too_bright = brightness > MAX_MEAN_BRIGHTNESS
+        if too_bright and document:
+            # White pages can be bright across most pixels while their print remains clear.
+            dark, light = np.percentile(quality_image, (1, 95))
+            too_bright = light - dark < MIN_BRIGHT_DOCUMENT_CONTRAST
+        if brightness < MIN_MEAN_BRIGHTNESS or too_bright:
             raise ImageRejected(
                 422, "IMAGE_LIGHTING", "밝은 곳에서 빛 반사를 피해 다시 찍어 주세요."
             )

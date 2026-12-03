@@ -30,6 +30,13 @@ Agent에 키 파일(예: `/opt/fridge-planner/infra/secrets/openai_api_key`)을 
 같은 `worker.env`에 `ONEEAT_FRIDGE_VISION_MODEL`, `ONEEAT_PHOTO_BUCKET`, `AWS_DEFAULT_REGION`을 설정한다. API는 같은 사진 버킷을 사용하고 Agent 역할에는 해당 버킷 `images/*`의 `s3:GetObject`만 허용한다. Compose 검증은 `config --quiet`로 한다. 모델·키·버킷·동의 버전 중 하나라도 비어 있으면 사진은 Vision에 전송하지 않는다. 모델은 Responses API에서 이미지 입력, 구조화 출력, `medium` 추론을 지원해야 한다.
 
 Worker는 작업 가구의 저장된 냉장고 사진만 읽고 OpenCV 품질과 YuNet 얼굴 검사를 거친 JPEG만 전송한다. 전송 직전에 사진 상태와 최신 동의를 다시 확인한다. F01 실습에서 사용한 R1 한국어 프롬프트를 이미지에 포함하며 응답 필드와 상태 코드는 냉장고 Vision 계약을 따른다. 응답 검증 실패는 한 번 재호출하고 그래프가 재촬영 또는 수동 확인을 결정한다.
+
+### 접시 Vision 설정
+
+접시 사진의 외부 AI 전송을 고지한 동의 문구가 준비되면 Agent의 `ONEEAT_PLATE_VISION_POLICY_VERSION`을 API의 `ONEEAT_CONSENT_POLICY_VERSION`과 같은 값으로 설정한다. 비워 두면 외부 접시 판독은 꺼지고, 버킷이 연결된 경우 사진 검사와 부모 확인·원본 정리는 진행한다. 모델, 키 파일, 버킷은 냉장고 설정과 공유한다. 전송 직전과 형식 오류 재호출 전에 사진 상태와 최신 서비스 이용 동의를 다시 확인한다.
+
+접시 처리 실행 시 Agent에 기존 사진 읽기 권한과 함께 `images/*/plate_after/*` 범위의 `s3:PutObject`·`s3:DeleteObject`를 허용한다. B3에서 품질·얼굴 검사를 통과한 JPEG만 전송한다. 거절된 사진은 즉시 삭제 전에 정리 요청을 남긴다. 요청 저장에 실패하면 체크포인트에 보관했다가 B6 또는 기한 종료에서 예약한다. B6는 식후 기록과 정리 요청을 같은 MySQL 트랜잭션으로 저장한 뒤 원본 삭제와 달력 자르기를 시도한다. 즉시 정리에 실패하면 기존 `fridge-meal-photo-cleanup.timer`가 재시도한다. 현재 앱에서 처음 제공량을 받지 않으므로 B4 남은 상태는 `indeterminate`이고, 맛봄 여부는 부모가 직접 확인한다.
+
 - Compose를 실행할 셸에서 `[ "${ONEEAT_NEIS_API_KEY+x}" = x ] && echo '셸의 NEIS 변수가 파일보다 우선합니다'`로 확인한다. 이 문구가 출력되면 값이 비어 있어도 파일의 설정을 덮어쓴다. 파일 설정을 사용하려면 같은 셸에서 `unset ONEEAT_NEIS_API_KEY`를 실행한 뒤 Compose 명령을 실행한다.
 
 #### #125 첫 시연용 C001 카탈로그
@@ -190,7 +197,7 @@ B5 체크포인트에 같은 가구의 정리 대상 접시 사진이 있으면,
 
 ### 접시 사진 정리 작업 (API 서버)
 
-마이그레이션 014·016과 새 API 이미지를 적용하고, 운영 사진 버킷 설정 및 API 역할의 사진 객체 읽기·쓰기·삭제 권한을 확인한 뒤 실행한다.
+마이그레이션 014·016·020과 새 API 이미지를 적용하고, 운영 사진 버킷 설정 및 API 역할의 사진 객체 읽기·쓰기·삭제 권한을 확인한 뒤 실행한다. 020은 작업 하나의 거절 사진과 최종 사진을 각각 예약할 수 있도록 정리 키를 `(job_id, image_id)`로 바꾼다. 새 Worker에서 접시 Vision을 활성화하기 전에 적용한다.
 
 ```bash
 sudo docker compose --env-file .env -f compose.backend.yaml exec -T api python -m app.jobs.cleanup_meal_photos

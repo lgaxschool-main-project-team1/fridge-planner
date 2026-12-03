@@ -20,7 +20,7 @@ _PENDING = """
 SELECT job_id, household_id, image_id, calendar_crop
 FROM meal_photo_cleanup
 WHERE available_at <= UTC_TIMESTAMP(6)
-ORDER BY available_at, job_id
+ORDER BY available_at, job_id, image_id
 LIMIT %s
 """
 

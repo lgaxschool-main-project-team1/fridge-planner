@@ -16,7 +16,7 @@ def test_transient_error_retries_same_job(monkeypatch, code):
 
     assert meal_records.save_meal_record(record, "job") is record
     assert save.call_count == 3
-    assert all(call.args == (record, "job") for call in save.call_args_list)
+    assert all(call.args == (record, "job", None) for call in save.call_args_list)
     assert [call.args for call in sleep.call_args_list] == [(0.2,), (0.4,)]
 
 

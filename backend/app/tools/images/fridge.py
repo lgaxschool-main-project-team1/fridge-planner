@@ -3,7 +3,6 @@
 import logging
 import os
 from contextlib import closing
-from pathlib import Path
 from uuid import UUID
 
 from botocore.exceptions import BotoCoreError, ClientError
@@ -21,18 +20,9 @@ from app.tools.images.validation import (
     ImageRejected,
     inspect_image,
 )
+from app.tools.vision_response import read_vision_key
 
 logger = logging.getLogger(__name__)
-
-
-def _read_vision_key() -> str:
-    path = os.environ.get("ONEEAT_FRIDGE_VISION_KEY_FILE", "").strip()
-    if not path:
-        return ""
-    try:
-        return Path(path).read_text(encoding="utf-8").strip()
-    except (OSError, UnicodeError):
-        return ""
 
 
 class FridgePhotoTools:
@@ -41,7 +31,7 @@ class FridgePhotoTools:
         self.model = os.environ.get("ONEEAT_FRIDGE_VISION_MODEL", "").strip()
         self.policy_version = os.environ.get("ONEEAT_FRIDGE_VISION_POLICY_VERSION", "").strip()
         self.bucket = os.environ.get("ONEEAT_PHOTO_BUCKET", "").strip()
-        self.api_key = _read_vision_key()
+        self.api_key = read_vision_key(os.environ.get("ONEEAT_FRIDGE_VISION_KEY_FILE", ""))
         self._checked: tuple[str, str, bytes] | None = None
 
     def _authorized_key(self, image_id: str) -> str | None:
