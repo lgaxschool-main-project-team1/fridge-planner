@@ -17,6 +17,7 @@ from app.db.households.challenge import (
     ChallengeVersionConflict,
     save_challenge,
 )
+from app.db.households.profiles import ProfileNotFound
 from app.jobs.creation import IdempotencyConflict
 from app.planning.catalog import load_catalog
 from app.planning.menu_tools import R3MenuTools
@@ -74,11 +75,16 @@ def main() -> None:
             vegetable=args.vegetable,
             demo_server_uuid=args.demo_mysql_server_uuid,
         )
+    except ProfileNotFound:
+        parser.exit(1, "시연 가구의 가족 프로필을 먼저 설정해 주세요.\n")
+    except ChallengeVersionConflict:
+        parser.exit(
+            1, "이미 도전이 설정된 가구입니다. 최초 설정은 새 시연 가구에서 실행해 주세요.\n"
+        )
     except (
         ValueError,
         ChallengeForbidden,
         ChallengeUnavailable,
-        ChallengeVersionConflict,
         IdempotencyConflict,
         MySQLError,
         OSError,

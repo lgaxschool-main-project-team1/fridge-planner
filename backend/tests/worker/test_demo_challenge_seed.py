@@ -63,3 +63,43 @@ def test_demo_seed_checks_database_and_passes_real_c001_rules(monkeypatch, tmp_p
         )["status"]
         != "ok"
     )
+
+
+@pytest.mark.parametrize(
+    ("error_name", "message"),
+    [
+        ("ProfileNotFound", "시연 가구의 가족 프로필을 먼저 설정해 주세요."),
+        (
+            "ChallengeVersionConflict",
+            "이미 도전이 설정된 가구입니다. 최초 설정은 새 시연 가구에서 실행해 주세요.",
+        ),
+    ],
+)
+def test_demo_seed_cli_explains_setup_errors(monkeypatch, capsys, error_name, message):
+    import sys
+
+    seed = load_demo_module("seed_challenge")
+    monkeypatch.setattr(seed, "seed_challenge", Mock(side_effect=getattr(seed, error_name)))
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "seed_challenge.py",
+            "--household-id",
+            str(uuid4()),
+            "--parent-id",
+            str(uuid4()),
+            "--vegetable",
+            "브로콜리",
+            "--demo-mysql-server-uuid",
+            str(uuid4()),
+        ],
+    )
+
+    with pytest.raises(SystemExit) as error:
+        seed.main()
+
+    assert error.value.code == 1
+    output = capsys.readouterr()
+    assert output.out == ""
+    assert output.err.splitlines() == [message]
