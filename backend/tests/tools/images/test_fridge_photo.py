@@ -5,6 +5,7 @@ from unittest.mock import Mock
 from uuid import uuid4
 
 import pytest
+from pymysql.err import OperationalError
 
 from app.db.households.consents import ConsentChoices, ConsentState
 from app.tools.errors import VisionUnavailable
@@ -92,6 +93,22 @@ def test_face_detected_stops_before_vision(monkeypatch, configured):
     with pytest.raises(VisionUnavailable):
         configured.recognize_ingredients(image_id, [])
     recognize.assert_not_called()
+
+
+def test_photo_db_failure_is_logged_as_unavailable(monkeypatch, configured, caplog):
+    monkeypatch.setattr(
+        fridge, "open_mysql", Mock(side_effect=OperationalError(2013, "private DB message"))
+    )
+    storage = Mock()
+    monkeypatch.setattr(fridge, "photo_s3_client", storage)
+
+    assert configured.check_photo_quality(str(uuid4())) == {
+        "ok": False,
+        "reason": "vision_unavailable",
+    }
+    assert "Fridge Vision photo authorization lookup failed" in caplog.text
+    assert "private DB message" not in caplog.text
+    storage.assert_not_called()
 
 
 def test_photo_is_checked_again_before_provider_call(monkeypatch, configured):

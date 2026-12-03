@@ -1,5 +1,6 @@
 """Prepare a private household fridge photo for an authorized Vision request."""
 
+import logging
 import os
 from contextlib import closing
 from pathlib import Path
@@ -20,6 +21,8 @@ from app.tools.images.validation import (
     ImageRejected,
     inspect_image,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def _read_vision_key() -> str:
@@ -44,6 +47,9 @@ class FridgePhotoTools:
     def _authorized_key(self, image_id: str) -> str | None:
         try:
             image_uuid = UUID(image_id)
+        except ValueError:
+            return None
+        try:
             with open_mysql() as connection, closing(connection.cursor()) as cursor:
                 consent = read_current_consent(cursor, str(self.household_id))
                 if not consent.choices.service_use or consent.policy_version != self.policy_version:
@@ -52,13 +58,17 @@ class FridgePhotoTools:
                     connection, household_id=self.household_id, image_id=image_uuid
                 )
         except (MySQLError, OSError, ValueError, KeyError):
-            return None
+            logger.warning("Fridge Vision photo authorization lookup failed")
+            raise VisionUnavailable("Fridge Vision photo authorization is unavailable") from None
 
     def check_photo_quality(self, image_id: str) -> dict:
         self._checked = None
         if not all((self.model, self.policy_version, self.bucket, self.api_key)):
             return {"ok": False, "reason": "vision_unavailable"}
-        key = self._authorized_key(image_id)
+        try:
+            key = self._authorized_key(image_id)
+        except VisionUnavailable:
+            return {"ok": False, "reason": "vision_unavailable"}
         if key is None:
             return {"ok": False, "reason": "photo_unavailable"}
         try:

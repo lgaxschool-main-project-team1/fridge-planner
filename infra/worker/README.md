@@ -23,6 +23,8 @@ R6 인프라 연결용 `infra.ping` 작업만 제공한다. 공개 API·LangGrap
 
 R1 개발 사진과 격리 환경에서 먼저 검증한다. 운영에서 사진을 전송하기 전에 부모에게 외부 AI 전송을 안내하고, 그 문구 버전으로 받은 서비스 이용 동의가 있어야 한다. 해당 버전을 Worker의 `ONEEAT_FRIDGE_VISION_POLICY_VERSION`에 지정한다. 직전 동의의 버전이 다르거나 동의가 철회됐으면 전송을 막는다.
 
+문구 버전을 변경하는 릴리스에서는 API의 `ONEEAT_CONSENT_POLICY_VERSION`과 Worker의 `ONEEAT_FRIDGE_VISION_POLICY_VERSION`을 함께 갱신한다. 두 설정에 외부 AI 전송을 안내한 동일한 버전을 사용하고, 해당 버전의 서비스 이용 동의가 저장된 테스트 가구에서 사진 전송을 점검한다.
+
 Agent에 키 파일(예: `/opt/fridge-planner/infra/secrets/openai_api_key`)을 만들고 Worker UID/GID `10001:10001` 소유와 권한 `0600`을 적용한다. 권한 0600인 서버 `worker.env`에는 키 내용 없이 `OPENAI_API_KEY_HOST_FILE`에 절대 경로만 지정한다. Compose는 파일을 컨테이너의 `/run/secrets/openai_api_key`에 읽기 전용으로 연결한다. 이 경로 설정을 비워 두면 빈 secret을 연결해 Worker는 기동하고 Vision은 비활성화된다.
 
 같은 `worker.env`에 `ONEEAT_FRIDGE_VISION_MODEL`, `ONEEAT_PHOTO_BUCKET`, `AWS_DEFAULT_REGION`을 설정한다. API는 같은 사진 버킷을 사용하고 Agent 역할에는 해당 버킷 `images/*`의 `s3:GetObject`만 허용한다. Compose 검증은 `config --quiet`로 한다. 모델·키·버킷·동의 버전 중 하나라도 비어 있으면 사진은 Vision에 전송하지 않는다. 모델은 Responses API에서 이미지 입력, 구조화 출력, `medium` 추론을 지원해야 한다.

@@ -86,16 +86,38 @@ def test_consent_is_rechecked_before_retry(monkeypatch):
     provider.assert_called_once()
 
 
+@pytest.mark.parametrize("length", [80, 81])
+def test_evidence_length_uses_the_same_limit_for_schema_and_validation(length, monkeypatch):
+    def provider(payload, _):
+        schema = payload["text"]["format"]["schema"]
+        assert schema["$defs"]["_Ingredient"]["properties"]["evidence"]["maxLength"] == 80
+        result = result_for(payload)
+        result["ingredient_results"][0]["evidence"] = "가" * length
+        return json.dumps(result)
+
+    monkeypatch.setattr(fridge_vision, "_response_text", provider)
+
+    if length == 81:
+        with pytest.raises(VisionUnavailable, match="validation"):
+            recognize()
+    else:
+        assert "evidence" not in recognize()["ingredient_results"][0]
+
+
 def test_responses_transport_sends_strict_schema_and_jpeg_without_storing(monkeypatch):
     connection = MagicMock()
     response = connection.getresponse.return_value.__enter__.return_value
     response.status = 200
+    required = [
+        {"ingredient_id": f"ingredient-{index}", "name": f"재료 {index}"} for index in range(6)
+    ]
 
     def send(method, path, *, body, headers):
         assert (method, path) == ("POST", "/v1/responses")
         assert headers["Authorization"] == "Bearer fixture-key"
         payload = json.loads(body)
         assert payload["store"] is False
+        assert payload["max_output_tokens"] == 4096
         assert payload["text"]["format"]["strict"] is True
         assert "사진 품질을 먼저 판정한다." in payload["instructions"]
         assert payload["input"][0]["content"][1]["image_url"] == "data:image/jpeg;base64,anBlZw=="
@@ -119,5 +141,9 @@ def test_responses_transport_sends_strict_schema_and_jpeg_without_storing(monkey
     connection.request.side_effect = send
     monkeypatch.setattr(fridge_vision, "HTTPSConnection", Mock(return_value=connection))
 
-    assert recognize()["photo_quality"] == "ok"
+    result = fridge_vision.recognize_fridge(
+        b"jpeg", required, model="fixture-model", api_key="fixture-key", can_send=lambda: True
+    )
+    assert result["photo_quality"] == "ok"
+    assert len(result["ingredient_results"]) == 6
     connection.close.assert_called_once()

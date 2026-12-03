@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Literal
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.tools.errors import VisionUnavailable
 
@@ -57,7 +57,7 @@ class _Ingredient(_StrictModel):
         "ambiguous_item",
         "no_visible_evidence",
     ]
-    evidence: str
+    evidence: str = Field(max_length=80)
     retake_hint: _Location
 
 
@@ -77,7 +77,7 @@ def _validate_response(raw: str, photo_id: str, required_ids: set[str]) -> dict:
     if len(ids) != len(expected) or set(ids) != expected:
         raise ValueError("Vision ingredient results do not match the request")
     for row in result.ingredient_results:
-        if row.reason not in _REASONS[row.status] or len(row.evidence) > 80:
+        if row.reason not in _REASONS[row.status]:
             raise ValueError("Invalid Vision ingredient result")
         if row.status == "not_seen" and any(row.retake_hint.model_dump().values()):
             raise ValueError("Location provided without visual evidence")
@@ -144,7 +144,7 @@ def recognize_fridge(
         "model": model,
         "store": False,
         "reasoning": {"effort": "medium"},
-        "max_output_tokens": 2500,
+        "max_output_tokens": 4096,
         "instructions": _PROMPT,
         "input": [
             {
