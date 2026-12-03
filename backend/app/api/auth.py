@@ -39,6 +39,12 @@ class AuthenticatedUser:
     household_ids: frozenset[str]
     households: tuple[HouseholdMembership, ...] = ()
 
+    def is_parent_in(self, household_id: str) -> bool:
+        return any(
+            membership.household_id == household_id and membership.role == "parent"
+            for membership in self.households
+        )
+
 
 class AuthUnavailable(RuntimeError):
     """Authentication configuration or a dependency is unavailable."""
