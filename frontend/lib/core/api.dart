@@ -115,53 +115,52 @@ class ApiClient {
     return Uri.parse('$baseUrl$path').replace(queryParameters: query.isEmpty ? null : query);
   }
 
-  Future<Map<String, String>> _headers({String? idem, bool json = true, bool auth = true}) async {
+  /// 헤더를 만들고, 이번 요청이 쓴 토큰을 함께 돌려준다(401 비교용).
+  Future<(Map<String, String>, String?)> _headers({String? idem, bool json = true, bool auth = true}) async {
     final h = <String, String>{'Accept': 'application/json'};
     if (json) h['Content-Type'] = 'application/json';
+    String? used;
     if (auth) {
-      final t = await token();
-      if (t != null) h['Authorization'] = 'Bearer $t';
+      used = await token();
+      if (used != null) h['Authorization'] = 'Bearer $used';
     }
     if (idem != null) h['Idempotency-Key'] = idem;
-    return h;
+    return (h, used);
   }
 
   Future<dynamic> get(String path, {Map<String, String?>? query, bool auth = true}) =>
-      _send(() async => _http.get(_u(path, query), headers: await _headers(json: false, auth: auth)), defaultTimeout);
+      _send((h) => _http.get(_u(path, query), headers: h), defaultTimeout, json: false, auth: auth);
 
-  Future<dynamic> post(String path, {Object? body, String? idem, bool auth = true, Duration? timeout}) =>
-      _send(
-          () async => _http.post(_u(path),
-              headers: await _headers(idem: idem, auth: auth), body: body == null ? null : jsonEncode(body)),
-          timeout ?? defaultTimeout);
+  Future<dynamic> post(String path, {Object? body, String? idem, bool auth = true, Duration? timeout}) => _send(
+      (h) => _http.post(_u(path), headers: h, body: body == null ? null : jsonEncode(body)), timeout ?? defaultTimeout,
+      idem: idem, auth: auth);
 
-  Future<dynamic> put(String path, {Object? body, String? idem}) => _send(
-      () async => _http.put(_u(path), headers: await _headers(idem: idem), body: jsonEncode(body)), defaultTimeout);
+  Future<dynamic> put(String path, {Object? body, String? idem}) =>
+      _send((h) => _http.put(_u(path), headers: h, body: jsonEncode(body)), defaultTimeout, idem: idem);
 
-  Future<dynamic> patch(String path, {Object? body}) => _send(
-      () async => _http.patch(_u(path), headers: await _headers(), body: jsonEncode(body)), defaultTimeout);
+  Future<dynamic> patch(String path, {Object? body}) =>
+      _send((h) => _http.patch(_u(path), headers: h, body: jsonEncode(body)), defaultTimeout);
 
-  Future<dynamic> delete(String path) =>
-      _send(() async => _http.delete(_u(path), headers: await _headers(json: false)), defaultTimeout);
+  Future<dynamic> delete(String path) => _send((h) => _http.delete(_u(path), headers: h), defaultTimeout, json: false);
 
   /// multipart 사진 업로드(`image_type`, `file`). 파일 경로만 받고 내용은 로그에 남기지 않는다.
   Future<dynamic> upload(String path, {required Map<String, String> fields, required File file, required String idem, required String contentType}) =>
-      _send(() async {
+      _send((h) async {
         final req = http.MultipartRequest('POST', _u(path))
-          ..headers.addAll(await _headers(idem: idem, json: false))
+          ..headers.addAll(h)
           ..fields.addAll(fields)
-          ..files.add(await http.MultipartFile.fromPath('file', file.path,
-              contentType: _mediaType(contentType)));
+          ..files.add(await http.MultipartFile.fromPath('file', file.path, contentType: _mediaType(contentType)));
         return http.Response.fromStream(await _http.send(req));
-      }, const Duration(seconds: 60));
+      }, const Duration(seconds: 60), idem: idem, json: false);
 
   /// 사진 콘텐츠: 307 Location(60초 서명 URL)을 직접 읽는다.
   /// 리다이렉트를 따라가지 않아 원잇 Bearer 토큰이 S3로 전달되지 않는다(#209, #150). URL은 저장·로그하지 않는다.
   Future<String> signedImageUrl(String path) async {
     try {
+      final (h, used) = await _headers(json: false);
       final req = http.Request('GET', _u(path))
         ..followRedirects = false
-        ..headers.addAll(await _headers(json: false));
+        ..headers.addAll(h);
       final res = await http.Response.fromStream(await _http.send(req).timeout(defaultTimeout));
       if (res.statusCode == 307 || res.statusCode == 302) {
         final loc = res.headers['location'];
@@ -169,7 +168,7 @@ class ApiClient {
       }
       final err = _error(res);
       // 사진 조회도 다른 API처럼 401이면 토큰을 지우고 다시 로그인하게 한다(PR #232 리뷰).
-      if (err.unauthorized) onUnauthorized(_bearer(res));
+      if (err.unauthorized) onUnauthorized(used);
       throw err;
     } on ApiException {
       rethrow;
@@ -178,10 +177,12 @@ class ApiClient {
     }
   }
 
-  Future<dynamic> _send(Future<http.Response> Function() call, Duration timeout) async {
+  Future<dynamic> _send(Future<http.Response> Function(Map<String, String> headers) call, Duration timeout,
+      {String? idem, bool json = true, bool auth = true}) async {
+    final (h, used) = await _headers(idem: idem, json: json, auth: auth);
     http.Response res;
     try {
-      res = await call().timeout(timeout);
+      res = await call(h).timeout(timeout);
     } on TimeoutException {
       throw ApiException(0, network: true);
     } on SocketException {
@@ -194,15 +195,10 @@ class ApiClient {
       return jsonDecode(utf8.decode(res.bodyBytes));
     }
     final err = _error(res);
-    if (err.unauthorized) onUnauthorized(_bearer(res));
+    if (err.unauthorized) onUnauthorized(used);
     // 요청 ID만 개발 로그에 남긴다(토큰·본문·URL 서명은 남기지 않음).
     if (kDebugMode) debugPrint('API ${res.statusCode} ${err.code} request_id=${err.requestId}');
     throw err;
-  }
-
-  static String? _bearer(http.Response res) {
-    final h = res.request?.headers['Authorization'];
-    return h != null && h.startsWith('Bearer ') ? h.substring(7) : null;
   }
 
   ApiException _error(http.Response res) {
