@@ -185,9 +185,9 @@ class _OnboardingFormState extends State<OnboardingForm> {
               const SizedBox(height: 10),
               _field('보호자 별칭 (예: 엄마)', _parent),
               const SizedBox(height: 10),
-              _card('피해야 할 재료 · 아이', _lock(AllergyEditor(draft: _kidAllergy, enabled: _sen, onChanged: () => setState(() {})))),
+              _card('피해야 할 재료 · 아이', _lock(AllergyEditor(draft: _kidAllergy, enabled: _sen, locked: _busy, onChanged: () => setState(() {})))),
               const SizedBox(height: 10),
-              _card('피해야 할 재료 · 보호자', _lock(AllergyEditor(draft: _parentAllergy, enabled: _sen, onChanged: () => setState(() {})))),
+              _card('피해야 할 재료 · 보호자', _lock(AllergyEditor(draft: _parentAllergy, enabled: _sen, locked: _busy, onChanged: () => setState(() {})))),
               const SizedBox(height: 10),
               Text('단골 메뉴는 내 가족에서 고를 수 있어요(준비 중).', style: T.c13m),
               const SizedBox(height: 8),
@@ -233,6 +233,8 @@ class _OnboardingFormState extends State<OnboardingForm> {
       );
 
   Future<void> _start() async {
+    // 입력란 포커스를 풀어 키보드 '완료'로 초안이 바뀌지 않게 한다
+    FocusManager.instance.primaryFocus?.unfocus();
     if (_kid.text.trim().isEmpty) {
       setState(() => _kidNameErr = true);
       return;

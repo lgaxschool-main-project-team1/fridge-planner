@@ -35,7 +35,9 @@ List<(int, int)> invalidAllergyLocs(ApiException e) => [
     ];
 
 class AllergyEditor extends StatefulWidget {
-  const AllergyEditor({super.key, required this.draft, required this.enabled, this.savedStatus, this.onChanged});
+  const AllergyEditor({super.key, required this.draft, required this.enabled, this.savedStatus, this.onChanged, this.locked = false});
+  /// 제출 중: 터치·키보드 입력을 모두 막는다
+  final bool locked;
   final AllergyDraft draft;
   final bool enabled; // 민감정보 동의가 있을 때만 입력
   final String? savedStatus;
@@ -54,6 +56,7 @@ class _AllergyEditorState extends State<AllergyEditor> {
   }
 
   void _set(VoidCallback f) {
+    if (widget.locked) return;
     setState(f);
     widget.onChanged?.call();
   }
@@ -142,6 +145,7 @@ class _AllergyEditorState extends State<AllergyEditor> {
         const SizedBox(height: 10),
         TextField(
           controller: _input,
+          enabled: !widget.locked,
           onSubmitted: _add,
           textInputAction: TextInputAction.done,
           decoration: InputDecoration(

@@ -23,7 +23,10 @@ class JobRunner extends ChangeNotifier {
 
   Future<void> refresh() async {
     try {
-      snap = await backend.job(jobId);
+      final next = await backend.job(jobId);
+      // 폴링·앱 복귀·응답 직후 조회가 겹칠 수 있다. 늦게 온 더 낮은 버전은 버린다(이미 답한 질문이 다시 보이지 않게).
+      if (snap != null && next.version < snap!.version) return;
+      snap = next;
       error = null;
     } on ApiException catch (e) {
       error = e;
@@ -166,6 +169,12 @@ class DinnerFlow extends ChangeNotifier {
   }
 
   void _onJob() {
+    final r = runner;
+    if (r != null && r.snap == null && (r.error?.code == 'JOB_NOT_FOUND' || r.error?.status == 404)) {
+      // 재조회에서 없는 작업으로 확인됨(503 → 404 포함): 저장된 작업·메뉴 기억을 정리한다
+      reset();
+      return;
+    }
     final s = runner?.snap;
     if (s?.pendingType == 'submit_fridge_image') {
       fridgeRequired = [for (final x in (s!.pending!['required'] as List? ?? const [])) Json.from(x as Map)];
@@ -187,6 +196,11 @@ class DinnerFlow extends ChangeNotifier {
       // 그사이 흐름이 폐기·초기화됐으면 작업을 연결하지 않는다(폐기된 흐름의 폴링 방지)
       if (_disposed || gen != _gen) return;
       await prefs.setString(_key, id);
+      if (_disposed || gen != _gen) {
+        // 저장하는 사이 폐기·초기화됨: 오래된 작업 ID를 남기지 않고 연결하지 않는다
+        if (prefs.getString(_key) == id) await prefs.remove(_key);
+        return;
+      }
       _attach(id);
       await runner!.refresh();
     } on ApiException catch (e) {

@@ -65,6 +65,32 @@ void main() {
     expect(pollDelay(const Duration(seconds: 30)), const Duration(seconds: 5));
   });
 
+  test('늦게 도착한 낮은 버전의 조회 결과는 최신 상태를 덮어쓰지 않는다', () async {
+    final b = _Fake();
+    final r = JobRunner(b, 'j1');
+    b.version = 5;
+    await r.refresh();
+    expect(r.snap!.version, 5);
+    b.version = 3; // 응답 전에 보낸 조회가 늦게 도착
+    await r.refresh();
+    expect(r.snap!.version, 5);
+    r.dispose();
+  });
+
+  test('복원 때 첫 조회 503 뒤 재조회가 404면 저장된 작업과 메뉴 기억을 정리한다', () async {
+    SharedPreferences.setMockInitialValues({'dinnerJob:t:2026-12-01': 'gone', 'dinnerJob:t:2026-12-01:menu': '두부조림'});
+    final prefs = await SharedPreferences.getInstance();
+    final b = _Fake()..script = [503, 404];
+    final f = DinnerFlow(backend: b, prefs: prefs, scope: 't', mealDate: '2026-12-01');
+    await f.restore();
+    expect(prefs.getString('dinnerJob:t:2026-12-01'), 'gone');
+    await Future.delayed(const Duration(milliseconds: 3400));
+    expect(prefs.getString('dinnerJob:t:2026-12-01'), isNull);
+    expect(prefs.getString('dinnerJob:t:2026-12-01:menu'), isNull);
+    expect(f.runner, isNull);
+    f.dispose();
+  });
+
   test('첫 작업 조회가 503이면 같은 작업을 다시 조회한다', () async {
     final b = _Fake()..failFirst = true;
     final r = JobRunner(b, 'j1');
@@ -113,6 +139,8 @@ void main() {
 class _Fake implements JobBackend {
   bool failFirst = false;
   int jobCalls = 0;
+  int version = 2;
+  List<int> script = [];
   Completer<void>? startGate;
 
   @override
@@ -121,7 +149,11 @@ class _Fake implements JobBackend {
   Future<JobSnapshot> job(String jobId) async {
     jobCalls++;
     if (failFirst && jobCalls == 1) throw ApiException(503, code: 'JOB_STORE_UNAVAILABLE');
-    return JobSnapshot(jobId: jobId, graph: 'dinner_plan', status: 'needs_input', version: 2, pending: {'type': 'choose_menu'}, resultStatus: null, result: null);
+    if (script.isNotEmpty) {
+      final st = script.removeAt(0);
+      throw ApiException(st, code: st == 404 ? 'JOB_NOT_FOUND' : 'JOB_STORE_UNAVAILABLE');
+    }
+    return JobSnapshot(jobId: jobId, graph: 'dinner_plan', status: 'needs_input', version: version, pending: {'type': 'choose_menu'}, resultStatus: null, result: null);
   }
 
   @override
@@ -129,6 +161,9 @@ class _Fake implements JobBackend {
     await startGate?.future;
     return 'j1';
   }
+
+  @override
+  Future<List<DinnerPlanItem>> plansBetween(String start, String end) async => const [];
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();

@@ -43,7 +43,8 @@ class Session extends ChangeNotifier {
   String? _token;
   Me? me;
   String? householdId;
-  String role = 'parent';
+  /// 가구 역할. `/me`로 확인하기 전에는 null이며, 그동안 부모 전용 UI를 보이지 않는다.
+  String? role;
   Profile? profile;
   Consents? consents;
   bool sessionExpired = false;
@@ -125,7 +126,10 @@ class Session extends ChangeNotifier {
   }
 
   Future<void> loadHousehold() async {
-    me = await api.me();
+    final gen = _loginGen;
+    final fetched = await api.me();
+    if (gen != _loginGen) return; // 그사이 로그아웃·401·시연 전환: 이전 세션의 응답은 버린다
+    me = fetched;
     if (me!.households.isEmpty) {
       householdId = null;
       onboarding = true;
@@ -143,9 +147,15 @@ class Session extends ChangeNotifier {
   Future<void> refreshFamily() async {
     final hid = householdId;
     if (hid == null) return;
-    consents = await api.consents(hid);
+    final gen = _loginGen;
+    bool same() => gen == _loginGen && householdId == hid; // 세션·가구가 그대로일 때만 반영
+    final c = await api.consents(hid);
+    if (!same()) return;
+    consents = c;
     if (isParent) {
-      profile = await api.profile(hid);
+      final p = await api.profile(hid);
+      if (!same()) return;
+      profile = p;
       onboarding = profile!.members.isEmpty || !consents!.serviceUse;
     } else {
       // 구성원은 가족 프로필을 볼 수 없고 부모용 설정도 하지 않는다(초대 수락 뒤 홈으로).
@@ -178,7 +188,7 @@ class Session extends ChangeNotifier {
     _loginGen++;
     me = null;
     householdId = null;
-    role = 'parent';
+    role = null;
     profile = null;
     consents = null;
     onboarding = false;

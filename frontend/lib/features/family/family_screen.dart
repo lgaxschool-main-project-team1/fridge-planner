@@ -482,6 +482,7 @@ class _MemberEditorState extends State<_MemberEditor> {
             const SizedBox(height: 12),
             TextField(
               controller: _name,
+              enabled: !_patched,
               maxLength: 20,
               decoration: InputDecoration(
                 labelText: child ? '별칭 (실명 대신)' : '별칭',
@@ -492,26 +493,27 @@ class _MemberEditorState extends State<_MemberEditor> {
             if (child) ...[
               const SizedBox(height: 12),
               Text('나이', style: T.c12m),
-              Wrap(spacing: 6, children: [
+              IgnorePointer(ignoring: _patched, child: Wrap(spacing: 6, children: [
                 for (var a = 4; a <= 8; a++) ChoiceChip(label: Text('만 $a세'), selected: _age == a, showCheckmark: false, onSelected: (_) => setState(() => _age = a)),
-              ]),
+              ])),
               const SizedBox(height: 8),
               Text('다니는 곳', style: T.c12m),
-              Wrap(spacing: 6, children: [
+              IgnorePointer(ignoring: _patched, child: Wrap(spacing: 6, children: [
                 for (final e in affiliations.entries)
                   ChoiceChip(label: Text(e.value), selected: _aff == e.key, showCheckmark: false, onSelected: (_) => setState(() => _aff = e.key)),
-              ]),
+              ])),
             ],
             const SizedBox(height: 16),
             Text('알레르기 · 부모만 수정할 수 있어요', style: T.s(15, 22, w: FontWeight.w700)),
             const SizedBox(height: 8),
-            AllergyEditor(draft: _al, enabled: sen, savedStatus: _saved, onChanged: () => setState(() => _alEdited = true)),
+            AllergyEditor(draft: _al, enabled: sen, savedStatus: _saved, locked: _patched || _busy, onChanged: () => setState(() => _alEdited = true)),
             if (_err != null) ...[const SizedBox(height: 10), Text(_err!, style: T.s(14, 20, c: C.redDeep))],
           ]),
         ),
       ),
       const SizedBox(height: 12),
-      Btn('저장하기', busy: _busy, onTap: _save),
+      // 저장은 끝났고 조회만 실패한 상태: 입력은 잠그고 '다시 불러오기'만 한다
+      Btn(_patched ? '다시 불러오기' : '저장하기', busy: _busy, onTap: _save),
     ]);
   }
 

@@ -314,7 +314,7 @@ class _Hero extends StatelessWidget {
           if (o['main_food_group'] != null) Pill('${o['main_food_group']} 중심', kind: ChipKind.fresh, height: 24, fontSize: 11),
           Pill(o['is_new'] == true ? '새 메뉴' : '익숙한 메뉴', kind: ChipKind.white, height: 24, fontSize: 11),
           // 급식 비교는 확인된 점심이 있을 때만 말한다(실제·미확인 구분)
-          Pill(lunchOk ? '급식 겹침·알레르기 확인' : '알레르기 확인 · 급식 정보 없음', kind: ChipKind.white, height: 24, fontSize: 11),
+          Pill(lunchOk ? '오늘 점심 반영 · 알레르기 확인' : '알레르기 확인 · 급식 정보 없음', kind: ChipKind.white, height: 24, fontSize: 11),
         ],
         stepper: true,
         cta: '이 메뉴로 준비하기',
@@ -379,7 +379,11 @@ class _Hero extends StatelessWidget {
   String _why(Json o, Map? lunch) {
     final g = o['main_food_group'];
     final add = [for (final x in (lunch?['to_add'] as List? ?? const [])) '$x'];
-    if (lunch?['status'] == 'ok' && g != null && add.contains(g)) return '점심에 없던 $g${josaEulReul('$g')} 채워요';
+    // partial이면 식품군을 모르는 점심 메뉴가 있어 '점심에 없던'을 단정하지 않는다(state §6)
+    if (lunch?['status'] == 'ok' && lunch?['partial'] != true && g != null && add.contains(g)) {
+      return '점심에 없던 $g${josaEulReul('$g')} 채워요';
+    }
+    if (lunch?['status'] == 'ok' && lunch?['partial'] == true && g != null) return '$g 식품군을 채워요 · 점심 일부 메뉴는 식품군 미확인';
     if (lunch?['status'] == 'ok' && add.isNotEmpty) return '점심과 겹치지 않아요 · 저녁엔 ${add.join('·')}도 더해 보세요';
     if (lunch?['status'] != 'ok') {
       return g == null ? '급식 정보가 없어 겹침은 확인하지 못했어요' : '$g 식품군을 채워요 · 급식 정보는 없어요';

@@ -61,6 +61,9 @@ class AppModel extends ChangeNotifier {
   /// 자정이 지나 날짜가 바뀌었으면 오늘 날짜의 저녁 흐름으로 바꾼다(PR #232 리뷰).
   void ensureToday() {
     if (dinner.mealDate == ymd(today)) return;
+    // 어제 시작한 계획이 아직 진행 중(queued·running·needs_input)이면 끝날 때까지 그대로 둔다(승인할 길이 사라지지 않게)
+    final s = dinner.snap;
+    if (s != null && !s.finished) return;
     dinner.removeListener(notifyListeners);
     dinner.dispose();
     _newDinner();

@@ -31,7 +31,11 @@ class FridgeScreen extends StatelessWidget {
         IconTap(
             icon: 'cam',
             label: '재료 사진',
-            onTap: () => checking ? showToast('아래 "재료 사진 확인"으로 찍어 주세요') : showToast('메뉴를 고르면 필요한 재료를 사진으로 확인해요')),
+            onTap: () => checking && !m.isDemo && !m.session.isParent
+                ? showToast('재료 사진은 부모가 확인해요. 부모 확인을 기다리고 있어요')
+                : checking
+                    ? showToast('아래 "재료 사진 확인"으로 찍어 주세요')
+                    : showToast('메뉴를 고르면 필요한 재료를 사진으로 확인해요')),
       ]),
     );
     if (checking && !m.isDemo && !m.session.isParent) {
