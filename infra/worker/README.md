@@ -201,3 +201,30 @@ sudo docker compose --env-file .env -f compose.backend.yaml exec -T api \
 이 모드는 마지막 작업 전이 후 2분이 지난 A·B·C의 `queued`·`resuming` 작업을 한 번에 최대 50건 조회한다. 발행 전에 조건부 UPDATE로 5분의 재발행 간격을 예약한다. 발행이 실패하거나 프로세스가 종료돼도 간격이 지나면 다시 대상이 된다. 개별 발행 오류는 기록하고 나머지를 처리한 뒤 실패로 종료한다. 브로커 연결 오류는 배치를 중단한다. 새 재개 응답을 수락하면 이전 예약을 비운다. Redis에 이미 같은 알림이 있으면 Worker의 조건부 선점이 중복 실행을 막는다. 수동 `dispatch`는 기존 대상과 동작을 유지한다.
 
 자동 실행은 배포 커밋의 `fridge-job-auto-dispatch.service`와 `fridge-job-auto-dispatch.timer`를 API 서버의 `/etc/systemd/system/`에 설치한 뒤 `sudo systemctl daemon-reload`, `sudo systemctl enable --now fridge-job-auto-dispatch.timer`로 설정한다. 실행 결과는 `sudo journalctl -u fridge-job-auto-dispatch.service`에서 확인한다. 위 사전 조건이 충족될 때까지 운영 타이머는 비활성화 상태로 둔다.
+
+### 격리 시연의 도전 채소 설정
+
+#233의 API·Worker 이미지와 마이그레이션 015가 적용된 격리 환경을 사용한다. 활성 부모와 아이가 있는 시연 가구를 만들고, 서비스 이용·민감정보 동의 및 가구원의 알레르기 상태를 입력한다. 위 절차로 C001 합성 카탈로그를 생성하고 마운트한다.
+
+Agent 호스트에서 격리 MySQL 컨테이너를 확인한다. 아래 예시는 데이터 Compose 프로젝트가 `fridge-data-demo`인 경우다. 다른 격리 프로젝트를 사용 중이면 해당 이름으로 바꾼다. Docker에서 읽은 격리 DB UUID가 Worker의 실제 연결과 일치해야 저장된다.
+
+```bash
+cd infra
+demo_data_project=fridge-data-demo
+demo_mysql_container=$(docker ps -q \
+  --filter "label=com.docker.compose.project=$demo_data_project" \
+  --filter "label=com.docker.compose.service=mysql")
+test -n "$demo_mysql_container" &&
+demo_mysql_uuid=$(docker exec "$demo_mysql_container" cat /var/lib/mysql/auto.cnf |
+  awk -F= '$1 == "server-uuid" {print $2}') &&
+test -n "$demo_mysql_uuid" &&
+docker compose -p fridge-agent-demo --env-file demo-worker.env \
+  -f compose.worker.yaml -f compose.worker.demo.yaml exec -T worker \
+  python - --household-id '<시연 가구 UUID>' --parent-id '<활성 부모 UUID>' \
+  --vegetable '브로콜리' --demo-mysql-server-uuid "$demo_mysql_uuid" \
+  < worker/demo/seed_challenge.py
+```
+
+C001 기준으로 R3 검사를 통과한 브로콜리 또는 당근을 최초 도전으로 저장한다. 시작일은 KST 오늘이다. 같은 날 동일 명령을 다시 실행하면 첫 저장 결과를 반환한다. 이미 다른 도전이 설정된 가구는 변경하지 않는다. 출력에는 **합성 검수 시연 데이터**를 표시한다.
+
+KST 당일 저녁 계획을 시작해 A의 `challenge_status: keep`, 승인 결과의 도전 채소, 아이별 B의 맛봄 질문을 확인한다. #235가 적용된 이미지에서는 새 키로 당일 쉬기 계획을 시작하고 A의 `challenge_status: skipped`, 승인 결과의 `challenge_vegetable: null`, B의 맛봄 질문 생략을 확인한다. 실행 결과는 [#125](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125)에 합성 데이터임을 표시해 남긴다.
