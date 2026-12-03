@@ -19,7 +19,7 @@ class JobRunner extends ChangeNotifier {
   bool sending = false; // 중복 탭 방지
   bool _disposed = false;
   Timer? _timer;
-  int _polls = 0;
+  DateTime? _pollStart; // queued·running이 시작된 시각
 
   Future<void> refresh() async {
     try {
@@ -41,9 +41,12 @@ class JobRunner extends ChangeNotifier {
       if (error?.retryable == true) _timer = Timer(const Duration(seconds: 3), refresh);
       return;
     }
-    if (!s.inProgress) return;
-    _polls++;
-    _timer = Timer(pollDelay(_polls), refresh);
+    if (!s.inProgress) {
+      _pollStart = null; // 입력 대기·종료면 조회를 멈춘다
+      return;
+    }
+    _pollStart ??= DateTime.now();
+    _timer = Timer(pollDelay(DateTime.now().difference(_pollStart!)), refresh);
   }
 
   /// 확인 응답. 같은 내용의 재시도에는 같은 Idempotency-Key가 쓰인다(OneEatApi.respond).
@@ -57,10 +60,11 @@ class JobRunner extends ChangeNotifier {
     _notify();
     try {
       snap = await backend.respond(s, type, data);
-      _polls = 0;
+      _pollStart = null;
       sending = false;
       _notify();
-      _schedule();
+      // 응답 제출 직후에는 바로 한 번 조회하고, 그다음부터 명세 간격을 따른다(#231)
+      unawaited(refresh());
       return true;
     } on ApiException catch (e) {
       sending = false;
@@ -90,9 +94,8 @@ class JobRunner extends ChangeNotifier {
   }
 }
 
-/// 작업 조회 간격(한 곳에서만 정한다). 지금: 처음 약 20초는 1.2초, 이후 3초.
-/// R6 #231(처음 30초 2초, 이후 5초)이 병합되면 이 값을 명세에 맞춘다.
-Duration pollDelay(int pollCount) => Duration(milliseconds: pollCount < 16 ? 1200 : 3000);
+/// 작업 조회 간격(docs/08_API명세.md, #231): queued·running이면 처음 30초는 2초, 이후 5초.
+Duration pollDelay(Duration sinceStart) => Duration(seconds: sinceStart < const Duration(seconds: 30) ? 2 : 5);
 
 String ymd(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';

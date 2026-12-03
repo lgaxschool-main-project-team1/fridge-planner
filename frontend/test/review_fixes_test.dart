@@ -59,6 +59,12 @@ void main() {
     expect(last, isNull);
   });
 
+  test('#231 폴링 간격: 처음 30초는 2초, 이후 5초', () {
+    expect(pollDelay(Duration.zero), const Duration(seconds: 2));
+    expect(pollDelay(const Duration(seconds: 29)), const Duration(seconds: 2));
+    expect(pollDelay(const Duration(seconds: 30)), const Duration(seconds: 5));
+  });
+
   test('첫 작업 조회가 503이면 같은 작업을 다시 조회한다', () async {
     final b = _Fake()..failFirst = true;
     final r = JobRunner(b, 'j1');

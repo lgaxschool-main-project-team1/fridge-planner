@@ -245,7 +245,11 @@ class _MainShellState extends State<MainShell> {
   void initState() {
     super.initState();
     // 앱이 다시 앞으로 오면 날짜가 바뀌었는지 확인한다
-    _life = AppLifecycleListener(onResume: () => AppScope.read(context).ensureToday());
+    _life = AppLifecycleListener(onResume: () {
+      final m = AppScope.read(context);
+      m.ensureToday();
+      m.dinner.runner?.refresh(); // 재접속 직후 즉시 조회(#231)
+    });
   }
 
   @override
