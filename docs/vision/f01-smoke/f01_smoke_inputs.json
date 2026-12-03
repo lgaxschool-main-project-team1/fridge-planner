@@ -1,0 +1,62 @@
+{
+  "image_path": "images/F01.jpg",
+  "image_sha256": "a72c0cd3d3d72322d463231ba1ec6ed7965674f58df0d47ed63a278c31b08481",
+  "prompt_path": "../fridge_vision_prompt.md",
+  "prompt_sha256": "066e5bbce013d9727a4bc69d27d77869400d0ec8b07c7bed7264192e23cd575e",
+  "requests": [
+    {
+      "request_id": "F01-A",
+      "input": {
+        "photo_id": "F01",
+        "menu_id": "smoke_f01a",
+        "required_ingredients": [
+          {
+            "ingredient_id": "tomato",
+            "name": "토마토"
+          },
+          {
+            "ingredient_id": "broccoli",
+            "name": "브로콜리"
+          },
+          {
+            "ingredient_id": "carrot",
+            "name": "당근"
+          },
+          {
+            "ingredient_id": "egg",
+            "name": "달걀"
+          },
+          {
+            "ingredient_id": "milk",
+            "name": "우유"
+          }
+        ]
+      }
+    },
+    {
+      "request_id": "F01-B",
+      "input": {
+        "photo_id": "F01",
+        "menu_id": "smoke_f01b",
+        "required_ingredients": [
+          {
+            "ingredient_id": "tomato",
+            "name": "토마토"
+          },
+          {
+            "ingredient_id": "broccoli",
+            "name": "브로콜리"
+          },
+          {
+            "ingredient_id": "onion",
+            "name": "양파"
+          },
+          {
+            "ingredient_id": "tofu",
+            "name": "두부"
+          }
+        ]
+      }
+    }
+  ]
+}

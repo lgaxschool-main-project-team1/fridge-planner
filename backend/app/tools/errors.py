@@ -14,3 +14,7 @@ class VisionUnavailable(RuntimeError):
     error; the graph (R2) then asks the parent for a retake, which counts as one
     retake.
     """
+
+
+class PlateCleanupNotQueued(RuntimeError):
+    """A rejected plate must stay in the checkpoint until cleanup can be queued."""

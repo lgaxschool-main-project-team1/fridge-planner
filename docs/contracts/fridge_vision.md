@@ -83,6 +83,7 @@
 
    | 순서 | 조건 | 처리 |
    | --- | --- | --- |
+   | 0 | Tool이 `vision_unavailable`(미설정·동의 불일치·조회 실패·공급자 장애·형식 오류 2회), 또는 합산 횟수(재촬영+상한 이전 사진 질문)를 한 번이라도 쓴 뒤의 `photo_unavailable` | 재촬영 없이 최종 한 탭 질문(합산 미포함, `reason` 표시, #244 R2 결정). 합산 2회를 이미 쓴 뒤에 나와도 `reason`을 싣는다 |
    | 1 | `photo_quality: "unreadable"` | `full_frame` 재촬영 |
    | 2 | `uncertain` + `retake_hint` 있음 | 힌트의 칸·영역 재촬영 |
    | 3 | `photo_issues`가 있고 해당 재료가 `uncertain`·`not_seen` | 이슈 영역 재촬영 |

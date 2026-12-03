@@ -17,6 +17,9 @@ from app.api.main import app
 from app.db.households.images import ImageUploadReservation
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "image_validation"
+SCHEDULE = (
+    Path(__file__).resolve().parents[4] / "docs" / "vision" / "t-m02" / "images" / "T-M02.png"
+)
 BUCKET = "test-photo-bucket"
 
 
@@ -58,6 +61,39 @@ def test_face_rejection_never_reserves_or_uploads(client, monkeypatch):
     assert response.json()["error"]["code"] == "FACE_DETECTED"
     reserve.assert_not_called()
     s3_client.assert_not_called()
+
+
+@pytest.mark.parametrize("image_type", ["meal_schedule", "fridge", "plate_after"])
+def test_bright_original_schedule_uses_document_policy_only(client, monkeypatch, image_type):
+    image_id = str(uuid4())
+    reserve = Mock(return_value=ImageUploadReservation(image_id, "uploading", "fixture/original"))
+    s3 = Mock()
+    monkeypatch.setattr(household_images, "reserve_image_upload", reserve)
+    monkeypatch.setattr(household_images, "mark_image_stored", Mock(return_value=True))
+    monkeypatch.setattr(household_images, "_s3_client", lambda: s3)
+
+    response = client.post(
+        f"/v1/households/{uuid4()}/images",
+        headers={"Idempotency-Key": str(uuid4())},
+        data={"image_type": image_type},
+        files={"file": ("schedule.png", SCHEDULE.read_bytes(), "image/png")},
+    )
+
+    if image_type == "meal_schedule":
+        assert response.status_code == 201
+        assert response.json() == {"image_id": image_id, "status": "stored"}
+        assert reserve.call_args.kwargs["image_type"] == "meal_schedule"
+        s3.put_object.assert_called_once()
+        with Image.open(BytesIO(s3.put_object.call_args.kwargs["Body"])) as stored:
+            assert stored.format == "JPEG"
+            assert stored.size == (3200, 4528)
+            assert not stored.getexif()
+            assert stored.convert("L").resize((1, 1), Image.Resampling.BOX).getpixel((0, 0)) > 235
+    else:
+        assert response.status_code == 422
+        assert response.json()["error"]["code"] == "IMAGE_LIGHTING"
+        reserve.assert_not_called()
+        s3.put_object.assert_not_called()
 
 
 @pytest.mark.parametrize(
