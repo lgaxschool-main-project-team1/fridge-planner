@@ -221,7 +221,14 @@ def _resolution_items(needs: list[dict[str, Any]], names: dict[str, str]) -> lis
         entry["checks"].append(
             {
                 key: need[key]
-                for key in ("type", "allergen", "member_alias", "product_id", "facts_doubts")
+                for key in (
+                    "type",
+                    "allergen",
+                    "member_alias",
+                    "product_id",
+                    "facts_doubts",
+                    "label_hash",
+                )
                 if key in need
             }
         )
@@ -457,6 +464,15 @@ def build_graph_a(tools: GraphATools, checkpointer):
         elif codes:
             update["next_step"] = "A7"
         elif plan.get("needs_confirmation"):
+            for check in plan["needs_confirmation"]:
+                fact = conditions["product_facts"].get(check["ingredient_id"])
+                if (
+                    check["type"] == "label_unchecked"
+                    and isinstance(fact, dict)
+                    and check.get("product_id") == fact.get("product_id")
+                    and _text(fact.get("label_hash"))
+                ):
+                    check["label_hash"] = fact["label_hash"]
             if state.get("recheck_count", 0) >= 1:
                 update["hold_reason"] = "needs_confirmation"
             else:
@@ -501,7 +517,21 @@ def build_graph_a(tools: GraphATools, checkpointer):
             state["household_id"],
             [item["ingredient_id"] for item in items],
         )
+        shown_hashes = {
+            item["ingredient_id"]: check["label_hash"]
+            for item in items
+            for check in item["checks"]
+            if check["type"] == "label_unchecked" and "label_hash" in check
+        }
         try:
+            for resolution in resolutions:
+                shown = shown_hashes.get(resolution["ingredient_id"])
+                if (
+                    resolution["resolution"] == "label_checked_ok"
+                    and shown is not None
+                    and resolution.get("label_hash") != shown
+                ):
+                    raise ValueError("label hash differs from the pending confirmation")
             applied = tools.apply_ingredient_resolutions(
                 conditions,
                 plan,
