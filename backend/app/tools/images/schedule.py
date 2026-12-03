@@ -112,7 +112,7 @@ class SchedulePhotoTools:
             raise ValueError("Schedule Vision is unavailable") from None
 
     def delete(self, image_id: str) -> dict[str, bool]:
-        if not self._configured():
+        if not self.bucket:
             return {"deleted": False}
         return delete_schedule_image(
             image_id, household_id=self.household_id, s3=photo_s3_client(), bucket=self.bucket

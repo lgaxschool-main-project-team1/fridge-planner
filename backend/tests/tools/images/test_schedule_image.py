@@ -206,6 +206,40 @@ def test_c5_stops_when_recheck_loses_consent_or_photo(monkeypatch, store, config
         tools.recognize(image_id)
 
 
+def test_c5_unconfigured_vision_still_cleans_terminal_photos(monkeypatch, store, configured):
+    _, storage = configured
+    monkeypatch.delenv("ONEEAT_SCHEDULE_VISION_POLICY_VERSION")
+    provider = Mock()
+    monkeypatch.setattr(schedule_vision, "response_text", provider)
+    storage.get_object.side_effect = lambda **_: {"Body": BytesIO(b"fixture")}
+    monkeypatch.setattr(schedule, "inspect_image", lambda *_args, **_kwargs: b"checked-jpeg")
+
+    job_id = str(uuid4())
+    inputs = {"source_type": "photo", "source_id": "fixture-daycare"}
+    tools = tools_factory.tools_for_job(
+        ClaimedJob(job_id, str(HOUSEHOLD), "school_meal", 1, inputs)
+    )
+    graph = build_graph("school_meal", tools, checkpointer=InMemorySaver())
+    runner = GraphRunner(graph, "school_meal", InMemoryJobLedger())
+    job = runner.start(job_id, str(HOUSEHOLD), inputs)
+    image_ids = [uuid4() for _ in range(3)]
+    for image_id in image_ids:
+        job = runner.resume(
+            job_id,
+            str(HOUSEHOLD),
+            "parent",
+            job.version,
+            {"image_id": str(image_id)},
+            actor_id="parent",
+        )
+
+    assert job.result["reason"] == "schedule_unreadable"
+    provider.assert_not_called()
+    assert storage.delete_object.call_count == 3
+    assert [call.kwargs["image_id"] for call in store.finish.call_args_list] == image_ids
+    assert all(call.kwargs["household_id"] == HOUSEHOLD for call in store.finish.call_args_list)
+
+
 def test_runtime_schedule_prompt_matches_reviewed_r1_contract():
     source = (SCHEDULE.parents[2] / "meal_plan_vision.md").read_text(encoding="utf-8")
     section = source.split("## 입력과 프롬프트", 1)[1].split("## JSON 정답 예시", 1)[0].strip()

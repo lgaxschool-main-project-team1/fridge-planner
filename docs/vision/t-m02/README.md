@@ -27,3 +27,5 @@ PYTHONPATH=backend backend/.venv/bin/python infra/scripts/run_tm02_vision.py --i
 셋째 명령은 같은 밝기 조정본을 JPEG(품질 90)로 보낸다. 넷째 명령의 `upload-jpeg`는 밝기를 조정하지 않은 공개 원본을 운영 식단표 업로드와 같은 검사·인코더에 넣고, 결과 JPEG를 C5와 같은 프롬프트와 요청 설정으로 보낸다. 세 모드는 `run.json`의 `input_mode`·`brightness_factor`·`sent_image_sha256`으로 구분한다. 타임아웃이나 연결 오류가 나면 `run.json`의 `failure`에 사유를 저장한다.
 
 계약 통과는 형식과 상태의 일관성 확인이다. 날짜·끼니·메뉴 원문의 정확도는 R1의 정답 78칸과 대조한다. `menus: null`은 판독 불가이며, `menus: []`는 명시적 공란이다. 실습 출력은 부모 확인이나 운영 급식 저장에 사용하지 않는다.
+
+무조정 JPEG 실측의 재호출 성공 응답을 `T-M02-test-v1`로 채점한 결과는 날짜·끼니 78/78, 메뉴명·순서 52/78(66.67%)이다. 첫 호출은 출력 계약을 통과하지 못했다. PDF 예비 대조는 별도 기준이다. [R1 확정 채점 #97](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/97#issuecomment-7372538612)
