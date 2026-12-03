@@ -199,7 +199,7 @@ def test_worker_photo_adapter_leaves_unseen_food_for_the_parent(monkeypatch, tmp
     storage = Mock()
     storage.get_object.return_value = {"Body": BytesIO(b"image")}
     monkeypatch.setattr(fridge, "photo_s3_client", lambda: storage)
-    monkeypatch.setattr(fridge, "inspect_image", lambda _: b"checked-jpeg")
+    monkeypatch.setattr(fridge, "inspect_image", lambda _, *, check_face: b"checked-jpeg")
 
     def provider(payload, _):
         photo_id = json.loads(payload["input"][0]["content"][0]["text"])["photo_id"]

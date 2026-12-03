@@ -75,7 +75,7 @@ class FridgePhotoTools:
             body = photo_s3_client().get_object(Bucket=self.bucket, Key=key)["Body"]
             with closing(body):
                 content = body.read(MAX_IMAGE_BYTES + 1)
-            jpeg = inspect_image(content)
+            jpeg = inspect_image(content, check_face=False)
         except ImageRejected as error:
             return {"ok": False, "reason": error.code.lower()}
         except (BotoCoreError, ClientError, OSError, ImageInspectionUnavailable):
