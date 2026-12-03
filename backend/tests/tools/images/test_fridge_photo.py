@@ -9,7 +9,7 @@ from pymysql.err import OperationalError
 
 from app.db.households.consents import ConsentChoices, ConsentState
 from app.tools.errors import VisionUnavailable
-from app.tools.images import fridge, validation
+from app.tools.images import fridge
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "image_validation"
 
@@ -92,19 +92,21 @@ def test_unavailable_consent_or_photo_stops_before_s3(
     storage.assert_not_called()
 
 
-def test_fridge_quality_skips_face_detection(monkeypatch, configured):
+def test_face_detected_stops_before_vision(monkeypatch, configured):
     image_id = str(uuid4())
     body = BytesIO((FIXTURES / "plate_with_distant_face.jpg").read_bytes())
     monkeypatch.setattr(configured, "_authorized_key", Mock(return_value="images/fridge/one"))
     s3 = Mock()
     s3.get_object.return_value = {"Body": body}
     monkeypatch.setattr(fridge, "photo_s3_client", lambda: s3)
-    detect_face = Mock(return_value=True)
-    monkeypatch.setattr(validation, "_contains_face", detect_face)
+    recognize = Mock()
+    monkeypatch.setattr(fridge, "recognize_fridge", recognize)
 
-    assert configured.check_photo_quality(image_id)["ok"] is True
+    assert configured.check_photo_quality(image_id) == {"ok": False, "reason": "face_detected"}
     assert body.closed
-    detect_face.assert_not_called()
+    with pytest.raises(VisionUnavailable):
+        configured.recognize_ingredients(image_id, [])
+    recognize.assert_not_called()
 
 
 def test_photo_db_failure_is_logged_as_unavailable(monkeypatch, configured, caplog):

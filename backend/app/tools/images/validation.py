@@ -76,7 +76,7 @@ def _contains_face(bgr: np.ndarray) -> bool:
     return faces is not None and len(faces) > 0
 
 
-def inspect_image(content: bytes, *, check_face: bool = True) -> bytes:
+def inspect_image(content: bytes) -> bytes:
     """Check an image and return a metadata-stripped JPEG for storage."""
     rgb = _read_rgb(content)
 
@@ -100,7 +100,7 @@ def inspect_image(content: bytes, *, check_face: bool = True) -> bytes:
             raise ImageRejected(422, "IMAGE_BLURRY", "초점을 맞춰 다시 찍어 주세요.")
 
         bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
-        if check_face and _contains_face(bgr):
+        if _contains_face(bgr):
             raise ImageRejected(422, "FACE_DETECTED", "얼굴이 나오지 않게 다시 찍어 주세요.")
         encoded, jpeg = cv2.imencode(".jpg", bgr, [cv2.IMWRITE_JPEG_QUALITY, 90])
         if not encoded:
