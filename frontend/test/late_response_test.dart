@@ -124,9 +124,9 @@ void main() {
     late String meFor;
     late String gatedPath;
 
-    Future<Session> session() async {
-      SharedPreferences.setMockInitialValues({});
-      FlutterSecureStorage.setMockInitialValues({});
+    Future<Session> session({Map<String, Object> prefs = const {}, Map<String, String> secure = const {}}) async {
+      SharedPreferences.setMockInitialValues(Map.of(prefs));
+      FlutterSecureStorage.setMockInitialValues(Map.of(secure));
       gateA = Completer<void>();
       meFor = 'A';
       return Session.create(
@@ -141,6 +141,10 @@ void main() {
                 {'household_id': hid, 'role': 'parent'}
               ]
             });
+          }
+          if (path == '/api/v1/households/A') {
+            // 토큰 만료: 가구 A 세션에서 보낸 요청이 401을 받는다
+            return _json({'error': {'code': 'UNAUTHENTICATED', 'message': 'x', 'request_id': 'r'}}, 401);
           }
           final hid = path.contains('/households/A/') ? 'A' : 'B';
           if (path.endsWith('/consents')) return _json(_consents(hid));
@@ -165,6 +169,43 @@ void main() {
       expect(s.consents?.householdId, 'B');
       expect(s.profile?.householdId, 'B');
       expect(s.profile?.members.single.nickname, '가구B아이');
+    });
+
+    test('가구 A의 프로필 응답이 B로 로그인한 뒤 도착해도 B 상태를 덮지 않는다', () async {
+      gatedPath = '/api/v1/households/A/profile';
+      final s = await session();
+      final pendingA = s.loadHousehold(); // 동의는 받고 프로필 조회에서 멈춤
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await s.signOut();
+      meFor = 'B';
+      await s.loadHousehold();
+      gateA.complete();
+      await pendingA;
+      expect(s.householdId, 'B');
+      expect(s.profile?.householdId, 'B');
+      expect(s.profile?.members.single.nickname, '가구B아이');
+    });
+
+    test('401로 세션이 끊긴 뒤 다른 가구로 다시 로그인하면 이전 가구의 늦은 프로필 응답은 버린다', () async {
+      gatedPath = '-';
+      // 저장된 토큰으로 실연동 세션 복원(가구 A)
+      final exp = DateTime.now().add(const Duration(minutes: 10)).millisecondsSinceEpoch;
+      final s = await session(prefs: {'mode': 'live'}, secure: {'oneeat_access_token': 'T1', 'oneeat_access_token_exp': '$exp'});
+      expect(s.isLive, isTrue);
+      expect(s.householdId, 'A');
+      gatedPath = '/api/v1/households/A/profile';
+      final pendingA = s.refreshFamily(); // A 프로필 조회가 늦어지는 중
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await expectLater(s.api.household('A'), throwsA(isA<ApiException>())); // 401 → 세션 종료
+      expect(s.mode, AppMode.none);
+      expect(s.householdId, isNull);
+      expect(s.profile, isNull);
+      meFor = 'B';
+      await s.loadHousehold(); // 다시 로그인한 뒤의 가구 조회(가구 B)
+      gateA.complete();
+      await pendingA;
+      expect(s.householdId, 'B');
+      expect(s.profile?.householdId, 'B');
     });
 
     test('가구 A의 /me 응답이 늦게 도착해도 B 세션을 바꾸지 않는다', () async {
@@ -222,6 +263,26 @@ void main() {
       await f.start(); // 새 작업 j2
       expect(f.runner?.jobId, 'j2');
       expect(prefs.getString('dinnerJob:t:2026-12-01'), 'j2');
+      f.dispose();
+    });
+
+    test('저장 대기 중에는 새 시작이 겹치지 않고, 끝난 뒤 시작한 새 작업 ID가 남는다', () async {
+      final prefs = await SharedPreferences.getInstance();
+      final b = _StartBackend();
+      final f = DinnerFlow(backend: b, prefs: prefs, scope: 't', mealDate: '2026-12-01');
+      store.gate = Completer<void>();
+      final first = f.start(); // j1 저장 대기
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await f.reset();
+      await f.start(); // 앞 시작이 끝나기 전: 새 작업을 만들지 않는다
+      expect(b.ids, ['j2'], reason: '저장이 겹치지 않게 두 번째 작업은 요청하지 않음');
+      store.gate!.complete();
+      store.gate = null;
+      await first;
+      expect(prefs.getString('dinnerJob:t:2026-12-01'), isNull);
+      await f.start();
+      expect(prefs.getString('dinnerJob:t:2026-12-01'), 'j2');
+      expect(f.runner?.jobId, 'j2');
       f.dispose();
     });
   });
