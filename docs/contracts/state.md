@@ -286,3 +286,11 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 ### #220 R2 리뷰: 도전 상태와 저녁 작업 상태 구분
 
 A1 dinner_conditions는 keep일 때만 저장 채소를 도전 조건에 반영한다. current_invalid·allergy_unconfirmed·no_current·invalid_start 등 keep 이외에는 도전만 멈추고 이번 저녁은 도전 없이 계속 진행하며 challenge_status를 choose_menu 화면으로 전달한다. 부모에게 재선택·확인을 안내하고 invalid_start는 저장값 복구 대상으로 둔다. 이 상태만으로 저녁 작업을 held로 종료하지 않는다. 별도 후보 0개·알레르기·미확인 성분 검증에 따른 보류·최종 승인 차단은 유지한다. 근거: #198 menu_choice.py dinner_conditions, #220 R2 리뷰.
+
+### 당일 도전 쉬기 연결 (2026-12-03, R2·R6·R5 합의 #125, R6 #233)
+
+- **요청(R6):** 저녁 계획 시작 본문의 선택 필드 `skip_challenge_today`(boolean). `true`는 해당 가구 부모만(일반 구성원 `403 FORBIDDEN`), 생략·`false`는 기본 요청이며 저장·요청 지문에서 뺀다. 같은 키에서 쉬기 값만 바꾸면 `409 IDEMPOTENCY_CONFLICT`, 쉬기로 새 계획을 시작할 때는 새 키를 쓴다.
+- **전달(R6):** Worker가 작업의 `request_payload`에서 읽어 `load_menu_context` 최상위에 `preferences: {"skip_challenge_today": true}`로 넘긴다. A1과 A9 재조회 모두 같은 작업 값이다.
+- **그래프 A(R2):** `dinner_conditions`는 `preferences.skip_challenge_today`가 정확히 `true`일 때만 쉬기로 본다. 저장 채소를 조건에 넣지 않고(`suggest_next_challenge`도 부르지 않음), `conditions.preferences.skip_challenge_today: true`로 R3에 넘기며, `challenge_status: {"status": "skipped"}`를 `choose_menu`에 싣는다. 후보는 한 번 계산하고, A9 승인 결과의 `challenge_vegetable`은 `null`이다. 가구의 2주 채소·시작일·이력은 바꾸지 않는다.
+- **그래프 B:** 승인 결과에 `challenge_vegetable`이 없으므로 `confirm_taste`를 만들지 않고, 먹은 끼니는 `tasted_knowingly: null`로 기록한다.
+- 회귀 테스트: `backend/tests/graphs/meal_record/test_a_to_b_skip_challenge.py`(메모리 원장 A→B).
