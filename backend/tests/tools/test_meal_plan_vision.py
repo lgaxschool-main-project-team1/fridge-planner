@@ -46,6 +46,8 @@ def test_explicit_empty_and_unreadable_cells_stay_distinct():
         {"day": 32},
         {"day": True},
         {"day": None},
+        {"meal_label": " "},
+        {"meal_label": "\t"},
         {"reason_codes": ["blur"]},
         {"status": "needs_review"},
     ],
@@ -53,6 +55,18 @@ def test_explicit_empty_and_unreadable_cells_stay_distinct():
 def test_invalid_cell_state_is_rejected(changes):
     with pytest.raises(ValidationError):
         MealPlanVisionResult.model_validate(meal_plan({**EXPLICIT_EMPTY, **changes}))
+
+
+def test_unreadable_meal_label_can_be_reported_for_review():
+    unreadable = {
+        **EXPLICIT_EMPTY,
+        "meal_label": None,
+        "status": "needs_review",
+        "reason_codes": ["meal_unclear"],
+    }
+    cell = MealPlanVisionResult.model_validate(meal_plan(unreadable)).cells[0]
+    assert cell.meal_label is None
+    assert cell.reason_codes == ["meal_unclear"]
 
 
 def test_duplicate_cell_ids_and_impossible_days_are_rejected():

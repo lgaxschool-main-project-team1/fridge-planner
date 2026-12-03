@@ -51,7 +51,13 @@ class _Cell(_StrictModel):
         if not self.cell_id.strip() or not self.region.strip():
             raise ValueError("Meal-plan cells require an identifier and a region")
         if self.status == "read":
-            if self.day is None or not self.meal_label or self.menus is None or self.reason_codes:
+            if (
+                self.day is None
+                or not self.meal_label
+                or not self.meal_label.strip()
+                or self.menus is None
+                or self.reason_codes
+            ):
                 raise ValueError("Read cells require a date, meal label, menus and no issues")
         elif not self.reason_codes:
             raise ValueError("Cells that need review require a reason")
