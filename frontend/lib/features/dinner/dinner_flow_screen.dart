@@ -93,7 +93,18 @@ class _Finished extends StatelessWidget {
   final DinnerFlow flow;
   @override
   Widget build(BuildContext context) {
-    if (s.result?['plan_id'] != null) return const Center(child: CircularProgressIndicator(color: C.ink));
+    if (s.result?['plan_id'] != null) {
+      // 승인은 끝났음: 같은 plan_id 상세만 다시 조회한다(승인 요청은 다시 보내지 않음)
+      final planId = '${s.result!['plan_id']}';
+      if (flow.loadingPlan || flow.error == null) return const Center(child: CircularProgressIndicator(color: C.ink));
+      return NoticeCard(
+        title: '승인은 끝났는데 계획을 불러오지 못했어요',
+        body: flow.error!.userMessage,
+        action: '다시 불러오기',
+        onAction: () => flow.loadPlan(planId),
+        tone: ChipKind.warn,
+      );
+    }
     final held = s.resultStatus == 'held';
     return NoticeCard(
       tone: held ? ChipKind.warn : ChipKind.plain,

@@ -146,8 +146,12 @@ class _DocScreenState extends State<DocScreen> {
                       ? null
                       : () async {
                           setState(() => _busy = true);
-                          await widget.onToggleSensitive?.call();
-                          if (mounted) setState(() => _busy = false);
+                          try {
+                            await widget.onToggleSensitive?.call();
+                          } finally {
+                            // 실패해도 다시 누를 수 있게 항상 해제
+                            if (mounted) setState(() => _busy = false);
+                          }
                         },
                   child: Container(
                     margin: const EdgeInsets.only(top: 12),

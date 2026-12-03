@@ -28,6 +28,7 @@ class _PlanHistoryScreenState extends State<PlanHistoryScreen> {
   }
 
   Future<void> _more() async {
+    if (_loading || _done) return; // 같은 커서로 두 번 조회하지 않게
     setState(() {
       _loading = true;
       _err = null;

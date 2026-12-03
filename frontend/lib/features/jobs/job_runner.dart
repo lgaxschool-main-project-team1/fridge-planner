@@ -35,7 +35,13 @@ class JobRunner extends ChangeNotifier {
   void _schedule() {
     _timer?.cancel();
     final s = snap;
-    if (_disposed || s == null || !s.inProgress) return;
+    if (_disposed) return;
+    if (s == null) {
+      // 첫 조회가 일시 오류(네트워크·503 등)면 같은 작업을 다시 조회한다. 없는 작업(404)은 재시도하지 않는다.
+      if (error?.retryable == true) _timer = Timer(const Duration(seconds: 3), refresh);
+      return;
+    }
+    if (!s.inProgress) return;
     _polls++;
     _timer = Timer(pollDelay(_polls), refresh);
   }
@@ -173,14 +179,18 @@ class DinnerFlow extends ChangeNotifier {
     error = null;
     _notify();
     try {
+      final gen = _gen;
       final id = await backend.startDinner(mealDate);
+      // 그사이 흐름이 폐기·초기화됐으면 작업을 연결하지 않는다(폐기된 흐름의 폴링 방지)
+      if (_disposed || gen != _gen) return;
       await prefs.setString(_key, id);
       _attach(id);
       await runner!.refresh();
     } on ApiException catch (e) {
-      error = e;
+      if (!_disposed) error = e;
+    } finally {
+      starting = false;
     }
-    starting = false;
     _notify();
   }
 
@@ -242,6 +252,7 @@ class DinnerFlow extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _gen++;
     runner?.removeListener(_onJob);
     runner?.dispose();
     super.dispose();

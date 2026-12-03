@@ -1,4 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/core/api.dart';
+import 'package:mobile/data/job_backend.dart';
+import 'package:mobile/data/models.dart';
+import 'package:mobile/features/jobs/job_runner.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mobile/data/demo/demo_backend.dart';
 import 'package:mobile/features/challenge/challenge_store.dart';
 import 'package:mobile/features/family/allergy_editor.dart';
@@ -49,4 +56,54 @@ void main() {
     expect(p2.map((e) => e.mealDate), ['2026-11-30']);
     expect(last, isNull);
   });
+
+  test('첫 작업 조회가 503이면 같은 작업을 다시 조회한다', () async {
+    final b = _Fake()..failFirst = true;
+    final r = JobRunner(b, 'j1');
+    await r.refresh();
+    expect(r.snap, isNull);
+    expect(r.error?.status, 503);
+    await Future.delayed(const Duration(milliseconds: 3300));
+    expect(r.snap?.status, 'needs_input');
+    expect(b.jobCalls, 2);
+    r.dispose();
+  });
+
+  test('시작 응답 전에 흐름이 폐기되면 작업을 연결하지 않는다', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final b = _Fake()..startGate = Completer<void>();
+    final f = DinnerFlow(backend: b, prefs: prefs, scope: 't', mealDate: '2026-12-01');
+    final started = f.start();
+    f.dispose();
+    b.startGate!.complete();
+    await started;
+    expect(f.runner, isNull);
+    expect(b.jobCalls, 0);
+    expect(prefs.getString('dinnerJob:t:2026-12-01'), isNull);
+  });
+}
+
+class _Fake implements JobBackend {
+  bool failFirst = false;
+  int jobCalls = 0;
+  Completer<void>? startGate;
+
+  @override
+  bool get isMock => true;
+  @override
+  Future<JobSnapshot> job(String jobId) async {
+    jobCalls++;
+    if (failFirst && jobCalls == 1) throw ApiException(503, code: 'JOB_STORE_UNAVAILABLE');
+    return JobSnapshot(jobId: jobId, graph: 'dinner_plan', status: 'needs_input', version: 2, pending: {'type': 'choose_menu'}, resultStatus: null, result: null);
+  }
+
+  @override
+  Future<String> startDinner(String mealDate) async {
+    await startGate?.future;
+    return 'j1';
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }

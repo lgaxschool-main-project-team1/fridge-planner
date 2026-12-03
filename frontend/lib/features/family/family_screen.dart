@@ -38,6 +38,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
   }
 
   Future<void> _load() async {
+    if (!mounted) return; // 철회 후 갱신·첫 프레임 콜백이 화면 제거 뒤 오는 경우
     final m = AppScope.read(context);
     if (m.isDemo) return;
     final s = m.session;
@@ -336,8 +337,12 @@ class _FamilyScreenState extends State<FamilyScreen> {
       showToast(!on ? '민감정보 수집·이용에 동의했어요' : "동의를 철회했어요. 알레르기는 '모름'으로 바뀌었어요");
     } on ApiException catch (e) {
       if (e.code == 'VERSION_CONFLICT') {
-        await s.refreshFamily();
-        showToast('다른 곳에서 먼저 바뀌었어요. 최신 값을 확인하고 다시 눌러 주세요');
+        try {
+          await s.refreshFamily();
+          showToast('다른 곳에서 먼저 바뀌었어요. 최신 값을 확인하고 다시 눌러 주세요');
+        } on ApiException {
+          showToast('다른 곳에서 먼저 바뀌었는데 최신 값을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요');
+        }
       } else {
         showToast(e.userMessage);
       }
@@ -362,9 +367,14 @@ class _FamilyScreenState extends State<FamilyScreen> {
               child: SelectableText(token, style: T.s(15, 22, w: FontWeight.w600)),
             ),
             const SizedBox(height: 12),
-            Btn('코드 복사하기', onTap: () {
-              Clipboard.setData(ClipboardData(text: token));
-              Navigator.pop(ctx);
+            Btn('코드 복사하기', onTap: () async {
+              try {
+                await Clipboard.setData(ClipboardData(text: token));
+              } catch (_) {
+                showToast('복사하지 못했어요. 위 코드를 길게 눌러 직접 복사해 주세요');
+                return; // 코드가 보이는 시트를 그대로 둔다
+              }
+              if (ctx.mounted) Navigator.pop(ctx);
               showToast('초대 코드를 복사했어요');
             }),
           ]));

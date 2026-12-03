@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/app_model.dart';
+import '../../core/api.dart';
 import '../../core/art.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
@@ -53,10 +54,17 @@ class TodayScreen extends StatelessWidget {
         child: RefreshIndicator(
           color: C.ink,
           onRefresh: () async {
-            if (!m.isDemo) {
+            if (m.isDemo) return;
+            // 가족 조회와 저녁 상태 복원의 실패를 나눠서 알린다
+            try {
               await m.session.refreshFamily();
-              await d.restore();
+            } on ApiException catch (e) {
+              showToast('가족 정보를 새로 불러오지 못했어요. ${e.userMessage}');
             }
+            m.ensureToday();
+            await m.dinner.restore();
+            final err = m.dinner.error;
+            if (err != null) showToast('오늘 저녁 정보를 새로 불러오지 못했어요. ${err.userMessage}');
           },
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
@@ -332,7 +340,19 @@ class _Hero extends StatelessWidget {
     }
     // 종료: 승인 결과는 계획을 불러오는 중, 그 밖은 보류·거절·만료 안내
     if (s.result?['plan_id'] != null) {
-      return const CardBox(child: Center(child: CircularProgressIndicator(color: C.ink)));
+      // 승인은 끝났고 상세만 불러오는 중이거나 실패: 승인 요청은 다시 보내지 않고 같은 plan_id만 다시 조회한다
+      final planId = '${s.result!['plan_id']}';
+      if (d.loadingPlan || d.error == null) {
+        if (!d.loadingPlan && d.plan == null) WidgetsBinding.instance.addPostFrameCallback((_) => d.plan == null && !d.loadingPlan ? d.loadPlan(planId) : null);
+        return const CardBox(child: Center(child: CircularProgressIndicator(color: C.ink)));
+      }
+      return NoticeCard(
+        title: '승인은 끝났는데 계획을 불러오지 못했어요',
+        body: d.error!.userMessage,
+        action: '다시 불러오기',
+        onAction: () => d.loadPlan(planId),
+        tone: ChipKind.warn,
+      );
     }
     return NoticeCard(
       title: switch (s.status) {

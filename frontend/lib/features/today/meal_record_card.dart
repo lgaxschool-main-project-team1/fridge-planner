@@ -93,7 +93,7 @@ class _MealRecordCardState extends State<MealRecordCard> {
       }
       return CardBox(
         child: Column(children: [
-          Text('기록했어요', style: T.t18),
+          Text(s.status == 'failed' ? '기록하지 못했어요' : '기록했어요', style: T.t18),
           const SizedBox(height: 4),
           Text(msg, textAlign: TextAlign.center, style: T.c13m),
           if (r.backend.isMock) ...[const SizedBox(height: 8), const SourceBadge(SourceKind.mock)],
