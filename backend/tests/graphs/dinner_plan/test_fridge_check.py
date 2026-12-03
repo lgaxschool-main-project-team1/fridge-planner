@@ -302,6 +302,35 @@ def test_ordinary_questions_carry_no_reason():
     assert "reason" not in job.pending
 
 
+def test_outage_after_the_budget_still_tells_the_reason():
+    """#245 R6 review: two blurry retakes, then Vision is down on the third photo."""
+    tools = FakeFridgeTools(
+        quality=[
+            {"ok": False, "reason": "blurry"},
+            {"ok": False, "reason": "blurry"},
+            {"ok": False, "reason": "vision_unavailable"},
+        ]
+    )
+    runner, job = start(tools, [TOFU])
+    for retake in range(1, MAX_FRIDGE_ROUNDS + 1):
+        job = photo(runner, job)
+        assert (job.pending["kind"], job.pending["retake_count"]) == ("submit_fridge_image", retake)
+    job = photo(runner, job)
+
+    assert job.pending["kind"] == "confirm_ingredients"
+    assert (job.pending["final"], job.pending["reason"]) == (True, "vision_unavailable")
+
+
+@pytest.mark.parametrize(
+    ("reason", "carried"),
+    [("vision_unavailable", True), ("photo_unavailable", True), ("blurry", False)],
+)
+def test_decide_budget_question_keeps_only_unfixable_reasons(reason, carried):
+    out = decide(PENDING, None, reason, MAX_FRIDGE_ROUNDS)
+    assert (out["action"], out["final"]) == ("ask", True)
+    assert out.get("reason") == (reason if carried else None)
+
+
 @pytest.mark.parametrize(
     ("reason", "rounds", "expected"),
     [

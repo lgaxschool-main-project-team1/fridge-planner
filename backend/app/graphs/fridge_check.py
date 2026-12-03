@@ -150,19 +150,19 @@ def decide(
         if manual_ids:
             return {"action": "ask", "final": False, "counted": False, "ingredient_ids": manual_ids}
         return {"action": "done"}
+    final = {"action": "ask", "final": True, "ingredient_ids": pending_ids + manual_ids}
+    # ``rounds_used`` counts retakes and photo questions together (the shared budget).
+    unfixable = vision is None and quality_reason in (VISION_UNAVAILABLE, PHOTO_UNAVAILABLE)
     if rounds_used >= max_rounds:
-        return {"action": "ask", "final": True, "ingredient_ids": pending_ids + manual_ids}
+        # Keep the outage reason even when the budget is already used (#245 R6 review),
+        # so the screen can still say why the photo could not settle anything.
+        return {**final, "reason": quality_reason} if unfixable else final
     if vision is None and (
         quality_reason == VISION_UNAVAILABLE
         or (quality_reason == PHOTO_UNAVAILABLE and rounds_used >= 1)
     ):
         # Not the parent's photo to fix: ask once now instead of spending retakes.
-        return {
-            "action": "ask",
-            "final": True,
-            "ingredient_ids": pending_ids + manual_ids,
-            "reason": quality_reason,
-        }
+        return {**final, "reason": quality_reason}
 
     if vision is None or vision.get("photo_quality") != "ok":
         reason = quality_reason or "unreadable"
