@@ -77,6 +77,7 @@ def test_unknown_period_and_not_target_require_explicit_issues():
     result["cells"] = []
     assert MealPlanVisionResult.model_validate(result).cells == []
 
+
 @pytest.mark.parametrize("region", [None, "", "  "])
 def test_cropped_image_issue_requires_nonblank_region(region):
     result = meal_plan()
