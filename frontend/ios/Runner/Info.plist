@@ -66,5 +66,26 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>냉장고 재료와 접시 사진을 찍어 재료가 있는지 확인해요.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>앨범의 냉장고·접시 사진을 골라 재료가 있는지 확인해요.</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>kakaokompassauth</string>
+		<string>kakaolink</string>
+	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<!-- KAKAO_NATIVE_APP_KEY는 git에 올리지 않는 xcconfig(빌드 설정)로 넣는다 -->
+				<string>kakao$(KAKAO_NATIVE_APP_KEY)</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

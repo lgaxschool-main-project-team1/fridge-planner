@@ -1,0 +1,866 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+
+import '../../app/app_model.dart';
+import '../../core/art.dart';
+import '../../core/theme.dart';
+import '../../core/widgets.dart';
+import '../dinner/photo_picker.dart';
+import '../jobs/job_runner.dart';
+import '../today/today_screen.dart' show StampRow;
+import 'challenge_store.dart';
+import 'veggies.dart';
+
+const _goodBgL = Color(0xFFE6F6EE);
+
+/// HTML 도전 달력. 가구 공통 채소 1개를 2주(14일) 관리하고 맛봄은 아이별로 기록한다(#125 도전 정책, #213).
+class ChallengeScreen extends StatelessWidget {
+  const ChallengeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final m = AppScope.of(context);
+    final c = m.challenge;
+    return ListenableBuilder(
+      listenable: c,
+      builder: (context, _) {
+        final kids = m.kids;
+        final kidId = c.kidId ?? (kids.isEmpty ? null : kids.first.id);
+        return Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SizedBox(
+                height: 42,
+                child: Row(children: [
+                  Text('도전 달력', style: T.s(20, 26, w: FontWeight.w700, ls: -0.3)),
+                  const SizedBox(width: 8),
+                  SourceBadge(m.isDemo ? SourceKind.mock : SourceKind.pending),
+                ]),
+              ),
+              const SizedBox(height: 6),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(children: [
+                  for (final k in kids) ...[
+                    _kidChip('${k.name}${k.ageText == null ? '' : ' · ${k.ageText}'}', k.id == kidId, () => c.selectKid(k.id)),
+                    const SizedBox(width: 8),
+                  ],
+                  _kidChip('+ 아이', false, () => m.setTab(4), dashed: true),
+                ]),
+              ),
+            ]),
+          ),
+          Expanded(child: c.vegId == null ? _FirstEntry(store: c) : _Active(store: c, kidId: kidId)),
+        ]);
+      },
+    );
+  }
+
+  Widget _kidChip(String t, bool on, VoidCallback f, {bool dashed = false}) => Tap(
+        label: t,
+        onTap: f,
+        child: Container(
+          height: 34,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: on ? C.ink : (dashed ? Colors.transparent : Colors.white),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: on ? C.ink : C.border),
+          ),
+          child: Text(t, style: T.s(13, 18, w: on ? FontWeight.w600 : FontWeight.w500, c: on ? Colors.white : C.sub)),
+        ),
+      );
+}
+
+// ───────────── 첫 진입: 채소 고르기 ─────────────
+
+class _FirstEntry extends StatefulWidget {
+  const _FirstEntry({required this.store});
+  final ChallengeStore store;
+  @override
+  State<_FirstEntry> createState() => _FirstEntryState();
+}
+
+class _FirstEntryState extends State<_FirstEntry> {
+  final _listKey = GlobalKey();
+  final _q = TextEditingController();
+
+  @override
+  void dispose() {
+    _q.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = AppScope.of(context);
+    final c = widget.store;
+    final allergyUnknown = !m.isDemo && m.session.profile != null && !m.session.profile!.allergyKnown;
+    final q = c.query.replaceAll(RegExp(r'\s+'), '').toLowerCase();
+    final hidden = c.hiddenByAllergy;
+    final all = [for (final id in vegOrder) if (!hidden.contains(id)) veggies[id]!];
+    final matches = q.isEmpty
+        ? all
+        : all.where((v) => (v.name + v.shortDesc + v.detail).replaceAll(' ', '').toLowerCase().contains(q)).toList();
+    final hiddenHit = q.isNotEmpty && hidden.any((id) => veggies[id]!.name.contains(q));
+    final shown = c.showAll ? matches : matches.take(6).toList();
+    final sel = c.draft.isEmpty ? null : veggies[c.draft.first];
+    // 가족 알레르기 채소가 든 조합은 추천하지 않는다
+    final shownCombos = [for (final cb in combos) if (!cb.vegIds.any(hidden.contains)) cb];
+
+    return Stack(children: [
+      ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 140), children: [
+        Container(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+          child: Column(children: [
+            Container(
+              width: 62,
+              height: 62,
+              decoration: const BoxDecoration(color: _goodBgL, shape: BoxShape.circle),
+              child: const Center(
+                child: SvgArt(
+                  '<circle cx="18" cy="20" r="9.5" stroke="#1E875A" stroke-width="1.8" fill="#FFFFFF"/><path d="M18 11V7" stroke="#1E875A" stroke-width="1.8" stroke-linecap="round"/><path d="M18 11c0-3 2.5-4.5 5-4.5 0 2.8-1.8 4.5-5 4.5Z" fill="#1E875A" fill-opacity="0.22" stroke="#1E875A" stroke-width="1.5" stroke-linejoin="round"/><path d="M18 12c0-2.4-2-3.8-4.2-3.8 0 2.2 1.4 3.8 4.2 3.8Z" fill="#1E875A" fill-opacity="0.22" stroke="#1E875A" stroke-width="1.5" stroke-linejoin="round"/>',
+                  size: 30,
+                  viewBox: '0 0 36 36',
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text('가족이 함께 도전할 채소를 골라요', textAlign: TextAlign.center, style: T.s(19, 26, w: FontWeight.w700, ls: -0.3)),
+            const SizedBox(height: 6),
+            Text('고른 채소 1개를 2주 동안 저녁 메뉴에 자연스럽게 넣어 드려요. 맛봄은 아이마다 따로 기록해요.',
+                textAlign: TextAlign.center, style: T.s(13, 19.5, c: C.sub)),
+            const SizedBox(height: 16),
+            Btn('도전할 채소 고르기',
+                height: 48,
+                fontSize: 14.5,
+                radius: 999,
+                onTap: () => Scrollable.ensureVisible(_listKey.currentContext!, duration: const Duration(milliseconds: 300))),
+            const SizedBox(height: 4),
+            TextButton(
+              onPressed: () {
+                // 첫 사용 '나중에': 저장하지 않고(no_current 유지) 도전 없이 저녁을 추천한다(#213)
+                showToast('도전 없이 저녁을 추천해요. 언제든 여기서 고를 수 있어요');
+                m.setTab(0);
+              },
+              child: Text('나중에 고를게요', style: T.s(13, 18, w: FontWeight.w600, c: C.sub).copyWith(decoration: TextDecoration.underline)),
+            ),
+          ]),
+        ),
+        if (allergyUnknown) ...[
+          const SizedBox(height: 12),
+          const NoticeCard(title: '알레르기를 확인하면 도전 채소를 고를 수 있어요', body: '가족 중 알레르기가 "모름"인 사람이 있어요. 내 가족에서 확인해 주세요.', tone: ChipKind.warn),
+        ],
+        const SizedBox(height: 16),
+        Text('추천 야채 조합', style: T.s(15, 21, w: FontWeight.w700)),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 112,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: shownCombos.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 10),
+            itemBuilder: (_, i) {
+              final cb = shownCombos[i];
+              return Container(
+                width: 212,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Color(cb.bg),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: Color(cb.border)),
+                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: .75), borderRadius: BorderRadius.circular(999)),
+                    child: Text(cb.tag, style: T.s(10.5, 15, w: FontWeight.w700, c: Color(cb.badge), ls: 0)),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(cb.title, style: T.s(15, 20, w: FontWeight.w700)),
+                  const SizedBox(height: 6),
+                  Text(cb.items, style: T.s(12.5, 17, w: FontWeight.w500, c: Color(cb.sub))),
+                ]),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 16),
+        Row(key: _listKey, crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text('아이 식단 권장 채소', style: T.s(15, 21, w: FontWeight.w700)),
+          const Spacer(),
+          Text('눌러서 성분·요리 보기', style: T.s(11.5, 16, c: C.sub)),
+        ]),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _q,
+          onChanged: c.setQuery,
+          textInputAction: TextInputAction.search,
+          style: T.s(14, 20),
+          decoration: InputDecoration(
+            hintText: '채소 이름이나 효능으로 찾아보세요 (예: 당근, 면역)',
+            hintStyle: T.s(14, 20, c: const Color(0xFF9CA3AF)),
+            prefixIcon: const Padding(padding: EdgeInsets.all(12), child: Ic('search', size: 18, color: Color(0xFF9CA3AF), stroke: 2)),
+            suffixIcon: c.query.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: '검색어 지우기',
+                    onPressed: () {
+                      _q.clear();
+                      c.setQuery('');
+                    },
+                    icon: const Ic('close', size: 16, color: C.mute)),
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(vertical: 12),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFEEF0F3))),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFFF473D))),
+          ),
+        ),
+        const SizedBox(height: 10),
+        if (hiddenHit) ...[
+          const NoticeCard(title: '가족 알레르기에 해당해요', body: '등록된 가족 알레르기 재료라 목록에서 뺐어요.'),
+          const SizedBox(height: 10),
+        ],
+        if (matches.isEmpty && !hiddenHit)
+          CardBox(
+            child: Column(children: [
+              Text("'${c.query.trim()}'에 맞는 채소가 없어요", style: T.s(14, 20, w: FontWeight.w600)),
+              const SizedBox(height: 4),
+              Text('다른 이름이나 효능(면역, 눈, 뼈 등)으로 찾아보세요', style: T.s(12.5, 18, c: C.sub)),
+              const SizedBox(height: 12),
+              Btn('목록에 없는 채소 추가 요청',
+                  sec: true,
+                  height: 44,
+                  fontSize: 14,
+                  radius: 14,
+                  onTap: () => showToast('요청을 접수하면 검수 대기로 두고, 확인 후 추가돼요(#213)')),
+            ]),
+          ),
+        for (final v in shown) ...[_vegItem(context, v), const SizedBox(height: 10)],
+        if (matches.length > 6)
+          Tap(
+            label: c.showAll ? '접기' : '더보기',
+            onTap: c.toggleShowAll,
+            child: Container(
+              height: 44,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+              child: Text(c.showAll ? '접기' : '더보기 (${matches.length - 6}개)', style: T.s(13.5, 19, w: FontWeight.w600)),
+            ),
+          ),
+      ]),
+      Positioned(
+        left: 0,
+        right: 0,
+        bottom: 0,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
+          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [C.bg, C.bg, Color(0x00FCFAF8)])),
+          child: Btn(
+            sel == null ? '도전할 채소를 골라주세요' : '${sel.name}${josaRo(sel.name)} 2주 도전 시작하기',
+            height: 54,
+            fontSize: 15.5,
+            onTap: sel == null || allergyUnknown
+                ? null
+                : () {
+                    if (!m.isDemo) {
+                      showToast('도전 채소 저장 API가 준비되면 저장돼요(#213). 지금은 저장하지 않아요.');
+                      return;
+                    }
+                    c.start();
+                    showToast('${sel.name} 2주 도전을 시작했어요 (시연)');
+                  },
+          ),
+        ),
+      ),
+    ]);
+  }
+
+  Widget _vegItem(BuildContext context, Veg v) {
+    final c = widget.store;
+    final on = c.draft.contains(v.id);
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+      child: Row(children: [
+        Expanded(
+          child: Tap(
+            label: '${v.name} 자세히',
+            onTap: () => showVegDetail(context, c, v.id),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Opacity(
+                opacity: v.selectable ? 1 : .55,
+                child: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(color: Color(v.bg), borderRadius: BorderRadius.circular(14)),
+                  child: Center(child: SvgArt(v.svg)),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                    Text(v.name, style: T.s(15.5, 20, w: FontWeight.w700, c: v.selectable ? C.ink : C.disabled)),
+                    _tag(v.source, C.subtle, const Color(0xFF6B7280)),
+                    if (!v.selectable) _tag(reasonText(v.reason), C.orangeBg, C.orange),
+                  ]),
+                  const SizedBox(height: 4),
+                  Text(v.shortDesc, style: T.s(12.5, 17.5, c: v.selectable ? C.body2 : C.disabled)),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+        const SizedBox(width: 10),
+        if (!v.selectable)
+          _tag(v.reason == 'menu_pending' ? '준비 중' : '검수 대기', C.subtle, C.mute, h: 32)
+        else
+          Tap(
+            label: on ? '선택됨' : '선택',
+            onTap: () => on ? c.toggleDraft(v.id) : c.pick(v.id),
+            child: Container(
+              height: 32,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: on ? _goodBgL : C.subtle,
+                borderRadius: BorderRadius.circular(999),
+                border: on ? Border.all(color: C.good.withValues(alpha: .25)) : null,
+              ),
+              child: Text(on ? '✓ 선택됨' : '+ 선택', style: T.s(12, 16, w: FontWeight.w600, c: on ? C.good : C.ink)),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
+Widget _tag(String t, Color bg, Color fg, {double h = 18}) => Container(
+      height: h,
+      padding: EdgeInsets.symmetric(horizontal: h > 20 ? 10 : 6),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(h > 20 ? 999 : 4)),
+      child: Center(widthFactor: 1, child: Text(t, style: T.s(h > 20 ? 11.5 : 10, 14, w: FontWeight.w600, c: fg, ls: 0))),
+    );
+
+/// 채소 상세 시트(HTML sheet-detail)
+void showVegDetail(BuildContext context, ChallengeStore c, String id) {
+  final v = veggies[id]!;
+  showAppSheet(context, builder: (ctx) {
+    final on = c.draft.contains(id) || c.vegId == id;
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Flexible(
+        child: SingleChildScrollView(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Container(
+                  width: 54, height: 54, decoration: BoxDecoration(color: Color(v.bg), borderRadius: BorderRadius.circular(18)), child: Center(child: SvgArt(v.svg))),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                    Text(v.name, style: T.s(19, 25, w: FontWeight.w700)),
+                    _tag('출처 ${v.source}', C.subtle, const Color(0xFF6B7280)),
+                    if (!v.selectable) _tag(reasonText(v.reason), C.orangeBg, C.orange),
+                  ]),
+                  const SizedBox(height: 4),
+                  Text(v.shortDesc, style: T.s(13, 18.5, c: C.body2)),
+                ]),
+              ),
+            ]),
+            const SizedBox(height: 20),
+            Text('주요 영양 성분', style: T.s(12.5, 18, w: FontWeight.w700, c: C.sub)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 6, runSpacing: 6, children: [for (final n in v.nutrients) Pill(n, height: 28, fontSize: 12.5)]),
+            const SizedBox(height: 20),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(color: _goodBgL.withValues(alpha: .75), borderRadius: BorderRadius.circular(16)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('아이에게 어디에 좋을까요? · ${v.source} 자료', style: T.s(12.5, 18, w: FontWeight.w700, c: C.good)),
+                const SizedBox(height: 4),
+                Text(v.detail, style: T.s(13.5, 20)),
+              ]),
+            ),
+            const SizedBox(height: 20),
+            Text('어울리는 채소 조합', style: T.s(12.5, 18, w: FontWeight.w700, c: C.sub)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, children: [
+              for (final pid in v.pairs)
+                Tap(
+                  label: veggies[pid]!.name,
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    showVegDetail(context, c, pid);
+                  },
+                  child: Container(
+                    height: 34,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), border: Border.all(color: C.border)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Text('${veggies[pid]!.emoji} ${veggies[pid]!.name}', style: T.s(13, 18, w: FontWeight.w500)),
+                      Text('  →', style: T.s(11, 14, c: C.sub)),
+                    ]),
+                  ),
+                ),
+            ]),
+            const SizedBox(height: 20),
+            Text('이 채소로 만드는 저녁', style: T.s(12.5, 18, w: FontWeight.w700, c: C.sub)),
+            const SizedBox(height: 8),
+            for (final d in v.dishes) ...[_dishCard(d), const SizedBox(height: 10)],
+          ]),
+        ),
+      ),
+      const SizedBox(height: 12),
+      Row(children: [
+        Expanded(flex: 1, child: Btn('닫기', sec: true, height: 50, fontSize: 15, onTap: () => Navigator.pop(ctx))),
+        const SizedBox(width: 10),
+        Expanded(
+          flex: 2,
+          child: Btn(
+            !v.selectable
+                ? '${reasonText(v.reason)}이라 고를 수 없어요'
+                : c.vegId != null
+                    ? '지금 도전 중인 채소예요'
+                    : on
+                        ? '선택 해제'
+                        : '도전 채소로 고르기',
+            height: 50,
+            fontSize: 15,
+            onTap: !v.selectable || c.vegId != null
+                ? null
+                : () {
+                    on ? c.toggleDraft(id) : c.pick(id);
+                    Navigator.pop(ctx);
+                  },
+          ),
+        ),
+      ]),
+    ]);
+  });
+}
+
+Widget _dishCard(VegDish d) => Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: C.subtle.withValues(alpha: .8), borderRadius: BorderRadius.circular(16), border: Border.all(color: C.line)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(d.title, style: T.s(14.5, 20, w: FontWeight.w700)),
+        const SizedBox(height: 4),
+        Text(d.benefit, style: T.s(12.5, 18, c: C.body2)),
+        const SizedBox(height: 8),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _tag('아이 몫 팁', C.goodBg, C.good),
+          const SizedBox(width: 6),
+          Expanded(child: Text(d.kidTip, style: T.s(12.5, 18, c: C.sub))),
+        ]),
+      ]),
+    );
+
+// ───────────── 진행 중: 도장판 · 오늘 한 탭 · 접시 달력 ─────────────
+
+class _Active extends StatelessWidget {
+  const _Active({required this.store, required this.kidId});
+  final ChallengeStore store;
+  final String? kidId;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = AppScope.of(context);
+    final c = store;
+    final v = veggies[c.vegId]!;
+    final kid = m.kids.where((k) => k.id == kidId).firstOrNull;
+    if (kid == null) return const SizedBox.shrink();
+    final count = c.tastedCount(kid.id);
+    final day = c.dayOfChallenge(m.today);
+    final todayKey = ymd(m.today);
+    final todayRec = c.recordOf(kid.id, todayKey);
+    return ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
+      Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Container(
+              height: 34,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: C.ink, borderRadius: BorderRadius.circular(999)),
+              child: Text('${v.emoji} ${v.name} · 가구 공통', style: T.s(13, 18, w: FontWeight.w600, c: Colors.white)),
+            ),
+            const Spacer(),
+            Tap(
+              label: day > 14 ? '다음 채소 고르기' : '채소 바꾸기',
+              onTap: () => _change(context, c, day),
+              child: Text(day > 14 ? '다음 채소 고르기' : '채소 바꾸기',
+                  style: T.s(12.5, 18, w: FontWeight.w600, c: C.blue).copyWith(decoration: TextDecoration.underline)),
+            ),
+          ]),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.only(top: 12),
+            decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Expanded(
+                  child: Text(count >= ChallengeStore.goal ? '도장판을 다 채웠어요! 멋지게 도전했어요' : '${kid.name}의 한 입 도장판',
+                      style: T.s(14.5, 20, w: FontWeight.w700)),
+                ),
+                Text.rich(TextSpan(children: [
+                  TextSpan(text: '$count', style: T.s(16, 20, w: FontWeight.w700, c: C.good)),
+                  TextSpan(text: ' / ${ChallengeStore.goal}칸', style: T.s(12, 16, c: C.sub)),
+                ])),
+              ]),
+              const SizedBox(height: 10),
+              StampRow(filled: count, size: 30),
+              const SizedBox(height: 8),
+              Text('2주 한 입 도전 · ${day.clamp(1, 99)}일째 · 스스로 맛본 날만 도장을 찍어요', style: T.s(12, 16, c: C.sub)),
+            ]),
+          ),
+        ]),
+      ),
+      const SizedBox(height: 16),
+      Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+        child: Column(children: [
+          Row(children: [
+            Expanded(
+                child: Text('오늘 ${kid.name}${josaIGa(kid.name)} ${v.name} 한 입 맛봤나요?',
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: T.s(15, 22, w: FontWeight.w700, ls: -0.4))),
+            Tap(
+              label: '${v.name} 영양·요리',
+              onTap: () => showVegDetail(context, c, v.id),
+              child: Text('${v.name} 영양·요리', style: T.s(12, 16, w: FontWeight.w600, c: C.sub).copyWith(decoration: TextDecoration.underline)),
+            ),
+          ]),
+          const SizedBox(height: 12),
+          Row(children: [
+            Expanded(
+              child: _pillBtn(todayRec.tasted ? '✓ 한 입 맛봤어요' : '한 입 맛봤어요', todayRec.tasted ? C.good : _goodBgL, todayRec.tasted ? Colors.white : C.good, () {
+                c.setDay(kid.id, todayKey, DayRecord(tasted: true, sample: todayRec.sample, filePath: todayRec.filePath));
+                showToast('오늘 ${v.name} 한 입 맛봄을 기록했어요');
+              }),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _pillBtn('오늘은 안 먹었어요', C.subtle, C.sub, () {
+                c.setDay(kid.id, todayKey, DayRecord(sample: todayRec.sample, filePath: todayRec.filePath));
+                showToast('괜찮아요. 다음에 또 한 입 도전해 봐요');
+              }),
+            ),
+          ]),
+          const SizedBox(height: 10),
+          Tap(
+            label: '오늘 접시 사진',
+            onTap: () => _daySheet(context, c, kid, v, m.today),
+            child: Container(
+              height: 38,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: C.subtle.withValues(alpha: .8), borderRadius: BorderRadius.circular(12)),
+              child: Text(todayRec.hasPhoto ? '📷  오늘 접시 사진 수정하기' : '📷  오늘 접시 사진 남기기', style: T.s(12.5, 18, w: FontWeight.w600, c: C.body2)),
+            ),
+          ),
+        ]),
+      ),
+      const SizedBox(height: 16),
+      _Calendar(store: c, kid: kid, veg: v),
+      const SizedBox(height: 16),
+      Tap(
+        label: '식단 분석 보기',
+        onTap: () => m.openAnalysisFor(kid.avatar),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: C.blue.withValues(alpha: .15))),
+          child: Row(children: [
+            Container(width: 42, height: 42, decoration: BoxDecoration(color: C.blueBg, borderRadius: BorderRadius.circular(14)), child: const Center(child: Ic('chart', size: 21, color: C.blue, stroke: 2))),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${kid.name}의 ${c.viewMonth}월 식단 분석 보기', style: T.s(14.5, 20, w: FontWeight.w700)),
+                Text('급식·저녁 식품군과 채소 맛봄 추이를 확인해요', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.s(12, 16, c: C.sub)),
+              ]),
+            ),
+            const Ic('chev', size: 18, color: C.sub),
+          ]),
+        ),
+      ),
+      const SizedBox(height: 16),
+      Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(child: Text('${v.name} 추천 저녁 요리', style: T.s(15.5, 22, w: FontWeight.w700))),
+            Tap(label: '자세히 보기', onTap: () => showVegDetail(context, c, v.id), child: Text('자세히 보기', style: T.s(12, 16, w: FontWeight.w600, c: C.blue))),
+          ]),
+          const SizedBox(height: 12),
+          for (final d in v.dishes) ...[_dishCard(d), const SizedBox(height: 10)],
+        ]),
+      ),
+    ]);
+  }
+
+  void _change(BuildContext context, ChallengeStore c, int day) {
+    showAppSheet(context, builder: (ctx) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(day > 14 ? '2주 도전이 끝났어요' : '도전 채소를 바꿀까요?', style: T.t22),
+          const SizedBox(height: 6),
+          Text(day > 14 ? '다음 채소는 부모가 고를 때만 새로 시작해요. 지금까지의 기록은 그대로 남아요.' : '채소 변경은 부모만 할 수 있어요. 지금까지의 기록은 그대로 남아요.', style: T.c13m),
+          const SizedBox(height: 16),
+          Row(children: [
+            Expanded(child: OptBtn('그대로 둘게요', onTap: () => Navigator.pop(ctx))),
+            const SizedBox(width: 8),
+            Expanded(
+                child: OptBtn('다시 고르기', selected: true, onTap: () {
+              Navigator.pop(ctx);
+              c.stop();
+            })),
+          ]),
+        ]));
+  }
+
+  Widget _pillBtn(String t, Color bg, Color fg, VoidCallback f) => Tap(
+        label: t,
+        onTap: f,
+        child: Container(height: 44, alignment: Alignment.center, decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)), child: Text(t, style: T.s(13.5, 18, w: FontWeight.w600, c: fg))),
+      );
+}
+
+class _Calendar extends StatelessWidget {
+  const _Calendar({required this.store, required this.kid, required this.veg});
+  final ChallengeStore store;
+  final KidView kid;
+  final Veg veg;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = store;
+    final m = AppScope.of(context);
+    final y = c.viewYear, mo = c.viewMonth;
+    final lead = DateTime(y, mo, 1).weekday % 7;
+    final dim = DateTime(y, mo + 1, 0).day;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+      child: Column(children: [
+        Text('${veg.name} 접시 달력', style: T.s(16, 22, w: FontWeight.w700)),
+        Text('날짜를 눌러 사진과 맛봄을 기록해요', style: T.s(12, 16, c: C.sub)),
+        const SizedBox(height: 12),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          _round('back', '이전 달', () => c.moveMonth(-1)),
+          SizedBox(width: 116, child: Text('$y년 $mo월', textAlign: TextAlign.center, style: T.s(15.5, 22, w: FontWeight.w700))),
+          _round('chev', '다음 달', () => c.moveMonth(1)),
+        ]),
+        const SizedBox(height: 16),
+        GestureDetector(
+          onHorizontalDragEnd: (d) {
+            final v = d.primaryVelocity ?? 0;
+            if (v.abs() > 200) c.moveMonth(v < 0 ? 1 : -1);
+          },
+          child: Column(children: [
+            Row(children: [
+              for (final w in '일월화수목금토'.split(''))
+                Expanded(child: Center(child: Text(w, style: T.s(11, 14, w: FontWeight.w600, c: C.sub)))),
+            ]),
+            const SizedBox(height: 8),
+            GridView.count(
+              crossAxisCount: 7,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 10,
+              children: [
+                for (var i = 0; i < lead; i++) const SizedBox.shrink(),
+                for (var d = 1; d <= dim; d++) _cell(context, m, DateTime(y, mo, d)),
+              ],
+            ),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.only(top: 12),
+          decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            _badge(15, C.good, check: true),
+            Text('  맛봄 확인', style: T.s(11, 14, c: C.sub)),
+            const SizedBox(width: 14),
+            _badge(14, const Color(0xFF8F949E)),
+            Text('  사진만 등록', style: T.s(11, 14, c: C.sub)),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _cell(BuildContext context, AppModel m, DateTime day) {
+    final key = ymd(day);
+    final r = store.recordOf(kid.id, key);
+    final isToday = day == m.today;
+    Widget? photo;
+    if (r.filePath != null) {
+      photo = Image.file(File(r.filePath!), fit: BoxFit.cover, width: 42, height: 42);
+    } else if (r.sample != null) {
+      photo = Transform.scale(scale: 1.35, child: Plate(samplePhotos[r.sample!].$2, size: 42));
+    }
+    return Tap(
+      label: '${day.month}월 ${day.day}일 ${r.tasted ? '맛봄 확인' : r.hasPhoto ? '사진 등록됨' : '기록하기'}',
+      onTap: () => _daySheet(context, store, kid, veg, day),
+      child: Center(
+        child: Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: photo == null && r.tasted ? _goodBgL : null,
+            boxShadow: isToday ? const [BoxShadow(color: Colors.white, spreadRadius: 1), BoxShadow(color: C.blue, spreadRadius: 3)] : null,
+          ),
+          child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+            if (photo != null) ...[
+              ClipOval(child: SizedBox(width: 42, height: 42, child: photo)),
+              Container(decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.black.withValues(alpha: .35))),
+            ],
+            Text('${day.day}',
+                style: T.s(13, 16,
+                    w: photo != null || r.tasted || isToday ? FontWeight.w700 : FontWeight.w500,
+                    c: photo != null ? Colors.white : r.tasted ? C.good : isToday ? C.blue : C.sub)),
+            if (r.tasted) Positioned(right: -2, bottom: -2, child: _badge(17, C.good, check: true, border: true)),
+            if (!r.tasted && r.hasPhoto) Positioned(right: -2, bottom: -2, child: _badge(14, const Color(0xFF8F949E), border: true)),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _badge(double s, Color c, {bool check = false, bool border = false}) => Container(
+        width: s,
+        height: s,
+        decoration: BoxDecoration(color: c, shape: BoxShape.circle, border: border ? Border.all(color: Colors.white, width: 2) : null),
+        child: Center(
+          child: check
+              ? Ic('check', size: s - 7, color: Colors.white, stroke: 3)
+              : Container(width: 4, height: 4, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)),
+        ),
+      );
+
+  Widget _round(String ic, String label, VoidCallback f) => Tap(
+        label: label,
+        onTap: f,
+        child: Container(width: 32, height: 32, decoration: const BoxDecoration(color: C.subtle, shape: BoxShape.circle), child: Center(child: Ic(ic, size: 16, stroke: 2.2))),
+      );
+}
+
+/// 그날의 한 입 기록 시트(HTML sheet-day). 시연 모드에서만 기기 안에 저장한다.
+void _daySheet(BuildContext context, ChallengeStore c, KidView kid, Veg v, DateTime day) {
+  final key = ymd(day);
+  var rec = c.recordOf(kid.id, key);
+  showAppSheet(context, builder: (ctx) => StatefulBuilder(builder: (ctx, set) {
+        Widget toggle(String t, bool on, Color onBg, VoidCallback f) => Expanded(
+              child: Tap(
+                label: t,
+                onTap: f,
+                child: Container(
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: on ? onBg : C.subtle, borderRadius: BorderRadius.circular(12)),
+                  child: Text(t, style: T.s(13.5, 18, w: FontWeight.w600, c: on ? Colors.white : C.sub)),
+                ),
+              ),
+            );
+        return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${day.year}년 ${day.month}월 ${day.day}일', style: T.s(12.5, 18, w: FontWeight.w600, c: C.good)),
+                Text('${kid.name} · ${v.name} 한 입 기록', style: T.s(18.5, 25, w: FontWeight.w700)),
+                const SizedBox(height: 16),
+                Text('맛봄 확인 · 아이가 알고 스스로 맛본 경우만', style: T.s(12.5, 18, w: FontWeight.w700, c: C.sub)),
+                const SizedBox(height: 8),
+                Row(children: [
+                  toggle(rec.tasted ? '✓ 자발적 한 입 맛봤어요' : '자발적 한 입 맛봤어요', rec.tasted, C.good,
+                      () => set(() => rec = DayRecord(tasted: true, sample: rec.sample, filePath: rec.filePath))),
+                  const SizedBox(width: 8),
+                  toggle('기록 지우기', !rec.tasted, C.ink, () => set(() => rec = DayRecord(sample: rec.sample, filePath: rec.filePath))),
+                ]),
+                const SizedBox(height: 16),
+                Row(children: [
+                  Expanded(child: Text('그날 먹은 접시 사진 (선택)', style: T.s(12.5, 18, w: FontWeight.w700, c: C.sub))),
+                  if (rec.hasPhoto)
+                    Tap(
+                        label: '사진 삭제',
+                        onTap: () => set(() => rec = DayRecord(tasted: rec.tasted)),
+                        child: Text('삭제', style: T.s(12, 16, w: FontWeight.w600, c: C.sub))),
+                ]),
+                const SizedBox(height: 8),
+                Tap(
+                  label: '기기에서 사진 업로드하기',
+                  onTap: () async {
+                    final f = await pickPhoto(ctx, note: '아이 얼굴이 나오지 않게 접시만 찍어 주세요');
+                    if (f != null) set(() => rec = DayRecord(tasted: rec.tasted, filePath: f.path));
+                  },
+                  child: Container(
+                    height: rec.hasPhoto ? 160 : 88,
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(color: C.subtle.withValues(alpha: .6), borderRadius: BorderRadius.circular(16), border: Border.all(color: C.border, width: 1.5)),
+                    child: rec.filePath != null
+                        ? Image.file(File(rec.filePath!), fit: BoxFit.cover, width: double.infinity)
+                        : rec.sample != null
+                            ? Center(child: Plate(samplePhotos[rec.sample!].$2, size: 140))
+                            : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                                const Text('📷', style: TextStyle(fontSize: 20)),
+                                Text('기기에서 사진 업로드하기', style: T.s(13, 18, w: FontWeight.w600)),
+                              ]),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text('샘플 식판 사진 빠른 선택', style: T.s(11.5, 16, w: FontWeight.w600, c: C.sub)),
+                const SizedBox(height: 8),
+                Row(children: [
+                  for (var i = 0; i < samplePhotos.length; i++) ...[
+                    Expanded(
+                      child: Tap(
+                        label: samplePhotos[i].$1,
+                        onTap: () => set(() => rec = DayRecord(tasted: rec.tasted, sample: i)),
+                        child: Column(children: [
+                          Container(
+                            padding: const EdgeInsets.all(2),
+                            decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: rec.sample == i ? C.good : Colors.transparent, width: 2)),
+                            child: Plate(samplePhotos[i].$2, size: 60),
+                          ),
+                          Text(samplePhotos[i].$1,
+                              maxLines: 1,
+                              style: T.s(10, 14, w: rec.sample == i ? FontWeight.w700 : FontWeight.w500, c: rec.sample == i ? C.good : C.sub)),
+                        ]),
+                      ),
+                    ),
+                    if (i < samplePhotos.length - 1) const SizedBox(width: 8),
+                  ],
+                ]),
+                const SizedBox(height: 12),
+                Center(child: Text('접시 사진은 선택이에요 · 아이 얼굴이 나오지 않게 찍어주세요', style: T.s(11, 15, c: C.sub))),
+                if (!c.demo) Center(child: Text('접시 달력 저장 API는 준비 중이에요', style: T.s(11, 15, c: C.redDeep))),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(children: [
+            Expanded(child: Btn('닫기', sec: true, height: 50, fontSize: 15, onTap: () => Navigator.pop(ctx))),
+            const SizedBox(width: 10),
+            Expanded(
+              flex: 2,
+              child: Btn('기록 저장하기', height: 50, fontSize: 15, onTap: () {
+                c.setDay(kid.id, key, rec);
+                Navigator.pop(ctx);
+                showToast('그날의 한 입 기록을 저장했어요${c.demo ? ' (시연)' : ''}');
+              }),
+            ),
+          ]),
+        ]);
+      }));
+}
+
