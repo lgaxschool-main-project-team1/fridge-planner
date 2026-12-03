@@ -128,3 +128,16 @@ def test_invalid_expected_version_reports_field_without_echoing_value(api):
     assert "private-input" not in response.text
     persist.assert_not_called()
     publish.assert_not_called()
+
+
+def test_replayed_snapshot_is_filtered_without_mutating_receipt(api):
+    client, persist, publish = api
+    stored = {**SNAPSHOT, "result": {"details": {"issues": ["internal"], "reason": "held"}}}
+    persist.return_value = stored, False
+
+    response = client.post(PATH, json=BODY, headers={"Idempotency-Key": str(uuid4())})
+
+    assert response.status_code == 202
+    assert response.json()["result"] == {"details": {"reason": "held"}}
+    assert stored["result"]["details"]["issues"] == ["internal"]
+    publish.assert_not_called()

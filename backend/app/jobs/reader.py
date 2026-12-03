@@ -1,10 +1,11 @@
 import json
 from contextlib import closing
+from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID
 
 from app.graphs.runner import JobRecord
-from app.jobs.status import JobSummary, job_to_api_summary
+from app.jobs.status import JobSummary, job_to_api_summary, ledger_statuses, to_api_status
 
 _SELECT_JOB_SUMMARY = """
 SELECT id, graph, status, version, pending_type, pending_payload, result_status, result
@@ -73,3 +74,49 @@ def read_mysql_job_summary(
         result=_json_object(result),
     )
     return job_to_api_summary(job)
+
+
+def list_mysql_jobs(
+    connection,
+    household_id: str,
+    *,
+    graph: str | None,
+    status: str | None,
+    before: tuple[datetime, str] | None,
+    limit: int,
+) -> list[JobSummary]:
+    filters = ["household_id = %s"]
+    params: list[Any] = [household_id]
+    if graph is not None:
+        filters.append("graph = %s")
+        params.append(graph)
+    if status is not None:
+        states = ledger_statuses(status)
+        filters.append("status IN %s")
+        params.append(states)
+    if before is not None:
+        created_at, job_id = before
+        filters.append("(created_at < %s OR (created_at = %s AND id < %s))")
+        params.extend((created_at, created_at, job_id))
+    params.append(limit)
+    with closing(connection.cursor()) as cursor:
+        cursor.execute(
+            "SELECT id, graph, status, version, result_status, created_at, updated_at "
+            "FROM agent_job WHERE "
+            + " AND ".join(filters)
+            + " ORDER BY created_at DESC, id DESC LIMIT %s",
+            params,
+        )
+        rows = cursor.fetchall()
+        return [
+            {
+                "job_id": job_id,
+                "graph": graph_name,
+                "status": to_api_status(state),
+                "version": version,
+                "result_status": result_status,
+                "created_at": created_at.replace(tzinfo=timezone.utc),
+                "updated_at": updated_at.replace(tzinfo=timezone.utc),
+            }
+            for job_id, graph_name, state, version, result_status, created_at, updated_at in rows
+        ]

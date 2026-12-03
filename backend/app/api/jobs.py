@@ -2,23 +2,23 @@
 
 import logging
 import os
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, Response
+from fastapi import APIRouter, Depends, Header, Query, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 from pymysql.err import MySQLError
 
 from app.api.auth import AuthenticatedUser, get_authenticated_user
-from app.api.errors import ErrorResponse, api_error
-from app.api.job_models import JobSnapshot
+from app.api.errors import ErrorResponse, api_error, documented_errors
+from app.api.job_models import JobGraph, JobHistoryPage, JobSnapshot, JobStatus
 from app.db.connection import open_mysql
 from app.graphs.runner import InMemoryJobLedger
 from app.jobs.creation import IdempotencyConflict, create_job_once
 from app.jobs.dispatch import publish_job
-from app.jobs.reader import read_mysql_job_summary
+from app.jobs.reader import is_job_id, list_mysql_jobs, read_mysql_job_summary
 from app.jobs.status import JobSummary, get_household_job_summary
 
 logger = logging.getLogger(__name__)
@@ -45,6 +45,65 @@ def get_authorized_household_ids(
     user: Annotated[AuthenticatedUser | None, Depends(get_authenticated_user)],
 ) -> frozenset[str] | None:
     return None if user is None else user.household_ids
+
+
+@router.get(
+    "/v1/households/{hid}/jobs",
+    response_model=JobHistoryPage,
+    responses=documented_errors(401, 404, 503),
+)
+def get_jobs(
+    hid: UUID,
+    response: Response,
+    authorized_household_ids: Annotated[
+        frozenset[str] | None, Depends(get_authorized_household_ids)
+    ],
+    graph: JobGraph | None = None,
+    status: JobStatus | None = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    cursor: Annotated[str | None, Query(max_length=63)] = None,
+) -> JobHistoryPage | JSONResponse:
+    if authorized_household_ids is None:
+        return api_error(401, "UNAUTHENTICATED", "로그인이 필요합니다.", no_store=True)
+    if str(hid) not in authorized_household_ids:
+        return api_error(404, "HOUSEHOLD_NOT_FOUND", "가구를 찾을 수 없습니다.", no_store=True)
+
+    before = None
+    if cursor is not None:
+        try:
+            timestamp, job_id = cursor.split("|", 1)
+            created_at = datetime.fromisoformat(timestamp)
+            if (
+                created_at.tzinfo is not None
+                or created_at.isoformat(timespec="microseconds") != timestamp
+                or not is_job_id(job_id)
+            ):
+                raise ValueError("Invalid job history cursor")
+            before = (created_at, job_id)
+        except ValueError:
+            return api_error(422, "INVALID_CURSOR", "조회 위치를 확인해 주세요.", no_store=True)
+
+    if os.environ.get("ONEEAT_JOB_READER") != "mysql":
+        return api_error(
+            503, "JOB_STORE_UNAVAILABLE", "작업 저장소를 사용할 수 없습니다.", no_store=True
+        )
+    try:
+        with open_mysql() as connection:
+            rows = list_mysql_jobs(
+                connection, str(hid), graph=graph, status=status, before=before, limit=limit + 1
+            )
+    except (MySQLError, OSError):
+        logger.exception("job store unavailable")
+        return api_error(503, "JOB_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True)
+
+    items = rows[:limit]
+    next_cursor = None
+    if len(rows) > limit:
+        last = items[-1]
+        timestamp = last["created_at"].replace(tzinfo=None).isoformat(timespec="microseconds")
+        next_cursor = f"{timestamp}|{last['job_id']}"
+    response.headers["Cache-Control"] = "no-store"
+    return JobHistoryPage(items=items, next_cursor=next_cursor)
 
 
 @router.get(

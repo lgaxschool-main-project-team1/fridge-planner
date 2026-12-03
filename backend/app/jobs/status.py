@@ -21,6 +21,32 @@ def to_api_status(ledger_status: str) -> str:
     return _STATUS_BY_LEDGER_STATE[ledger_status]
 
 
+def ledger_statuses(public_status: str) -> tuple[str, ...]:
+    return tuple(
+        state for state, public in _STATUS_BY_LEDGER_STATE.items() if public == public_status
+    )
+
+
+def _public_value(value: Any, *, in_details: bool = False) -> Any:
+    if isinstance(value, list):
+        return [_public_value(item) for item in value]
+    if isinstance(value, dict):
+        return {
+            key: _public_value(item, in_details=key == "details")
+            for key, item in value.items()
+            if key != "confirmed_by" and not (in_details and key == "issues")
+        }
+    return value
+
+
+def public_job_snapshot(snapshot: JobSummary) -> JobSummary:
+    return {
+        **snapshot,
+        "pending_input": _public_value(snapshot["pending_input"]),
+        "result": _public_value(snapshot["result"]),
+    }
+
+
 def to_pending_input(job: JobRecord) -> dict[str, Any] | None:
     """Ledger ``pending["kind"]`` -> API ``pending_input.type``; other fields pass through.
 
@@ -41,15 +67,17 @@ def to_pending_input(job: JobRecord) -> dict[str, Any] | None:
 
 
 def job_to_api_summary(job: JobRecord) -> JobSummary:
-    return {
-        "job_id": job.job_id,
-        "graph": job.graph,
-        "status": to_api_status(job.status),
-        "version": job.version,
-        "pending_input": to_pending_input(job),
-        "result_status": job.result_status,
-        "result": job.result,
-    }
+    return public_job_snapshot(
+        {
+            "job_id": job.job_id,
+            "graph": job.graph,
+            "status": to_api_status(job.status),
+            "version": job.version,
+            "pending_input": to_pending_input(job),
+            "result_status": job.result_status,
+            "result": job.result,
+        }
+    )
 
 
 def get_household_job_summary(

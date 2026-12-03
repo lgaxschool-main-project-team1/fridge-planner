@@ -25,6 +25,7 @@ from app.jobs.resume import (
     ResumeVersionConflict,
     resume_job_once,
 )
+from app.jobs.status import public_job_snapshot
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -136,4 +137,4 @@ def submit_job_response(
             )
 
     response.headers["Cache-Control"] = "no-store"
-    return snapshot
+    return public_job_snapshot(snapshot)
