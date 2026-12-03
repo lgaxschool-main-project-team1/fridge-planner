@@ -197,3 +197,46 @@ def test_demo_products_and_proofs_share_same_mock_source(demo, verified_catalog)
 
     with pytest.raises(ValueError, match="household"):
         tools.load_label_context(str(uuid4()), ["soy_sauce"])
+
+
+def test_demo_holds_when_displayed_hash_is_omitted(monkeypatch, demo, verified_catalog):
+    record, reply = run_to_resolve(monkeypatch, demo, verified_catalog, [])
+    answers = label_answers(record.pending)
+    answers["items"][0].pop("label_hash")
+
+    record = reply(answers)
+
+    assert (record.status, record.result_status) == ("done", "held")
+    assert record.result["reason"] == "needs_confirmation"
+
+
+@pytest.mark.parametrize("matching_proof", [True, False])
+def test_legacy_label_confirmation_still_checks_product_proof(
+    monkeypatch, demo, verified_catalog, matching_proof
+):
+    load_context = demo.DemoDinnerPlanTools.load_label_context
+
+    def load_legacy_context(self, household_id, ingredient_ids):
+        context = load_context(self, household_id, ingredient_ids)
+        context["product_facts"] = {}
+        for proof in context["label_proofs"].values():
+            proof.pop("label_hash")
+        return context
+
+    monkeypatch.setattr(demo.DemoDinnerPlanTools, "load_label_context", load_legacy_context)
+    record, reply = run_to_resolve(monkeypatch, demo, verified_catalog, [])
+
+    assert record.pending["kind"] == "resolve_ingredients"
+    assert all(
+        "label_hash" not in check for item in record.pending["items"] for check in item["checks"]
+    )
+    answers = label_answers(record.pending)
+    if not matching_proof:
+        answers["items"][0]["proof_id"] = "different-proof"
+
+    record = reply(answers)
+    if matching_proof:
+        assert record.pending["kind"] == "approve_plan"
+    else:
+        assert (record.status, record.result_status) == ("done", "held")
+        assert record.result["reason"] == "needs_confirmation"

@@ -36,7 +36,7 @@ docker compose -p fridge-agent-demo --env-file demo-worker.env -f compose.worker
 
 ##### 승인까지 시연할 때 (Mock 성분표)
 
-`compose.worker.demo.yaml`은 시연 전용 팩토리 `app.worker.demo_tools_factory:tools_for_job`를 마운트해 지정한다. 진간장·고추장·식용유의 **가상 제품(Mock)** 확인 증빙을 넣는 팩토리이며 실제 성분표 확인이 아니다. 식용유는 카놀라유로 가정한다. 기본 팩토리는 증빙이 없어 `resolve_ingredients`에서 보류되는 것이 정상이다. 원본 성분 자료가 없는 제품 경로라 `label_hash` 일치 검사는 시연하지 않는다.
+`compose.worker.demo.yaml`은 시연 전용 팩토리 `app.worker.demo_tools_factory:tools_for_job`를 마운트해 지정한다. 진간장·고추장·식용유의 **가상 제품(Mock)** 확인 증빙을 넣는 팩토리이며 실제 성분표 확인이 아니다. 식용유는 카놀라유로 가정한다. 기본 팩토리는 증빙이 없어 `resolve_ingredients`에서 보류되는 것이 정상이다. 시연 팩토리는 같은 Mock 원본에서 제품 정보와 증빙 해시를 생성한다.
 
 `resolve_ingredients` 대기 화면의 각 항목에서 `checks[].product_id`(시연 팩토리에서는 `mock:<재료ID>`)와 같은 확인 항목의 `label_hash`를 읽어 응답에 그대로 넣는다. 화면을 띄운 뒤 Mock 원본이 바뀌면 이전 해시로 확인할 수 없다. 화면에 없는 `proof_id`에는 `mock-proof:<재료ID>`를 쓴다. 화면의 `items`에 있는 재료를 모두 한 번씩 담는다. `expected_version`의 `3`은 예시이며, 요청 직전에 작업 조회 응답의 최신 `version` 숫자로 바꾼다. 기본 팩토리에서는 `product_id`가 `null`이고 `label_checked_ok`가 선택지에 없으므로, 해당 응답을 보내면 `422`가 반환된다.
 
