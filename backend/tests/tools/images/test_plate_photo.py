@@ -7,6 +7,7 @@ from uuid import uuid4
 
 import pytest
 from langgraph.checkpoint.memory import InMemorySaver
+from pymysql.err import OperationalError
 
 from app.db.households.consents import ConsentChoices, ConsentState
 from app.graphs.graph_b import build_graph_b
@@ -16,6 +17,7 @@ from app.tools import plate_vision
 from app.tools.errors import VisionUnavailable
 from app.tools.images import plate_photo
 from app.tools.images.plate import CalendarCrop
+from app.tools.images.validation import ImageInspectionUnavailable
 from app.worker import tools_factory
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "image_validation"
@@ -50,29 +52,63 @@ def photo_store(monkeypatch, tmp_path):
     return connection, lookup, consent, s3, provider
 
 
-@pytest.mark.parametrize(("face", "finalize_fails"), [(False, False), (False, True), (True, False)])
-def test_worker_graph_b_only_sends_the_face_free_sample(
-    monkeypatch, photo_store, face, finalize_fails
-):
+@pytest.mark.parametrize(
+    ("face", "failure"),
+    [
+        (False, None),
+        (False, "finalize"),
+        (False, "disabled"),
+        (True, None),
+        (True, "finalize"),
+        (True, "enqueue"),
+        (True, "db"),
+        (True, "s3"),
+        (True, "opencv"),
+    ],
+)
+def test_worker_graph_b_only_sends_the_face_free_sample(monkeypatch, photo_store, face, failure):
     connection, lookup, consent, s3, provider = photo_store
     filename = "plate_with_distant_face.jpg" if face else "plate_without_face.jpg"
     body = BytesIO((FIXTURES / filename).read_bytes())
     s3.get_object.return_value = {"Body": body}
+    if failure == "disabled":
+        monkeypatch.delenv("ONEEAT_PLATE_VISION_POLICY_VERSION")
+    elif failure == "db":
+        lookup.side_effect = OperationalError(2013)
+    elif failure == "s3":
+        s3.get_object.side_effect = OSError("fixture download failure")
+    elif failure == "opencv":
+        monkeypatch.setattr(
+            plate_photo, "inspect_image", Mock(side_effect=ImageInspectionUnavailable)
+        )
     events = []
 
     def finalize_photo(*args, **kwargs):
         events.append("finalize")
-        if finalize_fails:
+        if failure == "finalize":
             raise OSError("fixture S3 outage")
 
     finalize = Mock(side_effect=finalize_photo)
-    enqueue = Mock(side_effect=lambda *args, **kwargs: events.append("enqueue"))
+
+    def enqueue_photo(*args, **kwargs):
+        events.append("enqueue")
+        if failure == "enqueue":
+            raise OperationalError(2013)
+        return True
+
+    enqueue = Mock(side_effect=enqueue_photo)
     monkeypatch.setattr(plate_photo, "finalize_plate_image", finalize)
     monkeypatch.setattr(tools_factory, "open_mysql", lambda: nullcontext(connection))
     monkeypatch.setattr(tools_factory, "enqueue_meal_photo_cleanup", enqueue)
 
-    def save(record, job_id):
+    def save(record, job_id, *, photo_cleanup=None):
         events.append("save")
+        expected = {}
+        if not face:
+            expected[image_id] = None if failure == "disabled" else CROP
+        elif failure == "enqueue":
+            expected[image_id] = None
+        assert photo_cleanup == expected
         return {**record, "revision": 1}
 
     monkeypatch.setattr(tools_factory, "save_meal_record", save)
@@ -98,43 +134,62 @@ def test_worker_graph_b_only_sends_the_face_free_sample(
     job = runner.resume(
         job_id, hid, "member", job.version, {"image_id": image_id}, actor_id="adult"
     )
-    assert body.closed
+    assert body.closed == (failure not in {"db", "s3"})
     assert str(lookup.call_args.kwargs["household_id"]) == hid
     assert str(lookup.call_args.kwargs["image_id"]) == image_id
     assert lookup.call_args.args == (connection,)
 
     if face:
         assert job.pending["kind"] == "submit_plate_image"
-        assert job.pending["issues"] == ["face_detected"]
+        expected_issue = "check_failed" if failure in {"db", "s3", "opencv"} else "face_detected"
+        assert job.pending["issues"] == [expected_issue]
         provider.assert_not_called()
         consent.assert_not_called()
-        enqueue.assert_not_called()
-        assert finalize.call_args.kwargs["crop"] is None
-        assert events == ["finalize"]
+        enqueue.assert_called_once_with(
+            connection.cursor(), job_id=job_id, household_id=hid, image_id=image_id, crop=None
+        )
+        if failure == "enqueue":
+            finalize.assert_not_called()
+            job = runner.resume(
+                job_id, hid, "member", job.version, {"image_id": None}, actor_id="adult"
+            )
+            assert job.pending["kind"] == "confirm_taste"
+            job = runner.resume(
+                job_id, hid, "parent", job.version, {"tasted_knowingly": False}, actor_id="parent"
+            )
+            assert job.status == "done"
+            assert events == ["enqueue", "save"]
+        else:
+            assert finalize.call_args.kwargs["crop"] is None
+            assert events == ["enqueue", "finalize"]
     else:
         assert job.pending == {
             "kind": "confirm_taste",
             "vegetable": "브로콜리",
             "plate_state": "indeterminate",
         }
-        assert lookup.call_count == 2
-        provider.assert_called_once()
-        payload, _ = provider.call_args.args
-        assert payload["store"] is False
-        assert json.loads(payload["input"][0]["content"][0]["text"]) == {
-            "challenge_vegetable": "브로콜리"
-        }
+        if failure == "disabled":
+            provider.assert_not_called()
+            consent.assert_not_called()
+            assert lookup.call_count == 1
+        else:
+            assert lookup.call_count == 2
+            provider.assert_called_once()
+            payload, _ = provider.call_args.args
+            assert payload["store"] is False
+            assert json.loads(payload["input"][0]["content"][0]["text"]) == {
+                "challenge_vegetable": "브로콜리"
+            }
         assert not finalize.called
         job = runner.resume(
             job_id, hid, "parent", job.version, {"tasted_knowingly": False}, actor_id="parent"
         )
         assert job.status == "done"
         assert job.result["tasted_knowingly"] is False
-        assert finalize.call_args.kwargs["crop"] == CalendarCrop(**CROP)
-        enqueue.assert_called_once_with(
-            connection.cursor(), job_id=job_id, household_id=hid, image_id=image_id, crop=CROP
-        )
-        assert events == ["save", "enqueue", "finalize"]
+        expected_crop = None if failure == "disabled" else CalendarCrop(**CROP)
+        assert finalize.call_args.kwargs["crop"] == expected_crop
+        enqueue.assert_not_called()
+        assert events == ["save", "finalize"]
 
 
 @pytest.mark.parametrize("problem", ["missing", "wrong_version", "withdrawn", "deleted"])
@@ -148,7 +203,7 @@ def test_vision_requires_current_consent_and_same_stored_image(photo_store, prob
             tools.check_plate_photo(image_id)
         s3.get_object.assert_not_called()
         with pytest.raises(PermissionError):
-            tools.delete_rejected(image_id)
+            tools.require_rejected(image_id)
     else:
         s3.get_object.return_value = {
             "Body": BytesIO((FIXTURES / "plate_without_face.jpg").read_bytes())
@@ -192,3 +247,24 @@ def test_retry_stops_when_authorization_changes(monkeypatch):
             b"jpeg", None, model="test", api_key="test", can_send=Mock(side_effect=[True, False])
         )
     provider.assert_called_once()
+
+
+def test_failed_lookup_cannot_delete_a_photo_without_a_scoped_cleanup_row(monkeypatch, photo_store):
+    connection, lookup, _, storage, provider = photo_store
+    lookup.side_effect = OperationalError(2013)
+    enqueue = Mock(return_value=False)
+    finalize = Mock()
+    monkeypatch.setattr(tools_factory, "open_mysql", lambda: nullcontext(connection))
+    monkeypatch.setattr(tools_factory, "enqueue_meal_photo_cleanup", enqueue)
+    monkeypatch.setattr(plate_photo, "finalize_plate_image", finalize)
+    household_id, job_id, image_id = (str(uuid4()) for _ in range(3))
+    tools = tools_factory.MealRecordTools(ClaimedJob(job_id, household_id, "meal_record", 1, {}))
+
+    assert tools.check_plate_photo(image_id)["issues"] == ["check_failed"]
+    assert tools.delete_plate_image(image_id)["status"] == "skipped"
+    enqueue.assert_called_once_with(
+        connection.cursor(), job_id=job_id, household_id=household_id, image_id=image_id, crop=None
+    )
+    finalize.assert_not_called()
+    storage.get_object.assert_not_called()
+    provider.assert_not_called()

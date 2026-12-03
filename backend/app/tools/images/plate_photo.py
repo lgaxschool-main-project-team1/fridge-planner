@@ -40,41 +40,38 @@ class PlatePhotoTools:
     def check_plate_photo(self, image_id: str) -> dict:
         self._checked = None
         self._rejected = None
-        if not all((self.model, self.policy_version, self.bucket, self.api_key)):
-            raise PermissionError("Plate photo processing is disabled")
+        if not self.bucket:
+            raise PermissionError("Plate photo bucket is unavailable")
+        try:
+            image_uuid = UUID(image_id)
+        except ValueError:
+            raise PermissionError("Plate photo identifier is invalid") from None
         try:
             with open_mysql() as connection:
                 key = read_stored_plate_key(
-                    connection, household_id=self.household_id, image_id=UUID(image_id)
+                    connection, household_id=self.household_id, image_id=image_uuid
                 )
-            if key is None:
-                raise PermissionError("Plate photo is not available for this household")
+        except (MySQLError, OSError, ValueError, KeyError):
+            logger.warning("Plate photo lookup failed")
+            # The cleanup insert must independently match the household and image type.
+            return self._reject(image_id, "check_failed")
+        if key is None:
+            raise PermissionError("Plate photo is not available for this household")
+        try:
             with closing(photo_s3_client().get_object(Bucket=self.bucket, Key=key)["Body"]) as body:
                 jpeg = inspect_image(body.read(MAX_IMAGE_BYTES + 1))
         except ImageRejected as error:
-            self._rejected = image_id
-            return {
-                "ok": False,
-                "issues": [error.code.lower()],
-                "face_detected": error.code == "FACE_DETECTED",
-            }
-        except PermissionError:
-            raise
-        except (
-            MySQLError,
-            OSError,
-            ValueError,
-            KeyError,
-            BotoCoreError,
-            ClientError,
-            ImageInspectionUnavailable,
-        ):
-            # The graph skips automatic deletion on inaccessible or unverified references.
+            return self._reject(image_id, error.code.lower())
+        except (OSError, KeyError, BotoCoreError, ClientError, ImageInspectionUnavailable):
             logger.warning("Plate photo could not be inspected")
-            raise PermissionError("Plate photo is not available for inspection") from None
+            return self._reject(image_id, "check_failed")
 
         self._checked = (image_id, key, jpeg)
         return {"ok": True, "issues": [], "face_detected": False}
+
+    def _reject(self, image_id: str, issue: str) -> dict:
+        self._rejected = image_id
+        return {"ok": False, "issues": [issue], "face_detected": issue == "face_detected"}
 
     def _can_send(self, image_id: str, key: str) -> bool:
         try:
@@ -96,6 +93,8 @@ class PlatePhotoTools:
         checked, self._checked = self._checked, None
         if checked is None or checked[0] != image_id:
             raise VisionUnavailable("Plate photo did not pass the required checks")
+        if not all((self.model, self.policy_version, self.api_key)):
+            raise VisionUnavailable("Plate Vision is disabled")
         _, key, jpeg = checked
         return recognize_plate(
             jpeg,
@@ -114,7 +113,6 @@ class PlatePhotoTools:
             bucket=self.bucket,
         )
 
-    def delete_rejected(self, image_id: str) -> dict:
+    def require_rejected(self, image_id: str) -> None:
         if image_id != self._rejected:
             raise PermissionError("Plate photo was not rejected by inspection")
-        return self.finalize(image_id, None)

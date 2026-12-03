@@ -74,13 +74,13 @@ def expire_waiting_meal(connection: Connection, row: tuple) -> bool:
                 saved, preserved = write_meal_record(
                     connection, record, job_id, replace="unconfirmed"
                 )
-                if image_id := output["plate_image_id"]:
+                for image_id, crop in output["photo_cleanup"].items():
                     enqueue_meal_photo_cleanup(
                         cursor,
                         job_id=job_id,
                         household_id=household_id,
                         image_id=image_id,
-                        crop=output["calendar_crop"],
+                        crop=crop,
                     )
                 result = meal_record_result(saved, None, None, deadline_passed=True)
                 if preserved:
