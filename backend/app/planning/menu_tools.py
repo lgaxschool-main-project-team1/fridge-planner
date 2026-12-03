@@ -699,6 +699,77 @@ class R3MenuTools:
             plan["status"] = "excluded"
         return plan
 
+    def menu_list(self, conditions, *, query=None, offset=0, limit=20, favorite_menu_ids=()):
+        """Menus a parent may browse before the family confirmation (사전 확인·후보군) and
+        for favorite chips and search (기획서 30·32쪽). R3 draft until the R2·R3·R6
+        contract: listing is neither a confirmation nor an approval.
+
+        Lists the latest version of every catalog menu that is not retired and passes
+        this household's conditions with the same acceptance as
+        ``rank_menus`` (only A8 confirmations may remain, given in ``needs_confirmation``).
+        Today's school lunch and challenge do not filter it. Order: favorites, then name
+        (temporary until #240 decides the order).
+
+        No team data review is required (사용자 결정 2026-12-03): the parent's own
+        confirmation is the filter.
+
+        ``status``: ok | not_found (search matched no menu) | no_menu (catalog has no
+        listable menu: "준비 중") | excluded (every matching menu fails the
+        conditions) | allergy_status_missing | allergy_unresolved | conditions_invalid.
+        """
+        if (
+            type(offset) is not int  # bool is an int subclass: reject True/False
+            or type(limit) is not int
+            or offset < 0
+            or not 1 <= limit <= 50
+        ):
+            raise ValueError("offset must be >= 0 and limit 1..50")
+        result = {"status": None, "total": 0, "items": [], "next_offset": None}
+        cond = self._conditions({**conditions, "school_meal": None, "challenge": None}, ())
+        if cond.invalid_fields:
+            return {**result, "status": "conditions_invalid"}
+        if cond.unresolved_allergies or cond.unresolved_exclusions:
+            return {**result, "status": "allergy_unresolved"}
+        if cond.allergy_status == "missing":
+            return {**result, "status": "allergy_status_missing"}
+        # published() judges the latest version only, so a retired one hides older ones.
+        menus = self.catalog.published(("candidate", "testing", "verified"))
+        if not menus:
+            return {**result, "status": "no_menu"}
+        text = query.strip() if isinstance(query, str) else ""
+        if text:
+            menus = [c for c in menus if text in c["name"]]
+            if not menus:
+                return {**result, "status": "not_found"}
+        favorites = set(favorite_menu_ids)
+        items = []
+        for combo in menus:
+            issues, confirm = check_combo(combo, cond, self.catalog)
+            if issues or any(item["code"] not in A8_CONFIRMATIONS for item in confirm):
+                continue
+            items.append(
+                {
+                    "menu_id": combo["combo_id"],
+                    "version": combo["version"],
+                    "name": combo["name"],
+                    "main_food_group": MAIN_FOOD_GROUPS.get(combo["main_category"]),
+                    "favorite": combo["combo_id"] in favorites,
+                    "cooking_confirmed": combo["status"] == "verified",
+                    "time_measured": (combo.get("time") or {}).get("measured") is True,
+                    "needs_confirmation": sorted({item["code"] for item in confirm}),
+                }
+            )
+        if not items:
+            return {**result, "status": "excluded"}
+        items.sort(key=lambda item: (not item["favorite"], item["name"]))
+        end = offset + limit
+        return {
+            "status": "ok",
+            "total": len(items),
+            "items": items[offset:end],
+            "next_offset": end if end < len(items) else None,
+        }
+
     def _challenge_passes(self, combo, cond, vegetable):
         # A choice is not an approval: unchecked labels are asked at A8, anything else skips.
         scoped = replace(cond, challenge_vegetable=vegetable, school_meal={})
