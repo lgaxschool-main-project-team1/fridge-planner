@@ -21,25 +21,21 @@ class OneEatApi {
   // ── 가구(#208) ──
   /// 같은 동작 재시도는 같은 키(새 키면 가구가 하나 더 생긴다).
   Future<String> createHousehold(String displayName) async {
-    const action = 'household:create';
-    final j = await c.post('/v1/households', body: {'display_name': displayName}, idem: keys.keyFor(action));
-    keys.done(action);
+    final j = await _once('household:create:${stableHash(displayName)}',
+        (k) => c.post('/v1/households', body: {'display_name': displayName}, idem: k));
     return '${j['household_id']}';
   }
 
   Future<HouseholdDetail> household(String hid) async => HouseholdDetail.fromJson(await c.get('/v1/households/$hid'));
 
   Future<(String token, DateTime? expiresAt)> createInvitation(String hid) async {
-    final action = 'invite:$hid';
-    final j = await c.post('/v1/households/$hid/invitations', body: {'role': 'member'}, idem: keys.keyFor(action));
-    keys.done(action);
+    final j = await _once('invite:$hid:member', (k) => c.post('/v1/households/$hid/invitations', body: {'role': 'member'}, idem: k));
     return ('${j['token']}', DateTime.tryParse('${j['expires_at']}'));
   }
 
   Future<String> acceptInvitation(String token) async {
-    final action = 'invite-accept:${token.hashCode}';
-    final j = await c.post('/v1/invitations/accept', body: {'token': token}, idem: keys.keyFor(action));
-    keys.done(action);
+    // 초대 토큰은 기기에 저장하지 않고 해시만 키 이름에 쓴다.
+    final j = await _once('invite-accept:${stableHash(token)}', (k) => c.post('/v1/invitations/accept', body: {'token': token}, idem: k));
     return '${j['household_id']}';
   }
 
@@ -57,9 +53,8 @@ class OneEatApi {
   Future<String> uploadImage(String hid, {required String type, required File file, required String action}) async {
     final lower = file.path.toLowerCase();
     final ct = lower.endsWith('.png') ? 'image/png' : 'image/jpeg';
-    final j = await c.upload('/v1/households/$hid/images',
-        fields: {'image_type': type}, file: file, idem: keys.keyFor(action), contentType: ct);
-    keys.done(action);
+    final j = await _once(action,
+        (k) => c.upload('/v1/households/$hid/images', fields: {'image_type': type}, file: file, idem: k, contentType: ct));
     return '${j['image_id']}';
   }
 
@@ -71,34 +66,19 @@ class OneEatApi {
 
   /// 같은 확인(작업·버전·종류·내용)의 재시도에는 같은 키를 쓴다. 내용이 바뀌면 새 키.
   Future<JobSnapshot> respond(String hid, JobSnapshot job, String type, Json data) async {
-    final action = 'respond:${job.jobId}:${job.version}:$type:${_canon(data)}';
-    try {
-      final j = await c.post('/v1/households/$hid/jobs/${job.jobId}/responses',
-          body: {'expected_version': job.version, 'type': type, 'data': data},
-          idem: keys.keyFor(action),
-          timeout: ApiClient.slowTimeout);
-      keys.done(action);
-      return JobSnapshot.fromJson(j);
-    } on ApiException catch (e) {
-      if (!e.retryable) keys.done(action);
-      rethrow;
-    }
+    final j = await _once(
+        'respond:${job.jobId}:${job.version}:$type:${stableHash(_canon(data))}',
+        (k) => c.post('/v1/households/$hid/jobs/${job.jobId}/responses',
+            body: {'expected_version': job.version, 'type': type, 'data': data}, idem: k, timeout: ApiClient.slowTimeout));
+    return JobSnapshot.fromJson(j);
   }
 
   // ── 저녁 계획(#211) ──
   Future<String> startDinnerPlan(String hid, String mealDate, {String? adultLunch, String? adultGoal}) async {
-    final action = 'dinner:start:$hid:$mealDate';
-    try {
-      final j = await c.post('/v1/households/$hid/dinner-plans',
-          body: {'meal_date': mealDate, 'adult_lunch': adultLunch, 'adult_goal': adultGoal},
-          idem: keys.keyFor(action),
-          timeout: ApiClient.slowTimeout);
-      keys.done(action);
-      return '${j['job_id']}';
-    } on ApiException catch (e) {
-      if (!e.retryable) keys.done(action);
-      rethrow;
-    }
+    final body = {'meal_date': mealDate, 'adult_lunch': adultLunch, 'adult_goal': adultGoal};
+    final j = await _once('dinner:start:$hid:${stableHash(_canon(body))}',
+        (k) => c.post('/v1/households/$hid/dinner-plans', body: body, idem: k, timeout: ApiClient.slowTimeout));
+    return '${j['job_id']}';
   }
 
   Future<(List<DinnerPlanItem>, String?)> dinnerPlans(String hid, {String? start, String? end, int limit = 20, String? cursor}) async {
@@ -109,6 +89,32 @@ class OneEatApi {
 
   Future<DinnerPlanDetail> dinnerPlan(String hid, String planId) async =>
       DinnerPlanDetail.fromJson(await c.get('/v1/households/$hid/dinner-plans/$planId'));
+}
+
+extension on OneEatApi {
+  /// 버튼 동작 하나에 요청 키 하나. 응답을 못 받았거나(네트워크) 서버가 잠시 못 받으면(429·503·처리 중) 키를 남겨
+  /// 같은 요청을 같은 키로 다시 보낸다. 성공하거나 다시 보내도 결과가 같은 오류(409·422 등)면 키를 지운다.
+  /// 키 이름에 입력값의 해시를 넣어, 입력을 바꾸면 새 키가 된다(같은 키·다른 입력 409 방지).
+  Future<dynamic> _once(String action, Future<dynamic> Function(String key) call) async {
+    try {
+      final r = await call(keys.keyFor(action));
+      keys.done(action);
+      return r;
+    } on ApiException catch (e) {
+      if (!e.retryable) keys.done(action);
+      rethrow;
+    }
+  }
+}
+
+/// 실행마다 같은 값이 나오는 32비트 FNV-1a 해시(String.hashCode는 실행 간 같다는 보장이 없음)
+String stableHash(String s) {
+  var h = 0x811c9dc5;
+  for (final b in s.codeUnits) {
+    h ^= b;
+    h = (h * 0x01000193) & 0xffffffff;
+  }
+  return h.toRadixString(16).padLeft(8, '0');
 }
 
 String _canon(Object? v) {

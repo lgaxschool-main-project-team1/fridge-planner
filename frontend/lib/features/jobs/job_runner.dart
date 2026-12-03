@@ -37,9 +37,7 @@ class JobRunner extends ChangeNotifier {
     final s = snap;
     if (_disposed || s == null || !s.inProgress) return;
     _polls++;
-    // 처음 20초는 1.2초, 이후 3초 간격
-    final d = Duration(milliseconds: _polls < 16 ? 1200 : 3000);
-    _timer = Timer(d, refresh);
+    _timer = Timer(pollDelay(_polls), refresh);
   }
 
   /// 확인 응답. 같은 내용의 재시도에는 같은 Idempotency-Key가 쓰인다(OneEatApi.respond).
@@ -83,6 +81,10 @@ class JobRunner extends ChangeNotifier {
     super.dispose();
   }
 }
+
+/// 작업 조회 간격(한 곳에서만 정한다). 지금: 처음 약 20초는 1.2초, 이후 3초.
+/// R6 #231(처음 30초 2초, 이후 5초)이 병합되면 이 값을 명세에 맞춘다.
+Duration pollDelay(int pollCount) => Duration(milliseconds: pollCount < 16 ? 1200 : 3000);
 
 String ymd(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';

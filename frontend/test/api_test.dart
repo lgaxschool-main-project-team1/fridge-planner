@@ -163,4 +163,64 @@ void main() {
     expect(photoRejectMessage(ApiException(413)), '10MiB 이하 사진을 올려 주세요.');
     expect(photoRejectMessage(ApiException(422, code: 'FACE_DETECTED')), contains('얼굴'));
   });
+
+  group('PR #232 리뷰: 요청 키가 남아 막히지 않는다', () {
+    http.Response err(int status, String code) => http.Response.bytes(
+        utf8.encode(jsonEncode({'error': {'code': code, 'message': 'm', 'request_id': 'r'}})), status);
+
+    test('가구 개설: 503 재시도는 같은 키, 409 뒤에는 키를 지워 다시 만들 수 있다', () async {
+      final keys = <String>[];
+      final replies = [err(503, 'HOUSEHOLD_STORE_UNAVAILABLE'), err(409, 'IDEMPOTENCY_CONFLICT')];
+      final api = apiWith(MockClient((req) async {
+        keys.add(req.headers['Idempotency-Key']!);
+        if (replies.isNotEmpty) return replies.removeAt(0);
+        return http.Response(jsonEncode({'household_id': 'h1', 'display_name': 'home'}), 201);
+      }));
+      await expectLater(api.createHousehold('우리 가족'), throwsA(isA<ApiException>()));
+      await expectLater(api.createHousehold('우리 가족'), throwsA(isA<ApiException>()));
+      expect(keys[0], keys[1], reason: '503은 재시도 가능 → 같은 키');
+      expect(await api.createHousehold('우리 가족'), 'h1');
+      expect(keys[2], isNot(keys[1]), reason: '409 뒤에는 새 키');
+    });
+
+    test('표시명을 바꾸면 응답이 끊긴 뒤에도 다른 키를 쓴다', () async {
+      final keys = <String>[];
+      var first = true;
+      final api = apiWith(MockClient((req) async {
+        keys.add(req.headers['Idempotency-Key']!);
+        if (first) {
+          first = false;
+          throw http.ClientException('offline');
+        }
+        return http.Response(jsonEncode({'household_id': 'h1', 'display_name': 'x'}), 201);
+      }));
+      await expectLater(api.createHousehold('우리 가족'), throwsA(isA<ApiException>()));
+      await api.createHousehold('콩이네');
+      expect(keys[0], isNot(keys[1]));
+    });
+
+    test('초대 수락·업로드도 재시도할 수 없는 오류면 키를 지운다', () async {
+      final keys = <String>[];
+      final api = apiWith(MockClient((req) async {
+        keys.add(req.headers['Idempotency-Key']!);
+        return keys.length == 1 ? err(409, 'MEMBERSHIP_REVOKED') : http.Response(jsonEncode({'household_id': 'h1', 'role': 'member'}), 201);
+      }));
+      await expectLater(api.acceptInvitation('tok'), throwsA(isA<ApiException>()));
+      await api.acceptInvitation('tok');
+      expect(keys[0], isNot(keys[1]));
+      expect(prefs.getKeys().where((k) => k.contains('tok')), isEmpty, reason: '초대 토큰을 키 이름에 저장하지 않음');
+    });
+
+    test('사진 조회 401도 재로그인 콜백을 부른다', () async {
+      var cleared = false;
+      final api = apiWith(MockClient((req) async => err(401, 'UNAUTHENTICATED')), on401: () => cleared = true);
+      await expectLater(api.imageUrl('hid', 'img'), throwsA(isA<ApiException>()));
+      expect(cleared, isTrue);
+    });
+
+    test('stableHash는 실행마다 같은 값이다', () {
+      expect(stableHash('우리 가족'), stableHash('우리 가족'));
+      expect(stableHash('a'), isNot(stableHash('b')));
+    });
+  });
 }

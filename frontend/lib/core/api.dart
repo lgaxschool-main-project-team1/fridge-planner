@@ -164,7 +164,10 @@ class ApiClient {
         final loc = res.headers['location'];
         if (loc != null) return loc;
       }
-      throw _error(res);
+      final err = _error(res);
+      // 사진 조회도 다른 API처럼 401이면 토큰을 지우고 다시 로그인하게 한다(PR #232 리뷰).
+      if (err.unauthorized) onUnauthorized();
+      throw err;
     } on ApiException {
       rethrow;
     } on Exception {
