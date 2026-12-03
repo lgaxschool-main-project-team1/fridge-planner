@@ -171,8 +171,10 @@ class DinnerFlow extends ChangeNotifier {
   void _onJob() {
     final r = runner;
     if (r != null && r.snap == null && (r.error?.code == 'JOB_NOT_FOUND' || r.error?.status == 404)) {
-      // 재조회에서 없는 작업으로 확인됨(503 → 404 포함): 저장된 작업·메뉴 기억을 정리한다
-      reset();
+      // 재조회에서 없는 작업으로 확인됨(503 → 404 포함): 저장된 작업·메뉴 기억만 정리한다.
+      // 다른 기기에서 승인한 오늘 계획을 이미 불러왔다면 그 계획은 지우지 않는다(PR #232 리뷰).
+      // runner가 알림을 보내는 중이라 바로 폐기하지 않고, 알림이 끝난 뒤 정리한다
+      scheduleMicrotask(_forgetJob);
       return;
     }
     final s = runner?.snap;
@@ -234,6 +236,20 @@ class DinnerFlow extends ChangeNotifier {
   }
 
   /// 보류·실패·만료 뒤 새 작업으로 다시 시작(같은 입력 재추천은 서버가 하지 않는다).
+  /// 없는 작업의 기억(작업 ID·메뉴·runner)만 지운다. 불러온 계획(plan)은 유지한다.
+  Future<void> _forgetJob() async {
+    // 세대(_gen)는 올리지 않는다: 진행 중인 계획 조회 응답까지 버리면 안 되므로
+    runner?.removeListener(_onJob);
+    runner?.dispose();
+    runner = null;
+    fridgeRequired = const [];
+    selectedCandidate = null;
+    await prefs.remove(_key);
+    await prefs.remove('$_key:menu');
+    await prefs.remove('$_key:tip');
+    _notify();
+  }
+
   Future<void> reset() async {
     _gen++;
     await prefs.remove(_key);
