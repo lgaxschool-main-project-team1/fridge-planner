@@ -844,3 +844,45 @@ def test_a9_drops_challenge_that_became_invalid_while_waiting(monkeypatch):
     assert (job.status, job.result_status) == ("done", "approved")
     assert "challenge" not in tools.a8_calls[-1]["conditions"]
     assert job.result["challenge_vegetable"] is None
+
+
+@pytest.mark.parametrize(
+    ("at_a1", "at_a9", "served"),
+    [
+        ("브로콜리", "브로콜리", "브로콜리"),  # unchanged: the planned challenge stays
+        ("브로콜리", "당근", None),  # replaced while waiting: no challenge tonight
+        (None, "당근", None),  # set while waiting: the menu was not chosen for it
+    ],
+)
+def test_a9_keeps_only_the_vegetable_the_menu_was_chosen_for(monkeypatch, at_a1, at_a9, served):
+    """#233 R6 review: a household change during the A9 wait never holds the dinner."""
+    saved = {"vegetable": at_a1}
+
+    def load_menu_context(self, household_id, meal_date):
+        current = saved["vegetable"]
+        return {
+            "conditions": base_conditions(),
+            "household_challenge": current and {"vegetable": current, "start_date": "2026-11-28"},
+        }
+
+    def suggest_next_challenge(self, conditions, **kwargs):
+        return {"status": "keep", "vegetable": conditions["challenge"]["vegetable"]}
+
+    recheck_plan = Tools.recheck_plan
+
+    def recheck_with_challenge(self, menu_id, version, conditions, presence, **kwargs):
+        result = recheck_plan(self, menu_id, version, conditions, presence, **kwargs)
+        return {**result, "challenge_vegetable": conditions.get("challenge", {}).get("vegetable")}
+
+    monkeypatch.setattr(Tools, "load_menu_context", load_menu_context)
+    monkeypatch.setattr(Tools, "suggest_next_challenge", suggest_next_challenge, raising=False)
+    monkeypatch.setattr(Tools, "recheck_plan", recheck_with_challenge)
+    tools, runner, job = at_approval()
+    assert job.pending["kind"] == "approve_plan"
+
+    saved["vegetable"] = at_a9  # the parent saves a new vegetable during the wait
+    job = reply(runner, job, {"approved": True})
+
+    assert (job.status, job.result_status) == ("done", "approved")
+    assert tools.a8_calls[-1]["conditions"].get("challenge", {}).get("vegetable") == served
+    assert job.result["challenge_vegetable"] == served
