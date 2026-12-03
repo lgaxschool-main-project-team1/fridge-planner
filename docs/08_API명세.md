@@ -130,12 +130,16 @@ A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `approve_substi
 
 | 메서드 · 경로 | 기능 | 주요 입력 → 응답 |
 | --- | --- | --- |
-| POST /households/{hid}/challenges | 2주 도전 채소 시작 · 부모 | 채소 ID·시작일 → 도전 ID·기간 |
-| GET /households/{hid}/challenges | 도전과 진행 이력 | 기간·상태 → 도전 목록·다음 도전 제안 |
+| PUT /households/{hid}/challenge | 2주 도전 채소 저장 · 부모 | 채소명·기대 버전·멱등 키 → 저장 설정 |
+| GET /households/{hid}/challenge | 도전 설정·채소 목록 · 부모 | query·offset·limit → 현재 설정·상태·후보 |
 | POST /households/{hid}/dinner-plans/{plan_id}/meal-check | 식후 기록 작업 시작 | 계획 버전 → 식후 기록 작업 ID |
 | GET /households/{hid}/plate-calendar | 접시 달력 | 월·페이지 → 날짜별 맛봄 확인(`tasted`)·대기(`pending`)·기록 없음, 허용된 사진 ID |
 | GET /households/{hid}/weekly-balance | 주간 식품군 균형 | 주 시작일 → 한 줄 안내, 급식/저녁 구분 집계, '기록된 끼니 기준' 끼니 수 |
 | POST /households/{hid}/challenges/{challenge_id}/share-card | 카카오톡 공유 카드 준비 · 부모 | 공유 선택 → 허용된 공유용 데이터 |
+
+도전 설정 조회는 `current`(미설정 시 `null`), `version`(미설정 시 0), `challenge_status`, `options`를 반환한다. 후보는 `selectable`·`reason`과 목록의 `next_offset`·`hidden`을 제공한다. 부모가 `vegetable`과 `expected_version`을 유효한 `Idempotency-Key`와 함께 PUT하면 서버가 최신 조건으로 선택 가능 여부를 확인한다. 시작일은 서버가 확정 시점의 KST 날짜로 저장한다. 14일 내에는 현재 채소가 유효하지 않을 때 교체할 수 있고, 이후에는 서버가 제안한 채소만 확정할 수 있다. 저장할 수 없는 선택은 `422 CHALLENGE_UNAVAILABLE`다. 나중에·거절은 PUT을 보내지 않는다.
+
+저녁 계획 시작에 `skip_challenge_today: true`를 보낼 수 있는 사람은 해당 가구 부모다. 생략·`false`인 요청은 기존과 같은 지문을 사용한다. 같은 키에서 쉬기 여부를 바꾸면 `409 IDEMPOTENCY_CONFLICT`를 반환한다. 작업별 쉬기 값은 Worker의 메뉴 컨텍스트로 전달되며 가구의 저장 설정은 유지한다.
 
 B는 공통 작업 응답 경로에서 `confirm_meal`, `submit_plate_image`, `confirm_taste`를 제안한다.
 

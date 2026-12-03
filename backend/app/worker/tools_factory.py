@@ -43,6 +43,7 @@ class DinnerPlanTools(R3MenuTools):
     def __init__(self, job: ClaimedJob, catalog: Catalog):
         super().__init__(catalog)
         self.household_id = job.household_id
+        self.skip_challenge_today = job.request_payload.get("skip_challenge_today") is True
 
     def _require_household(self, household_id: str) -> None:
         if household_id != self.household_id:
@@ -51,7 +52,7 @@ class DinnerPlanTools(R3MenuTools):
     def load_menu_context(self, household_id: str, meal_date: str) -> dict[str, Any]:
         self._require_household(household_id)
         # The household source, child and meal history readers are not wired yet.
-        return build_menu_context(
+        context = build_menu_context(
             self.household_id,
             meal_date,
             child_id="",
@@ -60,7 +61,11 @@ class DinnerPlanTools(R3MenuTools):
             favorite_menu_ids=[],
             recent_menu_ids=[],
             conditions={},
+            include_challenge=True,
         )
+        if self.skip_challenge_today:
+            context = {**context, "preferences": {"skip_challenge_today": True}}
+        return context
 
     build_school_meal = staticmethod(build_school_meal)
 
