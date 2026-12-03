@@ -1,3 +1,11 @@
+import java.util.Properties
+
+// 카카오 네이티브 앱 키는 git에 올리지 않는 android/local.properties의 kakao.nativeAppKey에서 읽는다(#215).
+val localProps = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -27,6 +35,7 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["kakaoNativeAppKey"] = localProps.getProperty("kakao.nativeAppKey", "")
     }
 
     buildTypes {

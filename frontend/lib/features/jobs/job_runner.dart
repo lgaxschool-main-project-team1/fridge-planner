@@ -1,0 +1,233 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../core/api.dart';
+import '../../core/widgets.dart';
+import '../../data/job_backend.dart';
+import '../../data/models.dart';
+
+/// 작업 하나의 상태를 조회로 따라간다(SSE 전, #109). 재접속하면 작업 조회로 최신 상태를 복원한다.
+class JobRunner extends ChangeNotifier {
+  JobRunner(this.backend, this.jobId);
+  final JobBackend backend;
+  final String jobId;
+
+  JobSnapshot? snap;
+  ApiException? error;
+  bool sending = false; // 중복 탭 방지
+  bool _disposed = false;
+  Timer? _timer;
+  int _polls = 0;
+
+  Future<void> refresh() async {
+    try {
+      snap = await backend.job(jobId);
+      error = null;
+    } on ApiException catch (e) {
+      error = e;
+    }
+    _notify();
+    _schedule();
+  }
+
+  void _schedule() {
+    _timer?.cancel();
+    final s = snap;
+    if (_disposed || s == null || !s.inProgress) return;
+    _polls++;
+    // 처음 20초는 1.2초, 이후 3초 간격
+    final d = Duration(milliseconds: _polls < 16 ? 1200 : 3000);
+    _timer = Timer(d, refresh);
+  }
+
+  /// 확인 응답. 같은 내용의 재시도에는 같은 Idempotency-Key가 쓰인다(OneEatApi.respond).
+  Future<bool> respond(String type, Json data) async {
+    final s = snap;
+    if (s == null || sending || s.status != 'needs_input') return false;
+    sending = true;
+    error = null;
+    _notify();
+    try {
+      snap = await backend.respond(s, type, data);
+      _polls = 0;
+      sending = false;
+      _notify();
+      _schedule();
+      return true;
+    } on ApiException catch (e) {
+      sending = false;
+      error = e;
+      switch (e.code) {
+        case 'VERSION_CONFLICT':
+        case 'IDEMPOTENCY_CONFLICT':
+        case 'DEADLINE_PASSED':
+          showToast(e.userMessage);
+          await refresh(); // 최신 상태로 다시 그린다
+        default:
+          _notify();
+      }
+      return false;
+    }
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _timer?.cancel();
+    super.dispose();
+  }
+}
+
+String ymd(DateTime d) =>
+    '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+/// 오늘 저녁 계획 흐름: 작업 시작·복구, 승인된 계획 조회.
+class DinnerFlow extends ChangeNotifier {
+  DinnerFlow({required this.backend, required this.prefs, required this.scope, required this.mealDate});
+  final JobBackend backend;
+  final SharedPreferences prefs;
+  final String scope; // 가구 ID 또는 demo
+  final String mealDate;
+
+  JobRunner? runner;
+  DinnerPlanDetail? plan;
+  /// 어제 승인한 계획: 식후 기록 기한이 다음날 12:00(KST)이라 오전에는 홈에 남긴다(#212)
+  DinnerPlanDetail? yesterdayPlan;
+  ApiException? error;
+  bool starting = false;
+  bool loadingPlan = false;
+  List<Json> fridgeRequired = const []; // 사진 요청 때 받은 필요 재료(전체 목록 표시용)
+  String? selectedCandidate;
+  bool _disposed = false;
+
+  String get _key => 'dinnerJob:$scope:$mealDate';
+  JobSnapshot? get snap => runner?.snap;
+
+  Future<void> restore() async {
+    final saved = prefs.getString(_key);
+    if (saved != null) {
+      _attach(saved);
+      await runner!.refresh();
+      if (runner!.error?.code == 'JOB_NOT_FOUND' || runner!.error?.status == 404) {
+        // 없는 작업(다른 가구·삭제): 기억을 지우고 새로 시작할 수 있게 한다
+        await reset();
+      }
+      final s = runner?.snap;
+      if (s != null && s.status == 'completed' && s.result?['plan_id'] != null) {
+        await loadPlan('${s.result!['plan_id']}');
+      }
+    }
+    if (plan == null) {
+      // 다른 기기에서 승인한 오늘 계획이 있으면 보여 준다.
+      try {
+        final items = await backend.plansBetween(mealDate, mealDate);
+        if (items.isNotEmpty) await loadPlan(items.first.planId);
+      } on ApiException catch (e) {
+        error = e;
+      }
+    }
+    final kst = DateTime.now().toUtc().add(const Duration(hours: 9));
+    if (kst.hour < 12 && !backend.isMock) {
+      final y = ymd(DateTime.parse(mealDate).subtract(const Duration(days: 1)));
+      try {
+        final items = await backend.plansBetween(y, y);
+        if (items.isNotEmpty) yesterdayPlan = await backend.plan(items.first.planId);
+      } on ApiException {
+        // 어제 기록은 보조 정보라 실패해도 홈을 막지 않는다
+      }
+    }
+    _notify();
+  }
+
+  void _attach(String jobId) {
+    runner?.removeListener(_onJob);
+    runner?.dispose();
+    runner = JobRunner(backend, jobId)..addListener(_onJob);
+  }
+
+  void _onJob() {
+    final s = runner?.snap;
+    if (s?.pendingType == 'submit_fridge_image') {
+      fridgeRequired = [for (final x in (s!.pending!['required'] as List? ?? const [])) Json.from(x as Map)];
+    }
+    if (s != null && s.status == 'completed' && s.result?['plan_id'] != null && plan == null && !loadingPlan) {
+      loadPlan('${s.result!['plan_id']}');
+    }
+    _notify();
+  }
+
+  Future<void> start() async {
+    if (starting) return;
+    starting = true;
+    error = null;
+    _notify();
+    try {
+      final id = await backend.startDinner(mealDate);
+      await prefs.setString(_key, id);
+      _attach(id);
+      await runner!.refresh();
+    } on ApiException catch (e) {
+      error = e;
+    }
+    starting = false;
+    _notify();
+  }
+
+  Future<void> loadPlan(String planId) async {
+    loadingPlan = true;
+    _notify();
+    try {
+      plan = await backend.plan(planId);
+    } on ApiException catch (e) {
+      error = e;
+    }
+    loadingPlan = false;
+    _notify();
+  }
+
+  /// 보류·실패·만료 뒤 새 작업으로 다시 시작(같은 입력 재추천은 서버가 하지 않는다).
+  Future<void> reset() async {
+    await prefs.remove(_key);
+    await prefs.remove('$_key:menu');
+    await prefs.remove('$_key:tip');
+    runner?.removeListener(_onJob);
+    runner?.dispose();
+    runner = null;
+    plan = null;
+    fridgeRequired = const [];
+    selectedCandidate = null;
+    error = null;
+    _notify();
+  }
+
+  void select(String candidateId) {
+    selectedCandidate = candidateId;
+    _notify();
+  }
+
+  /// 사진·재료 확인 화면 제목용(대기 데이터에 메뉴 이름이 없어서 고른 메뉴를 기억한다)
+  String? get menuName => prefs.getString('$_key:menu');
+  String? get menuTip => prefs.getString('$_key:tip');
+  void rememberMenu(String name, String? tip) {
+    prefs.setString('$_key:menu', name);
+    if (tip != null) prefs.setString('$_key:tip', tip);
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    runner?.removeListener(_onJob);
+    runner?.dispose();
+    super.dispose();
+  }
+}

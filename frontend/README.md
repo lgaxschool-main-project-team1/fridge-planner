@@ -1,20 +1,43 @@
 # 원잇 Flutter 앱
 
-원잇의 Android·iOS 기본 프로젝트입니다. Dart 패키지 이름은 `mobile`이며 Android 패키지명과 iOS 번들 ID는 `com.oneeat.mobile`입니다. R4는 이 폴더에서 화면과 모바일 연동을 개발합니다.
+원잇의 Android·iOS 앱입니다. Dart 패키지 이름은 `mobile`이며 Android 패키지명과 iOS 번들 ID는 `com.oneeat.mobile`입니다. 화면 디자인과 흐름은 팀 공유 HTML 프로토타입 V30을 기준으로 하고, 서비스 범위·안전 원칙은 기획서를, 서버 연결은 [운영 OpenAPI](https://oneeat.duckdns.org/api/openapi.json)와 [API 명세](../docs/08_API명세.md)·[작업 상태 계약](../docs/contracts/state.md)을 따릅니다. HTML 기능별 대응과 연동 상태는 [HTML V30 대응표](docs/html_v30_mapping.md)에 있습니다.
 
-## 로컬에서 시작하기
-
-Flutter SDK와 실행할 플랫폼의 개발 도구를 준비하세요. 저장소 루트에서 다음을 실행합니다.
+## 실행
 
 ```sh
 cd frontend
-flutter doctor
 flutter pub get
 dart analyze
-flutter devices
+flutter test
 flutter run -d <device-id>
 ```
 
-`<device-id>`에는 `flutter devices`가 표시한 Android 또는 iOS 기기 ID를 넣으세요. 한글이 포함된 경로에서 `flutter analyze`가 종료되면 `dart analyze`를 사용하세요. [Flutter 분석 경로 이슈](https://github.com/flutter/flutter/issues/192079)
+첫 화면에서 **시연 모드로 둘러보기**를 누르면 서버 없이 예시 데이터로 모든 화면을 볼 수 있습니다. 시연 모드는 서버 계약과 같은 대기 종류·필드로 움직이는 시뮬레이터이며, 화면에 `시연용 예시`로 표시하고 아무것도 서버에 저장하지 않습니다. 홈 오른쪽 위 메뉴 아이콘에서 처음 설정 · 저녁 전 · 저녁 후 · 처음 상태로 시나리오를 고를 수 있습니다.
 
-Dart 정적 검사와 iOS 시뮬레이터용 빌드를 확인했습니다. Android 빌드, 기기 실행, 로그인·API 연동은 확인이 필요합니다. [API 명세 초안](../docs/08_API명세.md)
+### 실연동(카카오 로그인)
+
+키는 저장소에 커밋하지 않습니다.
+
+1. 카카오 개발자 콘솔에서 서버 `ONEEAT_KAKAO_AUDIENCE`와 같은 앱의 네이티브 앱 키를 확인하고 OpenID Connect를 켭니다.
+2. Android: git에서 제외된 `android/local.properties`에 `kakao.nativeAppKey=<네이티브 앱 키>`를 넣고, 콘솔에 패키지명과 키 해시를 등록합니다.
+3. iOS: 빌드 설정 `KAKAO_NATIVE_APP_KEY`를 git에서 제외한 xcconfig로 지정하고(`Info.plist`의 URL 스킴 `kakao$(KAKAO_NATIVE_APP_KEY)`), 콘솔에 번들 ID를 등록합니다.
+4. 실행: `flutter run --dart-define=KAKAO_NATIVE_APP_KEY=<네이티브 앱 키>`
+
+API 주소 기본값은 `https://oneeat.duckdns.org/api`이며 `--dart-define=ONEEAT_API_BASE=...`로 바꿀 수 있습니다. 원잇 액세스 토큰(15분)은 `flutter_secure_storage`에만 두고, 토큰·ID 토큰·nonce·사진 서명 URL은 로그와 화면에 남기지 않습니다.
+
+## 구조
+
+| 경로 | 맡는 일 |
+| --- | --- |
+| `lib/core/` | 디자인 토큰(`theme.dart`), HTML SVG 그림(`art.dart`), 공통 위젯·토스트·시트(`widgets.dart`), API 클라이언트·오류·`Idempotency-Key`(`api.dart`) |
+| `lib/data/` | OpenAPI 모델, 엔드포인트(`oneeat_api.dart`), 작업 백엔드(실연동·시연 시뮬레이터) |
+| `lib/app/` | 세션(모드·로그인·가구), 화면 상태, 앱 셸·하단 탭 |
+| `lib/features/` | 오늘 저녁·재료 확인·성분 확인·승인·식후 기록·냉장고·급식·도전 달력·식단 분석·내 가족·처음 설정 |
+
+## 연동 상태
+
+- **서버 연동:** 카카오 로그인·`/v1/me`, 가구 개설·초대·철회, 동의, 가족 프로필·알레르기, 사진 업로드·삭제, 저녁 계획 작업(후보 선택 → 냉장고 사진 → 한 탭 확인 → 대체 메뉴 → 성분 확인 → 부모 승인), 계획 이력·상세, 식후 기록(B) 응답
+- **준비 중(화면만, 표시함):** 급식 조회, 도전 채소 저장, 접시 달력, 식단 분석, 장보기, 오븐, 단골 메뉴, 회원 탈퇴
+- 확인한 검증: `dart analyze`, `flutter test`(23개), Android 에뮬레이터에서 시연 모드의 화면 이동과 저녁 계획·식후 기록 흐름. 실제 카카오 로그인과 운영 서버 작업 연동, iOS 빌드는 키 설정 후 확인이 필요합니다.
+
+한글이 포함된 경로에서 `flutter analyze`가 종료되면 `dart analyze`를 사용하세요. [Flutter 분석 경로 이슈](https://github.com/flutter/flutter/issues/192079)
