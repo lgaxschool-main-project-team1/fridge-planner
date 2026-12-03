@@ -48,8 +48,18 @@ def test_unavailable_key_file_keeps_vision_disabled(monkeypatch, tmp_path, file_
     }
 
 
-@pytest.mark.parametrize("problem", ["missing", "wrong_version", "revoked", "image_unavailable"])
-def test_unavailable_consent_or_photo_stops_before_s3(monkeypatch, configured, problem):
+@pytest.mark.parametrize(
+    ("problem", "reason"),
+    [
+        ("missing", "vision_unavailable"),
+        ("wrong_version", "vision_unavailable"),
+        ("revoked", "vision_unavailable"),
+        ("image_unavailable", "photo_unavailable"),
+    ],
+)
+def test_unavailable_consent_or_photo_stops_before_s3(
+    monkeypatch, configured, caplog, problem, reason
+):
     image_id = uuid4()
     connection = Mock()
     monkeypatch.setattr(fridge, "open_mysql", lambda: nullcontext(connection))
@@ -65,9 +75,12 @@ def test_unavailable_consent_or_photo_stops_before_s3(monkeypatch, configured, p
     monkeypatch.setattr(fridge, "read_stored_fridge_key", lookup)
     monkeypatch.setattr(fridge, "photo_s3_client", storage)
 
-    assert configured.check_photo_quality(str(image_id)) == {
+    with caplog.at_level("INFO", logger=fridge.__name__):
+        result = configured.check_photo_quality(str(image_id))
+
+    assert result == {
         "ok": False,
-        "reason": "photo_unavailable",
+        "reason": reason,
     }
     if problem == "image_unavailable":
         lookup.assert_called_once_with(
@@ -75,6 +88,7 @@ def test_unavailable_consent_or_photo_stops_before_s3(monkeypatch, configured, p
         )
     else:
         lookup.assert_not_called()
+        assert "Fridge Vision disabled without current photo transfer consent" in caplog.text
     storage.assert_not_called()
 
 
@@ -109,10 +123,17 @@ def test_photo_db_failure_is_logged_as_unavailable(monkeypatch, configured, capl
     storage.assert_not_called()
 
 
-def test_photo_is_checked_again_before_provider_call(monkeypatch, configured):
+@pytest.mark.parametrize("consent_revoked", [False, True])
+def test_photo_and_consent_are_checked_again_before_provider_call(
+    monkeypatch, configured, consent_revoked
+):
     image_id = str(uuid4())
+    active = ConsentState(1, ConsentChoices(service_use=True), "disclosed-v1")
+    latest = ConsentState(2, ConsentChoices(), "disclosed-v1") if consent_revoked else active
+    monkeypatch.setattr(fridge, "open_mysql", lambda: nullcontext(Mock()))
+    monkeypatch.setattr(fridge, "read_current_consent", Mock(side_effect=[active, latest]))
     key = Mock(side_effect=["images/fridge/one", None])
-    monkeypatch.setattr(configured, "_authorized_key", key)
+    monkeypatch.setattr(fridge, "read_stored_fridge_key", key)
     s3 = Mock()
     s3.get_object.return_value = {"Body": BytesIO(b"fixture")}
     monkeypatch.setattr(fridge, "photo_s3_client", lambda: s3)
@@ -123,5 +144,6 @@ def test_photo_is_checked_again_before_provider_call(monkeypatch, configured):
     assert configured.check_photo_quality(image_id)["ok"] is True
     with pytest.raises(VisionUnavailable, match="consent"):
         configured.recognize_ingredients(image_id, [{"ingredient_id": "egg", "name": "달걀"}])
+    assert key.call_count == (1 if consent_revoked else 2)
     provider.assert_not_called()
     s3.get_object.assert_called_once_with(Bucket="fixture-bucket", Key="images/fridge/one")

@@ -53,7 +53,8 @@ class FridgePhotoTools:
             with open_mysql() as connection, closing(connection.cursor()) as cursor:
                 consent = read_current_consent(cursor, str(self.household_id))
                 if not consent.choices.service_use or consent.policy_version != self.policy_version:
-                    return None
+                    logger.info("Fridge Vision disabled without current photo transfer consent")
+                    raise VisionUnavailable("Fridge Vision requires current photo transfer consent")
                 return read_stored_fridge_key(
                     connection, household_id=self.household_id, image_id=image_uuid
                 )
