@@ -510,6 +510,29 @@
           "type": "string"
         }
       }
+    },
+    "data_review": {
+      "type": "object",
+      "description": "팀 데이터 검수(#125·#239, R3 초안·계약 전). status·verification과 독립. 없으면 미검수, 있으면 모두 채워야 적재된다. 이 기록만으로 운영 추천에 열리지 않는다",
+      "required": ["reviewed_by", "cross_checked_by", "reviewed_on", "checklist"],
+      "additionalProperties": false,
+      "properties": {
+        "reviewed_by": {"enum": ["R1", "R2", "R3", "R4", "R5", "R6"], "description": "작성자"},
+        "cross_checked_by": {"enum": ["R2", "R5"], "description": "교차 대조자, 작성자와 달라야 함"},
+        "reviewed_on": {"type": "string", "format": "date"},
+        "checklist": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "source_terms_ok": {"type": "boolean", "description": "출처·이용 조건"},
+            "ingredients_mapped": {"type": "boolean", "description": "원본/변환 재료·양념 원재료 매핑"},
+            "allergens_mapped": {"type": "boolean", "description": "알레르기 코드"},
+            "steps_amounts_ok": {"type": "boolean", "description": "조리 단계·단위·분량 근거"},
+            "challenge_awareness_ok": {"type": "boolean", "description": "도전 채소 실제 포함·알림 방법. 도전 옵션이 없으면 생략"}
+          }
+        },
+        "notes": {"type": "string"}
+      }
     }
   },
   "$defs": {
