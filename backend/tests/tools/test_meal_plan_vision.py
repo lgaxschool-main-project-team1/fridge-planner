@@ -28,6 +28,8 @@ def test_explicit_empty_and_unreadable_cells_stay_distinct():
     unreadable = {
         **EXPLICIT_EMPTY,
         "cell_id": "c2",
+        "region": "18일 저녁",
+        "meal_label": "저녁",
         "menus": None,
         "status": "needs_review",
         "reason_codes": ["small_text"],
@@ -91,3 +93,28 @@ def test_cropped_image_issue_preserves_region():
     result["image_issues"] = [{"reason_code": "cropped", "region": "bottom of the table"}]
     parsed = MealPlanVisionResult.model_validate(result)
     assert parsed.image_issues[0].region == "bottom of the table"
+
+
+def test_duplicate_date_and_meal_require_distinct_slots():
+    second_cell = {**EXPLICIT_EMPTY, "cell_id": "c2", "meal_label": " 점심 "}
+    with pytest.raises(ValidationError, match="date and meal combinations"):
+        MealPlanVisionResult.model_validate(meal_plan(EXPLICIT_EMPTY, second_cell))
+
+    second_cell["meal_label"] = "저녁"
+    assert (
+        len(MealPlanVisionResult.model_validate(meal_plan(EXPLICIT_EMPTY, second_cell)).cells) == 2
+    )
+
+
+def test_known_period_cannot_be_marked_unknown():
+    result = meal_plan(EXPLICIT_EMPTY)
+    result["image_issues"] = [{"reason_code": "period_unknown", "region": None}]
+    with pytest.raises(ValidationError, match="known period"):
+        MealPlanVisionResult.model_validate(result)
+
+
+@pytest.mark.parametrize("name", ["", " \t "])
+def test_blank_menu_names_are_rejected(name):
+    cell = {**EXPLICIT_EMPTY, "menus": [{"name": name, "allergy_marking_raw": None}]}
+    with pytest.raises(ValidationError, match="menu names must not be blank"):
+        MealPlanVisionResult.model_validate(meal_plan(cell))

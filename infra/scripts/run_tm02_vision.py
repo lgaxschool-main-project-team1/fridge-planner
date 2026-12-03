@@ -13,10 +13,9 @@ from http.client import HTTPException, HTTPSConnection
 from io import BytesIO
 from pathlib import Path
 
-from PIL import Image, ImageEnhance
-
 from app.tools.images.validation import inspect_image
 from app.tools.meal_plan_vision import MealPlanVisionResult
+from PIL import Image, ImageEnhance
 
 ROOT = Path(__file__).resolve().parents[2]
 INPUT = ROOT / "docs/vision/t-m02/images/T-M02.png"
@@ -26,7 +25,7 @@ BRIGHTNESS_FACTOR = 0.9
 MAX_RESPONSE_BYTES = 1024 * 1024
 
 
-def prepare_input() -> tuple[bytes, str, dict]:
+def prepare_input(image_format: str = "png") -> tuple[bytes, str, dict]:
     source = INPUT.read_bytes()
     if sha256(source).hexdigest() != INPUT_SHA256:
         raise ValueError("T-M02 source image hash mismatch")
@@ -40,17 +39,19 @@ def prepare_input() -> tuple[bytes, str, dict]:
         with BytesIO() as buffer:
             normalized.save(buffer, format="PNG")
             png = buffer.getvalue()
-    inspect_image(png)
+    jpeg = inspect_image(png)
+    sent_image = jpeg if image_format == "jpeg" else png
 
     section = PROMPT.read_text(encoding="utf-8")
     prompt = section.split("## 입력과 프롬프트", 1)[1].split("## JSON 정답 예시", 1)[0].strip()
     return (
-        png,
+        sent_image,
         prompt,
         {
             "input_id": "T-M02",
             "source_sha256": INPUT_SHA256,
-            "sent_png_sha256": sha256(png).hexdigest(),
+            "sent_image_format": image_format,
+            "sent_image_sha256": sha256(sent_image).hexdigest(),
             "dimensions": [3200, 4528],
             "brightness_factor": BRIGHTNESS_FACTOR,
             "prompt_file": str(PROMPT.relative_to(ROOT)),
@@ -65,7 +66,10 @@ def request_response(payload: dict, api_key: str) -> tuple[int, bytes]:
             "POST",
             "/v1/responses",
             body=json.dumps(payload, ensure_ascii=False).encode(),
-            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            },
         )
         with connection.getresponse() as response:
             return response.status, response.read(MAX_RESPONSE_BYTES + 1)
@@ -76,7 +80,7 @@ def parse_output(body: dict) -> MealPlanVisionResult:
         raise ValueError("Responses API did not complete this request")
     output = body.get("output")
     if not isinstance(output, list):
-        raise ValueError("Response has no output")
+        raise TypeError("Response has no output")
     texts = [
         part.get("text")
         for item in output
@@ -95,10 +99,16 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="gpt-6-luna")
     parser.add_argument(
+        "--image-format",
+        choices=("png", "jpeg"),
+        default="png",
+        help="Send the adjusted PNG or the JPEG produced by upload validation",
+    )
+    parser.add_argument(
         "--check-inputs", action="store_true", help="Validate the local fixture only"
     )
     args = parser.parse_args()
-    png, prompt, metadata = prepare_input()
+    sent_image, prompt, metadata = prepare_input(args.image_format)
     print(json.dumps(metadata, ensure_ascii=False), flush=True)
     print("PASS T-M02 input hash, OpenCV quality and YuNet face checks", flush=True)
     if args.check_inputs:
@@ -128,8 +138,8 @@ def main() -> int:
                 "content": [
                     {
                         "type": "input_image",
-                        "image_url": "data:image/png;base64,"
-                        + base64.b64encode(png).decode("ascii"),
+                        "image_url": f"data:image/{args.image_format};base64,"
+                        + base64.b64encode(sent_image).decode("ascii"),
                         "detail": "high",
                     }
                 ],
@@ -146,8 +156,13 @@ def main() -> int:
     }
     try:
         status, raw = request_response(payload, api_key)
-    except (HTTPException, OSError):
-        print("T-M02 Responses API connection failed", file=sys.stderr)
+    except (HTTPException, OSError) as exc:
+        failure = "timeout" if isinstance(exc, TimeoutError) else "connection_failed"
+        metadata.update({"failure": failure, "contract_valid": False})
+        metadata_path.write_text(
+            json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        print(f"T-M02 Responses API request failed ({failure})", file=sys.stderr)
         return 1
     if len(raw) > MAX_RESPONSE_BYTES:
         print("T-M02 response exceeded size limit", file=sys.stderr)
@@ -159,7 +174,7 @@ def main() -> int:
     try:
         body = json.loads(raw)
         if not isinstance(body, dict):
-            raise ValueError("Expected a response object")
+            raise TypeError("Expected a response object")
         metadata.update(
             {"model_reported": body.get("model"), "provider_status": body.get("status")}
         )

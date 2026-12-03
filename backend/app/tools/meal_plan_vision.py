@@ -3,7 +3,7 @@
 from calendar import monthrange
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class _StrictModel(BaseModel):
@@ -18,6 +18,13 @@ class _Period(_StrictModel):
 class _Menu(_StrictModel):
     name: str
     allergy_marking_raw: str | None
+
+    @field_validator("name")
+    @classmethod
+    def check_name(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Meal-plan menu names must not be blank")
+        return value
 
 
 class _Cell(_StrictModel):
@@ -81,7 +88,18 @@ class MealPlanVisionResult(_StrictModel):
         if len(ids) != len(self.cells):
             raise ValueError("Meal-plan cell identifiers must be unique")
         if year is not None and month is not None:
+            if "period_unknown" in reasons:
+                raise ValueError("A known period cannot have a period_unknown issue")
             last_day = monthrange(year, month)[1]
             if any(cell.day is not None and cell.day > last_day for cell in self.cells):
                 raise ValueError("Meal-plan cell day is outside the stated month")
+            slots = set()
+            for cell in self.cells:
+                label = cell.meal_label.strip() if cell.meal_label else ""
+                if cell.day is None or not label:
+                    continue
+                slot = (cell.day, label)
+                if slot in slots:
+                    raise ValueError("Meal-plan date and meal combinations must be unique")
+                slots.add(slot)
         return self
