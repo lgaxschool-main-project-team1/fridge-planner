@@ -16,6 +16,11 @@ Rules and numbers marked "proposal" follow the #40 drafts and may still change:
   at most ``MAX_FRIDGE_ROUNDS`` retakes, then one question.
 - After the budget, one final batch question asks every unsettled ingredient;
   it is outside the budget (docs/02 section 1-2: never assume "absent").
+- A failure the parent cannot fix by retaking is not spent on the budget (#244):
+  ``vision_unavailable`` (Vision not configured, consent or lookup failure,
+  provider outage, invalid output twice) goes straight to the final batch
+  question. ``photo_unavailable`` (photo missing or not stored for this
+  household) gets one full-frame retake, then the final question.
 - Re-checking an alternative menu after A7 asks only, without a new photo (R3).
 - ``manual_ingredient_ids`` (pantry seasonings, items past the 6-photo limit) are
   never sent to Vision. They are asked with one tap, together with any photo
@@ -42,6 +47,9 @@ NOT_SEEN = "not_seen"
 CONFIRMED = "confirmed"
 FULL_FRAME = {"fridge_zone": None, "frame_region": "full_frame"}
 NO_HINT = {"fridge_zone": None, "frame_region": None}
+# Quality reasons R6 Tools return that a new photo cannot (or rarely can) fix.
+VISION_UNAVAILABLE = "vision_unavailable"
+PHOTO_UNAVAILABLE = "photo_unavailable"
 
 Presence = bool | None
 
@@ -60,7 +68,8 @@ class FridgeCheckTools(Protocol):
 
         On a schema failure the Tool retries Vision once by itself; that retry
         is not a parent retake. Raise ``app.tools.errors.VisionUnavailable`` only
-        if the retry fails too; the graph then asks for one counted retake.
+        if the retry fails too; the graph then asks the final batch question
+        without a retake (#244).
         """
 
 
@@ -123,7 +132,9 @@ def decide(
     """Next action after a photo was inspected (fridge_vision.md section 5, R2 proposal).
 
     The first matching rule wins:
-    0. nothing pending -> done; budget used -> final batch question
+    0. nothing pending -> done; budget used -> final batch question;
+       ``vision_unavailable`` -> final batch question (a retake cannot fix it);
+       ``photo_unavailable`` after one retake -> final batch question
     1. unreadable photo (or failed quality check) -> full-frame retake
     2. ``uncertain`` with a location hint -> retake that spot
     3. photo issues and a pending ``uncertain``/``not_seen`` item -> retake the issue area
@@ -140,6 +151,17 @@ def decide(
         return {"action": "done"}
     if rounds_used >= max_rounds:
         return {"action": "ask", "final": True, "ingredient_ids": pending_ids + manual_ids}
+    if vision is None and (
+        quality_reason == VISION_UNAVAILABLE
+        or (quality_reason == PHOTO_UNAVAILABLE and rounds_used >= 1)
+    ):
+        # Not the parent's photo to fix: ask once now instead of spending retakes.
+        return {
+            "action": "ask",
+            "final": True,
+            "ingredient_ids": pending_ids + manual_ids,
+            "reason": quality_reason,
+        }
 
     if vision is None or vision.get("photo_quality") != "ok":
         reason = quality_reason or "unreadable"
@@ -330,9 +352,12 @@ def add_fridge_check_nodes(builder: StateGraph, tools: FridgeCheckTools, exit_to
             for item in state["required_ingredients"]
             if item["ingredient_id"] in asked
         ]
-        answer = interrupt(
-            {"kind": "confirm_ingredients", "final": decision["final"], "items": items}
-        )
+        question = {"kind": "confirm_ingredients", "final": decision["final"], "items": items}
+        if decision.get("reason"):
+            # Why the photo could not settle these (screen copy, #244), e.g.
+            # vision_unavailable: "사진 확인을 지금 쓸 수 없어요".
+            question["reason"] = decision["reason"]
+        answer = interrupt(question)
         presence = dict(state["presence"])
         reasons = dict(state["presence_reason"])
         without = list(state["without_ingredient_ids"])

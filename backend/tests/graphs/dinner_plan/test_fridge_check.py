@@ -239,15 +239,88 @@ def test_quality_failure_retakes_without_calling_vision():
     assert job.result["presence"] == {"tofu": True}
 
 
-def test_vision_failure_after_retry_asks_for_retake():
+def test_vision_failure_after_retry_asks_the_parent_without_a_retake():
+    """#244: a retake cannot fix a Vision outage, so ask once now (final, not counted)."""
     tools = FakeFridgeTools(
         visions=[VisionUnavailable("schema"), vision(result("tofu", "confirmed"))]
     )
+    runner, job = start(tools, [TOFU, EGG])
+    job = photo(runner, job)
+
+    assert job.pending["kind"] == "confirm_ingredients"
+    assert job.pending["final"] is True
+    assert job.pending["reason"] == "vision_unavailable"
+    assert [item["ingredient_id"] for item in job.pending["items"]] == ["tofu", "egg"]
+    assert all(item["status"] is None for item in job.pending["items"])  # nothing seen
+    job = reply(
+        runner,
+        job,
+        {
+            "items": [
+                {"ingredient_id": "tofu", "present": True},
+                {"ingredient_id": "egg", "present": False},
+            ]
+        },
+    )
+    assert job.result["presence"] == {"tofu": True, "egg": False}
+    assert sum(1 for c in tools.calls if c[0] == "recognize") == 1  # no second photo
+
+
+def test_vision_unavailable_from_the_quality_check_skips_vision_and_retakes():
+    tools = FakeFridgeTools(quality=[{"ok": False, "reason": "vision_unavailable"}])
     runner, job = start(tools, [TOFU])
     job = photo(runner, job)
-    assert job.pending["kind"] == "submit_fridge_image"
-    assert job.pending["reason"] == "vision_unavailable"
+
+    assert (job.pending["kind"], job.pending["reason"]) == (
+        "confirm_ingredients",
+        "vision_unavailable",
+    )
+    assert not any(c[0] == "recognize" for c in tools.calls)
+
+
+def test_missing_photo_gets_one_retake_then_the_final_question():
+    tools = FakeFridgeTools(quality=[{"ok": False, "reason": "photo_unavailable"}])
+    runner, job = start(tools, [TOFU])
+    job = photo(runner, job)
+    assert (job.pending["kind"], job.pending["reason"]) == (
+        "submit_fridge_image",
+        "photo_unavailable",
+    )
     assert job.pending["retake_count"] == 1
+
+    job = photo(runner, job)
+
+    assert job.pending["kind"] == "confirm_ingredients"
+    assert (job.pending["final"], job.pending["reason"]) == (True, "photo_unavailable")
+
+
+def test_ordinary_questions_carry_no_reason():
+    tools = FakeFridgeTools(visions=[vision(result("tofu", "not_seen"))])
+    runner, job = start(tools, [TOFU])
+    job = photo(runner, job)
+    assert job.pending["kind"] == "confirm_ingredients"
+    assert "reason" not in job.pending
+
+
+@pytest.mark.parametrize(
+    ("reason", "rounds", "expected"),
+    [
+        ("vision_unavailable", 0, "ask"),
+        ("photo_unavailable", 0, "retake"),
+        ("photo_unavailable", 1, "ask"),
+        ("blurry", 1, "retake"),  # a parent can fix a photo problem: budget applies
+    ],
+)
+def test_decide_unfixable_failures_do_not_spend_the_budget(reason, rounds, expected):
+    out = decide(PENDING, None, reason, rounds, manual=[BROCCOLI])
+    assert out["action"] == expected
+    if expected == "ask":
+        assert out == {
+            "action": "ask",
+            "final": True,
+            "ingredient_ids": ["tofu", "egg", "broccoli"],
+            "reason": reason,
+        }
 
 
 def test_recheck_after_alternative_asks_only_new_ingredients():
