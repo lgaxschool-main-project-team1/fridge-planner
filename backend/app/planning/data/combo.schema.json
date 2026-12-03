@@ -510,6 +510,30 @@
           "type": "string"
         }
       }
+    },
+    "data_review": {
+      "type": "object",
+      "description": "팀 데이터 검수(#125·#239, R3 초안·계약 전). status·verification과 독립. 없으면 미검수, 있으면 모두 채워야 적재된다. 이 기록만으로 운영 추천에 열리지 않는다",
+      "required": ["reviewed_by", "cross_checked_by", "reviewed_on", "checklist"],
+      "additionalProperties": false,
+      "properties": {
+        "reviewed_by": {"enum": ["R1", "R2", "R3", "R4", "R5", "R6"], "description": "작성자"},
+        "cross_checked_by": {"enum": ["R2", "R5"], "description": "교차 대조자, 작성자와 달라야 함"},
+        "reviewed_on": {"type": "string", "format": "date"},
+        "checklist": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["source_terms_ok", "ingredients_mapped", "allergens_mapped", "steps_amounts_ok"],
+          "properties": {
+            "source_terms_ok": {"const": true, "description": "출처·이용 조건"},
+            "ingredients_mapped": {"const": true, "description": "원본/변환 재료·양념 원재료 매핑"},
+            "allergens_mapped": {"const": true, "description": "알레르기 코드"},
+            "steps_amounts_ok": {"const": true, "description": "조리 단계·단위·분량 근거"},
+            "challenge_awareness_ok": {"const": true, "description": "도전 채소 실제 포함·알림 방법. 도전 옵션이 있을 때만 필수(아래 allOf)"}
+          }
+        },
+        "notes": {"type": "string"}
+      }
     }
   },
   "$defs": {
@@ -742,6 +766,19 @@
         "required": [
           "verification"
         ]
+      }
+    },
+    {
+      "if": {
+        "required": ["data_review", "challenge_slot"],
+        "properties": {"challenge_slot": {"properties": {"options": {"minItems": 1}}}}
+      },
+      "then": {
+        "properties": {
+          "data_review": {
+            "properties": {"checklist": {"required": ["challenge_awareness_ok"]}}
+          }
+        }
       }
     }
   ]
