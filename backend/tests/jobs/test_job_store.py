@@ -93,7 +93,7 @@ def test_graph_start_input_includes_request_payload(monkeypatch):
     monkeypatch.setattr(worker_tasks, "open_mysql_checkpointer", fake_saver)
     monkeypatch.setattr(worker_tasks, "build_graph", lambda name, tools, checkpointer: Graph())
 
-    def fake_run(job_id, *, open_connection, invoke_graph):
+    def fake_run(job_id, *, open_connection, invoke_graph, claim):
         job = claimed({"meal_date": "2026-11-27", "adult_goal": "평소대로", "job_id": "spoofed"})
         return invoke_graph(job, None)
 
@@ -116,10 +116,10 @@ def test_graph_start_input_includes_request_payload(monkeypatch):
 
 
 def test_unreadable_stored_payload_fails_instead_of_redispatching(monkeypatch):
-    def broken(connection, job_id):
+    def broken(connection, job_id, *, claim):
         raise ValueError("Job request payload must be a JSON object")
 
-    monkeypatch.setattr(job_execution, "take_resuming_job", lambda c, j: None)
+    monkeypatch.setattr(job_execution, "take_resuming_job", lambda c, j, *, claim: None)
     monkeypatch.setattr(job_execution, "take_queued_job", broken)
     conn = FakeConnection()
 
@@ -135,8 +135,8 @@ def test_unreadable_stored_payload_fails_instead_of_redispatching(monkeypatch):
 
 
 def test_non_json_outcome_is_saved_as_failed_not_left_running(monkeypatch):
-    monkeypatch.setattr(job_execution, "take_resuming_job", lambda c, j: None)
-    monkeypatch.setattr(job_execution, "take_queued_job", lambda c, j: claimed())
+    monkeypatch.setattr(job_execution, "take_resuming_job", lambda c, j, *, claim: None)
+    monkeypatch.setattr(job_execution, "take_queued_job", lambda c, j, *, claim: claimed())
     pending = SimpleNamespace(value={"kind": "approve_plan", "day": datetime.date(2026, 11, 27)})
     claim_conn, save_conn = FakeConnection(), FakeConnection()
 
