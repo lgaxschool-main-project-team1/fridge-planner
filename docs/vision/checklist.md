@@ -14,14 +14,16 @@
 
 - [x] F02-A와 F03-A 개발용 사진의 출처와 이용 조건을 확인하고 등록했습니다.
 - [x] F02-A와 F03-A 사진을 보고 재료별 정답과 근거를 확정했습니다.
-- [ ] 호출 환경은 R6와 확인합니다. 사진, 필요한 재료 목록, 프롬프트를 모델에 보내고 모델·프롬프트 버전과 원본 JSON 위치를 적습니다. 호출 환경이 준비되지 않았다면 3번의 실제 접시 사진 정답 작업을 먼저 진행합니다. [호출 연동 #97](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/97)
-- [ ] 아래 실습표에 사람이 정한 답과 모델 답을 나란히 적습니다. 틀린 답은 어떤 재료에서 왜 달랐는지 한 줄로 남깁니다.
+- [x] F01-A·B 개발용 실제 호출 2건을 확인했습니다. 두 응답 모두 출력 계약을 통과했습니다. [개발 호출 기록 #244](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/244)
+- [ ] F02-A·F03-A의 실제 모델 호출을 진행하고, 사람이 정한 답과 모델 답의 차이를 실습표에 기록합니다. [호출 연동 #97](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/97)
+- [ ] R6와 실제 호출의 원본 응답 JSON 보관 위치를 확인하고 모델·프롬프트 버전과 함께 기록합니다.
 
 ## 3. 접시·식단표 정답 만들기
 
 - [x] 도전 채소 접시 사례 P01-C04를 등록했습니다. 잎채소의 처음 제공 상태, 식후 판정과 달력용 영역을 기록했습니다. [사진 출처](https://www.mdpi.com/2076-3417/16/11/5465)
 - [x] 접시 상태 네 가지를 예비 사례로 확인했습니다. `unchanged`, `reduced`, `almost_none`, `indeterminate`를 대조하고, 대상 접시를 특정할 수 없을 때 자르기 영역이 `null`인 규칙을 확인했습니다. [접시 판정 예시](plate_vision.md)
 - [x] M2~M5 217행을 개발용 정답 `M2-M5-dev-v1`로 확정했습니다. [검수 결과 #197](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/197#issuecomment-7338165551)
+- [x] T-M02 JPEG 실제 응답을 확정 정답표 `T-M02-test-v1`과 비교했습니다. 날짜·끼니 78/78, 메뉴명·순서 53/78(67.95%)입니다. [R1 채점 결과 #97](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/97#issuecomment-7370881704)
 - [ ] 모델 호출 후 접시 상태·자르기와 식단표 날짜·칸 판독 결과를 정답과 비교합니다.
 
 ## 4. 최종 평가 남기기
@@ -36,7 +38,7 @@
 
 | 사진 ID / 재료 | 기대 답과 근거 | 실제 모델 답 | 차이 또는 다음 수정 |
 | --- | --- | --- | --- |
-| F01-A·B / 재료 9건 | 원본 대조 및 모의 채점 완료. F01-B 두부는 R5 확인 후 not_seen. | 호출 전 | R6 환경 대기 |
+| F01-A·B / 재료 9건 | 원본 대조 및 모의 채점 완료. F01-B 두부는 R5 확인 후 `not_seen`, 토마토는 사람 초안에서 `uncertain`. | `gpt-6-luna` 실제 개발 호출 2건, 출력 계약 모두 통과. F01-B 토마토는 `not_seen`. | 토마토 판정은 `uncertain`에서 `not_seen`으로 달랐고, 두 판정 모두 부모 확인으로 이어집니다. [#244 검증 기록](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/244) |
 | F02-C01 / 두부 후보 | 외형 모호 · ambiguous_item 초안 | 호출 전 | 출처·이용 범위 확인 |
 | F02-A / 재료 4건 | 개발용 사진·정답 확정. 치즈 label_unreadable 사례 | 호출 전 | 실제 모델 호출 |
 | F03-A / 재료 4건 | 개발용 사진·정답 확정 | 호출 전 | 실제 모델 호출 |
