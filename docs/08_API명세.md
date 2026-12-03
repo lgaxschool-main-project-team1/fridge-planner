@@ -59,6 +59,8 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 
 이미지 유형은 `fridge`, `plate_after`, `meal_schedule`이다. 오류·재촬영에는 코드와 사용자 안내를 포함한다. 얼굴이 감지된 접시 사진은 영속 저장과 외부 Vision 호출 전에 차단한다(`422 FACE_DETECTED` 제안). 식단표 원본 정리는 확인한 메뉴의 저장이 성공한 뒤 또는 재촬영 후에도 판독 불가로 종료할 때 실행한다. 삭제 실패 시 같은 이미지 ID로 재시도할 수 있으며, 그동안 콘텐츠 URL 발급을 차단한다. 객체 저장 키를 별도 응답 필드로 제공하지 않으며 영구 공개 URL은 발급하지 않는다. 허용 파일 형식·크기와 사진 보존 기간은 합의 대상이다.
 
+식단표(`meal_schedule`)는 흰 배경이어도 글자 대비가 충분하면 업로드할 수 있다. 검사용 회색조 영상의 평균 밝기가 235를 넘으면 `P95 − P01`이 30 이상일 때 선명도 검사를 계속한다. 어두운 사진과 밝지만 대비가 부족한 사진은 `422 IMAGE_LIGHTING`, 초점이 흐린 사진은 `422 IMAGE_BLURRY`다. 얼굴 검사 뒤 밝기 조정 없이 JPEG로 저장한다.
+
 가족 조건 프로필은 첫 수정 전 버전이 `0`이다. `members` 항목은 프로필 내부의 UUID `member_id`, `kind`(`adult` 또는 `child`), `nickname`을 받는다. 아이는 `age`(4~8세)와 `affiliation`(`elementary_school`, `kindergarten`, `daycare`, `none`)을 함께 받는다. 프로필 구성원 ID는 로그인 계정이나 가구 초대의 멤버십 ID와 별개다. `adult_count`·`child_count`는 구성원 목록 기준으로 반환한다.
 
 `PATCH`는 `members`, `adult_goal`, `allergies` 중 전달된 필드를 갱신한다. 목록을 전달하면 해당 목록 전체를 교체한다. `adult_goal: null`은 목표를 지운다. 알레르기 항목에는 `member_id`, `status`, `ingredients`가 필요하다. `present`는 재료를 하나 이상 받으며 `absent`·`unknown`은 빈 배열을 받는다. 미등록·동의 철회 시에는 해당 구성원의 알레르기 상태를 `unknown`으로 반환한다. 철회 시 저장값을 삭제하고 프로필 버전을 올린다. 재동의 후 필요한 정보를 다시 등록한다.

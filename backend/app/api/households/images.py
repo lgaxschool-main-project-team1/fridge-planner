@@ -179,7 +179,7 @@ def upload_image(
             )
 
         original = file.file.read(MAX_IMAGE_BYTES + 1)
-        jpeg = inspect_image(original)
+        jpeg = inspect_image(original, document=image_type == "meal_schedule")
         digest = sha256(image_type.encode("ascii") + b"\0")
         digest.update(original)
         bucket = os.environ.get("ONEEAT_PHOTO_BUCKET", "").strip()
