@@ -1,4 +1,8 @@
+import json
 from dataclasses import dataclass, field
+from io import BytesIO
+from unittest.mock import Mock
+from uuid import uuid4
 
 import pytest
 from fridge_check_harness import build_fridge_check_graph
@@ -9,6 +13,7 @@ from app.graphs.runner import GraphRunner, InMemoryJobLedger, InvalidAnswer
 
 # Imported from where an R6 Tool raises it, not from the graph module.
 from app.tools.errors import VisionUnavailable
+from app.tools.images import fridge
 
 HOUSEHOLD = "house-1"
 TOFU = {"ingredient_id": "tofu", "name": "두부"}
@@ -180,6 +185,41 @@ def test_not_seen_is_asked_and_parent_settles_it():
     assert check["ingredient_id"] == "tofu" and check["present"] is False
     assert check["vision_reason"] == "no_visible_evidence"
     assert check["confirmed_by"] == {"role": "parent", "id": "user-1"}
+
+
+def test_worker_photo_adapter_leaves_unseen_food_for_the_parent(monkeypatch, tmp_path):
+    monkeypatch.setenv("ONEEAT_FRIDGE_VISION_MODEL", "fixture-vision")
+    monkeypatch.setenv("ONEEAT_FRIDGE_VISION_POLICY_VERSION", "fixture-consent")
+    key_file = tmp_path / "openai_api_key"
+    key_file.write_text("fixture-key\n")
+    monkeypatch.setenv("ONEEAT_FRIDGE_VISION_KEY_FILE", str(key_file))
+    monkeypatch.setenv("ONEEAT_PHOTO_BUCKET", "fixture-bucket")
+    tools = fridge.FridgePhotoTools(str(uuid4()))
+    monkeypatch.setattr(tools, "_authorized_key", lambda _: "fixture-key")
+    storage = Mock()
+    storage.get_object.return_value = {"Body": BytesIO(b"image")}
+    monkeypatch.setattr(fridge, "photo_s3_client", lambda: storage)
+    monkeypatch.setattr(fridge, "inspect_image", lambda _: b"checked-jpeg")
+
+    def provider(payload, _):
+        photo_id = json.loads(payload["input"][0]["content"][0]["text"])["photo_id"]
+        return json.dumps(
+            {
+                "photo_id": photo_id,
+                **vision(result("tofu", "not_seen"), result("egg", "confirmed")),
+            }
+        )
+
+    monkeypatch.setattr("app.tools.fridge_vision._response_text", provider)
+    runner, job = start(tools, [TOFU, EGG])
+    job = photo(runner, job, str(uuid4()))
+
+    assert job.pending["kind"] == "confirm_ingredients"
+    assert [(item["ingredient_id"], item["status"]) for item in job.pending["items"]] == [
+        ("tofu", "not_seen"),
+    ]
+    job = reply(runner, job, {"items": [{"ingredient_id": "tofu", "present": True}]})
+    assert job.result["presence"] == {"tofu": True, "egg": True}
 
 
 def test_without_keeps_presence_unknown_and_is_handed_to_r3():

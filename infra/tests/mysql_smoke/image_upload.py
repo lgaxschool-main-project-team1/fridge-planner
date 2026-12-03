@@ -20,6 +20,7 @@ from app.db.households.images import (
     mark_image_upload_failed,
     read_image_content_key,
     read_image_status,
+    read_stored_fridge_key,
     reserve_image_upload,
 )
 from app.tools.images.plate import CalendarCrop, finalize_plate_image
@@ -102,6 +103,12 @@ def main() -> None:
             (str(household_id),),
         )
         assert cursor.fetchone() == (1,)
+        assert (
+            read_stored_fridge_key(
+                connection, household_id=household_id, image_id=UUID(image_id)
+            )
+            is None
+        )
         assert mark_image_stored(
             connection, household_id=household_id, image_id=image_id
         )
@@ -137,6 +144,31 @@ def main() -> None:
             (str(other_household_id), member_id),
         )
         lookup = {"household_id": household_id, "image_id": UUID(image_id)}
+        assert read_stored_fridge_key(connection, **lookup) == object_keys[0]
+        assert (
+            read_stored_fridge_key(
+                connection, household_id=other_household_id, image_id=UUID(image_id)
+            )
+            is None
+        )
+        other_type = reserve_image_upload(
+            connection,
+            household_id=household_id,
+            user_id=user_id,
+            image_type="plate_after",
+            request_key=uuid4(),
+            request_hash=request_hash,
+        )
+        assert mark_image_stored(
+            connection, household_id=household_id, image_id=other_type.image_id
+        )
+        assert (
+            read_stored_fridge_key(
+                connection, household_id=household_id, image_id=UUID(other_type.image_id)
+            )
+            is None
+        )
+        print("MySQL fridge photo: only stored fridge images in the job household are readable.")
         assert read_image_status(connection, **lookup, user_id=user_id) == (
             "fridge",
             "stored",

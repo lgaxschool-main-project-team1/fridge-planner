@@ -11,7 +11,7 @@ from app.jobs.worker_claim import ClaimedJob
 from app.planning.catalog import Catalog, load_catalog
 from app.planning.menu_tools import R3MenuTools
 from app.planning.school_meal import build_school_meal
-from app.tools.errors import VisionUnavailable
+from app.tools.images.fridge import FridgePhotoTools
 from app.tools.menu_context import build_menu_context
 from app.tools.school_meal_fallback import fetch_neis_meals_with_fallback
 
@@ -38,12 +38,13 @@ def create_tools_factory(
 
 
 class DinnerPlanTools(R3MenuTools):
-    """Use real rules and consent-filtered data with photo recognition disabled."""
+    """Use real rules and consent-filtered data for dinner planning."""
 
     def __init__(self, job: ClaimedJob, catalog: Catalog):
         super().__init__(catalog)
         self.household_id = job.household_id
         self.skip_challenge_today = job.request_payload.get("skip_challenge_today") is True
+        self.fridge_photos = FridgePhotoTools(job.household_id)
 
     def _require_household(self, household_id: str) -> None:
         if household_id != self.household_id:
@@ -70,10 +71,10 @@ class DinnerPlanTools(R3MenuTools):
     build_school_meal = staticmethod(build_school_meal)
 
     def check_photo_quality(self, image_id: str) -> dict[str, Any]:
-        return {"ok": False, "reason": "vision_unavailable"}
+        return self.fridge_photos.check_photo_quality(image_id)
 
     def recognize_ingredients(self, image_id: str, required: list[dict]) -> dict[str, Any]:
-        raise VisionUnavailable("Fridge Vision is not configured")
+        return self.fridge_photos.recognize_ingredients(image_id, required)
 
     def load_label_context(self, household_id: str, ingredient_ids: list[str]) -> dict[str, Any]:
         self._require_household(household_id)

@@ -17,12 +17,18 @@ services:
       ONEEAT_MYSQL_PASSWORD_FILE: /run/secrets/mysql_runtime_password
       ONEEAT_MYSQL_CA_FILE: /run/secrets/redis_ca
       ONEEAT_NEIS_API_KEY: ${ONEEAT_NEIS_API_KEY:-}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-ap-northeast-2}
+      ONEEAT_PHOTO_BUCKET: ${ONEEAT_PHOTO_BUCKET:-}
+      ONEEAT_FRIDGE_VISION_MODEL: ${ONEEAT_FRIDGE_VISION_MODEL:-}
+      ONEEAT_FRIDGE_VISION_POLICY_VERSION: ${ONEEAT_FRIDGE_VISION_POLICY_VERSION:-}
+      ONEEAT_FRIDGE_VISION_KEY_FILE: /run/secrets/openai_api_key
       # Dotted path to the dinner Tools factory (R2/R3). Empty: oneeat.run_job is not registered.
       ONEEAT_DINNER_TOOLS_FACTORY: ${ONEEAT_DINNER_TOOLS_FACTORY:-}
     secrets:
       - redis_password
       - redis_ca
       - mysql_runtime_password
+      - openai_api_key
     command: [celery, -A, app.worker.celery_app:app, worker, --loglevel=INFO, --concurrency=2, "--queues=fridge-infra,oneeat-jobs", --hostname=celery@%h]
     stop_grace_period: 60s
     healthcheck:
@@ -45,3 +51,6 @@ secrets:
     file: ${WORKER_SECRETS_DIR:?Set absolute secrets directory}/redis-ca.crt
   mysql_runtime_password:
     file: ${WORKER_SECRETS_DIR:?Set absolute secrets directory}/mysql_runtime_password
+  openai_api_key:
+    # A blank secret keeps Vision disabled and existing Worker deployments bootable.
+    file: ${OPENAI_API_KEY_HOST_FILE:-/dev/null}
