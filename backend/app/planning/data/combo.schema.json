@@ -523,12 +523,13 @@
         "checklist": {
           "type": "object",
           "additionalProperties": false,
+          "required": ["source_terms_ok", "ingredients_mapped", "allergens_mapped", "steps_amounts_ok"],
           "properties": {
-            "source_terms_ok": {"type": "boolean", "description": "출처·이용 조건"},
-            "ingredients_mapped": {"type": "boolean", "description": "원본/변환 재료·양념 원재료 매핑"},
-            "allergens_mapped": {"type": "boolean", "description": "알레르기 코드"},
-            "steps_amounts_ok": {"type": "boolean", "description": "조리 단계·단위·분량 근거"},
-            "challenge_awareness_ok": {"type": "boolean", "description": "도전 채소 실제 포함·알림 방법. 도전 옵션이 없으면 생략"}
+            "source_terms_ok": {"const": true, "description": "출처·이용 조건"},
+            "ingredients_mapped": {"const": true, "description": "원본/변환 재료·양념 원재료 매핑"},
+            "allergens_mapped": {"const": true, "description": "알레르기 코드"},
+            "steps_amounts_ok": {"const": true, "description": "조리 단계·단위·분량 근거"},
+            "challenge_awareness_ok": {"const": true, "description": "도전 채소 실제 포함·알림 방법. 도전 옵션이 있을 때만 필수(아래 allOf)"}
           }
         },
         "notes": {"type": "string"}
@@ -765,6 +766,19 @@
         "required": [
           "verification"
         ]
+      }
+    },
+    {
+      "if": {
+        "required": ["data_review", "challenge_slot"],
+        "properties": {"challenge_slot": {"properties": {"options": {"minItems": 1}}}}
+      },
+      "then": {
+        "properties": {
+          "data_review": {
+            "properties": {"checklist": {"required": ["challenge_awareness_ok"]}}
+          }
+        }
       }
     }
   ]

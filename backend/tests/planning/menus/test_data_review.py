@@ -55,7 +55,10 @@ def test_every_checklist_item_is_required(seed, item, value):
     ("over", "problem"),
     [
         ({"reviewed_by": "R9"}, "reviewed_by"),
-        ({"cross_checked_by": "R3"}, "cross_checked_by"),  # the author cannot cross-check
+        ({"reviewed_by": []}, "reviewed_by"),
+        ({"cross_checked_by": {}}, "cross_checked_by"),
+        ({"reviewed_by": "R5", "cross_checked_by": "R5"}, "cross_checked_by"),  # no self-check
+        ({"cross_checked_by": "R3"}, "cross_checked_by"),
         ({"cross_checked_by": "R1"}, "cross_checked_by"),  # only R5 or R2 cross-check
         ({"cross_checked_by": None}, "cross_checked_by"),
         ({"reviewed_on": "12/03"}, "reviewed_on"),

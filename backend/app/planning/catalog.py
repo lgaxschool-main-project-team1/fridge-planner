@@ -113,10 +113,10 @@ def data_review_problems(combo: dict[str, Any], today: dt.date | None = None) ->
         return ["missing"]
     problems = []
     author = review.get("reviewed_by")
-    if author not in REVIEWER_IDS:
+    if not isinstance(author, str) or author not in REVIEWER_IDS:
         problems.append("reviewed_by")
     checker = review.get("cross_checked_by")
-    if checker not in CROSS_CHECKER_IDS or checker == author:
+    if not isinstance(checker, str) or checker not in CROSS_CHECKER_IDS or checker == author:
         problems.append("cross_checked_by")
     try:
         if dt.date.fromisoformat(review.get("reviewed_on")) > (today or dt.date.today()):
