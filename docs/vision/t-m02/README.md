@@ -8,3 +8,18 @@
 - SHA-256은 `1ceb27da1a2bf834f82e28f3e0d69226b07321cde4ac7a2b5a05b9abf495c4a0`이다.
 
 실행 결과는 [이슈 #97](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/97)에 모델 ID, 프롬프트 버전, 파싱된 `tm02_response.json`, 원본 응답 위치와 함께 남긴다.
+
+### 로컬 실행
+
+저장소 루트에서 백엔드 가상환경을 사용한다.
+
+```bash
+PYTHONPATH=backend backend/.venv/bin/python infra/scripts/run_tm02_vision.py --check-inputs
+PYTHONPATH=backend backend/.venv/bin/python infra/scripts/run_tm02_vision.py
+```
+
+첫 명령은 사진·프롬프트 해시와 OpenCV·YuNet 검사만 실행한다. 원본 PDF의 흰 배경이 현재 사진 품질 검사에서 밝기 상한을 넘으므로, 이 공개 실습 입력의 밝기를 0.9배로 조정한 PNG를 검사하고 전송한다. 3200×4528 크기와 표 레이아웃을 유지하며 원본과 전송본의 SHA-256을 각각 기록한다.
+
+둘째 명령은 `gpt-6-luna`로 한 번 호출한다. 로컬 `OPENAI_API_KEY`가 비어 있으면 터미널에서 키를 숨김 입력으로 받는다. `Results:`에 표시된 임시 폴더에 실제 프롬프트, 모델·해시·검증 상태를 기록한 `run.json`, 검증 전 `tm02_raw_response.json`, 계약을 통과한 `tm02_response.json`을 저장한다. 필요하면 `--model`로 비교 모델을 지정할 수 있다.
+
+계약 통과는 형식과 상태의 일관성 확인이다. 날짜·끼니·메뉴 원문의 정확도는 R1의 정답 78칸과 대조한다. `menus: null`은 판독 불가이며, `menus: []`는 명시적 공란이다. 실습 출력은 부모 확인이나 운영 급식 저장에 사용하지 않는다.
