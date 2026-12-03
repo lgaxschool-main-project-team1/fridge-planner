@@ -186,9 +186,10 @@ class _StartScreenState extends State<StartScreen> {
     try {
       await SessionScope.read(context).loginWithKakao();
     } on KakaoLoginCancelled {
-      // 사용자가 닫음: 안내 없이 그대로 둔다
+      // 사용자가 닫았거나 그사이 시연 모드를 골랐음: 안내 없이 그대로 둔다
     } on ApiException catch (e) {
       // 401 KAKAO_LOGIN_REJECTED: 새 challenge로 처음부터(다음 탭에서 새 nonce)
+      if (!mounted) return;
       setState(() => _err = e.code == 'KAKAO_LOGIN_REJECTED' ? '로그인을 확인하지 못했어요. 다시 시도해 주세요.' : e.userMessage);
     }
     if (mounted) setState(() => _busy = false);
@@ -219,7 +220,8 @@ class _StartScreenState extends State<StartScreen> {
               Text('개발 빌드에 카카오 앱 키가 없어 로그인할 수 없어요. (--dart-define=KAKAO_NATIVE_APP_KEY)', style: T.c12m),
             ],
             const SizedBox(height: 10),
-            Btn('시연 모드로 둘러보기', sec: true, onTap: s.enterDemo),
+            // 로그인 중에는 시연 진입을 막는다(늦게 끝난 로그인이 모드를 바꾸지 않게, Session도 세대 검사)
+            Btn('시연 모드로 둘러보기', sec: true, onTap: _busy ? null : s.enterDemo),
             const SizedBox(height: 8),
             Center(child: Text('시연 모드는 예시 데이터로만 움직이고 서버에 저장하지 않아요', style: T.c12m)),
           ]),

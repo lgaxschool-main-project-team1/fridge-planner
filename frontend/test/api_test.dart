@@ -20,8 +20,15 @@ void main() {
     prefs = await SharedPreferences.getInstance();
   });
 
-  OneEatApi apiWith(MockClient client, {void Function()? on401}) => OneEatApi(
-      ApiClient(baseUrl: 'https://example.test/api', token: () async => 'tkn', onUnauthorized: on401 ?? () {}, client: client),
+  OneEatApi apiWith(MockClient client, {void Function()? on401, void Function(String?)? on401Token}) => OneEatApi(
+      ApiClient(
+          baseUrl: 'https://example.test/api',
+          token: () async => 'tkn',
+          onUnauthorized: (t) {
+            on401?.call();
+            on401Token?.call(t);
+          },
+          client: client),
       IdempotencyKeys(prefs));
 
   test('같은 확인 응답의 재시도는 같은 Idempotency-Key를 쓴다(네트워크 오류 후)', () async {
@@ -222,5 +229,14 @@ void main() {
       expect(stableHash('우리 가족'), stableHash('우리 가족'));
       expect(stableHash('a'), isNot(stableHash('b')));
     });
+  });
+
+  test('401 콜백에는 그 요청이 실제로 쓴 토큰이 전달된다(이전 토큰의 401로 새 세션을 끊지 않기 위함)', () async {
+    String? used;
+    final api = apiWith(
+        MockClient((req) async => http.Response(jsonEncode({'error': {'code': 'UNAUTHENTICATED', 'message': 'x', 'request_id': 'r'}}), 401)),
+        on401Token: (t) => used = t);
+    await expectLater(api.me(), throwsA(isA<ApiException>()));
+    expect(used, 'tkn');
   });
 }

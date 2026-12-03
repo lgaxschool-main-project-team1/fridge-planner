@@ -90,13 +90,16 @@ class IdempotencyKeys {
 
 typedef TokenGetter = Future<String?> Function();
 
+/// 401을 받은 요청이 실제로 쓴 토큰. 로그아웃 전에 보낸 요청의 401이 새 세션을 끊지 않게 비교한다(PR #232 리뷰).
+typedef UnauthorizedHandler = void Function(String? tokenUsed);
+
 class ApiClient {
   ApiClient({required this.baseUrl, required this.token, required this.onUnauthorized, http.Client? client})
       : _http = client ?? http.Client();
 
   final String baseUrl; // 예: https://oneeat.duckdns.org/api
   final TokenGetter token;
-  final VoidCallback onUnauthorized;
+  final UnauthorizedHandler onUnauthorized;
   final http.Client _http;
 
   static const defaultTimeout = Duration(seconds: 15);
@@ -166,7 +169,7 @@ class ApiClient {
       }
       final err = _error(res);
       // 사진 조회도 다른 API처럼 401이면 토큰을 지우고 다시 로그인하게 한다(PR #232 리뷰).
-      if (err.unauthorized) onUnauthorized();
+      if (err.unauthorized) onUnauthorized(_bearer(res));
       throw err;
     } on ApiException {
       rethrow;
@@ -191,10 +194,15 @@ class ApiClient {
       return jsonDecode(utf8.decode(res.bodyBytes));
     }
     final err = _error(res);
-    if (err.unauthorized) onUnauthorized();
+    if (err.unauthorized) onUnauthorized(_bearer(res));
     // 요청 ID만 개발 로그에 남긴다(토큰·본문·URL 서명은 남기지 않음).
     if (kDebugMode) debugPrint('API ${res.statusCode} ${err.code} request_id=${err.requestId}');
     throw err;
+  }
+
+  static String? _bearer(http.Response res) {
+    final h = res.request?.headers['Authorization'];
+    return h != null && h.startsWith('Bearer ') ? h.substring(7) : null;
   }
 
   ApiException _error(http.Response res) {

@@ -26,7 +26,7 @@ const Map<String, List<DocBlock>> docs = {
     ('h', '제2조 (서비스의 제공 범위)'),
     ('li', ['아이 급식과 겹치지 않는 저녁 메뉴 추천', '냉장고 재료 확인과 알레르기 성분 확인 안내', '아이 급식 식단 불러오기', '채소 한 입 도전 달력', '가족 식단 분석 리포트', 'LG ThinQ 기기 연동(사용자가 연결한 경우)']),
     ('h', '제3조 (회원 가입과 탈퇴)'),
-    ('p', '회원은 약관과 개인정보 수집·이용에 동의하고 가입합니다. 회원은 언제든지 [내 가족 › 회원 탈퇴]에서 탈퇴할 수 있습니다.'),
+    ('p', '회원은 약관과 개인정보 수집·이용에 동의하고 가입합니다. 회원은 언제든지 탈퇴를 요청할 수 있습니다. 앱 안의 탈퇴 처리는 준비 중이며, 그전까지 [내 가족 › 회원 탈퇴] 화면의 안내에 따라 운영팀에 요청하면 처리합니다.'),
     ('h', '제4조 (회원의 의무)'),
     ('p', '회원은 가족 구성원과 아이의 정보를 사실대로 입력해야 하며, 아이 이름은 별칭으로 입력합니다. 계정을 다른 사람에게 빌려주거나 양도할 수 없습니다. 가족을 초대할 때는 초대받는 사람의 동의를 얻어야 합니다.'),
     ('h', '제5조 (금지 행위)'),
@@ -102,12 +102,13 @@ const Map<String, List<DocBlock>> docs = {
       ['flutter_svg', 'MIT'],
       ['flutter_secure_storage', 'BSD-3-Clause'],
       ['shared_preferences', 'BSD-3-Clause'],
-      ['image_picker', 'Apache-2.0'],
+      ['image_picker', 'BSD-3-Clause (포함된 aFileChooser: Apache-2.0)'],
       ['kakao_flutter_sdk_user', 'Apache-2.0'],
     ]),
   ],
   'leave': [
     ('h', '탈퇴하면 이렇게 돼요'),
+    ('p', '지금은 앱에서 바로 탈퇴되지 않아요. 아래 내용을 확인한 뒤 탈퇴를 요청하면 운영팀이 처리해요(앱 안 처리는 준비 중).'),
     ('li', ['가족 정보, 알레르기 정보, 식사 기록과 사진이 모두 지워져요', '도전 달력과 식단 분석을 다시 볼 수 없어요', '초대한 가족은 그대로 남지만 우리 가족 연결이 끊겨요', '법령에 따라 보관해야 하는 기록만 정해진 기간 동안 따로 보관해요']),
   ],
 };
@@ -257,7 +258,8 @@ class ConsentBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final all = tos && pp && sen;
+    // 일괄 동의는 필수 2개만. 민감정보(알레르기)는 별도 행에서 직접 고른다(기획서 원칙, PR #232 리뷰).
+    final all = tos && pp;
     Widget row(String label, bool on, VoidCallback f, String docKey) => Row(children: [
           Expanded(
             child: Tap(
@@ -279,12 +281,12 @@ class ConsentBlock extends StatelessWidget {
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Tap(
-          label: '전체 동의',
-          onTap: () => onChanged(!all, !all, !all),
+          label: '필수 항목 모두 동의',
+          onTap: () => onChanged(!all, !all, sen),
           child: Container(
             height: 52,
             decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: C.line))),
-            child: Row(children: [CheckDot(on: all), const SizedBox(width: 10), Text('전체 동의', style: T.s(17, 24, w: FontWeight.w700))]),
+            child: Row(children: [CheckDot(on: all), const SizedBox(width: 10), Text('필수 항목 모두 동의', style: T.s(17, 24, w: FontWeight.w700))]),
           ),
         ),
         row('[필수] 서비스 이용약관 동의', tos, () => onChanged(!tos, pp, sen), 'tos'),

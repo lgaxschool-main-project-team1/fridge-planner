@@ -34,6 +34,16 @@ class FridgeScreen extends StatelessWidget {
             onTap: () => checking ? showToast('아래 "재료 사진 확인"으로 찍어 주세요') : showToast('메뉴를 고르면 필요한 재료를 사진으로 확인해요')),
       ]),
     );
+    if (checking && !m.isDemo && !m.session.isParent) {
+      // 재료 확인·사진 제출은 부모만(저녁 흐름 화면과 같은 안내)
+      return Column(children: [
+        top,
+        const Padding(
+          padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
+          child: NoticeCard(title: '부모 확인을 기다리고 있어요', body: '메뉴 선택·재료 확인·승인은 부모가 해요.'),
+        ),
+      ]);
+    }
     if (checking) {
       return Column(children: [top, Expanded(child: CheckView(key: ValueKey('tab:${s.jobId}:${s.version}'), flow: d, runner: d.runner!, asTab: true))]);
     }

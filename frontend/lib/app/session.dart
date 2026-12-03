@@ -75,7 +75,11 @@ class Session extends ChangeNotifier {
     }
   }
 
+  /// 로그인 시도 세대. 시연 진입·로그아웃이 일어나면 늦게 끝난 로그인 결과를 버린다(PR #232 리뷰).
+  int _loginGen = 0;
+
   void enterDemo() {
+    _loginGen++;
     mode = AppMode.demo;
     prefs.setString('mode', 'demo');
     notifyListeners();
@@ -87,7 +91,13 @@ class Session extends ChangeNotifier {
     if (!AppConfig.kakaoReady) {
       throw ApiException(0, message: '카카오 앱 키가 설정되지 않았어요. 빌드 설정을 확인해 주세요.');
     }
+    final gen = ++_loginGen;
+    void stillWanted() {
+      if (gen != _loginGen) throw KakaoLoginCancelled();
+    }
+
     final nonce = await api.kakaoChallenge();
+    stillWanted();
     final OAuthToken kakao;
     try {
       kakao = await kakaoTalkFirst(nonce: nonce);
@@ -100,7 +110,9 @@ class Session extends ChangeNotifier {
     if (idToken == null) {
       throw ApiException(0, message: '카카오 ID 토큰을 받지 못했어요(OpenID Connect 설정 확인 필요).');
     }
+    stillWanted();
     final (token, expiresIn) = await api.kakaoLogin(idToken, nonce);
+    stillWanted();
     _token = token;
     await _secure.write(key: _tokenKey, value: token);
     await _secure.write(
@@ -135,6 +147,10 @@ class Session extends ChangeNotifier {
     if (isParent) {
       profile = await api.profile(hid);
       onboarding = profile!.members.isEmpty || !consents!.serviceUse;
+    } else {
+      // 구성원은 가족 프로필을 볼 수 없고 부모용 설정도 하지 않는다(초대 수락 뒤 홈으로).
+      profile = null;
+      onboarding = false;
     }
     notifyListeners();
   }
@@ -145,24 +161,34 @@ class Session extends ChangeNotifier {
   }
 
   /// 인증이 필요한 API의 401: 토큰을 지우고 다시 로그인하게 한다.
-  void _onUnauthorized() {
-    if (_token == null) return;
+  void _onUnauthorized(String? tokenUsed) {
+    // 다른(이전) 토큰으로 보낸 요청의 401은 현재 세션을 끊지 않는다.
+    if (_token == null || tokenUsed != _token) return;
     _token = null;
     _secure.delete(key: _tokenKey);
+    // 다른 가구 계정으로 다시 로그인해도 이전 가구 정보가 남지 않게 비운다.
+    _clearHousehold();
     sessionExpired = true;
     mode = AppMode.none;
     prefs.remove('mode');
     notifyListeners();
   }
 
+  void _clearHousehold() {
+    _loginGen++;
+    me = null;
+    householdId = null;
+    role = 'parent';
+    profile = null;
+    consents = null;
+    onboarding = false;
+  }
+
   Future<void> signOut() async {
     _token = null;
     await _secure.delete(key: _tokenKey);
     await _secure.delete(key: _tokenExpKey);
-    me = null;
-    householdId = null;
-    profile = null;
-    consents = null;
+    _clearHousehold();
     mode = AppMode.none;
     await prefs.remove('mode');
     notifyListeners();

@@ -287,11 +287,13 @@ class _Hero extends StatelessWidget {
     if (s.pendingType == 'choose_menu') {
       final opts = [for (final o in (s.pending!['options'] as List? ?? const [])) Json.from(o as Map)];
       if (opts.isEmpty) return const SizedBox.shrink();
-      final selId = d.selectedCandidate ?? '${opts.first['candidate_id']}';
-      final idx = opts.indexWhere((o) => o['candidate_id'] == selId).clamp(0, opts.length - 1);
+      // 화면에 실제로 보이는 후보의 ID를 보낸다(이전 선택이 새 목록에 없으면 첫 후보).
+      final idx = visibleCandidateIndex(opts, d.selectedCandidate);
       final o = opts[idx];
+      final selId = '${o['candidate_id']}';
       final name = '${o['name']}';
       final lunch = s.pending!['lunch_food_groups'] as Map?;
+      final lunchOk = lunch?['status'] == 'ok';
       return _HeroShell(
         eyebrow: '추천 ${idx + 1}순위',
         title: name,
@@ -300,7 +302,8 @@ class _Hero extends StatelessWidget {
         chips: [
           if (o['main_food_group'] != null) Pill('${o['main_food_group']} 중심', kind: ChipKind.fresh, height: 24, fontSize: 11),
           Pill(o['is_new'] == true ? '새 메뉴' : '익숙한 메뉴', kind: ChipKind.white, height: 24, fontSize: 11),
-          const Pill('급식·알레르기 확인', kind: ChipKind.white, height: 24, fontSize: 11),
+          // 급식 비교는 확인된 점심이 있을 때만 말한다(실제·미확인 구분)
+          Pill(lunchOk ? '급식 겹침·알레르기 확인' : '알레르기 확인 · 급식 정보 없음', kind: ChipKind.white, height: 24, fontSize: 11),
         ],
         stepper: true,
         cta: '이 메뉴로 준비하기',
@@ -355,6 +358,9 @@ class _Hero extends StatelessWidget {
     final add = [for (final x in (lunch?['to_add'] as List? ?? const [])) '$x'];
     if (lunch?['status'] == 'ok' && g != null && add.contains(g)) return '점심에 없던 $g${josaEulReul('$g')} 채워요';
     if (lunch?['status'] == 'ok' && add.isNotEmpty) return '점심과 겹치지 않아요 · 저녁엔 ${add.join('·')}도 더해 보세요';
+    if (lunch?['status'] != 'ok') {
+      return g == null ? '급식 정보가 없어 겹침은 확인하지 못했어요' : '$g 식품군을 채워요 · 급식 정보는 없어요';
+    }
     return g == null ? '오늘 급식과 겹치지 않는 메뉴예요' : '$g 식품군을 채워요';
   }
 
@@ -366,6 +372,12 @@ class _Hero extends StatelessWidget {
         'choose_substitute' || 'approve_substitute' => '대체 상품을 확인해 주세요',
         _ => '확인하고 있어요',
       };
+}
+
+/// 이전에 고른 후보가 지금 목록에 없으면 첫 후보를 보여 준다(보이는 것과 보내는 것을 같게).
+int visibleCandidateIndex(List<Json> opts, String? selected) {
+  final i = opts.indexWhere((o) => o['candidate_id'] == selected);
+  return i < 0 ? 0 : i;
 }
 
 void openFlow(BuildContext context) => Navigator.of(context)
@@ -518,7 +530,7 @@ class _Top3 extends StatelessWidget {
     final d = m.dinner;
     final s = d.snap!;
     final opts = [for (final o in (s.pending!['options'] as List? ?? const [])) Json.from(o as Map)];
-    final sel = d.selectedCandidate ?? (opts.isEmpty ? null : '${opts.first['candidate_id']}');
+    final sel = opts.isEmpty ? null : '${opts[visibleCandidateIndex(opts, d.selectedCandidate)]['candidate_id']}';
     final challenge = s.pending!['challenge_status'] as Map?;
     return CardBox(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
@@ -725,7 +737,7 @@ class _ChallengeCards extends StatelessWidget {
                   ]),
                   const SizedBox(height: 8),
                   if (c.vegId == null)
-                    Text('아직 시작 전이에요', style: T.c12m)
+                    Text(m.isDemo ? '아직 시작 전이에요' : '도전 채소 저장은 준비 중이에요', style: T.c12m)
                   else ...[
                     Text.rich(TextSpan(children: [
                       TextSpan(text: '한 입 도장 ', style: T.c12m),
