@@ -117,6 +117,13 @@ def read_stored_plate_key(
     return _read_stored_original_key(connection, household_id, image_id, "plate_after")
 
 
+def read_stored_schedule_key(
+    connection: Connection, *, household_id: UUID, image_id: UUID
+) -> str | None:
+    """Resolve a stored schedule photo for the household of an authorized job."""
+    return _read_stored_original_key(connection, household_id, image_id, "meal_schedule")
+
+
 def _read_stored_original_key(
     connection: Connection, household_id: UUID, image_id: UUID, image_type: ImageType
 ) -> str | None:

@@ -17,12 +17,15 @@
 PYTHONPATH=backend backend/.venv/bin/python infra/scripts/run_tm02_vision.py --check-inputs
 PYTHONPATH=backend backend/.venv/bin/python infra/scripts/run_tm02_vision.py
 PYTHONPATH=backend backend/.venv/bin/python infra/scripts/run_tm02_vision.py --image-format jpeg
+PYTHONPATH=backend backend/.venv/bin/python infra/scripts/run_tm02_vision.py --image-format upload-jpeg
 ```
 
-첫 명령은 사진·프롬프트 해시와 OpenCV·YuNet 검사만 실행한다. 원본 PDF의 흰 배경이 현재 사진 품질 검사에서 밝기 상한을 넘으므로, 이 공개 실습 입력의 밝기를 0.9배로 조정한 PNG를 검사하고 전송한다. 3200×4528 크기와 표 레이아웃을 유지하며 원본과 전송본의 SHA-256을 각각 기록한다.
+첫 명령은 사진·프롬프트 해시와 OpenCV·YuNet 검사만 실행한다. 기존 PNG·JPEG 실습은 비교 재현을 위해 밝기를 0.9배로 조정한다. 모든 입력은 3200×4528 크기와 표 레이아웃을 유지하며 원본과 전송본의 SHA-256을 각각 기록한다.
 
 둘째 명령은 `gpt-6-luna`로 한 번 호출한다. 로컬 `OPENAI_API_KEY`가 비어 있으면 터미널에서 키를 숨김 입력으로 받는다. `Results:`에 표시된 임시 폴더에 실제 프롬프트, 모델·해시·검증 상태를 기록한 `run.json`, 검증 전 `tm02_raw_response.json`, 계약을 통과한 `tm02_response.json`을 저장한다. 필요하면 `--model`로 비교 모델을 지정할 수 있다.
 
-셋째 명령은 같은 밝기 조정본을 업로드 검사에서 생성한 JPEG(품질 90)로 보낸다. 같은 모델과 프롬프트로 두 결과를 비교하고, `run.json`의 `sent_image_format`과 `sent_image_sha256`으로 전송본을 구분한다. 원본 밝기의 JPEG도 현재 검사 상한을 넘어 거절되므로, 문서형 품질 검증은 #97에서 진행한다. 타임아웃이나 연결 오류가 나면 `run.json`의 `failure`에 사유를 저장한다.
+셋째 명령은 같은 밝기 조정본을 JPEG(품질 90)로 보낸다. 넷째 명령의 `upload-jpeg`는 밝기를 조정하지 않은 공개 원본을 운영 식단표 업로드와 같은 검사·인코더에 넣고, 결과 JPEG를 C5와 같은 프롬프트와 요청 설정으로 보낸다. 세 모드는 `run.json`의 `input_mode`·`brightness_factor`·`sent_image_sha256`으로 구분한다. 타임아웃이나 연결 오류가 나면 `run.json`의 `failure`에 사유를 저장한다.
 
 계약 통과는 형식과 상태의 일관성 확인이다. 날짜·끼니·메뉴 원문의 정확도는 R1의 정답 78칸과 대조한다. `menus: null`은 판독 불가이며, `menus: []`는 명시적 공란이다. 실습 출력은 부모 확인이나 운영 급식 저장에 사용하지 않는다.
+
+무조정 JPEG 실측의 재호출 성공 응답을 `T-M02-test-v1`로 채점한 결과는 날짜·끼니 78/78, 메뉴명·순서 52/78(66.67%)이다. 첫 호출은 출력 계약을 통과하지 못했다. PDF 예비 대조는 별도 기준이다. [R1 확정 채점 #97](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/97#issuecomment-7372538612)

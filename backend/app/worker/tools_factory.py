@@ -18,6 +18,7 @@ from app.planning.school_meal import build_school_meal
 from app.tools.errors import PlateCleanupNotQueued
 from app.tools.images.fridge import FridgePhotoTools
 from app.tools.images.plate_photo import PlatePhotoTools
+from app.tools.images.schedule import SchedulePhotoTools
 from app.tools.menu_context import build_menu_context
 from app.tools.school_meal_fallback import fetch_neis_meals_with_fallback
 
@@ -95,10 +96,11 @@ class DinnerPlanTools(R3MenuTools):
 
 
 class SchoolMealTools:
-    """Use real NEIS and storage; reject photo operations until job ownership is wired."""
+    """Use real NEIS, storage and document-aware inspection for a school-meal job."""
 
     def __init__(self, job: ClaimedJob):
         self.job = job
+        self.schedule_photos = SchedulePhotoTools(job.household_id)
 
     def fetch_neis_meals(self, source_id: str, start: str, end: str) -> dict[str, Any]:
         return fetch_neis_meals_with_fallback(
@@ -111,13 +113,13 @@ class SchoolMealTools:
         return save_school_meals(source_id, rows, job_id)
 
     def check_schedule_quality(self, image_id: str) -> dict[str, Any]:
-        return {"ok": False, "issues": ["schedule_unreadable"]}
+        return self.schedule_photos.check(image_id)
 
     def recognize_schedule(self, image_id: str) -> dict[str, Any]:
-        raise ValueError("Schedule Vision is not configured")
+        return self.schedule_photos.recognize(image_id)
 
     def delete_schedule_image(self, image_id: str) -> dict[str, bool]:
-        return {"deleted": False}
+        return self.schedule_photos.delete(image_id)
 
 
 class MealRecordTools:

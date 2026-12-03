@@ -19,9 +19,11 @@ def read_vision_key(path: str) -> str:
         return ""
 
 
-def response_text(payload: dict, api_key: str) -> str:
+def response_text(
+    payload: dict, api_key: str, *, timeout: int = 25, max_bytes: int = _RESPONSE_BYTES
+) -> str:
     try:
-        with closing(HTTPSConnection("api.openai.com", timeout=25)) as connection:
+        with closing(HTTPSConnection("api.openai.com", timeout=timeout)) as connection:
             connection.request(
                 "POST",
                 "/v1/responses",
@@ -31,10 +33,10 @@ def response_text(payload: dict, api_key: str) -> str:
             with connection.getresponse() as response:
                 if response.status != 200:
                     raise VisionUnavailable("Vision provider request failed")
-                data = response.read(_RESPONSE_BYTES + 1)
+                data = response.read(max_bytes + 1)
     except (OSError, HTTPException):
         raise VisionUnavailable("Vision provider connection failed") from None
-    if len(data) > _RESPONSE_BYTES:
+    if len(data) > max_bytes:
         raise ValueError("Vision response exceeded size limit")
     body = json.loads(data)
     if not isinstance(body, dict) or body.get("status") != "completed":
