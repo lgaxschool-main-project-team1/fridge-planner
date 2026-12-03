@@ -198,14 +198,20 @@ class IconTap extends StatelessWidget {
 
 /// 탭 가능한 영역(잉크 없이)
 class Tap extends StatelessWidget {
-  const Tap({super.key, required this.child, this.onTap, this.label});
+  const Tap({super.key, required this.child, this.onTap, this.label, this.selected, this.excludeChild = false});
   final Widget child;
   final VoidCallback? onTap;
   final String? label;
+  /// 선택형 항목이면 현재 선택 여부를 화면 읽기 프로그램에 전달한다
+  final bool? selected;
+  /// 이름(label)과 안의 글자가 같으면 중복해서 읽지 않게 안의 의미 정보를 뺀다
+  final bool excludeChild;
   @override
   Widget build(BuildContext context) => Semantics(
         button: onTap != null,
         label: label,
+        selected: selected,
+        excludeSemantics: excludeChild,
         child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: child),
       );
 }
@@ -296,6 +302,8 @@ class OptBtn extends StatelessWidget {
   Widget build(BuildContext context) => Tap(
         onTap: onTap,
         label: label,
+        selected: selected,
+        excludeChild: true,
         child: Container(
           height: 56,
           alignment: Alignment.center,
@@ -399,6 +407,8 @@ class Seg extends StatelessWidget {
               child: Tap(
                 onTap: () => onChanged(i),
                 label: items[i],
+                selected: i == index,
+                excludeChild: true,
                 child: Container(
                   height: height,
                   alignment: Alignment.center,
@@ -433,6 +443,8 @@ class Seg3 extends StatelessWidget {
               Tap(
                 onTap: () => onTap(it.$1),
                 label: it.$2,
+                selected: selected == it.$1,
+                excludeChild: true,
                 child: Container(
                   height: 34,
                   padding: const EdgeInsets.symmetric(horizontal: 7),

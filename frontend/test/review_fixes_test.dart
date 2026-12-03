@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/core/widgets.dart';
 import 'package:mobile/core/api.dart';
 import 'package:mobile/data/job_backend.dart';
 import 'package:mobile/data/models.dart';
@@ -67,6 +69,24 @@ void main() {
     expect(r.snap?.status, 'needs_input');
     expect(b.jobCalls, 2);
     r.dispose();
+  });
+
+  testWidgets('선택형 버튼은 화면 읽기 프로그램에 선택 상태를 전달한다', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Column(children: [
+          OptBtn('있어요', selected: true, onTap: () {}),
+          OptBtn('없어요', onTap: () {}),
+        ]),
+      ),
+    ));
+    final yes = tester.getSemantics(find.bySemanticsLabel('있어요')).getSemanticsData();
+    final no = tester.getSemantics(find.bySemanticsLabel('없어요')).getSemanticsData();
+    expect(yes.label, '있어요', reason: '이름을 한 번만 읽는다');
+    expect(yes.flagsCollection.isSelected.toString(), contains('isTrue'));
+    expect(no.flagsCollection.isSelected.toString(), isNot(contains('isTrue')));
+    handle.dispose();
   });
 
   test('시작 응답 전에 흐름이 폐기되면 작업을 연결하지 않는다', () async {

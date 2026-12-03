@@ -17,6 +17,8 @@ class PlanScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = AppScope.of(context);
     final ings = plan.ingredients ?? const <PlanIngredient>[];
+    // 대체 상품처럼 구매 목록이 적용되지 않으면(null) '재료 모두 있어요'를 말하지 않는다
+    final toBuyApplies = plan.toBuy != null;
     final toBuy = plan.toBuy ?? const <String>[];
     final steps = m.isDemo ? demoSteps[_menuId(plan.menuName)] : null;
     final serv = plan.adults == null ? '' : '어른 ${plan.adults} · 아이 ${plan.kids}명 기준 · ';
@@ -35,13 +37,13 @@ class PlanScreen extends StatelessWidget {
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Row(children: [
+                        // 글자를 키워도 넘치지 않게 줄바꿈 가능한 배치
+                        Wrap(spacing: 6, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
                           Text(plan.status == 'substitute' ? '대체 상품으로 정했어요' : fromHistory ? '이날 저녁으로 정했어요' : '오늘 저녁으로 정했어요', style: T.s(15, 22.5, w: FontWeight.w500, c: C.body)),
-                          const SizedBox(width: 6),
                           SourceBadge(m.backend.isMock ? SourceKind.mock : SourceKind.live),
                         ]),
                         Text(plan.menuName, style: T.t22),
-                        Text('$serv${toBuy.isEmpty ? '재료 모두 있어요' : '사야 할 재료 ${toBuy.length}개'}', style: T.c13m),
+                        Text('$serv${!toBuyApplies ? '재료 확인 없음' : toBuy.isEmpty ? '재료 모두 있어요' : '사야 할 재료 ${toBuy.length}개'}', style: T.c13m),
                         if (plan.approvedAt != null) Text('부모 승인 · ${_kst(plan.approvedAt!)}', style: T.c12m),
                       ]),
                     ),

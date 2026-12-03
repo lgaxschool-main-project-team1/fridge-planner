@@ -106,10 +106,16 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
     final d0 = _ad[who] ?? _ad['all']!;
     final kidish = who != 'mom' && who != 'dad';
     final ex = kidish && !_school;
-    final n = _week ? (d0.n / 4).round() : (ex ? d0.n - d0.sch : d0.n);
-    final vegN = ex ? d0.vegN - 7 : d0.vegN;
-    final veg = (vegN / (ex ? d0.n - d0.sch : d0.n) * 100).round();
-    final un = math.max(0, (_week ? 1 : d0.un) - _checked.length);
+    // 기간·급식 필터를 먼저 적용한 같은 분자·분모로 횟수와 비율을 함께 계산한다.
+    // 확인한 미확인 식사는 현재 기간 목록에 있는 것만 세고, 확인된 식사 수에 더한다(미확인은 집계 제외).
+    final baseN = ex ? d0.n - d0.sch : d0.n;
+    final baseVeg = ex ? d0.vegN - 7 : d0.vegN;
+    final uncTotal = _week ? 1 : d0.un;
+    final checkedNow = _checked.where((i) => i < uncTotal).length;
+    final n = (_week ? (baseN / 4).round() : baseN) + checkedNow;
+    final vegN = _week ? (baseVeg / 4).round() : baseVeg;
+    final veg = n == 0 ? 0 : (vegN / n * 100).round();
+    final un = uncTotal - checkedNow;
     final mem = [('all', '가족 전체'), ('mom', '엄마'), ('dad', '아빠'), ('kid', '지우'), ('kid2', '서준')];
     return [
       SizedBox(
@@ -230,7 +236,7 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
     final stats = [
       ('확인된 식사 기록', '$n', '회', '구성원별 확인된 끼니 합계'),
       ('등장한 식재료', '${_week ? (d0.ing * .6).round() : d0.ing}', '종', '기록에서 확인된 재료 종류'),
-      ('채소가 포함된 식사', '$veg', '%', '${_week ? (vegN / 4).round() : vegN}회 / 확인된 식사 $n회'),
+      ('채소가 포함된 식사', '$veg', '%', '$vegN회 / 확인된 식사 $n회'),
       ('아직 확인되지 않은 식사', '$un', '회', '미확인은 분석에서 제외'),
     ];
     return [
