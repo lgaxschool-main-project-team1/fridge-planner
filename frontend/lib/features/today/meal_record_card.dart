@@ -180,16 +180,17 @@ class _MealRecordCardState extends State<MealRecordCard> {
 
   Future<void> _photo(AppModel m, int version) async {
     final file = await pickPhoto(context, note: '아이 얼굴이 나오면 저장하지 않고 다시 찍어 달라고 안내해요');
-    if (file == null) return;
+    if (file == null || !mounted) return;
     setState(() {
       _uploading = true;
       _photoErr = null;
     });
     try {
       final id = await m.backend.uploadImage('plate_after', file, 'plate:${widget.jobId}:$version:${file.path}');
-      await _r!.respond('submit_plate_image', {'image_id': id});
+      final sent = await _r!.respond('submit_plate_image', {'image_id': id}, onlyVersion: version);
+      if (!sent && _r!.error == null) showToast('그사이 기록 단계가 바뀌어 이 사진은 보내지 않았어요');
     } on ApiException catch (e) {
-      setState(() => _photoErr = photoRejectMessage(e));
+      if (mounted) setState(() => _photoErr = photoRejectMessage(e));
     }
     if (mounted) setState(() => _uploading = false);
   }

@@ -194,9 +194,16 @@ class DemoJobBackend implements JobBackend {
   }
 
   void _askAlternative(_Job j, List<DemoIngredient> missing) {
+    // 장보기는 '없어요'로 확인한 재료만(‘이 재료 없이’는 구매 대상이 아님), 현재 메뉴는 대체 후보에서 뺀다.
+    final buy = [for (final m in missing) if (j.presence[m.id] == false && !j.without.contains(m.id)) m];
+    final offerMenu = j.menu!.id != demoAlternative.id;
+    if (!offerMenu && buy.isEmpty) {
+      j.finish('held', {'status': 'held', 'reason': 'no_safe_menu'});
+      return;
+    }
     j.wait('choose_alternative', {
       'options': [
-        {
+        if (offerMenu) {
           'id': 'menu:${demoAlternative.id}',
           'type': 'menu',
           'menu_id': demoAlternative.id,
@@ -206,7 +213,7 @@ class DemoJobBackend implements JobBackend {
           'main_food_group': demoAlternative.group,
           'ask_count': demoAlternative.ingredients.where((i) => j.presence[i.id] == null).length,
         },
-        if (missing.isNotEmpty) {'id': 'shop', 'type': 'shopping', 'items': [for (final m in missing) m.id]},
+        if (buy.isNotEmpty) {'id': 'shop', 'type': 'shopping', 'items': [for (final m in buy) m.id]},
       ],
     });
   }
@@ -339,8 +346,12 @@ class DemoJobBackend implements JobBackend {
     await _lag(200);
     final items = [
       for (final p in _plans.values) DinnerPlanItem(p.planId, p.mealDate, p.status, p.menuName, p.approvedAt),
-    ]..sort((a, b) => b.mealDate.compareTo(a.mealDate));
-    return (items, null);
+    ]..sort((a, b) => b.mealDate.compareTo(a.mealDate) != 0 ? b.mealDate.compareTo(a.mealDate) : b.planId.compareTo(a.planId));
+    // 서버와 같게: 최대 limit개, 남은 항목이 있을 때만 다음 커서(여기서는 시작 위치)
+    final from = int.tryParse(cursor ?? '0') ?? 0;
+    final page = items.skip(from).take(limit).toList();
+    final next = from + page.length < items.length ? '${from + page.length}' : null;
+    return (page, next);
   }
 
   @override

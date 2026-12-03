@@ -232,8 +232,28 @@ class _StartScreenState extends State<StartScreen> {
 }
 
 /// 하단 탭 5개(HTML .tabs): 오늘 저녁 · 냉장고 · 도전 달력 · 식단 분석 · 내 가족
-class MainShell extends StatelessWidget {
+class MainShell extends StatefulWidget {
   const MainShell({super.key});
+  @override
+  State<MainShell> createState() => _MainShellState();
+}
+
+class _MainShellState extends State<MainShell> {
+  late final AppLifecycleListener _life;
+
+  @override
+  void initState() {
+    super.initState();
+    // 앱이 다시 앞으로 오면 날짜가 바뀌었는지 확인한다
+    _life = AppLifecycleListener(onResume: () => AppScope.read(context).ensureToday());
+  }
+
+  @override
+  void dispose() {
+    _life.dispose();
+    super.dispose();
+  }
+
   static const _tabs = [('오늘 저녁', 'home'), ('냉장고', 'fridge'), ('도전 달력', 'cal'), ('식단 분석', 'chart'), ('내 가족', 'fam')];
 
   @override

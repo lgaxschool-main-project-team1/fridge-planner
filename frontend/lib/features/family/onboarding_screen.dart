@@ -43,6 +43,9 @@ class _HouseholdStepState extends State<_HouseholdStep> {
     super.dispose();
   }
 
+  /// 이미 만든 가구 ID. 생성은 성공했는데 조회만 실패했을 때 다시 눌러도 가구를 또 만들지 않는다(PR #232 리뷰).
+  String? _createdHid;
+
   Future<void> _run(Future<void> Function() f) async {
     final session = SessionScope.read(context);
     setState(() {
@@ -50,21 +53,24 @@ class _HouseholdStepState extends State<_HouseholdStep> {
       _err = null;
     });
     try {
-      await f();
+      try {
+        await f();
+      } on ApiException catch (e) {
+        if (e.code != 'ALREADY_MEMBER') rethrow;
+        await session.loadHousehold(); // 이미 참여한 가족: 다시 불러온다
+      }
     } on ApiException catch (e) {
-      if (e.code == 'ALREADY_MEMBER') {
-        // 이미 참여한 가족: 다시 불러온다
-        await session.loadHousehold();
-      } else {
+      if (mounted) {
         setState(() => _err = switch (e.code) {
               'MEMBERSHIP_REVOKED' => '이 가족에서 접근이 철회된 계정이에요. 다시 함께하려면 부모에게 확인해 주세요.',
               'IDEMPOTENCY_CONFLICT' => '같은 요청이 다른 내용으로 처리됐어요. 코드를 다시 확인해 주세요.',
               'INVITATION_NOT_FOUND' => '초대 코드를 찾을 수 없거나 만료됐어요. 새 코드를 받아 주세요.',
-              _ => e.userMessage,
+              _ => _createdHid != null ? '가족은 만들었는데 정보를 불러오지 못했어요. 다시 누르면 불러오기만 해요.' : e.userMessage,
             });
       }
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
-    if (mounted) setState(() => _busy = false);
   }
 
   @override
@@ -80,7 +86,7 @@ class _HouseholdStepState extends State<_HouseholdStep> {
           Text('부모가 가족 공간을 만들고, 다른 가족은 초대 코드로 참여해요.', style: T.c13m),
           const SizedBox(height: 24),
           Btn('새 가족 만들기', busy: _busy, onTap: () => _run(() async {
-                await s.api.createHousehold('우리 가족');
+                _createdHid ??= await s.api.createHousehold('우리 가족');
                 await s.loadHousehold();
               })),
           const SizedBox(height: 24),
@@ -179,17 +185,17 @@ class _OnboardingFormState extends State<OnboardingForm> {
               const SizedBox(height: 10),
               _field('보호자 별칭 (예: 엄마)', _parent),
               const SizedBox(height: 10),
-              _card('피해야 할 재료 · 아이', AllergyEditor(draft: _kidAllergy, enabled: _sen, onChanged: () => setState(() {}))),
+              _card('피해야 할 재료 · 아이', _lock(AllergyEditor(draft: _kidAllergy, enabled: _sen, onChanged: () => setState(() {})))),
               const SizedBox(height: 10),
-              _card('피해야 할 재료 · 보호자', AllergyEditor(draft: _parentAllergy, enabled: _sen, onChanged: () => setState(() {}))),
+              _card('피해야 할 재료 · 보호자', _lock(AllergyEditor(draft: _parentAllergy, enabled: _sen, onChanged: () => setState(() {})))),
               const SizedBox(height: 10),
               Text('단골 메뉴는 내 가족에서 고를 수 있어요(준비 중).', style: T.c13m),
               const SizedBox(height: 8),
-              ConsentBlock(tos: _tos, pp: _pp, sen: _sen, onChanged: (a, b, c) => setState(() {
+              _lock(ConsentBlock(tos: _tos, pp: _pp, sen: _sen, onChanged: (a, b, c) => setState(() {
                     _tos = a;
                     _pp = b;
                     _sen = c;
-                  })),
+                  }))),
               if (_err != null) ...[const SizedBox(height: 12), Text(_err!, style: T.s(15, 22, c: C.redDeep))],
             ]),
           ),
@@ -201,6 +207,9 @@ class _OnboardingFormState extends State<OnboardingForm> {
       ),
     );
   }
+
+  /// 제출 중에는 동의·알레르기 입력을 잠근다.
+  Widget _lock(Widget child) => IgnorePointer(ignoring: _busy, child: Opacity(opacity: _busy ? .6 : 1, child: child));
 
   Widget _card(String label, Widget child) => Container(
         width: double.infinity,
@@ -242,10 +251,16 @@ class _OnboardingFormState extends State<OnboardingForm> {
     }
     final s = SessionScope.read(context);
     final hid = s.householdId!;
+    // 제출 시작 시점의 값을 한 번만 읽어 동의 PUT과 프로필 PATCH가 같은 값을 쓰게 한다(제출 중에는 입력도 잠금).
+    final sen = _sen;
+    final kidAl = ProfileAllergy('', _kidAllergy.status, [..._kidAllergy.ingredients]);
+    final parentAl = ProfileAllergy('', _parentAllergy.status, [..._parentAllergy.ingredients]);
+    var consentSaved = false;
     try {
       // 1) 동의: 서비스 이용(필수 2개 → service_use)과 민감정보(알레르기)를 따로 저장
       var cons = await s.api.consents(hid);
-      cons = await s.api.putConsents(hid, cons.toUpdate(serviceUse: true, allergy: _sen));
+      cons = await s.api.putConsents(hid, cons.toUpdate(serviceUse: true, allergy: sen));
+      consentSaved = true;
       // 2) 프로필: 별칭만 입력, 알레르기는 동의했을 때만 보낸다(아니면 '모름' 유지)
       final prof = await s.api.profile(hid);
       if (prof.members.isNotEmpty) {
@@ -259,26 +274,28 @@ class _OnboardingFormState extends State<OnboardingForm> {
       await s.api.patchProfile(hid, {
         'expected_version': prof.version,
         'members': [parent.toJson(), kid.toJson()],
-        if (_sen)
+        if (sen)
           'allergies': [
-            ProfileAllergy(parent.memberId, _parentAllergy.status, _parentAllergy.ingredients).toJson(),
-            ProfileAllergy(kid.memberId, _kidAllergy.status, _kidAllergy.ingredients).toJson(),
+            ProfileAllergy(parent.memberId, parentAl.status, parentAl.ingredients).toJson(),
+            ProfileAllergy(kid.memberId, kidAl.status, kidAl.ingredients).toJson(),
           ],
       });
       await s.refreshFamily();
       s.finishOnboarding();
     } on ApiException catch (e) {
+      if (!mounted) return;
       final locs = invalidAllergyLocs(e);
+      final saved = consentSaved ? ' 동의 설정은 저장됐고, 가족 정보는 아직 저장되지 않았어요.' : ' 아직 저장되지 않았어요.';
       setState(() {
         if (locs.isNotEmpty) {
           for (final (i, j) in locs) {
             (i == 0 ? _parentAllergy : _kidAllergy).invalid.add(j);
           }
-          _err = '등록할 수 없는 재료가 있어요. 빨간 재료를 고쳐 주세요. 아직 저장되지 않았어요.';
+          _err = '등록할 수 없는 재료가 있어요. 빨간 재료를 고쳐 주세요.$saved';
         } else if (e.code == 'ALLERGY_CONSENT_REQUIRED') {
-          _err = '민감정보 동의가 있어야 알레르기를 저장할 수 있어요.';
+          _err = '민감정보 동의가 있어야 알레르기를 저장할 수 있어요.$saved';
         } else {
-          _err = e.userMessage;
+          _err = '${e.userMessage}$saved';
         }
       });
     }

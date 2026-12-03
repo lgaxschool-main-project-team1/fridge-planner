@@ -329,18 +329,23 @@ class _CheckViewState extends State<CheckView> {
       ]));
 
   Future<void> _photo(AppModel m, {required bool sample}) async {
+    final startVersion = s.version; // 사진을 고른 단계
     final file = sample ? null : await pickPhoto(context, note: '사진은 비공개로 저장되고 재료가 있는지만 확인해요');
-    if (!sample && file == null) return;
+    if (!mounted || (!sample && file == null)) return;
     setState(() {
       _uploading = true;
       _photoError = null;
     });
     try {
-      final id = await m.backend.uploadImage('fridge', file, 'fridge:${s.jobId}:${s.version}:${file?.path ?? 'sample'}');
-      await widget.runner.respond('submit_fridge_image', {'image_id': id});
-      if (sample) showToast('예시 사진으로 재료를 찾았어요');
+      final id = await m.backend.uploadImage('fridge', file, 'fridge:${s.jobId}:$startVersion:${file?.path ?? 'sample'}');
+      final sent = await widget.runner.respond('submit_fridge_image', {'image_id': id}, onlyVersion: startVersion);
+      if (!sent && widget.runner.error == null) {
+        showToast('그사이 확인 단계가 바뀌어 이 사진은 보내지 않았어요. 화면을 확인해 주세요');
+      } else if (sample && sent) {
+        showToast('예시 사진으로 재료를 찾았어요');
+      }
     } on ApiException catch (e) {
-      setState(() => _photoError = photoRejectMessage(e));
+      if (mounted) setState(() => _photoError = photoRejectMessage(e));
     }
     if (mounted) setState(() => _uploading = false);
   }
@@ -454,6 +459,12 @@ class _AlternativeView extends StatefulWidget {
 
 class _AlternativeViewState extends State<_AlternativeView> {
   String? _sel;
+
+  Future<void> _choose(List<Json> opts) async {
+    final o = opts.firstWhere((x) => x['id'] == _sel);
+    final ok = await widget.runner.respond('choose_alternative', {'option_id': _sel});
+    if (ok && o['type'] == 'menu') widget.flow.switchMenu('${o['name']}', o['child_tip'] as String?);
+  }
   @override
   Widget build(BuildContext context) {
     final s = widget.runner.snap!;
@@ -514,7 +525,7 @@ class _AlternativeViewState extends State<_AlternativeView> {
       Padding(
         padding: EdgeInsets.fromLTRB(20, 12, 20, 12 + MediaQuery.paddingOf(context).bottom),
         child: Column(children: [
-          Btn('이걸로 할게요', busy: widget.runner.sending, onTap: _sel == null ? null : () => widget.runner.respond('choose_alternative', {'option_id': _sel})),
+          Btn('이걸로 할게요', busy: widget.runner.sending, onTap: _sel == null ? null : () => _choose(opts)),
           const SizedBox(height: 4),
           TextButton(
             onPressed: widget.runner.sending

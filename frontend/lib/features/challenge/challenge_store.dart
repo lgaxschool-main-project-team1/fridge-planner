@@ -26,7 +26,7 @@ class ChallengeStore extends ChangeNotifier {
     if (demo) {
       vegId = 'broccoli';
       startDate = DateTime(2026, 11, 18);
-      records['jiwoo'] = {
+      records['jiwoo|broccoli'] = {
         '2026-11-19': const DayRecord(tasted: true, sample: 0),
         '2026-11-21': const DayRecord(tasted: true),
         '2026-11-24': const DayRecord(tasted: true, sample: 1),
@@ -34,7 +34,7 @@ class ChallengeStore extends ChangeNotifier {
         '2026-11-27': const DayRecord(tasted: true, sample: 0),
         '2026-11-30': const DayRecord(tasted: true),
       };
-      records['seojun'] = {
+      records['seojun|broccoli'] = {
         '2026-11-24': const DayRecord(tasted: true, sample: 2),
       };
     }
@@ -43,7 +43,9 @@ class ChallengeStore extends ChangeNotifier {
   final bool demo;
   String? vegId;
   DateTime? startDate;
+  /// 기록은 '아이|채소' 별로 둔다. 새 도전의 도장판·달력은 현재 채소 기록만 읽고, 이전 채소 기록은 보존한다(PR #232 리뷰).
   final Map<String, Map<String, DayRecord>> records = {};
+  String _rk(String kidId) => '$kidId|${vegId ?? '-'}';
   final Set<String> draft = {};
   String query = '';
   bool showAll = false;
@@ -61,12 +63,12 @@ class ChallengeStore extends ChangeNotifier {
 
   static const goal = 8;
 
-  int tastedCount(String kidId) => (records[kidId] ?? {}).values.where((r) => r.tasted).length;
+  int tastedCount(String kidId) => (records[_rk(kidId)] ?? {}).values.where((r) => r.tasted).length;
 
-  DayRecord recordOf(String kidId, String key) => (records[kidId] ?? {})[key] ?? const DayRecord();
+  DayRecord recordOf(String kidId, String key) => (records[_rk(kidId)] ?? {})[key] ?? const DayRecord();
 
   void setDay(String kidId, String key, DayRecord r) {
-    final m = records.putIfAbsent(kidId, () => {});
+    final m = records.putIfAbsent(_rk(kidId), () => {});
     if (!r.tasted && !r.hasPhoto) {
       m.remove(key);
     } else {

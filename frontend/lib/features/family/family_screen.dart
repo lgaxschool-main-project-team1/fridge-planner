@@ -434,6 +434,11 @@ class _MemberEditorState extends State<_MemberEditor> {
   String? _saved;
   bool _busy = false;
   String? _err;
+  // 편집 창을 열 때의 알레르기(다른 부모가 그사이 바꿨는지 비교, PR #232 리뷰)
+  late ProfileAllergy _opened;
+  bool _alEdited = false;
+  // PATCH는 성공했는데 조회만 실패한 경우: 다시 누르면 조회만 한다(구성원 중복 추가 방지)
+  bool _patched = false;
 
   @override
   void initState() {
@@ -441,8 +446,12 @@ class _MemberEditorState extends State<_MemberEditor> {
     final p = SessionScope.read(context).profile!;
     final a = p.allergyOf(widget.member.memberId);
     _saved = widget.isNew ? null : a.status;
+    _opened = ProfileAllergy(a.memberId, a.status, [...a.ingredients]);
     _al = AllergyDraft(a.status, a.ingredients);
   }
+
+  static bool _sameAllergy(ProfileAllergy a, ProfileAllergy b) =>
+      a.status == b.status && a.ingredients.length == b.ingredients.length && a.ingredients.every(b.ingredients.contains);
 
   @override
   void dispose() {
@@ -486,7 +495,7 @@ class _MemberEditorState extends State<_MemberEditor> {
             const SizedBox(height: 16),
             Text('알레르기 · 부모만 수정할 수 있어요', style: T.s(15, 22, w: FontWeight.w700)),
             const SizedBox(height: 8),
-            AllergyEditor(draft: _al, enabled: sen, savedStatus: _saved, onChanged: () => setState(() {})),
+            AllergyEditor(draft: _al, enabled: sen, savedStatus: _saved, onChanged: () => setState(() => _alEdited = true)),
             if (_err != null) ...[const SizedBox(height: 10), Text(_err!, style: T.s(14, 20, c: C.redDeep))],
           ]),
         ),
@@ -504,42 +513,74 @@ class _MemberEditorState extends State<_MemberEditor> {
       _busy = true;
       _err = null;
     });
+    List<ProfileMember> sent = const [];
     try {
-      final p = await s.api.profile(s.householdId!);
-      final updated = widget.member.copyWith(nickname: _name.text.trim(), age: _age, affiliation: _aff);
-      final members = [for (final x in p.members) x.memberId == updated.memberId ? updated : x];
-      if (widget.isNew) members.add(updated);
-      final sen = s.consents?.allergySensitiveData ?? false;
-      final allergies = [
-        for (final mem in members)
-          mem.memberId == updated.memberId ? ProfileAllergy(mem.memberId, _al.status, _al.ingredients) : p.allergyOf(mem.memberId),
-      ];
-      await s.api.patchProfile(s.householdId!, {
-        'expected_version': p.version,
-        'members': [for (final x in members) x.toJson()],
-        if (sen) 'allergies': [for (final a in allergies) a.toJson()],
-      });
+      if (!_patched) {
+        final p = await s.api.profile(s.householdId!);
+        final updated = widget.member.copyWith(nickname: _name.text.trim(), age: _age, affiliation: _aff);
+        final exists = p.members.any((x) => x.memberId == updated.memberId);
+        // 같은 ID가 이미 있으면 교체만 한다(새 구성원이라도 다시 추가하지 않음)
+        final members = [for (final x in p.members) x.memberId == updated.memberId ? updated : x, if (!exists) updated];
+        final latest = p.allergyOf(updated.memberId);
+        if (_alEdited && !widget.isNew && !_sameAllergy(latest, _opened)) {
+          // 편집 중에 다른 곳에서 알레르기가 바뀜: 덮어쓰지 않고 멈춘다
+          await s.refreshFamily();
+          if (!mounted) return;
+          setState(() {
+            _opened = ProfileAllergy(latest.memberId, latest.status, [...latest.ingredients]);
+            _al = AllergyDraft(latest.status, latest.ingredients);
+            _alEdited = false;
+            _err = '편집하는 동안 다른 곳에서 알레르기가 바뀌었어요. 최신 값을 불러왔으니 확인하고 다시 저장해 주세요.';
+            _busy = false;
+          });
+          return;
+        }
+        final sen = s.consents?.allergySensitiveData ?? false;
+        final allergies = [
+          for (final mem in members)
+            // 알레르기를 고치지 않았으면 최신 값을 그대로 보낸다
+            mem.memberId == updated.memberId && _alEdited ? ProfileAllergy(mem.memberId, _al.status, _al.ingredients) : p.allergyOf(mem.memberId),
+        ];
+        sent = members;
+        await s.api.patchProfile(s.householdId!, {
+          'expected_version': p.version,
+          'members': [for (final x in members) x.toJson()],
+          if (sen) 'allergies': [for (final a in allergies) a.toJson()],
+        });
+        _patched = true;
+      }
       await s.refreshFamily();
       if (mounted) Navigator.pop(context);
       showToast('저장했어요');
     } on ApiException catch (e) {
-      final idx = (s.profile?.members.indexWhere((x) => x.memberId == widget.member.memberId) ?? -1);
-      final locs = invalidAllergyLocs(e);
-      setState(() {
-        if (locs.isNotEmpty) {
-          for (final (i, j) in locs) {
-            if (i == idx || (widget.isNew && i == (s.profile?.members.length ?? 0))) _al.invalid.add(j);
-          }
-          _err = '현재 등록할 수 없는 재료가 있어요. 저장되지 않았어요.';
-        } else if (e.code == 'VERSION_CONFLICT') {
-          _err = '다른 곳에서 먼저 바뀌었어요. 최신 값으로 다시 저장해 주세요.';
-          s.refreshFamily();
-        } else if (e.code == 'ALLERGY_CONSENT_REQUIRED') {
-          _err = '민감정보(알레르기) 동의가 필요해요.';
-        } else {
-          _err = e.userMessage;
+      if (!mounted) return;
+      if (_patched) {
+        setState(() => _err = '저장은 됐는데 최신 정보를 불러오지 못했어요. 다시 누르면 불러오기만 해요.');
+      } else if (e.code == 'VERSION_CONFLICT') {
+        String msg = '다른 곳에서 먼저 바뀌었어요. 최신 값을 불러왔으니 다시 저장해 주세요.';
+        try {
+          await s.refreshFamily();
+        } on ApiException {
+          msg = '다른 곳에서 먼저 바뀌었는데 최신 값을 불러오지 못했어요. 잠시 뒤 다시 저장해 주세요.';
         }
-      });
+        if (mounted) setState(() => _err = msg);
+      } else {
+        // 오류 위치는 실제로 보낸 목록 기준(allergies[i]는 sent[i])
+        final idx = sent.indexWhere((x) => x.memberId == widget.member.memberId);
+        final locs = invalidAllergyLocs(e);
+        setState(() {
+          if (locs.isNotEmpty) {
+            for (final (i, j) in locs) {
+              if (i == idx) _al.invalid.add(j);
+            }
+            _err = '현재 등록할 수 없는 재료가 있어요. 저장되지 않았어요.';
+          } else if (e.code == 'ALLERGY_CONSENT_REQUIRED') {
+            _err = '민감정보(알레르기) 동의가 필요해요.';
+          } else {
+            _err = e.userMessage;
+          }
+        });
+      }
     }
     if (mounted) setState(() => _busy = false);
   }

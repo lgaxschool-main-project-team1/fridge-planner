@@ -108,6 +108,8 @@ class _FirstEntryState extends State<_FirstEntry> {
     final hiddenHit = q.isNotEmpty && hidden.any((id) => veggies[id]!.name.contains(q));
     final shown = c.showAll ? matches : matches.take(6).toList();
     final sel = c.draft.isEmpty ? null : veggies[c.draft.first];
+    // 가족 알레르기 채소가 든 조합은 추천하지 않는다
+    final shownCombos = [for (final cb in combos) if (!cb.vegIds.any(hidden.contains)) cb];
 
     return Stack(children: [
       ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 140), children: [
@@ -160,10 +162,10 @@ class _FirstEntryState extends State<_FirstEntry> {
           height: 112,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            itemCount: combos.length,
+            itemCount: shownCombos.length,
             separatorBuilder: (_, _) => const SizedBox(width: 10),
             itemBuilder: (_, i) {
-              final cb = combos[i];
+              final cb = shownCombos[i];
               return Container(
                 width: 212,
                 padding: const EdgeInsets.all(16),

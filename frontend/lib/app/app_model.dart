@@ -58,6 +58,15 @@ class AppModel extends ChangeNotifier {
     }
   }
 
+  /// 자정이 지나 날짜가 바뀌었으면 오늘 날짜의 저녁 흐름으로 바꾼다(PR #232 리뷰).
+  void ensureToday() {
+    if (dinner.mealDate == ymd(today)) return;
+    dinner.removeListener(notifyListeners);
+    dinner.dispose();
+    _newDinner();
+    notifyListeners();
+  }
+
   List<KidView> get kids {
     if (isDemo) {
       return [

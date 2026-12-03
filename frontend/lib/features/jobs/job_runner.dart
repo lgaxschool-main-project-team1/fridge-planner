@@ -41,9 +41,11 @@ class JobRunner extends ChangeNotifier {
   }
 
   /// 확인 응답. 같은 내용의 재시도에는 같은 Idempotency-Key가 쓰인다(OneEatApi.respond).
-  Future<bool> respond(String type, Json data) async {
+  /// [onlyVersion]: 그 버전(단계)일 때만 보낸다. 업로드 중 단계가 바뀌면 이전 사진을 새 단계에 보내지 않는다.
+  Future<bool> respond(String type, Json data, {int? onlyVersion}) async {
     final s = snap;
     if (s == null || sending || s.status != 'needs_input') return false;
+    if (onlyVersion != null && (s.version != onlyVersion || s.pendingType != type)) return false;
     sending = true;
     error = null;
     _notify();
@@ -104,6 +106,7 @@ class DinnerFlow extends ChangeNotifier {
   ApiException? error;
   bool starting = false;
   bool loadingPlan = false;
+  int _gen = 0; // reset()마다 증가: 이전 흐름의 늦은 응답을 버린다
   List<Json> fridgeRequired = const []; // 사진 요청 때 받은 필요 재료(전체 목록 표시용)
   String? selectedCandidate;
   bool _disposed = false;
@@ -182,19 +185,30 @@ class DinnerFlow extends ChangeNotifier {
   }
 
   Future<void> loadPlan(String planId) async {
+    final gen = _gen;
     loadingPlan = true;
+    error = null;
     _notify();
     try {
-      plan = await backend.plan(planId);
+      final p = await backend.plan(planId);
+      if (gen == _gen) plan = p;
     } on ApiException catch (e) {
-      error = e;
+      if (gen == _gen) error = e;
     }
     loadingPlan = false;
     _notify();
   }
 
+  /// 대체 메뉴로 바뀌면 이전 메뉴의 사진 요청 재료를 쓰지 않는다(관측하지 않은 재료를 '사진에서 확인'으로 보이지 않게)
+  void switchMenu(String name, String? tip) {
+    rememberMenu(name, tip);
+    fridgeRequired = const [];
+    _notify();
+  }
+
   /// 보류·실패·만료 뒤 새 작업으로 다시 시작(같은 입력 재추천은 서버가 하지 않는다).
   Future<void> reset() async {
+    _gen++;
     await prefs.remove(_key);
     await prefs.remove('$_key:menu');
     await prefs.remove('$_key:tip');

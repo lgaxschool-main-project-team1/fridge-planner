@@ -117,8 +117,9 @@ const veggies = <String, Veg>{
 };
 
 class Combo {
-  const Combo(this.tag, this.title, this.items, this.bg, this.border, this.sub, this.badge);
+  const Combo(this.tag, this.title, this.items, this.bg, this.border, this.sub, this.badge, this.vegIds);
   final String tag;
+  final List<String> vegIds; // 가족 알레르기 대조용
   final String title;
   final String items;
   final int bg;
@@ -128,10 +129,10 @@ class Combo {
 }
 
 const combos = [
-  Combo('입문 추천', '처음 시작하는 순한 조합', '단호박 · 애호박', 0xFFFEF7F4, 0xFFF3DFD3, 0xFF5C4E36, 0xFFB2582B),
-  Combo('단골 메뉴', '카레·볶음 단골 조합', '브로콜리 · 당근 · 양송이', 0xFFF8FAFF, 0xFFDCE4F5, 0xFF355847, 0xFF3F63C4),
-  Combo('튼튼 성장', '비타민·칼슘 쑥쑥 조합', '시금치 · 두부 · 파프리카', 0xFFF7F4FE, 0xFFE2D9FA, 0xFF473E6B, 0xFF5B46B8),
-  Combo('알록달록', '항산화 컬러 채소 조합', '파프리카 · 방울토마토 · 브로콜리', 0xFFFDF5FC, 0xFFF1DAEC, 0xFF66424B, 0xFFA93C88),
+  Combo('입문 추천', '처음 시작하는 순한 조합', '단호박 · 애호박', 0xFFFEF7F4, 0xFFF3DFD3, 0xFF5C4E36, 0xFFB2582B, ['pumpkin', 'zucchini']),
+  Combo('단골 메뉴', '카레·볶음 단골 조합', '브로콜리 · 당근 · 양송이', 0xFFF8FAFF, 0xFFDCE4F5, 0xFF355847, 0xFF3F63C4, ['broccoli', 'carrot', 'mushroom']),
+  Combo('튼튼 성장', '비타민·칼슘 쑥쑥 조합', '시금치 · 두부 · 파프리카', 0xFFF7F4FE, 0xFFE2D9FA, 0xFF473E6B, 0xFF5B46B8, ['spinach', 'paprika']),
+  Combo('알록달록', '항산화 컬러 채소 조합', '파프리카 · 방울토마토 · 브로콜리', 0xFFFDF5FC, 0xFFF1DAEC, 0xFF66424B, 0xFFA93C88, ['paprika', 'tomato', 'broccoli']),
 ];
 
 String reasonText(String? r) => switch (r) {

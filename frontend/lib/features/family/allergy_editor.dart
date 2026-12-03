@@ -16,6 +16,15 @@ class AllergyDraft {
   String status; // present | absent | unknown
   final List<String> ingredients;
   final Set<int> invalid = {}; // 서버가 거절한 재료 위치(#206)
+
+  /// i번째 재료를 빼고, 그 재료의 오류 표시만 지운 뒤 뒤쪽 위치를 한 칸씩 당긴다.
+  void removeAt(int i) {
+    ingredients.removeAt(i);
+    final shifted = {for (final x in invalid) if (x != i) x > i ? x - 1 : x};
+    invalid
+      ..clear()
+      ..addAll(shifted);
+  }
 }
 
 /// 422 UNKNOWN_ALLERGY_INGREDIENT의 `loc: ["body","allergies",i,"ingredients",j]`을 (i, j)로 바꾼다.
@@ -52,10 +61,8 @@ class _AllergyEditorState extends State<AllergyEditor> {
   void _add(String v) {
     final t = v.trim();
     if (t.isEmpty || widget.draft.ingredients.contains(t)) return;
-    _set(() {
-      widget.draft.ingredients.add(t);
-      widget.draft.invalid.clear();
-    });
+    // 추가해도 아직 고치지 않은 재료의 오류 표시는 그대로 둔다
+    _set(() => widget.draft.ingredients.add(t));
     _input.clear();
   }
 
@@ -95,10 +102,7 @@ class _AllergyEditorState extends State<AllergyEditor> {
           for (var i = 0; i < d.ingredients.length; i++)
             Tap(
               label: '${d.ingredients[i]} 빼기',
-              onTap: () => _set(() {
-                d.ingredients.removeAt(i);
-                d.invalid.clear();
-              }),
+              onTap: () => _set(() => d.removeAt(i)),
               child: Container(
                 height: 32,
                 padding: const EdgeInsets.symmetric(horizontal: 12),

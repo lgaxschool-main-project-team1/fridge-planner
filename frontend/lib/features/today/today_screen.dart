@@ -270,7 +270,10 @@ class _Hero extends StatelessWidget {
         plate: platePalettes[0],
         cta: d.starting ? null : '오늘 저녁 추천 받기',
         busy: d.starting,
-        onCta: d.start,
+        onCta: () {
+          m.ensureToday();
+          m.dinner.start();
+        },
         error: err?.userMessage,
       );
     }
