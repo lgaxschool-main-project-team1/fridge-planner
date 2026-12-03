@@ -105,6 +105,25 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
      - 재등록: `accepted_input`을 그대로 두고 작업 ID를 다시 넣는다. **기한 전에 선점된 응답은 재등록으로 보존한다**(기한이 지난 뒤에도 유효, 권장·확인 필요).
      - 되돌리기: `SET status='waiting', version=version+1, accepted_input=NULL, accepted_version=NULL WHERE id=? AND status='resuming' AND version=? AND accepted_version=? AND pending_type=? AND (deadline_at IS NULL OR deadline_at > :now)`. 갱신 행이 0개이면 되돌리지 않고 재등록한다. 조건 값은 되돌리기 직전에 읽은 행의 값이며 `version = accepted_version + 1`이어야 한다. 이는 선점 이후 다른 저장이 없었다는 뜻이고, `pending_type`·`pending_payload`는 Worker만 바꾸므로 원래 확인 지점 그대로다. 남아 있는 `pending_type`·`pending_payload`로 같은 확인 화면을 다시 보여준다. 되돌리기는 `accepted_input`을 지우므로, `deadline_at`이 지난 뒤에는 다시 보낸 응답이 2번 규칙으로 `409` 거절되어 해당 끼니가 미확인으로 남는다. 기한이 지난 `resuming`은 되돌리지 않고 재등록한다.
 - Worker는 대기 지점에서 상태를 `waiting`으로 저장하고 태스크를 종료한다.
+- **자동 재등록(확정, R6 #225):** `python -m app.jobs.dispatch --auto`(systemd 타이머)가 마지막 전이 뒤 2분이 지난 A·B·C `queued`·`resuming` 작업의 작업 ID를 다시 발행한다. 같은 작업은 5분 간격, 한 번에 최대 50건이다. 예약은 `next_dispatch_at`만 바꾸고 `status`·`version`·`updated_at`은 그대로 둔다. Worker는 `take_queued_job`·`take_resuming_job`의 상태·버전 조건으로만 선점하므로 같은 알림이 두 번 와도 한 번만 실행된다. 위 4번의 `resuming` 처리는 이 재등록으로 하고 되돌리기는 쓰지 않는다. `running`은 대상이 아니다(아래).
+- **`running` 회수(합의, #102 R2·R6, 2026-12-03):** 오래된 `updated_at`만으로는 회수하지 않는다. Worker가 살아 있으면 회수 뒤에도 체크포인트를 계속 쓰기 때문이다.
+  - **회수 시점(R6):** 운영자가 작업 ID를 지정해 실행한다. `celery inspect active`에 선점 기록 `claimed_task_id`가 없고, 그 Worker(`claimed_by`)가 `claimed_at` 뒤에 재시작됐거나 운영자가 종료를 확인했을 때만 진행한다. 확인되지 않으면 아무것도 바꾸지 않는다.
+  - **재실행 지점(R2 `app.graphs.recovery.recovery_point(job, *, checkpointer) -> {"action", "reason"}`):** 원장 행(`RunningJob`: `job_id`·`graph`·`status`·`version`·`accepted_input`·`accepted_version`·`pending_type`·`pending_payload`)과 체크포인트만 읽고 아무것도 쓰지 않는다.
+
+    | 원장 | 체크포인트 | `action` | `reason` |
+    | --- | --- | --- | --- |
+    | `accepted_input` 없음 | 없음 | `queued` | `not_started` |
+    | `accepted_input` 없음 | 있음 | `manual` | `checkpoint_after_start`(입력을 다시 넣으면 첫 노드부터 다시 실행) |
+    | 응답 수락, `version = accepted_version + 2` | 대기 interrupt 1개가 원장 `pending_type`·`pending_payload`와 같음 | `resuming` | `pending_matches`(저장된 응답을 한 번 적용) |
+    | 응답 수락, B `confirm_meal` | 없음 | `resuming` | `meal_no_checkpoint`(#192, Worker가 첫 응답 때 생성) |
+    | 응답 수락 | 대기 지점을 지났거나 다른 질문 | `manual` | `checkpoint_advanced`(옛 응답이 다음 질문의 답이 될 수 있음) |
+    | 응답 수락, 버전 차이가 2가 아님 | — | `manual` | `version_moved` |
+    | 응답 수락, B1 외 | 없음 | `manual` | `checkpoint_missing` |
+    | `status`가 `running` 아님 · 알 수 없는 그래프 · 필드 불일치 | — | `manual` | `not_running` · `unknown_graph` · `ledger_inconsistent` |
+
+    B1 비교에서는 R6가 생성 때 넣은 `child_id`·`plan_id`를 뺀다(그래프 B는 입력으로 들고 질문에는 넣지 않음). 비교는 JSON 정규화 값으로 한다.
+  - **원장 변경(R6):** `queued`·`resuming`이면 `WHERE status='running' AND version=?`로 되돌리고 버전을 올린다. 알림은 위 자동 재등록이 보낸다. `manual`이면 이유만 출력하고, 운영자가 `--fail`로 다시 실행할 때만 같은 조건으로 `failed`(`WORKER_LOST`)로 끝낸다. 이전 Worker의 늦은 저장은 버전 조건으로 0행이 된다.
+  - **중복 방지:** A 승인은 그래프 밖 버전 조건 트랜잭션, B `save_meal_record`·C `save_school_meals`는 멱등 저장이다. 중단된 노드는 다시 실행되므로 Vision·Tool 호출이 한 번 더 있을 수 있다(결과는 같음). 대기 지점을 지난 체크포인트를 `invoke(None)`으로 이어 가는 복구는 2차 후보다.
 
 ### 08 API 상태와의 대응 — R6 제안 → R2 수용(2026-11-21)
 
@@ -197,6 +216,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 
 - `validation_failed`는 별도 대기 지점 없이 종료한다. `held`의 `validation_failed` 사유로 `result.details`에 실패 사유와 확인할 조건(검증 결과의 `issues`)을 담아 보호자에게 보여준다. 보호자는 조건을 수정한 뒤 **새 작업**을 시작한다.
   - 예외(제안, 2026-11-30 R6 #121): A9의 `menu_name_missing`(마지막 재검사와 선택한 메뉴 모두에 이름이 없음)은 부모가 조건을 고쳐도 풀리지 않는 **메뉴 데이터 문제**다. 화면은 "메뉴 정보를 확인하고 있어요"처럼 안내하고 조건 수정을 요청하지 않으며, R3·R5 메뉴 검수 대상으로 기록한다.
+- **공개 형식(확정, R6 #231 `5f0336e`, `app/jobs/status.py`):** 원장 `result`는 그대로 두고 조회·재개 응답만 거른다. 모든 역할에서 `confirmed_by`를 뺀다. `details.issues`는 항목마다 `code`·`message`와 `target.ingredient_id`만 남기며, 부모는 R3 `message`를 그대로 받는다. 부모가 아닌 구성원은 알레르기 관련 값(`allergen`·`allergens`·`member_alias`)을 받지 않는다. `issues`·`rejected_codes`는 공개 가능 사유(`appliance_unavailable`·`challenge_unavailable`·`meal_overlap`·`menu_unavailable`)만 고정 문구로, `needs_confirmation`·`checks`는 성분표 확인 항목(`label_unchecked`의 `type`·`ingredient_id`·`product_id`·`label_hash`·`allowed`)만 받는다.
 
 - **A4a 보류:** 제휴 동의가 없거나 후보·최신 상품을 찾을 수 없으면 `no_substitute`, 성분표가 바뀌거나 확인이 필요하면 `needs_confirmation`, 최신 조건과 충돌하면 `validation_failed`로 종료한다. 선택과 최종 승인 응답 후에 상품 ID로 현재 원본과 제휴 동의를 다시 확인한다. 비교에 쓰는 해시는 그래프가 기록한 값이다.
 - **C NEIS 조회 종료(`school_meal`):** 조회 성공 응답(`ok`)에 행이 없으면 결과는 `status: approved`, `lookup_status: no_data`다. 조회 실패(`unavailable`)와 부모 확인 저장값 대체 조회(`cached`)는 각 상태를 그대로 전달한다. 세 경우 모두 부모 확인 대기와 새 급식 저장 없이 종료한다. 행이 있는 정상 조회는 C6 부모 확인으로 이어진다.
