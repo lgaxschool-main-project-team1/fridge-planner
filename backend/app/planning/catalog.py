@@ -95,7 +95,9 @@ def evidence_problems(combo: dict[str, Any], today: dt.date | None = None) -> li
     ):
         problems.append("photo_keys")
     checklist = v.get("checklist") or {}
-    if not isinstance(checklist, dict) or not all(checklist.get(k) is True for k in CHECKLIST):
+    # A menu eaten together from start to end (split: null) has no split point to check.
+    required = CHECKLIST if combo.get("split") is not None else CHECKLIST[1:]
+    if not isinstance(checklist, dict) or not all(checklist.get(k) is True for k in required):
         problems.append("checklist")
     if (combo.get("time") or {}).get("measured") is not True:
         problems.append("time_measured")
@@ -206,6 +208,17 @@ def check(catalog: Catalog) -> None:
                     raise CatalogError(
                         f"{combo['combo_id']} {ing['ingredient_id']}: {scope} min exceeds max"
                     )
+        if combo.get("split") is None:
+            finishes = combo.get("finishes") or {}
+            tip = combo.get("child_tip")
+            if (
+                finishes.get("adult")
+                or finishes.get("child")
+                or not (isinstance(tip, str) and tip.strip())
+            ):
+                raise CatalogError(
+                    f"{combo['combo_id']}: no split needs empty finishes and a child_tip"
+                )
         # Each challenge option must be backed by exactly one challenge ingredient row,
         # so allergy/exclusion checks always see the vegetable that is served.
         rows = [i["name"] for i in combo["ingredients"] if i["role"] == "challenge"]
