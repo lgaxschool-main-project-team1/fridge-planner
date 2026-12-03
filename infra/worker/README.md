@@ -60,7 +60,7 @@ docker compose -p fridge-agent-demo --env-file demo-worker.env -f compose.worker
 docker compose --env-file data.env -f compose.data.yaml -f compose.data.tls.yaml exec -T mysql sh -ec 'MYSQL_PWD="$(cat /run/secrets/mysql_password)" mysql --protocol=TCP -h 127.0.0.1 -u fridge_app -D fridge_planner -Nse "SELECT graph, status, COUNT(*) FROM agent_job WHERE (graph = \"dinner_plan\" AND status IN (\"queued\", \"resuming\")) OR (graph = \"meal_record\" AND status = \"resuming\") GROUP BY graph, status"'
 ```
 
-재전송·복구 정책(주기, 멈춘 `running` 회수)은 확정된 계약이 아니며 R2·R6 합의 후 `docs/contracts/state.md`에 반영한다.
+재전송·복구 규칙은 `docs/contracts/state.md` 5절을 따른다. 아래에 중단된 Worker 작업의 수동 회수 절차를 적었다.
 TLS 인증서 검증을 적용한 Broker는 Redis DB 0, 임시 테스트 결과는 DB 1에 300초 보관하며 CLI 검증 후 삭제한다.
 이는 초기 인프라 계약이며 업무 큐·DB 번호·재시도·멱등성·실행 시간은 R2와 합의 후 갱신한다.
 승인·결과·재개 정보 원장은 MySQL이다. Redis 결과 backend를 고객 이력 저장소로 사용하지 않는다.
@@ -228,3 +228,20 @@ docker compose -p fridge-agent-demo --env-file demo-worker.env \
 C001 기준으로 R3 검사를 통과한 브로콜리 또는 당근을 최초 도전으로 저장한다. 시작일은 KST 오늘이다. 같은 날 동일 명령을 다시 실행하면 첫 저장 결과를 반환한다. 이미 다른 도전이 설정된 가구는 변경하지 않는다. 출력에는 **합성 검수 시연 데이터**를 표시한다.
 
 KST 당일 저녁 계획을 시작해 A의 `challenge_status: keep`, 승인 결과의 도전 채소, 아이별 B의 맛봄 질문을 확인한다. #235가 적용된 이미지에서는 새 키로 당일 쉬기 계획을 시작하고 A의 `challenge_status: skipped`, 승인 결과의 `challenge_vegetable: null`, B의 맛봄 질문 생략을 확인한다. 실행 결과는 [#125](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125)에 합성 데이터임을 표시해 남긴다.
+
+### 중단된 Worker의 running 작업 수동 회수
+
+먼저 019를 적용한 새 Worker에서 실행을 선점한 작업에만 사용한다. Agent 서버의 현재 Worker 컨테이너에서 아래 명령으로 읽기 전용 선점 정보를 확인한다.
+
+```bash
+sudo docker exec fridge-agent-worker-1 python -m app.jobs.recover_running '<job UUID>'
+```
+
+`claimed_by`·`claimed_at`·`claimed_task_id`를 대조해 당시 Worker 실행이 종료됐음을 호스트 로그나 실행 기록에서 확인한다. 같은 이름의 Worker가 선점 이후 재시작했다는 기록도 근거가 된다. 확인할 수 없으면 회수하지 않는다. 확인된 태스크 ID를 그대로 지정한다. 아래 명령은 Celery active 조회에서도 태스크가 보이지 않을 때만 판정한다. 응답을 받은 Worker가 없으면 중단한다.
+
+```bash
+sudo docker exec fridge-agent-worker-1 python -m app.jobs.recover_running '<job UUID>' \
+  --confirmed-stopped-task '<확인한 태스크 ID>'
+```
+
+`queued`·`resuming`은 원장 상태·버전·선점 정보가 그대로일 때만 회수한다. 재개 데이터는 유지한다. 재발행은 업무 Worker가 준비되면 기존 자동 재발행을 사용한다. `manual`은 원장과 체크포인트를 유지한다. 종료가 확인된 `manual` 작업을 끝내기로 결정한 경우에만 같은 명령에 `--fail`을 추가해 `WORKER_LOST`로 종료한다. 다시 중단된 재개 작업은 보존한 수락 버전과 판정 조건이 달라질 수 있으므로 `manual` 판정을 따른다.
