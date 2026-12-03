@@ -293,4 +293,5 @@ A1 dinner_conditions는 keep일 때만 저장 채소를 도전 조건에 반영�
 - **전달(R6):** Worker가 작업의 `request_payload`에서 읽어 `load_menu_context` 최상위에 `preferences: {"skip_challenge_today": true}`로 넘긴다. A1과 A9 재조회 모두 같은 작업 값이다.
 - **그래프 A(R2):** `dinner_conditions`는 `preferences.skip_challenge_today`가 정확히 `true`일 때만 쉬기로 본다. 저장 채소를 조건에 넣지 않고(`suggest_next_challenge`도 부르지 않음), `conditions.preferences.skip_challenge_today: true`로 R3에 넘기며, `challenge_status: {"status": "skipped"}`를 `choose_menu`에 싣는다. 후보는 한 번 계산하고, A9 승인 결과의 `challenge_vegetable`은 `null`이다. 가구의 2주 채소·시작일·이력은 바꾸지 않는다.
 - **그래프 B:** 승인 결과에 `challenge_vegetable`이 없으므로 `confirm_taste`를 만들지 않고, 먹은 끼니는 `tasted_knowingly: null`로 기록한다.
-- 회귀 테스트: `backend/tests/graphs/meal_record/test_a_to_b_skip_challenge.py`(메모리 원장 A→B).
+- **A9 대기 중 가구 채소 변경(R2 결정, #233 R6 리뷰 후속):** A9는 최신 가구 설정을 다시 읽되, 도전 채소가 A1에서 메뉴를 고를 때의 채소와 다르면(교체·새로 설정) 이번 저녁은 도전 없이 승인한다. 메뉴가 새 채소 기준으로 골라진 것이 아니므로 `challenge_unavailable` 보류로 저녁을 막지 않는다(`current_invalid`와 같은 처리). 같으면 그대로 유지하고, 알레르기·성분 재검사는 이와 무관하게 최신 조건으로 한다. 새 채소는 다음 계획부터 적용된다.
+- 회귀 테스트: `backend/tests/graphs/meal_record/test_a_to_b_skip_challenge.py`(메모리 원장 A→B), `backend/tests/graphs/dinner_plan/test_graph_a_recheck.py`의 `test_a9_keeps_only_the_vegetable_the_menu_was_chosen_for`.
