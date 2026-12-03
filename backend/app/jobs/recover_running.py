@@ -143,7 +143,11 @@ def main() -> int:
     parser.add_argument("job_id", type=UUID)
     parser.add_argument(
         "--confirmed-stopped-task",
-        help="태스크를 선점한 Worker 실행이 종료됐음을 운영자가 확인한 task ID",
+        metavar="TASK_ID",
+        help=(
+            "호스트 로그나 실행 기록으로 원래 Worker 프로세스 종료를 확인한 태스크 ID. "
+            "Celery active 조회는 보조 확인이며 프로세스 종료 확인은 필수입니다."
+        ),
     )
     parser.add_argument("--fail", action="store_true", help="manual 작업을 WORKER_LOST로 종료")
     args = parser.parse_args()

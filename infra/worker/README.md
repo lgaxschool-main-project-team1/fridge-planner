@@ -237,11 +237,19 @@ KST 당일 저녁 계획을 시작해 A의 `challenge_status: keep`, 승인 결�
 sudo docker exec fridge-agent-worker-1 python -m app.jobs.recover_running '<job UUID>'
 ```
 
-`claimed_by`·`claimed_at`·`claimed_task_id`를 대조해 당시 Worker 실행이 종료됐음을 호스트 로그나 실행 기록에서 확인한다. 같은 이름의 Worker가 선점 이후 재시작했다는 기록도 근거가 된다. 확인할 수 없으면 회수하지 않는다. 확인된 태스크 ID를 그대로 지정한다. 아래 명령은 Celery active 조회에서도 태스크가 보이지 않을 때만 판정한다. 응답을 받은 Worker가 없으면 중단한다.
+`claimed_by`·`claimed_at`·`claimed_task_id`를 대조해 당시 Worker 프로세스의 종료를 호스트 로그나 실행 기록에서 확인한다. 같은 이름의 Worker가 선점 이후 재시작했다는 기록도 근거가 된다. 프로세스 종료 확인은 필수다. Celery active 조회는 응답한 Worker의 실행 목록만 보여 주므로, 다른 Worker만 응답하면 원래 실행이 끝났는지는 알 수 없다. 종료를 확인한 태스크 ID를 아래 명령에 지정한다. active 조회에 태스크가 보이거나 응답한 Worker가 없으면 명령이 중단된다.
 
 ```bash
 sudo docker exec fridge-agent-worker-1 python -m app.jobs.recover_running '<job UUID>' \
   --confirmed-stopped-task '<확인한 태스크 ID>'
 ```
 
-`queued`·`resuming`은 원장 상태·버전·선점 정보가 그대로일 때만 회수한다. 재개 데이터는 유지한다. 재발행은 업무 Worker가 준비되면 기존 자동 재발행을 사용한다. `manual`은 원장과 체크포인트를 유지한다. 종료가 확인된 `manual` 작업을 끝내기로 결정한 경우에만 같은 명령에 `--fail`을 추가해 `WORKER_LOST`로 종료한다. 다시 중단된 재개 작업은 보존한 수락 버전과 판정 조건이 달라질 수 있으므로 `manual` 판정을 따른다.
+`queued`·`resuming`은 원장 상태·버전·선점 정보가 그대로일 때만 회수한다. 재개 데이터는 유지한다. `updated: true`로 회수되면 2분 뒤부터 [자동 재발행](#작업-알림-자동-재발행-api-서버) 대상이 된다. 타이머가 꺼져 있다면 업무 Tool 팩토리와 큐 소비가 준비된 환경에서, 회수 후 2분이 지난 뒤 API 서버의 다음 명령으로 재발행한다. 급식 그래프 C도 이 배치의 대상이다. 배치 한도에 걸리면 작업 상태를 확인하고 필요할 때 다시 실행한다.
+
+```bash
+cd /opt/fridge-planner/infra
+sudo docker compose --env-file .env -f compose.backend.yaml exec -T api \
+  python -m app.jobs.dispatch --auto
+```
+
+`manual`은 원장과 체크포인트를 유지한다. 종료가 확인된 `manual` 작업을 끝내기로 결정한 경우에만 같은 회수 명령에 `--fail`을 추가해 `WORKER_LOST`로 종료한다. 다시 중단된 재개 작업은 보존한 수락 버전과 판정 조건이 달라질 수 있으므로 `manual` 판정을 따른다.
