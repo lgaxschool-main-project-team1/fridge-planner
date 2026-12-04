@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | 냉장고 | 3장 | T-F01 확정 |
 | 식후 접시 | 1장 | T-P01 후보. 실제 모델 응답 비교가 남아 있음 |
-| 식단표 | 5장 | T-M02 확정. JPEG 실제 응답을 확정 정답 78칸과 비교함. [R1 채점 결과 #97](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/97#issuecomment-7370881704) |
+| 식단표 | 5장 | T-M02 확정. 확정 정답 78칸에서 밝기 0.9배 JPEG 53/78, 무조정 JPEG 재호출 응답 52/78의 메뉴명·순서 일치를 확인함. [무조정 채점 #97](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/97#issuecomment-7372538612) [R1 채점 결과 #97](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/97#issuecomment-7370881704) |
 
 같은 원본에 재료 목록만 바꾼 요청, 잘라낸 이미지, 크기나 밝기를 바꾼 이미지에는 같은 분류를 적용한다. 신규 시험 자료에는 원본 해시와 가정 별칭·촬영 회차 또는 기관 별칭·양식을 기록해 중복을 확인한다. 이용 범위가 확인되기 전에는 사진을 로컬 예비 자료로 유지한다.
 
