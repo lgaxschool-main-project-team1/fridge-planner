@@ -243,6 +243,54 @@ def verify_elementary_photo_import(home: UUID, user: AuthenticatedUser) -> None:
         assert dinner.load_menu_context(household, meal_date)["school_schedules"] == []
 
     print("MySQL elementary meal photo: school key, dinner lookup and replay verified.")
+    verify_neis_import(home, user)
+
+
+def verify_neis_import(home: UUID, user: AuthenticatedUser) -> None:
+    house = str(home)
+    request = school_meals.SchoolMealNeisImport(
+        source_type="neis", start="2026-12-01", end="2026-12-31"
+    )
+    key = str(uuid4())
+    with (
+        patch.dict("os.environ", {"ONEEAT_JOB_READER": "mysql"}),
+        patch.object(school_meals, "publish_job") as publish,
+    ):
+        accepted = school_meals.start_school_meal_import(home, request, Response(), user, key)
+        with open_mysql() as connection, closing(connection.cursor()) as cursor:
+            cursor.execute(
+                "SELECT graph, status, request_payload FROM agent_job WHERE id = %s",
+                (accepted.job_id,),
+            )
+            graph, status, payload = cursor.fetchone()
+            assert (graph, status) == ("school_meal", "queued")
+            assert json.loads(payload) == {**request.model_dump(), "source_id": "neis:B10:7654321"}
+            update_meal_source(
+                connection,
+                household_id=house,
+                user_id=user.user_id,
+                expected_version=4,
+                source=MealSource("daycare", "새 어린이집", "photo:새 어린이집"),
+            )
+
+        assert (
+            school_meals.start_school_meal_import(home, request, Response(), user, key) == accepted
+        )
+        changed_dates = request.model_copy(update={"end": "2026-12-30"})
+        assert (
+            school_meals.start_school_meal_import(
+                home, changed_dates, Response(), user, key
+            ).status_code
+            == 409
+        )
+        assert (
+            school_meals.start_school_meal_import(
+                home, request, Response(), user, str(uuid4())
+            ).status_code
+            == 409
+        )
+        publish.assert_called_once_with(accepted.job_id)
+    print("MySQL NEIS import: school snapshot, single dispatch and replay verified.")
 
 
 def main() -> None:

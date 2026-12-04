@@ -16,6 +16,7 @@ PATH = f"/v1/households/{HOUSEHOLD}/school-meals/imports"
 BODY = {"source_type": "photo", "institution_name": "  우리  유치원 ", "image_id": IMAGE}
 HEADERS = {"Idempotency-Key": KEY}
 ELEMENTARY_SOURCE = MealSource("elementary_school", "우리 초등학교", "neis:B10:1234567")
+NEIS_BODY = {"source_type": "neis", "start": "2026-12-01", "end": "2026-12-31"}
 
 
 @pytest.fixture
@@ -163,5 +164,63 @@ def test_start_requires_idempotency_key(api):
 
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "INVALID_IDEMPOTENCY_KEY"
+    create.assert_not_called()
+    publish.assert_not_called()
+
+
+def test_neis_import_uses_the_selected_school_for_new_jobs(api, monkeypatch):
+    client, image_status, create, publish = api
+    read = Mock(return_value=(1, ELEMENTARY_SOURCE))
+    monkeypatch.setattr(school_meals, "read_meal_source", read)
+
+    def persist(connection, **kwargs):
+        assert kwargs["graph"] == "school_meal"
+        assert kwargs["request_payload"] == NEIS_BODY
+        assert kwargs["prepare_new_job"](connection) == {
+            **NEIS_BODY,
+            "source_id": ELEMENTARY_SOURCE.source_id,
+        }
+        return JOB, True
+
+    create.side_effect = persist
+    response = client.post(PATH, json=NEIS_BODY, headers=HEADERS)
+
+    assert response.status_code == 202
+    assert response.json() == {"job_id": JOB, "status": "queued"}
+    assert response.headers["Cache-Control"] == "no-store"
+    image_status.assert_not_called()
+    read.assert_called_once_with(None, household_id=HOUSEHOLD, lock=True)
+    publish.assert_called_once_with(JOB)
+
+
+@pytest.mark.parametrize("selected", [None, MealSource("daycare", "어린이집", "photo:어린이집")])
+def test_neis_import_requires_a_selected_elementary_school(api, monkeypatch, selected):
+    client, image_status, create, publish = api
+    monkeypatch.setattr(school_meals, "read_meal_source", Mock(return_value=(0, selected)))
+    create.side_effect = lambda connection, **kwargs: kwargs["prepare_new_job"](connection)
+
+    response = client.post(PATH, json=NEIS_BODY, headers=HEADERS)
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "NEIS_MEAL_SOURCE_REQUIRED"
+    image_status.assert_not_called()
+    publish.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"start": "2026-12-32"},
+        {"start": "20261201"},
+        {"start": 1796083200},
+        {"end": "2026-11-30"},
+        {"end": "2027-12-02"},
+        {"source_id": "neis:B10:7654321"},
+    ],
+)
+def test_neis_import_rejects_invalid_dates_and_client_source(api, extra):
+    client, _, create, publish = api
+
+    assert client.post(PATH, json={**NEIS_BODY, **extra}, headers=HEADERS).status_code == 422
     create.assert_not_called()
     publish.assert_not_called()

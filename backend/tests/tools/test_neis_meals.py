@@ -75,6 +75,25 @@ def test_no_data_returns_empty_success(monkeypatch):
     }
 
 
+def test_live_dotted_allergy_suffix_keeps_standard_numbers_and_unknowns(monkeypatch):
+    payload = response_with_row(
+        DDISH_NM="쇠고기미역국5.6.16.<br/>총각김치9.<br/>밥<br/>고등어(7)13.<br/>나물25.6."
+    )
+    monkeypatch.setattr(neis_meals, "fetch_neis_json", Mock(return_value=payload))
+
+    response = neis_meals.fetch_neis_meals(SOURCE, START, END)
+    items = response["rows"][0]["items"]
+
+    assert [(item["menu"], item["allergy_numbers"]) for item in items] == [
+        ("쇠고기미역국", [5, 6, 16]),
+        ("총각김치", [9]),
+        ("밥", None),
+        ("고등어", None),
+        ("나물25.6.", None),
+    ]
+    assert items[0]["raw"] == "쇠고기미역국5.6.16."
+
+
 @pytest.mark.parametrize(
     "payload",
     [

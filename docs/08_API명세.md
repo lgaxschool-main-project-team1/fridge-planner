@@ -157,12 +157,16 @@ B는 공통 작업 응답 경로에서 `confirm_meal`, `submit_plate_image`, `co
 | GET /schools | 초등학교 후보 검색 · 로그인 | `q`(2~100자)·`office_code`(선택)·`page`(기본 1) → `items[].{school_id,name,office_code,region}`·`next_page`. NEIS 조회 불가 시 `503 SCHOOL_DIRECTORY_UNAVAILABLE`, 프록시 요청 제한 시 `429` |
 | GET /households/{hid}/meal-source | 급식 출처 조회 · 부모 | 가구의 급식 출처와 현재 버전 |
 | PUT /households/{hid}/meal-source | 급식 출처 설정 · 부모 | 기관 유형·`expected_version` 공통. 초등학교는 `school_id`, 유치원·어린이집은 `institution_name` 필수 → 설정. 학교 없음은 `404 SCHOOL_NOT_FOUND`, NEIS 조회 불가는 `503 SCHOOL_DIRECTORY_UNAVAILABLE` |
-| POST /households/{hid}/school-meals/imports | 식단표 사진 분석 · 부모 (NEIS 경로 예정) | 출처 유형·기관명·식단표 사진 ID → 작업 ID와 `queued` |
+| POST /households/{hid}/school-meals/imports | NEIS 또는 식단표 사진 급식 등록 · 부모 | NEIS는 날짜 범위, 사진은 기관명·식단표 사진 ID → `202`, 작업 ID와 `queued` |
 | GET /households/{hid}/school-meals | 날짜별 급식 조회 | 날짜 범위 → 날짜·끼니·메뉴·출처·알레르기 번호(없으면 미확인)·확인 상태 |
 
 C는 NEIS·식단표 사진 모두 `confirm_schedule_cells`로 기관·기간·날짜·끼니·메뉴 수정과 부모 확인을 받은 뒤 확정 저장한다. NEIS 조회 실패 시 **부모 확인 이력이 있고 학교·날짜·끼니가 모두 일치하는 저장 데이터만** 재사용하며, 사용 여부를 표시한다. 확인 이력이 없거나 미확인인 기존 저장값은 재사용하지 않는다. 적합한 값이 없으면 급식 정보 없음 상태로 저녁 계획을 계속한다. 부모 확인 전 초안은 추천·집계에 사용하지 않고, 알레르기 번호 누락은 확인 후에도 미확인(null)으로 유지한다. NEIS 영양값·알레르기 번호 응답 형식은 R6 확인 후 확정한다. API 키와 외부 응답 원문은 서버에서 관리한다.
 
 식단표 원문의 점심·중식은 `lunch`, 저녁·석식은 `dinner`, 시간대가 적혀 있지 않은 간식은 `snack`, 오전·오후 간식은 각각 `am_snack`·`pm_snack`으로 확인·저장한다. 알 수 없는 끼니는 부모 확인 대기에서 미확인으로 남긴다. 저녁 추천에서 참조하는 기관 급식은 확인된 `lunch`다.
+
+NEIS로 시작할 때는 먼저 가구에 초등학교 급식 출처를 설정한다. 같은 등록 경로에 UUID `Idempotency-Key` 헤더와 `{"source_type":"neis","start":"2026-12-01","end":"2026-12-31"}`을 보낸다. 날짜는 `YYYY-MM-DD` 형식이고 시작·종료일 포함 1~366일을 허용한다. 작업 생성 시 선택된 학교 ID를 저장한다. 초등학교 출처가 없으면 `409 NEIS_MEAL_SOURCE_REQUIRED`다. 날짜 범위를 바꿔 새 작업을 만들려면 새 요청 키를 사용한다.
+
+Worker에서 NEIS의 점심을 조회하고 행이 있으면 부모의 `confirm_schedule_cells` 응답을 기다린다. 결과 없음(`no_data`), 조회 불가(`unavailable`), 부모 확인 저장값 대체(`cached`)는 작업 결과의 `lookup_status`에 표시하고 새 급식을 저장하지 않는다. NEIS 메뉴 끝의 `(5.6.16)` 및 `5.6.16.` 표기에서 표준 번호 1~19를 읽는다. 번호가 없거나 모호하면 미확인(`null`)으로 남긴다.
 
 사진으로 시작할 때는 먼저 `POST /v1/households/{hid}/images`에 유형 `meal_schedule`로 업로드한다. 등록 요청에는 별도의 UUID `Idempotency-Key` 헤더와 `{"source_type":"photo","institution_name":"우리 유치원","image_id":"<업로드 결과의 image_id>"}`를 보낸다. 가구의 활성 부모만 요청할 수 있고, 처음 요청은 같은 가구의 저장 완료 식단표 사진만 사용한다. 사용할 수 없는 사진은 `404 IMAGE_NOT_FOUND`다.
 
