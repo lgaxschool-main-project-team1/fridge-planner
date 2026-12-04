@@ -225,6 +225,46 @@ void main() {
       expect(c.options.single.vegetable, '당-결과');
     });
 
+    test('검색어를 바꾼 직후 더보기는 이전 목록의 offset을 새 검색어에 붙이지 않는다(PR 267 리뷰)', () async {
+      final seen = <Map<String, String>>[];
+      final api = apiWith(MockClient((req) async {
+        seen.add(req.url.queryParameters);
+        final q = req.url.queryParameters['query'];
+        return _json(_overview(nextOffset: q == null ? 20 : null));
+      }));
+      final c = ChallengeStore(demo: false, api: api, hid: 'hid');
+      await c.load(); // 전체 목록 1쪽: 다음 offset 20
+      expect(c.nextOffset, 20);
+      c.setQuery('당');
+      expect(c.nextOffset, isNull, reason: '새 1쪽이 올 때까지 더보기를 숨긴다');
+      await c.load(more: true); // 300ms 안에 더보기
+      expect(seen.where((q) => q['query'] == '당' && q['offset'] == '20'), isEmpty);
+      await Future<void>.delayed(const Duration(milliseconds: 350)); // 디바운스 뒤 새 1쪽
+      expect(seen.last, {'query': '당', 'offset': '0', 'limit': '20'});
+      c.dispose();
+    });
+
+    test('더보기 응답이 오기 전에 검색어가 바뀌면 이전 쪽을 새 목록에 붙이지 않는다', () async {
+      final api = apiWith(MockClient((req) async {
+        final offset = req.url.queryParameters['offset'];
+        if (offset == '20') {
+          await Future<void>.delayed(const Duration(milliseconds: 30));
+          return _json(_overview(items: [
+            {'ingredient_id': 'ing_old', 'vegetable': '이전-2쪽', 'menu_ids': ['C001'], 'selectable': true, 'reason': null}
+          ]));
+        }
+        return _json(_overview(nextOffset: 20));
+      }));
+      final c = ChallengeStore(demo: false, api: api, hid: 'hid');
+      await c.load();
+      final more = c.load(more: true);
+      c.setQuery('당');
+      await more;
+      expect(c.options.any((o) => o.vegetable == '이전-2쪽'), isFalse);
+      expect(c.loadingMore, isFalse);
+      c.dispose();
+    });
+
     test('구성원(부모 아님)은 도전 설정을 조회하지 않는다', () async {
       var calls = 0;
       final api = apiWith(MockClient((req) async {

@@ -288,6 +288,11 @@ class ChallengeStore extends ChangeNotifier {
     showAll = false;
     notifyListeners();
     if (live) {
+      // 검색어가 바뀌는 즉시 이전 세대·커서를 버린다. 아니면 300ms 안에 '더보기'를 누를 때
+      // 새 검색어에 이전 목록의 offset이 붙는다(PR 267 리뷰). 새 1쪽이 올 때까지 '더보기'는 숨긴다.
+      _gen++;
+      nextOffset = null;
+      loadingMore = false;
       // 실연동 검색은 서버가 채소 이름으로 찾는다. 입력이 멈춘 뒤 한 번만 조회한다.
       _debounce?.cancel();
       _debounce = Timer(const Duration(milliseconds: 300), load);
