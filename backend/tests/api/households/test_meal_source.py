@@ -23,6 +23,7 @@ def api(monkeypatch):
     )
     monkeypatch.setitem(app.dependency_overrides, get_authenticated_user, lambda: user)
     monkeypatch.setattr(meal_source, "open_mysql", nullcontext)
+    monkeypatch.setattr(meal_source, "get_school_name", lambda _: "공식 초등학교")
     read = Mock(return_value=(0, None))
     update = Mock(side_effect=lambda _connection, **kwargs: (1, kwargs["source"]))
     monkeypatch.setattr(meal_source, "read_meal_source", read)
@@ -56,7 +57,8 @@ def test_update_returns_the_canonical_source(api, overrides, source_id):
     assert response.status_code == 200
     assert response.headers["Cache-Control"] == "no-store"
     assert response.json()["version"] == 1
-    assert response.json()["source"]["institution_name"] == "우리 어린이집"
+    name = "공식 초등학교" if "school_id" in overrides else "우리 어린이집"
+    assert response.json()["source"]["institution_name"] == name
     assert response.json()["source"]["source_id"] == source_id
     assert update.call_args.kwargs["expected_version"] == 0
     assert update.call_args.kwargs["user_id"] == ACTOR
@@ -101,3 +103,16 @@ def test_source_setting_is_parent_only(api, monkeypatch, user, status):
     assert client.put(PATH, json=BODY).status_code == status
     read.assert_not_called()
     update.assert_not_called()
+
+
+def test_elementary_selection_needs_only_school_id(api, monkeypatch):
+    client, _, update = api
+    lookup = Mock(return_value=None)
+    monkeypatch.setattr(meal_source, "get_school_name", lookup)
+    body = {"expected_version": 0, "kind": "elementary_school", "school_id": "neis:B10:1234567"}
+    assert client.put(PATH, json=body).status_code == 404
+    update.assert_not_called()
+    lookup.return_value = "공식 초등학교"
+    response = client.put(PATH, json=body)
+    assert response.status_code == 200
+    assert response.json()["source"]["institution_name"] == "공식 초등학교"

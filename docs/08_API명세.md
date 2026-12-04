@@ -154,7 +154,7 @@ B는 공통 작업 응답 경로에서 `confirm_meal`, `submit_plate_image`, `co
 
 | 메서드 · 경로 | 기능 | 주요 입력 → 응답 |
 | --- | --- | --- |
-| GET /schools | 초등학교 후보 검색 | 검색어·지역 → 학교 ID·표시명·교육청 식별자 |
+| GET /schools | 초등학교 후보 검색 · 로그인 | `q`(2~100자)·`office_code`(선택)·`page`(기본 1) → `items[].{school_id,name,office_code,region}`·`next_page` |
 | GET /households/{hid}/meal-source | 급식 출처 조회 · 부모 | 가구의 급식 출처와 현재 버전 |
 | PUT /households/{hid}/meal-source | 급식 출처 설정 · 부모 | 기관 유형·기관명·학교 ID(초등학교만)·기대 버전 → 설정 |
 | POST /households/{hid}/school-meals/imports | 식단표 사진 분석 · 부모 (NEIS 경로 예정) | 출처 유형·기관명·식단표 사진 ID → 작업 ID와 `queued` |
@@ -166,7 +166,7 @@ C는 NEIS·식단표 사진 모두 `confirm_schedule_cells`로 기관·기간·�
 
 사진으로 시작할 때는 먼저 `POST /v1/households/{hid}/images`에 유형 `meal_schedule`로 업로드한다. 등록 요청에는 별도의 UUID `Idempotency-Key` 헤더와 `{"source_type":"photo","institution_name":"우리 유치원","image_id":"<업로드 결과의 image_id>"}`를 보낸다. 가구의 활성 부모만 요청할 수 있고, 처음 요청은 같은 가구의 저장 완료 식단표 사진만 사용한다. 사용할 수 없는 사진은 `404 IMAGE_NOT_FOUND`다.
 
-부모는 `GET /v1/households/{hid}/meal-source`로 설정을 읽는다. 초기값은 `version: 0, source: null`이다. `PUT`은 `{"expected_version":0,"kind":"kindergarten","institution_name":"우리 유치원"}`처럼 제출한다. `kind`는 `kindergarten`·`daycare`·`elementary_school`이며, 초등학교만 `school_id`에 `neis:<교육청코드>:<학교코드>`를 포함한다. 응답은 가구 ID·버전·`source: {kind, institution_name, source_id}`다. 버전 충돌은 `409 VERSION_CONFLICT`이며 변경 전 다시 조회한다.
+부모는 `GET /v1/households/{hid}/meal-source`로 설정을 읽는다. 초기값은 `version: 0, source: null`이다. `PUT`은 `{"expected_version":0,"kind":"kindergarten","institution_name":"우리 유치원"}`처럼 제출한다. `kind`는 `kindergarten`·`daycare`·`elementary_school`이며, 초등학교만 `school_id`에 `neis:<교육청코드>:<학교코드>`를 포함한다. 초등학교 공식 기관명은 학교 ID로 서버가 NEIS에서 조회하며, 앱은 기관명을 생략할 수 있다. 목록에서 찾을 수 없는 학교는 `404 SCHOOL_NOT_FOUND`다. 학교 검색 결과가 없으면 빈 목록을 반환하고, NEIS 연결 실패나 서버 인증키 미설정은 `503 SCHOOL_DIRECTORY_UNAVAILABLE`이다. 응답은 가구 ID·버전·`source: {kind, institution_name, source_id}`다. 버전 충돌은 `409 VERSION_CONFLICT`이며 변경 전 다시 조회한다.
 
 사진 등록 요청의 기관명은 NFC와 공백을 정규화한다. 앱은 저장된 기관명을 사진 등록 요청에 사용하며, 새 요청의 기관명이 설정과 다르면 `409 MEAL_SOURCE_MISMATCH`다. 초등학교도 같은 기관명으로 식단표 사진을 등록할 수 있다. 그래프 C는 사진으로 판독하고, 부모가 확인한 급식을 선택된 학교 키(`neis:<교육청코드>:<학교코드>`)로 저장한다. 유치원·어린이집은 선택된 `photo:<기관명>` 키를 사용한다. 출처가 아직 없으면 요청의 기관명으로 `photo:<기관명>`에 등록한다. 그래프 A는 저장된 출처와 날짜에 해당하는 부모 확인 점심만 읽으며, 설정이 없으면 급식 정보 없이 진행한다.
 

@@ -22,8 +22,8 @@ MAX_RESPONSE_BYTES = 4 * 1024 * 1024
 SOURCE_PATTERN = re.compile(r"neis:([A-Z][0-9]{2}):([0-9]{7})")
 
 
-def _get_json(params: dict[str, str]) -> Any:
-    url = f"{NEIS_ENDPOINT}?{urlencode(params)}"
+def _get_json(params: dict[str, str], *, endpoint: str = NEIS_ENDPOINT) -> Any:
+    url = f"{endpoint}?{urlencode(params)}"
     with urlopen(url, timeout=5) as response:
         body = response.read(MAX_RESPONSE_BYTES + 1)
     if len(body) > MAX_RESPONSE_BYTES:

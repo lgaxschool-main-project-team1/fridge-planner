@@ -23,6 +23,7 @@ from app.db.households.meal_source import (
     update_meal_source,
 )
 from app.tools.neis_meals import SOURCE_PATTERN
+from app.tools.neis_schools import SchoolDirectoryUnavailable, get_school_name
 
 router = APIRouter(prefix="/v1", tags=["households"])
 logger = logging.getLogger(__name__)
@@ -35,9 +36,10 @@ class MealSourceUpdate(BaseModel):
 
     expected_version: Annotated[int, Field(strict=True, ge=0, le=2**63 - 1)]
     kind: MealSourceKind
-    institution_name: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
-    ]
+    institution_name: (
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+        | None
+    ) = None
     school_id: Annotated[str, Field(max_length=16)] | None = None
 
     @model_validator(mode="after")
@@ -47,6 +49,8 @@ class MealSourceUpdate(BaseModel):
                 raise ValueError("Elementary schools require a valid NEIS school ID")
         elif self.school_id is not None:
             raise ValueError("School ID is only used for elementary schools")
+        elif self.institution_name is None:
+            raise ValueError("Photo sources require an institution name")
         return self
 
 
@@ -124,11 +128,25 @@ def put_meal_source(
     if error := _access_error(str(hid), user):
         return error
     assert user is not None
-    source = MealSource(
-        kind=request.kind,
-        institution_name=normalize_institution_name(request.institution_name),
-        source_id=request.school_id or photo_source_id(request.institution_name),
-    )
+    if request.school_id is not None:
+        try:
+            official_name = get_school_name(request.school_id)
+        except SchoolDirectoryUnavailable:
+            return api_error(
+                503,
+                "SCHOOL_DIRECTORY_UNAVAILABLE",
+                "학교 정보를 잠시 후 다시 시도해 주세요.",
+                no_store=True,
+            )
+        if official_name is None:
+            return api_error(404, "SCHOOL_NOT_FOUND", "초등학교를 찾을 수 없습니다.", no_store=True)
+        institution_name = normalize_institution_name(official_name)
+        source_id = request.school_id
+    else:
+        assert request.institution_name is not None
+        institution_name = normalize_institution_name(request.institution_name)
+        source_id = photo_source_id(institution_name)
+    source = MealSource(request.kind, institution_name, source_id)
     try:
         with open_mysql() as connection:
             saved = update_meal_source(
