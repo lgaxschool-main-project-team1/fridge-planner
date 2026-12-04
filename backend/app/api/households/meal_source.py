@@ -22,7 +22,7 @@ from app.db.households.meal_source import (
     read_meal_source,
     update_meal_source,
 )
-from app.tools.neis_meals import SOURCE_PATTERN
+from app.tools.neis_client import SOURCE_PATTERN
 from app.tools.neis_schools import SchoolDirectoryUnavailable, get_school_name
 
 router = APIRouter(prefix="/v1", tags=["households"])
@@ -94,6 +94,10 @@ def _store_error() -> JSONResponse:
     )
 
 
+def _version_conflict() -> JSONResponse:
+    return api_error(409, "VERSION_CONFLICT", "급식 출처를 다시 조회해 주세요.", no_store=True)
+
+
 @router.get(
     MEAL_SOURCE_ROUTE,
     response_model=MealSourceResponse,
@@ -129,6 +133,15 @@ def put_meal_source(
         return error
     assert user is not None
     if request.school_id is not None:
+        # Reject stale requests before calling NEIS. The write transaction still
+        # checks the version again in case it changed during the remote lookup.
+        try:
+            with open_mysql() as connection:
+                version, _ = read_meal_source(connection, household_id=str(hid))
+        except (MySQLError, OSError):
+            return _store_error()
+        if version != request.expected_version:
+            return _version_conflict()
         try:
             official_name = get_school_name(request.school_id)
         except SchoolDirectoryUnavailable:
@@ -161,7 +174,7 @@ def put_meal_source(
     except MealSourceForbidden:
         return api_error(403, "FORBIDDEN", "급식 출처는 부모만 관리할 수 있습니다.", no_store=True)
     except MealSourceVersionConflict:
-        return api_error(409, "VERSION_CONFLICT", "급식 출처를 다시 조회해 주세요.", no_store=True)
+        return _version_conflict()
     except (MySQLError, OSError):
         return _store_error()
     return _response(hid, response, *saved)

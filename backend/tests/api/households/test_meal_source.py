@@ -9,6 +9,8 @@ from app.api.auth import AuthenticatedUser, HouseholdMembership, get_authenticat
 from app.api.households import meal_source
 from app.api.main import app
 from app.db.households.meal_source import MealSourceVersionConflict
+from app.tools import neis_schools
+from app.tools.neis_schools import SchoolDirectoryUnavailable
 
 HOUSEHOLD = str(uuid4())
 ACTOR = str(uuid4())
@@ -116,3 +118,53 @@ def test_elementary_selection_needs_only_school_id(api, monkeypatch):
     response = client.put(PATH, json=body)
     assert response.status_code == 200
     assert response.json()["source"]["institution_name"] == "공식 초등학교"
+
+
+def test_stale_elementary_selection_skips_neis(api, monkeypatch):
+    client, read, update = api
+    read.return_value = (1, None)
+    lookup = Mock(side_effect=SchoolDirectoryUnavailable)
+    monkeypatch.setattr(meal_source, "get_school_name", lookup)
+
+    response = client.put(
+        PATH,
+        json={"expected_version": 0, "kind": "elementary_school", "school_id": "neis:B10:1234567"},
+    )
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "VERSION_CONFLICT"
+    lookup.assert_not_called()
+    update.assert_not_called()
+
+
+def test_elementary_selection_rechecks_version_after_neis(api):
+    client, _, update = api
+    update.side_effect = MealSourceVersionConflict
+
+    response = client.put(
+        PATH,
+        json={"expected_version": 0, "kind": "elementary_school", "school_id": "neis:B10:1234567"},
+    )
+
+    assert response.status_code == 409
+    update.assert_called_once()
+
+
+def test_elementary_selection_returns_503_for_malformed_school_metadata(api, monkeypatch):
+    client, _, update = api
+    monkeypatch.setenv("ONEEAT_NEIS_API_KEY", "test-only")
+    monkeypatch.setattr(meal_source, "get_school_name", neis_schools.get_school_name)
+    monkeypatch.setattr(
+        neis_schools,
+        "fetch_neis_json",
+        Mock(return_value={"schoolInfo": [{"head": []}, {"row": []}]}),
+    )
+
+    response = client.put(
+        PATH,
+        json={"expected_version": 0, "kind": "elementary_school", "school_id": "neis:B10:1234567"},
+    )
+
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "SCHOOL_DIRECTORY_UNAVAILABLE"
+    update.assert_not_called()

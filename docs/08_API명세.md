@@ -16,7 +16,7 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 - 사용자 입력을 키로 받는 매핑 모델을 추가할 때는 검증 오류의 `loc`에서 그 키를 숨기고, 입력 키가 응답에 노출되지 않는지 테스트한다.
 - API 도메인 오류에는 `api_error`로 상태와 오류 코드를 지정한다. 프레임워크의 라우팅 오류는 공통 예외 처리기가 변환한다.
 - 저녁 계획 시작과 작업 재개는 MySQL 작업 저장소가 비활성화됐거나 일시적으로 연결할 수 없으면 동일하게 `503 JOB_STORE_UNAVAILABLE`을 반환한다. 앱은 같은 재시도 안내를 사용한다. DB 연결 실패는 서버 로그의 `request_id`로 추적한다.
-- 업무 API의 성공 응답 및 처리하는 오류 상태는 `/openapi.json`에서 확인할 수 있다. 인증이 필요한 가구·사진 등 경로의 `401`에는 `WWW-Authenticate: Bearer`가 포함된다. 사진 콘텐츠 `307`의 `Location`에는 만료되는 URL이 들어가고 `Cache-Control: no-store`와 `Referrer-Policy: no-referrer`를 함께 반환한다. 프록시가 직접 반환한 오류는 공통 JSON 본문이나 요청 ID가 없을 수 있다. 예를 들어 인증 경로의 요청 제한은 `429`이고, 사진 업로드의 전체 요청 본문이 11MiB를 넘으면 Nginx가 `413`을 반환할 수 있다. API의 사진 파일 한도는 10MiB다. 앱은 HTTP 상태부터 확인해 JSON 본문이나 요청 ID가 없는 `413`에도 용량 초과 안내를 표시한다.
+- 업무 API의 성공 응답 및 처리하는 오류 상태는 `/openapi.json`에서 확인할 수 있다. 인증이 필요한 가구·사진 등 경로의 `401`에는 `WWW-Authenticate: Bearer`가 포함된다. 사진 콘텐츠 `307`의 `Location`에는 만료되는 URL이 들어가고 `Cache-Control: no-store`와 `Referrer-Policy: no-referrer`를 함께 반환한다. 프록시가 직접 반환한 오류는 공통 JSON 본문이나 요청 ID가 없을 수 있다. 예를 들어 인증·학교 검색 경로의 요청 제한은 `429`이고, 사진 업로드의 전체 요청 본문이 11MiB를 넘으면 Nginx가 `413`을 반환할 수 있다. API의 사진 파일 한도는 10MiB다. 앱은 HTTP 상태부터 확인해 JSON 본문이나 요청 ID가 없는 `413`에도 용량 초과 안내를 표시한다.
 - LG 연계 응답에는 `source`(`thinq_virtual` · `team_mock`)를, 제휴 응답에는 `is_partner: true`를 넣어 화면에서 구분 표시한다.
 
 ## 가구·동의·사진·공통 작업
@@ -154,9 +154,9 @@ B는 공통 작업 응답 경로에서 `confirm_meal`, `submit_plate_image`, `co
 
 | 메서드 · 경로 | 기능 | 주요 입력 → 응답 |
 | --- | --- | --- |
-| GET /schools | 초등학교 후보 검색 · 로그인 | `q`(2~100자)·`office_code`(선택)·`page`(기본 1) → `items[].{school_id,name,office_code,region}`·`next_page` |
+| GET /schools | 초등학교 후보 검색 · 로그인 | `q`(2~100자)·`office_code`(선택)·`page`(기본 1) → `items[].{school_id,name,office_code,region}`·`next_page`. NEIS 조회 불가 시 `503 SCHOOL_DIRECTORY_UNAVAILABLE`, 프록시 요청 제한 시 `429` |
 | GET /households/{hid}/meal-source | 급식 출처 조회 · 부모 | 가구의 급식 출처와 현재 버전 |
-| PUT /households/{hid}/meal-source | 급식 출처 설정 · 부모 | 기관 유형·기관명·학교 ID(초등학교만)·기대 버전 → 설정 |
+| PUT /households/{hid}/meal-source | 급식 출처 설정 · 부모 | 기관 유형·`expected_version` 공통. 초등학교는 `school_id`, 유치원·어린이집은 `institution_name` 필수 → 설정. 학교 없음은 `404 SCHOOL_NOT_FOUND`, NEIS 조회 불가는 `503 SCHOOL_DIRECTORY_UNAVAILABLE` |
 | POST /households/{hid}/school-meals/imports | 식단표 사진 분석 · 부모 (NEIS 경로 예정) | 출처 유형·기관명·식단표 사진 ID → 작업 ID와 `queued` |
 | GET /households/{hid}/school-meals | 날짜별 급식 조회 | 날짜 범위 → 날짜·끼니·메뉴·출처·알레르기 번호(없으면 미확인)·확인 상태 |
 
@@ -166,7 +166,9 @@ C는 NEIS·식단표 사진 모두 `confirm_schedule_cells`로 기관·기간·�
 
 사진으로 시작할 때는 먼저 `POST /v1/households/{hid}/images`에 유형 `meal_schedule`로 업로드한다. 등록 요청에는 별도의 UUID `Idempotency-Key` 헤더와 `{"source_type":"photo","institution_name":"우리 유치원","image_id":"<업로드 결과의 image_id>"}`를 보낸다. 가구의 활성 부모만 요청할 수 있고, 처음 요청은 같은 가구의 저장 완료 식단표 사진만 사용한다. 사용할 수 없는 사진은 `404 IMAGE_NOT_FOUND`다.
 
-부모는 `GET /v1/households/{hid}/meal-source`로 설정을 읽는다. 초기값은 `version: 0, source: null`이다. `PUT`은 `{"expected_version":0,"kind":"kindergarten","institution_name":"우리 유치원"}`처럼 제출한다. `kind`는 `kindergarten`·`daycare`·`elementary_school`이며, 초등학교만 `school_id`에 `neis:<교육청코드>:<학교코드>`를 포함한다. 초등학교 공식 기관명은 학교 ID로 서버가 NEIS에서 조회하며, 앱은 기관명을 생략할 수 있다. 목록에서 찾을 수 없는 학교는 `404 SCHOOL_NOT_FOUND`다. 학교 검색 결과가 없으면 빈 목록을 반환하고, NEIS 연결 실패나 서버 인증키 미설정은 `503 SCHOOL_DIRECTORY_UNAVAILABLE`이다. 응답은 가구 ID·버전·`source: {kind, institution_name, source_id}`다. 버전 충돌은 `409 VERSION_CONFLICT`이며 변경 전 다시 조회한다.
+부모는 `GET /v1/households/{hid}/meal-source`로 설정을 읽는다. 초기값은 `version: 0, source: null`이다. `PUT`은 `{"expected_version":0,"kind":"kindergarten","institution_name":"우리 유치원"}`처럼 제출한다. `kind`는 `kindergarten`·`daycare`·`elementary_school`이며, 초등학교만 `school_id`에 `neis:<교육청코드>:<학교코드>`를 포함한다. 초등학교 공식 기관명은 학교 ID로 서버가 NEIS에서 조회하며, 앱은 기관명을 생략할 수 있다. 목록에서 찾을 수 없는 학교는 `404 SCHOOL_NOT_FOUND`다. 학교 검색 결과가 없으면 빈 목록을 반환하고, NEIS 연결 실패나 서버 인증키 미설정은 `503 SCHOOL_DIRECTORY_UNAVAILABLE`이다. 응답은 가구 ID·버전·`source: {kind, institution_name, source_id}`다. 버전 충돌은 `409 VERSION_CONFLICT`이며 변경 전 다시 조회한다. 초등학교 설정은 NEIS 조회 전에 요청 버전을 확인하고, 저장 트랜잭션 안에서도 다시 확인한다.
+
+공개 HTTPS에서 학교 검색은 IP당 분당 20건(버스트 5), 전체 분당 120건(버스트 20)으로 제한한다. `429`에는 공통 JSON 본문이 없을 수 있으므로 앱은 잠시 후 재시도를 안내한다.
 
 사진 등록 요청의 기관명은 NFC와 공백을 정규화한다. 앱은 저장된 기관명을 사진 등록 요청에 사용하며, 새 요청의 기관명이 설정과 다르면 `409 MEAL_SOURCE_MISMATCH`다. 초등학교도 같은 기관명으로 식단표 사진을 등록할 수 있다. 그래프 C는 사진으로 판독하고, 부모가 확인한 급식을 선택된 학교 키(`neis:<교육청코드>:<학교코드>`)로 저장한다. 유치원·어린이집은 선택된 `photo:<기관명>` 키를 사용한다. 출처가 아직 없으면 요청의 기관명으로 `photo:<기관명>`에 등록한다. 그래프 A는 저장된 출처와 날짜에 해당하는 부모 확인 점심만 읽으며, 설정이 없으면 급식 정보 없이 진행한다.
 
