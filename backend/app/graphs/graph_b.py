@@ -176,6 +176,9 @@ def meal_record_input(values: Mapping[str, Any]) -> dict[str, Any]:
         food_groups=plan.get("food_groups") or (),
     )
     record.pop("revision")
+    image_id = values.get("image_id")
+    if ate is True and _text(image_id) and valid_calendar_crop(values.get("calendar_crop")):
+        record["plate_image_id"] = image_id
     return record
 
 
@@ -223,8 +226,8 @@ def deadline_record(pending_type: str, values: Mapping[str, Any]) -> dict[str, A
         raise ValueError(f"{pending_type} has no deadline record")
     if values.get("ate") is not True:
         raise ValueError("deadline record needs ate: true from B1")
-    record = meal_record_input({**values, "tasted_knowingly": None})
     kept = values.get("image_id") if pending_type == "confirm_taste" else None
+    record = meal_record_input({**values, "tasted_knowingly": None, "image_id": kept})
     return {
         "record": record,
         "plate_image_id": kept if _text(kept) else None,

@@ -35,6 +35,20 @@ from app.api.main import app
             ("401", "404", "422", "500", "503"),
         ),
         (
+            "/v1/households/{hid}/plate-calendar",
+            "get",
+            "200",
+            "PlateCalendar",
+            ("401", "404", "422", "500", "503"),
+        ),
+        (
+            "/v1/households/{hid}/weekly-balance",
+            "get",
+            "200",
+            "WeeklyBalance",
+            ("401", "404", "422", "500", "503"),
+        ),
+        (
             "/v1/households/{hid}/school-meals/imports",
             "post",
             "202",
