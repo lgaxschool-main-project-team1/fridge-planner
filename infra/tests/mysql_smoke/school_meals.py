@@ -16,6 +16,7 @@ def main() -> None:
     first, replacement, other_job, delayed, same_time, unconfirmed = (
         str(uuid4()) for _ in range(6)
     )
+    photo_job = str(uuid4())
     earlier = datetime.fromisoformat("2026-12-01T10:00:00")
     latest = datetime.fromisoformat("2026-12-01T10:05:00")
     source = "neis:TEST:SCHOOL"
@@ -38,6 +39,7 @@ def main() -> None:
                     (delayed, household, earlier),
                     (same_time, household, latest),
                     (unconfirmed, household, None),
+                    (photo_job, household, latest),
                 )
             ],
         )
@@ -119,6 +121,20 @@ def main() -> None:
     print(
         "MySQL school meals: concurrent replay, replacement, household isolation and null verified."
     )
+
+    photo_source = "photo:TM-02"
+    photo_rows = [
+        {**meal("시험 메뉴")[0], "source_id": photo_source, "meal": meal_type}
+        for meal_type in ("lunch", "dinner", "snack")
+    ]
+    assert save_school_meals(photo_source, photo_rows, photo_job) == 3
+    with open_mysql() as connection, closing(connection.cursor()) as cursor:
+        cursor.execute(
+            "SELECT meal FROM school_meal WHERE confirming_job_id = %s ORDER BY meal",
+            (photo_job,),
+        )
+        assert cursor.fetchall() == (("dinner",), ("lunch",), ("snack",))
+    print("MySQL school meals: photo lunch, dinner and snack stored separately.")
 
 
 if __name__ == "__main__":

@@ -5,6 +5,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 
 from app.graphs.registry import build_graph
 from app.graphs.runner import GraphRunner, InMemoryJobLedger, InvalidAnswer, JobForbidden
+from app.planning.school_meal import MEAL_LABELS
 
 SOURCE = "neis:office:school"
 NEIS = {"source_type": "neis", "source_id": SOURCE, "start": "2026-11-01", "end": "2026-11-30"}
@@ -134,6 +135,51 @@ def test_neis_empty_success_finishes_as_no_data_without_saving(monkeypatch):
     assert job.pending is None
     assert job.result == {"status": "approved", "lookup_status": "no_data"}
     assert tools.saved == []
+
+
+@pytest.mark.parametrize("existing_checkpoint", [False, True])
+def test_photo_confirmation_saves_distinct_meals(monkeypatch, existing_checkpoint):
+    tools, _, runner = setup_job()
+    lunch = tools.vision["cells"][0]
+    tools.vision["cells"].extend(
+        [
+            {**lunch, "cell_id": "dinner", "meal_label": "저녁"},
+            {**lunch, "cell_id": "snack", "meal_label": "간식"},
+        ]
+    )
+    tools.vision["image_issues"] = []
+
+    with monkeypatch.context() as previous:
+        if existing_checkpoint:
+            previous.delitem(MEAL_LABELS, "저녁")
+            previous.delitem(MEAL_LABELS, "간식")
+        job = answer(runner, runner.start("job", "home", PHOTO), {"image_id": "img"})
+
+    meals = ["lunch", "dinner", "snack"]
+    assert [cell["meal"] for cell in job.pending["cells"]] == (
+        ["lunch", None, None] if existing_checkpoint else meals
+    )
+    assert tools.saved == tools.deleted == []
+    payload = {
+        "period": job.pending["period"],
+        "cells": [
+            {
+                "cell_id": cell["cell_id"],
+                "date": cell["date"],
+                "meal": meal,
+                "menus": [{"name": "rice", "allergy_numbers": None}],
+            }
+            for cell, meal in zip(job.pending["cells"], meals, strict=True)
+        ],
+        "ranges": [],
+    }
+    result = answer(runner, job, payload)
+
+    assert result.result_status == "approved"
+    assert result.result["saved_count"] == 3
+    assert [row["meal"] for row in tools.saved[0][1]] == meals
+    assert tools.vision_calls == ["img"]
+    assert tools.deleted == ["img"]
 
 
 @pytest.mark.parametrize("applied_count", [0, 1, 2])
