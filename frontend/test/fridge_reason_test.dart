@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/api.dart';
 import 'package:mobile/data/job_backend.dart';
 
-/// 냉장고 사진 재촬영·최종 재료 확인 안내 문구(#210)
+/// 냉장고 사진 재촬영·최종 재료 확인(#210)과 접시 사진 재요청(#212) 안내 문구
 void main() {
   const limit = '(재촬영·질문은 합쳐서 최대 2번이에요)';
 
@@ -75,6 +75,38 @@ void main() {
       expect(confirmReasonText(null), isNull);
       expect(confirmReasonText('image_blurry'), isNull);
       expect(confirmReasonText(3), isNull);
+    });
+  });
+
+  group('접시 사진 재요청 사유(plateIssueText, #212)', () {
+    test('얼굴이 있으면 다른 사유보다 먼저 얼굴 안내를 한다', () {
+      expect(plateIssueText(['image_blurry', 'face_detected']), startsWith('사진에 얼굴이 보여 저장하지 않았어요.'));
+    });
+
+    test('소문자 품질 코드는 업로드 거절과 같은 문구다', () {
+      for (final c in ['image_blurry', 'image_lighting', 'image_too_small', 'invalid_image']) {
+        expect(plateIssueText([c]), photoRejectMessage(ApiException(422, code: c.toUpperCase())), reason: c);
+      }
+    });
+
+    test('검사 실패는 다시 올리거나 건너뛸 수 있다고 안내한다', () {
+      expect(plateIssueText(['check_failed']), contains('건너뛰어도 괜찮아요'));
+    });
+
+    test('plate_unreadable·모르는 값·빈 목록은 기본 문구다', () {
+      const base = '사진을 확인하기 어려웠어요. 밝은 곳에서 접시 전체가 보이게 다시 찍어 주세요.';
+      expect(plateIssueText(['plate_unreadable']), base);
+      expect(plateIssueText(['something_new']), base);
+      expect(plateIssueText(const []), base);
+    });
+
+    test('섭취량·칼로리를 단정하는 말을 쓰지 않는다', () {
+      for (final c in ['face_detected', 'image_blurry', 'check_failed', 'plate_unreadable']) {
+        final t = plateIssueText([c]);
+        for (final w in ['칼로리', '다 먹', '남겼', '섭취']) {
+          expect(t.contains(w), isFalse, reason: '$c: $t');
+        }
+      }
     });
   });
 }

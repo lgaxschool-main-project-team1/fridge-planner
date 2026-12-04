@@ -107,6 +107,19 @@ String fridgeRetakeText(Object? reason, Object? target) {
   return '$why $place 다시 찍어 주세요.$limit';
 }
 
+/// 접시 사진 재요청(submit_plate_image)의 issues → 안내(그래프 B3, #212).
+/// 서버는 품질 코드(image_blurry 등)를 소문자로, 검사 실패는 check_failed, 그 밖은 plate_unreadable로 준다.
+/// 사진은 선택이라 건너뛰어도 된다는 점을 함께 알린다.
+String plateIssueText(List<String> issues) {
+  final codes = [for (final i in issues) i.toUpperCase()];
+  if (codes.contains('FACE_DETECTED')) return '사진에 얼굴이 보여 저장하지 않았어요. 접시만 나오게 다시 찍어 주세요.';
+  for (final c in codes) {
+    if (_uploadRejectCodes.contains(c)) return photoRejectMessage(ApiException(422, code: c));
+  }
+  if (codes.contains('CHECK_FAILED')) return '사진 확인이 잠시 어려웠어요. 다시 올리거나 건너뛰어도 괜찮아요.';
+  return '사진을 확인하기 어려웠어요. 밝은 곳에서 접시 전체가 보이게 다시 찍어 주세요.';
+}
+
 /// 재료 확인 질문(confirm_ingredients)의 reason(#244): 사진으로 확인하지 못한 이유 → (제목, 안내).
 /// 이 질문은 재촬영 없이 묻는 최종 재료 확인이다. 모르는 값이면 null(기본 안내를 쓴다).
 (String, String)? confirmReasonText(Object? reason) => switch (reason is String ? reason.toLowerCase() : null) {
