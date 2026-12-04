@@ -105,8 +105,11 @@ def _presence_index(rows):
 
 
 class R3MenuTools:
-    def __init__(self, catalog: Catalog | None = None):
+    def __init__(self, catalog: Catalog | None = None, *, list_catalog: Catalog | None = None):
         self.catalog = catalog if catalog is not None else load_catalog()
+        # menu_list may read a wider catalog than recommendations: reviewed recipe menus
+        # (#261 PM) join the family pre-check list, while rank_menus keeps ``catalog``.
+        self.list_catalog = list_catalog
 
     def _conditions(self, conditions, excluded_ingredient_ids):
         parsed = parse(conditions, self.catalog)
@@ -816,6 +819,14 @@ class R3MenuTools:
         reviewed listable menu: "준비 중") | excluded (every matching menu fails the
         conditions) | allergy_status_missing | allergy_unresolved | conditions_invalid.
         """
+        if self.list_catalog is not None and self.list_catalog is not self.catalog:
+            return R3MenuTools(self.list_catalog).menu_list(
+                conditions,
+                query=query,
+                offset=offset,
+                limit=limit,
+                favorite_menu_ids=favorite_menu_ids,
+            )
         if (
             type(offset) is not int  # bool is an int subclass: reject True/False
             or type(limit) is not int

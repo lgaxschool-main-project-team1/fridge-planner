@@ -126,3 +126,29 @@ def test_ai_records_are_not_human_reviews():
             "converted_to_source",
         }
         assert record["content_sha256"].startswith("sha256:")
+
+
+# ---- family pre-check list (#261 PM: reviewed menus join the list, not recommendations) --
+def test_pre_check_list_shows_reviewed_recipe_menus(seed, full):
+    tools = R3MenuTools(seed, list_catalog=full)
+    listed = {
+        i["menu_id"] for i in tools.menu_list(base_conditions(challenge=None), limit=50)["items"]
+    }
+    reviewed = {c["combo_id"] for c in reviewed_menus(full)}
+    assert listed and listed <= reviewed  # no unreviewed recipe menu, no seed menu yet
+    # Recommendations keep the seed catalog and its cooked (verified) filter.
+    assert tools.rank_menus(base_conditions()) == R3MenuTools(seed).rank_menus(base_conditions())
+
+
+def test_pre_check_list_applies_family_allergies(seed, full):
+    tools = R3MenuTools(seed, list_catalog=full)
+    wheat = base_conditions(challenge=None, allergies=["밀"])
+    listed = {i["menu_id"] for i in tools.menu_list(wheat, limit=50)["items"]}
+    assert "F2977" not in listed  # 수제비: 밀가루
+    assert "F3065" in listed  # 국간장: the parent checks the label (#257)
+    item = next(i for i in tools.menu_list(wheat, limit=50)["items"] if i["menu_id"] == "F3065")
+    assert "label_unconfirmed" in item["needs_confirmation"]
+
+
+def test_list_without_a_wider_catalog_is_unchanged(seed):
+    assert R3MenuTools(seed).menu_list(base_conditions(challenge=None))["status"] == "no_menu"
