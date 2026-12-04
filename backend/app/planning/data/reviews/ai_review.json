@@ -4,6 +4,7 @@
     "version": 1,
     "content_sha256": "sha256:7c7115850e424d3bd4bc11a1b9195465a2c00075e6e52c038e5b76492aefeb85",
     "recipe_servings": 1,
+    "servings_source": "ai_estimate",
     "data_review": {
       "method": "ai_dual_review",
       "requested_by": "R3",
@@ -18,7 +19,8 @@
             "ingredients_mapped": true,
             "allergens_mapped": true,
             "steps_amounts_ok": true
-          }
+          },
+          "servings_basis": "찬밥 60g·닭다리살 80g"
         },
         {
           "direction": "converted_to_source",
@@ -29,7 +31,8 @@
             "ingredients_mapped": true,
             "allergens_mapped": true,
             "steps_amounts_ok": true
-          }
+          },
+          "servings_basis": "찬밥 60g과 닭다리살 80g으로 죽 한 그릇"
         }
       ],
       "invariants_ok": true
@@ -40,6 +43,7 @@
     "version": 1,
     "content_sha256": "sha256:55eb44ec589afcf1445040c601fb54fed8ad49e711853588779974a7091f4e3f",
     "recipe_servings": 1,
+    "servings_source": "ai_estimate",
     "data_review": {
       "method": "ai_dual_review",
       "requested_by": "R3",
@@ -54,7 +58,8 @@
             "ingredients_mapped": true,
             "allergens_mapped": true,
             "steps_amounts_ok": true
-          }
+          },
+          "servings_basis": "귀리밥 100g"
         },
         {
           "direction": "converted_to_source",
@@ -65,7 +70,8 @@
             "ingredients_mapped": true,
             "allergens_mapped": true,
             "steps_amounts_ok": true
-          }
+          },
+          "servings_basis": "귀리밥 100g, 새우 50g, 물 300cc로 죽 한 그릇"
         }
       ],
       "invariants_ok": true
@@ -76,6 +82,7 @@
     "version": 1,
     "content_sha256": "sha256:834c8f8eb0567ada0d613ccc9e5a7cd4aa4c465f9bb9c476ae08a2a320286457",
     "recipe_servings": 1,
+    "servings_source": "ai_estimate",
     "data_review": {
       "method": "ai_dual_review",
       "requested_by": "R3",
@@ -90,7 +97,8 @@
             "ingredients_mapped": true,
             "allergens_mapped": true,
             "steps_amounts_ok": true
-          }
+          },
+          "servings_basis": "물 300ml·감자 40g"
         },
         {
           "direction": "converted_to_source",
@@ -101,7 +109,8 @@
             "ingredients_mapped": true,
             "allergens_mapped": true,
             "steps_amounts_ok": true
-          }
+          },
+          "servings_basis": "물 300ml, 감자 40g, 건미역 1.5g으로 국 한 그릇"
         }
       ],
       "invariants_ok": true
@@ -112,6 +121,7 @@
     "version": 1,
     "content_sha256": "sha256:04f766afc1eccf756e02bf99ace0c08809e660d613588e4ba2f4f1b8bbf9c4ad",
     "recipe_servings": 1,
+    "servings_source": "ai_estimate",
     "data_review": {
       "method": "ai_dual_review",
       "requested_by": "R3",
@@ -126,7 +136,8 @@
             "ingredients_mapped": true,
             "allergens_mapped": true,
             "steps_amounts_ok": true
-          }
+          },
+          "servings_basis": "물 300ml·두부 20g"
         },
         {
           "direction": "converted_to_source",
@@ -137,7 +148,8 @@
             "ingredients_mapped": true,
             "allergens_mapped": true,
             "steps_amounts_ok": true
-          }
+          },
+          "servings_basis": "물 300ml와 두부·채소 약 70g으로 국 한 그릇"
         }
       ],
       "invariants_ok": true
@@ -148,6 +160,7 @@
     "version": 1,
     "content_sha256": "sha256:d50906c2225ace045c2d2b0da6d5eaadc2fcb56c9336384da6adc311482da1d0",
     "recipe_servings": 1,
+    "servings_source": "ai_estimate",
     "data_review": {
       "method": "ai_dual_review",
       "requested_by": "R3",
@@ -162,7 +175,8 @@
             "ingredients_mapped": true,
             "allergens_mapped": true,
             "steps_amounts_ok": true
-          }
+          },
+          "servings_basis": "밀가루 100g"
         },
         {
           "direction": "converted_to_source",
@@ -173,7 +187,8 @@
             "ingredients_mapped": true,
             "allergens_mapped": true,
             "steps_amounts_ok": true
-          }
+          },
+          "servings_basis": "밀가루 100g으로 수제비 한 그릇"
         }
       ],
       "invariants_ok": true
@@ -184,6 +199,7 @@
     "version": 1,
     "content_sha256": "sha256:5add23437487961eb3d4eaf56404fe339be6ed4172216e9c2d008f0f32bcec34",
     "recipe_servings": 1,
+    "servings_source": "ai_estimate",
     "data_review": {
       "method": "ai_dual_review",
       "requested_by": "R3",
@@ -198,7 +214,8 @@
             "ingredients_mapped": true,
             "allergens_mapped": true,
             "steps_amounts_ok": true
-          }
+          },
+          "servings_basis": "쌀국수 100g·달걀 1개"
         },
         {
           "direction": "converted_to_source",
@@ -209,7 +226,8 @@
             "ingredients_mapped": true,
             "allergens_mapped": true,
             "steps_amounts_ok": true
-          }
+          },
+          "servings_basis": "쌀국수 100g과 달걀 1개로 국수 한 그릇"
         }
       ],
       "invariants_ok": true
@@ -220,6 +238,7 @@
     "version": 1,
     "content_sha256": "sha256:6aad2dcfaa506f93582e3132696b61588146cf1b8c6914b3eb779e842aa28b07",
     "recipe_servings": 4,
+    "servings_source": "ai_estimate",
     "data_review": {
       "method": "ai_dual_review",
       "requested_by": "R3",
@@ -234,7 +253,8 @@
             "ingredients_mapped": true,
             "allergens_mapped": true,
             "steps_amounts_ok": true
-          }
+          },
+          "servings_basis": "무 200g 반찬"
         },
         {
           "direction": "converted_to_source",
@@ -245,7 +265,8 @@
             "ingredients_mapped": true,
             "allergens_mapped": true,
             "steps_amounts_ok": true
-          }
+          },
+          "servings_basis": "무 200g을 반찬으로 약 50g씩 나눈 양"
         }
       ],
       "invariants_ok": true
@@ -256,6 +277,7 @@
     "version": 1,
     "content_sha256": "sha256:47cebb8f561be742ed71314dd9f6e9c1ae037e240cca02229bee3b1cbc4c0ad6",
     "recipe_servings": 2,
+    "servings_source": "ai_estimate",
     "data_review": {
       "method": "ai_dual_review",
       "requested_by": "R3",
@@ -270,7 +292,8 @@
             "ingredients_mapped": true,
             "allergens_mapped": true,
             "steps_amounts_ok": true
-          }
+          },
+          "servings_basis": "달걀 3개·바나나 1개"
         },
         {
           "direction": "converted_to_source",
@@ -281,7 +304,8 @@
             "ingredients_mapped": true,
             "allergens_mapped": true,
             "steps_amounts_ok": true
-          }
+          },
+          "servings_basis": "달걀 3개와 바나나 1개로 반찬 두 몫"
         }
       ],
       "invariants_ok": true

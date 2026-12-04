@@ -52,7 +52,7 @@ def test_every_record_attaches_to_its_menu(full):
 def test_changed_content_drops_the_review(full):
     record = RECORDS[0]
     combo = copy.deepcopy(full.get(record["combo_id"], record["version"]))
-    del combo["data_review"], combo["recipe_servings"]
+    del combo["data_review"], combo["recipe_servings"], combo["recipe_servings_source"]
     combo["servings_basis"] = {"adults": 2, "children": 1}  # as the importer wrote it
     assert content_hash(combo) == record["content_sha256"]
     changed = copy.deepcopy(combo)
@@ -68,6 +68,10 @@ def test_reviewed_menu_invariants(full, record):
     passes = record["data_review"]["passes"]
     assert {p["recipe_servings"] for p in passes} == {record["recipe_servings"]}
     assert combo["recipe_servings"] == record["recipe_servings"] >= 1
+    # PM (#261): stated and estimated servings are told apart, and an estimate needs a basis.
+    assert record["servings_source"] in {"source", "ai_estimate"}
+    assert combo["recipe_servings_source"] == record["servings_source"]
+    assert all(isinstance(p["servings_basis"], str) and p["servings_basis"].strip() for p in passes)
     names = " ".join(i["name"] for i in combo["ingredients"])
     for step in combo["common_steps"]:
         text = step["text"]
@@ -89,6 +93,11 @@ def test_household_scales_a_recipe(full):
         {"ingredient_id": "salt", "name": "소금", "role": "common", "amount": {"unit": "적당량"}}
     ]
     assert merge_amounts(rows, {"adults": 4, "children": 2}, 1)[0]["min"] is None
+    rice = [{"ingredient_id": "rice", "name": "쌀", "role": "common", "amount": batch}]
+    assert merge_amounts(rice, {"adults": 1, "children": 0}, 1)[0]["amount_basis"] == (
+        "household_estimate"
+    )
+    assert "amount_basis" not in merge_amounts(rice, {"adults": 1, "children": 0})[0]
 
 
 def test_reviewed_menus_are_listed_for_any_household(full):

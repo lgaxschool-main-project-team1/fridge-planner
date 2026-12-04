@@ -298,6 +298,8 @@ def attach_reviews(combos: list[dict[str, Any]], records: list[dict[str, Any]]) 
         combo["data_review"] = record["data_review"]
         servings = record["recipe_servings"]
         combo["recipe_servings"] = servings
+        # "source" (the recipe states it) or "ai_estimate" (both passes estimated it).
+        combo["recipe_servings_source"] = record["servings_source"]
         combo["servings_basis"] = {"adults": servings, "children": 0}
 
 

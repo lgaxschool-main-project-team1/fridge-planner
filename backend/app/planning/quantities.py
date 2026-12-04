@@ -13,7 +13,7 @@ QUALITATIVE_UNITS = frozenset({"약간", "적당량"})
 
 
 # A child eats about half an adult portion (seed menus: child rows are 0.5–0.6 of adult).
-# shortcut: one ratio for every menu, until PM·R5 confirm the portion rule.
+# shortcut: one ratio for every menu (PM #261: initial cooking estimate); revisit after real cooking.
 CHILD_PORTION = 0.5
 
 
@@ -66,6 +66,9 @@ def merge_amounts(
             out["min"] = round(out["min"] + lo, 2)
             out["max"] = round(out["max"] + hi, 2)
         out["optional"] = out["optional"] and bool(row.get("optional"))
+        if recipe_servings and not qualitative:
+            # PM (#261): shown as "가족 인원 기준 예상 분량", never as a nutrition target.
+            out["amount_basis"] = "household_estimate"
     return list(merged.values())
 
 
