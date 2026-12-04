@@ -400,6 +400,14 @@ String lunchReason(Json o, Map? lunch) {
     // 식품군을 모르는 점심 메뉴가 있어 '점심에 없던'을 단정하지 않는다
     return g == null ? '점심 일부 메뉴는 식품군을 확인하지 못했어요' : '$g 식품군을 채워요 · 점심 일부 메뉴는 식품군 미확인';
   }
+  if (lunch?['estimated'] == true) {
+    // 점심 식품군 일부가 이름 규칙 추정(state §6)이라 '점심에 없던'을 단정하지 않고 추정 기준을 밝힌다(PR #265 리뷰)
+    const basis = '점심 식품군 추정 기준';
+    if (add.isNotEmpty && !(g != null && add.contains(g))) {
+      return g == null ? '저녁엔 ${add.join('·')}도 더해 보세요 · $basis' : '$g 식품군을 채워요 · 저녁엔 ${add.join('·')}도 더해 보세요 · $basis';
+    }
+    return g == null ? '오늘 점심 식품군(추정)을 반영한 추천이에요' : '$g 식품군을 채워요 · $basis';
+  }
   if (g != null && add.contains(g)) return '점심에 없던 $g${josaEulReul(g)} 채워요';
   if (add.isNotEmpty) return g == null ? '저녁엔 ${add.join('·')}도 더해 보세요' : '$g 식품군을 채워요 · 저녁엔 ${add.join('·')}도 더해 보세요';
   return g == null ? '오늘 점심 식품군을 반영한 추천이에요' : '$g 식품군을 채워요';

@@ -82,6 +82,19 @@ class _StartBackend implements JobBackend {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
+/// 저장된 작업은 첫 조회부터 404. 오늘 계획 p1이 있고, planListFails면 계획 목록 조회가 503인 백엔드(PR #265 리뷰 재현)
+class _GoneBackend extends _PlanBackend {
+  bool planListFails = false;
+  bool noPlan = false;
+  @override
+  Future<JobSnapshot> job(String jobId) async => throw ApiException(404, code: 'JOB_NOT_FOUND');
+  @override
+  Future<List<DinnerPlanItem>> plansBetween(String start, String end) async {
+    if (planListFails) throw ApiException(503, code: 'DINNER_PLAN_STORE_UNAVAILABLE');
+    return noPlan ? const [] : super.plansBetween(start, end);
+  }
+}
+
 /// 다른 기기에서 승인한 오늘 계획이 있고, 저장된 작업은 503 뒤 404인 백엔드
 class _PlanBackend implements JobBackend {
   int calls = 0;
@@ -300,7 +313,49 @@ void main() {
     f.dispose();
   });
 
+  test('이미 불러온 계획이 있을 때 다시 복원하며 첫 조회가 바로 404이고 계획 재조회가 503이어도 계획은 유지한다', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final b = _GoneBackend();
+    final f = DinnerFlow(backend: b, prefs: prefs, scope: 't', mealDate: '2026-12-01');
+    await f.restore(); // 저장된 작업 없음 → 오늘 계획 p1을 불러옴
+    expect(f.plan?.planId, 'p1');
+    await prefs.setString('dinnerJob:t:2026-12-01', 'gone');
+    await prefs.setString('dinnerJob:t:2026-12-01:menu', '두부조림');
+    b.planListFails = true; // 이후 계획 목록 재조회는 503
+    await f.restore(); // 첫 작업 조회가 바로 404
+    expect(prefs.getString('dinnerJob:t:2026-12-01'), isNull);
+    expect(prefs.getString('dinnerJob:t:2026-12-01:menu'), isNull);
+    expect(f.runner, isNull);
+    expect(f.plan?.planId, 'p1', reason: '첫 조회 404에서도 이미 불러온 계획은 지우지 않음');
+    await Future<void>.delayed(Duration.zero); // 폴링 알림 쪽 정리(microtask)가 끝나도 그대로
+    expect(f.plan?.planId, 'p1');
+    f.dispose();
+  });
+
+  test('첫 조회가 바로 404이고 불러온 계획이 없으면 작업 기억을 지우고 새로 시작할 수 있다', () async {
+    SharedPreferences.setMockInitialValues({'dinnerJob:t:2026-12-01': 'gone'});
+    final prefs = await SharedPreferences.getInstance();
+    final b = _GoneBackend()..noPlan = true;
+    final f = DinnerFlow(backend: b, prefs: prefs, scope: 't', mealDate: '2026-12-01');
+    await f.restore();
+    expect(prefs.getString('dinnerJob:t:2026-12-01'), isNull);
+    expect(f.runner, isNull);
+    expect(f.plan, isNull);
+    expect(f.snap, isNull, reason: '홈은 시작 화면으로 돌아간다');
+    f.dispose();
+  });
+
   group('추천 이유: 점심 식품군 안내만으로 급식 겹침을 단정하지 않는다', () {
+    test('점심 식품군이 추정(estimated)이면 점심에 없던을 단정하지 않고 추정 기준을 밝힌다', () {
+      const est = {'status': 'ok', 'partial': false, 'estimated': true, 'to_add': ['유제품']};
+      final a = lunchReason({'main_food_group': '유제품'}, est);
+      expect(a, isNot(contains('점심에 없던')));
+      expect(a, contains('추정'));
+      expect(lunchReason({'main_food_group': '단백질'}, est), '단백질 식품군을 채워요 · 저녁엔 유제품도 더해 보세요 · 점심 식품군 추정 기준');
+      expect(lunchReason({'main_food_group': null}, {'status': 'ok', 'partial': false, 'estimated': true, 'to_add': []}),
+          contains('추정'));
+    });
     const ok = {'status': 'ok', 'partial': false, 'to_add': ['유제품']};
     test('겹침을 말하는 문구가 없다', () {
       for (final lunch in [ok, {'status': 'ok', 'partial': false, 'to_add': []}, {'status': 'ok', 'partial': true, 'to_add': ['과일']}, null]) {
