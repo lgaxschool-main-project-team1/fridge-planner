@@ -36,11 +36,19 @@ def verify_meal_source(household: str, actor: str, job_id: str) -> None:
                     "meal": "lunch",
                     "confirmed": True,
                     "items": [{"menu": "현미밥", "allergy_numbers": None}],
-                }
+                },
+                {
+                    "source_id": source.source_id,
+                    "date": meal_date,
+                    "meal": "dinner",
+                    "confirmed": True,
+                    "confirmed_empty": True,
+                    "items": [],
+                },
             ],
             job_id,
         )
-        == 1
+        == 2
     )
     dinner = tools_for_job(ClaimedJob(str(uuid4()), household, "dinner_plan", 1, {}))
     assert dinner.load_menu_context(household, meal_date)["school_schedules"] == []
@@ -53,6 +61,21 @@ def verify_meal_source(household: str, actor: str, job_id: str) -> None:
     assert context["school_source_id"] == source.source_id
     assert len(context["school_schedules"]) == 1
     assert context["school_schedules"][0]["items"][0]["menu"] == "현미밥"
+    member = AuthenticatedUser(actor, frozenset({household}))
+    response = Response()
+    query = school_meals.SchoolMealQuery(start=meal_date, end=meal_date)
+    result = school_meals.list_school_meals(UUID(household), response, member, query)
+    assert result.source_id == source.source_id
+    assert [item.meal for item in result.items] == ["dinner", "lunch"]
+    assert result.items[0].confirmed_empty and result.items[0].items == []
+    assert result.items[1].items[0].allergy_numbers is None
+    lunch_only = school_meals.list_school_meals(
+        UUID(household),
+        Response(),
+        member,
+        school_meals.SchoolMealQuery(start=meal_date, end=meal_date, meal="lunch"),
+    )
+    assert lunch_only.items == [result.items[1]]
 
     ready = Barrier(2)
 
@@ -75,7 +98,10 @@ def verify_meal_source(household: str, actor: str, job_id: str) -> None:
     with ThreadPoolExecutor(max_workers=2) as pool:
         assert set(pool.map(replace_source, ("다른 유치원", "새 유치원"))) == {None, 2}
     assert dinner.load_menu_context(household, meal_date)["school_schedules"] == []
+    changed_result = school_meals.list_school_meals(UUID(household), Response(), member, query)
+    assert changed_result.source_id != source.source_id and changed_result.items == []
     print("MySQL meal source: saved photo lunch, source switch, concurrent version guard verified.")
+    print("MySQL school meal list: selected source, meal filter and confirmed empty verified.")
 
 
 def verify_photo_import() -> None:

@@ -28,6 +28,13 @@ from app.api.main import app
             ("401", "404", "409", "422", "503"),
         ),
         (
+            "/v1/households/{hid}/school-meals",
+            "get",
+            "200",
+            "SchoolMealList",
+            ("401", "404", "422", "500", "503"),
+        ),
+        (
             "/v1/households/{hid}/school-meals/imports",
             "post",
             "202",
