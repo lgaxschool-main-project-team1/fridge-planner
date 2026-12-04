@@ -50,11 +50,19 @@ class _LunchScreenState extends State<LunchScreen> {
       _year = m.today.year;
       _month = m.today.month;
       _inited = true;
-      if (!m.isDemo) _load();
+      _refresh();
     }
   }
 
   AppModel get _m => AppScope.read(context);
+
+  /// 실연동은 급식 목록·출처를, 시연은 체험용 출처만 다시 읽는다(시연 달력은 예시 급식 그대로).
+  void _refresh() => _m.isDemo ? _loadDemoSource() : _load();
+
+  Future<void> _loadDemoSource() async {
+    final st = await _m.schoolMeals.source();
+    if (mounted) setState(() => _source = st.source);
+  }
   String get _hid => _m.session.householdId!;
   String? get _savedJob => _m.session.prefs.getString(schoolMealJobKey(_hid));
 
@@ -67,11 +75,11 @@ class _LunchScreenState extends State<LunchScreen> {
       _err = null;
     });
     try {
-      final (sourceId, items) = await m.session.api.schoolMeals(_hid, ymd(first), ymd(last));
+      final (sourceId, items) = await m.schoolMeals.meals(ymd(first), ymd(last));
       MealSource? source = _source;
       if (m.session.isParent) {
         try {
-          source = (await m.session.api.mealSource(_hid)).source;
+          source = (await m.schoolMeals.source()).source;
         } on ApiException {
           // 출처 이름은 보조 정보라 실패해도 급식 목록은 보여 준다
         }
@@ -115,6 +123,8 @@ class _LunchScreenState extends State<LunchScreen> {
             child: m.isDemo
                 ? ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
                     _kidChips(kids, k),
+                    const SizedBox(height: 12),
+                    _demoImportCard(),
                     const SizedBox(height: 12),
                     if (k != null) ...[
                       _dayCard(k),
@@ -231,6 +241,36 @@ class _LunchScreenState extends State<LunchScreen> {
     );
   }
 
+  /// 시연: 급식 등록 흐름 체험(팀 Mock). 달력은 예시 급식 그대로 두고, 등록·칸 확인 과정만 보여 준다.
+  Widget _demoImportCard() {
+    final src = _source;
+    if (src == null) return const SizedBox.shrink();
+    return CardBox(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('급식 등록 체험', style: T.c12m),
+              Text(src.institutionName, style: T.t18),
+              Text('${src.kindName} · ${src.isNeis ? 'NEIS 조회와 식단표 사진' : '식단표 사진'}', style: T.c13m),
+            ]),
+          ),
+          Tap(label: '급식 출처 바꾸기', onTap: _openSource, child: Text('바꾸기', style: T.s(14, 20, w: FontWeight.w600, c: C.tealInk))),
+        ]),
+        const SizedBox(height: 14),
+        if (src.isNeis) ...[
+          Btn('NEIS에서 $_month월 급식 가져오기', height: 50, fontSize: 16, radius: 14, busy: _starting, onTap: _importNeis),
+          const SizedBox(height: 8),
+        ],
+        Btn('예시 식단표 사진으로 등록', icon: 'cam', sec: src.isNeis, height: 50, fontSize: 16, radius: 14, busy: _starting && !src.isNeis, onTap: _importPhoto),
+        const SizedBox(height: 8),
+        Text('가져온 급식은 저장 전에 부모가 확인해요. 시연 결과는 저장되지 않아요.', style: T.c12m),
+        const SizedBox(height: 8),
+        const SourceBadge(SourceKind.teamMock),
+      ]),
+    );
+  }
+
   String? _shortOf(DateTime d) {
     final list = _meals[ymd(d)];
     if (list == null) return null;
@@ -277,15 +317,15 @@ class _LunchScreenState extends State<LunchScreen> {
   Future<void> _openSource() async {
     final m = _m;
     final changed = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => AppScope(model: m, child: const MealSourceScreen())));
-    if (changed == true && mounted) _load();
+    if (changed == true && mounted) _refresh();
   }
 
   Future<void> _openJob(String jobId) async {
     final m = _m;
-    await m.session.prefs.setString(schoolMealJobKey(_hid), jobId);
+    if (!m.isDemo) await m.session.prefs.setString(schoolMealJobKey(_hid), jobId);
     if (!mounted) return;
     await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => AppScope(model: m, child: SchoolMealJobScreen(jobId: jobId))));
-    if (mounted) _load();
+    if (mounted) _refresh();
   }
 
   Future<void> _importNeis() async {
@@ -294,7 +334,7 @@ class _LunchScreenState extends State<LunchScreen> {
     final first = DateTime(_year, _month, 1), last = DateTime(_year, _month + 1, 0);
     setState(() => _starting = true);
     try {
-      final id = await m.session.api.importNeisMeals(_hid, ymd(first), ymd(last));
+      final id = await m.schoolMeals.importNeis(ymd(first), ymd(last));
       if (mounted) await _openJob(id);
     } on ApiException catch (e) {
       if (e.code == 'NEIS_MEAL_SOURCE_REQUIRED') {
@@ -311,18 +351,19 @@ class _LunchScreenState extends State<LunchScreen> {
     final src = _source;
     if (_starting || src == null) return;
     final m = _m;
-    final file = await pickPhoto(context, note: '식단표만 나오게 찍어 주세요. 확인한 뒤 사진은 지워요.');
-    if (file == null || !mounted) return;
+    // 시연은 사진을 고르지 않고 예시 식단표로 진행한다
+    final file = m.isDemo ? null : await pickPhoto(context, note: '식단표만 나오게 찍어 주세요. 확인한 뒤 사진은 지워요.');
+    if ((!m.isDemo && file == null) || !mounted) return;
     setState(() => _starting = true);
     String? imageId;
     try {
-      imageId = await m.backend.uploadImage('meal_schedule', file, 'schedule:new:$_hid:${file.path}');
+      imageId = await m.schoolMeals.jobs.uploadImage('meal_schedule', file, 'schedule:new:${m.isDemo ? 'demo' : _hid}:${file?.path}');
     } on ApiException catch (e) {
       showToast(photoRejectMessage(e)); // 흐림·얼굴·크기 등 업로드 거절(#209)
     }
     if (imageId != null) {
       try {
-        final id = await m.session.api.importSchedulePhoto(_hid, src.institutionName, imageId);
+        final id = await m.schoolMeals.importPhoto(src.institutionName, imageId);
         if (mounted) await _openJob(id);
       } on ApiException catch (e) {
         showToast(switch (e.code) {

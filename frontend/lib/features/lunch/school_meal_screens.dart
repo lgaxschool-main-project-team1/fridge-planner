@@ -89,7 +89,7 @@ class _MealSourceScreenState extends State<MealSourceScreen> {
 
   Future<void> _load() async {
     try {
-      final st = await _m.session.api.mealSource(_m.session.householdId!);
+      final st = await _m.schoolMeals.source();
       if (!mounted) return;
       setState(() {
         _st = st;
@@ -117,7 +117,7 @@ class _MealSourceScreenState extends State<MealSourceScreen> {
       _err = null;
     });
     try {
-      final (items, next) = await _m.session.api.searchSchools(q, page: more ? (_next ?? 1) : 1);
+      final (items, next) = await _m.schoolMeals.searchSchools(q, page: more ? (_next ?? 1) : 1);
       if (!mounted) return;
       setState(() {
         _results = more ? [..._results, ...items] : items;
@@ -143,7 +143,7 @@ class _MealSourceScreenState extends State<MealSourceScreen> {
       _err = null;
     });
     try {
-      final saved = await _m.session.api.putMealSource(_m.session.householdId!,
+      final saved = await _m.schoolMeals.putSource(
           expectedVersion: st.version, kind: _kind, schoolId: school?.schoolId, institutionName: school == null ? _name.text : null);
       if (!mounted) return;
       showToast('급식 출처를 ${saved.source?.institutionName ?? ''}(으)로 정했어요');
@@ -300,7 +300,7 @@ class _SchoolMealJobScreenState extends State<SchoolMealJobScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_r == null) {
-      _r = JobRunner(AppScope.read(context).backend, widget.jobId)..addListener(_onJob);
+      _r = JobRunner(AppScope.read(context).schoolMeals.jobs, widget.jobId)..addListener(_onJob);
       _r!.refresh();
     }
   }
@@ -401,7 +401,7 @@ class _SchoolMealJobScreenState extends State<SchoolMealJobScreen> {
       _photoErr = null;
     });
     try {
-      final id = await m.backend.uploadImage('meal_schedule', file, 'schedule:${widget.jobId}:$version:${file.path}');
+      final id = await m.schoolMeals.jobs.uploadImage('meal_schedule', file, 'schedule:${widget.jobId}:$version:${file.path}');
       final sent = await _r!.respond('submit_schedule_image', {'image_id': id}, onlyVersion: version);
       if (!sent && _r!.error == null) showToast('그사이 단계가 바뀌어 이 사진은 보내지 않았어요');
     } on ApiException catch (e) {

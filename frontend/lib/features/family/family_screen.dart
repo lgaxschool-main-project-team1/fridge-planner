@@ -146,12 +146,10 @@ class _FamilyScreenState extends State<FamilyScreen> {
                 () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AppScope(model: m, child: const PlanHistoryScreen())))),
             _link('oven', 'LG ThinQ 연동', '가상 오븐 연동 준비 중 (실제 호출·팀 Mock 구분 표시)', const Color(0xFFFDECEC), C.redDeep,
                 () => showToast('LG 가상 오븐 연결은 준비 중이에요(#113)')),
-            _link('school', '아이 급식 연결', m.isDemo ? 'NEIS·식단표 부모 확인' : '초등학교·유치원·어린이집 급식 출처', const Color(0xFFFFF4D6), const Color(0xFFB7791F),
-                () => m.isDemo
-                    ? showToast('시연에서는 예시 급식만 보여요')
-                    : !s.isParent
-                        ? showToast('급식 출처는 부모가 정해요')
-                        : Navigator.of(context).push(MaterialPageRoute(builder: (_) => AppScope(model: m, child: const MealSourceScreen())))),
+            _link('school', '아이 급식 연결', m.isDemo ? '급식 출처 정하기 체험 (팀 Mock)' : '초등학교·유치원·어린이집 급식 출처', const Color(0xFFFFF4D6), const Color(0xFFB7791F),
+                () => !m.isDemo && !s.isParent
+                    ? showToast('급식 출처는 부모가 정해요')
+                    : Navigator.of(context).push(MaterialPageRoute(builder: (_) => AppScope(model: m, child: const MealSourceScreen())))),
             _link('menu', '급식 보기·등록', 'NEIS나 식단표 사진으로 가져와 부모가 확인해요', const Color(0xFFE6F0FA), C.info,
                 () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AppScope(model: m, child: const LunchScreen())))),
             _link('heart', '우리 집 단골 메뉴', '단골 메뉴 설정 API 준비 중', const Color(0xFFFDE7EF), const Color(0xFFC2185B),
