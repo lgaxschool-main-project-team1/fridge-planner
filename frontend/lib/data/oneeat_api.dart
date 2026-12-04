@@ -85,7 +85,7 @@ class OneEatApi {
   Future<(List<DinnerPlanItem>, String?)> dinnerPlans(String hid, {String? start, String? end, int limit = 20, String? cursor}) async {
     final j = await c.get('/v1/households/$hid/dinner-plans',
         query: {'start_date': start, 'end_date': end, 'limit': '$limit', 'cursor': cursor});
-    return ([for (final x in (j['items'] as List)) DinnerPlanItem.fromJson(Json.from(x as Map))], j['next_cursor'] as String?);
+    return (byLatestApproval([for (final x in (j['items'] as List)) DinnerPlanItem.fromJson(Json.from(x as Map))]), j['next_cursor'] as String?);
   }
 
   Future<DinnerPlanDetail> dinnerPlan(String hid, String planId) async =>
@@ -149,6 +149,20 @@ extension on OneEatApi {
       rethrow;
     }
   }
+}
+
+/// 저녁 계획 목록을 식사일 최신순으로 두고, 같은 식사일 안에서는 승인 시각 최신순으로 맞춘다(#211).
+/// 서버는 식사일 다음에 무작위 계획 ID 순으로 정렬해서, 같은 날 다시 승인하면 첫 항목이 최신 승인이라는 보장이 없다.
+List<DinnerPlanItem> byLatestApproval(List<DinnerPlanItem> items) {
+  final indexed = [for (var i = 0; i < items.length; i++) (i, items[i])];
+  indexed.sort((a, b) {
+    final byDate = b.$2.mealDate.compareTo(a.$2.mealDate);
+    if (byDate != 0) return byDate;
+    final ta = a.$2.approvedAt, tb = b.$2.approvedAt;
+    if (ta != null && tb != null && ta != tb) return tb.compareTo(ta);
+    return a.$1.compareTo(b.$1); // 시각을 모르면 서버 순서를 유지
+  });
+  return [for (final e in indexed) e.$2];
 }
 
 /// 실행마다 같은 값이 나오는 32비트 FNV-1a 해시(String.hashCode는 실행 간 같다는 보장이 없음)
