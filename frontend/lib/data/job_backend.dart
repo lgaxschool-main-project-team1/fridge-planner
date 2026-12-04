@@ -68,6 +68,53 @@ String photoRejectMessage(ApiException e) {
   };
 }
 
+/// 업로드 거절과 같은 코드가 재촬영 대기의 reason으로 소문자로 온다(R6 #244). 같은 문구로 보여 준다.
+const _uploadRejectCodes = {
+  'IMAGE_TOO_SMALL',
+  'IMAGE_LIGHTING',
+  'IMAGE_BLURRY',
+  'FACE_DETECTED',
+  'INVALID_IMAGE',
+  'IMAGE_TOO_LARGE',
+  'UNSUPPORTED_IMAGE_FORMAT',
+};
+
+/// 냉장고 사진 재촬영 안내(submit_fridge_image의 reason·retake_target, #210).
+/// - 품질 검사 코드(image_blurry 등, 대소문자 무관): 업로드 거절(#209)과 같은 문구
+/// - Vision 사유(fridge_vision §2)·사진 문제(photo_issues.type): 이유 + 다시 찍을 위치
+/// 신선도·상태를 판단하는 말은 쓰지 않는다.
+String fridgeRetakeText(Object? reason, Object? target) {
+  const limit = ' (재촬영·질문은 합쳐서 최대 2번이에요)';
+  final code = reason is String ? reason.toUpperCase() : null;
+  if (code != null && _uploadRejectCodes.contains(code)) {
+    return '${photoRejectMessage(ApiException(422, code: code))}$limit';
+  }
+  final where = target is Map ? (fridgeZoneText[target['fridge_zone']] ?? frameRegionText[target['frame_region']]) : null;
+  final why = switch (reason is String ? reason.toLowerCase() : null) {
+    'blur' || 'blurry' => '사진이 흐려요.',
+    'dark' => '사진이 어두워요.',
+    'cropped' => '일부가 잘렸어요.',
+    'occluded' || 'partially_occluded' => '다른 물건에 가려졌어요.',
+    'region_unclear' => '그 부분이 잘 안 보였어요.',
+    'label_unreadable' => '포장 글씨를 읽기 어려웠어요.',
+    'ambiguous_item' => '비슷한 재료와 구별하기 어려웠어요.',
+    'unreadable' => '사진을 읽기 어려웠어요.',
+    'photo_unavailable' => '사진을 불러오지 못했어요.',
+    'vision_unavailable' => '사진 확인을 지금 쓸 수 없어요.',
+    _ => '재료가 잘 안 보였어요.',
+  };
+  final place = where == null ? '냉장고 전체가 보이게' : '$where${_iga(where)} 잘 보이게';
+  return '$why $place 다시 찍어 주세요.$limit';
+}
+
+/// 재료 확인 질문(confirm_ingredients)의 reason(#244): 사진으로 확인하지 못한 이유 → (제목, 안내).
+/// 이 질문은 재촬영 없이 묻는 최종 재료 확인이다. 모르는 값이면 null(기본 안내를 쓴다).
+(String, String)? confirmReasonText(Object? reason) => switch (reason is String ? reason.toLowerCase() : null) {
+      'vision_unavailable' => ('사진 확인을 지금 쓸 수 없어요', '한 탭으로 확인해 주세요. 모르면 "이 재료 없이"를 고를 수 있어요.'),
+      'photo_unavailable' => ('사진을 불러오지 못했어요', '한 탭으로 확인해 주세요. 모르면 "이 재료 없이"를 고를 수 있어요.'),
+      _ => null,
+    };
+
 /// Vision 재촬영 사유·위치 → 안내(state §6 '모르겠어요' 처리, fridge_vision enum)
 const fridgeZoneText = {
   'upper_shelf': '위 칸',

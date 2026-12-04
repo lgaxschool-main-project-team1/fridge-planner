@@ -167,6 +167,7 @@ class _CheckViewState extends State<CheckView> {
     final need = total - settled;
     final pantry = [for (final a in asked) if (a['pantry'] == true) a];
     final missing = [for (final a in asked) if (_ans['${a['ingredient_id']}'] == 'n' || _ans['${a['ingredient_id']}'] == 'w') '${a['name']}'];
+    final reasonNote = asking ? confirmReasonText(s.pending!['reason']) : null;
     final ready = asking && asked.every((a) => const {'y', 'n', 'w'}.contains(_ans['${a['ingredient_id']}']));
 
     return Column(children: [
@@ -207,7 +208,11 @@ class _CheckViewState extends State<CheckView> {
           ),
           const SizedBox(height: 12),
           if (!asking) _photoCard(AppScope.of(context)),
-          if (asking && s.pending!['final'] == true) ...[
+          // 사진 확인을 못 한 이유가 있으면 그 이유로 안내하고(#210), 없으면 마지막 확인 안내를 쓴다
+          if (reasonNote != null) ...[
+            NoticeCard(title: reasonNote.$1, body: reasonNote.$2),
+            const SizedBox(height: 12),
+          ] else if (asking && s.pending!['final'] == true) ...[
             const NoticeCard(title: '마지막 확인이에요', body: '사진으로 찾지 못한 재료를 직접 골라 주세요. 모르면 "이 재료 없이"를 고를 수 있어요.'),
             const SizedBox(height: 12),
           ],
@@ -291,7 +296,7 @@ class _CheckViewState extends State<CheckView> {
           const SizedBox(height: 4),
           Text(
               retake
-                  ? _retakeText(p['reason'], p['retake_target'])
+                  ? fridgeRetakeText(p['reason'], p['retake_target'])
                   : '냉장고 문을 열고 한 장에 담아 주세요. 사진은 재료가 있는지만 봐요.',
               style: T.c13m),
           if (_photoError != null) ...[
@@ -315,19 +320,6 @@ class _CheckViewState extends State<CheckView> {
         ]),
       ),
     );
-  }
-
-  String _retakeText(Object? reason, Object? target) {
-    final where = target is Map ? (fridgeZoneText[target['fridge_zone']] ?? frameRegionText[target['frame_region']]) : null;
-    final why = switch (reason) {
-      'blur' || 'blurry' => '사진이 흐려요.',
-      'dark' => '사진이 어두워요.',
-      'cropped' => '일부가 잘렸어요.',
-      'occluded' => '다른 물건에 가려졌어요.',
-      'unreadable' => '사진을 읽기 어려웠어요.',
-      _ => '재료가 잘 안 보였어요.',
-    };
-    return '$why ${where == null ? '냉장고 전체가 보이게' : '$where이 잘 보이게'} 다시 찍어 주세요. (재촬영·질문은 합쳐서 최대 2번이에요)';
   }
 
   void _tips() => showAppSheet(context, builder: (ctx) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
