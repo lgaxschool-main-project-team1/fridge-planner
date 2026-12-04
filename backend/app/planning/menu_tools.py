@@ -389,7 +389,9 @@ class R3MenuTools:
         cond = self._conditions(conditions, excluded_ingredient_ids)
         result.update(_served(combo, cond))
         result["child_tip"] = _child_tip(combo) if cond.servings["children"] else None
-        amounts = merge_amounts(active_rows(combo, cond), cond.servings)
+        amounts = merge_amounts(
+            active_rows(combo, cond), cond.servings, combo.get("recipe_servings")
+        )
         presence_by_id = _presence_index(presence)
         missing = {
             row["ingredient_id"]
@@ -634,7 +636,9 @@ class R3MenuTools:
                     "need_min": row["min"],
                     "need_max": row["max"],
                 }
-                for row in merge_amounts(active_rows(combo, cond), cond.servings)
+                for row in merge_amounts(
+                    active_rows(combo, cond), cond.servings, combo.get("recipe_servings")
+                )
                 if row["ingredient_id"] in missing
             ]
             if can_shop

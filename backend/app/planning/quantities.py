@@ -12,10 +12,26 @@ from app.planning.catalog import PANTRY, Catalog
 QUALITATIVE_UNITS = frozenset({"약간", "적당량"})
 
 
-def amount_range(amount: dict[str, Any], servings: dict[str, int]) -> tuple[float, float]:
-    """Per-person ranges are multiplied by headcount; ``fixed`` is per batch."""
+# A child eats about half an adult portion (seed menus: child rows are 0.5–0.6 of adult).
+# shortcut: one ratio for every menu, until PM·R5 confirm the portion rule.
+CHILD_PORTION = 0.5
+
+
+def amount_range(
+    amount: dict[str, Any], servings: dict[str, int], recipe_servings: int | None = None
+) -> tuple[float, float]:
+    """Per-person ranges are multiplied by headcount; ``fixed`` is per batch.
+
+    A menu with ``recipe_servings`` (servings its source amounts make, from the data
+    review) scales its batch to this household's headcount.
+    """
     if "fixed" in amount:
-        return amount["fixed"]["min"], amount["fixed"]["max"]
+        lo, hi = amount["fixed"]["min"], amount["fixed"]["max"]
+        if recipe_servings:
+            people = servings["adults"] + servings["children"] * CHILD_PORTION
+            factor = people / recipe_servings
+            return lo * factor, hi * factor
+        return lo, hi
     lo = hi = 0.0
     for who, count in (("adult", servings["adults"]), ("child", servings["children"])):
         if who in amount:
@@ -24,7 +40,9 @@ def amount_range(amount: dict[str, Any], servings: dict[str, int]) -> tuple[floa
     return lo, hi
 
 
-def merge_amounts(rows: list[dict[str, Any]], servings: dict[str, int]) -> list[dict[str, Any]]:
+def merge_amounts(
+    rows: list[dict[str, Any]], servings: dict[str, int], recipe_servings: int | None = None
+) -> list[dict[str, Any]]:
     """Sum active ingredient rows by (ingredient_id, unit) for display and shortage."""
     merged: dict[tuple[str, str], dict[str, Any]] = {}
     for row in rows:
@@ -44,7 +62,7 @@ def merge_amounts(rows: list[dict[str, Any]], servings: dict[str, int]) -> list[
         )
         out["roles"].append(row["role"])
         if not qualitative:
-            lo, hi = amount_range(row["amount"], servings)
+            lo, hi = amount_range(row["amount"], servings, recipe_servings)
             out["min"] = round(out["min"] + lo, 2)
             out["max"] = round(out["max"] + hi, 2)
         out["optional"] = out["optional"] and bool(row.get("optional"))

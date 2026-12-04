@@ -10,6 +10,7 @@ A combination marked ``verified`` must carry cooking evidence, or loading fails.
 
 import copy
 import datetime as dt
+import hashlib
 import json
 from collections import Counter
 from collections.abc import Iterable
@@ -271,6 +272,33 @@ def check(catalog: Catalog) -> None:
 # Opt-in: they are not team data reviewed (#239), and the C001 demo mounts its own
 # combos.json, so service and demo consumers keep reading the seed only (#249 review).
 IMPORTED = (DATA_DIR / "foodsafety_combos.json", DATA_DIR / "foodsafety_ingredients.json")
+# AI data review records (#254), kept apart so a re-import never erases them. A record
+# applies only to the exact content it reviewed (same rule as a label hash).
+AI_REVIEWS = DATA_DIR / "reviews" / "ai_review.json"
+
+
+def content_hash(combo: dict[str, Any]) -> str:
+    """sha256 of a menu version as converted, without its review."""
+    body = {k: v for k, v in combo.items() if k != "data_review"}
+    raw = json.dumps(body, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return "sha256:" + hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def attach_reviews(combos: list[dict[str, Any]], records: list[dict[str, Any]]) -> None:
+    """Give each reviewed menu its record and the recipe servings the review estimated.
+
+    A record whose hash no longer matches the menu is ignored: changed content needs a
+    new review. The estimated servings replace the importer's 2+1 guess.
+    """
+    by_key = {(r["combo_id"], r["version"]): r for r in records}
+    for combo in combos:
+        record = by_key.get((combo["combo_id"], combo["version"]))
+        if record is None or record["content_sha256"] != content_hash(combo):
+            continue
+        combo["data_review"] = record["data_review"]
+        servings = record["recipe_servings"]
+        combo["recipe_servings"] = servings
+        combo["servings_basis"] = {"adults": servings, "children": 0}
 
 
 def load_catalog(
@@ -285,6 +313,8 @@ def load_catalog(
     if include_imported and IMPORTED[0].exists():
         combos += json.loads(IMPORTED[0].read_text("utf-8"))
         master += json.loads(IMPORTED[1].read_text("utf-8"))
+        if AI_REVIEWS.exists():
+            attach_reviews(combos, json.loads(AI_REVIEWS.read_text("utf-8")))
     ingredients = {}
     for item in master:
         ingredient_id = item["ingredient_id"]
