@@ -37,18 +37,21 @@ def verify_meal_source(household: str, actor: str, job_id: str) -> None:
                     "confirmed": True,
                     "items": [{"menu": "현미밥", "allergy_numbers": None}],
                 },
-                {
-                    "source_id": source.source_id,
-                    "date": meal_date,
-                    "meal": "dinner",
-                    "confirmed": True,
-                    "confirmed_empty": True,
-                    "items": [],
-                },
+                *[
+                    {
+                        "source_id": source.source_id,
+                        "date": meal_date,
+                        "meal": meal,
+                        "confirmed": True,
+                        "confirmed_empty": True,
+                        "items": [],
+                    }
+                    for meal in ("dinner", "snack", "pm_snack", "am_snack")
+                ],
             ],
             job_id,
         )
-        == 2
+        == 5
     )
     dinner = tools_for_job(ClaimedJob(str(uuid4()), household, "dinner_plan", 1, {}))
     assert dinner.load_menu_context(household, meal_date)["school_schedules"] == []
@@ -66,8 +69,14 @@ def verify_meal_source(household: str, actor: str, job_id: str) -> None:
     query = school_meals.SchoolMealQuery(start=meal_date, end=meal_date)
     result = school_meals.list_school_meals(UUID(household), response, member, query)
     assert result.source_id == source.source_id
-    assert [item.meal for item in result.items] == ["dinner", "lunch"]
-    assert result.items[0].confirmed_empty and result.items[0].items == []
+    assert [item.meal for item in result.items] == [
+        "am_snack",
+        "lunch",
+        "pm_snack",
+        "snack",
+        "dinner",
+    ]
+    assert result.items[-1].confirmed_empty and result.items[-1].items == []
     assert result.items[1].items[0].allergy_numbers is None
     lunch_only = school_meals.list_school_meals(
         UUID(household),
@@ -101,7 +110,7 @@ def verify_meal_source(household: str, actor: str, job_id: str) -> None:
     changed_result = school_meals.list_school_meals(UUID(household), Response(), member, query)
     assert changed_result.source_id != source.source_id and changed_result.items == []
     print("MySQL meal source: saved photo lunch, source switch, concurrent version guard verified.")
-    print("MySQL school meal list: selected source, meal filter and confirmed empty verified.")
+    print("MySQL school meal list: source, meal order, filter and confirmed empty verified.")
 
 
 def verify_photo_import() -> None:

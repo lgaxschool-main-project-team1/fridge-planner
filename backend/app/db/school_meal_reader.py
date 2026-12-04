@@ -32,7 +32,7 @@ def read_confirmed_school_meals(
             FROM school_meal
             WHERE household_id = %s AND source_id = %s
                 AND meal_date BETWEEN %s AND %s{meal_filter}
-            ORDER BY meal_date, meal
+            ORDER BY meal_date, FIELD(meal, 'am_snack', 'lunch', 'pm_snack', 'snack', 'dinner')
             """,
             params,
         )
