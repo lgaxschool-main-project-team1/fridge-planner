@@ -13,7 +13,7 @@ QUALITATIVE_UNITS = frozenset({"약간", "적당량"})
 
 
 # A child eats about half an adult portion (seed menus: child rows are 0.5–0.6 of adult).
-# shortcut: one ratio for every menu (PM #261: initial cooking estimate); revisit after real cooking.
+# shortcut: one ratio for every menu (PM #261: initial cooking estimate); revisit once cooked.
 CHILD_PORTION = 0.5
 
 
