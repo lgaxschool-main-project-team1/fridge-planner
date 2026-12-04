@@ -27,6 +27,13 @@ from app.api.main import app
             "DinnerPlanAccepted",
             ("401", "404", "409", "422", "503"),
         ),
+        (
+            "/v1/households/{hid}/school-meals/imports",
+            "post",
+            "202",
+            "SchoolMealImportAccepted",
+            ("401", "403", "404", "409", "422", "503"),
+        ),
     ],
 )
 def test_workflow_api_documents_success_and_errors(path, method, success_status, model, errors):

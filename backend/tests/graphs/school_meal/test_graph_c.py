@@ -137,6 +137,32 @@ def test_neis_empty_success_finishes_as_no_data_without_saving(monkeypatch):
     assert tools.saved == []
 
 
+def test_submitted_photo_goes_directly_to_parent_confirmation():
+    tools, _, runner = setup_job()
+    tools.vision["image_issues"] = []
+    job = runner.start("job", "home", {**PHOTO, "image_id": "uploaded"})
+
+    assert job.pending["kind"] == "confirm_schedule_cells"
+    assert tools.vision_calls == ["uploaded"]
+    assert tools.saved == tools.deleted == []
+
+    result = answer(runner, job, confirmation(job))
+
+    assert result.result_status == "approved"
+    assert result.result["saved_count"] == 1
+    assert tools.deleted == ["uploaded"]
+
+
+def test_rejected_initial_photo_keeps_existing_retake_flow():
+    tools, _, runner = setup_job()
+    tools.quality = False
+    job = runner.start("job", "home", {**PHOTO, "image_id": "uploaded"})
+
+    assert job.pending["kind"] == "submit_schedule_image"
+    assert job.pending["issues"] == ["blur"]
+    assert tools.vision_calls == tools.saved == []
+
+
 @pytest.mark.parametrize("existing_checkpoint", [False, True])
 def test_photo_confirmation_saves_distinct_meals(monkeypatch, existing_checkpoint):
     tools, _, runner = setup_job()

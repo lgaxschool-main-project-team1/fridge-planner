@@ -8,6 +8,7 @@ from app.api import auth as auth_api
 from app.api import dinner_plans as dinner_plans_api
 from app.api import job_responses as job_responses_api
 from app.api import jobs as jobs_api
+from app.api import school_meals as school_meals_api
 from app.api.errors import (
     ErrorResponse,
     request_validation_error_handler,
@@ -36,6 +37,7 @@ for router in (
     household_images_api.router,
     jobs_api.router,
     dinner_plans_api.router,
+    school_meals_api.router,
     job_responses_api.router,
 ):
     app.include_router(

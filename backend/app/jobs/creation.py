@@ -1,4 +1,5 @@
 import json
+from collections.abc import Callable
 from contextlib import closing
 from hashlib import sha256
 from typing import Any
@@ -30,6 +31,7 @@ def create_job_once(
     idempotency_key: UUID,
     graph: GraphName,
     request_payload: dict[str, Any] | None = None,
+    validate_new_job: Callable[[Connection], None] | None = None,
 ) -> tuple[str, bool]:
     """Return the job ID and whether this transaction created it."""
     key_scope = (created_by, household_id, request_path, str(idempotency_key))
@@ -50,6 +52,8 @@ def create_job_once(
                 raise IdempotencyConflict("Request key was used for different input")
 
             if stored_result is None:
+                if validate_new_job is not None:
+                    validate_new_job(connection)
                 job_id = create_queued_job(
                     connection,
                     household_id=household_id,
