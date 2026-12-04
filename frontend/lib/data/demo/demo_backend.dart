@@ -7,7 +7,7 @@ import 'demo_data.dart';
 
 /// 시연 모드 작업 시뮬레이터. 서버 계약(state §5~7)의 대기 종류·필드·버전·오류를 그대로 흉내 낸다.
 /// 결과는 Mock이며 서버에 저장되지 않는다(화면에 '시연용 예시' 표시).
-class DemoJobBackend implements JobBackend {
+class DemoJobBackend implements JobBackend, ChallengeSkipStart {
   DemoJobBackend();
 
   final Map<String, _Job> _jobs = {};
@@ -20,12 +20,20 @@ class DemoJobBackend implements JobBackend {
   String _id(String p) => '$p-${++_seq}';
 
   @override
-  Future<String> startDinner(String mealDate) async {
+  Future<String> startDinner(String mealDate) => _startDinner(mealDate, skip: false);
+
+  /// 서버처럼 이 저녁만 도전 없이 추천하고 choose_menu에 skipped를 싣는다(R2 #235).
+  @override
+  Future<String> startDinnerSkippingChallenge(String mealDate) => _startDinner(mealDate, skip: true);
+
+  Future<String> _startDinner(String mealDate, {required bool skip}) async {
     await _lag();
-    final j = _Job(_id('demo-job'), 'dinner_plan', mealDate)..readyAt = DateTime.now().add(const Duration(milliseconds: 1300));
+    final j = _Job(_id('demo-job'), 'dinner_plan', mealDate)
+      ..readyAt = DateTime.now().add(const Duration(milliseconds: 1300))
+      ..skipChallenge = skip;
     _jobs[j.id] = j;
     j.next = () => j.wait('choose_menu', {
-          'challenge_status': {'status': 'keep', 'vegetable': '브로콜리'},
+          'challenge_status': skip ? {'status': 'skipped'} : {'status': 'keep', 'vegetable': '브로콜리'},
           'options': [
             for (var i = 0; i < demoMenus.length; i++)
               {
@@ -145,7 +153,7 @@ class DemoJobBackend implements JobBackend {
         if (data['approved'] != true) return () => j.finish('rejected', {'status': 'rejected'});
         return () {
           final planId = _id('demo-plan');
-          final jobs = [for (final k in demoKids) _startMeal(planId, k.id, j.menu!)];
+          final jobs = [for (final k in demoKids) _startMeal(planId, k.id, j.menu!, skipChallenge: j.skipChallenge)];
           final detail = _detail(planId, j, mealJobs: jobs);
           _plans[planId] = detail;
           j.finish('approved', {
@@ -275,7 +283,7 @@ class DemoJobBackend implements JobBackend {
       approvedBy: 'demo-parent',
       checks: substitute ? const [] : [for (final i in j.menu!.ingredients) (i.id, j.presence[i.id], j.without.contains(i.id))],
       childTip: substitute ? null : j.menu!.childTip,
-      challengeVegetable: substitute ? null : j.menu!.challenge,
+      challengeVegetable: substitute || j.skipChallenge ? null : j.menu!.challenge,
       foodGroups: substitute ? const ['곡류', '채소'] : j.menu!.foodGroups,
       adults: 2,
       kids: 2,
@@ -289,9 +297,11 @@ class DemoJobBackend implements JobBackend {
   static const _product = {'product_id': 'mock:porridge', 'name': '순한 채소죽 (시연 상품)', 'source': 'team_mock'};
 
   // ── 그래프 B 식후 기록 ──
-  (String, String) _startMeal(String planId, String kidId, DemoMenu menu) {
+  /// 도전을 쉰 저녁이면 맛봄 질문 없이 끝난다(R2 #235).
+  (String, String) _startMeal(String planId, String kidId, DemoMenu menu, {bool skipChallenge = false}) {
     final j = _Job(_id('demo-meal'), 'meal_record', '')
       ..menu = menu
+      ..skipChallenge = skipChallenge
       ..kid = kidId
       ..readyAt = DateTime.now();
     _jobs[j.id] = j;
@@ -306,7 +316,7 @@ class DemoJobBackend implements JobBackend {
         return () => j.wait('submit_plate_image', {'optional': true, 'issues': [], 'attempts_left': 3});
       case 'submit_plate_image':
         j.photoTaken = data['image_id'] != null;
-        if (j.menu!.challenge == null) return () => j.finish('approved', {'status': 'approved', 'ate': true});
+        if (j.menu!.challenge == null || j.skipChallenge) return () => j.finish('approved', {'status': 'approved', 'ate': true});
         return () => j.wait('confirm_taste', {'vegetable': j.menu!.challenge, 'plate_state': j.photoTaken ? 'reduced' : null});
       case 'confirm_taste':
         return () => j.finish('approved', {'status': 'approved', 'ate': true, 'tasted_knowingly': data['tasted_knowingly']});
@@ -382,6 +392,7 @@ class _Job {
   final Set<String> without = {};
   final Set<String> excluded = {};
   bool photoTaken = false;
+  bool skipChallenge = false; // '오늘은 도전 쉬기'로 시작한 저녁
   bool shopping = false;
   bool resolved = false;
 

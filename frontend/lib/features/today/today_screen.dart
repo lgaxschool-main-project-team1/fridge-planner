@@ -278,9 +278,10 @@ class _Hero extends StatelessWidget {
         plate: platePalettes[0],
         cta: d.starting ? null : '오늘 저녁 추천 받기',
         busy: d.starting,
+        chips: [if (_canSkipChallenge(m)) _SkipChallengeChip(on: d.skipChallenge, onTap: d.starting ? null : d.toggleSkipChallenge)],
         onCta: () {
           m.ensureToday();
-          m.dinner.start();
+          m.dinner.start(skipChallenge: _canSkipChallenge(m) && m.dinner.skipChallenge);
         },
         error: err?.userMessage,
       );
@@ -399,6 +400,37 @@ class _Hero extends StatelessWidget {
         'choose_substitute' || 'approve_substitute' => '대체 상품을 확인해 주세요',
         _ => '확인하고 있어요',
       };
+}
+
+/// '오늘은 도전 쉬기'는 부모만, 이번 저녁에 실제로 도전 채소가 들어갈 때(keep)만 보여 준다(#213, R2 #235).
+bool _canSkipChallenge(AppModel m) {
+  final c = m.challenge;
+  if (m.isDemo) return c.vegId != null;
+  return m.session.isParent && c.vegId != null && c.challengeStatus == 'keep';
+}
+
+class _SkipChallengeChip extends StatelessWidget {
+  const _SkipChallengeChip({required this.on, required this.onTap});
+  final bool on;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) => Tap(
+        label: on ? '오늘은 도전 쉬기 선택됨' : '오늘은 도전 쉬기',
+        onTap: onTap,
+        child: Container(
+          height: 30,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: on ? C.ink : Colors.white,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: on ? C.ink : C.border),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (on) ...[const Ic('check', size: 14, color: Colors.white, stroke: 2.4), const SizedBox(width: 4)],
+            Text('오늘은 도전 쉬기', style: T.s(12.5, 16, w: FontWeight.w600, c: on ? Colors.white : C.ink2)),
+          ]),
+        ),
+      );
 }
 
 /// 이전에 고른 후보가 지금 목록에 없으면 첫 후보를 보여 준다(보이는 것과 보내는 것을 같게).
@@ -626,6 +658,8 @@ class _Top3 extends StatelessWidget {
         'current_invalid' => '가족 조건이 바뀌어 오늘은 도전 없이 추천해요. 도전 달력에서 바꿀 수 있어요',
         'no_current' => '도전 채소를 고르면 메뉴에 넣어 드려요',
         'allergy_unconfirmed' => '알레르기를 확인하면 도전 채소를 고를 수 있어요',
+        // 부모가 '오늘은 도전 쉬기'로 시작한 저녁(R2 #235). 2주 도전 채소는 그대로다.
+        'skipped' => '오늘은 도전을 쉬어요. 2주 도전 채소는 그대로예요',
         _ => '오늘은 도전 없이 추천해요',
       };
 }

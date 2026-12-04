@@ -1,7 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
+import '../../core/api.dart';
 import '../../data/demo/demo_data.dart';
+import '../../data/models.dart';
+import '../../data/oneeat_api.dart';
 import '../jobs/job_runner.dart';
+import 'veggies.dart';
 
 /// 그날의 한 입 기록. 맛봄은 부모가 확인한 '알고 자발적으로 맛봄'만 true다.
 class DayRecord {
@@ -20,9 +26,10 @@ const samplePhotos = [
 ];
 
 /// 도전 한 입: 가구 공통 채소 1개(14일) + 아이별 맛봄 기록(#199-4, 도전 정책 #125).
-/// 저장·조회 API(`PUT/GET /households/{hid}/challenge`, #213)가 아직 없어 실연동에서는 저장하지 않는다.
+/// 실연동은 `GET/PUT /households/{hid}/challenge`(#213, R6 #233)로 설정을 조회·저장한다(부모만).
+/// 맛봄 도장·접시 달력은 저장 API(#114)가 없어 아직 기기 안에만 둔다.
 class ChallengeStore extends ChangeNotifier {
-  ChallengeStore({required this.demo}) {
+  ChallengeStore({required this.demo, this.api, this.hid, this.isParent = true}) {
     if (demo) {
       vegId = 'broccoli';
       startDate = DateTime(2026, 11, 18);
@@ -41,8 +48,170 @@ class ChallengeStore extends ChangeNotifier {
   }
 
   final bool demo;
+  final OneEatApi? api;
+  final String? hid;
+  final bool isParent;
   String? vegId;
   DateTime? startDate;
+
+  // ── 실연동 상태(#233) ──
+  bool get live => !demo && api != null && hid != null;
+  bool loading = false;
+  bool loadingMore = false;
+  bool saving = false;
+  ApiException? error;
+  bool loaded = false;
+  int version = 0;
+  /// keep·current_invalid·suggest·no_current·no_option·allergy_unconfirmed·no_child·invalid_start
+  String? challengeStatus;
+  /// keep·current_invalid면 지금 채소, suggest면 서버가 제안한 다음 채소 이름
+  String? statusVegetable;
+  /// ok·not_found·hidden·allergy_unconfirmed·allergy_unresolved·conditions_invalid·no_child
+  String? optionsStatus;
+  List<ChallengeOption> options = const [];
+  int? nextOffset;
+  List<String> hiddenNames = const [];
+  /// 지금 채소가 가족 조건에 맞지 않아(current_invalid) 부모가 다른 채소를 고르는 중
+  bool picking = false;
+  final Map<String, String> _serverName = {}; // 앱 채소 ID → 서버 채소 이름
+  int _gen = 0;
+  Timer? _debounce;
+  bool _disposed = false;
+
+  /// 도장판·달력을 보여 줄 진행 중 도전이 있는지(다시 고르는 중이면 고르기 화면)
+  bool get active => vegId != null && !picking;
+
+  /// 서버 채소 이름. 권장 채소 8종이 아니면 ID가 곧 이름이다.
+  String serverNameOf(String id) => _serverName[id] ?? (veggies[id]?.name ?? id);
+
+  /// 실연동 고르기 목록: 서버가 가족 알레르기·제외 재료를 뺀 채소만 준다. 선택 가능 여부도 서버 값을 쓴다.
+  List<Veg> get liveVeggies => [
+        for (final o in options)
+          vegFor(vegIdOf(o.vegetable)).withReason(
+            picking && o.vegetable == statusVegetable
+                ? 'current' // 지금 도전 중인 채소로는 바꿀 수 없다(서버 422)
+                : o.selectable
+                    ? null
+                    : (o.reason ?? 'unavailable'),
+          ),
+      ];
+
+  /// 도전 설정과 고르기 목록을 불러온다. [more]면 다음 쪽을 이어 붙인다.
+  Future<void> load({bool more = false}) async {
+    if (!live || !isParent) return;
+    if (more && (nextOffset == null || loadingMore)) return;
+    final gen = more ? _gen : ++_gen;
+    more ? loadingMore = true : loading = true;
+    error = null;
+    _notify();
+    try {
+      final r = await api!.challenge(hid!, query: query, offset: more ? nextOffset! : 0);
+      if (gen != _gen || _disposed) return; // 검색어가 바뀐 뒤 늦게 온 응답은 버린다
+      _apply(r, more: more);
+    } on ApiException catch (e) {
+      if (gen == _gen) error = e;
+    } finally {
+      if (gen == _gen) {
+        loading = false;
+        loadingMore = false;
+      }
+      _notify();
+    }
+  }
+
+  void _apply(ChallengeOverview r, {required bool more}) {
+    loaded = true;
+    version = r.version;
+    challengeStatus = r.challengeStatus;
+    statusVegetable = r.statusVegetable;
+    optionsStatus = r.optionsStatus;
+    nextOffset = r.nextOffset;
+    hiddenNames = r.hidden;
+    options = more ? [...options, ...r.options] : r.options;
+    for (final o in r.options) {
+      _serverName[vegIdOf(o.vegetable)] = o.vegetable;
+    }
+    final cur = r.current;
+    if (cur == null) {
+      vegId = null;
+      startDate = null;
+      picking = false;
+    } else {
+      vegId = vegIdOf(cur.vegetable);
+      _serverName[vegId!] = cur.vegetable;
+      startDate = cur.startDate;
+      if (challengeStatus != 'current_invalid') picking = false;
+    }
+  }
+
+  /// 부모가 확정한 채소를 저장한다. 성공하면 null, 실패하면 화면에 보여 줄 문구.
+  /// 서버가 최신 가족 조건으로 다시 확인하므로, 목록이 오래됐으면 거절될 수 있다(그때는 목록을 새로 받는다).
+  Future<String?> save(String vegetableName) async {
+    if (!live) return '연동 모드에서만 저장할 수 있어요.';
+    if (saving) return null;
+    saving = true;
+    _notify();
+    try {
+      final s = await api!.putChallenge(hid!, vegetableName, version);
+      vegId = vegIdOf(s.vegetable);
+      _serverName[vegId!] = s.vegetable;
+      startDate = s.startDate;
+      version = s.version;
+      picking = false;
+      draft.clear();
+      final now = DateTime.now().toUtc().add(const Duration(hours: 9));
+      viewYear = now.year;
+      viewMonth = now.month;
+      saving = false;
+      await load(); // 상태(keep 등)·목록을 서버 기준으로 다시 맞춘다
+      return null;
+    } on ApiException catch (e) {
+      saving = false;
+      final msg = switch (e.code) {
+        'VERSION_CONFLICT' => '다른 곳에서 도전 설정이 바뀌었어요. 최신 설정을 다시 불러왔어요.',
+        'CHALLENGE_UNAVAILABLE' => '지금은 이 채소를 도전으로 고를 수 없어요. 목록에서 다시 골라 주세요.',
+        'IDEMPOTENCY_CONFLICT' => '같은 요청이 다른 내용으로 처리됐어요. 최신 설정을 다시 불러왔어요.',
+        _ => e.userMessage,
+      };
+      if (!e.retryable) await load();
+      _notify();
+      return msg;
+    } finally {
+      saving = false;
+      _notify();
+    }
+  }
+
+  /// 지금 채소가 가족 조건에 맞지 않을 때(current_invalid)만 다른 채소를 고를 수 있다(서버 규칙).
+  bool get canRepick => live ? challengeStatus == 'current_invalid' : true;
+
+  void beginRepick() {
+    if (!live) {
+      stop();
+      return;
+    }
+    if (!canRepick) return;
+    picking = true;
+    draft.clear();
+    _notify();
+  }
+
+  void cancelRepick() {
+    picking = false;
+    draft.clear();
+    _notify();
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _debounce?.cancel();
+    super.dispose();
+  }
   /// 기록은 '아이|채소' 별로 둔다. 새 도전의 도장판·달력은 현재 채소 기록만 읽고, 이전 채소 기록은 보존한다(PR #232 리뷰).
   final Map<String, Map<String, DayRecord>> records = {};
   String _rk(String kidId) => '$kidId|${vegId ?? '-'}';
@@ -118,6 +287,11 @@ class ChallengeStore extends ChangeNotifier {
     query = q;
     showAll = false;
     notifyListeners();
+    if (live) {
+      // 실연동 검색은 서버가 채소 이름으로 찾는다. 입력이 멈춘 뒤 한 번만 조회한다.
+      _debounce?.cancel();
+      _debounce = Timer(const Duration(milliseconds: 300), load);
+    }
   }
 
   void toggleShowAll() {

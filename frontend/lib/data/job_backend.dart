@@ -20,7 +20,14 @@ abstract class JobBackend {
   Future<String> uploadImage(String imageType, File? file, String action);
 }
 
-class LiveJobBackend implements JobBackend {
+/// '오늘은 도전 쉬기'로 저녁 계획을 시작할 수 있는 백엔드(#213, R2 #235).
+/// JobBackend의 형태를 바꾸지 않으려고 따로 둔다(테스트용 가짜 백엔드는 구현하지 않아도 된다).
+abstract class ChallengeSkipStart {
+  /// 이 저녁만 도전 채소 없이 추천한다. 가구의 2주 도전 설정은 그대로다. 부모만 보낼 수 있다.
+  Future<String> startDinnerSkippingChallenge(String mealDate);
+}
+
+class LiveJobBackend implements JobBackend, ChallengeSkipStart {
   LiveJobBackend(this.api, this.hid);
   final OneEatApi api;
   final String hid;
@@ -29,6 +36,8 @@ class LiveJobBackend implements JobBackend {
   bool get isMock => false;
   @override
   Future<String> startDinner(String mealDate) => api.startDinnerPlan(hid, mealDate);
+  @override
+  Future<String> startDinnerSkippingChallenge(String mealDate) => api.startDinnerPlan(hid, mealDate, skipChallenge: true);
   @override
   Future<JobSnapshot> job(String jobId) => api.job(hid, jobId);
   @override
