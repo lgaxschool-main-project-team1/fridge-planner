@@ -2,7 +2,7 @@
 
 import logging
 import os
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Response
@@ -80,16 +80,24 @@ def start_school_meal_import(
         )
 
     source_id = photo_source_id(request.institution_name)
+    payload = {
+        "source_type": request.source_type,
+        "source_id": source_id,
+        "image_id": str(request.image_id),
+    }
 
     # A replay still returns the original job if the photo or selected source has changed.
-    def require_stored_schedule(connection: Connection) -> None:
+    def prepare_photo_import(connection: Connection) -> dict[str, Any]:
         if read_image_status(
             connection, household_id=hid, image_id=request.image_id, user_id=user.user_id
         ) != ("meal_schedule", "stored"):
             raise ScheduleImageNotFound
-        _, selected = read_meal_source(connection, household_id=household_id)
-        if selected is not None and selected.source_id != source_id:
+        _, selected = read_meal_source(connection, household_id=household_id, lock=True)
+        if selected is None:
+            return payload
+        if photo_source_id(selected.institution_name) != source_id:
             raise MealSourceMismatch
+        return {**payload, "source_id": selected.source_id}
 
     try:
         with open_mysql() as connection:
@@ -100,12 +108,8 @@ def start_school_meal_import(
                 request_path=PHOTO_IMPORT_ROUTE,
                 idempotency_key=request_key,
                 graph="school_meal",
-                request_payload={
-                    "source_type": request.source_type,
-                    "source_id": source_id,
-                    "image_id": str(request.image_id),
-                },
-                validate_new_job=require_stored_schedule,
+                request_payload=payload,
+                prepare_new_job=prepare_photo_import,
             )
     except ScheduleImageNotFound:
         return api_error(404, "IMAGE_NOT_FOUND", "식단표 사진을 찾을 수 없습니다.", no_store=True)

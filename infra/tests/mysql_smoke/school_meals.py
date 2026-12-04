@@ -6,7 +6,7 @@ from contextlib import closing
 from datetime import datetime
 from threading import Barrier
 from unittest.mock import patch
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from fastapi import Response
 
@@ -146,6 +146,103 @@ def verify_photo_import() -> None:
         publish.assert_called_once_with(accepted.job_id)
 
     print("MySQL school meal photo import: rollback, enqueue once, replay after deletion verified.")
+    verify_elementary_photo_import(home, user)
+
+
+def verify_elementary_photo_import(home: UUID, user: AuthenticatedUser) -> None:
+    household, actor = str(home), user.user_id
+    image_id, key = uuid4(), str(uuid4())
+    source = MealSource("elementary_school", "스모크 초등학교", "neis:B10:1234567")
+    meal_date = "2026-12-02"
+    with open_mysql() as connection, closing(connection.cursor()) as cursor:
+        update_meal_source(
+            connection,
+            household_id=household,
+            user_id=actor,
+            expected_version=2,
+            source=source,
+        )
+        cursor.execute(
+            """
+            INSERT INTO household_image (id, household_id, uploaded_by, image_type,
+                status, original_object_key, created_at, updated_at)
+            VALUES (%s, %s, %s, 'meal_schedule', 'stored', %s,
+                    UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))
+            """,
+            (str(image_id), household, actor, f"photo-import-smoke/{image_id}"),
+        )
+
+    request = school_meals.SchoolMealPhotoImport(
+        source_type="photo", institution_name=source.institution_name, image_id=image_id
+    )
+    with (
+        patch.dict("os.environ", {"ONEEAT_JOB_READER": "mysql"}),
+        patch.object(school_meals, "publish_job") as publish,
+    ):
+        wrong_school = request.model_copy(update={"institution_name": "다른 초등학교"})
+        assert (
+            school_meals.start_school_meal_import(
+                home, wrong_school, Response(), user, key
+            ).status_code
+            == 409
+        )
+        publish.assert_not_called()
+        accepted = school_meals.start_school_meal_import(home, request, Response(), user, key)
+        with open_mysql() as connection, closing(connection.cursor()) as cursor:
+            cursor.execute(
+                "SELECT request_payload FROM agent_job WHERE id = %s",
+                (accepted.job_id,),
+            )
+            payload = json.loads(cursor.fetchone()[0])
+            assert payload == {
+                "source_type": "photo",
+                "source_id": source.source_id,
+                "image_id": str(image_id),
+            }
+            cursor.execute(
+                "UPDATE agent_job SET accepted_at = UTC_TIMESTAMP(6) WHERE id = %s",
+                (accepted.job_id,),
+            )
+        assert (
+            save_school_meals(
+                payload["source_id"],
+                [
+                    {
+                        "source_id": payload["source_id"],
+                        "date": meal_date,
+                        "meal": "lunch",
+                        "confirmed": True,
+                        "items": [{"menu": "보리밥", "allergy_numbers": None}],
+                    }
+                ],
+                accepted.job_id,
+            )
+            == 1
+        )
+        dinner = tools_for_job(ClaimedJob(str(uuid4()), household, "dinner_plan", 1, {}))
+        context = dinner.load_menu_context(household, meal_date)
+        assert context["school_source_id"] == source.source_id
+        assert context["school_schedules"][0]["items"][0]["menu"] == "보리밥"
+
+        with open_mysql() as connection, closing(connection.cursor()) as cursor:
+            update_meal_source(
+                connection,
+                household_id=household,
+                user_id=actor,
+                expected_version=3,
+                source=MealSource("elementary_school", "다른 초등학교", "neis:B10:7654321"),
+            )
+            cursor.execute(
+                "UPDATE household_image SET status = 'deleted' WHERE id = %s",
+                (str(image_id),),
+            )
+        assert (
+            school_meals.start_school_meal_import(home, request, Response(), user, key) == accepted
+        )
+        publish.assert_called_once_with(accepted.job_id)
+        assert dinner.load_menu_context(household, meal_date)["school_schedules"] == []
+
+    print("MySQL elementary meal photo: school key, dinner lookup and replay verified.")
 
 
 def main() -> None:

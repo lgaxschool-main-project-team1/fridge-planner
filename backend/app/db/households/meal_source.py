@@ -34,11 +34,19 @@ def photo_source_id(institution_name: str) -> str:
     return f"photo:{normalize_institution_name(institution_name)}"
 
 
-def read_meal_source(connection: Connection, *, household_id: str) -> tuple[int, MealSource | None]:
+def read_meal_source(
+    connection: Connection, *, household_id: str, lock: bool = False
+) -> tuple[int, MealSource | None]:
+    """Read the source, optionally holding its household lock until the caller commits."""
     with closing(connection.cursor()) as cursor:
+        if lock:
+            # Synchronize with source updates even when no source row exists yet.
+            cursor.execute("SELECT id FROM household WHERE id = %s FOR SHARE", (household_id,))
+            cursor.fetchone()
+        locking_clause = " FOR SHARE" if lock else ""
         cursor.execute(
             "SELECT version, kind, institution_name, source_id "
-            "FROM household_meal_source WHERE household_id = %s",
+            f"FROM household_meal_source WHERE household_id = %s{locking_clause}",
             (household_id,),
         )
         row = cursor.fetchone()

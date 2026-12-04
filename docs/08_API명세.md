@@ -168,7 +168,7 @@ C는 NEIS·식단표 사진 모두 `confirm_schedule_cells`로 기관·기간·�
 
 부모는 `GET /v1/households/{hid}/meal-source`로 설정을 읽는다. 초기값은 `version: 0, source: null`이다. `PUT`은 `{"expected_version":0,"kind":"kindergarten","institution_name":"우리 유치원"}`처럼 제출한다. `kind`는 `kindergarten`·`daycare`·`elementary_school`이며, 초등학교만 `school_id`에 `neis:<교육청코드>:<학교코드>`를 포함한다. 응답은 가구 ID·버전·`source: {kind, institution_name, source_id}`다. 버전 충돌은 `409 VERSION_CONFLICT`이며 변경 전 다시 조회한다.
 
-유치원·어린이집 기관명은 NFC와 공백을 정규화하여 가구 내 사진 출처 키 `photo:<기관명>`를 만든다. 앱은 저장된 기관명을 사진 등록 요청에 사용한다. 출처가 설정된 가구에서 새로운 사진 등록 요청의 기관이 다르면 `409 MEAL_SOURCE_MISMATCH`다. 출처가 아직 없으면 기관명을 입력해 등록할 수 있다. 그래프 A는 저장된 출처와 날짜에 해당하는 부모 확인 점심만 읽으며, 설정이 없으면 급식 정보 없이 진행한다.
+사진 등록 요청의 기관명은 NFC와 공백을 정규화한다. 앱은 저장된 기관명을 사진 등록 요청에 사용하며, 새 요청의 기관명이 설정과 다르면 `409 MEAL_SOURCE_MISMATCH`다. 초등학교도 같은 기관명으로 식단표 사진을 등록할 수 있다. 그래프 C는 사진으로 판독하고, 부모가 확인한 급식을 선택된 학교 키(`neis:<교육청코드>:<학교코드>`)로 저장한다. 유치원·어린이집은 선택된 `photo:<기관명>` 키를 사용한다. 출처가 아직 없으면 요청의 기관명으로 `photo:<기관명>`에 등록한다. 그래프 A는 저장된 출처와 날짜에 해당하는 부모 확인 점심만 읽으며, 설정이 없으면 급식 정보 없이 진행한다.
 
 새 작업은 MySQL 커밋 뒤 Worker에 발행한다. 같은 키와 같은 입력을 다시 보낼 때는 출처가 바뀌거나 사진이 이미 정리됐어도 동일한 `202` 작업 ID를 반환한다. 같은 키의 다른 입력은 `409 IDEMPOTENCY_CONFLICT`다. 작업 상태와 재촬영·칸 확인은 기존 작업 조회 및 응답 API를 사용한다.
 
