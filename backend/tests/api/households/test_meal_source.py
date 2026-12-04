@@ -1,0 +1,103 @@
+from contextlib import nullcontext
+from unittest.mock import Mock
+from uuid import uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.api.auth import AuthenticatedUser, HouseholdMembership, get_authenticated_user
+from app.api.households import meal_source
+from app.api.main import app
+from app.db.households.meal_source import MealSourceVersionConflict
+
+HOUSEHOLD = str(uuid4())
+ACTOR = str(uuid4())
+PATH = f"/v1/households/{HOUSEHOLD}/meal-source"
+BODY = {"expected_version": 0, "kind": "daycare", "institution_name": "  우리  어린이집 "}
+
+
+@pytest.fixture
+def api(monkeypatch):
+    user = AuthenticatedUser(
+        ACTOR, frozenset({HOUSEHOLD}), (HouseholdMembership(HOUSEHOLD, "parent"),)
+    )
+    monkeypatch.setitem(app.dependency_overrides, get_authenticated_user, lambda: user)
+    monkeypatch.setattr(meal_source, "open_mysql", nullcontext)
+    read = Mock(return_value=(0, None))
+    update = Mock(side_effect=lambda _connection, **kwargs: (1, kwargs["source"]))
+    monkeypatch.setattr(meal_source, "read_meal_source", read)
+    monkeypatch.setattr(meal_source, "update_meal_source", update)
+    with TestClient(app) as client:
+        yield client, read, update
+
+
+def test_missing_setting_starts_at_version_zero(api):
+    client, read, _ = api
+    response = client.get(PATH)
+
+    assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-store"
+    assert response.json() == {"household_id": HOUSEHOLD, "version": 0, "source": None}
+    assert read.call_args.kwargs["household_id"] == HOUSEHOLD
+
+
+@pytest.mark.parametrize(
+    ("overrides", "source_id"),
+    [
+        ({}, "photo:우리 어린이집"),
+        ({"kind": "kindergarten"}, "photo:우리 어린이집"),
+        ({"kind": "elementary_school", "school_id": "neis:B10:1234567"}, "neis:B10:1234567"),
+    ],
+)
+def test_update_returns_the_canonical_source(api, overrides, source_id):
+    client, _, update = api
+    response = client.put(PATH, json={**BODY, **overrides})
+
+    assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-store"
+    assert response.json()["version"] == 1
+    assert response.json()["source"]["institution_name"] == "우리 어린이집"
+    assert response.json()["source"]["source_id"] == source_id
+    assert update.call_args.kwargs["expected_version"] == 0
+    assert update.call_args.kwargs["user_id"] == ACTOR
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"kind": "elementary_school"},
+        {"kind": "elementary_school", "school_id": "untrusted"},
+        {"school_id": "neis:B10:1234567"},
+        {"expected_version": True},
+        {"institution_name": "  "},
+    ],
+)
+def test_invalid_selection_returns_422(api, overrides):
+    client, _, update = api
+    assert client.put(PATH, json={**BODY, **overrides}).status_code == 422
+    update.assert_not_called()
+
+
+def test_stale_version_requires_refresh(api):
+    client, _, update = api
+    update.side_effect = MealSourceVersionConflict
+    response = client.put(PATH, json=BODY)
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "VERSION_CONFLICT"
+
+
+@pytest.mark.parametrize(
+    ("user", "status"),
+    [
+        (None, 401),
+        (AuthenticatedUser(ACTOR, frozenset({str(uuid4())})), 404),
+        (AuthenticatedUser(ACTOR, frozenset({HOUSEHOLD})), 403),
+    ],
+)
+def test_source_setting_is_parent_only(api, monkeypatch, user, status):
+    client, read, update = api
+    monkeypatch.setitem(app.dependency_overrides, get_authenticated_user, lambda: user)
+    assert client.get(PATH).status_code == status
+    assert client.put(PATH, json=BODY).status_code == status
+    read.assert_not_called()
+    update.assert_not_called()

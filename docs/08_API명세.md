@@ -8,7 +8,7 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 - 경로의 `{hid}`는 가구 ID다. 모든 가구 경로에서 서버가 인증된 사용자와 가구 소속·역할을 검증한다. 인증 공급자·토큰 발급 흐름은 별도 합의하며, 업무 요청은 Bearer 토큰을 전제로 한다.
 - ID는 문자열, 버전은 증가하는 정수, 시각은 RFC 3339 UTC, 가구 기준 날짜는 `YYYY-MM-DD`로 표현한다. 초기 가구 시간대 제안은 `Asia/Seoul`이다. 분량은 값과 단위를 함께 보내고 미확인은 `null`로 둔다.
 - 독립적인 이력 목록(저녁 계획·작업)은 `limit`, `cursor`로 조회하며 `items`, `next_cursor`를 반환한다. 가구 상세의 구성원, 프로필의 구성원·알레르기, `/me`의 소속 가구, 계획 상세의 식후 기록 작업은 각 응답에 포함된 배열이다. 비동기 시작·재개는 `202`를 반환한다. 저녁 계획 시작은 작업 ID와 `queued` 상태를, 재개는 작업 스냅샷을 반환한다. 생성은 `201`이다. 삭제 결과 본문이 없으면 `204`를 반환한다. 사진 삭제처럼 상태 본문을 반환하는 경로는 각 절의 계약을 따른다.
-- 동의 변경·프로필 수정·작업 재개는 `expected_version`으로 동시 수정을 검사하고 버전이 다르면 `409 VERSION_CONFLICT`를 반환한다. 생성·재개·기록 관련 요청에는 `Idempotency-Key`를 사용한다. 동일 사용자·가구·작업 경로에서 동일 키와 동일 입력은 원래 결과를 반환하고, 입력이 다르면 `409`를 반환한다. 현재는 요청 키 기록을 자동 만료하지 않는다. 만료 후 동일 요청이 다시 반영되지 않도록 정리 정책과 재실행 방지 기준을 #102에서 추적한다.
+- 동의 변경·프로필 수정·급식 출처 설정·작업 재개는 `expected_version`으로 동시 수정을 검사하고 버전이 다르면 `409 VERSION_CONFLICT`를 반환한다. 생성·재개·기록 관련 요청에는 `Idempotency-Key`를 사용한다. 동일 사용자·가구·작업 경로에서 동일 키와 동일 입력은 원래 결과를 반환하고, 입력이 다르면 `409`를 반환한다. 현재는 요청 키 기록을 자동 만료하지 않는다. 만료 후 동일 요청이 다시 반영되지 않도록 정리 정책과 재실행 방지 기준을 #102에서 추적한다.
 - 오류 본문 형식은 `{"error":{"code":"VERSION_CONFLICT","message":"최신 상태를 다시 조회해 주세요.","request_id":"req_123"}}`이다. 미인증 `401`, 가구 내 권한 부족 `403`, 가구 밖 객체 또는 없는 객체 `404`, 버전·상태·키 충돌 `409`(재개 응답 기한 초과는 `DEADLINE_PASSED`), 파일 용량 초과 `413`, 형식 미지원 `415`, 입력 검증 실패 `422`를 반환한다.
 - 등록되지 않은 경로의 `404 NOT_FOUND`와 허용되지 않은 메서드의 `405 METHOD_NOT_ALLOWED` 응답에는 `Cache-Control: no-store`를 설정한다. `405`에는 허용 메서드를 알리는 `Allow` 헤더도 포함한다.
 - 입력 형식이 유효하지 않으면 인증 정보가 없는 요청에서도 `422 VALIDATION_ERROR`가 먼저 반환될 수 있다. 유효한 요청의 미인증 응답은 `401 UNAUTHENTICATED`다.
@@ -155,7 +155,8 @@ B는 공통 작업 응답 경로에서 `confirm_meal`, `submit_plate_image`, `co
 | 메서드 · 경로 | 기능 | 주요 입력 → 응답 |
 | --- | --- | --- |
 | GET /schools | 초등학교 후보 검색 | 검색어·지역 → 학교 ID·표시명·교육청 식별자 |
-| PUT /households/{hid}/meal-source | 급식 출처 설정 · 부모 | 초등학교 ID 또는 유치원·어린이집 유형·기대 버전 → 설정 |
+| GET /households/{hid}/meal-source | 급식 출처 조회 · 부모 | 가구의 급식 출처와 현재 버전 |
+| PUT /households/{hid}/meal-source | 급식 출처 설정 · 부모 | 기관 유형·기관명·학교 ID(초등학교만)·기대 버전 → 설정 |
 | POST /households/{hid}/school-meals/imports | 식단표 사진 분석 · 부모 (NEIS 경로 예정) | 출처 유형·기관명·식단표 사진 ID → 작업 ID와 `queued` |
 | GET /households/{hid}/school-meals | 날짜별 급식 조회 | 날짜 범위 → 날짜·끼니·메뉴·출처·알레르기 번호(없으면 미확인)·확인 상태 |
 
@@ -165,7 +166,11 @@ C는 NEIS·식단표 사진 모두 `confirm_schedule_cells`로 기관·기간·�
 
 사진으로 시작할 때는 먼저 `POST /v1/households/{hid}/images`에 유형 `meal_schedule`로 업로드한다. 등록 요청에는 별도의 UUID `Idempotency-Key` 헤더와 `{"source_type":"photo","institution_name":"우리 유치원","image_id":"<업로드 결과의 image_id>"}`를 보낸다. 가구의 활성 부모만 요청할 수 있고, 처음 요청은 같은 가구의 저장 완료 식단표 사진만 사용한다. 사용할 수 없는 사진은 `404 IMAGE_NOT_FOUND`다.
 
-기관명은 NFC와 공백을 정규화하여 가구 내 사진 출처 키 `photo:<기관명>`를 만든다. 동일 기관의 식단표에는 같은 기관명을 사용한다. 새 작업은 MySQL 커밋 뒤 Worker에 발행한다. 같은 키와 같은 입력을 다시 보낼 때는 원본이 이미 정리됐어도 동일한 `202` 작업 ID를 반환한다. 같은 키의 다른 입력은 `409 IDEMPOTENCY_CONFLICT`다. 작업 상태와 재촬영·칸 확인은 기존 작업 조회 및 응답 API를 사용한다.
+부모는 `GET /v1/households/{hid}/meal-source`로 설정을 읽는다. 초기값은 `version: 0, source: null`이다. `PUT`은 `{"expected_version":0,"kind":"kindergarten","institution_name":"우리 유치원"}`처럼 제출한다. `kind`는 `kindergarten`·`daycare`·`elementary_school`이며, 초등학교만 `school_id`에 `neis:<교육청코드>:<학교코드>`를 포함한다. 응답은 가구 ID·버전·`source: {kind, institution_name, source_id}`다. 버전 충돌은 `409 VERSION_CONFLICT`이며 변경 전 다시 조회한다.
+
+유치원·어린이집 기관명은 NFC와 공백을 정규화하여 가구 내 사진 출처 키 `photo:<기관명>`를 만든다. 앱은 저장된 기관명을 사진 등록 요청에 사용한다. 출처가 설정된 가구에서 새로운 사진 등록 요청의 기관이 다르면 `409 MEAL_SOURCE_MISMATCH`다. 출처가 아직 없으면 기관명을 입력해 등록할 수 있다. 그래프 A는 저장된 출처와 날짜에 해당하는 부모 확인 점심만 읽으며, 설정이 없으면 급식 정보 없이 진행한다.
+
+새 작업은 MySQL 커밋 뒤 Worker에 발행한다. 같은 키와 같은 입력을 다시 보낼 때는 출처가 바뀌거나 사진이 이미 정리됐어도 동일한 `202` 작업 ID를 반환한다. 같은 키의 다른 입력은 `409 IDEMPOTENCY_CONFLICT`다. 작업 상태와 재촬영·칸 확인은 기존 작업 조회 및 응답 API를 사용한다.
 
 ## D. 월간 리포트(구독 옵션)
 

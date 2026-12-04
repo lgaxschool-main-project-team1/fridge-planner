@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from app.api import school_meals
 from app.api.auth import AuthenticatedUser, HouseholdMembership, get_authenticated_user
 from app.api.main import app
+from app.db.households.meal_source import MealSource
 from app.jobs.creation import IdempotencyConflict
 
 HOUSEHOLD, OTHER, ACTOR, IMAGE, JOB, KEY = (str(uuid4()) for _ in range(6))
@@ -28,6 +29,7 @@ def api(monkeypatch):
     create = Mock()
     publish = Mock()
     monkeypatch.setattr(school_meals, "read_image_status", image_status)
+    monkeypatch.setattr(school_meals, "read_meal_source", lambda *_args, **_kwargs: (0, None))
     monkeypatch.setattr(school_meals, "create_job_once", create)
     monkeypatch.setattr(school_meals, "publish_job", publish)
     with TestClient(app) as client:
@@ -81,6 +83,30 @@ def test_replay_skips_photo_validation_and_dispatch(api):
     assert response.status_code == 202 and response.json()["job_id"] == JOB
     image_status.assert_not_called()
     publish.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("source_id", "expected"),
+    [("photo:우리 유치원", 202), ("photo:다른 유치원", 409), ("neis:B10:1234567", 409)],
+)
+def test_new_import_requires_the_configured_source(api, monkeypatch, source_id, expected):
+    client, _, create, publish = api
+    selected = MealSource("kindergarten", "설정한 기관", source_id)
+    monkeypatch.setattr(school_meals, "read_meal_source", lambda *_args, **_kwargs: (1, selected))
+
+    def persist(connection, **kwargs):
+        kwargs["validate_new_job"](connection)
+        return JOB, True
+
+    create.side_effect = persist
+    response = client.post(PATH, json=BODY, headers=HEADERS)
+
+    assert response.status_code == expected
+    if expected == 202:
+        publish.assert_called_once_with(JOB)
+    else:
+        assert response.json()["error"]["code"] == "MEAL_SOURCE_MISMATCH"
+        publish.assert_not_called()
 
 
 def test_same_key_with_different_payload_returns_conflict(api):

@@ -13,7 +13,69 @@ from fastapi import Response
 from app.api import school_meals
 from app.api.auth import AuthenticatedUser, HouseholdMembership
 from app.db.connection import open_mysql
+from app.db.households.meal_source import MealSource, MealSourceVersionConflict, update_meal_source
 from app.db.school_meals import SchoolMealSaveConflict, save_school_meals
+from app.jobs.worker_claim import ClaimedJob
+from app.worker.tools_factory import tools_for_job
+
+
+def verify_meal_source(household: str, actor: str, job_id: str) -> None:
+    source = MealSource("kindergarten", "스모크 유치원", "photo:스모크 유치원")
+    meal_date = "2026-12-01"
+    with open_mysql() as connection, closing(connection.cursor()) as cursor:
+        cursor.execute(
+            "UPDATE agent_job SET accepted_at = UTC_TIMESTAMP(6) WHERE id = %s", (job_id,)
+        )
+    assert (
+        save_school_meals(
+            source.source_id,
+            [
+                {
+                    "source_id": source.source_id,
+                    "date": meal_date,
+                    "meal": "lunch",
+                    "confirmed": True,
+                    "items": [{"menu": "현미밥", "allergy_numbers": None}],
+                }
+            ],
+            job_id,
+        )
+        == 1
+    )
+    dinner = tools_for_job(ClaimedJob(str(uuid4()), household, "dinner_plan", 1, {}))
+    assert dinner.load_menu_context(household, meal_date)["school_schedules"] == []
+
+    with open_mysql() as connection:
+        assert update_meal_source(
+            connection, household_id=household, user_id=actor, expected_version=0, source=source
+        ) == (1, source)
+    context = dinner.load_menu_context(household, meal_date)
+    assert context["school_source_id"] == source.source_id
+    assert len(context["school_schedules"]) == 1
+    assert context["school_schedules"][0]["items"][0]["menu"] == "현미밥"
+
+    ready = Barrier(2)
+
+    def replace_source(name: str) -> int | None:
+        changed = MealSource("kindergarten", name, f"photo:{name}")
+        ready.wait(timeout=15)
+        with open_mysql() as connection:
+            try:
+                version, _ = update_meal_source(
+                    connection,
+                    household_id=household,
+                    user_id=actor,
+                    expected_version=1,
+                    source=changed,
+                )
+            except MealSourceVersionConflict:
+                return None
+        return version
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert set(pool.map(replace_source, ("다른 유치원", "새 유치원"))) == {None, 2}
+    assert dinner.load_menu_context(household, meal_date)["school_schedules"] == []
+    print("MySQL meal source: saved photo lunch, source switch, concurrent version guard verified.")
 
 
 def verify_photo_import() -> None:
@@ -68,6 +130,10 @@ def verify_photo_import() -> None:
             graph, status, payload = cursor.fetchone()
             assert (graph, status) == ("school_meal", "queued")
             assert json.loads(payload)["image_id"] == str(image_id)
+
+        verify_meal_source(household, actor, accepted.job_id)
+
+        with open_mysql() as connection, closing(connection.cursor()) as cursor:
             cursor.execute(
                 "UPDATE household_image SET status = 'deleted' WHERE id = %s", (str(image_id),)
             )
