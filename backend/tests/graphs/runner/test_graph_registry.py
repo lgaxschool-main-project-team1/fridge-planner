@@ -65,7 +65,7 @@ def test_worker_starts_graph_a_and_keeps_request_fields(monkeypatch):
 
     outputs = {}
 
-    def fake_run(job_id, *, open_connection, invoke_graph):
+    def fake_run(job_id, *, open_connection, invoke_graph, claim):
         payload = {"meal_date": "2026-12-01", "adult_lunch": "김치찌개", "adult_goal": "평소대로"}
         job = ClaimedJob(job_id, "h1", "dinner_plan", 2, payload)
         outputs["out"] = invoke_graph(job, None)

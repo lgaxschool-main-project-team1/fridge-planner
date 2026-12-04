@@ -62,7 +62,7 @@ class Tools:
             raise self.plate_state
         return {"plate_state": self.plate_state, "calendar_crop": self.crop}
 
-    def save_meal_record(self, record, job_id):
+    def save_meal_record(self, record, job_id, *, photo_cleanup=None):
         if self.save_fails:
             raise RuntimeError("db down")
         assert "revision" not in record

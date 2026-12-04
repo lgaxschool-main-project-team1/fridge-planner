@@ -11,7 +11,7 @@ from pymysql.err import MySQLError
 
 from app.db.checkpointer import open_mysql_checkpointer
 from app.db.connection import open_mysql
-from app.db.meal_records import write_meal_record
+from app.db.meal_records import enqueue_meal_photo_cleanup, write_meal_record
 from app.graphs.graph_b import deadline_record, meal_record_input, meal_record_result
 
 logger = logging.getLogger(__name__)
@@ -74,23 +74,13 @@ def expire_waiting_meal(connection: Connection, row: tuple) -> bool:
                 saved, preserved = write_meal_record(
                     connection, record, job_id, replace="unconfirmed"
                 )
-                if image_id := output["plate_image_id"]:
-                    crop = output["calendar_crop"]
-                    cursor.execute(
-                        """
-                        INSERT INTO meal_photo_cleanup
-                            (job_id, household_id, image_id, calendar_crop, created_at)
-                        SELECT %s, household_id, id, %s, UTC_TIMESTAMP(6)
-                        FROM household_image
-                        WHERE id=%s AND household_id=%s AND image_type='plate_after'
-                          AND status IN ('stored', 'finalizing', 'deleting')
-                        """,
-                        (
-                            job_id,
-                            json.dumps(crop) if crop is not None else None,
-                            image_id,
-                            household_id,
-                        ),
+                for image_id, crop in output["photo_cleanup"].items():
+                    enqueue_meal_photo_cleanup(
+                        cursor,
+                        job_id=job_id,
+                        household_id=household_id,
+                        image_id=image_id,
+                        crop=crop,
                     )
                 result = meal_record_result(saved, None, None, deadline_passed=True)
                 if preserved:

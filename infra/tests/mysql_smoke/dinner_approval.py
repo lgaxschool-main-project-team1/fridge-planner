@@ -10,6 +10,7 @@ from uuid import uuid4
 
 from celery import Celery
 from PIL import Image
+from pymysql.err import ProgrammingError
 
 from app.db.connection import open_mysql
 from app.db.dinner_plans import list_dinner_plans, read_dinner_plan
@@ -446,20 +447,29 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
 jobs = approve_for_expiry()
 answer(unanswered, "confirm_meal", {"ate": True})
 answer(unanswered, "submit_plate_image", {"image_id": None})
-photo_job, photo_id = jobs[unanswered], str(uuid4())
+photo_job, photo_id, other_photo = jobs[unanswered], str(uuid4()), str(uuid4())
+original_key = f"images/smoke/{photo_id}"
+other_key = f"images/smoke/{other_photo}"
 crop = {"x": 0.1, "y": 0.2, "width": 0.7, "height": 0.6}
-# The current Worker still skips photos. Supply the B5 state expected once B3/B4
-# accept a photo while keeping the actual graph checkpoint and SQL transitions.
-checkpoint = {**_checkpoint_values(photo_job), "image_id": photo_id, "calendar_crop": crop}
+# Exercise an accepted photo and a previous reject whose reservation failed.
+checkpoint = {
+    **_checkpoint_values(photo_job),
+    "image_id": photo_id,
+    "calendar_crop": crop,
+    "deferred_plate_cleanup": [other_photo],
+}
 with open_mysql() as connection, closing(connection.cursor()) as cursor:
-    cursor.execute(
+    cursor.executemany(
         """
         INSERT INTO household_image
             (id, household_id, uploaded_by, image_type, status, original_object_key,
              created_at, updated_at)
         VALUES (%s, %s, %s, 'plate_after', 'stored', %s, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))
         """,
-        (photo_id, household_id, user_id, f"images/smoke/{photo_id}"),
+        [
+            (photo_id, household_id, user_id, original_key),
+            (other_photo, household_id, user_id, other_key),
+        ],
     )
     cursor.execute("UPDATE agent_job SET deadline_at=UTC_TIMESTAMP(6) WHERE id=%s", (photo_job,))
     cursor.execute(
@@ -479,25 +489,20 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     assert final["status"] == "completed" and final["result"]["deadline_passed"] is True
     assert final["result"]["meal_status"] == "confirmed"
     assert final["result"]["tasted_knowingly"] is None
-    assert photo_id not in json.dumps(final)
+    assert photo_id not in json.dumps(final) and other_photo not in json.dumps(final)
     cursor.execute(
         "SELECT household_id, image_id, calendar_crop FROM meal_photo_cleanup WHERE job_id=%s",
         (photo_job,),
     )
-    [(queued_household, queued_image, queued_crop)] = cursor.fetchall()
-    assert (queued_household, queued_image, json.loads(queued_crop)) == (
-        household_id,
-        photo_id,
-        crop,
-    )
+    requests = {
+        (household, image): json.loads(raw_crop) if raw_crop is not None else None
+        for household, image, raw_crop in cursor.fetchall()
+    }
+    assert requests == {(household_id, photo_id): crop, (household_id, other_photo): None}
     cursor.execute("SELECT status FROM household_image WHERE id=%s", (photo_id,))
     assert cursor.fetchone() == ("stored",)
-print("MySQL meal expiry: B5 records the meal and queues photo cleanup once.")
+print("MySQL meal expiry: B5 queues the accepted and deferred rejected photos once each.")
 
-other_photo = str(uuid4())
-other_job = jobs[eaten]
-original_key = f"images/smoke/{photo_id}"
-other_key = f"images/smoke/{other_photo}"
 s3 = Mock()
 jpeg = BytesIO()
 Image.new("RGB", (48, 48), "green").save(jpeg, format="JPEG")
@@ -515,31 +520,16 @@ def delete_object(**kwargs):
 s3.delete_object.side_effect = delete_object
 with open_mysql() as connection, closing(connection.cursor()) as cursor:
     cursor.execute(
-        """
-        INSERT INTO household_image
-            (id, household_id, uploaded_by, image_type, status, original_object_key,
-             created_at, updated_at)
-        VALUES (%s, %s, %s, 'plate_after', 'stored', %s, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))
-        """,
-        (other_photo, household_id, user_id, other_key),
-    )
-    cursor.execute(
-        """
-        INSERT INTO meal_photo_cleanup (job_id, household_id, image_id, created_at)
-        VALUES (%s, %s, %s, UTC_TIMESTAMP(6)+INTERVAL 1 MICROSECOND)
-        """,
-        (other_job, household_id, other_photo),
-    )
-    cursor.execute(
-        "UPDATE meal_photo_cleanup SET created_at=created_at-INTERVAL 1 SECOND WHERE job_id=%s",
-        (photo_job,),
+        "UPDATE meal_photo_cleanup SET created_at=created_at-INTERVAL 1 SECOND "
+        "WHERE job_id=%s AND image_id=%s",
+        (photo_job, photo_id),
     )
     assert cleanup_meal_photos(connection, s3=s3, bucket="smoke", limit=1) == (0, 1)
     cursor.execute("SELECT COUNT(*) FROM meal_photo_cleanup")
     assert cursor.fetchone() == (2,)
     assert cleanup_meal_photos(connection, s3=s3, bucket="smoke", limit=1) == (1, 0)
-    cursor.execute("SELECT job_id FROM meal_photo_cleanup")
-    assert cursor.fetchall() == ((photo_job,),)
+    cursor.execute("SELECT job_id, image_id FROM meal_photo_cleanup")
+    assert cursor.fetchall() == ((photo_job, photo_id),)
     cursor.execute("SELECT status FROM household_image WHERE id=%s", (photo_id,))
     assert cursor.fetchone() == ("finalizing",)
     cursor.execute("SELECT status FROM household_image WHERE id=%s", (other_photo,))
@@ -563,6 +553,48 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     s3.get_object.assert_called_once()
     s3.put_object.assert_called_once()
 print("MySQL meal photo cleanup: retry retains request and continues past the blocked row.")
+
+atomic_job, atomic_photo = str(uuid4()), str(uuid4())
+atomic_record = {**records[first], "date": "2040-02-01"}
+atomic_record["record_key"] = json.dumps([household_id, first, atomic_record["date"], "dinner"])
+
+
+def fail_cleanup_insert(cursor, **_):
+    cursor.execute("INSERT INTO no_such_cleanup_table VALUES (1)")
+
+
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    cursor.execute(
+        """
+        INSERT INTO household_image
+            (id, household_id, uploaded_by, image_type, status, original_object_key,
+             created_at, updated_at)
+        VALUES (%s, %s, %s, 'plate_after', 'stored', %s, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))
+        """,
+        (atomic_photo, household_id, user_id, f"images/smoke/{atomic_photo}"),
+    )
+    with patch("app.db.meal_records.enqueue_meal_photo_cleanup", side_effect=fail_cleanup_insert):
+        try:
+            save_meal_record(atomic_record, atomic_job, photo_cleanup={atomic_photo: None})
+        except ProgrammingError as error:
+            assert error.args[0] == 1146
+        else:
+            raise AssertionError("A failed cleanup INSERT must abort the meal record")
+    cursor.execute("SELECT 1 FROM meal_record_write WHERE job_id=%s", (atomic_job,))
+    assert cursor.fetchone() is None
+    cursor.execute(
+        "SELECT 1 FROM meal_record WHERE household_id=%s AND child_id=%s AND meal_date=%s",
+        (household_id, first, atomic_record["date"]),
+    )
+    assert cursor.fetchone() is None
+    saved = save_meal_record(atomic_record, atomic_job, photo_cleanup={atomic_photo: None})
+    assert saved["revision"] == 1
+    assert save_meal_record(atomic_record, atomic_job, photo_cleanup={atomic_photo: None}) == saved
+    cursor.execute(
+        "SELECT image_id, calendar_crop FROM meal_photo_cleanup WHERE job_id=%s", (atomic_job,)
+    )
+    assert cursor.fetchall() == ((atomic_photo, None),)
+print("MySQL meal record: failed cleanup insert rolls back the record and replay queues once.")
 
 app.close()
 print("MySQL meal expiry: late waits, stale versions, preserved records and repeat runs verified.")

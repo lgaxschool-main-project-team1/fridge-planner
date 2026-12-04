@@ -94,6 +94,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
   - **R2 구현(#122):** R6 만료 작업이 `deadline_at <= now`를 확인한 뒤 `GraphRunner.close_on_deadline(job_id, version, save_meal_record, cleanup_plate_image)`를 부른다. 체크포인트에서 `graph_b.deadline_record()`로 기록을 만들고, 원장 조건부 전이와 `save_meal_record`를 한 단계로 처리한다(메모리 원장 `finish_waiting`, MySQL에서는 위 UPDATE와 저장을 한 트랜잭션). 저장이 실패하면 작업은 `waiting` 그대로 남아 재시도된다. 결과는 B 정상 결과와 같은 형식에 `balance: null`, `deadline_passed: true`다(정상 경로는 항상 `deadline_passed: false`, R6 #126). B5에서 B3를 통과한 사진이 있으면 커밋 뒤 `cleanup_plate_image(image_id, calendar_crop)`(R6 `finalize_plate_image`를 넘긴다)를 부르고, 실패는 로그만 남긴다(R6 정리 작업이 재시도). **기한 검사는 호출자가 아니라 원장 UPDATE가 한다:** `close_on_deadline`과 메모리 원장은 시각을 보지 않으므로, MySQL `finish_waiting`의 조건부 UPDATE에 `deadline_at <= :now`(UTC)를 반드시 넣고, 한 연결·한 트랜잭션에서 UPDATE(1행일 때만) → `save_meal_record` → 커밋 순서로 처리한다(R6 #126).
   - **MySQL 식후 기록 보존 규칙:** B1 만료는 기존 기록이 없을 때만 `unconfirmed`를 저장한다. B2·B5 만료는 아직 기록이 없거나 `unconfirmed`인 경우에만 이미 확인된 식사를 반영한다. 같은 아이·날짜의 기존 `confirmed`·`not_eaten` 기록은 유지한다. 이 경우 작업 결과에 `record_preserved: true`를 추가하고 보존된 기록의 버전과 상태를 반환한다.
   - **정상 B6 경로의 사진 정리(2026-11-30 R2 결정, R6 #126):** 그래프가 `save_meal_record` 뒤에 B3를 통과한 사진에 대해 R6 `finalize_plate_image(image_id, calendar_crop)`(원본 삭제, 달력용 자르기만 보관)를 부른다. `calendar_crop`은 B4 `read_plate_state`가 돌려준 R1 정규화 좌표(`{x, y, width, height}`, 방향 보정 이미지 기준)이고, 없거나 형식이 틀리면(범위 밖·크기 0·bool·NaN·키 누락) 그래프가 `null`로 바꿔 넘긴다. `null`이면 R6가 원본을 지우고 `deleted`로 끝낸다(달력에 사진 없음, #152). 반환은 `{"image_id", "status": "finalized" | "deleted"}`(#153). 가구 ID·S3·버킷은 Worker 어댑터가 묶는다. 기한 경로와 같은 Tool이며, 실패는 기록을 막지 않고 로그만 남긴다(R6 정리 작업이 재시도).
+  - **정리 예약:** B6에서 식후 기록과 최종 사진의 정리 요청을 한 트랜잭션으로 저장한다. B3에서 거절한 사진은 삭제 전 예약하고, 예약 실패 시 체크포인트의 `deferred_plate_cleanup`에 남겨 B6 또는 기한 종료에서 함께 예약한다. 정리 요청은 작업과 사진의 조합으로 식별한다.
   - R6 후처리 Tool은 기록 저장 후 호출하며, 가구 ID와 방향 보정 이미지 기준의 검증된 정규화 `calendar_crop` 좌표가 필요하다. `stored → finalizing → finalized`로 진행하며, 달력용 객체 키를 DB에 기록한 뒤 원본을 삭제한다. 재시도에서 기록된 키가 있으면 원본 삭제부터 이어 간다. `calendar_crop`이 `null`이고 기록된 달력용 객체 키가 없으면 원본을 삭제하고 `deleted`로 종료한다. 기록된 달력용 키가 이미 있으면 재시도 입력이 `null`이어도 보존하고 `finalized`로 종료한다. 그래프 B가 좌표를 검증해 틀리면 `null`로 바꿔 넘기고(#154), Worker 어댑터는 가구 ID·S3·버킷을 묶고 dict를 `CalendarCrop`으로 바꿔 넘긴다(R6 #95). `finalizing` 회수는 #102에서 처리한다.
 - 종료 상태는 `done`·`failed`·`expired`다. 승인·거절·보류는 상태가 아니라 `result_status`로 구분한다.
 - `expired` 작업은 재개할 수 없다(응답은 `409`). R4 화면은 새 작업으로 다시 시작하도록 안내한다.
@@ -105,6 +106,25 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
      - 재등록: `accepted_input`을 그대로 두고 작업 ID를 다시 넣는다. **기한 전에 선점된 응답은 재등록으로 보존한다**(기한이 지난 뒤에도 유효, 권장·확인 필요).
      - 되돌리기: `SET status='waiting', version=version+1, accepted_input=NULL, accepted_version=NULL WHERE id=? AND status='resuming' AND version=? AND accepted_version=? AND pending_type=? AND (deadline_at IS NULL OR deadline_at > :now)`. 갱신 행이 0개이면 되돌리지 않고 재등록한다. 조건 값은 되돌리기 직전에 읽은 행의 값이며 `version = accepted_version + 1`이어야 한다. 이는 선점 이후 다른 저장이 없었다는 뜻이고, `pending_type`·`pending_payload`는 Worker만 바꾸므로 원래 확인 지점 그대로다. 남아 있는 `pending_type`·`pending_payload`로 같은 확인 화면을 다시 보여준다. 되돌리기는 `accepted_input`을 지우므로, `deadline_at`이 지난 뒤에는 다시 보낸 응답이 2번 규칙으로 `409` 거절되어 해당 끼니가 미확인으로 남는다. 기한이 지난 `resuming`은 되돌리지 않고 재등록한다.
 - Worker는 대기 지점에서 상태를 `waiting`으로 저장하고 태스크를 종료한다.
+- **자동 재등록(확정, R6 #225):** `python -m app.jobs.dispatch --auto`(systemd 타이머)가 마지막 전이 뒤 2분이 지난 A·B·C `queued`·`resuming` 작업의 작업 ID를 다시 발행한다. 같은 작업은 5분 간격, 한 번에 최대 50건이다. 예약은 `next_dispatch_at`만 바꾸고 `status`·`version`·`updated_at`은 그대로 둔다. Worker는 `take_queued_job`·`take_resuming_job`의 상태·버전 조건으로만 선점하므로 같은 알림이 두 번 와도 한 번만 실행된다. 위 4번의 `resuming` 처리는 이 재등록으로 하고 되돌리기는 쓰지 않는다. `running`은 대상이 아니다(아래).
+- **`running` 회수(합의, #102 R2·R6, 2026-12-03):** 오래된 `updated_at`만으로는 회수하지 않는다. Worker가 살아 있으면 회수 뒤에도 체크포인트를 계속 쓰기 때문이다.
+  - **회수 시점(R6):** 운영자가 작업 ID를 지정해 실행한다. `celery inspect active`에 선점 기록 `claimed_task_id`가 없고, 그 Worker(`claimed_by`)가 `claimed_at` 뒤에 재시작됐거나 운영자가 종료를 확인했을 때만 진행한다. 확인되지 않으면 아무것도 바꾸지 않는다.
+  - **재실행 지점(R2 `app.graphs.recovery.recovery_point(job, *, checkpointer) -> {"action", "reason"}`):** 원장 행(`RunningJob`: `job_id`·`graph`·`status`·`version`·`accepted_input`·`accepted_version`·`pending_type`·`pending_payload`)과 체크포인트만 읽고 아무것도 쓰지 않는다.
+
+    | 원장 | 체크포인트 | `action` | `reason` |
+    | --- | --- | --- | --- |
+    | `accepted_input` 없음 | 없음 | `queued` | `not_started` |
+    | `accepted_input` 없음 | 있음 | `manual` | `checkpoint_after_start`(입력을 다시 넣으면 첫 노드부터 다시 실행) |
+    | 응답 수락, `version = accepted_version + 2` | 대기 interrupt 1개가 원장 `pending_type`·`pending_payload`와 같음 | `resuming` | `pending_matches`(저장된 응답을 한 번 적용) |
+    | 응답 수락, B `confirm_meal` | 없음 | `resuming` | `meal_no_checkpoint`(#192, Worker가 첫 응답 때 생성) |
+    | 응답 수락 | 대기 지점을 지났거나 다른 질문 | `manual` | `checkpoint_advanced`(옛 응답이 다음 질문의 답이 될 수 있음) |
+    | 응답 수락, 버전 차이가 2가 아님 | — | `manual` | `version_moved` |
+    | 응답 수락, B1 외 | 없음 | `manual` | `checkpoint_missing` |
+    | `status`가 `running` 아님 · 알 수 없는 그래프 · 필드 불일치 | — | `manual` | `not_running` · `unknown_graph` · `ledger_inconsistent` |
+
+    B1 비교에서는 R6가 생성 때 넣은 `child_id`·`plan_id`를 뺀다(그래프 B는 입력으로 들고 질문에는 넣지 않음). 비교는 JSON 정규화 값으로 한다.
+  - **원장 변경(R6):** `queued`·`resuming`이면 `WHERE status='running' AND version=?`로 되돌리고 버전을 올린다. 알림은 위 자동 재등록이 보낸다. `manual`이면 이유만 출력하고, 운영자가 `--fail`로 다시 실행할 때만 같은 조건으로 `failed`(`WORKER_LOST`)로 끝낸다. 이전 Worker의 늦은 저장은 버전 조건으로 0행이 된다.
+  - **중복 방지:** A 승인은 그래프 밖 버전 조건 트랜잭션, B `save_meal_record`·C `save_school_meals`는 멱등 저장이다. 중단된 노드는 다시 실행되므로 Vision·Tool 호출이 한 번 더 있을 수 있다(결과는 같음). 대기 지점을 지난 체크포인트를 `invoke(None)`으로 이어 가는 복구는 2차 후보다.
 
 ### 08 API 상태와의 대응 — R6 제안 → R2 수용(2026-11-21)
 
@@ -156,6 +176,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 - **A6 Vision 출력·분기 — 2026-11-24 R1·R2·R3·R6 합의([fridge_vision](fridge_vision.md)):** 재료 상태 `confirmed`·`uncertain`·`not_seen`과 코드표는 **확정**이다. `not_seen`은 '없음'이 아니며 실제 유무는 `confirm_ingredients`로 부모가 확인한다. 재촬영·질문 여부는 감독(R2)이 정한다.
   - 분기(제안, fridge_vision 5절 R2 보완): 처음 맞는 규칙 하나만 적용한다. ① `unreadable` → 전체 재촬영 ② `uncertain` + 힌트 → 해당 칸 재촬영 ③ 사진 이슈가 있는 `uncertain`·`not_seen` → 이슈 영역 재촬영 ④ 그 밖의 `uncertain`·`not_seen`(기본값) → 한 탭 질문. 재촬영 대상과 질문 대상이 함께 나오면 재촬영을 먼저 한다.
   - 상한(확정, 2026-11-26 기획서 수정본 13쪽): 재촬영·사진 질문 **합산 최대 2회**. 상한에 도달하면 남은 재료를 한 번의 `confirm_ingredients`로 묻고, 이 확인은 합산에서 제외한다(안 보이는 재료를 확인 없이 '없음'으로 확정하지 않기 위함). Vision 스키마 실패 재호출 1회도 이 횟수에 넣지 않는다.
+  - **부모가 고칠 수 없는 실패(R2 결정, #244 리뷰, 2026-12-03):** R6 Tool의 `vision_unavailable`(Vision 미설정, 동의·문구 버전 불일치, 조회 실패, 공급자 장애·거부, 형식 오류 2회)은 재촬영 없이 바로 최종 `confirm_ingredients`로 묻는다(합산 미포함, `final: true`, `reason: "vision_unavailable"`). `photo_unavailable`(사진 없음·이 가구의 저장 완료 사진 아님)은 아직 재촬영을 쓰지 않았으면 전체 재촬영 1회를 요청하고, 이유와 관계없이 합산 횟수를 한 번이라도 쓴 뒤라면(예: 흐린 사진으로 재촬영한 뒤 `photo_unavailable`) 바로 최종 질문으로 간다(`reason: "photo_unavailable"`, #245 R6 리뷰). 여기서 합산 횟수(`fridge_rounds`)는 재촬영과 상한 이전의 사진 질문을 함께 센 값이다. 흐림·어두움·얼굴 감지 같은 사진 문제는 기존대로 재촬영(합산 최대 2회)이다. `confirm_ingredients` 대기는 이 두 사유일 때만 `reason`을 싣고, 일반 질문에는 없다. **합산 2회를 이미 쓴 상태에서 두 사유가 나와도** 최종 질문에 같은 `reason`을 싣는다(#245 R6 리뷰, 흐림 등 일반 사유는 싣지 않음). 최종 질문이므로 `confirmation_budget_exhausted: true`로 R3에 넘긴다.
   - R3 전달(확정): Vision `confirmed` → `presence: true`, `uncertain`·`not_seen` → `presence: null`, `presence_reason = reason`. 부모 응답 `present: true|false`가 `presence`를 확정한다.
   - **'모르겠어요' 처리 — 2026-11-24 R3 답(PR #40, 제안):** 유무 응답은 있어요/없어요 두 선택만 받는다(02 도메인규칙 1절 2번). `present: null`(모름)은 받지 않는다.
     - '모르겠어요'는 최종 응답이 아니라 **확인 위치 안내**다. 서버는 `pending_payload`의 재료별 항목에 현재 사진의 `retake_hint`(`fridge_zone`·`frame_region`)를 넣고, 앱(R4)이 서버 호출 없이 "야채칸을 확인해 주세요"처럼 안내한다. 부모가 직접 보고 있어요/없어요를 고르면 그때 `present`를 확정한다.
@@ -177,7 +198,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 | `submit_plate_image` | B2 선택 접시 사진·재촬영 | `{"image_id"}`, 건너뛰기는 `{"image_id": null}` | 부모·구성원 (2026-11-27 R2가 R5 대행 결정, #87) |
 | `confirm_taste` | B5 맛봄 확인 | `{"tasted_knowingly": bool}` — 아이가 알고 자발적으로 맛봤는지. 대기 데이터 `plate_state`는 참고값 `unchanged`·`reduced`·`almost_none`·`indeterminate`(R1 값, #153) 또는 `null`(사진 없음) | 부모 (구성원 불가, 2026-11-27 R2 결정, #87) |
 | `submit_schedule_image` | C3 식단표 사진·재촬영(제안) | `{"image_id"}` | 부모 |
-| `confirm_schedule_cells` | C6 NEIS·식단표 공통 부모 확인 | 제안(2026-11-26 R2, R3·R6 #65 답 반영): `{"period": {"year", "month"}, "cells": [{"cell_id"?, "date": "YYYY-MM-DD", "meal": "lunch" \| "am_snack" \| "pm_snack" \| ..., "menus": [{"name", "allergy_numbers": [int] \| null}], "confirmed_empty"?: true}], "ranges": [{"issue_id", "resolved": true}]}`. 메뉴가 여럿일 수 있고, 알레르기 번호가 없으면 `null`(미확인). 부모가 '없음'으로 확인한 칸은 `menus: []`와 `confirmed_empty: true`. 질문한 칸(`cell_id`)과 잘린 범위(`issue_id`)를 모두 답해야 확인 완료 | 부모 |
+| `confirm_schedule_cells` | C6 NEIS·식단표 공통 부모 확인 | 제안(2026-11-26 R2, R3·R6 #65 답 반영): `{"period": {"year", "month"}, "cells": [{"cell_id"?, "date": "YYYY-MM-DD", "meal": "lunch" \| "dinner" \| "snack" \| "am_snack" \| "pm_snack", "menus": [{"name", "allergy_numbers": [int] \| null}], "confirmed_empty"?: true}], "ranges": [{"issue_id", "resolved": true}]}`. 메뉴가 여럿일 수 있고, 알레르기 번호가 없으면 `null`(미확인). 부모가 '없음'으로 확인한 칸은 `menus: []`와 `confirmed_empty: true`. 질문한 칸(`cell_id`)과 잘린 범위(`issue_id`)를 모두 답해야 확인 완료 | 부모 |
 
 - **C 급식 확인(제안):** C6 대기 데이터에는 NEIS 또는 R1 출력에서 만든 칸 목록과 함께 `needs_review` 칸(`cell_id`), 기간 불명(`period_unknown`), 잘린 범위(`cropped` 영역마다 `issue_id`, R6·CodeRabbit #65)를 따로 싣는다. 부모가 직접 입력한 칸도 같은 형식으로 받는다. 서버가 발급한 `issue_id`는 같은 대기 요청을 재전송해도 유지한다. `ranges`에는 현재 대기에 있는 각 `issue_id`의 확인 결과가 정확히 한 번 들어가야 한다. runner와 R6 `validate_answer`는 중복 ID, 현재 대기에 없는 ID, 누락 또는 `resolved: true`로 확인되지 않은 범위를 검사한다. 형식이 유효해도 질문한 칸이나 범위가 미확인으로 남으면 C7로 이동하지 않고 `held(needs_confirmation)`로 종료한다(R1 계약 "보완 확인 전 미확인 유지").
 - `confirm_meal`에 기한 내 응답이 없으면 '먹지 않음'이 아니라 미확인으로 남기고 집계에서 제외한다. R6 만료 처리가 같은 트랜잭션에서 그날 `record_key` 행이 없을 때만 `unconfirmed`를 쓴다. 기한은 다음 날 12:00(KST), 알림은 홈 카드(푸시 범위 밖)로 제안(R6, #87).
@@ -197,6 +218,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 
 - `validation_failed`는 별도 대기 지점 없이 종료한다. `held`의 `validation_failed` 사유로 `result.details`에 실패 사유와 확인할 조건(검증 결과의 `issues`)을 담아 보호자에게 보여준다. 보호자는 조건을 수정한 뒤 **새 작업**을 시작한다.
   - 예외(제안, 2026-11-30 R6 #121): A9의 `menu_name_missing`(마지막 재검사와 선택한 메뉴 모두에 이름이 없음)은 부모가 조건을 고쳐도 풀리지 않는 **메뉴 데이터 문제**다. 화면은 "메뉴 정보를 확인하고 있어요"처럼 안내하고 조건 수정을 요청하지 않으며, R3·R5 메뉴 검수 대상으로 기록한다.
+- **공개 형식(확정, R6 #231 `5f0336e`, `app/jobs/status.py`):** 원장 `result`는 그대로 두고 조회·재개 응답만 거른다. 모든 역할에서 `confirmed_by`를 뺀다. `details.issues`는 항목마다 `code`·`message`와 `target.ingredient_id`만 남기며, 부모는 R3 `message`를 그대로 받는다. 부모가 아닌 구성원은 알레르기 관련 값(`allergen`·`allergens`·`member_alias`)을 받지 않는다. `issues`·`rejected_codes`는 공개 가능 사유(`appliance_unavailable`·`challenge_unavailable`·`meal_overlap`·`menu_unavailable`)만 고정 문구로, `needs_confirmation`·`checks`는 성분표 확인 항목(`label_unchecked`의 `type`·`ingredient_id`·`product_id`·`label_hash`·`allowed`)만 받는다.
 
 - **A4a 보류:** 제휴 동의가 없거나 후보·최신 상품을 찾을 수 없으면 `no_substitute`, 성분표가 바뀌거나 확인이 필요하면 `needs_confirmation`, 최신 조건과 충돌하면 `validation_failed`로 종료한다. 선택과 최종 승인 응답 후에 상품 ID로 현재 원본과 제휴 동의를 다시 확인한다. 비교에 쓰는 해시는 그래프가 기록한 값이다.
 - **C NEIS 조회 종료(`school_meal`):** 조회 성공 응답(`ok`)에 행이 없으면 결과는 `status: approved`, `lookup_status: no_data`다. 조회 실패(`unavailable`)와 부모 확인 저장값 대체 조회(`cached`)는 각 상태를 그대로 전달한다. 세 경우 모두 부모 확인 대기와 새 급식 저장 없이 종료한다. 행이 있는 정상 조회는 C6 부모 확인으로 이어진다.
@@ -286,3 +308,26 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 ### #220 R2 리뷰: 도전 상태와 저녁 작업 상태 구분
 
 A1 dinner_conditions는 keep일 때만 저장 채소를 도전 조건에 반영한다. current_invalid·allergy_unconfirmed·no_current·invalid_start 등 keep 이외에는 도전만 멈추고 이번 저녁은 도전 없이 계속 진행하며 challenge_status를 choose_menu 화면으로 전달한다. 부모에게 재선택·확인을 안내하고 invalid_start는 저장값 복구 대상으로 둔다. 이 상태만으로 저녁 작업을 held로 종료하지 않는다. 별도 후보 0개·알레르기·미확인 성분 검증에 따른 보류·최종 승인 차단은 유지한다. 근거: #198 menu_choice.py dinner_conditions, #220 R2 리뷰.
+
+### 당일 도전 쉬기 연결 (2026-12-03, R2·R6·R5 합의 #125, R6 #233)
+
+- **요청(R6):** 저녁 계획 시작 본문의 선택 필드 `skip_challenge_today`(boolean). `true`는 해당 가구 부모만(일반 구성원 `403 FORBIDDEN`), 생략·`false`는 기본 요청이며 저장·요청 지문에서 뺀다. 같은 키에서 쉬기 값만 바꾸면 `409 IDEMPOTENCY_CONFLICT`, 쉬기로 새 계획을 시작할 때는 새 키를 쓴다.
+- **전달(R6):** Worker가 작업의 `request_payload`에서 읽어 `load_menu_context` 최상위에 `preferences: {"skip_challenge_today": true}`로 넘긴다. A1과 A9 재조회 모두 같은 작업 값이다.
+- **그래프 A(R2):** `dinner_conditions`는 `preferences.skip_challenge_today`가 정확히 `true`일 때만 쉬기로 본다. 저장 채소를 조건에 넣지 않고(`suggest_next_challenge`도 부르지 않음), `conditions.preferences.skip_challenge_today: true`로 R3에 넘기며, `challenge_status: {"status": "skipped"}`를 `choose_menu`에 싣는다. 후보는 한 번 계산하고, A9 승인 결과의 `challenge_vegetable`은 `null`이다. 가구의 2주 채소·시작일·이력은 바꾸지 않는다.
+- **그래프 B:** 승인 결과에 `challenge_vegetable`이 없으므로 `confirm_taste`를 만들지 않고, 먹은 끼니는 `tasted_knowingly: null`로 기록한다.
+- **A9 대기 중 가구 채소 변경(R2 결정, #233 R6 리뷰 후속):** A9는 최신 가구 설정을 다시 읽되, 도전 채소가 A1에서 메뉴를 고를 때의 채소와 다르면(교체·새로 설정) 이번 저녁은 도전 없이 승인한다. 메뉴가 새 채소 기준으로 골라진 것이 아니므로 `challenge_unavailable` 보류로 저녁을 막지 않는다(`current_invalid`와 같은 처리). 같으면 그대로 유지하고, 알레르기·성분 재검사는 이와 무관하게 최신 조건으로 한다. 새 채소는 다음 계획부터 적용된다.
+- 회귀 테스트: `backend/tests/graphs/meal_record/test_a_to_b_skip_challenge.py`(메모리 원장 A→B), `backend/tests/graphs/dinner_plan/test_graph_a_recheck.py`의 `test_a9_keeps_only_the_vegetable_the_menu_was_chosen_for`.
+
+## #125 PM 메뉴 검수 정책 개정 (2026-12-03)
+
+기획서 30~31쪽·[메뉴 검수 정책](../planning-review/menu-review-policy.md)을 따른다. 모든 메뉴 실제 조리 완료를 추천 전제에서 제외하고 팀 데이터 검수 통과와 유효한 부모 가족별 최종 확인을 추천 조건으로 한다. 대표 메뉴 1~2개 조리는 별도 기록한다. 데이터 검수·실제 조리·가족별 확인은 독립 상태이며 부모 확인이 팀 검수·A9 승인을 대체하지 않는다. A2~A3·A7·A8~A9에 동일 허용 기준과 메뉴 버전을 적용한다. 알레르기·제외 조건 변경은 서버가 관련 확인을 재확인 필요로 전환하고 실제 함유 위반은 계속 제외한다. 도전 연결은 실제 채소 포함·아이에게 알리는 방법 검토가 필요하다. 변형은 별도 메뉴 ID·버전으로 검수하며 원본 차단은 유지한다. 미검수 후보 추가 노출은 제외, 후보 최대 3개 유지.
+
+이 절은 이전 verified/실제 조리 검수 필수 표현을 목표 정책에서 개정한다. 현 코드의 enum·필드·저장·허용 필터·평가 실행기는 이 문서 수정만으로 변경되지 않으며 R2·R3·R4·R6 계약과 회귀 검증 후 전환한다. 기존 평가 수치를 새 정책 검증 실적으로 취급하지 않는다. 실제 조리·데이터 검수·앱 시험을 이번 작업에서 수행하지 않았다.
+
+### #239 R2 리뷰 후 계약 방향 확정
+
+가족별 사전 확인은 R6 일반 API+R3 검사 Tool로 처리하고 그래프 대기를 만들지 않는다. 첫 일반 추천 전에 확인 화면을 안내하며 유효 확인 메뉴 0개와 일반 조건 후보 0개를 구분한다. A9 대기 중 조건 변경은 최신 검사·변경 내용 고지·현재 메뉴/버전의 부모 명시 재확인 후 최종 승인하며, 실제 함유·미해결 승인 차단은 유지한다. 확인 상태만으로 자동 승인하지 않는다. 기획서 30~32쪽과 menu-review-policy.md의 #239 절이 이전 A8~A9 확인 유효성 표현을 이 범위에서 구체화한다. 필드·응답 코드·저장·멱등성·원자성은 담당 계약에서 확정한다.
+
+## #247 점수 정렬·부모 새로고침 PM 결정 (2026-12-03)
+
+기획서 13·33·34쪽 및 recommendation-policy.md를 적용한다. 기존 순차 정렬은 안전·자격 필터 후 식품군/조리법 다양성·단골·최근 기록·추가 확인 필요의 가중 합산으로 개정한다. 점수는 가설이며 칼로리·섭취량·염분/지방 측정으로 표현하지 않는다. 미확정 6군 매핑·연령 권장 횟수는 검증 전 미적용이다. 후보 최대 3개 유지. 시스템 자동 반복은 금지하고 A4에서 부모가 명시 새로고침하면 본 ID를 누적 제외해 요청당 1회 A2 계산을 허용한다. PM 확정: 숫자 상한 없이 도전 채소에 맞는 안전·자격 통과 미노출 후보가 소진될 때까지 부모가 새로고침한다. 당일 쉬기·미설정은 일반 추천 후보에 적용한다. 소진 시 안내·명시 복원하며 복원은 최초 목록 최신 자격 재검사 후 표시하고 Tool 재호출·이력/횟수 초기화·새로고침 재활성화를 하지 않는다. API 필드는 후속 계약으로 명세한다. 가족별 사전 확인 목록은 별도 화면·API이고 미확인 메뉴를 일반 추천에 섞지 않는다. 알레르기·미검수·미확인 승인 차단은 유지한다. 기존 문서의 작업 전체 Tool 1회·동일 입력 재추천 없음은 이 범위에서 개정하며 코드/평가 실행기·새 가중치 효과는 이번 작업에서 구현·측정하지 않았다.

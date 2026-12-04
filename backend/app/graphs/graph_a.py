@@ -590,6 +590,12 @@ def build_graph_a(tools: GraphATools, checkpointer):
         # while waiting). Keep this job's school lunch and confirmed labels.
         ctx = tools.load_menu_context(state["household_id"], state["meal_date"])
         latest, _ = dinner_conditions(ctx, state["meal_date"], tools)
+        planned = (state["conditions"].get("challenge") or {}).get("vegetable")
+        if (latest.get("challenge") or {}).get("vegetable") != planned:
+            # The parent changed the household vegetable while this plan waited:
+            # tonight's menu was chosen for the old one, so serve it without a
+            # challenge (like current_invalid) instead of holding the dinner.
+            latest.pop("challenge", None)
         latest = {
             **latest,
             "school_meal": state["conditions"].get("school_meal"),

@@ -5,7 +5,7 @@ from typing import Any
 
 from pymysql.connections import Connection
 
-from app.jobs.writer import claim_queued_job
+from app.jobs.writer import WorkerClaim, claim_queued_job
 
 _SELECT_QUEUED_JOB = """
 SELECT household_id, graph, version, request_payload
@@ -24,7 +24,9 @@ class ClaimedJob:
     pending_type: str | None = None
 
 
-def take_queued_job(connection: Connection, job_id: str) -> ClaimedJob | None:
+def take_queued_job(
+    connection: Connection, job_id: str, *, claim: WorkerClaim | None = None
+) -> ClaimedJob | None:
     """Load the job and claim it before handing it to the graph."""
     with closing(connection.cursor()) as cursor:
         cursor.execute(_SELECT_QUEUED_JOB, (job_id,))
@@ -43,6 +45,7 @@ def take_queued_job(connection: Connection, job_id: str) -> ClaimedJob | None:
         job_id=job_id,
         household_id=household_id,
         expected_version=version,
+        claim=claim,
     ):
         return None
 

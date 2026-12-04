@@ -26,8 +26,8 @@
   "properties": {
     "combo_id": {
       "type": "string",
-      "pattern": "^C[0-9]{3}$",
-      "description": "C001 형식"
+      "pattern": "^(C[0-9]{3}|F[0-9]{4})$",
+      "description": "C001(팀 시드) 또는 F0018(식품안전나라 레시피 RCP_SEQ) 형식"
     },
     "version": {
       "type": "integer",
@@ -190,28 +190,36 @@
       "description": "가족 모두의 몫을 함께 준비하는 단계"
     },
     "split": {
-      "type": "object",
-      "required": [
-        "after_step",
-        "instruction"
-      ],
-      "additionalProperties": false,
-      "description": "가족별 분리 지점",
-      "properties": {
-        "after_step": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "공통 단계의 마지막 번호와 같아야 한다 (공통 단계가 남은 채 분리 금지)"
+      "description": "가족별 분리 지점. 처음부터 끝까지 함께 먹는 메뉴는 null(분리 없음): 그때 finishes는 비우고 child_tip을 쓴다",
+      "anyOf": [
+        {
+          "type": "object",
+          "required": [
+            "after_step",
+            "instruction"
+          ],
+          "additionalProperties": false,
+          "description": "가족별 분리 지점",
+          "properties": {
+            "after_step": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "공통 단계의 마지막 번호와 같아야 한다 (공통 단계가 남은 채 분리 금지)"
+            },
+            "instruction": {
+              "type": "string",
+              "description": "예: 고춧가루 넣기 전에 아이 몫을 덜어 둔다"
+            },
+            "reason": {
+              "type": "string",
+              "description": "왜 여기서 나누는가 (맵기, 질감, 간)"
+            }
+          }
         },
-        "instruction": {
-          "type": "string",
-          "description": "예: 고춧가루 넣기 전에 아이 몫을 덜어 둔다"
-        },
-        "reason": {
-          "type": "string",
-          "description": "왜 여기서 나누는가 (맵기, 질감, 간)"
+        {
+          "type": "null"
         }
-      }
+      ]
     },
     "finishes": {
       "type": "object",
@@ -251,7 +259,7 @@
         },
         "options": {
           "type": "array",
-          "minItems": 1,
+          "description": "비어 있으면 도전 한 입을 붙이지 않는 메뉴(배식 방법 미검수)",
           "items": {
             "type": "object",
             "required": [
@@ -339,11 +347,27 @@
               {
                 "if": {
                   "anyOf": [
-                    {"properties": {"placement": {"const": "mixed_in"}}},
-                    {"properties": {"recognizable": {"const": false}}}
+                    {
+                      "properties": {
+                        "placement": {
+                          "const": "mixed_in"
+                        }
+                      }
+                    },
+                    {
+                      "properties": {
+                        "recognizable": {
+                          "const": false
+                        }
+                      }
+                    }
                   ]
                 },
-                "then": {"required": ["awareness"]}
+                "then": {
+                  "required": [
+                    "awareness"
+                  ]
+                }
               }
             ]
           }
@@ -510,6 +534,81 @@
           "type": "string"
         }
       }
+    },
+    "child_tip": {
+      "type": "string",
+      "minLength": 1,
+      "description": "분리 없는 메뉴(split: null)의 아이 몫 팁 한 줄. 예: 아이 몫은 2cm 이하로 잘라 담는다"
+    },
+    "data_review": {
+      "type": "object",
+      "description": "팀 데이터 검수(#125·#239, R3 초안·계약 전). status·verification과 독립. 없으면 미검수, 있으면 모두 채워야 적재된다. 이 기록만으로 운영 추천에 열리지 않는다",
+      "required": [
+        "reviewed_by",
+        "cross_checked_by",
+        "reviewed_on",
+        "checklist"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "reviewed_by": {
+          "enum": [
+            "R1",
+            "R2",
+            "R3",
+            "R4",
+            "R5",
+            "R6"
+          ],
+          "description": "작성자"
+        },
+        "cross_checked_by": {
+          "enum": [
+            "R2",
+            "R5"
+          ],
+          "description": "교차 대조자, 작성자와 달라야 함"
+        },
+        "reviewed_on": {
+          "type": "string",
+          "format": "date"
+        },
+        "checklist": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "source_terms_ok",
+            "ingredients_mapped",
+            "allergens_mapped",
+            "steps_amounts_ok"
+          ],
+          "properties": {
+            "source_terms_ok": {
+              "const": true,
+              "description": "출처·이용 조건"
+            },
+            "ingredients_mapped": {
+              "const": true,
+              "description": "원본/변환 재료·양념 원재료 매핑"
+            },
+            "allergens_mapped": {
+              "const": true,
+              "description": "알레르기 코드"
+            },
+            "steps_amounts_ok": {
+              "const": true,
+              "description": "조리 단계·단위·분량 근거"
+            },
+            "challenge_awareness_ok": {
+              "const": true,
+              "description": "도전 채소 실제 포함·알림 방법. 도전 옵션이 있을 때만 필수(아래 allOf)"
+            }
+          }
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
     }
   },
   "$defs": {
@@ -567,8 +666,11 @@
             "모",
             "단",
             "줌",
-            "꼬집"
-          ]
+            "꼬집",
+            "약간",
+            "적당량"
+          ],
+          "description": "약간·적당량은 수량 없이 표시만 하고 부족량을 계산하지 않음"
         },
         "adult": {
           "$ref": "#/$defs/range"
@@ -625,6 +727,23 @@
           "not": {
             "required": [
               "fixed"
+            ]
+          }
+        },
+        {
+          "properties": {
+            "unit": {
+              "enum": [
+                "약간",
+                "적당량"
+              ]
+            }
+          },
+          "not": {
+            "anyOf": [
+              {"required": ["fixed"]},
+              {"required": ["adult"]},
+              {"required": ["child"]}
             ]
           }
         }
@@ -693,8 +812,14 @@
       "then": {
         "properties": {
           "time": {
-            "required": ["measured"],
-            "properties": {"measured": {"const": true}}
+            "required": [
+              "measured"
+            ],
+            "properties": {
+              "measured": {
+                "const": true
+              }
+            }
           },
           "verification": {
             "required": [
@@ -716,7 +841,6 @@
               },
               "checklist": {
                 "required": [
-                  "split_point_works",
                   "amounts_ok",
                   "time_ok",
                   "challenge_awareness_ok"
@@ -742,6 +866,93 @@
         "required": [
           "verification"
         ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "verified"
+          },
+          "split": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "split"
+        ]
+      },
+      "then": {
+        "properties": {
+          "verification": {
+            "properties": {
+              "checklist": {
+                "required": [
+                  "split_point_works"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "split": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "split"
+        ]
+      },
+      "then": {
+        "required": [
+          "child_tip"
+        ],
+        "properties": {
+          "finishes": {
+            "properties": {
+              "adult": {
+                "maxItems": 0
+              },
+              "child": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "data_review",
+          "challenge_slot"
+        ],
+        "properties": {
+          "challenge_slot": {
+            "properties": {
+              "options": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data_review": {
+            "properties": {
+              "checklist": {
+                "required": [
+                  "challenge_awareness_ok"
+                ]
+              }
+            }
+          }
+        }
       }
     }
   ]

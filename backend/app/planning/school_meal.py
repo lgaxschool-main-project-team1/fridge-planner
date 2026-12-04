@@ -339,6 +339,9 @@ def build_school_meal(
 MEAL_LABELS = {
     "점심": "lunch",
     "중식": "lunch",
+    "저녁": "dinner",
+    "석식": "dinner",
+    "간식": "snack",
     "오전간식": "am_snack",
     "오후간식": "pm_snack",
 }
@@ -352,10 +355,7 @@ _BR = re.compile(r"<\s*br\s*/?\s*>", re.IGNORECASE)
 
 
 def meal_from_label(label: Any) -> str | None:
-    """'점심'·'중식' → lunch, '오전간식'·'오후간식' → am/pm_snack, anything else → None.
-
-    None means the label is unknown: ask the parent in C6, never guess.
-    """
+    """Map known labels; leave unknown labels for parent confirmation."""
     if not isinstance(label, str):
         return None
     return MEAL_LABELS.get("".join(label.split()))
