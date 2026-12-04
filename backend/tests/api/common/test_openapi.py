@@ -76,6 +76,8 @@ def test_snapshot_schema_includes_nullable_graph_data():
         ("/households/{hid}/consents", "put", "200", (401, 403, 404, 409, 503)),
         ("/households/{hid}/profile", "get", "200", (401, 403, 404, 503)),
         ("/households/{hid}/profile", "patch", "200", (401, 403, 404, 409, 503)),
+        ("/households/{hid}/meal-source", "get", "200", (401, 403, 404, 503)),
+        ("/households/{hid}/meal-source", "put", "200", (401, 403, 404, 409, 503)),
         ("/households/{hid}/invitations", "post", "201", (401, 403, 404, 409, 503)),
         ("/invitations/accept", "post", "201", (401, 404, 409, 503)),
         ("/households/{hid}/images", "post", "201", (401, 403, 404, 409, 413, 415, 503)),

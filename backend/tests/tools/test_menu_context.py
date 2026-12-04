@@ -2,6 +2,7 @@ from contextlib import nullcontext
 from datetime import date
 from unittest.mock import Mock
 
+from app.db.households.meal_source import MealSource
 from app.tools import menu_context
 
 HOUSEHOLD = "home-1"
@@ -103,6 +104,7 @@ def test_profile_ingredient_excludes_reviewed_menu(monkeypatch, verified_catalog
         json.dumps([{"member_id": CHILD, "status": "present", "ingredients": ["양파"]}]),
     )
     monkeypatch.setattr(menu_context, "open_mysql", lambda: nullcontext(connection))
+    monkeypatch.setattr(menu_context, "read_meal_source", lambda *_args, **_kwargs: (0, None))
     context = menu_context.build_menu_context(
         HOUSEHOLD,
         TODAY,
@@ -120,3 +122,33 @@ def test_profile_ingredient_excludes_reviewed_menu(monkeypatch, verified_catalog
     assert conditions["allergies"] == []
     assert conditions["required_exclusions"] == ["양파"]
     assert rank(conditions)["candidates"] == []
+
+
+def test_menu_context_uses_the_saved_photo_source(monkeypatch):
+    connection = object()
+    monkeypatch.setattr(menu_context, "open_mysql", lambda: nullcontext(connection))
+    monkeypatch.setattr(
+        menu_context, "read_profile_menu_conditions", lambda *_args, **_kwargs: {"allergies": []}
+    )
+    source = MealSource("daycare", "우리집 어린이집", "photo:우리집 어린이집")
+    read_source = Mock(return_value=(1, source))
+    monkeypatch.setattr(menu_context, "read_meal_source", read_source)
+    lunch = {"source_id": source.source_id, "date": TODAY, "meal": "lunch", "confirmed": True}
+    read_lunch = Mock(return_value=[lunch])
+    monkeypatch.setattr(menu_context, "read_confirmed_school_meals", read_lunch)
+
+    context = menu_context.build_menu_context(
+        HOUSEHOLD,
+        TODAY,
+        child_id=CHILD,
+        dinners=[],
+        favorite_menu_ids=[],
+        recent_menu_ids=[],
+        conditions={},
+    )
+
+    read_source.assert_called_once_with(connection, household_id=HOUSEHOLD)
+    assert read_lunch.call_args.kwargs["source_id"] == source.source_id
+    assert read_lunch.call_args.kwargs["household_id"] == HOUSEHOLD
+    assert context["school_source_id"] == source.source_id
+    assert context["school_schedules"] == [lunch]

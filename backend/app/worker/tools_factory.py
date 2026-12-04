@@ -59,12 +59,11 @@ class DinnerPlanTools(R3MenuTools):
 
     def load_menu_context(self, household_id: str, meal_date: str) -> dict[str, Any]:
         self._require_household(household_id)
-        # The household source, child and meal history readers are not wired yet.
+        # Child and meal history readers are not wired yet.
         context = build_menu_context(
             self.household_id,
             meal_date,
             child_id="",
-            school_source_id=None,
             dinners=[],
             favorite_menu_ids=[],
             recent_menu_ids=[],

@@ -21,6 +21,7 @@ from app.api.households import household as households_api
 from app.api.households import images as household_images_api
 from app.api.households import invitation_acceptance as invitation_acceptance_api
 from app.api.households import invitations as household_invitations_api
+from app.api.households import meal_source as household_meal_source_api
 from app.api.households import profiles as household_profiles_api
 from app.api.request_context import RequestIDMiddleware
 
@@ -35,6 +36,7 @@ for router in (
     household_invitations_api.router,
     invitation_acceptance_api.router,
     household_images_api.router,
+    household_meal_source_api.router,
     jobs_api.router,
     dinner_plans_api.router,
     school_meals_api.router,

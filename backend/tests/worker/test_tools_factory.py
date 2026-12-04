@@ -39,7 +39,7 @@ def test_dinner_context_is_scoped_and_does_not_invent_photo_results(monkeypatch)
 
     assert tools.load_menu_context(job.household_id, DAY) == context.return_value
     assert context.call_args.args == (job.household_id, DAY)
-    assert context.call_args.kwargs["school_source_id"] is None
+    assert "school_source_id" not in context.call_args.kwargs
     with pytest.raises(ValueError, match="household"):
         tools.load_menu_context(str(uuid4()), DAY)
     assert tools.check_photo_quality("photo")["ok"] is False
