@@ -1,0 +1,686 @@
+{
+ "pass1": {
+  "direction": "source_to_converted",
+  "model": "claude-opus-5-5",
+  "verdicts": {
+   "F0923": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": false,
+    "recipe_servings": 1,
+    "servings_basis": "불린쌀 30g",
+    "notes": "미음(이유식)이라 저녁 메뉴 아님"
+   },
+   "F0782": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": true,
+    "recipe_servings": 1,
+    "servings_basis": "현미 30g·우유 130g, 1그릇",
+    "notes": "배·고구마 등 생재료가 가공품(processed)으로 표시돼 성분표 확인이 과다함"
+   },
+   "F0920": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": false,
+    "recipe_servings": 1,
+    "servings_basis": "불린쌀 30g",
+    "notes": "무른밥(이유식)이라 저녁 메뉴 아님"
+   },
+   "F0673": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": true,
+    "recipe_servings": 1,
+    "servings_basis": "찬밥 60g·닭다리살 80g",
+    "notes": ""
+   },
+   "F3568": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": false,
+     "allergens_mapped": false,
+     "steps_amounts_ok": false
+    },
+    "dinner_ok": true,
+    "recipe_servings": 1,
+    "servings_basis": "",
+    "notes": "단계(가지·현미밥·파프리카·요거트·참깨)와 재료 목록(닭·토마토·고추장)이 서로 다른 레시피. 스파게티면에 '게' 알레르기가 잘못 붙음"
+   },
+   "F0395": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": true,
+    "recipe_servings": 1,
+    "servings_basis": "귀리밥 100g",
+    "notes": "된장 밀은 제품마다 다름(보수적으로 밀 표시). 단계의 물 300cc가 재료 목록에 없음(알레르기 무관)"
+   },
+   "F0832": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": false,
+     "allergens_mapped": true,
+     "steps_amounts_ok": false
+    },
+    "dinner_ok": true,
+    "recipe_servings": 1,
+    "servings_basis": "",
+    "notes": "재료 목록이 양념(간장·설탕)뿐이고 단계의 대두·참깨·도토리묵·오이가 목록에 없음"
+   },
+   "F0349": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": true,
+    "recipe_servings": 1,
+    "servings_basis": "방울토마토 100g·닭육수 250g",
+    "notes": "일식된장 밀은 제품마다 다름(보수적 표시)"
+   },
+   "F3065": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": true,
+    "recipe_servings": 1,
+    "servings_basis": "물 300ml·감자 40g",
+    "notes": "국간장 밀은 부모 성분표 확인(#257)"
+   },
+   "F0037": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": true,
+    "recipe_servings": 1,
+    "servings_basis": "물 300ml·두부 20g",
+    "notes": "믹서 필요(기기 목록에 없음)"
+   },
+   "F0922": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": false,
+    "recipe_servings": 1,
+    "servings_basis": "불린쌀 30g",
+    "notes": "이름은 미역국이지만 쌀 30g을 퍼지게 끓이는 이유식 죽"
+   },
+   "F0932": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": false
+    },
+    "dinner_ok": false,
+    "recipe_servings": 1,
+    "servings_basis": "불린쌀 30g",
+    "notes": "이유식 죽. 6단계 '2의 검은깨'는 4번을 가리켜야 함"
+   },
+   "F0040": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": false,
+    "recipe_servings": 1,
+    "servings_basis": "고구마 70g·우유 100ml",
+    "notes": "곁들이 수프라 저녁 한 끼로 보기 어려움"
+   },
+   "F0316": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": false,
+    "recipe_servings": 2,
+    "servings_basis": "멜론 300g",
+    "notes": "이유식"
+   },
+   "F2977": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": true,
+    "recipe_servings": 1,
+    "servings_basis": "밀가루 100g",
+    "notes": ""
+   },
+   "F3227": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": true,
+    "recipe_servings": 1,
+    "servings_basis": "쌀국수 100g·달걀 1개",
+    "notes": "쌀국수 밀은 제품마다 다름(보수적 표시)"
+   },
+   "F0441": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": true,
+    "recipe_servings": 2,
+    "servings_basis": "식빵 100g·달걀 60g",
+    "notes": ""
+   },
+   "F0668": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": false,
+     "allergens_mapped": true,
+     "steps_amounts_ok": false
+    },
+    "dinner_ok": true,
+    "recipe_servings": 1,
+    "servings_basis": "",
+    "notes": "광어 '1마리' 분량이 '적당량'으로 바뀜. 4·5단계가 '?번'으로 깨져 있음"
+   },
+   "F0595": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": true,
+    "recipe_servings": 1,
+    "servings_basis": "오리 가슴살 120g",
+    "notes": ""
+   },
+   "F0039": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": false,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": false,
+    "recipe_servings": 1,
+    "servings_basis": "",
+    "notes": "'냉스프'(소제목)가 재료로 변환됨. 차가운 곁들이 수프"
+   },
+   "F0813": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": true,
+    "recipe_servings": 1,
+    "servings_basis": "단호박 50g·밀가루 50g",
+    "notes": ""
+   },
+   "F0146": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": true,
+    "recipe_servings": 4,
+    "servings_basis": "무 200g 반찬",
+    "notes": ""
+   },
+   "F1047": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": true,
+    "recipe_servings": 2,
+    "servings_basis": "팽이버섯 70g·청경채 50g 반찬",
+    "notes": ""
+   },
+   "F1081": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": true,
+    "recipe_servings": 1,
+    "servings_basis": "새우 60g",
+    "notes": "꼬치째 줄지는 아이 몫 팁에서 정함"
+   },
+   "F0032": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": false,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": true,
+    "recipe_servings": 1,
+    "servings_basis": "",
+    "notes": "다진 땅콩에 근거 없는 대두가 붙음"
+   },
+   "F0825": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": false,
+     "allergens_mapped": true,
+     "steps_amounts_ok": false
+    },
+    "dinner_ok": true,
+    "recipe_servings": 2,
+    "servings_basis": "",
+    "notes": "재료 목록이 양념뿐이고 당면·표고·채소·배·들기름·겨자가 목록에 없음"
+   },
+   "F0940": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": false,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": true,
+    "recipe_servings": 1,
+    "servings_basis": "",
+    "notes": "6단계의 된장소스·참깨소스가 재료 목록에 없음(알레르기 관련)"
+   },
+   "F1073": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": true,
+    "recipe_servings": 2,
+    "servings_basis": "달걀 3개·바나나 1개",
+    "notes": "단계의 식용유가 목록에 없음(알레르기 무관)"
+   }
+  }
+ },
+ "pass2": {
+  "direction": "converted_to_source",
+  "model": "gpt-6.2-sol",
+  "verdicts": {
+   "F0923": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": false
+    },
+    "dinner_ok": false,
+    "recipe_servings": 1,
+    "servings_basis": "불린 쌀 30g과 물 90g으로 작은 그릇 1개",
+    "notes": "2단계가 자기 자신을 참조함. 소량의 미음이라 저녁 메뉴로 부적합."
+   },
+   "F0782": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": false
+    },
+    "dinner_ok": true,
+    "recipe_servings": 1,
+    "servings_basis": "현미 30g, 우유 130g, 물 100g으로 죽 한 그릇",
+    "notes": "현미 30g과 4단계의 반 공기 기준이 일치하지 않으며, 앞 단계에 우유 사용이 없는데 5단계에서 나머지 우유를 넣으라고 함."
+   },
+   "F0920": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": false
+    },
+    "dinner_ok": false,
+    "recipe_servings": 1,
+    "servings_basis": "불린 쌀 30g과 참치살 10g으로 작은 그릇 1개",
+    "notes": "목록의 소금을 쓰는 단계가 빠짐. 쌀을 갈아 끓인 소량의 무른밥이라 저녁 메뉴로 부적합."
+   },
+   "F0673": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": true,
+    "recipe_servings": 1,
+    "servings_basis": "찬밥 60g과 닭다리살 80g으로 죽 한 그릇",
+    "notes": ""
+   },
+   "F3568": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": false,
+     "allergens_mapped": false,
+     "steps_amounts_ok": false
+    },
+    "dinner_ok": true,
+    "recipe_servings": 1,
+    "servings_basis": "말이밥 주재료의 분량이 없어 한 접시로 임시 추정",
+    "notes": "원문 재료표와 조리법이 불일치해 가지·현미밥·참깨·요거트 등이 빠짐. 건면 5g은 적당량으로 오기됨. 닭안심의 쇠고기와 건면의 게 코드는 근거가 없고, 건면의 밀과 요거트의 우유 코드가 빠짐."
+   },
+   "F0395": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": true,
+    "recipe_servings": 1,
+    "servings_basis": "귀리밥 100g, 새우 50g, 물 300cc로 죽 한 그릇",
+    "notes": ""
+   },
+   "F0832": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": false,
+     "allergens_mapped": false,
+     "steps_amounts_ok": false
+    },
+    "dinner_ok": true,
+    "recipe_servings": 1,
+    "servings_basis": "묵과 콩의 분량이 없어 한 그릇으로 임시 추정",
+    "notes": "조리 단계의 대두·참깨·도토리묵·오이가 목록에 빠져 대두 원재료의 알레르기 매핑도 누락됨. 2단계의 ‘불린통’ 오기가 남아 있음."
+   },
+   "F0349": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": true,
+    "recipe_servings": 2,
+    "servings_basis": "닭육수 250g과 채소 160g으로 곁들임 국 두 그릇",
+    "notes": ""
+   },
+   "F3065": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": true,
+    "recipe_servings": 1,
+    "servings_basis": "물 300ml, 감자 40g, 건미역 1.5g으로 국 한 그릇",
+    "notes": ""
+   },
+   "F0037": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": true,
+    "recipe_servings": 1,
+    "servings_basis": "물 300ml와 두부·채소 약 70g으로 국 한 그릇",
+    "notes": ""
+   },
+   "F0922": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": false,
+    "recipe_servings": 1,
+    "servings_basis": "불린 쌀 30g과 물 90g으로 작은 그릇 1개",
+    "notes": "간 쌀과 잘게 다진 재료를 끓인 소량의 죽으로 이유식에 가까움."
+   },
+   "F0932": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": false
+    },
+    "dinner_ok": false,
+    "recipe_servings": 1,
+    "servings_basis": "불린 쌀 30g, 두부 35g, 물 90g으로 작은 그릇 1개",
+    "notes": "6단계가 두부를 으깨는 2단계를 검은깨 단계로 잘못 참조함. 곱게 간 쌀과 으깬 두부를 끓인 소량의 죽으로 이유식에 가까움."
+   },
+   "F0040": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": true,
+    "recipe_servings": 1,
+    "servings_basis": "고구마·단호박 100g과 우유·물 150ml로 수프 한 그릇",
+    "notes": ""
+   },
+   "F0316": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": false,
+    "recipe_servings": 1,
+    "servings_basis": "멜론 300g에 감자와 브로콜리를 더해 한 그릇",
+    "notes": "원문에 이유식으로 명시됨."
+   },
+   "F2977": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": true,
+    "recipe_servings": 1,
+    "servings_basis": "밀가루 100g으로 수제비 한 그릇",
+    "notes": ""
+   },
+   "F3227": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": true,
+    "recipe_servings": 1,
+    "servings_basis": "쌀국수 100g과 달걀 1개로 국수 한 그릇",
+    "notes": ""
+   },
+   "F0441": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": true,
+    "recipe_servings": 1,
+    "servings_basis": "식빵 100g과 달걀 60g에 치즈와 채소를 더해 한 끼 분량",
+    "notes": ""
+   },
+   "F0668": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": false,
+     "allergens_mapped": true,
+     "steps_amounts_ok": false
+    },
+    "dinner_ok": true,
+    "recipe_servings": 2,
+    "servings_basis": "광어 1마리와 채소·소스를 두 접시로 추정, 광어 크기 미기재",
+    "notes": "광어 1마리가 적당량으로 바뀌었고, 4·5단계의 참조 번호가 물음표로 깨져 있음."
+   },
+   "F0595": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": false,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": true,
+    "recipe_servings": 1,
+    "servings_basis": "오리 가슴살 120g에 채소를 곁들여 스테이크 한 접시",
+    "notes": "재료 행에 원문의 오리 가슴살 부위 표기가 빠짐."
+   },
+   "F0039": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": false,
+     "allergens_mapped": true,
+     "steps_amounts_ok": false
+    },
+    "dinner_ok": true,
+    "recipe_servings": 1,
+    "servings_basis": "두부 120g과 요거트 70g에 검은깨 등을 더해 수프 한 그릇",
+    "notes": "소제목 ‘냉스프’가 적당량의 재료로 들어가 조리 단계와 재료 목록이 불일치함."
+   },
+   "F0813": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": false
+    },
+    "dinner_ok": true,
+    "recipe_servings": 2,
+    "servings_basis": "단호박과 밀가루 각 50g으로 반찬 두 몫",
+    "notes": "재료표에 있는 물 10g을 넣는 단계가 빠짐."
+   },
+   "F0146": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": true,
+    "recipe_servings": 4,
+    "servings_basis": "무 200g을 반찬으로 약 50g씩 나눈 양",
+    "notes": ""
+   },
+   "F1047": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": false
+    },
+    "dinner_ok": true,
+    "recipe_servings": 2,
+    "servings_basis": "팽이버섯과 청경채 120g으로 반찬 두 몫",
+    "notes": "목록의 소금으로 간하는 단계가 빠짐."
+   },
+   "F1081": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": true,
+    "recipe_servings": 2,
+    "servings_basis": "새우 60g과 채소 155g으로 반찬 두 몫",
+    "notes": ""
+   },
+   "F0032": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": false,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": true,
+    "recipe_servings": 2,
+    "servings_basis": "오이와 소스 재료 약 170g으로 반찬 두 몫",
+    "notes": "다진 땅콩에 대두 코드가 붙을 근거가 없음."
+   },
+   "F0825": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": false,
+     "allergens_mapped": true,
+     "steps_amounts_ok": false
+    },
+    "dinner_ok": true,
+    "recipe_servings": 1,
+    "servings_basis": "당면과 채소의 분량이 없어 반찬 한 접시로 임시 추정",
+    "notes": "조리 단계에 나오는 당면·표고버섯·채소·배·겨자 등이 재료 목록에 빠짐."
+   },
+   "F0940": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": false,
+     "allergens_mapped": false,
+     "steps_amounts_ok": false
+    },
+    "dinner_ok": true,
+    "recipe_servings": 1,
+    "servings_basis": "단호박·고구마·오렌지 합계 90g으로 반찬 한 몫",
+    "notes": "6단계의 선택용 된장소스와 참깨소스가 목록에 빠져 된장소스의 대두 코드도 매핑되지 않음."
+   },
+   "F1073": {
+    "checklist": {
+     "source_terms_ok": true,
+     "ingredients_mapped": true,
+     "allergens_mapped": true,
+     "steps_amounts_ok": true
+    },
+    "dinner_ok": true,
+    "recipe_servings": 2,
+    "servings_basis": "달걀 3개와 바나나 1개로 반찬 두 몫",
+    "notes": ""
+   }
+  }
+ }
+}

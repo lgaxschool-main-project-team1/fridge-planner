@@ -1,0 +1,128 @@
+"""AI-reviewed recipe menus (#254 option 1): records, recipe servings, invariants."""
+
+import copy
+import json
+import re
+
+import pytest
+from conftest import base_conditions
+
+from app.planning.catalog import (
+    AI_REVIEWS,
+    attach_reviews,
+    content_hash,
+    is_data_reviewed,
+    load_catalog,
+)
+from app.planning.menu_tools import R3MenuTools
+from app.planning.quantities import amount_range, merge_amounts
+
+RECORDS = json.loads(AI_REVIEWS.read_text("utf-8"))
+# Allergy-relevant words that must not appear in the steps without an ingredient row
+# (batch-01 rule `unlisted_in_steps`); a keyword check, so the AI passes still read steps.
+STEP_KEYWORDS = (
+    "간장",
+    "된장",
+    "고추장",
+    "달걀",
+    "우유",
+    "버터",
+    "밀가루",
+    "새우",
+    "땅콩",
+    "돼지",
+    "소고기",
+    "닭",
+)
+
+
+@pytest.fixture(scope="module")
+def full():
+    return load_catalog(include_imported=True)
+
+
+def reviewed_menus(catalog):
+    return [c for c in catalog.combos if is_data_reviewed(c)]
+
+
+def test_every_record_attaches_to_its_menu(full):
+    assert {c["combo_id"] for c in reviewed_menus(full)} == {r["combo_id"] for r in RECORDS}
+
+
+def test_changed_content_drops_the_review(full):
+    record = RECORDS[0]
+    combo = copy.deepcopy(full.get(record["combo_id"], record["version"]))
+    del combo["data_review"], combo["recipe_servings"], combo["recipe_servings_source"]
+    combo["servings_basis"] = {"adults": 2, "children": 1}  # as the importer wrote it
+    assert content_hash(combo) == record["content_sha256"]
+    changed = copy.deepcopy(combo)
+    changed["common_steps"][0]["text"] += " "
+    attach_reviews([changed], RECORDS)
+    assert "data_review" not in changed and "recipe_servings" not in changed
+
+
+@pytest.mark.parametrize("record", RECORDS, ids=lambda r: r["combo_id"])
+def test_reviewed_menu_invariants(full, record):
+    combo = full.get(record["combo_id"], record["version"])
+    # Both passes estimated the same recipe servings, and that is what the menu uses.
+    passes = record["data_review"]["passes"]
+    assert {p["recipe_servings"] for p in passes} == {record["recipe_servings"]}
+    assert combo["recipe_servings"] == record["recipe_servings"] >= 1
+    # PM (#261): stated and estimated servings are told apart, and an estimate needs a basis.
+    assert record["servings_source"] in {"source", "ai_estimate"}
+    assert combo["recipe_servings_source"] == record["servings_source"]
+    assert all(isinstance(p["servings_basis"], str) and p["servings_basis"].strip() for p in passes)
+    names = " ".join(i["name"] for i in combo["ingredients"])
+    for step in combo["common_steps"]:
+        text = step["text"]
+        assert "?" not in text, text  # garbled source step
+        for word in STEP_KEYWORDS:
+            if word in text:
+                assert word in names, f"{word} in steps but not in ingredients"
+    assert re.search(r"[.다]\s*$", combo["common_steps"][-1]["text"]), "last step cut off"
+    for ing in combo["ingredients"]:
+        assert ing["ingredient_id"] in full.ingredients
+
+
+def test_household_scales_a_recipe(full):
+    batch = {"unit": "g", "fixed": {"min": 100.0, "max": 100.0}}
+    assert amount_range(batch, {"adults": 2, "children": 1}, 2) == (125.0, 125.0)
+    assert amount_range(batch, {"adults": 1, "children": 0}, 1) == (100.0, 100.0)
+    assert amount_range(batch, {"adults": 2, "children": 1}) == (100.0, 100.0)  # seed: per batch
+    rows = [
+        {"ingredient_id": "salt", "name": "소금", "role": "common", "amount": {"unit": "적당량"}}
+    ]
+    assert merge_amounts(rows, {"adults": 4, "children": 2}, 1)[0]["min"] is None
+    rice = [{"ingredient_id": "rice", "name": "쌀", "role": "common", "amount": batch}]
+    assert merge_amounts(rice, {"adults": 1, "children": 0}, 1)[0]["amount_basis"] == (
+        "household_estimate"
+    )
+    assert "amount_basis" not in merge_amounts(rice, {"adults": 1, "children": 0})[0]
+
+
+def test_reviewed_menus_are_listed_for_any_household(full):
+    tools = R3MenuTools(full)
+    big = base_conditions(challenge=None, servings={"adults": 4, "children": 2})
+    listed = {i["menu_id"] for i in tools.menu_list(big, limit=50)["items"]}
+    reviewed = {c["combo_id"] for c in reviewed_menus(full)}
+    assert listed  # scaled menus are not dropped as portion_out_of_range
+    assert listed <= reviewed
+
+
+def test_review_does_not_change_recommendations(seed, full):
+    # Recommendations still use cooked (verified) menus only.
+    assert R3MenuTools(full).rank_menus(base_conditions()) == R3MenuTools(seed).rank_menus(
+        base_conditions()
+    )
+
+
+def test_ai_records_are_not_human_reviews():
+    for record in RECORDS:
+        review = record["data_review"]
+        assert review["method"] == "ai_dual_review"
+        assert "reviewed_by" not in review and "cross_checked_by" not in review
+        assert {p["direction"] for p in review["passes"]} == {
+            "source_to_converted",
+            "converted_to_source",
+        }
+        assert record["content_sha256"].startswith("sha256:")
