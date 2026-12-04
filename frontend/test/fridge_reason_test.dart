@@ -79,8 +79,10 @@ void main() {
   });
 
   group('접시 사진 재요청 사유(plateIssueText, #212)', () {
-    test('얼굴이 있으면 다른 사유보다 먼저 얼굴 안내를 한다', () {
-      expect(plateIssueText(['image_blurry', 'face_detected']), startsWith('사진에 얼굴이 보여 저장하지 않았어요.'));
+    test('얼굴이 있으면 다른 사유보다 먼저 얼굴 안내를 하고, 저장 여부는 단정하지 않는다', () {
+      final t = plateIssueText(['image_blurry', 'face_detected']);
+      expect(t, '얼굴이 보여 이 사진을 사용할 수 없어요. 접시만 나오게 다시 찍거나 건너뛰어도 괜찮아요.');
+      expect(t.contains('저장하지 않았'), isFalse);
     });
 
     test('소문자 품질 코드는 업로드 거절과 같은 문구다', () {

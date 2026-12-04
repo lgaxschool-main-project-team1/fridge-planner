@@ -110,9 +110,10 @@ String fridgeRetakeText(Object? reason, Object? target) {
 /// 접시 사진 재요청(submit_plate_image)의 issues → 안내(그래프 B3, #212).
 /// 서버는 품질 코드(image_blurry 등)를 소문자로, 검사 실패는 check_failed, 그 밖은 plate_unreadable로 준다.
 /// 사진은 선택이라 건너뛰어도 된다는 점을 함께 알린다.
+/// B3는 이미 올라간 원본을 검사한 뒤 삭제를 시도하고, 저장소 장애면 정리 대기에 남을 수 있어 '저장하지 않았어요'로 단정하지 않는다(PR 268 리뷰).
 String plateIssueText(List<String> issues) {
   final codes = [for (final i in issues) i.toUpperCase()];
-  if (codes.contains('FACE_DETECTED')) return '사진에 얼굴이 보여 저장하지 않았어요. 접시만 나오게 다시 찍어 주세요.';
+  if (codes.contains('FACE_DETECTED')) return '얼굴이 보여 이 사진을 사용할 수 없어요. 접시만 나오게 다시 찍거나 건너뛰어도 괜찮아요.';
   for (final c in codes) {
     if (_uploadRejectCodes.contains(c)) return photoRejectMessage(ApiException(422, code: c));
   }
