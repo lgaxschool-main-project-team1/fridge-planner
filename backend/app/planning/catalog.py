@@ -60,6 +60,10 @@ DATA_REVIEW_CHECKLIST = (
     "challenge_awareness_ok",  # 도전 채소 실제 포함·아이에게 알리는 방법
 )
 CROSS_CHECKER_IDS = frozenset({"R2", "R5"})
+# AI review (#254 option 1): two independent passes in opposite directions, then the
+# code invariants. Models are recorded as models, never as a person's review.
+AI_REVIEW_METHOD = "ai_dual_review"
+AI_REVIEW_DIRECTIONS = frozenset({"source_to_converted", "converted_to_source"})
 # Food group of each master ingredient (5군 used by planning, plus 양념 for seasonings,
 # stock and water that count toward no group). Every ingredient must carry one.
 # 미확인: added from a recipe source and not classified yet; no score counts it.
@@ -117,24 +121,50 @@ def data_review_problems(combo: dict[str, Any], today: dt.date | None = None) ->
     review = combo.get("data_review")
     if not isinstance(review, dict):
         return ["missing"]
+    required = DATA_REVIEW_CHECKLIST
+    if not combo["challenge_slot"]["options"]:
+        required = tuple(k for k in required if k != "challenge_awareness_ok")
+
+    def complete(checklist):
+        return isinstance(checklist, dict) and all(checklist.get(k) is True for k in required)
+
     problems = []
-    author = review.get("reviewed_by")
-    if not isinstance(author, str) or author not in REVIEWER_IDS:
-        problems.append("reviewed_by")
-    checker = review.get("cross_checked_by")
-    if not isinstance(checker, str) or checker not in CROSS_CHECKER_IDS or checker == author:
-        problems.append("cross_checked_by")
+    if review.get("method") == AI_REVIEW_METHOD:
+        # A model is not a reviewer ID: person fields on an AI record would read as human review.
+        if "reviewed_by" in review or "cross_checked_by" in review:
+            problems.append("human_fields")
+        if review.get("requested_by") not in REVIEWER_IDS:
+            problems.append("requested_by")
+        passes = review.get("passes")
+        if (
+            not isinstance(passes, list)
+            or len(passes) != 2
+            or not all(isinstance(p, dict) for p in passes)
+            or {p.get("direction") for p in passes} != AI_REVIEW_DIRECTIONS
+            or not all(isinstance(p.get("model"), str) and p["model"].strip() for p in passes)
+            or any(p["model"].strip() in REVIEWER_IDS for p in passes)
+        ):
+            problems.append("passes")
+        elif not all(complete(p.get("checklist")) for p in passes):
+            problems.append("checklist")
+        if review.get("invariants_ok") is not True:
+            problems.append("invariants_ok")
+    elif "method" in review:
+        return ["method"]
+    else:
+        author = review.get("reviewed_by")
+        if not isinstance(author, str) or author not in REVIEWER_IDS:
+            problems.append("reviewed_by")
+        checker = review.get("cross_checked_by")
+        if not isinstance(checker, str) or checker not in CROSS_CHECKER_IDS or checker == author:
+            problems.append("cross_checked_by")
+        if not complete(review.get("checklist")):
+            problems.append("checklist")
     try:
         if dt.date.fromisoformat(review.get("reviewed_on")) > (today or dt.date.today()):
             problems.append("reviewed_on_future")
     except (TypeError, ValueError):
         problems.append("reviewed_on")
-    checklist = review.get("checklist")
-    required = DATA_REVIEW_CHECKLIST
-    if not combo["challenge_slot"]["options"]:
-        required = tuple(k for k in required if k != "challenge_awareness_ok")
-    if not isinstance(checklist, dict) or not all(checklist.get(k) is True for k in required):
-        problems.append("checklist")
     return problems
 
 

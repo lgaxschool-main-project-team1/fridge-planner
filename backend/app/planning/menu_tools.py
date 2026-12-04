@@ -9,7 +9,7 @@ from fractions import Fraction
 from typing import Any
 
 from app.planning import allergens
-from app.planning.catalog import PANTRY, Catalog, load_catalog
+from app.planning.catalog import PANTRY, Catalog, is_data_reviewed, load_catalog
 from app.planning.conditions import ProductFacts, _product_facts, parse
 from app.planning.planner import active_rows
 from app.planning.quantities import merge_amounts
@@ -798,17 +798,18 @@ class R3MenuTools:
         for favorite chips and search (기획서 30·32쪽). R3 draft until the R2·R3·R6
         contract: listing is neither a confirmation nor an approval.
 
-        Lists the latest version of every catalog menu that is not retired and passes
+        Lists the latest version of every catalog menu that is not retired, has a complete
+        team data review (``data_review``, human or AI) and passes
         this household's conditions with the same acceptance as
         ``rank_menus`` (only A8 confirmations may remain, given in ``needs_confirmation``).
         Today's school lunch and challenge do not filter it. Order: favorites, then name
         (temporary until #240 decides the order).
 
-        No team data review is required (사용자 결정 2026-12-03): the parent's own
-        confirmation is the filter.
+        Team data review is required (#254 option 1, replacing the 2026-12-03 decision):
+        recipes are reviewed before the Tool, which then judges only per family.
 
         ``status``: ok | not_found (search matched no menu) | no_menu (catalog has no
-        listable menu: "준비 중") | excluded (every matching menu fails the
+        reviewed listable menu: "준비 중") | excluded (every matching menu fails the
         conditions) | allergy_status_missing | allergy_unresolved | conditions_invalid.
         """
         if (
@@ -827,7 +828,11 @@ class R3MenuTools:
         if cond.allergy_status == "missing":
             return {**result, "status": "allergy_status_missing"}
         # published() judges the latest version only, so a retired one hides older ones.
-        menus = self.catalog.published(("candidate", "testing", "verified"))
+        menus = [
+            c
+            for c in self.catalog.published(("candidate", "testing", "verified"))
+            if is_data_reviewed(c)
+        ]
         if not menus:
             return {**result, "status": "no_menu"}
         text = query.strip() if isinstance(query, str) else ""
