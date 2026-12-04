@@ -241,3 +241,34 @@ def test_mixed_challenge_with_awareness_is_allowed(tmp_path, verified_catalog):
     assert (
         "challenge_awareness_missing" in check(blank, "C001", product_labels=all_labels(blank))[0]
     )
+
+
+# ---- product-dependent raw materials ---------------------------------------------
+
+
+def test_soy_sauce_wheat_follows_whether_it_always_contains_wheat(seed):
+    # 진간장 always has wheat; 국간장 depends on the product (전통식은 콩·소금뿐).
+    assert {"soybean", "wheat"} <= seed.ingredient_allergens("soy_sauce")
+    assert "soybean" in seed.ingredient_allergens("soup_soy_sauce")
+    assert "wheat" not in seed.ingredient_allergens("soup_soy_sauce")
+    assert seed.is_processed("soup_soy_sauce")
+
+
+def test_wheat_allergy_leaves_soup_soy_sauce_to_the_parent_label_check(seed):
+    # C003 has no other wheat source: the parent's label decides, not a blanket exclusion.
+    combo = seed.get("C003", 1)
+    issues, confirm = rules.check_combo(combo, parse(base_conditions(allergies=["밀"]), seed), seed)
+    assert not any(e["code"] == "allergen_hit" for e in issues)
+    assert any(
+        e["code"] == "label_unconfirmed" and e["target"]["ingredient_id"] == "soup_soy_sauce"
+        for e in confirm
+    )
+
+    def hits(label_allergens):
+        label = {"status": "confirmed", "product_id": "p-soup", "allergens": label_allergens}
+        cond = base_conditions(allergies=["밀"], product_labels={"soup_soy_sauce": label})
+        found = rules.check_combo(combo, parse(cond, seed), seed)[0]
+        return {e["target"].get("ingredient_id") for e in found if e["code"] == "allergen_hit"}
+
+    assert "soup_soy_sauce" in hits(["대두", "밀"])  # a label with wheat blocks it
+    assert "soup_soy_sauce" not in hits(["대두"])  # a wheat-free label lets it through
