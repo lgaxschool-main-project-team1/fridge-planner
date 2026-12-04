@@ -6,6 +6,7 @@
       "닭고기"
     ],
     "processed": false,
+    "food_group": "단백질",
     "note": ""
   },
   {
@@ -15,6 +16,7 @@
       "돼지고기"
     ],
     "processed": false,
+    "food_group": "단백질",
     "note": ""
   },
   {
@@ -24,6 +26,7 @@
       "쇠고기"
     ],
     "processed": false,
+    "food_group": "단백질",
     "note": ""
   },
   {
@@ -33,6 +36,7 @@
       "쇠고기"
     ],
     "processed": false,
+    "food_group": "단백질",
     "note": ""
   },
   {
@@ -42,6 +46,7 @@
       "고등어"
     ],
     "processed": false,
+    "food_group": "단백질",
     "note": "순살 표기여도 잔가시 있음"
   },
   {
@@ -51,6 +56,7 @@
       "오징어"
     ],
     "processed": false,
+    "food_group": "단백질",
     "note": ""
   },
   {
@@ -60,6 +66,7 @@
       "대두"
     ],
     "processed": true,
+    "food_group": "단백질",
     "note": "제품별 중량 다름"
   },
   {
@@ -69,6 +76,7 @@
       "대두"
     ],
     "processed": true,
+    "food_group": "단백질",
     "note": ""
   },
   {
@@ -78,6 +86,7 @@
       "알류"
     ],
     "processed": false,
+    "food_group": "단백질",
     "note": ""
   },
   {
@@ -87,6 +96,7 @@
       "밀"
     ],
     "processed": true,
+    "food_group": "곡류",
     "note": ""
   },
   {
@@ -94,6 +104,7 @@
     "name": "카레 가루(순한맛)",
     "allergens": [],
     "processed": true,
+    "food_group": "양념",
     "note": "제품마다 밀·우유·대두 등 다름 → 성분표 확인 전 미확인"
   },
   {
@@ -104,6 +115,7 @@
       "밀"
     ],
     "processed": true,
+    "food_group": "양념",
     "note": ""
   },
   {
@@ -113,6 +125,7 @@
       "대두"
     ],
     "processed": true,
+    "food_group": "양념",
     "note": "제품에 따라 밀 포함 가능"
   },
   {
@@ -123,6 +136,7 @@
       "밀"
     ],
     "processed": true,
+    "food_group": "양념",
     "note": ""
   },
   {
@@ -130,6 +144,7 @@
     "name": "고춧가루",
     "allergens": [],
     "processed": false,
+    "food_group": "양념",
     "note": ""
   },
   {
@@ -137,6 +152,7 @@
     "name": "멸치·다시마 육수(직접 우림)",
     "allergens": [],
     "processed": false,
+    "food_group": "양념",
     "note": "시판 육수 사용 시 별도 가공품으로 등록"
   },
   {
@@ -144,6 +160,7 @@
     "name": "배추김치",
     "allergens": [],
     "processed": true,
+    "food_group": "채소",
     "note": "젓갈(새우 등) 포함 제품 많음 → 성분표 확인 전 미확인"
   },
   {
@@ -151,6 +168,7 @@
     "name": "양파",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "note": "",
     "challenge": true
   },
@@ -159,6 +177,7 @@
     "name": "감자",
     "allergens": [],
     "processed": false,
+    "food_group": "곡류",
     "note": ""
   },
   {
@@ -166,6 +185,7 @@
     "name": "무",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "note": "",
     "challenge": true
   },
@@ -174,6 +194,7 @@
     "name": "애호박",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "note": "",
     "challenge": true
   },
@@ -182,6 +203,7 @@
     "name": "양배추",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "note": "",
     "challenge": true
   },
@@ -190,6 +212,7 @@
     "name": "대파",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "note": ""
   },
   {
@@ -197,6 +220,7 @@
     "name": "다진 마늘",
     "allergens": [],
     "processed": false,
+    "food_group": "양념",
     "note": ""
   },
   {
@@ -204,6 +228,7 @@
     "name": "참기름",
     "allergens": [],
     "processed": true,
+    "food_group": "양념",
     "note": "가공품: 제품 확인"
   },
   {
@@ -211,6 +236,7 @@
     "name": "식용유",
     "allergens": [],
     "processed": true,
+    "food_group": "양념",
     "note": "가공품: 제품 확인"
   },
   {
@@ -218,6 +244,7 @@
     "name": "설탕",
     "allergens": [],
     "processed": false,
+    "food_group": "양념",
     "note": ""
   },
   {
@@ -225,6 +252,7 @@
     "name": "소금",
     "allergens": [],
     "processed": false,
+    "food_group": "양념",
     "note": ""
   },
   {
@@ -232,6 +260,7 @@
     "name": "후추",
     "allergens": [],
     "processed": false,
+    "food_group": "양념",
     "note": ""
   },
   {
@@ -239,6 +268,7 @@
     "name": "물",
     "allergens": [],
     "processed": false,
+    "food_group": "양념",
     "note": ""
   },
   {
@@ -246,6 +276,7 @@
     "name": "밥(지은 것)",
     "allergens": [],
     "processed": false,
+    "food_group": "곡류",
     "note": ""
   },
   {
@@ -253,6 +284,7 @@
     "name": "브로콜리",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "note": "",
     "challenge": true
   },
@@ -261,6 +293,7 @@
     "name": "당근",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "note": "",
     "challenge": true
   },
@@ -269,6 +302,7 @@
     "name": "파프리카",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "note": "",
     "challenge": true
   },
@@ -277,6 +311,7 @@
     "name": "시금치",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "note": "",
     "challenge": true
   },
@@ -287,6 +322,7 @@
       "토마토"
     ],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -297,6 +333,7 @@
       "토마토"
     ],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -305,6 +342,7 @@
     "name": "오이",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -313,6 +351,7 @@
     "name": "가지",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -321,6 +360,7 @@
     "name": "단호박",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -331,6 +371,7 @@
       "대두"
     ],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -339,6 +380,7 @@
     "name": "숙주",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -349,6 +391,7 @@
       "대두"
     ],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -357,6 +400,7 @@
     "name": "상추",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -365,6 +409,7 @@
     "name": "양상추",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -373,6 +418,7 @@
     "name": "깻잎",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -381,6 +427,7 @@
     "name": "배추",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -389,6 +436,7 @@
     "name": "청경채",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -397,6 +445,7 @@
     "name": "케일",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -405,6 +454,7 @@
     "name": "아스파라거스",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -413,6 +463,7 @@
     "name": "그린빈",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -421,6 +472,7 @@
     "name": "완두콩",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -429,6 +481,7 @@
     "name": "셀러리",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -437,6 +490,7 @@
     "name": "연근",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -445,6 +499,7 @@
     "name": "우엉",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -453,6 +508,7 @@
     "name": "표고버섯",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -461,6 +517,7 @@
     "name": "양송이버섯",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -469,6 +526,7 @@
     "name": "팽이버섯",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -477,6 +535,7 @@
     "name": "새송이버섯",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -485,6 +544,7 @@
     "name": "느타리버섯",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -493,6 +553,7 @@
     "name": "미나리",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -501,6 +562,7 @@
     "name": "쑥갓",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -509,6 +571,7 @@
     "name": "부추",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -517,6 +580,7 @@
     "name": "비트",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -525,6 +589,7 @@
     "name": "콜리플라워",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -533,6 +598,7 @@
     "name": "적양배추",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -541,6 +607,7 @@
     "name": "피망",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -549,6 +616,7 @@
     "name": "오크라",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -557,6 +625,7 @@
     "name": "근대",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -565,6 +634,7 @@
     "name": "아욱",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -573,6 +643,7 @@
     "name": "콜라비",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -581,6 +652,7 @@
     "name": "로메인",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -589,6 +661,7 @@
     "name": "적상추",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -597,6 +670,7 @@
     "name": "치커리",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -605,6 +679,7 @@
     "name": "겨자잎",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -613,6 +688,7 @@
     "name": "갓",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -621,6 +697,7 @@
     "name": "비타민채",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -629,6 +706,7 @@
     "name": "알배추",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -637,6 +715,7 @@
     "name": "봄동",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -645,6 +724,7 @@
     "name": "얼갈이배추",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -653,6 +733,7 @@
     "name": "열무",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -661,6 +742,7 @@
     "name": "무청",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -669,6 +751,7 @@
     "name": "참나물",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -677,6 +760,7 @@
     "name": "취나물",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -685,6 +769,7 @@
     "name": "곰취",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -693,6 +778,7 @@
     "name": "세발나물",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -701,6 +787,7 @@
     "name": "돌나물",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -709,6 +796,7 @@
     "name": "냉이",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -717,6 +805,7 @@
     "name": "달래",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -725,6 +814,7 @@
     "name": "쑥",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -733,6 +823,7 @@
     "name": "머위",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -741,6 +832,7 @@
     "name": "방풍나물",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -749,6 +841,7 @@
     "name": "유채나물",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -757,6 +850,7 @@
     "name": "비름나물",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -765,6 +859,7 @@
     "name": "고구마순",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -773,6 +868,7 @@
     "name": "호박잎",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -781,6 +877,7 @@
     "name": "루콜라",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -789,6 +886,7 @@
     "name": "공심채",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -797,6 +895,7 @@
     "name": "엔다이브",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -805,6 +904,7 @@
     "name": "쌈추",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -813,6 +913,7 @@
     "name": "두릅",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -821,6 +922,7 @@
     "name": "바질",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -829,6 +931,7 @@
     "name": "파슬리",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -837,6 +940,7 @@
     "name": "브로콜리새싹",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -845,6 +949,7 @@
     "name": "무순",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -853,6 +958,7 @@
     "name": "알팔파",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -861,6 +967,7 @@
     "name": "도라지",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -869,6 +976,7 @@
     "name": "더덕",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -877,6 +985,7 @@
     "name": "순무",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -885,6 +994,7 @@
     "name": "래디시",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -893,6 +1003,7 @@
     "name": "쪽파",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -901,6 +1012,7 @@
     "name": "적양파",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -909,6 +1021,7 @@
     "name": "마늘종",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -917,6 +1030,7 @@
     "name": "주키니",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -925,6 +1039,7 @@
     "name": "늙은호박",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -933,6 +1048,7 @@
     "name": "노각",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -941,6 +1057,7 @@
     "name": "오이고추",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -949,6 +1066,7 @@
     "name": "꽈리고추",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -957,6 +1075,7 @@
     "name": "여주",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -967,6 +1086,7 @@
       "토마토"
     ],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -977,6 +1097,7 @@
       "토마토"
     ],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -985,6 +1106,7 @@
     "name": "방울양배추",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -993,6 +1115,7 @@
     "name": "로마네스코",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -1001,6 +1124,7 @@
     "name": "브로콜리니",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -1009,6 +1133,7 @@
     "name": "사보이양배추",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -1017,6 +1142,7 @@
     "name": "만가닥버섯",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -1025,6 +1151,7 @@
     "name": "잎새버섯",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -1033,6 +1160,7 @@
     "name": "송이버섯",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   },
@@ -1041,6 +1169,7 @@
     "name": "황금팽이버섯",
     "allergens": [],
     "processed": false,
+    "food_group": "채소",
     "challenge": true,
     "note": "R3 추가·알레르기 코드 확인(2026-12-02)"
   }

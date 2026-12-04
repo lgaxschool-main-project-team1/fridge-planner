@@ -36,7 +36,7 @@ def neis_key(monkeypatch):
 
 def test_fetch_maps_lunch_and_keeps_unknown_allergens(monkeypatch):
     request = Mock(return_value=response_with_row())
-    monkeypatch.setattr(neis_meals, "_get_json", request)
+    monkeypatch.setattr(neis_meals, "fetch_neis_json", request)
 
     assert neis_meals.fetch_neis_meals(SOURCE, START, END) == {
         "status": "ok",
@@ -67,12 +67,31 @@ def test_fetch_maps_lunch_and_keeps_unknown_allergens(monkeypatch):
 
 def test_no_data_returns_empty_success(monkeypatch):
     monkeypatch.setattr(
-        neis_meals, "_get_json", Mock(return_value={"RESULT": {"CODE": "INFO-200"}})
+        neis_meals, "fetch_neis_json", Mock(return_value={"RESULT": {"CODE": "INFO-200"}})
     )
     assert neis_meals.fetch_neis_meals(SOURCE, START, END) == {
         "status": "ok",
         "rows": [],
     }
+
+
+def test_live_dotted_allergy_suffix_keeps_standard_numbers_and_unknowns(monkeypatch):
+    payload = response_with_row(
+        DDISH_NM="쇠고기미역국5.6.16.<br/>총각김치9.<br/>밥<br/>고등어(7)13.<br/>나물25.6."
+    )
+    monkeypatch.setattr(neis_meals, "fetch_neis_json", Mock(return_value=payload))
+
+    response = neis_meals.fetch_neis_meals(SOURCE, START, END)
+    items = response["rows"][0]["items"]
+
+    assert [(item["menu"], item["allergy_numbers"]) for item in items] == [
+        ("쇠고기미역국", [5, 6, 16]),
+        ("총각김치", [9]),
+        ("밥", None),
+        ("고등어", None),
+        ("나물25.6.", None),
+    ]
+    assert items[0]["raw"] == "쇠고기미역국5.6.16."
 
 
 @pytest.mark.parametrize(
@@ -86,7 +105,7 @@ def test_no_data_returns_empty_success(monkeypatch):
     ],
 )
 def test_invalid_neis_response_is_unavailable(monkeypatch, payload):
-    monkeypatch.setattr(neis_meals, "_get_json", Mock(return_value=payload))
+    monkeypatch.setattr(neis_meals, "fetch_neis_json", Mock(return_value=payload))
     assert neis_meals.fetch_neis_meals(SOURCE, START, END) == {
         "status": "unavailable",
         "rows": [],
@@ -95,7 +114,7 @@ def test_invalid_neis_response_is_unavailable(monkeypatch, payload):
 
 def test_transport_failure_does_not_log_api_key(monkeypatch, caplog):
     request = Mock(side_effect=URLError("https://example.test/?KEY=test-neis-key"))
-    monkeypatch.setattr(neis_meals, "_get_json", request)
+    monkeypatch.setattr(neis_meals, "fetch_neis_json", request)
     assert neis_meals.fetch_neis_meals(SOURCE, START, END)["status"] == "unavailable"
     assert "test-neis-key" not in caplog.text
 
@@ -103,7 +122,7 @@ def test_transport_failure_does_not_log_api_key(monkeypatch, caplog):
 def test_missing_key_does_not_call_neis(monkeypatch):
     monkeypatch.delenv("ONEEAT_NEIS_API_KEY")
     request = Mock()
-    monkeypatch.setattr(neis_meals, "_get_json", request)
+    monkeypatch.setattr(neis_meals, "fetch_neis_json", request)
 
     assert neis_meals.fetch_neis_meals(SOURCE, START, END)["status"] == "unavailable"
     request.assert_not_called()
@@ -121,7 +140,7 @@ def test_missing_key_does_not_call_neis(monkeypatch):
 )
 def test_invalid_request_is_rejected_before_http(monkeypatch, source, start, end):
     request = Mock()
-    monkeypatch.setattr(neis_meals, "_get_json", request)
+    monkeypatch.setattr(neis_meals, "fetch_neis_json", request)
 
     with pytest.raises(ValueError):
         neis_meals.fetch_neis_meals(source, start, end)
@@ -130,7 +149,9 @@ def test_invalid_request_is_rejected_before_http(monkeypatch, source, start, end
 
 
 def test_incomplete_http_body_is_unavailable(monkeypatch, caplog):
-    monkeypatch.setattr(neis_meals, "_get_json", Mock(side_effect=IncompleteRead(b"test-neis-key")))
+    monkeypatch.setattr(
+        neis_meals, "fetch_neis_json", Mock(side_effect=IncompleteRead(b"test-neis-key"))
+    )
 
     assert neis_meals.fetch_neis_meals(SOURCE, START, END) == {
         "status": "unavailable",
@@ -145,7 +166,7 @@ def test_empty_menu_goes_to_parent_review_without_losing_other_days(monkeypatch)
     head, data = payload["mealServiceDietInfo"]
     head["head"][0]["list_total_count"] = 2
     data["row"].append({**data["row"][0], "MLSV_YMD": "20261202", "DDISH_NM": ""})
-    monkeypatch.setattr(neis_meals, "_get_json", Mock(return_value=payload))
+    monkeypatch.setattr(neis_meals, "fetch_neis_json", Mock(return_value=payload))
 
     response = neis_meals.fetch_neis_meals(SOURCE, START, END)
 

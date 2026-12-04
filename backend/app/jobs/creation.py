@@ -1,4 +1,5 @@
 import json
+from collections.abc import Callable
 from contextlib import closing
 from hashlib import sha256
 from typing import Any
@@ -21,6 +22,10 @@ class IdempotencyConflict(Exception):
     """The same request key was already used for different input."""
 
 
+def _encode_payload(payload: dict[str, Any]) -> str:
+    return json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
 def create_job_once(
     connection: Connection,
     *,
@@ -30,15 +35,11 @@ def create_job_once(
     idempotency_key: UUID,
     graph: GraphName,
     request_payload: dict[str, Any] | None = None,
+    prepare_new_job: Callable[[Connection], dict[str, Any]] | None = None,
 ) -> tuple[str, bool]:
-    """Return the job ID and whether this transaction created it."""
+    """Fingerprint the client input and prepare the worker payload only for new jobs."""
     key_scope = (created_by, household_id, request_path, str(idempotency_key))
-    payload_json = json.dumps(
-        request_payload if request_payload is not None else {},
-        sort_keys=True,
-        separators=(",", ":"),
-        allow_nan=False,
-    )
+    payload_json = _encode_payload(request_payload or {})
     request_hash = sha256(f"{graph}\n{payload_json}".encode("utf-8")).digest()
 
     connection.begin()
@@ -50,6 +51,8 @@ def create_job_once(
                 raise IdempotencyConflict("Request key was used for different input")
 
             if stored_result is None:
+                if prepare_new_job is not None:
+                    payload_json = _encode_payload(prepare_new_job(connection))
                 job_id = create_queued_job(
                     connection,
                     household_id=household_id,

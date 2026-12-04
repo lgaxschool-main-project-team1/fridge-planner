@@ -8,7 +8,7 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 - 경로의 `{hid}`는 가구 ID다. 모든 가구 경로에서 서버가 인증된 사용자와 가구 소속·역할을 검증한다. 인증 공급자·토큰 발급 흐름은 별도 합의하며, 업무 요청은 Bearer 토큰을 전제로 한다.
 - ID는 문자열, 버전은 증가하는 정수, 시각은 RFC 3339 UTC, 가구 기준 날짜는 `YYYY-MM-DD`로 표현한다. 초기 가구 시간대 제안은 `Asia/Seoul`이다. 분량은 값과 단위를 함께 보내고 미확인은 `null`로 둔다.
 - 독립적인 이력 목록(저녁 계획·작업)은 `limit`, `cursor`로 조회하며 `items`, `next_cursor`를 반환한다. 가구 상세의 구성원, 프로필의 구성원·알레르기, `/me`의 소속 가구, 계획 상세의 식후 기록 작업은 각 응답에 포함된 배열이다. 비동기 시작·재개는 `202`를 반환한다. 저녁 계획 시작은 작업 ID와 `queued` 상태를, 재개는 작업 스냅샷을 반환한다. 생성은 `201`이다. 삭제 결과 본문이 없으면 `204`를 반환한다. 사진 삭제처럼 상태 본문을 반환하는 경로는 각 절의 계약을 따른다.
-- 동의 변경·프로필 수정·작업 재개는 `expected_version`으로 동시 수정을 검사하고 버전이 다르면 `409 VERSION_CONFLICT`를 반환한다. 생성·재개·기록 관련 요청에는 `Idempotency-Key`를 사용한다. 동일 사용자·가구·작업 경로에서 동일 키와 동일 입력은 원래 결과를 반환하고, 입력이 다르면 `409`를 반환한다. 현재는 요청 키 기록을 자동 만료하지 않는다. 만료 후 동일 요청이 다시 반영되지 않도록 정리 정책과 재실행 방지 기준을 #102에서 추적한다.
+- 동의 변경·프로필 수정·급식 출처 설정·작업 재개는 `expected_version`으로 동시 수정을 검사하고 버전이 다르면 `409 VERSION_CONFLICT`를 반환한다. 생성·재개·기록 관련 요청에는 `Idempotency-Key`를 사용한다. 동일 사용자·가구·작업 경로에서 동일 키와 동일 입력은 원래 결과를 반환하고, 입력이 다르면 `409`를 반환한다. 현재는 요청 키 기록을 자동 만료하지 않는다. 만료 후 동일 요청이 다시 반영되지 않도록 정리 정책과 재실행 방지 기준을 #102에서 추적한다.
 - 오류 본문 형식은 `{"error":{"code":"VERSION_CONFLICT","message":"최신 상태를 다시 조회해 주세요.","request_id":"req_123"}}`이다. 미인증 `401`, 가구 내 권한 부족 `403`, 가구 밖 객체 또는 없는 객체 `404`, 버전·상태·키 충돌 `409`(재개 응답 기한 초과는 `DEADLINE_PASSED`), 파일 용량 초과 `413`, 형식 미지원 `415`, 입력 검증 실패 `422`를 반환한다.
 - 등록되지 않은 경로의 `404 NOT_FOUND`와 허용되지 않은 메서드의 `405 METHOD_NOT_ALLOWED` 응답에는 `Cache-Control: no-store`를 설정한다. `405`에는 허용 메서드를 알리는 `Allow` 헤더도 포함한다.
 - 입력 형식이 유효하지 않으면 인증 정보가 없는 요청에서도 `422 VALIDATION_ERROR`가 먼저 반환될 수 있다. 유효한 요청의 미인증 응답은 `401 UNAUTHENTICATED`다.
@@ -16,7 +16,7 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 - 사용자 입력을 키로 받는 매핑 모델을 추가할 때는 검증 오류의 `loc`에서 그 키를 숨기고, 입력 키가 응답에 노출되지 않는지 테스트한다.
 - API 도메인 오류에는 `api_error`로 상태와 오류 코드를 지정한다. 프레임워크의 라우팅 오류는 공통 예외 처리기가 변환한다.
 - 저녁 계획 시작과 작업 재개는 MySQL 작업 저장소가 비활성화됐거나 일시적으로 연결할 수 없으면 동일하게 `503 JOB_STORE_UNAVAILABLE`을 반환한다. 앱은 같은 재시도 안내를 사용한다. DB 연결 실패는 서버 로그의 `request_id`로 추적한다.
-- 업무 API의 성공 응답 및 처리하는 오류 상태는 `/openapi.json`에서 확인할 수 있다. 인증이 필요한 가구·사진 등 경로의 `401`에는 `WWW-Authenticate: Bearer`가 포함된다. 사진 콘텐츠 `307`의 `Location`에는 만료되는 URL이 들어가고 `Cache-Control: no-store`와 `Referrer-Policy: no-referrer`를 함께 반환한다. 프록시가 직접 반환한 오류는 공통 JSON 본문이나 요청 ID가 없을 수 있다. 예를 들어 인증 경로의 요청 제한은 `429`이고, 사진 업로드의 전체 요청 본문이 11MiB를 넘으면 Nginx가 `413`을 반환할 수 있다. API의 사진 파일 한도는 10MiB다. 앱은 HTTP 상태부터 확인해 JSON 본문이나 요청 ID가 없는 `413`에도 용량 초과 안내를 표시한다.
+- 업무 API의 성공 응답 및 처리하는 오류 상태는 `/openapi.json`에서 확인할 수 있다. 인증이 필요한 가구·사진 등 경로의 `401`에는 `WWW-Authenticate: Bearer`가 포함된다. 사진 콘텐츠 `307`의 `Location`에는 만료되는 URL이 들어가고 `Cache-Control: no-store`와 `Referrer-Policy: no-referrer`를 함께 반환한다. 프록시가 직접 반환한 오류는 공통 JSON 본문이나 요청 ID가 없을 수 있다. 예를 들어 인증·학교 검색 경로의 요청 제한은 `429`이고, 사진 업로드의 전체 요청 본문이 11MiB를 넘으면 Nginx가 `413`을 반환할 수 있다. API의 사진 파일 한도는 10MiB다. 앱은 HTTP 상태부터 확인해 JSON 본문이나 요청 ID가 없는 `413`에도 용량 초과 안내를 표시한다.
 - LG 연계 응답에는 `source`(`thinq_virtual` · `team_mock`)를, 제휴 응답에는 `is_partner: true`를 넣어 화면에서 구분 표시한다.
 
 ## 가구·동의·사진·공통 작업
@@ -58,6 +58,8 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 사진 삭제는 활성 부모만 할 수 있다. 가구 밖·철회된 구성원과 없는 사진은 `404 IMAGE_NOT_FOUND`, 활성 비부모는 `403 FORBIDDEN`, 업로드·달력용 사진 생성 중에는 `409 IMAGE_PROCESSING`을 반환한다. 삭제를 시작하면 새 콘텐츠 URL 발급을 차단한다. 원본과 달력용 객체의 삭제가 완료되거나 이미 삭제된 사진을 다시 요청하면 `200`과 `image_id`, `status: deleted`를 반환한다. 저장소 실패 시 `503 IMAGE_STORE_UNAVAILABLE`을 반환하며 같은 삭제 요청을 다시 보낼 수 있다.
 
 이미지 유형은 `fridge`, `plate_after`, `meal_schedule`이다. 오류·재촬영에는 코드와 사용자 안내를 포함한다. 얼굴이 감지된 접시 사진은 영속 저장과 외부 Vision 호출 전에 차단한다(`422 FACE_DETECTED` 제안). 식단표 원본 정리는 확인한 메뉴의 저장이 성공한 뒤 또는 재촬영 후에도 판독 불가로 종료할 때 실행한다. 삭제 실패 시 같은 이미지 ID로 재시도할 수 있으며, 그동안 콘텐츠 URL 발급을 차단한다. 객체 저장 키를 별도 응답 필드로 제공하지 않으며 영구 공개 URL은 발급하지 않는다. 허용 파일 형식·크기와 사진 보존 기간은 합의 대상이다.
+
+식단표(`meal_schedule`)는 흰 배경이어도 글자 대비가 충분하면 업로드할 수 있다. 검사용 회색조 영상의 평균 밝기가 235를 넘으면 `P95 − P01`이 30 이상일 때 선명도 검사를 계속한다. 어두운 사진과 밝지만 대비가 부족한 사진은 `422 IMAGE_LIGHTING`, 초점이 흐린 사진은 `422 IMAGE_BLURRY`다. 얼굴 검사 뒤 밝기 조정 없이 JPEG로 저장한다.
 
 가족 조건 프로필은 첫 수정 전 버전이 `0`이다. `members` 항목은 프로필 내부의 UUID `member_id`, `kind`(`adult` 또는 `child`), `nickname`을 받는다. 아이는 `age`(4~8세)와 `affiliation`(`elementary_school`, `kindergarten`, `daycare`, `none`)을 함께 받는다. 프로필 구성원 ID는 로그인 계정이나 가구 초대의 멤버십 ID와 별개다. `adult_count`·`child_count`는 구성원 목록 기준으로 반환한다.
 
@@ -152,12 +154,31 @@ B는 공통 작업 응답 경로에서 `confirm_meal`, `submit_plate_image`, `co
 
 | 메서드 · 경로 | 기능 | 주요 입력 → 응답 |
 | --- | --- | --- |
-| GET /schools | 초등학교 후보 검색 | 검색어·지역 → 학교 ID·표시명·교육청 식별자 |
-| PUT /households/{hid}/meal-source | 급식 출처 설정 · 부모 | 초등학교 ID 또는 유치원·어린이집 유형·기대 버전 → 설정 |
-| POST /households/{hid}/school-meals/imports | NEIS 조회 또는 식단표 분석 · 부모 | 날짜 범위와 학교 참조 또는 식단표 사진 ID → 작업 |
-| GET /households/{hid}/school-meals | 날짜별 급식 조회 | 날짜 범위 → 날짜·끼니·메뉴·출처·알레르기 번호(없으면 미확인)·확인 상태 |
+| GET /schools | 초등학교 후보 검색 · 로그인 | `q`(2~100자)·`office_code`(선택)·`page`(기본 1) → `items[].{school_id,name,office_code,region}`·`next_page`. NEIS 조회 불가 시 `503 SCHOOL_DIRECTORY_UNAVAILABLE`, 프록시 요청 제한 시 `429` |
+| GET /households/{hid}/meal-source | 급식 출처 조회 · 부모 | 가구의 급식 출처와 현재 버전 |
+| PUT /households/{hid}/meal-source | 급식 출처 설정 · 부모 | 기관 유형·`expected_version` 공통. 초등학교는 `school_id`, 유치원·어린이집은 `institution_name` 필수 → 설정. 학교 없음은 `404 SCHOOL_NOT_FOUND`, NEIS 조회 불가는 `503 SCHOOL_DIRECTORY_UNAVAILABLE` |
+| POST /households/{hid}/school-meals/imports | NEIS 또는 식단표 사진 급식 등록 · 부모 | NEIS는 날짜 범위, 사진은 기관명·식단표 사진 ID → `202`, 작업 ID와 `queued` |
+| GET /households/{hid}/school-meals | 날짜별 급식 조회 · 활성 구성원 | `start`·`end`·`meal`(선택) → `{source_id, items}`. 날짜·끼니·메뉴·알레르기 번호·확인 상태 |
 
 C는 NEIS·식단표 사진 모두 `confirm_schedule_cells`로 기관·기간·날짜·끼니·메뉴 수정과 부모 확인을 받은 뒤 확정 저장한다. NEIS 조회 실패 시 **부모 확인 이력이 있고 학교·날짜·끼니가 모두 일치하는 저장 데이터만** 재사용하며, 사용 여부를 표시한다. 확인 이력이 없거나 미확인인 기존 저장값은 재사용하지 않는다. 적합한 값이 없으면 급식 정보 없음 상태로 저녁 계획을 계속한다. 부모 확인 전 초안은 추천·집계에 사용하지 않고, 알레르기 번호 누락은 확인 후에도 미확인(null)으로 유지한다. NEIS 영양값·알레르기 번호 응답 형식은 R6 확인 후 확정한다. API 키와 외부 응답 원문은 서버에서 관리한다.
+
+식단표 원문의 점심·중식은 `lunch`, 저녁·석식은 `dinner`, 시간대가 적혀 있지 않은 간식은 `snack`, 오전·오후 간식은 각각 `am_snack`·`pm_snack`으로 확인·저장한다. 알 수 없는 끼니는 부모 확인 대기에서 미확인으로 남긴다. 저녁 추천에서 참조하는 기관 급식은 확인된 `lunch`다.
+
+NEIS로 시작할 때는 먼저 가구에 초등학교 급식 출처를 설정한다. 같은 등록 경로에 UUID `Idempotency-Key` 헤더와 `{"source_type":"neis","start":"2026-12-01","end":"2026-12-31"}`을 보낸다. 날짜는 `YYYY-MM-DD` 형식이고 시작·종료일 포함 1~366일을 허용한다. 작업 생성 시 선택된 학교 ID를 저장한다. 초등학교 출처가 없으면 `409 NEIS_MEAL_SOURCE_REQUIRED`다. 날짜 범위를 바꿔 새 작업을 만들려면 새 요청 키를 사용한다.
+
+Worker에서 NEIS의 점심을 조회하고 행이 있으면 부모의 `confirm_schedule_cells` 응답을 기다린다. 결과 없음(`no_data`), 조회 불가(`unavailable`), 부모 확인 저장값 대체(`cached`)는 작업 결과의 `lookup_status`에 표시하고 새 급식을 저장하지 않는다. NEIS 메뉴 끝의 `(5.6.16)` 및 `5.6.16.` 표기에서 표준 번호 1~19를 읽는다. 번호가 없거나 모호하면 미확인(`null`)으로 남긴다.
+
+사진으로 시작할 때는 먼저 `POST /v1/households/{hid}/images`에 유형 `meal_schedule`로 업로드한다. 등록 요청에는 별도의 UUID `Idempotency-Key` 헤더와 `{"source_type":"photo","institution_name":"우리 유치원","image_id":"<업로드 결과의 image_id>"}`를 보낸다. 가구의 활성 부모만 요청할 수 있고, 처음 요청은 같은 가구의 저장 완료 식단표 사진만 사용한다. 사용할 수 없는 사진은 `404 IMAGE_NOT_FOUND`다.
+
+부모는 `GET /v1/households/{hid}/meal-source`로 설정을 읽는다. 초기값은 `version: 0, source: null`이다. `PUT`은 `{"expected_version":0,"kind":"kindergarten","institution_name":"우리 유치원"}`처럼 제출한다. `kind`는 `kindergarten`·`daycare`·`elementary_school`이며, 초등학교만 `school_id`에 `neis:<교육청코드>:<학교코드>`를 포함한다. 초등학교 공식 기관명은 학교 ID로 서버가 NEIS에서 조회하며, 앱은 기관명을 생략할 수 있다. 목록에서 찾을 수 없는 학교는 `404 SCHOOL_NOT_FOUND`다. 학교 검색 결과가 없으면 빈 목록을 반환하고, NEIS 연결 실패나 서버 인증키 미설정은 `503 SCHOOL_DIRECTORY_UNAVAILABLE`이다. 응답은 가구 ID·버전·`source: {kind, institution_name, source_id}`다. 버전 충돌은 `409 VERSION_CONFLICT`이며 변경 전 다시 조회한다. 초등학교 설정은 NEIS 조회 전에 요청 버전을 확인하고, 저장 트랜잭션 안에서도 다시 확인한다.
+
+급식 조회는 `GET /v1/households/{hid}/school-meals?start=2026-12-01&end=2026-12-31`로 요청한다. 날짜는 `YYYY-MM-DD` 형식이며 양끝을 포함해 1~366일이다. `meal` 생략 시 모든 끼니를 조회하고 지정 시 위 다섯 종류 중 하나로 제한한다. 가구의 활성 구성원이 현재 설정된 출처의 부모 확인 기록을 날짜 오름차순으로 읽는다. 같은 날짜의 끼니는 오전간식(`am_snack`) → 점심(`lunch`) → 오후간식(`pm_snack`) → 시간 미지정 간식(`snack`) → 석식(`dinner`) 순이다. 출처 미설정은 `{"source_id":null,"items":[]}`, 기간에 기록이 없으면 선택된 출처와 빈 `items`를 반환한다. 기록이 없는 날은 목록에 없고, 급식이 없다고 확인한 날은 해당 끼니의 `confirmed_empty: true`와 빈 `items`로 표시한다. 메뉴별 알레르기 번호 누락은 `null`이다. 가구 밖은 `404`, 저장 데이터 오류는 `500 SCHOOL_MEAL_DATA_INVALID`, 저장소 장애는 `503 SCHOOL_MEAL_STORE_UNAVAILABLE`이다.
+
+공개 HTTPS에서 학교 검색은 IP당 분당 20건(버스트 5), 전체 분당 120건(버스트 20)으로 제한한다. `429`에는 공통 JSON 본문이 없을 수 있으므로 앱은 잠시 후 재시도를 안내한다.
+
+사진 등록 요청의 기관명은 NFC와 공백을 정규화한다. 앱은 저장된 기관명을 사진 등록 요청에 사용하며, 새 요청의 기관명이 설정과 다르면 `409 MEAL_SOURCE_MISMATCH`다. 초등학교도 같은 기관명으로 식단표 사진을 등록할 수 있다. 그래프 C는 사진으로 판독하고, 부모가 확인한 급식을 선택된 학교 키(`neis:<교육청코드>:<학교코드>`)로 저장한다. 유치원·어린이집은 선택된 `photo:<기관명>` 키를 사용한다. 출처가 아직 없으면 요청의 기관명으로 `photo:<기관명>`에 등록한다. 그래프 A는 저장된 출처와 날짜에 해당하는 부모 확인 점심만 읽으며, 설정이 없으면 급식 정보 없이 진행한다.
+
+새 작업은 MySQL 커밋 뒤 Worker에 발행한다. 같은 키와 같은 입력을 다시 보낼 때는 출처가 바뀌거나 사진이 이미 정리됐어도 동일한 `202` 작업 ID를 반환한다. 같은 키의 다른 입력은 `409 IDEMPOTENCY_CONFLICT`다. 작업 상태와 재촬영·칸 확인은 기존 작업 조회 및 응답 API를 사용한다.
 
 ## D. 월간 리포트(구독 옵션)
 

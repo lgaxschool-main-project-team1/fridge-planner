@@ -62,9 +62,11 @@ def test_neis_dish_text_splits_menus_and_numbers():
 
 def test_meal_labels_map_without_guessing():
     assert meal_from_label("점심") == meal_from_label(" 중식 ") == "lunch"
+    assert meal_from_label("저녁") == meal_from_label("석식") == "dinner"
+    assert meal_from_label("간식") == "snack"
     assert meal_from_label("오전 간식") == "am_snack"
     assert meal_from_label("오후간식") == "pm_snack"
-    assert meal_from_label("석식") is None
+    assert meal_from_label("특식") is None
     assert meal_from_label(None) is None
 
 
@@ -163,6 +165,17 @@ def test_confirmed_rows_feed_build_school_meal():
         "items": [],
         "confirmed_empty": True,
     }
+    for meal in ("dinner", "snack"):
+        confirmed = {
+            "cells": [{"date": "2026-11-18", "meal": meal, "menus": [{"name": "우유"}]}],
+        }
+        rows.extend(rows_from_confirmation(confirmed, source_id=SOURCE))
+    assert [row["meal"] for row in rows if row["date"] == "2026-11-18"] == [
+        "lunch",
+        "pm_snack",
+        "dinner",
+        "snack",
+    ]
     lunch = build_school_meal(
         rows, source_id=SOURCE, meal_date=date(2026, 11, 18), allergies=["대두"]
     )
@@ -203,7 +216,7 @@ def test_confirmed_no_meal_is_not_an_error_and_differs_from_no_data():
     [
         ({"date": None, "meal": "lunch", "menus": [{"name": "쌀밥"}]}, "date"),
         ({"date": "2026-02-30", "meal": "lunch", "menus": [{"name": "쌀밥"}]}, "date"),
-        ({"date": "2026-11-18", "meal": "dinner", "menus": [{"name": "쌀밥"}]}, "meal"),
+        ({"date": "2026-11-18", "meal": "unknown", "menus": [{"name": "쌀밥"}]}, "meal"),
         ({"date": "2026-11-18", "meal": "lunch", "menus": []}, "confirmed_empty"),
         ({"date": "2026-11-18", "meal": "lunch", "menus": None}, "confirmed_empty"),
         ({"date": "2026-11-18", "meal": "lunch", "menus": [{"name": " "}]}, "name"),

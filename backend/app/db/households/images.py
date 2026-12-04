@@ -103,6 +103,42 @@ def read_image_content_key(
         return row[0] if row else None
 
 
+def read_stored_fridge_key(
+    connection: Connection, *, household_id: UUID, image_id: UUID
+) -> str | None:
+    """Resolve a fridge photo for the household of an already-authorized job."""
+    return _read_stored_original_key(connection, household_id, image_id, "fridge")
+
+
+def read_stored_plate_key(
+    connection: Connection, *, household_id: UUID, image_id: UUID
+) -> str | None:
+    """Resolve a plate photo for the household of an already-authorized job."""
+    return _read_stored_original_key(connection, household_id, image_id, "plate_after")
+
+
+def read_stored_schedule_key(
+    connection: Connection, *, household_id: UUID, image_id: UUID
+) -> str | None:
+    """Resolve a stored schedule photo for the household of an authorized job."""
+    return _read_stored_original_key(connection, household_id, image_id, "meal_schedule")
+
+
+def _read_stored_original_key(
+    connection: Connection, household_id: UUID, image_id: UUID, image_type: ImageType
+) -> str | None:
+    with closing(connection.cursor()) as cursor:
+        cursor.execute(
+            """
+            SELECT original_object_key FROM household_image
+            WHERE household_id = %s AND id = %s AND image_type = %s AND status = 'stored'
+            """,
+            (str(household_id), str(image_id), image_type),
+        )
+        row = cursor.fetchone()
+    return row[0] if row else None
+
+
 def reserve_image_upload(
     connection: Connection,
     *,

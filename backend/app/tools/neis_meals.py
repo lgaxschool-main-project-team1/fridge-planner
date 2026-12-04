@@ -1,6 +1,5 @@
 """Fetch NEIS lunches for the graph C parent-confirmation draft."""
 
-import json
 import logging
 import os
 import re
@@ -8,27 +7,15 @@ from datetime import date, datetime
 from http.client import HTTPException
 from typing import Any
 from urllib.error import URLError
-from urllib.parse import urlencode
-from urllib.request import urlopen
 
 from app.planning.school_meal import parse_neis_dishes
+from app.tools.neis_client import SOURCE_PATTERN, fetch_neis_json
 
 logger = logging.getLogger(__name__)
 
 NEIS_ENDPOINT = "https://open.neis.go.kr/hub/mealServiceDietInfo"
 PAGE_SIZE = 1_000
 MAX_RANGE_DAYS = 366
-MAX_RESPONSE_BYTES = 4 * 1024 * 1024
-SOURCE_PATTERN = re.compile(r"neis:([A-Z][0-9]{2}):([0-9]{7})")
-
-
-def _get_json(params: dict[str, str]) -> Any:
-    url = f"{NEIS_ENDPOINT}?{urlencode(params)}"
-    with urlopen(url, timeout=5) as response:
-        body = response.read(MAX_RESPONSE_BYTES + 1)
-    if len(body) > MAX_RESPONSE_BYTES:
-        raise ValueError("NEIS response is too large")
-    return json.loads(body)
 
 
 def _parse_rows(
@@ -146,7 +133,7 @@ def fetch_neis_meals(source_id: str, start: str, end: str) -> dict[str, Any]:
     }
     try:
         rows = _parse_rows(
-            _get_json(params),
+            fetch_neis_json(params, endpoint=NEIS_ENDPOINT),
             source_id=source_id,
             office=office,
             school=school,

@@ -1,17 +1,24 @@
 """Worker adapters for dinner planning and NEIS school meal registration."""
 
 from collections.abc import Callable
+from contextlib import closing
 from functools import lru_cache
 from typing import Any
 from uuid import UUID
 
-from app.db.meal_records import refresh_dinner_balance, save_meal_record
+from pymysql.err import MySQLError
+
+from app.db.connection import open_mysql
+from app.db.meal_records import enqueue_meal_photo_cleanup, refresh_dinner_balance, save_meal_record
 from app.db.school_meals import save_school_meals
 from app.jobs.worker_claim import ClaimedJob
 from app.planning.catalog import Catalog, load_catalog
 from app.planning.menu_tools import R3MenuTools
 from app.planning.school_meal import build_school_meal
-from app.tools.errors import VisionUnavailable
+from app.tools.errors import PlateCleanupNotQueued
+from app.tools.images.fridge import FridgePhotoTools
+from app.tools.images.plate_photo import PlatePhotoTools
+from app.tools.images.schedule import SchedulePhotoTools
 from app.tools.menu_context import build_menu_context
 from app.tools.school_meal_fallback import fetch_neis_meals_with_fallback
 
@@ -38,12 +45,13 @@ def create_tools_factory(
 
 
 class DinnerPlanTools(R3MenuTools):
-    """Use real rules and consent-filtered data with photo recognition disabled."""
+    """Use real rules and consent-filtered data for dinner planning."""
 
     def __init__(self, job: ClaimedJob, catalog: Catalog):
         super().__init__(catalog)
         self.household_id = job.household_id
         self.skip_challenge_today = job.request_payload.get("skip_challenge_today") is True
+        self.fridge_photos = FridgePhotoTools(job.household_id)
 
     def _require_household(self, household_id: str) -> None:
         if household_id != self.household_id:
@@ -51,12 +59,11 @@ class DinnerPlanTools(R3MenuTools):
 
     def load_menu_context(self, household_id: str, meal_date: str) -> dict[str, Any]:
         self._require_household(household_id)
-        # The household source, child and meal history readers are not wired yet.
+        # Child and meal history readers are not wired yet.
         context = build_menu_context(
             self.household_id,
             meal_date,
             child_id="",
-            school_source_id=None,
             dinners=[],
             favorite_menu_ids=[],
             recent_menu_ids=[],
@@ -70,10 +77,10 @@ class DinnerPlanTools(R3MenuTools):
     build_school_meal = staticmethod(build_school_meal)
 
     def check_photo_quality(self, image_id: str) -> dict[str, Any]:
-        return {"ok": False, "reason": "vision_unavailable"}
+        return self.fridge_photos.check_photo_quality(image_id)
 
     def recognize_ingredients(self, image_id: str, required: list[dict]) -> dict[str, Any]:
-        raise VisionUnavailable("Fridge Vision is not configured")
+        return self.fridge_photos.recognize_ingredients(image_id, required)
 
     def load_label_context(self, household_id: str, ingredient_ids: list[str]) -> dict[str, Any]:
         self._require_household(household_id)
@@ -88,10 +95,11 @@ class DinnerPlanTools(R3MenuTools):
 
 
 class SchoolMealTools:
-    """Use real NEIS and storage; reject photo operations until job ownership is wired."""
+    """Use real NEIS, storage and document-aware inspection for a school-meal job."""
 
     def __init__(self, job: ClaimedJob):
         self.job = job
+        self.schedule_photos = SchedulePhotoTools(job.household_id)
 
     def fetch_neis_meals(self, source_id: str, start: str, end: str) -> dict[str, Any]:
         return fetch_neis_meals_with_fallback(
@@ -104,35 +112,67 @@ class SchoolMealTools:
         return save_school_meals(source_id, rows, job_id)
 
     def check_schedule_quality(self, image_id: str) -> dict[str, Any]:
-        return {"ok": False, "issues": ["schedule_unreadable"]}
+        return self.schedule_photos.check(image_id)
 
     def recognize_schedule(self, image_id: str) -> dict[str, Any]:
-        raise ValueError("Schedule Vision is not configured")
+        return self.schedule_photos.recognize(image_id)
 
     def delete_schedule_image(self, image_id: str) -> dict[str, bool]:
-        return {"deleted": False}
+        return self.schedule_photos.delete(image_id)
 
 
 class MealRecordTools:
-    """Record a child dinner; the optional photo path waits for the Vision integration."""
+    """Record a child dinner and adapt the optional plate photograph tools."""
 
     def __init__(self, job: ClaimedJob):
         self.job = job
+        vegetable = job.request_payload.get("plan", {}).get("challenge_vegetable")
+        self.plate_photos = PlatePhotoTools(
+            job.household_id, vegetable if isinstance(vegetable, str) else None
+        )
 
-    def save_meal_record(self, record: dict[str, Any], job_id: str) -> dict[str, Any]:
+    def save_meal_record(
+        self,
+        record: dict[str, Any],
+        job_id: str,
+        *,
+        photo_cleanup: dict[str, dict[str, float] | None] | None = None,
+    ) -> dict[str, Any]:
         if (
             job_id != self.job.job_id
             or record["household_id"] != self.job.household_id
             or record["child_id"] != self.job.request_payload["child_id"]
         ):
             raise ValueError("Meal record does not belong to the claimed job")
-        return save_meal_record(record, job_id)
+        return save_meal_record(record, job_id, photo_cleanup=photo_cleanup)
 
     refresh_balance = staticmethod(refresh_dinner_balance)
 
     def check_plate_photo(self, image_id: str) -> dict[str, Any]:
-        # B3 handles this as an unavailable reference without reading or deleting it.
-        raise PermissionError("Plate photo tools are not connected")
+        return self.plate_photos.check_plate_photo(image_id)
+
+    def read_plate_state(self, image_id: str, menu_name: str) -> dict[str, Any]:
+        return self.plate_photos.read_plate_state(image_id)
+
+    def delete_plate_image(self, image_id: str) -> dict[str, Any]:
+        self.plate_photos.require_rejected(image_id)
+        try:
+            with open_mysql() as connection, closing(connection.cursor()) as cursor:
+                queued = enqueue_meal_photo_cleanup(
+                    cursor,
+                    job_id=self.job.job_id,
+                    household_id=self.job.household_id,
+                    image_id=image_id,
+                    crop=None,
+                )
+        except (MySQLError, OSError, ValueError, KeyError):
+            raise PlateCleanupNotQueued("Rejected plate cleanup could not be queued") from None
+        if not queued:
+            return {"image_id": image_id, "status": "skipped"}
+        return self.plate_photos.finalize(image_id, None)
+
+    def finalize_plate_image(self, image_id: str, calendar_crop: dict | None) -> dict[str, Any]:
+        return self.plate_photos.finalize(image_id, calendar_crop)
 
 
 @lru_cache(maxsize=1)

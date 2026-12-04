@@ -27,6 +27,20 @@ from app.api.main import app
             "DinnerPlanAccepted",
             ("401", "404", "409", "422", "503"),
         ),
+        (
+            "/v1/households/{hid}/school-meals",
+            "get",
+            "200",
+            "SchoolMealList",
+            ("401", "404", "422", "500", "503"),
+        ),
+        (
+            "/v1/households/{hid}/school-meals/imports",
+            "post",
+            "202",
+            "SchoolMealImportAccepted",
+            ("401", "403", "404", "409", "422", "503"),
+        ),
     ],
 )
 def test_workflow_api_documents_success_and_errors(path, method, success_status, model, errors):
@@ -69,6 +83,8 @@ def test_snapshot_schema_includes_nullable_graph_data():
         ("/households/{hid}/consents", "put", "200", (401, 403, 404, 409, 503)),
         ("/households/{hid}/profile", "get", "200", (401, 403, 404, 503)),
         ("/households/{hid}/profile", "patch", "200", (401, 403, 404, 409, 503)),
+        ("/households/{hid}/meal-source", "get", "200", (401, 403, 404, 503)),
+        ("/households/{hid}/meal-source", "put", "200", (401, 403, 404, 409, 503)),
         ("/households/{hid}/invitations", "post", "201", (401, 403, 404, 409, 503)),
         ("/invitations/accept", "post", "201", (401, 404, 409, 503)),
         ("/households/{hid}/images", "post", "201", (401, 403, 404, 409, 413, 415, 503)),

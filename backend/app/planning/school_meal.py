@@ -339,6 +339,9 @@ def build_school_meal(
 MEAL_LABELS = {
     "점심": "lunch",
     "중식": "lunch",
+    "저녁": "dinner",
+    "석식": "dinner",
+    "간식": "snack",
     "오전간식": "am_snack",
     "오후간식": "pm_snack",
 }
@@ -347,15 +350,13 @@ STORED_MEALS = frozenset(MEAL_LABELS.values())
 _CIRCLED = {chr(0x2460 + i): i + 1 for i in range(20)}  # ① .. ⑳
 _MARK_ONLY = re.compile(r"^[\s\d.,()①-⑳]+$")
 _NEIS_TRAILING = re.compile(r"\s*\(\s*\d{1,2}(?:\s*[.,]\s*\d{1,2})*\s*\.?\s*\)\s*$")
+_NEIS_DOTTED_TRAILING = re.compile(r"(?<![0-9.,])\s*(?:[0-9]+\.)+\s*$")
 _NUMBER_GROUP = re.compile(r"\s*\(\s*\d[\d\s.,]*\)\s*$")
 _BR = re.compile(r"<\s*br\s*/?\s*>", re.IGNORECASE)
 
 
 def meal_from_label(label: Any) -> str | None:
-    """'점심'·'중식' → lunch, '오전간식'·'오후간식' → am/pm_snack, anything else → None.
-
-    None means the label is unknown: ask the parent in C6, never guess.
-    """
+    """Map known labels; leave unknown labels for parent confirmation."""
     if not isinstance(label, str):
         return None
     return MEAL_LABELS.get("".join(label.split()))
@@ -397,7 +398,7 @@ def parse_neis_dishes(ddish_nm: Any) -> list[dict[str, Any]]:
         if not raw:
             continue
         name, numbers = raw, None
-        found = _NEIS_TRAILING.search(raw)
+        found = _NEIS_TRAILING.search(raw) or _NEIS_DOTTED_TRAILING.search(raw)
         if found and found.start() > 0:
             numbers = parse_allergy_marking(found.group(0))
             if numbers is not None:
@@ -406,7 +407,9 @@ def parse_neis_dishes(ddish_nm: Any) -> list[dict[str, Any]]:
                 # the last one would drop 7 as if confirmed, so keep it unconfirmed.
                 # Any further number-like group, valid or not ("(25)"), means the
                 # list is incomplete: strip it from the name, keep numbers unconfirmed.
-                while (more := _NUMBER_GROUP.search(name)) and more.start() > 0:
+                while (
+                    more := _NUMBER_GROUP.search(name) or _NEIS_DOTTED_TRAILING.search(name)
+                ) and more.start() > 0:
                     name = name[: more.start()]
                     numbers = None
         name = name.strip().strip("#*★♣●").strip()
