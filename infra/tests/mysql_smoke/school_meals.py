@@ -5,13 +5,85 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from datetime import datetime
 from threading import Barrier
+from unittest.mock import patch
 from uuid import uuid4
 
+from fastapi import Response
+
+from app.api import school_meals
+from app.api.auth import AuthenticatedUser, HouseholdMembership
 from app.db.connection import open_mysql
 from app.db.school_meals import SchoolMealSaveConflict, save_school_meals
 
 
+def verify_photo_import() -> None:
+    home = uuid4()
+    household = str(home)
+    actor, image_id, key = str(uuid4()), uuid4(), str(uuid4())
+    user = AuthenticatedUser(
+        actor, frozenset({household}), (HouseholdMembership(household, "parent"),)
+    )
+    request = school_meals.SchoolMealPhotoImport(
+        source_type="photo", institution_name="스모크 유치원", image_id=image_id
+    )
+
+    with open_mysql() as connection, closing(connection.cursor()) as cursor:
+        cursor.execute("INSERT INTO app_user (id) VALUES (%s)", (actor,))
+        cursor.execute(
+            "INSERT INTO household (id, display_name) VALUES (%s, 'Photo smoke')", (household,)
+        )
+        cursor.execute(
+            "INSERT INTO household_membership (household_id, user_id, role) "
+            "VALUES (%s, %s, 'parent')",
+            (household, actor),
+        )
+
+    with (
+        patch.dict("os.environ", {"ONEEAT_JOB_READER": "mysql"}),
+        patch.object(school_meals, "publish_job") as publish,
+    ):
+        missing = school_meals.start_school_meal_import(home, request, Response(), user, key)
+        assert missing.status_code == 404
+        publish.assert_not_called()
+
+        with open_mysql() as connection, closing(connection.cursor()) as cursor:
+            cursor.execute(
+                """
+                INSERT INTO household_image (id, household_id, uploaded_by, image_type,
+                    status, original_object_key, created_at, updated_at)
+                VALUES (%s, %s, %s, 'meal_schedule', 'stored', %s,
+                        UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))
+                """,
+                (str(image_id), household, actor, f"photo-import-smoke/{image_id}"),
+            )
+
+        accepted = school_meals.start_school_meal_import(home, request, Response(), user, key)
+        publish.assert_called_once_with(accepted.job_id)
+
+        with open_mysql() as connection, closing(connection.cursor()) as cursor:
+            cursor.execute(
+                "SELECT graph, status, request_payload FROM agent_job WHERE id = %s",
+                (accepted.job_id,),
+            )
+            graph, status, payload = cursor.fetchone()
+            assert (graph, status) == ("school_meal", "queued")
+            assert json.loads(payload)["image_id"] == str(image_id)
+            cursor.execute(
+                "UPDATE household_image SET status = 'deleted' WHERE id = %s", (str(image_id),)
+            )
+
+        replay = school_meals.start_school_meal_import(home, request, Response(), user, key)
+        assert replay == accepted
+        changed = request.model_copy(update={"institution_name": "다른 유치원"})
+        conflict = school_meals.start_school_meal_import(home, changed, Response(), user, key)
+        assert conflict.status_code == 409
+        publish.assert_called_once_with(accepted.job_id)
+
+    print("MySQL school meal photo import: rollback, enqueue once, replay after deletion verified.")
+
+
 def main() -> None:
+    verify_photo_import()
     household, other_household = str(uuid4()), str(uuid4())
     first, replacement, other_job, delayed, same_time, unconfirmed = (
         str(uuid4()) for _ in range(6)
@@ -115,9 +187,7 @@ def main() -> None:
         )
         assert cursor.fetchone() == (5,)
 
-    print(
-        "MySQL school meals: late or equal-time confirmations did not replace newer meals."
-    )
+    print("MySQL school meals: late or equal-time confirmations did not replace newer meals.")
     print(
         "MySQL school meals: concurrent replay, replacement, household isolation and null verified."
     )

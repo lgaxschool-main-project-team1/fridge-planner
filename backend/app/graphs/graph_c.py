@@ -323,13 +323,16 @@ def build_graph_c(tools: SchoolMealTools, checkpointer):
             return "confirm"
         return "unreadable" if state["attempts"] >= 3 else "request_photo"
 
+    def after_start(state: SchoolMealState) -> str:
+        if state["source_type"] == "neis":
+            return "lookup"
+        return "inspect_photo" if state.get("image_id") else "request_photo"
+
     graph = StateGraph(SchoolMealState)
     for node in (start, lookup, request_photo, inspect_photo, confirm, unreadable, save):
         graph.add_node(node.__name__, node)
     graph.add_edge(START, "start")
-    graph.add_conditional_edges(
-        "start", lambda state: state["source_type"], {"neis": "lookup", "photo": "request_photo"}
-    )
+    graph.add_conditional_edges("start", after_start, ["lookup", "inspect_photo", "request_photo"])
     graph.add_conditional_edges(
         "lookup", lambda state: END if state.get("result") else "confirm", [END, "confirm"]
     )
