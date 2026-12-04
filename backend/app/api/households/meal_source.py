@@ -22,7 +22,8 @@ from app.db.households.meal_source import (
     read_meal_source,
     update_meal_source,
 )
-from app.tools.neis_meals import SOURCE_PATTERN
+from app.tools.neis_client import SOURCE_PATTERN
+from app.tools.neis_schools import SchoolDirectoryUnavailable, get_school_name
 
 router = APIRouter(prefix="/v1", tags=["households"])
 logger = logging.getLogger(__name__)
@@ -35,9 +36,10 @@ class MealSourceUpdate(BaseModel):
 
     expected_version: Annotated[int, Field(strict=True, ge=0, le=2**63 - 1)]
     kind: MealSourceKind
-    institution_name: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
-    ]
+    institution_name: (
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+        | None
+    ) = None
     school_id: Annotated[str, Field(max_length=16)] | None = None
 
     @model_validator(mode="after")
@@ -47,6 +49,8 @@ class MealSourceUpdate(BaseModel):
                 raise ValueError("Elementary schools require a valid NEIS school ID")
         elif self.school_id is not None:
             raise ValueError("School ID is only used for elementary schools")
+        elif self.institution_name is None:
+            raise ValueError("Photo sources require an institution name")
         return self
 
 
@@ -90,6 +94,10 @@ def _store_error() -> JSONResponse:
     )
 
 
+def _version_conflict() -> JSONResponse:
+    return api_error(409, "VERSION_CONFLICT", "급식 출처를 다시 조회해 주세요.", no_store=True)
+
+
 @router.get(
     MEAL_SOURCE_ROUTE,
     response_model=MealSourceResponse,
@@ -124,11 +132,34 @@ def put_meal_source(
     if error := _access_error(str(hid), user):
         return error
     assert user is not None
-    source = MealSource(
-        kind=request.kind,
-        institution_name=normalize_institution_name(request.institution_name),
-        source_id=request.school_id or photo_source_id(request.institution_name),
-    )
+    if request.school_id is not None:
+        # Reject stale requests before calling NEIS. The write transaction still
+        # checks the version again in case it changed during the remote lookup.
+        try:
+            with open_mysql() as connection:
+                version, _ = read_meal_source(connection, household_id=str(hid))
+        except (MySQLError, OSError):
+            return _store_error()
+        if version != request.expected_version:
+            return _version_conflict()
+        try:
+            official_name = get_school_name(request.school_id)
+        except SchoolDirectoryUnavailable:
+            return api_error(
+                503,
+                "SCHOOL_DIRECTORY_UNAVAILABLE",
+                "학교 정보를 잠시 후 다시 시도해 주세요.",
+                no_store=True,
+            )
+        if official_name is None:
+            return api_error(404, "SCHOOL_NOT_FOUND", "초등학교를 찾을 수 없습니다.", no_store=True)
+        institution_name = normalize_institution_name(official_name)
+        source_id = request.school_id
+    else:
+        assert request.institution_name is not None
+        institution_name = normalize_institution_name(request.institution_name)
+        source_id = photo_source_id(institution_name)
+    source = MealSource(request.kind, institution_name, source_id)
     try:
         with open_mysql() as connection:
             saved = update_meal_source(
@@ -143,7 +174,7 @@ def put_meal_source(
     except MealSourceForbidden:
         return api_error(403, "FORBIDDEN", "급식 출처는 부모만 관리할 수 있습니다.", no_store=True)
     except MealSourceVersionConflict:
-        return api_error(409, "VERSION_CONFLICT", "급식 출처를 다시 조회해 주세요.", no_store=True)
+        return _version_conflict()
     except (MySQLError, OSError):
         return _store_error()
     return _response(hid, response, *saved)

@@ -9,6 +9,8 @@ from app.api.auth import AuthenticatedUser, HouseholdMembership, get_authenticat
 from app.api.households import meal_source
 from app.api.main import app
 from app.db.households.meal_source import MealSourceVersionConflict
+from app.tools import neis_schools
+from app.tools.neis_schools import SchoolDirectoryUnavailable
 
 HOUSEHOLD = str(uuid4())
 ACTOR = str(uuid4())
@@ -23,6 +25,7 @@ def api(monkeypatch):
     )
     monkeypatch.setitem(app.dependency_overrides, get_authenticated_user, lambda: user)
     monkeypatch.setattr(meal_source, "open_mysql", nullcontext)
+    monkeypatch.setattr(meal_source, "get_school_name", lambda _: "공식 초등학교")
     read = Mock(return_value=(0, None))
     update = Mock(side_effect=lambda _connection, **kwargs: (1, kwargs["source"]))
     monkeypatch.setattr(meal_source, "read_meal_source", read)
@@ -56,7 +59,8 @@ def test_update_returns_the_canonical_source(api, overrides, source_id):
     assert response.status_code == 200
     assert response.headers["Cache-Control"] == "no-store"
     assert response.json()["version"] == 1
-    assert response.json()["source"]["institution_name"] == "우리 어린이집"
+    name = "공식 초등학교" if "school_id" in overrides else "우리 어린이집"
+    assert response.json()["source"]["institution_name"] == name
     assert response.json()["source"]["source_id"] == source_id
     assert update.call_args.kwargs["expected_version"] == 0
     assert update.call_args.kwargs["user_id"] == ACTOR
@@ -100,4 +104,67 @@ def test_source_setting_is_parent_only(api, monkeypatch, user, status):
     assert client.get(PATH).status_code == status
     assert client.put(PATH, json=BODY).status_code == status
     read.assert_not_called()
+    update.assert_not_called()
+
+
+def test_elementary_selection_needs_only_school_id(api, monkeypatch):
+    client, _, update = api
+    lookup = Mock(return_value=None)
+    monkeypatch.setattr(meal_source, "get_school_name", lookup)
+    body = {"expected_version": 0, "kind": "elementary_school", "school_id": "neis:B10:1234567"}
+    assert client.put(PATH, json=body).status_code == 404
+    update.assert_not_called()
+    lookup.return_value = "공식 초등학교"
+    response = client.put(PATH, json=body)
+    assert response.status_code == 200
+    assert response.json()["source"]["institution_name"] == "공식 초등학교"
+
+
+def test_stale_elementary_selection_skips_neis(api, monkeypatch):
+    client, read, update = api
+    read.return_value = (1, None)
+    lookup = Mock(side_effect=SchoolDirectoryUnavailable)
+    monkeypatch.setattr(meal_source, "get_school_name", lookup)
+
+    response = client.put(
+        PATH,
+        json={"expected_version": 0, "kind": "elementary_school", "school_id": "neis:B10:1234567"},
+    )
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "VERSION_CONFLICT"
+    lookup.assert_not_called()
+    update.assert_not_called()
+
+
+def test_elementary_selection_rechecks_version_after_neis(api):
+    client, _, update = api
+    update.side_effect = MealSourceVersionConflict
+
+    response = client.put(
+        PATH,
+        json={"expected_version": 0, "kind": "elementary_school", "school_id": "neis:B10:1234567"},
+    )
+
+    assert response.status_code == 409
+    update.assert_called_once()
+
+
+def test_elementary_selection_returns_503_for_malformed_school_metadata(api, monkeypatch):
+    client, _, update = api
+    monkeypatch.setenv("ONEEAT_NEIS_API_KEY", "test-only")
+    monkeypatch.setattr(meal_source, "get_school_name", neis_schools.get_school_name)
+    monkeypatch.setattr(
+        neis_schools,
+        "fetch_neis_json",
+        Mock(return_value={"schoolInfo": [{"head": []}, {"row": []}]}),
+    )
+
+    response = client.put(
+        PATH,
+        json={"expected_version": 0, "kind": "elementary_school", "school_id": "neis:B10:1234567"},
+    )
+
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "SCHOOL_DIRECTORY_UNAVAILABLE"
     update.assert_not_called()
