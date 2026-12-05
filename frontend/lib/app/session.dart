@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:http/http.dart' as http;
 import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart' show OAuthToken;
 
 import 'kakao_login.dart';
@@ -20,14 +21,16 @@ enum AppMode { none, demo, live }
 
 /// 앱 전체 상태: 모드(시연/실연동), 로그인, 현재 가구·역할·프로필·동의.
 class Session extends ChangeNotifier {
-  Session._(this.prefs) {
+  Session._(this.prefs, {http.Client? client}) {
     keys = IdempotencyKeys(prefs);
     api = OneEatApi(
-        ApiClient(baseUrl: AppConfig.apiBase, token: () async => _token, onUnauthorized: _onUnauthorized), keys);
+        ApiClient(baseUrl: AppConfig.apiBase, token: () async => _token, onUnauthorized: _onUnauthorized, client: client),
+        keys);
   }
 
-  static Future<Session> create() async {
-    final s = Session._(await SharedPreferences.getInstance());
+  /// [client]는 테스트에서 응답 순서를 제어할 때만 넣는다.
+  static Future<Session> create({@visibleForTesting http.Client? client}) async {
+    final s = Session._(await SharedPreferences.getInstance(), client: client);
     await s._restore();
     return s;
   }

@@ -68,6 +68,67 @@ String photoRejectMessage(ApiException e) {
   };
 }
 
+/// 업로드 거절과 같은 코드가 재촬영 대기의 reason으로 소문자로 온다(R6 #244). 같은 문구로 보여 준다.
+const _uploadRejectCodes = {
+  'IMAGE_TOO_SMALL',
+  'IMAGE_LIGHTING',
+  'IMAGE_BLURRY',
+  'FACE_DETECTED',
+  'INVALID_IMAGE',
+  'IMAGE_TOO_LARGE',
+  'UNSUPPORTED_IMAGE_FORMAT',
+};
+
+/// 냉장고 사진 재촬영 안내(submit_fridge_image의 reason·retake_target, #210).
+/// - 품질 검사 코드(image_blurry 등, 대소문자 무관): 업로드 거절(#209)과 같은 문구
+/// - Vision 사유(fridge_vision §2)·사진 문제(photo_issues.type): 이유 + 다시 찍을 위치
+/// 신선도·상태를 판단하는 말은 쓰지 않는다.
+String fridgeRetakeText(Object? reason, Object? target) {
+  const limit = ' (재촬영·질문은 합쳐서 최대 2번이에요)';
+  final code = reason is String ? reason.toUpperCase() : null;
+  if (code != null && _uploadRejectCodes.contains(code)) {
+    return '${photoRejectMessage(ApiException(422, code: code))}$limit';
+  }
+  final where = target is Map ? (fridgeZoneText[target['fridge_zone']] ?? frameRegionText[target['frame_region']]) : null;
+  final why = switch (reason is String ? reason.toLowerCase() : null) {
+    'blur' || 'blurry' => '사진이 흐려요.',
+    'dark' => '사진이 어두워요.',
+    'cropped' => '일부가 잘렸어요.',
+    'occluded' || 'partially_occluded' => '다른 물건에 가려졌어요.',
+    'region_unclear' => '그 부분이 잘 안 보였어요.',
+    'label_unreadable' => '포장 글씨를 읽기 어려웠어요.',
+    'ambiguous_item' => '비슷한 재료와 구별하기 어려웠어요.',
+    'unreadable' => '사진을 읽기 어려웠어요.',
+    'photo_unavailable' => '사진을 불러오지 못했어요.',
+    'vision_unavailable' => '사진 확인을 지금 쓸 수 없어요.',
+    _ => '재료가 잘 안 보였어요.',
+  };
+  final place = where == null ? '냉장고 전체가 보이게' : '$where${_iga(where)} 잘 보이게';
+  return '$why $place 다시 찍어 주세요.$limit';
+}
+
+/// 접시 사진 재요청(submit_plate_image)의 issues → 안내(그래프 B3, #212).
+/// 서버는 품질 코드(image_blurry 등)를 소문자로, 검사 실패는 check_failed, 그 밖은 plate_unreadable로 준다.
+/// 사진은 선택이라 건너뛰어도 된다는 점을 함께 알린다.
+/// B3는 이미 올라간 원본을 검사한 뒤 삭제를 시도하고, 저장소 장애면 정리 대기에 남을 수 있어 '저장하지 않았어요'로 단정하지 않는다(PR 268 리뷰).
+String plateIssueText(List<String> issues) {
+  final codes = [for (final i in issues) i.toUpperCase()];
+  if (codes.contains('FACE_DETECTED')) return '얼굴이 보여 이 사진을 사용할 수 없어요. 접시만 나오게 다시 찍거나 건너뛰어도 괜찮아요.';
+  for (final c in codes) {
+    if (_uploadRejectCodes.contains(c)) return photoRejectMessage(ApiException(422, code: c));
+  }
+  if (codes.contains('CHECK_FAILED')) return '사진 확인이 잠시 어려웠어요. 다시 올리거나 건너뛰어도 괜찮아요.';
+  return '사진을 확인하기 어려웠어요. 밝은 곳에서 접시 전체가 보이게 다시 찍어 주세요.';
+}
+
+/// 재료 확인 질문(confirm_ingredients)의 reason(#244): 사진으로 확인하지 못한 이유 → (제목, 안내).
+/// 이 질문은 재촬영 없이 묻는 최종 재료 확인이다. 모르는 값이면 null(기본 안내를 쓴다).
+(String, String)? confirmReasonText(Object? reason) => switch (reason is String ? reason.toLowerCase() : null) {
+      'vision_unavailable' => ('사진 확인을 지금 쓸 수 없어요', '한 탭으로 확인해 주세요. 모르면 "이 재료 없이"를 고를 수 있어요.'),
+      'photo_unavailable' => ('사진을 불러오지 못했어요', '한 탭으로 확인해 주세요. 모르면 "이 재료 없이"를 고를 수 있어요.'),
+      _ => null,
+    };
+
 /// Vision 재촬영 사유·위치 → 안내(state §6 '모르겠어요' 처리, fridge_vision enum)
 const fridgeZoneText = {
   'upper_shelf': '위 칸',

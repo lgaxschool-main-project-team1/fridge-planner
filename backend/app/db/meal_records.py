@@ -16,6 +16,81 @@ _RETRYABLE_MYSQL_CODES = frozenset({1205, 1213, 2006, 2013})
 _SAVE_ATTEMPTS = 3
 
 
+class MealRecordChildNotFound(Exception):
+    """The requested identity is not a child in the current household profile."""
+
+
+def require_meal_record_child(connection: Connection, household_id: str, child_id: str) -> None:
+    with closing(connection.cursor()) as cursor:
+        cursor.execute(
+            "SELECT profile FROM household_profile WHERE household_id=%s",
+            (household_id,),
+        )
+        row = cursor.fetchone()
+    if row is None or not any(
+        member["kind"] == "child" and member["member_id"] == child_id
+        for member in json.loads(row[0])["members"]
+    ):
+        raise MealRecordChildNotFound
+
+
+def read_meal_records(
+    connection: Connection, household_id: str, child_id: str, start: date, end: date
+) -> list[dict[str, Any]]:
+    with closing(connection.cursor()) as cursor:
+        cursor.execute(
+            """
+            SELECT record FROM meal_record
+            WHERE household_id=%s AND child_id=%s AND meal_date BETWEEN %s AND %s
+              AND record IS NOT NULL
+            ORDER BY meal_date
+            """,
+            (household_id, child_id, start, end),
+        )
+        return [json.loads(raw) for (raw,) in cursor.fetchall()]
+
+
+def read_calendar_records(
+    connection: Connection, household_id: str, child_id: str, start: date, end: date
+) -> dict[date, tuple[dict[str, Any], str | None]]:
+    with closing(connection.cursor()) as cursor:
+        cursor.execute(
+            """
+            SELECT m.meal_date, m.record, i.id
+            FROM meal_record AS m
+            LEFT JOIN household_image AS i
+              ON i.id = JSON_UNQUOTE(JSON_EXTRACT(m.record, '$.plate_image_id'))
+             AND i.household_id = m.household_id
+             AND i.image_type = 'plate_after'
+             AND i.status = 'finalized' AND i.finalized_object_key IS NOT NULL
+            WHERE m.household_id=%s AND m.child_id=%s AND m.meal_date BETWEEN %s AND %s
+              AND m.record IS NOT NULL
+            """,
+            (household_id, child_id, start, end),
+        )
+        return {day: (json.loads(raw), image_id) for day, raw, image_id in cursor.fetchall()}
+
+
+def read_pending_meal_days(
+    connection: Connection, household_id: str, child_id: str, start: date, end: date
+) -> set[date]:
+    with closing(connection.cursor()) as cursor:
+        cursor.execute(
+            """
+            SELECT DISTINCT p.meal_date
+            FROM dinner_plan AS p
+            JOIN dinner_plan_child_job AS c ON c.plan_id = p.id
+            JOIN agent_job AS j ON j.id = c.job_id AND j.household_id = p.household_id
+            WHERE p.household_id=%s AND c.child_id=%s AND p.meal_date BETWEEN %s AND %s
+              AND j.graph = 'meal_record'
+              AND (j.status IN ('queued', 'resuming', 'running')
+                   OR (j.status = 'waiting' AND j.deadline_at > UTC_TIMESTAMP(6)))
+            """,
+            (household_id, child_id, start, end),
+        )
+        return {day for (day,) in cursor.fetchall()}
+
+
 def enqueue_meal_photo_cleanup(
     cursor, *, job_id: str, household_id: str, image_id: str, crop: dict | None
 ) -> bool:
@@ -129,15 +204,8 @@ def write_meal_record(
 def refresh_dinner_balance(household_id: str, child_id: str, meal_date: str) -> dict[str, Any]:
     day = date.fromisoformat(meal_date)
     start = day - timedelta(days=6)
-    with open_mysql() as connection, closing(connection.cursor()) as cursor:
-        cursor.execute(
-            """
-            SELECT record FROM meal_record
-            WHERE household_id=%s AND child_id=%s AND meal_date BETWEEN %s AND %s
-            """,
-            (household_id, child_id, start, day),
-        )
-        records = [json.loads(raw) for (raw,) in cursor.fetchall()]
+    with open_mysql() as connection:
+        records = read_meal_records(connection, household_id, child_id, start, day)
     return weekly_balance(
         start, [], records, household_id=household_id, child_id=child_id, school_source_id=None
     )
