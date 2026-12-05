@@ -2,11 +2,13 @@
 allergen (국간장→밀) names it at the label check. Filtering does not change."""
 
 import copy
+import json
 
 import pytest
 from conftest import VERIFIED_EVIDENCE, all_labels, base_conditions, make_catalog
 
 from app.planning import menu_tools, rules
+from app.planning.catalog import DATA_DIR, CatalogError, load_catalog
 from app.planning.conditions import parse
 from app.planning.menu_tools import R3MenuTools
 from app.planning.planner import active_rows
@@ -76,3 +78,15 @@ def test_detail_shows_the_caution_only_on_label_rows(catalog, monkeypatch):
     assert by_id["soup_soy_sauce"]["allergen_ingredients"] is None
     assert by_id["soup_soy_sauce"]["check_allergens"] == ["밀"]
     assert all(r["check_allergens"] == [] for i, r in by_id.items() if i != "soup_soy_sauce")
+
+
+@pytest.mark.parametrize("value", [["밀오타"], "밀", [1]])
+def test_catalog_rejects_unsupported_caution_names(tmp_path, value):
+    # #277 review: a typo fails at load, not when a label-check row is built.
+    master = json.loads((DATA_DIR / "ingredients.json").read_text("utf-8"))
+    soy = next(i for i in master if i["ingredient_id"] == "soup_soy_sauce")
+    soy["label_check_allergens"] = value
+    path = tmp_path / "ingredients.json"
+    path.write_text(json.dumps(master, ensure_ascii=False), "utf-8")
+    with pytest.raises(CatalogError, match="soup_soy_sauce"):
+        load_catalog(ingredients_path=path)
