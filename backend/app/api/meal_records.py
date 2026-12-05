@@ -61,7 +61,7 @@ class WeeklyBalanceQuery(_ChildQuery):
 
 class PlateCalendarDay(BaseModel):
     date: date
-    status: Literal["tasted", "not_tasted", "pending", "unrecorded"]
+    status: Literal["tasted", "not_tasted", "taste_unknown", "pending", "unrecorded"]
     meal_status: Literal["confirmed", "not_eaten", "unconfirmed"] | None
     vegetable: str | None
     image_id: UUID | None
@@ -140,6 +140,8 @@ def _calendar_day(
         status = "not_tasted"
     elif day in pending_days:
         status = "pending"
+    elif meal_status == "confirmed":
+        status = "taste_unknown"
     else:
         status = "unrecorded"
     return PlateCalendarDay(

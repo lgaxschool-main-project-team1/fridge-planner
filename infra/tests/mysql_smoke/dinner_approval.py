@@ -589,7 +589,9 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     s3.put_object.assert_called_once()
 print("MySQL meal photo cleanup: retry retains request and continues past the blocked row.")
 
-assert calendar_for(unanswered).image_id == UUID(photo_id)
+deadline_day = calendar_for(unanswered)
+assert deadline_day.status == "taste_unknown" and deadline_day.meal_status == "confirmed"
+assert deadline_day.image_id == UUID(photo_id)
 assert calendar_for(eaten).image_id is None
 with open_mysql() as connection, closing(connection.cursor()) as cursor:
     cursor.execute(

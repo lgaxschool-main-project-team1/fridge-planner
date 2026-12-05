@@ -40,11 +40,15 @@ def test_calendar_shows_an_independent_day_for_each_date(records_api, monkeypatc
             date(2024, 2, 2): ({"status": "confirmed", "tasted_knowingly": False}, None),
             date(2024, 2, 3): ({"status": "unconfirmed"}, None),
             date(2024, 2, 4): ({"status": "not_eaten"}, None),
+            date(2024, 2, 7): ({"status": "confirmed", "tasted_knowingly": None}, image_id),
+            date(2024, 2, 8): ({"status": "confirmed", "tasted_knowingly": None}, None),
         }
     )
     monkeypatch.setattr(meal_records, "read_calendar_records", store)
     monkeypatch.setattr(
-        meal_records, "read_pending_meal_days", Mock(return_value={date(2024, 2, 5)})
+        meal_records,
+        "read_pending_meal_days",
+        Mock(return_value={date(2024, 2, 5), date(2024, 2, 8)}),
     )
     response = client.get(
         f"/v1/households/{hid}/plate-calendar", params={"child_id": child, "month": "2024-02"}
@@ -64,6 +68,10 @@ def test_calendar_shows_an_independent_day_for_each_date(records_api, monkeypatc
     ]
     assert result["days"][0]["image_id"] == image_id
     assert result["days"][1]["image_id"] is None
+    assert result["days"][6]["status"] == "taste_unknown"
+    assert result["days"][6]["meal_status"] == "confirmed"
+    assert result["days"][6]["image_id"] == image_id
+    assert result["days"][7]["status"] == "pending"
     assert result["days"][-1]["date"] == "2024-02-29"
     connection = check_child.call_args.args[0]
     check_child.assert_called_once_with(connection, hid, child)
