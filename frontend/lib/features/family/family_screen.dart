@@ -9,6 +9,8 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
 import '../dinner/plan_history_screen.dart';
+import '../lunch/lunch_screen.dart';
+import '../lunch/school_meal_screens.dart';
 import 'allergy_editor.dart';
 import 'docs.dart';
 
@@ -144,10 +146,12 @@ class _FamilyScreenState extends State<FamilyScreen> {
                 () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AppScope(model: m, child: const PlanHistoryScreen())))),
             _link('oven', 'LG ThinQ 연동', '가상 오븐 연동 준비 중 (실제 호출·팀 Mock 구분 표시)', const Color(0xFFFDECEC), C.redDeep,
                 () => showToast('LG 가상 오븐 연결은 준비 중이에요(#113)')),
-            _link('school', '아이 급식 연결', 'NEIS·식단표 부모 확인 연동 준비 중', const Color(0xFFFFF4D6), const Color(0xFFB7791F),
-                () => showToast('급식 등록(그래프 C) API가 연결되면 쓸 수 있어요')),
-            _link('menu', '식단표 사진', '사진 한 장으로 넣어요 · 준비 중', const Color(0xFFE6F0FA), C.info,
-                () => showToast('식단표 사진을 찍으면 확인할 칸만 보여 드릴 예정이에요(준비 중)')),
+            _link('school', '아이 급식 연결', m.isDemo ? '급식 출처 정하기 체험 (팀 Mock)' : '초등학교·유치원·어린이집 급식 출처', const Color(0xFFFFF4D6), const Color(0xFFB7791F),
+                () => !m.isDemo && !s.isParent
+                    ? showToast('급식 출처는 부모가 정해요')
+                    : Navigator.of(context).push(MaterialPageRoute(builder: (_) => AppScope(model: m, child: const MealSourceScreen())))),
+            _link('menu', '급식 보기·등록', 'NEIS나 식단표 사진으로 가져와 부모가 확인해요', const Color(0xFFE6F0FA), C.info,
+                () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AppScope(model: m, child: const LunchScreen())))),
             _link('heart', '우리 집 단골 메뉴', '단골 메뉴 설정 API 준비 중', const Color(0xFFFDE7EF), const Color(0xFFC2185B),
                 () => showToast('단골 메뉴 설정은 준비 중이에요')),
             _link('fam', '가족 초대', m.isDemo ? '초대 코드로 가족을 초대해요' : '초대 코드를 만들어 가족에게 보내요', C.goodBg2, C.good,
