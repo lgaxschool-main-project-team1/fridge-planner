@@ -42,8 +42,11 @@ jobs:
           set -euo pipefail
           echo '### Allergy and label safety evaluation' >> "$GITHUB_STEP_SUMMARY"
           echo '```json' >> "$GITHUB_STEP_SUMMARY"
-          python ../tools/r6-backend-eval/run_eval.py safety | tee -a "$GITHUB_STEP_SUMMARY"
+          safety_status=0
+          python ../tools/r6-backend-eval/run_eval.py safety | tee -a "$GITHUB_STEP_SUMMARY" \
+            || safety_status=$?
           echo '```' >> "$GITHUB_STEP_SUMMARY"
+          exit "$safety_status"
       - name: Test team GitHub helper
         run: python -m unittest discover -s ../tools/github-helper/tests -q
       - name: Test allergy review snapshot
@@ -167,16 +170,24 @@ jobs:
           [[ "$mysql_check" == 'MySQL connection ok (TLS: yes).' ]]
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/jobs.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/running_recovery.py
+          resume_status=0
+          dinner_status=0
+          report_status=0
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/job_resume.py \
-            | tee "$RUNNER_TEMP/oneeat-job-resume.log"
+            | tee "$RUNNER_TEMP/oneeat-job-resume.log" || resume_status=$?
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/dinner_approval.py \
-            | tee "$RUNNER_TEMP/oneeat-dinner.log"
+            | tee "$RUNNER_TEMP/oneeat-dinner.log" || dinner_status=$?
           echo '### MySQL replay and resume evaluation' >> "$GITHUB_STEP_SUMMARY"
           echo '```json' >> "$GITHUB_STEP_SUMMARY"
           python3 tools/r6-backend-eval/run_eval.py mysql \
             --resume-log "$RUNNER_TEMP/oneeat-job-resume.log" \
-            --dinner-log "$RUNNER_TEMP/oneeat-dinner.log" | tee -a "$GITHUB_STEP_SUMMARY"
+            --dinner-log "$RUNNER_TEMP/oneeat-dinner.log" \
+            --resume-exit-code "$resume_status" --dinner-exit-code "$dinner_status" \
+            | tee -a "$GITHUB_STEP_SUMMARY" || report_status=$?
           echo '```' >> "$GITHUB_STEP_SUMMARY"
+          (( resume_status == 0 )) || exit "$resume_status"
+          (( dinner_status == 0 )) || exit "$dinner_status"
+          (( report_status == 0 )) || exit "$report_status"
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/households.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/invitation_acceptance.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/image_upload.py

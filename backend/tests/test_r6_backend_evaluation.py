@@ -35,10 +35,33 @@ def test_mysql_evaluation_separates_rate_guards_and_duplicates(evaluation, tmp_p
     assert result["metrics"]["worker_resume"]["success_rate"] == 1
 
 
-def test_evaluation_requires_both_smoke_reports(evaluation, tmp_path):
+@pytest.mark.parametrize("bad_report", [None, "missing", "invalid"])
+def test_failed_smoke_reports_exit_code_and_preserves_other_results(
+    evaluation, tmp_path, bad_report
+):
     resume = _write_report(evaluation, tmp_path / "resume.log", "resume")
     dinner = tmp_path / "dinner.log"
-    dinner.write_text("MySQL smoke did not emit a result\n", encoding="utf-8")
+    if bad_report == "missing":
+        dinner.write_text("MySQL smoke did not emit a result\n", encoding="utf-8")
+    elif bad_report == "invalid":
+        dinner.write_text(evaluation["PREFIX"] + "{bad json}\n", encoding="utf-8")
 
-    with pytest.raises(ValueError, match="exactly one result"):
-        evaluation["mysql_report"](resume, dinner)
+    result, passed = evaluation["mysql_report"](resume, dinner, dinner_exit_code=7)
+
+    assert not passed
+    assert result["suites"] == {
+        "resume": {"exit_code": 0, "result": "reported"},
+        "dinner": {"exit_code": 7, "result": bad_report or "missing"},
+    }
+    assert result["metrics"]["resume_accepted"]["success_rate"] == 1
+    assert "worker_resume" not in result["metrics"]
+
+
+def test_nonzero_exit_is_failure_even_with_complete_metrics(evaluation, tmp_path):
+    resume = _write_report(evaluation, tmp_path / "resume.log", "resume")
+    dinner = _write_report(evaluation, tmp_path / "dinner.log", "dinner")
+    result, passed = evaluation["mysql_report"](resume, dinner, resume_exit_code=3)
+
+    assert not passed
+    assert result["suites"]["resume"] == {"exit_code": 3, "result": "reported"}
+    assert result["metrics"]["worker_resume"]["success_rate"] == 1
