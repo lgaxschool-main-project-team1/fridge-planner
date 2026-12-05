@@ -186,7 +186,12 @@ A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `approve_substi
 
 저녁 계획 시작에 `skip_challenge_today: true`를 보낼 수 있는 사람은 해당 가구 부모다. 생략·`false`인 요청은 기존과 같은 지문을 사용한다. 같은 키에서 쉬기 여부를 바꾸면 `409 IDEMPOTENCY_CONFLICT`를 반환한다. 작업별 쉬기 값은 Worker의 메뉴 컨텍스트로 전달되며 가구의 저장 설정은 유지한다.
 
-B는 저녁 승인과 함께 아이별 작업을 생성하고, 저녁 계획 응답의 `meal_record_jobs`에서 아이와 작업 ID를 연결한다. 공통 작업 응답 경로에서 `confirm_meal`, `submit_plate_image`, `confirm_taste`를 제안한다. 종료된 작업의 늦은 정정은 #101에서 추적한다.
+B는 저녁 승인과 함께 아이별 작업을 생성하고, 저녁 계획 응답의 `meal_record_jobs`에서 아이와 작업 ID를 연결한다. 공통 작업 응답 경로에서 `confirm_meal`, `submit_plate_image`, `confirm_taste`를 제안한다. 종료된 작업의 늦은 정정은 부모가 `POST /v1/households/{hid}/dinner-plans/{plan_id}/meal-check`로 시작한다.
+
+- 본문은 `{"child_id":"<아이 UUID>"}`이고, UUID `Idempotency-Key`가 필수다. `202`는 `job_id`와 `status: "needs_input"`을 돌려준다. 앱에서 새 작업을 조회한 뒤 기존 `/responses`로 응답한다.
+- 원래 아이별 작업이 종료된 뒤에만 같은 계획·아이·식사 날짜의 새 B1을 연다. 정정 요청일(KST)의 다음 날 12시까지 응답할 수 있다. 계획 상세의 `meal_record_jobs`는 새 작업을 가리킨다. 원래 작업은 기록으로 남는다.
+- 같은 키·아이의 재전송은 처음 받은 작업 ID를 반환한다. 같은 키에 다른 아이를 지정하면 `409 IDEMPOTENCY_CONFLICT`다. 진행 중인 아이별 작업이 있거나 같은 날의 현재 식사 기록이 다른 계획에 속하면 `409 MEAL_CHECK_CONFLICT`다.
+- 정정을 열기만 해서는 식사 기록을 바꾸지 않는다. 새 작업에서 기록을 저장하면 해당 아이·날짜의 기존 행을 `revision + 1`로 교체한다.
 
 - 식후 한 탭에 응답하지 않은 끼니는 미확인으로 보존하고 섭취로 집계하지 않는다.
 - 접시 사진은 선택이다. 사진의 남은 상태 추정, 부모의 맛봄 확인, 사진 미제출은 별도 상태로 저장한다.

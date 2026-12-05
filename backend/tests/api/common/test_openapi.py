@@ -98,6 +98,12 @@ def test_snapshot_schema_includes_nullable_graph_data():
         ("/households/{hid}/profile", "get", "200", (401, 403, 404, 503)),
         ("/households/{hid}/profile", "patch", "200", (401, 403, 404, 409, 503)),
         ("/households/{hid}/meal-source", "get", "200", (401, 403, 404, 503)),
+        (
+            "/households/{hid}/dinner-plans/{plan_id}/meal-check",
+            "post",
+            "202",
+            (401, 403, 404, 409, 500, 503),
+        ),
         ("/households/{hid}/menus", "get", "200", (401, 403, 404, 500, 503)),
         ("/households/{hid}/favorite-menus", "get", "200", (401, 404, 500, 503)),
         ("/households/{hid}/favorite-menus", "put", "200", (401, 403, 404, 409, 500, 503)),
