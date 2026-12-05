@@ -196,12 +196,28 @@ def main() -> None:
             assert current["tasted_knowingly"] is None
             assert not expired["result"].get("record_preserved", False)
 
+        for answer, revision in ((True, 5), (False, 7)):
+            with_taste = open_check(uuid4())
+            reply(worker, with_taste, "confirm_meal", {"ate": True})
+            reply(worker, with_taste, "submit_plate_image", {"image_id": None})
+            reply(worker, with_taste, "confirm_taste", {"tasted_knowingly": answer})
+            with open_mysql() as connection:
+                [answered] = read_meal_records(connection, household, child, day, day)
+            assert answered["revision"] == revision and answered["tasted_knowingly"] is answer
+
+            unanswered = open_check(uuid4())
+            reply(worker, unanswered, "confirm_meal", {"ate": True})
+            reply(worker, unanswered, "submit_plate_image", {"image_id": None})
+            current, expired = expire(unanswered)
+            assert current["revision"] == revision + 1 and current["tasted_knowingly"] is answer
+            assert expired["result"]["tasted_knowingly"] is answer
+
         job = open_check(uuid4())
         reply(worker, job, "confirm_meal", {"ate": True})
         other = save_meal_record({**current, "plan_id": str(uuid4())}, str(uuid4()))
         preserved, expired = expire(job)
         assert preserved == other and expired["result"]["record_preserved"] is True
-    print("MySQL meal correction deadlines: unanswered, B2, B5 and another plan verified.")
+    print("MySQL meal correction deadlines: B1, B2, B5, prior taste and another plan verified.")
     print("MySQL meal correction: one B1, stable replay and one child-only revision verified.")
 
 

@@ -189,6 +189,18 @@ def write_meal_record(
             ):
                 return existing, True
 
+            previous_taste = existing.get("tasted_knowingly")
+            if (
+                replace == "same_plan"
+                and existing["status"] == record["status"] == "confirmed"
+                and record.get("vegetable")
+                and existing.get("vegetable") == record["vegetable"]
+                and record.get("tasted_knowingly") is None
+                and type(previous_taste) is bool
+            ):
+                # A missed correction prompt does not erase an explicit taste answer.
+                record = {**record, "tasted_knowingly": previous_taste}
+
         saved = {**record, "revision": revision + 1}
         encoded = json.dumps(saved, allow_nan=False)
         cursor.execute(
