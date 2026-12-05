@@ -299,17 +299,28 @@ class DemoJobBackend implements JobBackend {
     return (kidId, j.id);
   }
 
+  /// 그래프 B 결과(graph_b meal_record_result와 같은 키): 먹음 여부는 meal_status로 준다
+  Json _mealResult(String mealStatus, {Object? tasted, String? plateState}) => {
+        'status': 'approved',
+        'meal_status': mealStatus,
+        'tasted_knowingly': tasted,
+        'plate_state': plateState,
+        'deadline_passed': false,
+      };
+
   void Function() _mealStep(_Job j, String type, Json data) {
     switch (type) {
       case 'confirm_meal':
-        if (data['ate'] != true) return () => j.finish('approved', {'status': 'approved', 'ate': false, 'deadline_passed': false});
+        if (data['ate'] != true) return () => j.finish('approved', _mealResult('not_eaten'));
         return () => j.wait('submit_plate_image', {'optional': true, 'issues': [], 'attempts_left': 3});
       case 'submit_plate_image':
         j.photoTaken = data['image_id'] != null;
-        if (j.menu!.challenge == null) return () => j.finish('approved', {'status': 'approved', 'ate': true});
-        return () => j.wait('confirm_taste', {'vegetable': j.menu!.challenge, 'plate_state': j.photoTaken ? 'reduced' : null});
+        final plate = j.photoTaken ? 'reduced' : null;
+        if (j.menu!.challenge == null) return () => j.finish('approved', _mealResult('confirmed', plateState: plate));
+        return () => j.wait('confirm_taste', {'vegetable': j.menu!.challenge, 'plate_state': plate});
       case 'confirm_taste':
-        return () => j.finish('approved', {'status': 'approved', 'ate': true, 'tasted_knowingly': data['tasted_knowingly']});
+        final plate = j.photoTaken ? 'reduced' : null;
+        return () => j.finish('approved', _mealResult('confirmed', tasted: data['tasted_knowingly'], plateState: plate));
     }
     throw ApiException(422, code: 'INVALID_JOB_RESPONSE');
   }
