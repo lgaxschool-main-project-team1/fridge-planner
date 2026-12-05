@@ -704,8 +704,10 @@ print(
                     "meal_with_photo_step": after_meal["pending_input"]["type"]
                     == "submit_plate_image",
                     "skip_photo": after_photo["pending_input"]["type"] == "confirm_taste",
-                    "taste": after_taste["status"] == "completed"
-                    and records[first]["tasted_knowingly"],
+                    "taste": (
+                        after_taste["status"] == "completed"
+                        and records[first]["tasted_knowingly"] is True
+                    ),
                     "meal_not_eaten": (
                         after_not_eaten["status"] == "completed"
                         and records[second]["status"] == "not_eaten"
