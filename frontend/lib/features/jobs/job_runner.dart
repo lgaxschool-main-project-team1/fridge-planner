@@ -130,10 +130,12 @@ class DinnerFlow extends ChangeNotifier {
     final saved = prefs.getString(_key);
     if (saved != null) {
       _attach(saved);
-      await runner!.refresh();
-      if (runner!.error?.code == 'JOB_NOT_FOUND' || runner!.error?.status == 404) {
-        // 없는 작업(다른 가구·삭제): 기억을 지우고 새로 시작할 수 있게 한다
-        await reset();
+      final r = runner!;
+      await r.refresh();
+      if (_jobGone(r)) {
+        // 없는 작업(다른 가구·삭제): 폴링 404와 같은 정리를 쓰고 끝날 때까지 기다린다.
+        // 작업·메뉴 기억만 지우고, 이미 불러온 오늘 계획은 지우지 않는다(PR #265 리뷰)
+        await _forgetJob(r);
       }
       final s = runner?.snap;
       if (s != null && s.status == 'completed' && s.result?['plan_id'] != null) {
@@ -168,11 +170,16 @@ class DinnerFlow extends ChangeNotifier {
     runner = JobRunner(backend, jobId)..addListener(_onJob);
   }
 
+  /// 서버가 이 작업을 없다고 답했는지(첫 조회·재조회 모두)
+  bool _jobGone(JobRunner r) => r.snap == null && (r.error?.code == 'JOB_NOT_FOUND' || r.error?.status == 404);
+
   void _onJob() {
     final r = runner;
-    if (r != null && r.snap == null && (r.error?.code == 'JOB_NOT_FOUND' || r.error?.status == 404)) {
-      // 재조회에서 없는 작업으로 확인됨(503 → 404 포함): 저장된 작업·메뉴 기억을 정리한다
-      reset();
+    if (r != null && _jobGone(r)) {
+      // 재조회에서 없는 작업으로 확인됨(503 → 404 포함): 저장된 작업·메뉴 기억만 정리한다.
+      // 다른 기기에서 승인한 오늘 계획을 이미 불러왔다면 그 계획은 지우지 않는다(PR #232 리뷰).
+      // runner가 알림을 보내는 중이라 바로 폐기하지 않고, 알림이 끝난 뒤 정리한다
+      scheduleMicrotask(() => _forgetJob(r));
       return;
     }
     final s = runner?.snap;
@@ -234,6 +241,28 @@ class DinnerFlow extends ChangeNotifier {
   }
 
   /// 보류·실패·만료 뒤 새 작업으로 다시 시작(같은 입력 재추천은 서버가 하지 않는다).
+  /// 없는 작업의 기억(작업 ID·메뉴·runner)만 지운다. 불러온 계획(plan)은 유지한다.
+  Future<void>? _forgetting;
+
+  /// 404로 확인된 작업 [r]의 기억만 지운다. 첫 조회(restore)와 폴링 알림이 같은 정리를 함께 기다리며 한 번만 실행한다.
+  /// 그사이 다른 작업이 연결됐으면(runner가 바뀜) 새 작업은 건드리지 않는다.
+  Future<void> _forgetJob(JobRunner r) {
+    if (runner != r) return _forgetting ?? Future<void>.value();
+    return _forgetting ??= () async {
+      // 세대(_gen)는 올리지 않는다: 진행 중인 계획 조회 응답까지 버리면 안 되므로
+      r.removeListener(_onJob);
+      r.dispose();
+      runner = null;
+      fridgeRequired = const [];
+      selectedCandidate = null;
+      await prefs.remove(_key);
+      await prefs.remove('$_key:menu');
+      await prefs.remove('$_key:tip');
+      _notify();
+    }()
+        .whenComplete(() => _forgetting = null);
+  }
+
   Future<void> reset() async {
     _gen++;
     await prefs.remove(_key);
