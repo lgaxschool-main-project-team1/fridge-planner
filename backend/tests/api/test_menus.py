@@ -1,4 +1,5 @@
 from contextlib import nullcontext
+from pathlib import Path
 from unittest.mock import Mock
 from uuid import uuid4
 
@@ -12,6 +13,9 @@ from app.api.main import app
 from app.auth.membership_reader import HouseholdMembership
 from app.db.households.menu_confirmations import StoredMenuConfirmation
 from app.db.households.profiles import ProfileNotFound
+from app.planning import catalog
+
+BATCH01_REVIEWS = Path(__file__).parent / "fixtures" / "ai_review_batch01.json"
 
 
 @pytest.fixture
@@ -24,6 +28,10 @@ def menu_api(monkeypatch):
     )
     conditions = {"allergy_status": "known", "allergies": []}
     load_conditions = Mock(return_value=conditions)
+    # Pin the reviewed list to the 8 batch-01 records so the API checks do not move
+    # with each AI review batch (batch-02 reviews hundreds more, #254).
+    monkeypatch.setattr(catalog, "AI_REVIEWS", BATCH01_REVIEWS)
+    menus._list_tools.cache_clear()  # built per process; rebuild from the pinned records
     monkeypatch.setattr(menus, "open_mysql", lambda: nullcontext(Mock()))
     monkeypatch.setattr(
         menus, "read_profile_menu_snapshot", lambda *a, **kw: (4, load_conditions(*a, **kw))
@@ -33,6 +41,7 @@ def menu_api(monkeypatch):
     monkeypatch.setitem(app.dependency_overrides, get_authenticated_user, lambda: user)
     with TestClient(app) as client:
         yield client, household_id, load_conditions
+    menus._list_tools.cache_clear()
 
 
 def test_menu_endpoint_uses_the_reviewed_list_and_filters_before_paging(menu_api):
