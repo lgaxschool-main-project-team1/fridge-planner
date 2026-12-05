@@ -19,13 +19,13 @@ from app.jobs.resume import (
 
 
 def main() -> None:
-    household, parent, member, revoked, job_id, expired_id = (
-        str(uuid4()) for _ in range(6)
-    )
+    household, parent, member, revoked, job_id, expired_id = (str(uuid4()) for _ in range(6))
     meal_id, plate_id, taste_id, label_id = (str(uuid4()) for _ in range(4))
     now = datetime.now(UTC)
     deadline = (now + timedelta(minutes=5)).replace(tzinfo=None)
     key = uuid4()
+    accepted_cases = {}
+    guard_cases = {}
 
     with open_mysql() as connection, closing(connection.cursor()) as cursor:
         cursor.executemany(
@@ -148,7 +148,9 @@ def main() -> None:
     expect_error(ResumeNotFound, household_id=str(uuid4()))
     expect_error(JobForbidden, actor_id=member)
     expect_error(ResumeDeadlinePassed, job_id=expired_id)
+    guard_cases["deadline"] = True
     expect_error(ResumeVersionConflict, expected_version=2)
+    guard_cases["stale_version"] = True
     expect_error(InvalidAnswer, confirmation_type="confirm_meal", data={"ate": True})
     expect_error(InvalidAnswer, data={"approved": "true"})
 
@@ -159,9 +161,9 @@ def main() -> None:
         confirmation_type="confirm_taste",
         data={"tasted_knowingly": True},
     )
-    for target_id, kind, answer in (
-        (meal_id, "confirm_meal", {"ate": True}),
-        (plate_id, "submit_plate_image", {"image_id": str(uuid4())}),
+    for case, target_id, kind, answer in (
+        ("meal", meal_id, "confirm_meal", {"ate": True}),
+        ("plate", plate_id, "submit_plate_image", {"image_id": str(uuid4())}),
     ):
         member_response = {
             "job_id": target_id,
@@ -170,7 +172,8 @@ def main() -> None:
         }
         expect_error(ResumeNotFound, actor_id=revoked, **member_response)
         snapshot, accepted = submit(actor_id=member, **member_response)
-        assert accepted and snapshot["version"] == 4
+        accepted_cases[case] = accepted and snapshot["version"] == 4
+        assert accepted_cases[case]
         assert submit(actor_id=member, **member_response) == (snapshot, False)
 
     # A label check for a product that was not on screen is refused before the
@@ -201,7 +204,8 @@ def main() -> None:
         )
         assert cursor.fetchone() == ("waiting", 3, None)
     label_snapshot, accepted = submit(data=label_answer("prod-soy"), **label_request)
-    assert accepted and label_snapshot["version"] == 4
+    accepted_cases["label"] = accepted and label_snapshot["version"] == 4
+    assert accepted_cases["label"]
     assert submit(data=label_answer("prod-soy"), **label_request) == (
         label_snapshot,
         False,
@@ -225,15 +229,18 @@ def main() -> None:
     with ThreadPoolExecutor(max_workers=2) as pool:
         results = list(pool.map(race, range(2)))
 
-    assert sorted(accepted for _, accepted in results) == [False, True]
+    accepted_cases["approval"] = sorted(accepted for _, accepted in results) == [False, True]
+    assert accepted_cases["approval"]
     snapshot = results[0][0]
     assert results[1][0] == snapshot
     assert snapshot["status"] == "running"
     assert snapshot["version"] == 4
     assert snapshot["pending_input"] is None
 
-    assert submit() == (snapshot, False)
+    guard_cases["same_key"] = submit() == (snapshot, False)
+    assert guard_cases["same_key"]
     expect_error(IdempotencyConflict, data={"approved": False})
+    guard_cases["different_payload"] = True
     expect_error(ResumeVersionConflict, idempotency_key=uuid4())
 
     with open_mysql() as connection, closing(connection.cursor()) as cursor:
@@ -258,6 +265,16 @@ def main() -> None:
     print(
         "MySQL job resume: permissions, deadline, shown label product, one claim, "
         "and replay verified."
+    )
+
+    print(
+        "ONEEAT_EVAL "
+        + json.dumps(
+            {
+                "suite": "resume",
+                "metrics": {"resume_accepted": accepted_cases, "resume_guards": guard_cases},
+            }
+        )
     )
 
 

@@ -132,18 +132,21 @@ def calendar_for(child_id):
 
 assert calendar_for(first).status == "pending"
 assert calendar_for(second).status == "pending"
-assert get_plate_calendar(
-    UUID(household_id),
-    Response(),
-    member,
-    PlateCalendarQuery(child_id=uuid4(), month=meal_date[:7]),
-).status_code == 404
+assert (
+    get_plate_calendar(
+        UUID(household_id),
+        Response(),
+        member,
+        PlateCalendarQuery(child_id=uuid4(), month=meal_date[:7]),
+    ).status_code
+    == 404
+)
 
 app = Celery("meal-record-smoke")
 register_job_task(app, tools_for_job=tools_for_job)
 
 
-def answer(child, kind, data, *, redispatch=False):
+def answer(child, kind, data, *, redispatch=False) -> dict:
     job_id = jobs[child]
     with open_mysql() as connection:
         state = read_mysql_job_summary(connection, job_id, household_id)
@@ -172,7 +175,8 @@ def answer(child, kind, data, *, redispatch=False):
                 assert cursor.fetchone() == (None,)
     if not redispatch:
         assert app.tasks[JOB_TASK](job_id) == "saved"
-        return
+        with open_mysql() as connection:
+            return read_mysql_job_summary(connection, job_id, household_id)
 
     notifications = []
     with open_mysql() as connection:
@@ -236,22 +240,23 @@ def answer(child, kind, data, *, redispatch=False):
     assert resumed["version"] == state["version"] + 3
     assert resumed["pending_input"]["type"] == "submit_plate_image"
     print("MySQL dinner redispatch: duplicate notifications were claimed once.")
+    return resumed
 
 
 # Recovery can advance the ledger version before the first B1 response.
 with open_mysql() as connection, closing(connection.cursor()) as cursor:
     cursor.execute("UPDATE agent_job SET version=version+2 WHERE id=%s", (jobs[first],))
 
-answer(first, "confirm_meal", {"ate": True}, redispatch=True)
-answer(first, "submit_plate_image", {"image_id": None})
-answer(first, "confirm_taste", {"tasted_knowingly": True})
+after_meal = answer(first, "confirm_meal", {"ate": True}, redispatch=True)
+after_photo = answer(first, "submit_plate_image", {"image_id": None})
+after_taste = answer(first, "confirm_taste", {"tasted_knowingly": True})
 with open_mysql() as connection:
     assert (
         read_mysql_job_summary(connection, jobs[second], household_id)["pending_input"]["type"]
         == "confirm_meal"
     )
 
-answer(second, "confirm_meal", {"ate": False})
+after_not_eaten = answer(second, "confirm_meal", {"ate": False})
 with open_mysql() as connection, closing(connection.cursor()) as cursor:
     cursor.execute(
         "SELECT child_id, record FROM meal_record WHERE household_id=%s", (household_id,)
@@ -267,14 +272,16 @@ assert {row["plan_id"] for row in records.values()} == {plan["plan_id"]}
 correcting_job = str(uuid4())
 corrected = save_meal_record({**records[first], "tasted_knowingly": False}, correcting_job)
 assert corrected["revision"] == 2
-assert save_meal_record(records[first], jobs[first]) == records[first]
-assert save_meal_record(corrected, correcting_job) == corrected
+original_replayed = save_meal_record(records[first], jobs[first]) == records[first]
+correction_replayed = save_meal_record(corrected, correcting_job) == corrected
+assert original_replayed and correction_replayed
 with open_mysql() as connection, closing(connection.cursor()) as cursor:
     cursor.execute(
         "SELECT revision FROM meal_record WHERE household_id=%s AND child_id=%s",
         (household_id, first),
     )
-    assert cursor.fetchone() == (2,)
+    revision_unchanged = cursor.fetchone() == (2,)
+    assert revision_unchanged
 
 empty_household = str(uuid4())
 with open_mysql() as connection, closing(connection.cursor()) as cursor:
@@ -668,12 +675,45 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     assert cursor.fetchone() is None
     saved = save_meal_record(atomic_record, atomic_job, photo_cleanup={atomic_photo: None})
     assert saved["revision"] == 1
-    assert save_meal_record(atomic_record, atomic_job, photo_cleanup={atomic_photo: None}) == saved
+    photo_replayed = (
+        save_meal_record(atomic_record, atomic_job, photo_cleanup={atomic_photo: None}) == saved
+    )
+    assert photo_replayed
     cursor.execute(
         "SELECT image_id, calendar_crop FROM meal_photo_cleanup WHERE job_id=%s", (atomic_job,)
     )
-    assert cursor.fetchall() == ((atomic_photo, None),)
+    one_cleanup = cursor.fetchall() == ((atomic_photo, None),)
+    assert one_cleanup
 print("MySQL meal record: failed cleanup insert rolls back the record and replay queues once.")
 
 app.close()
 print("MySQL meal expiry: late waits, stale versions, preserved records and repeat runs verified.")
+
+print(
+    "ONEEAT_EVAL "
+    + json.dumps(
+        {
+            "suite": "dinner",
+            "metrics": {
+                "record_replay": {
+                    "original": original_replayed and revision_unchanged,
+                    "correction": correction_replayed and revision_unchanged,
+                    "photo_cleanup": photo_replayed and one_cleanup,
+                },
+                "worker_resume": {
+                    "meal_with_photo_step": after_meal["pending_input"]["type"]
+                    == "submit_plate_image",
+                    "skip_photo": after_photo["pending_input"]["type"] == "confirm_taste",
+                    "taste": (
+                        after_taste["status"] == "completed"
+                        and records[first]["tasted_knowingly"] is True
+                    ),
+                    "meal_not_eaten": (
+                        after_not_eaten["status"] == "completed"
+                        and records[second]["status"] == "not_eaten"
+                    ),
+                },
+            },
+        }
+    )
+)
