@@ -141,6 +141,10 @@ def test_detail_shows_recipe_and_keeps_unverified_product_checks_blocked(menu_ap
     assert data["ingredients"]
     assert data["can_confirm"] is False
     assert data["product_checks"]
+    checked_ids = {item["ingredient_id"] for item in data["product_checks"]}
+    checked = [item for item in data["ingredients"] if item["ingredient_id"] in checked_ids]
+    assert any(item["name"] == "국간장" for item in checked)
+    assert all(item["allergen_ingredients"] is None for item in checked)
     assert all(
         item["product_id"] is None
         and item["label_hash"] is None

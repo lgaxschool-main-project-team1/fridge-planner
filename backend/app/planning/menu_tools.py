@@ -936,13 +936,11 @@ class R3MenuTools:
         if listed is None:
             return None
         item, confirm = listed
-        label_ids = sorted(
-            {
-                issue["target"]["ingredient_id"]
-                for issue in confirm
-                if issue["code"] == "label_unconfirmed"
-            }
-        )
+        label_ids = {
+            issue["target"]["ingredient_id"]
+            for issue in confirm
+            if issue["code"] == "label_unconfirmed"
+        }
         rows = active_rows(combo, cond)
         codes_by_ingredient = {}
         for row in rows:
@@ -964,13 +962,13 @@ class R3MenuTools:
                     "amount_basis": row.get("amount_basis"),
                     "pantry": ingredient_id in PANTRY,
                     "allergen_ingredients": (
-                        sorted(allergens.ALLERGENS[code] for code in codes)
-                        if codes or ingredient_id not in label_ids
-                        else None
+                        None
+                        if ingredient_id in label_ids
+                        else sorted(allergens.ALLERGENS[code] for code in codes)
                     ),
                 }
             )
-        return {**item, "ingredients": ingredients, "product_check_ids": label_ids}
+        return {**item, "ingredients": ingredients, "product_check_ids": sorted(label_ids)}
 
     def _challenge_passes(self, combo, cond, vegetable):
         # A choice is not an approval: unchecked labels are asked at A8, anything else skips.
