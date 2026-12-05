@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mobile/core/api.dart';
+import 'package:mobile/data/demo/demo_backend.dart';
 import 'package:mobile/data/job_backend.dart';
 import 'package:mobile/data/models.dart';
 import 'package:mobile/data/oneeat_api.dart';
@@ -290,6 +291,43 @@ void main() {
       await f.start();
       expect(b.calls, ['skip', 'normal']);
       f.dispose();
+    });
+
+    // PR 265·268 병합 후 충돌 정리: 시연 식후 기록은 서버(graph_b)와 같은 결과 필드(meal_status)로 끝나고,
+    // 도전을 쉰 저녁은 맛봄 질문 없이 끝난다(R2 #235, PR 267 리뷰).
+    Future<JobSnapshot> settle(DemoJobBackend b, String jobId) async {
+      for (var i = 0; i < 40; i++) {
+        final s = await b.job(jobId);
+        if (s.status != 'queued' && s.status != 'running') return s;
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+      fail('시연 식후 기록이 끝나지 않았어요');
+    }
+
+    Future<JobSnapshot> afterPlate(DemoJobBackend b, {required bool skip}) async {
+      final plan = await b.plan(b.seedApprovedPlan('2026-12-01', skipChallenge: skip));
+      final jobId = plan.mealRecordJobs.first.$2;
+      var s = await settle(b, jobId);
+      expect(s.pendingType, 'confirm_meal');
+      await b.respond(s, 'confirm_meal', {'ate': true});
+      s = await settle(b, jobId);
+      expect(s.pendingType, 'submit_plate_image');
+      await b.respond(s, 'submit_plate_image', {'image_id': null});
+      return settle(b, jobId);
+    }
+
+    test('시연: 도전을 쉰 저녁은 맛봄을 묻지 않고 먹음(confirmed)으로 끝난다', () async {
+      final s = await afterPlate(DemoJobBackend(), skip: true);
+      expect(s.status, 'completed');
+      expect(s.result!['meal_status'], 'confirmed');
+      expect(s.result!['tasted_knowingly'], isNull);
+      expect(s.result!.containsKey('ate'), isFalse, reason: '서버 결과 필드(meal_status)만 쓴다');
+    });
+
+    test('시연: 평소 저녁은 사진 뒤 맛봄을 묻는다', () async {
+      final s = await afterPlate(DemoJobBackend(), skip: false);
+      expect(s.pendingType, 'confirm_taste');
+      expect(s.pending!['vegetable'], isNotNull);
     });
   });
 }

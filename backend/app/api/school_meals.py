@@ -1,4 +1,4 @@
-"""Start a school meal import from NEIS or a schedule photo."""
+"""Start school meal imports and read parent-confirmed meals."""
 
 import logging
 import os
@@ -6,7 +6,7 @@ from datetime import date
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, Response
+from fastapi import APIRouter, Depends, Header, Query, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from pymysql.connections import Connection
@@ -17,6 +17,7 @@ from app.api.errors import api_error, documented_errors
 from app.db.connection import open_mysql
 from app.db.households.images import read_image_status
 from app.db.households.meal_source import photo_source_id, read_meal_source
+from app.db.school_meal_reader import read_confirmed_school_meals
 from app.jobs.creation import IdempotencyConflict, create_job_once
 from app.jobs.dispatch import publish_job
 from app.tools.neis_client import SOURCE_PATTERN
@@ -24,7 +25,9 @@ from app.tools.neis_meals import MAX_RANGE_DAYS
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
-SCHOOL_MEAL_IMPORT_ROUTE = "/v1/households/{hid}/school-meals/imports"
+SCHOOL_MEALS_ROUTE = "/v1/households/{hid}/school-meals"
+SCHOOL_MEAL_IMPORT_ROUTE = f"{SCHOOL_MEALS_ROUTE}/imports"
+Meal = Literal["lunch", "dinner", "snack", "am_snack", "pm_snack"]
 
 
 class SchoolMealPhotoImport(BaseModel):
@@ -37,10 +40,9 @@ class SchoolMealPhotoImport(BaseModel):
     image_id: UUID
 
 
-class SchoolMealNeisImport(BaseModel):
+class SchoolMealDateRange(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    source_type: Literal["neis"]
     start: Annotated[str, StringConstraints(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")]
     end: Annotated[str, StringConstraints(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")]
 
@@ -50,6 +52,10 @@ class SchoolMealNeisImport(BaseModel):
         if not 0 <= (last - first).days < MAX_RANGE_DAYS:
             raise ValueError(f"The date range must contain 1 to {MAX_RANGE_DAYS} days")
         return self
+
+
+class SchoolMealNeisImport(SchoolMealDateRange):
+    source_type: Literal["neis"]
 
 
 SchoolMealImport = Annotated[
@@ -62,6 +68,29 @@ class SchoolMealImportAccepted(BaseModel):
     status: Literal["queued"] = "queued"
 
 
+class SchoolMealQuery(SchoolMealDateRange):
+    meal: Meal | None = None
+
+
+class SchoolMealMenu(BaseModel):
+    menu: str
+    allergy_numbers: list[Annotated[int, Field(strict=True, ge=1, le=19)]] | None
+
+
+class ConfirmedSchoolMeal(BaseModel):
+    source_id: str
+    date: date
+    meal: Meal
+    confirmed: Literal[True]
+    confirmed_empty: bool
+    items: list[SchoolMealMenu]
+
+
+class SchoolMealList(BaseModel):
+    source_id: str | None
+    items: list[ConfirmedSchoolMeal]
+
+
 class ScheduleImageNotFound(Exception):
     """The photo is missing, outside the household, or unavailable for import."""
 
@@ -72,6 +101,55 @@ class MealSourceMismatch(Exception):
 
 class NeisSourceRequired(Exception):
     """The household has no selected NEIS elementary-school source."""
+
+
+@router.get(
+    SCHOOL_MEALS_ROUTE,
+    response_model=SchoolMealList,
+    responses=documented_errors(401, 404, 500, 503),
+)
+def list_school_meals(
+    hid: UUID,
+    response: Response,
+    user: Annotated[AuthenticatedUser | None, Depends(get_authenticated_user)],
+    query: Annotated[SchoolMealQuery, Query()],
+) -> SchoolMealList | JSONResponse:
+    if user is None:
+        return api_error(401, "UNAUTHENTICATED", "로그인이 필요합니다.", no_store=True)
+    household_id = str(hid)
+    if household_id not in user.household_ids:
+        return api_error(404, "HOUSEHOLD_NOT_FOUND", "가구를 찾을 수 없습니다.", no_store=True)
+
+    try:
+        with open_mysql() as connection:
+            _, source = read_meal_source(connection, household_id=household_id)
+            source_id = source.source_id if source else None
+            rows = (
+                read_confirmed_school_meals(
+                    connection,
+                    household_id=household_id,
+                    source_id=source_id,
+                    start=date.fromisoformat(query.start),
+                    end=date.fromisoformat(query.end),
+                    meal=query.meal,
+                )
+                if source_id is not None
+                else []
+            )
+        result = SchoolMealList.model_validate({"source_id": source_id, "items": rows})
+    except (MySQLError, OSError):
+        logger.exception("School meal store unavailable")
+        return api_error(
+            503, "SCHOOL_MEAL_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True
+        )
+    except ValueError:
+        logger.error("Invalid stored school meals")
+        return api_error(
+            500, "SCHOOL_MEAL_DATA_INVALID", "급식을 표시할 수 없습니다.", no_store=True
+        )
+
+    response.headers["Cache-Control"] = "no-store"
+    return result
 
 
 @router.post(

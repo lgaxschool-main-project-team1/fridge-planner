@@ -102,3 +102,72 @@ def test_review_record_does_not_change_verified_candidates(tmp_path, verified_ca
     combos = [reviewed(verified_catalog.combos[0]), *verified_catalog.combos[1:]]
     after = R3MenuTools(make_catalog(tmp_path, combos)).rank_menus(base_conditions())
     assert after == before
+
+
+# ---- AI review (#254 option 1) ----------------------------------------------------
+CHECKS = {item: True for item in DATA_REVIEW_CHECKLIST}
+AI_REVIEW = {
+    "method": "ai_dual_review",
+    "requested_by": "R3",
+    "reviewed_on": "2026-12-04",
+    "passes": [
+        {"direction": "source_to_converted", "model": "claude-opus-5-5", "checklist": CHECKS},
+        {"direction": "converted_to_source", "model": "gpt-6.2-sol", "checklist": CHECKS},
+    ],
+    "invariants_ok": True,
+}
+
+
+def ai_reviewed(combo, **over):
+    combo = copy.deepcopy(combo)
+    combo["data_review"] = {**copy.deepcopy(AI_REVIEW), **over}
+    return combo
+
+
+def test_complete_ai_review_passes(seed):
+    assert data_review_problems(ai_reviewed(seed.combos[0])) == []
+
+
+def one_pass(direction="converted_to_source", model="gpt-6.2-sol", checklist=CHECKS):
+    return {"direction": direction, "model": model, "checklist": checklist}
+
+
+@pytest.mark.parametrize(
+    ("over", "problem"),
+    [
+        ({"reviewed_by": "R3"}, "human_fields"),  # an AI record never reads as human review
+        ({"cross_checked_by": "R5"}, "human_fields"),
+        ({"requested_by": "claude-opus-5-5"}, "requested_by"),
+        ({"requested_by": None}, "requested_by"),
+        ({"passes": [AI_REVIEW["passes"][0]]}, "passes"),  # one pass is not a dual review
+        ({"passes": [AI_REVIEW["passes"][0]] * 2}, "passes"),  # both in the same direction
+        ({"passes": [AI_REVIEW["passes"][0], one_pass(model="R5")]}, "passes"),  # person as model
+        ({"passes": [AI_REVIEW["passes"][0], one_pass(model=" ")]}, "passes"),
+        ({"passes": "two"}, "passes"),
+        (
+            {
+                "passes": [
+                    AI_REVIEW["passes"][0],
+                    one_pass(checklist={**CHECKS, "allergens_mapped": False}),
+                ]
+            },
+            "checklist",
+        ),
+        ({"invariants_ok": False}, "invariants_ok"),
+        ({"method": "single_ai"}, "method"),
+        ({"reviewed_on": str(dt.date.today() + dt.timedelta(days=1))}, "reviewed_on_future"),
+    ],
+)
+def test_ai_review_rules(seed, over, problem):
+    assert data_review_problems(ai_reviewed(seed.combos[0], **over)) == [problem]
+
+
+def test_incomplete_ai_review_fails_loading(tmp_path, seed):
+    with pytest.raises(CatalogError, match="data_review"):
+        make_catalog(tmp_path, [ai_reviewed(seed.combos[0], invariants_ok=False)])
+
+
+def test_ai_review_never_promotes_to_verified(tmp_path, seed):
+    catalog = make_catalog(tmp_path, [ai_reviewed(c) for c in seed.combos])
+    assert all(c["status"] != "verified" for c in catalog.combos)
+    assert R3MenuTools(catalog).rank_menus(base_conditions())["candidates"] == []

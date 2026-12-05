@@ -10,6 +10,7 @@ A combination marked ``verified`` must carry cooking evidence, or loading fails.
 
 import copy
 import datetime as dt
+import hashlib
 import json
 from collections import Counter
 from collections.abc import Iterable
@@ -60,6 +61,10 @@ DATA_REVIEW_CHECKLIST = (
     "challenge_awareness_ok",  # 도전 채소 실제 포함·아이에게 알리는 방법
 )
 CROSS_CHECKER_IDS = frozenset({"R2", "R5"})
+# AI review (#254 option 1): two independent passes in opposite directions, then the
+# code invariants. Models are recorded as models, never as a person's review.
+AI_REVIEW_METHOD = "ai_dual_review"
+AI_REVIEW_DIRECTIONS = frozenset({"source_to_converted", "converted_to_source"})
 # Food group of each master ingredient (5군 used by planning, plus 양념 for seasonings,
 # stock and water that count toward no group). Every ingredient must carry one.
 # 미확인: added from a recipe source and not classified yet; no score counts it.
@@ -117,24 +122,50 @@ def data_review_problems(combo: dict[str, Any], today: dt.date | None = None) ->
     review = combo.get("data_review")
     if not isinstance(review, dict):
         return ["missing"]
+    required = DATA_REVIEW_CHECKLIST
+    if not combo["challenge_slot"]["options"]:
+        required = tuple(k for k in required if k != "challenge_awareness_ok")
+
+    def complete(checklist):
+        return isinstance(checklist, dict) and all(checklist.get(k) is True for k in required)
+
     problems = []
-    author = review.get("reviewed_by")
-    if not isinstance(author, str) or author not in REVIEWER_IDS:
-        problems.append("reviewed_by")
-    checker = review.get("cross_checked_by")
-    if not isinstance(checker, str) or checker not in CROSS_CHECKER_IDS or checker == author:
-        problems.append("cross_checked_by")
+    if review.get("method") == AI_REVIEW_METHOD:
+        # A model is not a reviewer ID: person fields on an AI record would read as human review.
+        if "reviewed_by" in review or "cross_checked_by" in review:
+            problems.append("human_fields")
+        if review.get("requested_by") not in REVIEWER_IDS:
+            problems.append("requested_by")
+        passes = review.get("passes")
+        if (
+            not isinstance(passes, list)
+            or len(passes) != 2
+            or not all(isinstance(p, dict) for p in passes)
+            or {p.get("direction") for p in passes} != AI_REVIEW_DIRECTIONS
+            or not all(isinstance(p.get("model"), str) and p["model"].strip() for p in passes)
+            or any(p["model"].strip() in REVIEWER_IDS for p in passes)
+        ):
+            problems.append("passes")
+        elif not all(complete(p.get("checklist")) for p in passes):
+            problems.append("checklist")
+        if review.get("invariants_ok") is not True:
+            problems.append("invariants_ok")
+    elif "method" in review:
+        return ["method"]
+    else:
+        author = review.get("reviewed_by")
+        if not isinstance(author, str) or author not in REVIEWER_IDS:
+            problems.append("reviewed_by")
+        checker = review.get("cross_checked_by")
+        if not isinstance(checker, str) or checker not in CROSS_CHECKER_IDS or checker == author:
+            problems.append("cross_checked_by")
+        if not complete(review.get("checklist")):
+            problems.append("checklist")
     try:
         if dt.date.fromisoformat(review.get("reviewed_on")) > (today or dt.date.today()):
             problems.append("reviewed_on_future")
     except (TypeError, ValueError):
         problems.append("reviewed_on")
-    checklist = review.get("checklist")
-    required = DATA_REVIEW_CHECKLIST
-    if not combo["challenge_slot"]["options"]:
-        required = tuple(k for k in required if k != "challenge_awareness_ok")
-    if not isinstance(checklist, dict) or not all(checklist.get(k) is True for k in required):
-        problems.append("checklist")
     return problems
 
 
@@ -241,6 +272,35 @@ def check(catalog: Catalog) -> None:
 # Opt-in: they are not team data reviewed (#239), and the C001 demo mounts its own
 # combos.json, so service and demo consumers keep reading the seed only (#249 review).
 IMPORTED = (DATA_DIR / "foodsafety_combos.json", DATA_DIR / "foodsafety_ingredients.json")
+# AI data review records (#254), kept apart so a re-import never erases them. A record
+# applies only to the exact content it reviewed (same rule as a label hash).
+AI_REVIEWS = DATA_DIR / "reviews" / "ai_review.json"
+
+
+def content_hash(combo: dict[str, Any]) -> str:
+    """sha256 of a menu version as converted, without its review."""
+    body = {k: v for k, v in combo.items() if k != "data_review"}
+    raw = json.dumps(body, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return "sha256:" + hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def attach_reviews(combos: list[dict[str, Any]], records: list[dict[str, Any]]) -> None:
+    """Give each reviewed menu its record and the recipe servings the review estimated.
+
+    A record whose hash no longer matches the menu is ignored: changed content needs a
+    new review. The estimated servings replace the importer's 2+1 guess.
+    """
+    by_key = {(r["combo_id"], r["version"]): r for r in records}
+    for combo in combos:
+        record = by_key.get((combo["combo_id"], combo["version"]))
+        if record is None or record["content_sha256"] != content_hash(combo):
+            continue
+        combo["data_review"] = record["data_review"]
+        servings = record["recipe_servings"]
+        combo["recipe_servings"] = servings
+        # "source" (the recipe states it) or "ai_estimate" (both passes estimated it).
+        combo["recipe_servings_source"] = record["servings_source"]
+        combo["servings_basis"] = {"adults": servings, "children": 0}
 
 
 def load_catalog(
@@ -255,6 +315,8 @@ def load_catalog(
     if include_imported and IMPORTED[0].exists():
         combos += json.loads(IMPORTED[0].read_text("utf-8"))
         master += json.loads(IMPORTED[1].read_text("utf-8"))
+        if AI_REVIEWS.exists():
+            attach_reviews(combos, json.loads(AI_REVIEWS.read_text("utf-8")))
     ingredients = {}
     for item in master:
         ingredient_id = item["ingredient_id"]
