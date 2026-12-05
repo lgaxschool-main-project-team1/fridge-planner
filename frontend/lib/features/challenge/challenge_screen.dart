@@ -36,7 +36,7 @@ class ChallengeScreen extends StatelessWidget {
                 child: Row(children: [
                   Text('도전 달력', style: T.s(20, 26, w: FontWeight.w700, ls: -0.3)),
                   const SizedBox(width: 8),
-                  SourceBadge(m.isDemo ? SourceKind.mock : SourceKind.pending),
+                  SourceBadge(m.isDemo ? SourceKind.mock : SourceKind.live),
                 ]),
               ),
               const SizedBox(height: 6),
@@ -52,10 +52,28 @@ class ChallengeScreen extends StatelessWidget {
               ),
             ]),
           ),
-          Expanded(child: c.vegId == null ? _FirstEntry(store: c) : _Active(store: c, kidId: kidId)),
+          Expanded(child: _body(c, kidId)),
         ]);
       },
     );
+  }
+
+  Widget _body(ChallengeStore c, String? kidId) {
+    if (c.live && !c.isParent) {
+      // 도전 설정 조회·저장은 부모만 할 수 있다(서버 403)
+      return ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: const [
+        NoticeCard(title: '도전 채소는 부모가 정해요', body: '부모가 고른 채소로 저녁 메뉴를 추천하고, 맛봄은 아이마다 따로 기록해요.'),
+      ]);
+    }
+    if (c.live && !c.loaded) {
+      return ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
+        if (c.error == null)
+          const Padding(padding: EdgeInsets.only(top: 40), child: Center(child: CircularProgressIndicator()))
+        else
+          NoticeCard(title: '도전 설정을 불러오지 못했어요', body: c.error!.userMessage, action: '다시 시도', onAction: c.load),
+      ]);
+    }
+    return c.active ? _Active(store: c, kidId: kidId) : _FirstEntry(store: c);
   }
 
   Widget _kidChip(String t, bool on, VoidCallback f, {bool dashed = false}) => Tap(
@@ -98,21 +116,42 @@ class _FirstEntryState extends State<_FirstEntry> {
   Widget build(BuildContext context) {
     final m = AppScope.of(context);
     final c = widget.store;
+    final live = c.live;
     final allergyUnknown = !m.isDemo && m.session.profile != null && !m.session.profile!.allergyKnown;
     final q = c.query.replaceAll(RegExp(r'\s+'), '').toLowerCase();
     final hidden = c.hiddenByAllergy;
-    final all = [for (final id in vegOrder) if (!hidden.contains(id)) veggies[id]!];
-    final matches = q.isEmpty
-        ? all
-        : all.where((v) => (v.name + v.shortDesc + v.detail).replaceAll(' ', '').toLowerCase().contains(q)).toList();
-    final hiddenHit = q.isNotEmpty && hidden.any((id) => veggies[id]!.name.contains(q));
-    final shown = c.showAll ? matches : matches.take(6).toList();
-    final sel = c.draft.isEmpty ? null : veggies[c.draft.first];
-    // 가족 알레르기 채소가 든 조합은 추천하지 않는다
-    final shownCombos = [for (final cb in combos) if (!cb.vegIds.any(hidden.contains)) cb];
+    final List<Veg> matches;
+    if (live) {
+      // 서버가 가족 알레르기·제외 재료를 뺀 채소만, 이름 검색 결과로 준다(#233)
+      matches = c.liveVeggies;
+    } else {
+      final all = [for (final id in vegOrder) if (!hidden.contains(id)) veggies[id]!];
+      matches = q.isEmpty
+          ? all
+          : all.where((v) => (v.name + v.shortDesc + v.detail).replaceAll(' ', '').toLowerCase().contains(q)).toList();
+    }
+    final hiddenHit = live ? c.hiddenNames.isNotEmpty : q.isNotEmpty && hidden.any((id) => veggies[id]!.name.contains(q));
+    final shown = live || c.showAll ? matches : matches.take(6).toList();
+    final sel = c.draft.isEmpty ? null : vegOf(c, c.draft.first);
+    final blocked = live ? _blockedNotice(c.optionsStatus) : null;
+    // 가족 알레르기 채소가 든 조합은 추천하지 않는다(실연동은 서버가 안전하다고 준 채소로만 된 조합만)
+    final safeNames = {for (final o in c.options) o.vegetable};
+    final shownCombos = [
+      for (final cb in combos)
+        if (live ? cb.vegIds.every((id) => safeNames.contains(c.serverNameOf(id))) : !cb.vegIds.any(hidden.contains)) cb
+    ];
 
     return Stack(children: [
       ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 140), children: [
+        if (c.picking) ...[
+          NoticeCard(
+            title: '다른 채소를 골라 주세요',
+            body: '지금 채소는 가족 조건이 바뀌어 저녁 메뉴에 넣기 어려워요. 새로 고른 채소로 오늘부터 2주 도전을 다시 시작해요. 지금까지의 기록은 그대로 남아요.',
+            secondary: '지금 채소 그대로 두기',
+            onSecondary: c.cancelRepick,
+          ),
+          const SizedBox(height: 12),
+        ],
         Container(
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
@@ -141,20 +180,25 @@ class _FirstEntryState extends State<_FirstEntry> {
                 radius: 999,
                 onTap: () => Scrollable.ensureVisible(_listKey.currentContext!, duration: const Duration(milliseconds: 300))),
             const SizedBox(height: 4),
-            TextButton(
-              onPressed: () {
-                // 첫 사용 '나중에': 저장하지 않고(no_current 유지) 도전 없이 저녁을 추천한다(#213)
-                showToast('도전 없이 저녁을 추천해요. 언제든 여기서 고를 수 있어요');
-                m.setTab(0);
-              },
-              child: Text('나중에 고를게요', style: T.s(13, 18, w: FontWeight.w600, c: C.sub).copyWith(decoration: TextDecoration.underline)),
-            ),
+            if (!c.picking)
+              TextButton(
+                onPressed: () {
+                  // 첫 사용 '나중에': 저장하지 않고(no_current 유지) 도전 없이 저녁을 추천한다(#213)
+                  showToast('도전 없이 저녁을 추천해요. 언제든 여기서 고를 수 있어요');
+                  m.setTab(0);
+                },
+                child: Text('나중에 고를게요', style: T.s(13, 18, w: FontWeight.w600, c: C.sub).copyWith(decoration: TextDecoration.underline)),
+              ),
           ]),
         ),
-        if (allergyUnknown) ...[
+        if (blocked != null) ...[
+          const SizedBox(height: 12),
+          NoticeCard(title: blocked.$1, body: blocked.$2, tone: ChipKind.warn),
+        ] else if (allergyUnknown) ...[
           const SizedBox(height: 12),
           const NoticeCard(title: '알레르기를 확인하면 도전 채소를 고를 수 있어요', body: '가족 중 알레르기가 "모름"인 사람이 있어요. 내 가족에서 확인해 주세요.', tone: ChipKind.warn),
         ],
+        if (shownCombos.isNotEmpty) ...[
         const SizedBox(height: 16),
         Text('추천 야채 조합', style: T.s(15, 21, w: FontWeight.w700)),
         const SizedBox(height: 10),
@@ -189,6 +233,7 @@ class _FirstEntryState extends State<_FirstEntry> {
             },
           ),
         ),
+        ],
         const SizedBox(height: 16),
         Row(key: _listKey, crossAxisAlignment: CrossAxisAlignment.end, children: [
           Text('아이 식단 권장 채소', style: T.s(15, 21, w: FontWeight.w700)),
@@ -202,7 +247,7 @@ class _FirstEntryState extends State<_FirstEntry> {
           textInputAction: TextInputAction.search,
           style: T.s(14, 20),
           decoration: InputDecoration(
-            hintText: '채소 이름이나 효능으로 찾아보세요 (예: 당근, 면역)',
+            hintText: live ? '채소 이름으로 찾아보세요 (예: 당근)' : '채소 이름이나 효능으로 찾아보세요 (예: 당근, 면역)',
             hintStyle: T.s(14, 20, c: const Color(0xFF9CA3AF)),
             prefixIcon: const Padding(padding: EdgeInsets.all(12), child: Ic('search', size: 18, color: Color(0xFF9CA3AF), stroke: 2)),
             suffixIcon: c.query.isEmpty
@@ -222,16 +267,26 @@ class _FirstEntryState extends State<_FirstEntry> {
           ),
         ),
         const SizedBox(height: 10),
-        if (hiddenHit) ...[
-          const NoticeCard(title: '가족 알레르기에 해당해요', body: '등록된 가족 알레르기 재료라 목록에서 뺐어요.'),
+        if (live && c.loading) ...[const LinearProgressIndicator(minHeight: 2), const SizedBox(height: 10)],
+        if (live && c.error != null) ...[
+          NoticeCard(title: '채소 목록을 불러오지 못했어요', body: c.error!.userMessage, action: '다시 시도', onAction: c.load),
           const SizedBox(height: 10),
         ],
-        if (matches.isEmpty && !hiddenHit)
+        if (hiddenHit) ...[
+          NoticeCard(
+              title: '가족 알레르기에 해당해요',
+              body: live
+                  ? '${c.hiddenNames.join('·')}${josaEulReul(c.hiddenNames.last)} 가족 알레르기·제외 재료라 목록에서 뺐어요.'
+                  : '등록된 가족 알레르기 재료라 목록에서 뺐어요.'),
+          const SizedBox(height: 10),
+        ],
+        if (matches.isEmpty && !hiddenHit && blocked == null && !(live && (c.loading || c.error != null)))
           CardBox(
             child: Column(children: [
-              Text("'${c.query.trim()}'에 맞는 채소가 없어요", style: T.s(14, 20, w: FontWeight.w600)),
+              Text(c.query.trim().isEmpty ? '지금 고를 수 있는 채소가 없어요' : "'${c.query.trim()}'에 맞는 채소가 없어요",
+                  style: T.s(14, 20, w: FontWeight.w600)),
               const SizedBox(height: 4),
-              Text('다른 이름이나 효능(면역, 눈, 뼈 등)으로 찾아보세요', style: T.s(12.5, 18, c: C.sub)),
+              Text(live ? '다른 채소 이름으로 찾아보세요' : '다른 이름이나 효능(면역, 눈, 뼈 등)으로 찾아보세요', style: T.s(12.5, 18, c: C.sub)),
               const SizedBox(height: 12),
               Btn('목록에 없는 채소 추가 요청',
                   sec: true,
@@ -242,7 +297,18 @@ class _FirstEntryState extends State<_FirstEntry> {
             ]),
           ),
         for (final v in shown) ...[_vegItem(context, v), const SizedBox(height: 10)],
-        if (matches.length > 6)
+        if (live && c.nextOffset != null)
+          Tap(
+            label: '더보기',
+            onTap: c.loadingMore ? null : () => c.load(more: true),
+            child: Container(
+              height: 44,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+              child: Text(c.loadingMore ? '불러오는 중…' : '더보기', style: T.s(13.5, 19, w: FontWeight.w600)),
+            ),
+          ),
+        if (!live && matches.length > 6)
           Tap(
             label: c.showAll ? '접기' : '더보기',
             onTap: c.toggleShowAll,
@@ -265,11 +331,14 @@ class _FirstEntryState extends State<_FirstEntry> {
             sel == null ? '도전할 채소를 골라주세요' : '${sel.name}${josaRo(sel.name)} 2주 도전 시작하기',
             height: 54,
             fontSize: 15.5,
-            onTap: sel == null || allergyUnknown
+            busy: c.saving,
+            onTap: sel == null || !sel.selectable || allergyUnknown || blocked != null || c.saving
                 ? null
-                : () {
-                    if (!m.isDemo) {
-                      showToast('도전 채소 저장 API가 준비되면 저장돼요(#213). 지금은 저장하지 않아요.');
+                : () async {
+                    if (live) {
+                      // 서버가 최신 가족 조건으로 다시 확인한 뒤 저장한다. 시작일은 서버의 KST 오늘이다.
+                      final msg = await c.save(c.serverNameOf(sel.id));
+                      showToast(msg ?? '${sel.name} 2주 도전을 시작했어요');
                       return;
                     }
                     c.start();
@@ -307,11 +376,13 @@ class _FirstEntryState extends State<_FirstEntry> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
                     Text(v.name, style: T.s(15.5, 20, w: FontWeight.w700, c: v.selectable ? C.ink : C.disabled)),
-                    _tag(v.source, C.subtle, const Color(0xFF6B7280)),
+                    if (v.source.isNotEmpty) _tag(v.source, C.subtle, const Color(0xFF6B7280)),
                     if (!v.selectable) _tag(reasonText(v.reason), C.orangeBg, C.orange),
                   ]),
-                  const SizedBox(height: 4),
-                  Text(v.shortDesc, style: T.s(12.5, 17.5, c: v.selectable ? C.body2 : C.disabled)),
+                  if (v.hasContent) ...[
+                    const SizedBox(height: 4),
+                    Text(v.shortDesc, style: T.s(12.5, 17.5, c: v.selectable ? C.body2 : C.disabled)),
+                  ],
                 ]),
               ),
             ]),
@@ -319,7 +390,7 @@ class _FirstEntryState extends State<_FirstEntry> {
         ),
         const SizedBox(width: 10),
         if (!v.selectable)
-          _tag(v.reason == 'menu_pending' ? '준비 중' : '검수 대기', C.subtle, C.mute, h: 32)
+          _tag(reasonShort(v.reason), C.subtle, C.mute, h: 32)
         else
           Tap(
             label: on ? '선택됨' : '선택',
@@ -341,6 +412,25 @@ class _FirstEntryState extends State<_FirstEntry> {
   }
 }
 
+/// 화면에 보이는 채소(실연동이면 서버의 선택 가능 여부를 반영한 값)
+Veg vegOf(ChallengeStore c, String id) {
+  if (c.live) {
+    for (final v in c.liveVeggies) {
+      if (v.id == id) return v;
+    }
+  }
+  return vegFor(id);
+}
+
+/// 목록 자체를 보여 줄 수 없는 서버 상태(options.status) → (제목, 안내). 보여 줄 수 있으면 null.
+(String, String)? _blockedNotice(String? status) => switch (status) {
+      'allergy_unconfirmed' => ('알레르기를 확인하면 도전 채소를 고를 수 있어요', '가족 중 알레르기가 "모름"인 사람이 있어요. 내 가족에서 확인해 주세요.'),
+      'allergy_unresolved' => ('가족 알레르기·제외 재료를 다시 확인해 주세요', '확인하지 못한 재료 이름이 있어 채소 목록을 보여 드리지 않아요. 내 가족에서 확인해 주세요.'),
+      'conditions_invalid' => ('가족 정보를 확인해 주세요', '가족 조건을 읽지 못해 채소 목록을 보여 드리지 않아요. 내 가족에서 확인해 주세요.'),
+      'no_child' => ('아이를 등록하면 도전 채소를 고를 수 있어요', '도전 채소는 아이의 한 입 도전을 위한 기능이에요. 내 가족에서 아이를 추가해 주세요.'),
+      _ => null,
+    };
+
 Widget _tag(String t, Color bg, Color fg, {double h = 18}) => Container(
       height: h,
       padding: EdgeInsets.symmetric(horizontal: h > 20 ? 10 : 6),
@@ -350,7 +440,12 @@ Widget _tag(String t, Color bg, Color fg, {double h = 18}) => Container(
 
 /// 채소 상세 시트(HTML sheet-detail)
 void showVegDetail(BuildContext context, ChallengeStore c, String id) {
-  final v = veggies[id]!;
+  final v = vegOf(c, id);
+  // 실연동에서는 서버가 안전하다고 준 채소로만 이동한다(가족 알레르기 채소를 권하지 않게)
+  final pairs = [
+    for (final p in v.pairs)
+      if (veggies.containsKey(p) && (!c.live || c.liveVeggies.any((x) => x.id == p))) p
+  ];
   showAppSheet(context, builder: (ctx) {
     final on = c.draft.contains(id) || c.vegId == id;
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -365,14 +460,15 @@ void showVegDetail(BuildContext context, ChallengeStore c, String id) {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
                     Text(v.name, style: T.s(19, 25, w: FontWeight.w700)),
-                    _tag('출처 ${v.source}', C.subtle, const Color(0xFF6B7280)),
+                    if (v.source.isNotEmpty) _tag('출처 ${v.source}', C.subtle, const Color(0xFF6B7280)),
                     if (!v.selectable) _tag(reasonText(v.reason), C.orangeBg, C.orange),
                   ]),
                   const SizedBox(height: 4),
-                  Text(v.shortDesc, style: T.s(13, 18.5, c: C.body2)),
+                  Text(v.hasContent ? v.shortDesc : '이 채소의 영양·요리 설명 자료는 아직 준비 중이에요.', style: T.s(13, 18.5, c: C.body2)),
                 ]),
               ),
             ]),
+            if (v.hasContent) ...[
             const SizedBox(height: 20),
             Text('주요 영양 성분', style: T.s(12.5, 18, w: FontWeight.w700, c: C.sub)),
             const SizedBox(height: 8),
@@ -387,11 +483,13 @@ void showVegDetail(BuildContext context, ChallengeStore c, String id) {
                 Text(v.detail, style: T.s(13.5, 20)),
               ]),
             ),
+            ],
+            if (pairs.isNotEmpty) ...[
             const SizedBox(height: 20),
             Text('어울리는 채소 조합', style: T.s(12.5, 18, w: FontWeight.w700, c: C.sub)),
             const SizedBox(height: 8),
             Wrap(spacing: 8, children: [
-              for (final pid in v.pairs)
+              for (final pid in pairs)
                 Tap(
                   label: veggies[pid]!.name,
                   onTap: () {
@@ -409,10 +507,13 @@ void showVegDetail(BuildContext context, ChallengeStore c, String id) {
                   ),
                 ),
             ]),
+            ],
+            if (v.dishes.isNotEmpty) ...[
             const SizedBox(height: 20),
             Text('이 채소로 만드는 저녁', style: T.s(12.5, 18, w: FontWeight.w700, c: C.sub)),
             const SizedBox(height: 8),
             for (final d in v.dishes) ...[_dishCard(d), const SizedBox(height: 10)],
+            ],
           ]),
         ),
       ),
@@ -424,15 +525,19 @@ void showVegDetail(BuildContext context, ChallengeStore c, String id) {
           flex: 2,
           child: Btn(
             !v.selectable
-                ? '${reasonText(v.reason)}이라 고를 수 없어요'
-                : c.vegId != null
+                ? (v.reason == 'menu_pending' || v.reason == 'allergy_unreviewed'
+                    ? '${reasonText(v.reason)}이라 고를 수 없어요'
+                    : v.reason == 'current'
+                        ? '지금 도전 중인 채소예요'
+                        : '지금은 고를 수 없어요')
+                : c.active
                     ? '지금 도전 중인 채소예요'
                     : on
                         ? '선택 해제'
                         : '도전 채소로 고르기',
             height: 50,
             fontSize: 15,
-            onTap: !v.selectable || c.vegId != null
+            onTap: !v.selectable || c.active
                 ? null
                 : () {
                     on ? c.toggleDraft(id) : c.pick(id);
@@ -473,14 +578,18 @@ class _Active extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = AppScope.of(context);
     final c = store;
-    final v = veggies[c.vegId]!;
+    final v = vegFor(c.vegId!);
     final kid = m.kids.where((k) => k.id == kidId).firstOrNull;
     if (kid == null) return const SizedBox.shrink();
     final count = c.tastedCount(kid.id);
     final day = c.dayOfChallenge(m.today);
     final todayKey = ymd(m.today);
     final todayRec = c.recordOf(kid.id, todayKey);
+    final banner = c.live ? _statusBanner(context, c, v) : null;
+    // 실연동: 서버 규칙상 지금 채소가 조건에 맞지 않을 때(current_invalid)만 바꿀 수 있다. 14일 뒤는 제안 카드로 고른다.
+    final showChange = !c.live || c.canRepick;
     return ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
+      if (banner != null) ...[banner, const SizedBox(height: 16)],
       Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
@@ -494,12 +603,13 @@ class _Active extends StatelessWidget {
               child: Text('${v.emoji} ${v.name} · 가구 공통', style: T.s(13, 18, w: FontWeight.w600, c: Colors.white)),
             ),
             const Spacer(),
-            Tap(
-              label: day > 14 ? '다음 채소 고르기' : '채소 바꾸기',
-              onTap: () => _change(context, c, day),
-              child: Text(day > 14 ? '다음 채소 고르기' : '채소 바꾸기',
-                  style: T.s(12.5, 18, w: FontWeight.w600, c: C.blue).copyWith(decoration: TextDecoration.underline)),
-            ),
+            if (showChange)
+              Tap(
+                label: c.live ? '다른 채소 고르기' : (day > 14 ? '다음 채소 고르기' : '채소 바꾸기'),
+                onTap: () => c.live ? c.beginRepick() : _change(context, c, day),
+                child: Text(c.live ? '다른 채소 고르기' : (day > 14 ? '다음 채소 고르기' : '채소 바꾸기'),
+                    style: T.s(12.5, 18, w: FontWeight.w600, c: C.blue).copyWith(decoration: TextDecoration.underline)),
+              ),
           ]),
           const SizedBox(height: 14),
           Container(
@@ -590,6 +700,7 @@ class _Active extends StatelessWidget {
           ]),
         ),
       ),
+      if (v.dishes.isNotEmpty) ...[
       const SizedBox(height: 16),
       Container(
         padding: const EdgeInsets.all(16),
@@ -603,7 +714,52 @@ class _Active extends StatelessWidget {
           for (final d in v.dishes) ...[_dishCard(d), const SizedBox(height: 10)],
         ]),
       ),
+      ],
     ]);
+  }
+
+  /// 실연동 도전 상태 안내(challenge_status, #213). keep이면 안내 없음.
+  Widget? _statusBanner(BuildContext context, ChallengeStore c, Veg v) {
+    if (c.error != null) {
+      return NoticeCard(title: '도전 설정을 새로 불러오지 못했어요', body: c.error!.userMessage, action: '다시 시도', onAction: c.load);
+    }
+    final next = c.statusVegetable;
+    return switch (c.challengeStatus) {
+      'current_invalid' => NoticeCard(
+          tone: ChipKind.warn,
+          title: '지금 채소로는 저녁 메뉴를 추천하기 어려워요',
+          body: '가족 조건이 바뀌어 ${v.name}${josaEulReul(v.name)} 넣은 메뉴를 고를 수 없어요. 오늘은 도전 없이 추천해요. '
+              '다른 채소로 바꾸면 오늘부터 2주 도전을 새로 시작하고, 지금까지의 기록은 그대로 남아요.',
+          action: '다른 채소 고르기',
+          onAction: c.beginRepick,
+        ),
+      'suggest' when next != null => NoticeCard(
+          title: '2주 도전을 마쳤어요',
+          body: '다음 채소로 $next${josaEulReul(next)} 제안해요. 시작하면 오늘부터 2주 동안 저녁 메뉴에 넣어 드려요. '
+              '고르지 않으면 도전 없이 저녁을 추천해요.',
+          action: c.saving ? '저장하는 중…' : '$next${josaRo(next)} 2주 도전 시작하기',
+          onAction: c.saving
+              ? null
+              : () async {
+                  final msg = await c.save(next);
+                  showToast(msg ?? '$next 2주 도전을 시작했어요');
+                },
+          secondary: '나중에 할게요',
+          onSecondary: () => showToast('도전 없이 저녁을 추천해요. 언제든 여기서 시작할 수 있어요'),
+        ),
+      'no_option' => const NoticeCard(
+          title: '2주 도전을 마쳤어요',
+          body: '지금 가족 조건으로는 다음에 도전할 채소가 아직 없어요. 오늘은 도전 없이 추천하고, 지금까지의 기록은 그대로 남아요.',
+        ),
+      'allergy_unconfirmed' => const NoticeCard(
+          tone: ChipKind.warn,
+          title: '알레르기를 확인하면 도전을 이어 갈 수 있어요',
+          body: '가족 중 알레르기가 "모름"인 사람이 있어 오늘은 도전 없이 추천해요. 내 가족에서 확인해 주세요.',
+        ),
+      'no_child' => const NoticeCard(title: '아이를 등록하면 도전을 이어 갈 수 있어요', body: '내 가족에서 아이를 추가해 주세요.'),
+      'invalid_start' => const NoticeCard(title: '도전 시작일을 확인하지 못했어요', body: '오늘은 도전 없이 추천해요. 잠시 뒤 다시 확인해 주세요.'),
+      _ => null,
+    };
   }
 
   void _change(BuildContext context, ChallengeStore c, int day) {

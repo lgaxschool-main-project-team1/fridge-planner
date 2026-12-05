@@ -36,7 +36,35 @@ class Veg {
   final String svg;
   final String? reason; // null이면 선택 가능, 'menu_pending' 메뉴 준비 중, 'allergy_unreviewed' 검수 대기
   bool get selectable => reason == null;
+
+  /// 실연동: 선택 가능 여부는 서버 값(selectable·reason)으로 덮어쓴다(#233).
+  Veg withReason(String? r) => Veg(
+        id: id, name: name, emoji: emoji, source: source, bg: bg, shortDesc: shortDesc, detail: detail,
+        nutrients: nutrients, pairs: pairs, dishes: dishes, svg: svg, reason: r,
+      );
+
+  /// 출처 표시 콘텐츠가 있는 권장 채소인지(없으면 영양·요리 설명을 만들어 보여 주지 않는다)
+  bool get hasContent => shortDesc.isNotEmpty;
 }
+
+const _plainLeafSvg =
+    '<path d="M20 33V16" stroke="#1E875A" stroke-width="1.8" stroke-linecap="round"/><path d="M20 28c-6.5 0-10-4.5-10-10.5C10 11.5 14.5 8 20 8c5.5 0 10 3.5 10 9.5 0 6-3.5 10.5-10 10.5Z" fill="#9AD97B" stroke="#1E875A" stroke-width="1.6"/>';
+
+/// 서버 채소 이름 → 앱 안의 채소 ID. 권장 채소 8종이면 그 ID, 아니면 이름을 그대로 ID로 쓴다.
+String vegIdOf(String name) {
+  for (final v in veggies.values) {
+    if (v.name == name) return v.id;
+  }
+  return name;
+}
+
+/// ID로 채소 표시 정보를 찾는다. 권장 채소가 아니면(서버 목록에만 있는 채소) 이름만 있는 기본 카드로 보여 준다.
+Veg vegFor(String id) =>
+    veggies[id] ??
+    Veg(
+      id: id, name: id, emoji: '🥬', source: '', bg: 0xFFE8F6EE, shortDesc: '', detail: '',
+      nutrients: const [], pairs: const [], dishes: const [], svg: _plainLeafSvg,
+    );
 
 const vegOrder = ['broccoli', 'carrot', 'pumpkin', 'zucchini', 'mushroom', 'paprika', 'spinach', 'tomato'];
 
@@ -138,5 +166,15 @@ const combos = [
 String reasonText(String? r) => switch (r) {
       'menu_pending' => '메뉴 준비 중',
       'allergy_unreviewed' => '검수 대기',
-      _ => '',
+      'current' => '지금 도전 중',
+      null => '',
+      _ => '지금 고를 수 없음',
+    };
+
+/// 목록 오른쪽의 짧은 표시
+String reasonShort(String? r) => switch (r) {
+      'menu_pending' => '준비 중',
+      'allergy_unreviewed' => '검수 대기',
+      'current' => '도전 중',
+      _ => '선택 불가',
     };

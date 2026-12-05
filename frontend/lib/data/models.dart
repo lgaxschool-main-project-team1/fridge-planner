@@ -287,3 +287,75 @@ class DinnerPlanDetail {
     );
   }
 }
+
+// ── 도전 채소(#213, R6 #233) ──
+
+/// 저장된 2주 도전 설정. 시작일은 서버가 확정 시점의 KST 날짜로 정한다.
+class ChallengeSettings {
+  ChallengeSettings(this.vegetable, this.startDate, this.previous, this.version);
+  final String vegetable;
+  final DateTime? startDate;
+  final List<String> previous;
+  final int version;
+  factory ChallengeSettings.fromJson(Json j) => ChallengeSettings(
+        '${j['vegetable']}',
+        DateTime.tryParse('${j['start_date']}'),
+        [for (final x in (j['previous_vegetables'] as List? ?? const [])) '$x'],
+        _i(j['version']),
+      );
+}
+
+/// 고를 수 있는 채소 한 개. selectable이 false면 reason(allergy_unreviewed·menu_pending)을 보여 주고 고르지 못하게 한다.
+class ChallengeOption {
+  ChallengeOption(this.ingredientId, this.vegetable, this.selectable, this.reason);
+  final String ingredientId;
+  final String vegetable;
+  final bool selectable;
+  final String? reason;
+  factory ChallengeOption.fromJson(Json j) =>
+      ChallengeOption('${j['ingredient_id']}', '${j['vegetable']}', j['selectable'] == true, _s(j['reason']));
+}
+
+/// GET /households/{hid}/challenge 응답.
+/// challengeStatus: keep·current_invalid·suggest·no_current·no_option·allergy_unconfirmed·no_child·invalid_start
+/// optionsStatus: ok·not_found·hidden·allergy_unconfirmed·allergy_unresolved·conditions_invalid·no_child
+class ChallengeOverview {
+  ChallengeOverview({
+    required this.current,
+    required this.version,
+    required this.challengeStatus,
+    required this.statusVegetable,
+    required this.optionsStatus,
+    required this.total,
+    required this.options,
+    required this.nextOffset,
+    required this.hidden,
+  });
+  final ChallengeSettings? current;
+  final int version;
+  final String challengeStatus;
+  /// keep·current_invalid면 지금 채소, suggest면 서버가 제안한 다음 채소
+  final String? statusVegetable;
+  final String optionsStatus;
+  final int total;
+  final List<ChallengeOption> options;
+  final int? nextOffset;
+  /// 검색에 걸렸지만 가족 알레르기·제외 재료라 뺀 채소 이름
+  final List<String> hidden;
+
+  factory ChallengeOverview.fromJson(Json j) {
+    final st = (j['challenge_status'] as Map?) ?? const {};
+    final op = (j['options'] as Map?) ?? const {};
+    return ChallengeOverview(
+      current: j['current'] is Map ? ChallengeSettings.fromJson(Json.from(j['current'] as Map)) : null,
+      version: _i(j['version']),
+      challengeStatus: _s(st['status']) ?? 'unknown',
+      statusVegetable: _s(st['vegetable']),
+      optionsStatus: _s(op['status']) ?? 'unknown',
+      total: _i(op['total']),
+      options: [for (final x in _list(op['items'])) ChallengeOption.fromJson(x)],
+      nextOffset: op['next_offset'] is num ? (op['next_offset'] as num).toInt() : null,
+      hidden: [for (final x in (op['hidden'] as List? ?? const [])) '$x'],
+    );
+  }
+}
