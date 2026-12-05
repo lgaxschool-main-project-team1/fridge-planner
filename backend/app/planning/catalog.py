@@ -201,6 +201,13 @@ class Catalog:
         item = self.ingredients.get(ingredient_id)
         return allergens.normalize_all(item["allergens"]) if item else frozenset()
 
+    def label_check_allergens(self, ingredient_id: str) -> list[str]:
+        """Allergens some products of this ingredient contain (#257): shown at the label
+        check, never used to filter, since the parent's label decides."""
+        item = self.ingredients.get(ingredient_id) or {}
+        codes = allergens.normalize_all(item.get("label_check_allergens", []))
+        return sorted(allergens.ALLERGENS[code] for code in codes)
+
     def food_group(self, ingredient_id: str) -> str | None:
         item = self.ingredients.get(ingredient_id)
         return item["food_group"] if item else None

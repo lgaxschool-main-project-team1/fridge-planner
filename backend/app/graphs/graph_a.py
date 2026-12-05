@@ -227,6 +227,7 @@ def _resolution_items(needs: list[dict[str, Any]], names: dict[str, str]) -> lis
                     "member_alias",
                     "product_id",
                     "facts_doubts",
+                    "check_allergens",
                     "label_hash",
                 )
                 if key in need
