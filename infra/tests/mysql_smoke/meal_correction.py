@@ -11,7 +11,7 @@ from celery import Celery
 
 from app.db.connection import open_mysql
 from app.db.dinner_plans import read_dinner_plan
-from app.db.meal_records import read_meal_records
+from app.db.meal_records import read_meal_records, save_meal_record
 from app.jobs.creation import IdempotencyConflict
 from app.jobs.execution import run_pending_job
 from app.jobs.expire_meals import expire_waiting_meal
@@ -67,7 +67,7 @@ def main() -> None:
     result = {
         "status": "approved",
         "menu": {"name": "CI"},
-        "challenge_vegetable": None,
+        "challenge_vegetable": "브로콜리",
         "food_groups": [],
     }
     assert (
@@ -150,6 +150,58 @@ def main() -> None:
         assert read_meal_records(connection, household, sibling, day, day) == []
         assert read_mysql_job_summary(connection, jobs[child], household)["status"] == "expired"
     assert open_check(key) == job_id
+
+    def expire(job):
+        with open_mysql() as connection, closing(connection.cursor()) as cursor:
+            cursor.execute("UPDATE agent_job SET deadline_at=UTC_TIMESTAMP(6) WHERE id=%s", (job,))
+            cursor.execute(
+                "SELECT id, household_id, version, pending_type, request_payload "
+                "FROM agent_job WHERE id=%s",
+                (job,),
+            )
+            row = cursor.fetchone()
+            assert expire_waiting_meal(connection, row)
+            assert not expire_waiting_meal(connection, row)
+            [current] = read_meal_records(connection, household, child, day, day)
+            return current, read_mysql_job_summary(connection, job, household)
+
+    def reply(worker, job, kind, data):
+        with open_mysql() as connection:
+            pending = read_mysql_job_summary(connection, job, household)
+            assert pending["pending_input"]["type"] == kind
+            _, accepted = resume_job_once(
+                connection,
+                household_id=household,
+                job_id=job,
+                actor_id=parent,
+                idempotency_key=uuid4(),
+                expected_version=pending["version"],
+                confirmation_type=kind,
+                data=data,
+                request_time=now,
+            )
+            assert accepted
+        assert worker.tasks[JOB_TASK](job) == "saved"
+
+    assert expire(open_check(uuid4()))[0] == corrected
+    with Celery("meal-correction-deadline-smoke") as worker:
+        register_job_task(worker, tools_for_job=tools_for_job)
+        for version, wait_for_taste in ((3, False), (4, True)):
+            job = open_check(uuid4())
+            reply(worker, job, "confirm_meal", {"ate": True})
+            if wait_for_taste:
+                reply(worker, job, "submit_plate_image", {"image_id": None})
+            current, expired = expire(job)
+            assert current["status"] == "confirmed" and current["revision"] == version
+            assert current["tasted_knowingly"] is None
+            assert not expired["result"].get("record_preserved", False)
+
+        job = open_check(uuid4())
+        reply(worker, job, "confirm_meal", {"ate": True})
+        other = save_meal_record({**current, "plan_id": str(uuid4())}, str(uuid4()))
+        preserved, expired = expire(job)
+        assert preserved == other and expired["result"]["record_preserved"] is True
+    print("MySQL meal correction deadlines: unanswered, B2, B5 and another plan verified.")
     print("MySQL meal correction: one B1, stable replay and one child-only revision verified.")
 
 

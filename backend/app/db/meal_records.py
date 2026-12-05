@@ -153,7 +153,7 @@ def write_meal_record(
     record: dict[str, Any],
     job_id: str,
     *,
-    replace: Literal["always", "unconfirmed", "never"] = "always",
+    replace: Literal["always", "unconfirmed", "same_plan", "never"] = "always",
 ) -> tuple[dict[str, Any], bool]:
     """Write with the caller's transaction; return the row and whether it was preserved."""
     key = (record["household_id"], record["child_id"], record["date"])
@@ -182,7 +182,11 @@ def write_meal_record(
         revision, stored = cursor.fetchone()
         if stored is not None and replace != "always":
             existing = json.loads(stored)
-            if replace == "never" or existing["status"] != "unconfirmed":
+            if (
+                replace == "never"
+                or (replace == "unconfirmed" and existing["status"] != "unconfirmed")
+                or (replace == "same_plan" and existing.get("plan_id") != record["plan_id"])
+            ):
                 return existing, True
 
         saved = {**record, "revision": revision + 1}

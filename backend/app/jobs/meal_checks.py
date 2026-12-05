@@ -46,6 +46,7 @@ def insert_waiting_meal_job(
     meal_date: date,
     plan: dict[str, Any],
     deadline: datetime,
+    correction: bool = False,
 ) -> str:
     job_id = str(uuid4())
     pending = {
@@ -54,6 +55,8 @@ def insert_waiting_meal_job(
         "plan_id": plan["plan_id"],
     }
     request = {"plan": plan, "child_id": child_id, "meal_date": meal_date.isoformat()}
+    if correction:
+        request["correction"] = True
     cursor.execute(
         """
         INSERT INTO agent_job
@@ -183,6 +186,7 @@ def _replace_child_job(cursor, household_id, actor_id, plan_id, child_id, now) -
         meal_date=meal_date,
         plan={**plan, "plan_id": plan_id},
         deadline=meal_deadline(now.astimezone(_KST).date()),
+        correction=True,
     )
     cursor.execute(
         "UPDATE dinner_plan_child_job SET job_id=%s WHERE plan_id=%s AND child_id=%s",
