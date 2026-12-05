@@ -6,12 +6,20 @@ from contextlib import closing
 from datetime import date, datetime, timezone
 from io import BytesIO
 from unittest.mock import Mock, patch
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from celery import Celery
+from fastapi import Response
 from PIL import Image
 from pymysql.err import ProgrammingError
 
+from app.api.auth import AuthenticatedUser
+from app.api.meal_records import (
+    PlateCalendarQuery,
+    WeeklyBalanceQuery,
+    get_plate_calendar,
+    get_weekly_balance,
+)
 from app.db.connection import open_mysql
 from app.db.dinner_plans import list_dinner_plans, read_dinner_plan
 from app.db.meal_records import save_meal_record
@@ -105,6 +113,31 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
         "SELECT COUNT(*) FROM dinner_plan_child_job WHERE plan_id=%s", (plan["plan_id"],)
     )
     assert cursor.fetchone() == (2,)
+
+day = date.fromisoformat(meal_date)
+member = AuthenticatedUser(user_id, frozenset({household_id}))
+
+
+def calendar_for(child_id):
+    response = Response()
+    result = get_plate_calendar(
+        UUID(household_id),
+        response,
+        member,
+        PlateCalendarQuery(child_id=UUID(child_id), month=meal_date[:7]),
+    )
+    assert response.headers["Cache-Control"] == "no-store"
+    return result.days[day.day - 1]
+
+
+assert calendar_for(first).status == "pending"
+assert calendar_for(second).status == "pending"
+assert get_plate_calendar(
+    UUID(household_id),
+    Response(),
+    member,
+    PlateCalendarQuery(child_id=uuid4(), month=meal_date[:7]),
+).status_code == 404
 
 app = Celery("meal-record-smoke")
 register_job_task(app, tools_for_job=tools_for_job)
@@ -228,6 +261,8 @@ assert records[first]["status"] == "confirmed"
 assert records[first]["tasted_knowingly"] is True
 assert records[second]["status"] == "not_eaten"
 assert records[second]["tasted_knowingly"] is None
+assert calendar_for(first).status == "tasted"
+assert calendar_for(second).meal_status == "not_eaten"
 assert {row["plan_id"] for row in records.values()} == {plan["plan_id"]}
 correcting_job = str(uuid4())
 corrected = save_meal_record({**records[first], "tasted_knowingly": False}, correcting_job)
@@ -294,7 +329,6 @@ assert (
     == "saved"
 )
 
-day = date.fromisoformat(meal_date)
 with open_mysql() as connection:
     (first_page,) = list_dinner_plans(
         connection, household_id, start_date=day, end_date=day, before=None, limit=1
@@ -501,6 +535,7 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     assert requests == {(household_id, photo_id): crop, (household_id, other_photo): None}
     cursor.execute("SELECT status FROM household_image WHERE id=%s", (photo_id,))
     assert cursor.fetchone() == ("stored",)
+assert calendar_for(unanswered).image_id is None
 print("MySQL meal expiry: B5 queues the accepted and deferred rejected photos once each.")
 
 s3 = Mock()
@@ -553,6 +588,50 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     s3.get_object.assert_called_once()
     s3.put_object.assert_called_once()
 print("MySQL meal photo cleanup: retry retains request and continues past the blocked row.")
+
+deadline_day = calendar_for(unanswered)
+assert deadline_day.status == "taste_unknown" and deadline_day.meal_status == "confirmed"
+assert deadline_day.image_id == UUID(photo_id)
+assert calendar_for(eaten).image_id is None
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    cursor.execute(
+        """
+        INSERT INTO household_meal_source
+            (household_id, kind, institution_name, source_id, version, updated_at)
+        VALUES (%s, 'daycare', 'Smoke school', 'photo:Smoke school', 1, UTC_TIMESTAMP(6))
+        """,
+        (household_id,),
+    )
+    lunch_items = json.dumps([{"menu": "현미밥", "allergy_numbers": None}])
+    cursor.executemany(
+        """
+        INSERT INTO school_meal
+            (household_id, source_id, meal_date, meal, items, confirmed_empty,
+             confirming_job_id, confirmed_at)
+        VALUES (%s, %s, %s, %s, %s, 0, %s, UTC_TIMESTAMP(6))
+        """,
+        [
+            (household_id, school, meal_date, meal, lunch_items, source_id)
+            for school, meal in (
+                ("photo:Smoke school", "lunch"),
+                ("photo:Smoke school", "dinner"),
+                ("photo:Other school", "lunch"),
+            )
+        ],
+    )
+    cursor.execute("UPDATE household_image SET status='deleting' WHERE id=%s", (photo_id,))
+
+assert calendar_for(unanswered).image_id is None
+summary = get_weekly_balance(
+    UUID(household_id),
+    Response(),
+    member,
+    WeeklyBalanceQuery(child_id=UUID(unanswered), week_start=meal_date),
+)
+assert summary.recorded_meals == 2
+assert summary.school_lunch.food_groups == {"곡류": 1}
+assert summary.dinner.food_groups == {"채소": 1}
+print("MySQL meal views: child scope, finalized photo visibility and split weekly totals verified.")
 
 atomic_job, atomic_photo = str(uuid4()), str(uuid4())
 atomic_record = {**records[first], "date": "2040-02-01"}

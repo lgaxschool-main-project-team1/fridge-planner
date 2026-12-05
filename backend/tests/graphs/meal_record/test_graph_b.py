@@ -122,6 +122,8 @@ def test_full_path_with_photo_and_taste():
         True,
     )
     assert record["food_groups"] == ["곡류", "단백질", "채소"]
+    assert record["plate_image_id"] == "plate-1"
+    assert "plate_image_id" not in job.result
     assert job.result["record_key"] == record["record_key"]
     assert job.result["balance"] == {"basis": "recorded_meals"}
     assert job.result["deadline_passed"] is False  # always present (R6 #126)

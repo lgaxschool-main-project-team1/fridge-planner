@@ -134,21 +134,25 @@ A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `approve_substi
 | --- | --- | --- |
 | PUT /households/{hid}/challenge | 2주 도전 채소 저장 · 부모 | 채소명·기대 버전·멱등 키 → 저장 설정 |
 | GET /households/{hid}/challenge | 도전 설정·채소 목록 · 부모 | query·offset·limit → 현재 설정·상태·후보 |
-| POST /households/{hid}/dinner-plans/{plan_id}/meal-check | 식후 기록 작업 시작 | 계획 버전 → 식후 기록 작업 ID |
-| GET /households/{hid}/plate-calendar | 접시 달력 | 월·페이지 → 날짜별 맛봄 확인(`tasted`)·대기(`pending`)·기록 없음, 허용된 사진 ID |
-| GET /households/{hid}/weekly-balance | 주간 식품군 균형 | 주 시작일 → 한 줄 안내, 급식/저녁 구분 집계, '기록된 끼니 기준' 끼니 수 |
+| GET /households/{hid}/plate-calendar | 아이별 접시 달력 | `child_id`·`month`(`YYYY-MM`) → 해당 월의 날짜별 맛봄·대기 상태와 선택 사진 ID |
+| GET /households/{hid}/weekly-balance | 아이별 주간 식품군 균형 | `child_id`·`week_start`(`YYYY-MM-DD`) → 7일의 급식 점심·저녁 구분 집계와 한 줄 안내 |
 | POST /households/{hid}/challenges/{challenge_id}/share-card | 카카오톡 공유 카드 준비 · 부모 | 공유 선택 → 허용된 공유용 데이터 |
 
 도전 설정 조회는 `current`(미설정 시 `null`), `version`(미설정 시 0), `challenge_status`, `options`를 반환한다. 후보는 `selectable`·`reason`과 목록의 `next_offset`·`hidden`을 제공한다. 부모가 `vegetable`과 `expected_version`을 유효한 `Idempotency-Key`와 함께 PUT하면 서버가 최신 조건으로 선택 가능 여부를 확인한다. 시작일은 서버가 확정 시점의 KST 날짜로 저장한다. 14일 내에는 현재 채소가 유효하지 않을 때 교체할 수 있고, 이후에는 서버가 제안한 채소만 확정할 수 있다. 저장할 수 없는 선택은 `422 CHALLENGE_UNAVAILABLE`다. 나중에·거절은 PUT을 보내지 않는다.
 
 저녁 계획 시작에 `skip_challenge_today: true`를 보낼 수 있는 사람은 해당 가구 부모다. 생략·`false`인 요청은 기존과 같은 지문을 사용한다. 같은 키에서 쉬기 여부를 바꾸면 `409 IDEMPOTENCY_CONFLICT`를 반환한다. 작업별 쉬기 값은 Worker의 메뉴 컨텍스트로 전달되며 가구의 저장 설정은 유지한다.
 
-B는 공통 작업 응답 경로에서 `confirm_meal`, `submit_plate_image`, `confirm_taste`를 제안한다.
+B는 저녁 승인과 함께 아이별 작업을 생성하고, 저녁 계획 응답의 `meal_record_jobs`에서 아이와 작업 ID를 연결한다. 공통 작업 응답 경로에서 `confirm_meal`, `submit_plate_image`, `confirm_taste`를 제안한다. 종료된 작업의 늦은 정정은 #101에서 추적한다.
 
 - 식후 한 탭에 응답하지 않은 끼니는 미확인으로 보존하고 섭취로 집계하지 않는다.
 - 접시 사진은 선택이다. 사진의 남은 상태 추정, 부모의 맛봄 확인, 사진 미제출은 별도 상태로 저장한다.
 - 채소가 포함된 메뉴 기록과 아이가 알고 자발적으로 맛본 한 입 기록을 구분한다. 결과는 업무 키로 중복 방지한다.
 - 공유 카드는 부모가 Flutter(Kakao SDK)에서 직접 공유하며 접시 원본·안 먹은 기록·알레르기 정보는 넣지 않는다.
+
+**접시 달력·주간 균형 조회(#114)** — 활성 가구 구성원이 조회한다. `child_id`에는 현재 가족 프로필에 등록된 아이의 UUID(`member_id`)를 보낸다. 가구 밖 요청은 `404 HOUSEHOLD_NOT_FOUND`, 가구에 해당 아이가 없으면 `404 CHILD_NOT_FOUND`다. 두 응답에는 `Cache-Control: no-store`가 적용된다.
+
+- 접시 달력은 `child_id`, `month`, `days[]`를 반환한다. 한 달 전체를 날짜 오름차순으로 조회하며, 이전·다음 달은 `month`를 변경한다. 각 칸은 `date`, `status`, `meal_status`, `vegetable`, `image_id`를 가진다. 부모가 알고 자발적으로 맛봤다고 확인하면 `tasted`, 맛보지 않았다고 응답하면 `not_tasted`, 진행 중인 작업은 `pending`이다. 식사 확인 기록은 있고 맛봄 응답과 진행 중인 작업이 없으면 `taste_unknown`을 반환하며 화면에는 “식사 확인 · 맛봄 미확인”으로 표시한다. B5 기한 종료가 이 경우에 해당한다. 이외에 맛봄 확인이나 진행 중인 작업이 없는 날은 `unrecorded`다. `meal_status`의 `confirmed`·`not_eaten`·`unconfirmed`·`null`로 식사 기록을 따로 구분한다. `unrecorded`이더라도 `meal_status: unconfirmed`이면 미확인으로 표시할 수 있다. 사진 ID는 현재 식사 기록에 연결된 같은 가구의 정리 완료 달력용 이미지에만 실린다. 기록에 연결한 사진이 없거나 삭제·정리 중이면 `null`이다. 표시할 때는 기존 `GET .../images/{image_id}/content`를 호출한다.
+- 주간 균형은 `child_id`, `start_date`, `end_date`, `as_of`, `basis`, `recorded_meals`, `message`, `school_lunch`, `dinner`를 반환한다. 지정한 날짜부터 7일을 조회하고 KST 오늘까지의 자료를 센다. 아직 시작하지 않은 기간은 `as_of: null`이다. 선택한 기관에서 부모가 확인한 점심과 해당 아이가 먹었다고 확인된 저녁을 따로 집계한다. 급식 없음·미확인·먹지 않은 저녁·미래 날짜는 `recorded_meals`에서 제외한다. 급식의 이름 규칙 추정과 미분류 메뉴 수는 `estimated_items`와 `unclassified_items`로 구분한다. 집계는 '기록된 끼니 기준' 식품군 정보이며, 한 끼에서 같은 식품군은 한 번 센다.
 
 ## C. 급식 등록
 
