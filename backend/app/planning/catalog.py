@@ -201,6 +201,13 @@ class Catalog:
         item = self.ingredients.get(ingredient_id)
         return allergens.normalize_all(item["allergens"]) if item else frozenset()
 
+    def label_check_allergens(self, ingredient_id: str) -> list[str]:
+        """Allergens some products of this ingredient contain (#257): shown at the label
+        check, never used to filter, since the parent's label decides."""
+        item = self.ingredients.get(ingredient_id) or {}
+        codes = allergens.normalize_all(item.get("label_check_allergens", []))
+        return sorted(allergens.ALLERGENS[code] for code in codes)
+
     def food_group(self, ingredient_id: str) -> str | None:
         item = self.ingredients.get(ingredient_id)
         return item["food_group"] if item else None
@@ -226,6 +233,15 @@ def check(catalog: Catalog) -> None:
     duplicates = sorted(key for key, count in keys.items() if count > 1)
     if duplicates:
         raise CatalogError(f"duplicate combination versions: {duplicates}")
+    for iid, item in catalog.ingredients.items():
+        # Caught at load, not when a label-check row is built (#277 review).
+        names = item.get("label_check_allergens", [])
+        try:
+            if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+                raise ValueError(names)
+            allergens.normalize_all(names)
+        except ValueError as exc:
+            raise CatalogError(f"{iid}: label_check_allergens {names!r}") from exc
     for combo in catalog.combos:
         if combo["status"] == "verified" and (problems := evidence_problems(combo)):
             raise CatalogError(

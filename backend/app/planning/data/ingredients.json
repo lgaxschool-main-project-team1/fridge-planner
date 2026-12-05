@@ -105,6 +105,11 @@
     "allergens": [],
     "processed": true,
     "food_group": "양념",
+    "label_check_allergens": [
+      "밀",
+      "우유",
+      "대두"
+    ],
     "note": "제품마다 밀·우유·대두 등 다름 → 성분표 확인 전 미확인"
   },
   {
@@ -126,6 +131,9 @@
     ],
     "processed": true,
     "food_group": "양념",
+    "label_check_allergens": [
+      "밀"
+    ],
     "note": "제품에 따라 밀 포함 가능"
   },
   {
