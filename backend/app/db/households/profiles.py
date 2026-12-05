@@ -176,12 +176,20 @@ def update_household_profile(
 
 def read_profile_menu_conditions(connection: Connection, *, household_id: str) -> dict[str, Any]:
     """Read the consent-filtered profile fields needed by the Graph A context tool."""
+    _, conditions = read_profile_menu_snapshot(connection, household_id=household_id)
+    return conditions
+
+
+def read_profile_menu_snapshot(
+    connection: Connection, *, household_id: str
+) -> tuple[int, dict[str, Any]]:
+    """Read one consent-filtered profile snapshot and the version used to build it."""
     with closing(connection.cursor()) as cursor:
         cursor.execute(_READ_PROFILE, (household_id,))
         row = cursor.fetchone()
     if row is None:
         raise ProfileNotFound
-    _, profile, allergies = _decode(row)
+    version, profile, allergies = _decode(row)
     members = profile["members"]
     known_ids = {row["member_id"] for row in allergies if row["status"] != "unknown"}
     all_known = bool(members) and known_ids == {member["member_id"] for member in members}
@@ -200,4 +208,4 @@ def read_profile_menu_conditions(connection: Connection, *, household_id: str) -
             or DEFAULT_SERVINGS["adults"],
             "children": sum(member["kind"] == "child" for member in members),
         }
-    return conditions
+    return version, conditions

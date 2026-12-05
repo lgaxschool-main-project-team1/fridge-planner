@@ -6,10 +6,16 @@ from datetime import date
 from hashlib import sha256
 from secrets import token_bytes
 from threading import Barrier
-from uuid import uuid4
+from unittest.mock import patch
+from uuid import UUID, uuid4
 
+from fastapi import Response
 from pymysql.err import IntegrityError
 
+from app.api import menus
+from app.api.auth import AuthenticatedUser
+from app.api.households import favorite_menus
+from app.api.menus import MenuListQuery, list_reviewed_menus
 from app.auth.membership_reader import read_memberships_by_user_id
 from app.db.connection import open_mysql
 from app.db.households.challenge import ChallengeVersionConflict, read_challenge, save_challenge
@@ -43,6 +49,10 @@ from app.db.households.profiles import (
     update_household_profile,
 )
 from app.jobs.creation import IdempotencyConflict
+from app.jobs.worker_claim import ClaimedJob
+from app.planning.catalog import Catalog, load_catalog
+from app.planning.menu_tools import R3MenuTools
+from app.worker.tools_factory import tools_for_job
 
 user_id = str(uuid4())
 request_key = uuid4()
@@ -332,6 +342,27 @@ profile_members = [
     {"member_id": child_id, "kind": "child", "nickname": "CI 별칭", "age": 6, "affiliation": "none"}
 ]
 profile_allergies = [{"member_id": child_id, "status": "present", "ingredients": ["대두"]}]
+
+
+def parent_for_profile(connection):
+    memberships = read_memberships_by_user_id(connection, user_id)
+    return AuthenticatedUser(
+        memberships.user_id,
+        frozenset(row.household_id for row in memberships.households),
+        memberships.households,
+    )
+
+
+def reviewed_menus_for_profile(connection):
+    user = parent_for_profile(connection)
+    response = Response()
+    result = list_reviewed_menus(
+        UUID(household_id), response, user, MenuListQuery(food_group="단백질", limit=2)
+    )
+    assert response.headers["Cache-Control"] == "no-store"
+    return result
+
+
 with open_mysql() as connection, closing(connection.cursor()) as cursor:
     for viewer, error in ((outsider_id, ProfileForbidden), (member_id, ProfileNotFound)):
         try:
@@ -388,6 +419,8 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
 
     profile_allergies[0]["ingredients"].append("양파")
     assert patch_profile(1, allergies=profile_allergies)[2] == profile_allergies
+    restricted_menus = reviewed_menus_for_profile(connection)
+    assert restricted_menus.catalog_scope == "seed_only" and restricted_menus.items == []
     try:
         patch_profile(2, allergies=[{**profile_allergies[0], "ingredients": ["unknown_new_value"]}])
     except UnknownProfileIngredient:
@@ -434,6 +467,10 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     else:
         raise AssertionError("A stale profile could restore purged allergy data")
 
+    restored_menus = reviewed_menus_for_profile(connection)
+    assert restored_menus.catalog_scope == "reviewed" and restored_menus.next_offset == 2
+    assert all(menu.needs_confirmation for menu in restored_menus.items)
+print("MySQL reviewed menu list: parent scope and consent-filtered exclusions verified.")
 print("MySQL family profile permissions, allergy consent, deletion and stale updates verified.")
 
 
@@ -537,3 +574,150 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
         "version": 2,
     }
 print("MySQL challenge: same-key replay, changed input conflict and concurrent revision verified.")
+
+
+with open_mysql() as connection:
+    menu_parent = parent_for_profile(connection)
+    before = read_household_profile(connection, household_id=household_id, user_id=user_id)[0]
+    profile_version, _, _ = update_household_profile(
+        connection,
+        household_id=household_id,
+        user_id=user_id,
+        expected_version=before,
+        changes={"allergies": [{"member_id": child_id, "status": "absent", "ingredients": []}]},
+    )
+
+home = UUID(household_id)
+confirmation_key = str(uuid4())
+
+
+def confirm_menu(menu_id, *, version, key):
+    response = Response()
+    result = menus.put_menu_confirmation(
+        home,
+        menu_id,
+        menus.MenuConfirmationUpdate(
+            menu_version=1,
+            expected_profile_version=profile_version,
+            expected_version=version,
+            product_answers=[],
+        ),
+        response,
+        menu_parent,
+        key,
+    )
+    return result
+
+
+real_detail = menus.get_reviewed_menu(home, "F3065", Response(), menu_parent, 1)
+assert not real_detail.can_confirm and real_detail.product_checks
+assert confirm_menu("F3065", version=0, key=str(uuid4())).status_code == 422
+
+# The current imported batch always needs product evidence. Isolate one team-reviewed
+# synthetic recipe with no processed ingredients to exercise the successful path.
+catalog = load_catalog(include_imported=True)
+synthetic = {
+    **catalog.get("F3065", 1),
+    "combo_id": "SMOKE_MENU",
+    "name": "검수 저장 시험용 밥",
+    "ingredients": [
+        {
+            "ingredient_id": "rice",
+            "name": "쌀",
+            "role": "common",
+            "amount": {"unit": "g", "fixed": {"min": 100, "max": 100}},
+        }
+    ],
+}
+assert "rice" in catalog.ingredients and not catalog.is_processed("rice")
+tools = R3MenuTools(Catalog((synthetic,), catalog.ingredients))
+
+with patch.object(menus, "_list_tools", return_value=tools):
+    ready_detail = menus.get_reviewed_menu(home, "SMOKE_MENU", Response(), menu_parent, 1)
+    assert ready_detail.can_confirm and not ready_detail.product_checks
+    initial_confirmation = confirm_menu("SMOKE_MENU", version=0, key=confirmation_key)
+    assert initial_confirmation.confirmation.status == "confirmed"
+    assert initial_confirmation.confirmation.version == 1
+    assert confirm_menu("SMOKE_MENU", version=0, key=confirmation_key) == initial_confirmation
+    assert confirm_menu("SMOKE_MENU", version=1, key=confirmation_key).status_code == 409
+
+    save_barrier = Barrier(2)
+
+    def save_again(_):
+        save_barrier.wait(timeout=15)
+        return confirm_menu("SMOKE_MENU", version=1, key=str(uuid4()))
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        results = list(executor.map(save_again, range(2)))
+    assert sorted(getattr(result, "status_code", 200) for result in results) == [200, 409]
+
+    listed = menus.list_reviewed_menus(home, Response(), menu_parent, menus.MenuListQuery())
+    assert listed.items[0].confirmation.status == "confirmed"
+    assert listed.items[0].confirmation.version == 2
+
+    with open_mysql() as connection, closing(connection.cursor()) as cursor:
+        cursor.execute(
+            "SELECT menu_id, version FROM household_menu_confirmation WHERE household_id=%s",
+            (household_id,),
+        )
+        assert cursor.fetchall() == (("SMOKE_MENU", 2),)
+        update_household_profile(
+            connection,
+            household_id=household_id,
+            user_id=user_id,
+            expected_version=profile_version,
+            changes={"adult_goal": "시험 변경"},
+        )
+    refreshed = menus.get_reviewed_menu(home, "SMOKE_MENU", Response(), menu_parent, 1)
+    assert refreshed.confirmation.status == "reconfirm_required"
+    assert confirm_menu("SMOKE_MENU", version=2, key=str(uuid4())).status_code == 409
+
+print("MySQL menu confirmation: unresolved products, replay, concurrent writes and profile change verified.")
+
+
+def set_favorites(version, menu_ids):
+    return favorite_menus.put_favorite_menus(
+        home,
+        favorite_menus.FavoriteMenusUpdate(expected_version=version, menu_ids=menu_ids),
+        Response(),
+        menu_parent,
+    )
+
+
+def get_favorites():
+    return favorite_menus.get_favorite_menus(home, Response(), menu_parent)
+
+
+assert get_favorites().model_dump() == {"version": 0, "menu_ids": []}
+assert set_favorites(0, ["F3065"]).model_dump() == {"version": 1, "menu_ids": ["F3065"]}
+assert set_favorites(1, ["F3065"]).version == 1
+assert set_favorites(1, ["C001"]).status_code == 422
+assert get_favorites().menu_ids == ["F3065"]
+listed = menus.list_reviewed_menus(
+    home, Response(), menu_parent, menus.MenuListQuery(favorite_only=True)
+)
+assert [item.menu_id for item in listed.items] == ["F3065"] and listed.items[0].favorite
+dinner_tools = tools_for_job(ClaimedJob(str(uuid4()), household_id, "dinner_plan", 1, {}))
+context = dinner_tools.load_menu_context(household_id, "2026-12-05")
+assert context["favorite_menu_ids"] == ["F3065"]
+assert all(
+    item["menu_id"] != "F3065"
+    for item in dinner_tools.rank_menus(
+        context["conditions"], favorite_menu_ids=context["favorite_menu_ids"]
+    )["candidates"]
+)
+
+favorites_barrier = Barrier(2)
+
+
+def update_favorites(menu_id):
+    favorites_barrier.wait(timeout=15)
+    return set_favorites(1, [menu_id])
+
+
+with ThreadPoolExecutor(max_workers=2) as executor:
+    changed_favorites = list(executor.map(update_favorites, ["F1073", "F0673"]))
+assert sorted(getattr(row, "status_code", 200) for row in changed_favorites) == [200, 409]
+assert get_favorites().version == 2
+assert set_favorites(2, []).model_dump() == {"version": 3, "menu_ids": []}
+print("MySQL favorite menus: save, listing, worker input, conflicts and clearing verified.")

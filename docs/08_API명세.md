@@ -103,9 +103,11 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 
 | 메서드 · 경로 | 기능 | 주요 입력 → 응답 |
 | --- | --- | --- |
-| GET /menus | 검수 메뉴 검색 | 검색어·페이지 → 메뉴 ID·이름·필요 재료 수·채소 포함 여부 |
-| GET /households/{hid}/favorite-menus | 단골 메뉴 조회 | 가구 ID → 단골 메뉴 목록·버전 |
-| PUT /households/{hid}/favorite-menus | 단골 메뉴 설정 | 칩 선택(최대 20개)·검색 추가·건너뛰기·기대 버전 → 갱신 결과 |
+| GET /households/{hid}/menus | 가족별 검수 메뉴 검색 · 부모 (#110 1차) | 검색·식품군·단골 필터·페이지 → 검수 메뉴 목록 |
+| GET /households/{hid}/menus/{menu_id} | 메뉴 상세 · 부모 (#110) | 메뉴 버전 → 전체 재료·제품별 확인 항목 |
+| PUT /households/{hid}/menus/{menu_id}/confirmation | 가족별 메뉴 확인 · 부모 (#110) | 메뉴·프로필·확인 버전, 재료별 제품 답변, 요청 키 → 메뉴 한 건의 확인 기록 |
+| GET /households/{hid}/favorite-menus | 단골 메뉴 조회 · 활성 구성원 | 가구 ID → `menu_ids`·`version` |
+| PUT /households/{hid}/favorite-menus | 단골 메뉴 설정 · 부모 | `menu_ids` 최대 20개·`expected_version` → 갱신 결과 |
 | POST /households/{hid}/dinner-plans | 저녁 계획 작업 시작 | 식사일, 선택 입력(어른 점심·어른 목표) → 202, 작업 ID·queued 상태 |
 | GET /households/{hid}/dinner-plans | 저녁 계획 이력 | `start_date`·`end_date`·`limit`·`cursor` → `items`·`next_cursor` |
 | GET /households/{hid}/dinner-plans/{plan_id} | 계획 상세 | 계획 ID → 확정 메뉴·아이 몫 팁·재료 확인 결과·부족 재료·검증 상태·승인자 |
@@ -127,6 +129,48 @@ A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `approve_substi
 - 부모는 최신 작업 조회의 `version`을 `expected_version`으로 넣어 승인 응답을 제출한다. 제출이 수락되면 `202`를 반환하며, 작업 버전이 다르면 `409 VERSION_CONFLICT`를 반환한다. Worker는 승인 확정 전에 최신 알레르기·성분을 재검사한다. 미확인 성분이나 알레르기 모름으로 확정할 수 없으면 작업 조회에서 `status: completed`, `result_status: held`, `result.reason: needs_confirmation`을 반환한다. 별도의 검증 문제가 있으면 `result.reason: validation_failed`로 보류될 수 있다. 승인 여부는 작업 조회 결과를 기준으로 판단한다.
 - 장보기 연결은 부모 요청 시 부족 재료 1개부터다. 제휴 표시를 끈 가구에는 제휴 연결·대체 상품을 노출하지 않는다.
 - 가상 오븐 예열은 승인된 계획에서 부모가 예열을 요청한 경우에만 서버가 호출한다(그래프 밖 별도 API, 아래 A 표 `oven-preheat`). 응답 `source`(`thinq_virtual`·`team_mock`)로 실제 호출과 팀 Mock을 구분한다. ThinQ 토큰은 서버에만 두고 응답·로그에 넣지 않는다.
+
+### A.1 메뉴 목록·가족별 확인 (#110 계약 초안)
+
+**정책 확정 범위.** 화면은 오늘 저녁 TOP 3, 가족 확인한 메뉴, 후보 메뉴 순서로 구성한다. TOP 3는 그래프 A의 `choose_menu`에서 읽는다. 아래 두 목록은 팀 데이터 검수를 통과한 최신 메뉴 중 R3가 현재 가구 조건으로 보여 줄 수 있다고 판정한 항목을 읽는다. 가족 확인은 메뉴별로 부모가 제출하고, 서버가 저장 및 유효성 판정을 담당한다. 식품 데이터 AI 교차 검수, 팀 직접 조리, 가족 확인, 저녁 승인은 독립된 상태다. 기획서 30~32쪽과 #254 PM 결정은 [메뉴 검수 정책](planning-review/menu-review-policy.md)을 따른다.
+
+**구현 상태.** #110은 #262의 R3 목록 카탈로그를 부모용 조회·상세·가족 확인 저장에 연결한다. 운영 제품 근거(#74)를 연결하기 전에는 제품 확인이 필요 없는 검수 메뉴만 확인 저장을 허용한다. 가족 확인 여부로 목록을 나누는 필터와 그래프 A의 신규 후보 자격 연결은 후속 제안이다. 12/14 산출물 제출과 12/22 발표(예정)에는 기존 `verified` 필터 및 합성 검수 카탈로그 시연 범위를 유지한다.
+
+#### 메뉴 목록 · 1차 구현
+
+- `GET /households/{hid}/menus`는 활성 부모가 조회한다. 입력은 `q`(최대 100자, 앞뒤 공백 제거), `food_group`(곡류·단백질·채소·과일·유제품), `favorite_only`(기본 false), `sort`(`favorites_first` 기본 또는 `name`), `offset`(기본 0), `limit`(1~50, 기본 20)이다. 검수·가구 조건·검색·식품군·단골 필터를 적용한 뒤 정렬·페이지 처리한다. 단골을 먼저 보는 경우에도 각 구역에서 이름과 메뉴 ID로 순서를 고정한다.
+- 응답은 `status`, `total`, `next_offset`, `catalog_scope`, `items[]`다. 항목은 `menu_id`, `version`, `name`, `main_food_group`, `favorite`, `cooking_confirmed`, `time_measured`, `needs_confirmation[]`를 제공한다. 각 메뉴의 `confirmation: {status, version, confirmed_menu_version}`도 반환한다. `confirmed`는 확인 버전·최신 조건이 일치할 때, `reconfirm_required`는 저장 이후 버전이 바뀌거나 미확인 항목이 생겼을 때 표시한다. 최초에는 `not_confirmed`이고 확인 버전은 0이다. 가족 확인 여부로 두 구역을 나누는 필터는 후속 계약에서 추가한다.
+- 현재는 표준 알레르기 코드로 검사하는 가구에 검수 통과 변환 메뉴까지 보여 준다(`catalog_scope: reviewed`). ID 기반 제외 재료가 따로 있는 가구는 변환 재료 별칭 검증 전까지 시드의 검수 메뉴만 조회한다(`catalog_scope: seed_only`). 확인이 필요한 메뉴는 목록에서도 `needs_confirmation`을 반환한다.
+- 미인증은 `401 UNAUTHENTICATED`, 가구 밖 또는 철회된 구성원은 `404 HOUSEHOLD_NOT_FOUND`, 활성 일반 구성원은 `403 FORBIDDEN`이다. 입력 형식 오류는 `422 VALIDATION_ERROR`, 저장소 연결 실패는 `503 MENU_LIST_STORE_UNAVAILABLE`, 저장된 값·카탈로그 오류는 `500 MENU_LIST_DATA_INVALID`를 반환한다. 응답에는 `Cache-Control: no-store`가 적용된다.
+
+#### 메뉴 목록 · 후속 계약
+
+- `GET /households/{hid}/menus`는 인증된 활성 부모가 호출한다. 세 메뉴 경로 모두 성공·오류 응답에 `Cache-Control: no-store`를 적용한다. 일반 구성원은 `403 FORBIDDEN`, 가구 밖 또는 철회된 구성원은 `404 HOUSEHOLD_NOT_FOUND`다.
+- 입력은 `q`(이름 검색), `food_group`(곡류·단백질·채소·과일·유제품), `favorite_only`, `section`(`confirmed`·`candidates`, 생략 시 전체), `sort`(`favorites_first` 기본·`name`), `offset`(기본 0), `limit`(1~50, 기본 20)이다. 두 구역의 더보기는 같은 검색·필터·정렬과 각 구역의 `next_offset`을 사용한다. 목록에서는 팀 검수 자격과 가구 조건을 먼저 적용하고, 가족 확인 상태와 화면 필터를 적용한 결과를 정렬·페이지 처리한다. 같은 이름은 메뉴 ID로 순서를 고정한다. `total`은 해당 필터 기준, 마지막 페이지의 `next_offset`은 `null`이다.
+- 목록의 `status`는 R3의 `ok`, `no_menu`, `excluded`, `not_found`, `allergy_status_missing`, `allergy_unresolved`, `conditions_invalid`를 전달한다. 검색 조건과 별도로 `confirmed_menu_state`(`available`·`none_confirmed`·`filtered_out`)를 내려 첫 사용과, 저장된 확인은 있지만 최신 조건·버전·제품 기준에 맞는 확인이 없어진 경우를 구분한다.
+- `items[]`의 현재 Tool 필드는 `menu_id`, `version`, `name`, `main_food_group`, `favorite`, `cooking_confirmed`, `time_measured`, `needs_confirmation[]`이다. HTTP 응답은 여기에 `confirmation: {status, version, confirmed_menu_version}`을 붙인다. `status`는 `confirmed`(가족 확인함), `not_confirmed`(가족 확인 전), `reconfirm_required`(재확인 필요)다. `confirmed` 구역은 현재 유효한 확인만, `candidates` 구역은 확인 전·재확인 필요만 담는다. 검색과 정렬은 두 목록에만 적용하며, 가족 확인을 저장해도 이미 표시된 TOP 3는 유지한다.
+- R3 목록 후속 필드는 `ingredient_preview[]`, `product_check_count`, `time_minutes`, `applied_checks[]: {code, basis}`를 제안한다. 시간 값이 없으면 `null`, 값이 있고 `time_measured: false`면 예상으로 표시한다. `cooking_confirmed: false`는 팀 직접 조리 확인 전으로 표시한다. 검사가 실제로 적용된 경우에만 `applied_checks`에 넣고, 메뉴 탈락으로부터 가구원의 알레르기 값을 추측할 수 있게 하는 개인별 사유는 목록 응답에 노출하지 않는다.
+
+#### 메뉴 상세와 제품 확인
+
+- `GET /households/{hid}/menus/{menu_id}?version=…`은 목록 카드 버전을 받아 현재 표시 가능한지 다시 검사한다. 반환 항목은 목록 카드 정보와 `profile_version`, `can_confirm`, `ingredients[]: {ingredient_id, name, amount, unit, amount_basis, pantry, allergen_ingredients}`, `product_checks[]: {ingredient_id, product_id, label_hash, requested_codes, allowed}`다. `requested_codes`는 부모에게 제품 표시를 묻는 코드 목록이다. 전체 재료와 양념 원재료를 포함한다. 분량 또는 원재료 정보가 미확인이면 `null`로 표현한다. 가족 인원 기준의 추정 분량은 `amount_basis: household_estimate`로 표시한다.
+- 제품 정보는 서버에서 정한다. 화면에서 읽은 `product_id`와 `label_hash`를 같이 제출하고, 부모는 재료마다 실제 사용 제품 표시에 해당 항목이 있는지를 답한다. 운영 제품 근거(#74)를 연결한 뒤에는 제품과 표시를 특정한 항목에 `declare`(표시 있음·없음 응답)를 제공할 예정이다. 제품·표시를 특정할 수 없을 때는 `exclude`·`unresolved`만 제공하며, 두 선택은 해당 메뉴를 확인 완료로 저장할 수 없는 상태를 뜻한다. 확인할 제품이 없는 메뉴도 부모가 상세에서 명시적으로 확인한다. 포괄 동의나 단골 선택은 제품 표시 확인을 대신하지 않는다.
+
+#### 가족별 확인 저장
+
+- `PUT /households/{hid}/menus/{menu_id}/confirmation`은 UUID `Idempotency-Key`와 본문 `menu_version`, `expected_profile_version`, `expected_version`, `product_answers[]`를 받는다. `expected_version`은 해당 가구·메뉴 확인 기록 버전이며 최초에는 0이다. `product_answers[]`의 각 항목은 `ingredient_id`, `product_id`, `label_hash`와 상세가 요청한 코드별 `observations[]: {code, declared}`를 받는다. `declared`는 불리언이다. 요청된 코드를 재료별로 정확히 한 번씩 답한다. 제품 확인 항목이 없는 경우 빈 배열을 보낸다. 현재 운영 제품 근거가 연결되기 전에는 제품별 답변을 수락하지 않는다.
+- 서버는 가구 권한, 세 버전, 팀 데이터 검수, 최신 가족 조건과 현재 제품 원본을 한 번 더 대조한다. 제품 ID와 해시가 모두 일치할 때만 근거를 사용한다. 실제 함유 또는 미해결 항목이 있으면 완료 상태로 저장하지 않으며, 혼입 우려는 실제 함유와 구분하고 해당 확인 계약이 정의되지 않은 입력은 보류한다. 저장하는 경우 서버가 확인자·UTC 시각·메뉴/프로필 버전·제품 근거를 기록한다. 현재 확인 상태와 버전은 `200`으로 반환하고 내부 증빙 ID나 원본 성분표 파일은 공개 응답에 담지 않는다.
+- 현재 목록·상세는 메뉴와 프로필 버전 및 미해결 항목으로 재확인 여부를 판정한다. Worker 연동과 실제 제품 ID·해시 판정은 제품 근거 연결 뒤 같은 규칙을 사용할 예정이다. 최신 가족 조건에서 계속 차단되는 메뉴는 목록 및 추천에서 제외한다. 가족 확인을 마쳐도 실제 추천과 확정에는 현재 적용되는 추천 자격과 A8·A9 검사를 거친다.
+- 조회 가능한 메뉴의 버전·프로필·확인 버전이 달라진 경우 `409 VERSION_CONFLICT`로 다시 조회를 안내한다. 같은 범위·키와 같은 입력의 재전송은 최초 저장 결과를, 같은 키의 다른 입력은 `409 IDEMPOTENCY_CONFLICT`를 반환한다. 미해결 답변은 `422 MENU_CONFIRMATION_UNRESOLVED`로 거절하며, 필요한 경우 `error.fields[]`에 위치·고정 코드만 담아 화면이 다시 표시할 항목을 알려 준다. 가구 범위에서 찾을 수 없는 메뉴는 `404 MENU_NOT_FOUND`, 저장소 장애는 `503 MENU_CONFIRMATION_STORE_UNAVAILABLE`이다. 연결에 필요한 마이그레이션은 `022_create_household_menu_confirmation.sql`이다.
+
+#### 단골과 그래프 A 연결
+
+- 활성 구성원의 `GET .../favorite-menus`는 정해 둔 순서의 `menu_ids`와 `version`을 조회한다. 최초 값은 `{"menu_ids":[],"version":0}`이다. 부모의 `PUT`은 `expected_version`과 중복 없는 `menu_ids`(최대 20개)로 목록을 교체한다. 빈 배열은 저장된 목록을 모두 비운다. 화면에서 건너뛰면 저장 요청 없이 진행한다.
+- `PUT`은 최신 팀 검수 메뉴 ID만 받는다. 검수 메뉴가 아닌 ID는 `422 FAVORITE_MENU_UNAVAILABLE`, 버전 불일치는 `409 VERSION_CONFLICT`다. 현재 버전에서 목록과 순서가 같으면 버전을 유지한다. 조회·저장에 `Cache-Control: no-store`가 적용된다. 단골은 목록에서 표시되며 그래프 A의 기존 선호 입력으로 전달된다. 가족 확인과 최신 추천·알레르기 검사 규칙은 별도로 적용한다.
+- '추천 메뉴에 담기'는 가족 확인 결과를 다음 추천에 적용하는 흐름이다. '오늘 이걸로 만들기'로 별도 메뉴를 시작하는 경로와 기존 대기 작업의 종료·교체 규칙은 R2 그래프 계약이 필요하다. 현재 `choose_menu`는 그 작업이 제시한 `candidate_id`만 선택한다.
+- #247의 `refresh: true`·`restore_initial: true`는 R2의 대기·소진 계약을 연결한 뒤 엔드포인트에 추가한다. 공개 값은 `pending_input.refresh_exhausted`이며 `menu_round`는 원장·체크포인트에서만 쓴다. 새로고침은 기존 요청 버전·멱등성·부모 권한을 따르고, 복원은 최신 자격 검사 뒤 최초 후보를 표시한다.
+
+관련 근거: [#254 PM 결정](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/254#issuecomment-7398775819), [#254 R3 출력 계약](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/254#issuecomment-7396641849), [#254 Flutter 의견](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/254#issuecomment-7399938973), [#247 회차 공개 범위](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/247#issuecomment-7371310065).
 
 ## B. 채소 한 입·식후 기록·주간 균형
 

@@ -65,7 +65,6 @@ class DinnerPlanTools(R3MenuTools):
             meal_date,
             child_id="",
             dinners=[],
-            favorite_menu_ids=[],
             recent_menu_ids=[],
             conditions={},
             include_challenge=True,

@@ -152,3 +152,22 @@ def test_menu_context_uses_the_saved_photo_source(monkeypatch):
     assert read_lunch.call_args.kwargs["household_id"] == HOUSEHOLD
     assert context["school_source_id"] == source.source_id
     assert context["school_schedules"] == [lunch]
+
+
+def test_menu_context_loads_saved_favorites_when_adapter_has_no_override(monkeypatch):
+    connection = object()
+    monkeypatch.setattr(menu_context, "open_mysql", lambda: nullcontext(connection))
+    monkeypatch.setattr(
+        menu_context,
+        "read_profile_menu_conditions",
+        Mock(return_value={"allergy_status": "unknown", "allergies": []}),
+    )
+    monkeypatch.setattr(menu_context, "read_meal_source", Mock(return_value=(0, None)))
+    read = Mock(return_value=(2, ["F3065", "F0673"]))
+    monkeypatch.setattr(menu_context, "read_favorite_menus", read)
+
+    result = menu_context.build_menu_context(
+        HOUSEHOLD, TODAY, child_id=CHILD, dinners=[], recent_menu_ids=[], conditions={}
+    )
+    assert result["favorite_menu_ids"] == ["F3065", "F0673"]
+    read.assert_called_once_with(connection, HOUSEHOLD)
