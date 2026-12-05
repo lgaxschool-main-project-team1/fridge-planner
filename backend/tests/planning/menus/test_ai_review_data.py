@@ -10,6 +10,7 @@ from conftest import base_conditions
 from app.planning import allergens
 from app.planning.catalog import (
     AI_REVIEWS,
+    DATA_DIR,
     attach_reviews,
     content_hash,
     is_data_reviewed,
@@ -38,6 +39,13 @@ STEP_KEYWORDS = {
 }
 # Words that contain a keyword but are not that food (zucchini, peanut butter).
 NOT_KEYWORD = ("돼지호박", "땅콩버터")
+# Servings the source states ("[ 2인분 ]", "1인분 기준"). F0805's 5인분 is its sauce only.
+STATED = {
+    f"F{int(d['source']['rcp_seq']):04d}": d["servings_in_source"]
+    for d in json.loads((DATA_DIR / "imports" / "foodsafety_drafts.json").read_text("utf-8"))
+    if d["servings_in_source"]
+}
+PARTIAL_SERVINGS = {"F0805"}
 
 
 @pytest.fixture(scope="module")
@@ -68,12 +76,19 @@ def test_changed_content_drops_the_review(full):
 @pytest.mark.parametrize("record", RECORDS, ids=lambda r: r["combo_id"])
 def test_reviewed_menu_invariants(full, record):
     combo = full.get(record["combo_id"], record["version"])
-    # Both passes estimated the same recipe servings, and that is what the menu uses.
     passes = record["data_review"]["passes"]
-    assert {p["recipe_servings"] for p in passes} == {record["recipe_servings"]}
     assert combo["recipe_servings"] == record["recipe_servings"] >= 1
     # PM (#261): stated and estimated servings are told apart, and an estimate needs a basis.
-    assert record["servings_source"] in {"source", "ai_estimate"}
+    # Servings the source states for the whole recipe win (#276: 지훈 결정, no picking an
+    # estimate); the passes stay as the models judged them.
+    stated = STATED.get(record["combo_id"])
+    if stated and record["combo_id"] not in PARTIAL_SERVINGS:
+        assert record["servings_source"] == "source"
+        assert record["recipe_servings"] == stated
+    else:
+        # Both passes estimated the same recipe servings, and that is what the menu uses.
+        assert record["servings_source"] == "ai_estimate"
+        assert {p["recipe_servings"] for p in passes} == {record["recipe_servings"]}
     assert combo["recipe_servings_source"] == record["servings_source"]
     assert all(isinstance(p["servings_basis"], str) and p["servings_basis"].strip() for p in passes)
     codes = set()
