@@ -1,0 +1,90 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../../core/api.dart';
+import '../../data/meal_record_models.dart';
+import '../../data/oneeat_api.dart';
+
+class _Entry<T> {
+  T? data;
+  ApiException? error;
+  bool loading = false;
+  int epoch = -1; // 받아 온 세대. 지금 세대와 다르면 다시 받는다(받는 동안 이전 값은 그대로 보여 준다).
+}
+
+/// 실연동 접시 달력·주간 균형 조회 캐시(#114, R6 PR 270). 시연 모드에서는 만들지 않는다.
+/// 화면 build 안에서 ensure*를 불러도 되게, 요청은 다음 마이크로태스크에서 보낸다.
+/// 탭에 들어올 때 [invalidate]하면 다음 ensure*에서 새로 받는다(식후 기록이 끝난 뒤 반영되게).
+class MealViews extends ChangeNotifier {
+  MealViews({required this.fetchPlate, required this.fetchBalance});
+
+  factory MealViews.live(OneEatApi api, String hid) => MealViews(
+        fetchPlate: (child, month) => api.plateCalendar(hid, child, month),
+        fetchBalance: (child, weekStart) => api.weeklyBalance(hid, child, weekStart),
+      );
+
+  final Future<PlateCalendar> Function(String childId, String month) fetchPlate;
+  final Future<WeeklyBalance> Function(String childId, String weekStart) fetchBalance;
+
+  final Map<String, _Entry<PlateCalendar>> _plates = {};
+  final Map<String, _Entry<WeeklyBalance>> _balances = {};
+  int _epoch = 0;
+  bool _disposed = false;
+
+  PlateCalendar? plate(String childId, String month) => _plates['$childId|$month']?.data;
+  bool plateLoading(String childId, String month) => _plates['$childId|$month']?.loading ?? false;
+  ApiException? plateError(String childId, String month) => _plates['$childId|$month']?.error;
+
+  WeeklyBalance? balance(String childId, String weekStart) => _balances['$childId|$weekStart']?.data;
+  bool balanceLoading(String childId, String weekStart) => _balances['$childId|$weekStart']?.loading ?? false;
+  ApiException? balanceError(String childId, String weekStart) => _balances['$childId|$weekStart']?.error;
+
+  void ensurePlate(String childId, String month) => _ensure(_plates, '$childId|$month', () => fetchPlate(childId, month));
+  void ensureBalance(String childId, String weekStart) =>
+      _ensure(_balances, '$childId|$weekStart', () => fetchBalance(childId, weekStart));
+
+  /// 오류 뒤 '다시 시도'
+  void retryPlate(String childId, String month) {
+    _plates['$childId|$month']?.epoch = -1;
+    ensurePlate(childId, month);
+    notifyListeners();
+  }
+
+  void retryBalance(String childId, String weekStart) {
+    _balances['$childId|$weekStart']?.epoch = -1;
+    ensureBalance(childId, weekStart);
+    notifyListeners();
+  }
+
+  /// 다음 ensure*에서 모두 새로 받는다. 받는 동안 이전 값은 그대로 보여 준다.
+  void invalidate() => _epoch++;
+
+  void _ensure<T>(Map<String, _Entry<T>> map, String key, Future<T> Function() fetch) {
+    final e = map.putIfAbsent(key, _Entry<T>.new);
+    if (e.loading || e.epoch == _epoch) return;
+    e.loading = true;
+    final epoch = _epoch;
+    scheduleMicrotask(() async {
+      try {
+        final v = await fetch();
+        e
+          ..data = v
+          ..error = null;
+      } on ApiException catch (err) {
+        e.error = err;
+      } finally {
+        e
+          ..loading = false
+          ..epoch = epoch;
+        if (!_disposed) notifyListeners();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}
