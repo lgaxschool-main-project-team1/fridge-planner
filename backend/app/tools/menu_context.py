@@ -7,6 +7,7 @@ from typing import Any
 
 from app.db.connection import open_mysql
 from app.db.households.challenge import read_challenge
+from app.db.households.favorite_menus import read_favorite_menus
 from app.db.households.meal_source import read_meal_source
 from app.db.households.profiles import read_profile_menu_conditions
 from app.db.school_meal_reader import read_confirmed_school_meals
@@ -21,7 +22,7 @@ def build_menu_context(
     child_id: str,
     school_source_id: str | None = None,
     dinners: list[dict[str, Any]],
-    favorite_menu_ids: list[str],
+    favorite_menu_ids: list[str] | None = None,
     recent_menu_ids: list[str],
     conditions: dict[str, Any],
     include_challenge: bool = False,
@@ -32,6 +33,8 @@ def build_menu_context(
 
     with open_mysql() as connection:
         allergy_conditions = read_profile_menu_conditions(connection, household_id=household_id)
+        if favorite_menu_ids is None:
+            _, favorite_menu_ids = read_favorite_menus(connection, household_id)
         if school_source_id is None:
             _, source = read_meal_source(connection, household_id=household_id)
             school_source_id = source.source_id if source else None

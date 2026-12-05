@@ -9,6 +9,7 @@ from app.api import dinner_plans as dinner_plans_api
 from app.api import job_responses as job_responses_api
 from app.api import jobs as jobs_api
 from app.api import meal_records as meal_records_api
+from app.api import menus as menus_api
 from app.api import school_meals as school_meals_api
 from app.api import schools as schools_api
 from app.api.errors import (
@@ -19,6 +20,7 @@ from app.api.errors import (
 )
 from app.api.households import challenge as challenge_api
 from app.api.households import consents as household_consents_api
+from app.api.households import favorite_menus as favorite_menus_api
 from app.api.households import household as households_api
 from app.api.households import images as household_images_api
 from app.api.households import invitation_acceptance as invitation_acceptance_api
@@ -42,6 +44,8 @@ for router in (
     jobs_api.router,
     dinner_plans_api.router,
     meal_records_api.router,
+    menus_api.router,
+    favorite_menus_api.router,
     school_meals_api.router,
     schools_api.router,
     job_responses_api.router,
