@@ -101,6 +101,10 @@ R6가 파싱만 하고 판단 없이 넘기며, R3가 판정한다. `current_pro
    - **AI 검수(#254 1번 요청, PM 확인 전):** `method: "ai_dual_review"` 기록은 `requested_by`(실행한 역할 ID), `reviewed_on`, `passes` 2개, `invariants_ok: true`를 둔다. `passes`는 `source_to_converted`·`converted_to_source` 방향이 하나씩이고, 각각 `model`(모델 이름, 역할 ID 불가)과 위 체크 항목 전체를 가진다. AI 기록에 `reviewed_by`·`cross_checked_by`가 있으면 거절한다(사람 검수로 읽히지 않게). 알 수 없는 `method`도 거절한다. AI 검수는 `status`를 `verified`로 올리지 않는다.
    - **AI 검수 기록 파일(#254):** `data/reviews/ai_review.json`의 `{combo_id, version, content_sha256, recipe_servings, data_review}`를 `load_catalog(include_imported=True)`가 붙인다. 메뉴 내용의 해시(`catalog.content_hash`)가 같을 때만 붙고, 내용이 바뀌면 다시 검수해야 한다. 각 pass에는 `recipe_servings`(원문이 몇 인분인지 추정)를 두고 두 값이 같아야 기록한다.
    - **인분 계산:** `recipe_servings`(N)가 있는 메뉴의 `fixed` 분량은 `분량 × (어른 + 아이 × 0.5) ÷ N`으로 가족 인원에 맞춘다(`quantities.CHILD_PORTION`, PM 동의 #261: 초기 조리 분량 추정 기준). 이런 메뉴는 `portion_out_of_range`로 막지 않는다. 다른 메뉴는 그대로다. 이렇게 계산한 분량 행에는 `amount_basis: "household_estimate"`가 붙고, 화면은 **"가족 인원 기준 예상 분량"**으로 표시한다(PM, #261). 영양 권장량이나 실제 섭취량이 아니다. 기록의 `servings_source`는 원문에 적힌 인분(`source`)과 AI 추정(`ai_estimate`)을 구분하고, 각 pass에 `servings_basis`(근거)가 있어야 한다. 근거가 없거나 두 추정이 다르면 보류한다.
+   - **표시 분량(`display_amount`, `measures.household_reading`):** 메뉴 상세에서 g 분량 옆에 보여 줄 문구만 만든다. `amount`(min·max)·`unit`·부족량 계산은 바꾸지 않는다.
+     - 양념·기름·액체(이름 끝이 유·기름·간장·소금·설탕·식초·가루·청 등, 다진 마늘·생강·파)는 숟가락으로 읽는다. 기준은 식품안전나라 원문이 g과 숟가락을 함께 적은 112줄의 대다수 표기인 1큰술 = 15g, 1작은술 = 5g이다. 식품마다 밀도가 달라 항상 "약"을 붙이고 ½ 단위로 반올림한다. 15g 이상은 큰술, 미만은 작은술, ¼작은술(1.25g) 미만은 "약간"이다. 4큰술(60g)을 넘으면 g 그대로 둔다.
+     - 물·육수는 ml(1g = 1ml), 4큰술을 넘는 우유·두유는 "약 N ml"로 보여 준다.
+     - 양파·달걀·통마늘처럼 개수로 사는 재료는 개당 무게 근거가 없어 g 그대로 둔다. `적당량`은 바꾸지 않는다.
    - **운영 필터:** 추천(`rank_menus`)은 여전히 `verified`만 쓴다. 후보 목록(`menu_list`)은 검수 기록이 완전한 메뉴만 보여 준다. 필드 이름과 허용 상태 집합은 R2·R3·R6 계약에서 확정한다. 실제 메뉴에 검수 기록을 넣은 것은 아직 없다.
 
 ## 6. 공공 레시피 가져오기 — 구현됨

@@ -153,7 +153,7 @@ A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `approve_substi
 
 #### 메뉴 상세와 제품 확인
 
-- `GET /households/{hid}/menus/{menu_id}?version=…`은 목록 카드 버전을 받아 현재 표시 가능한지 다시 검사한다. 반환 항목은 목록 카드 정보와 `profile_version`, `can_confirm`, `ingredients[]: {ingredient_id, name, amount, unit, amount_basis, pantry, allergen_ingredients}`, `product_checks[]: {ingredient_id, product_id, label_hash, requested_codes, allowed}`다. `requested_codes`는 부모에게 제품 표시를 묻는 코드 목록이다. 전체 재료와 양념 원재료를 포함한다. 분량 또는 원재료 정보가 미확인이면 `null`로 표현한다. `product_checks`에 포함된 재료는 `allergen_ingredients: null`로 제공하고 “성분표 확인 필요”로 표시한다. 가족 인원 기준의 추정 분량은 `amount_basis: household_estimate`로 표시한다.
+- `GET /households/{hid}/menus/{menu_id}?version=…`은 목록 카드 버전을 받아 현재 표시 가능한지 다시 검사한다. 반환 항목은 목록 카드 정보와 `profile_version`, `can_confirm`, `ingredients[]: {ingredient_id, name, amount, unit, amount_basis, display_amount, pantry, allergen_ingredients}`, `product_checks[]: {ingredient_id, product_id, label_hash, requested_codes, allowed}`다. `requested_codes`는 부모에게 제품 표시를 묻는 코드 목록이다. 전체 재료와 양념 원재료를 포함한다. 분량 또는 원재료 정보가 미확인이면 `null`로 표현한다. `product_checks`에 포함된 재료는 `allergen_ingredients: null`로 제공하고 “성분표 확인 필요”로 표시한다. 가족 인원 기준의 추정 분량은 `amount_basis: household_estimate`로 표시한다. `display_amount`는 g 분량을 부엌에서 재기 쉬운 말로 바꾼 표시용 문구다(예: `약 2½작은술 (12g)`, `약간 (0.3g)`, 물 `300ml`). 해당 없으면 `null`이고 `amount`·`unit`을 그대로 보여 준다.
 - 제품 정보는 서버에서 정한다. 화면에서 읽은 `product_id`와 `label_hash`를 같이 제출하고, 부모는 재료마다 실제 사용 제품 표시에 해당 항목이 있는지를 답한다. 운영 제품 근거(#74)를 연결한 뒤에는 제품과 표시를 특정한 항목에 `declare`(표시 있음·없음 응답)를 제공할 예정이다. 제품·표시를 특정할 수 없을 때는 `exclude`·`unresolved`만 제공하며, 두 선택은 해당 메뉴를 확인 완료로 저장할 수 없는 상태를 뜻한다. 확인할 제품이 없는 메뉴도 부모가 상세에서 명시적으로 확인한다. 포괄 동의나 단골 선택은 제품 표시 확인을 대신하지 않는다.
 
 #### 가족별 확인 저장

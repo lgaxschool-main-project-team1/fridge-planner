@@ -11,6 +11,7 @@ from typing import Any
 from app.planning import allergens
 from app.planning.catalog import PANTRY, Catalog, is_data_reviewed, load_catalog
 from app.planning.conditions import ProductFacts, _product_facts, parse
+from app.planning.measures import household_reading
 from app.planning.planner import active_rows
 from app.planning.quantities import merge_amounts
 from app.planning.rules import _entry, check_combo, row_codes
@@ -960,6 +961,10 @@ class R3MenuTools:
                     if row["min"] is None
                     else {"min": row["min"], "max": row["max"]},
                     "amount_basis": row.get("amount_basis"),
+                    # Kitchen wording for grams (약 2½작은술 (12g)); display only.
+                    "display_amount": household_reading(
+                        row["name"], row["unit"], row["min"], row["max"]
+                    ),
                     "pantry": ingredient_id in PANTRY,
                     "allergen_ingredients": (
                         None

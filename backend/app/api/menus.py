@@ -95,6 +95,8 @@ class MenuIngredient(BaseModel):
     unit: str
     amount: IngredientAmount | None
     amount_basis: Literal["household_estimate"] | None = None
+    # Kitchen wording for a gram amount, e.g. "약 2½작은술 (12g)"; display only.
+    display_amount: str | None = None
     pantry: bool
     allergen_ingredients: list[str] | None
 
