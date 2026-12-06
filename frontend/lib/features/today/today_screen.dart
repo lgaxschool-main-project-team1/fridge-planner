@@ -105,7 +105,7 @@ class TodayScreen extends StatelessWidget {
   }
 
   Widget _vegTag(ChallengeStore c) {
-    final v = veggies[c.vegId]!;
+    final v = vegFor(c.vegId!); // 기본 8종 밖의 서버 채소(예: 미나리)도 기본 카드로 보여 준다(PR 267 리뷰)
     return Pill('${v.emoji} ${v.name} · 가구 공통', kind: ChipKind.fresh, height: 26, fontSize: 12);
   }
 
@@ -801,16 +801,16 @@ class _ChallengeCards extends StatelessWidget {
                       child: Center(
                           child: c.vegId == null
                               ? const Ic('plus', size: 20, color: C.blue)
-                              : Text(veggies[c.vegId]!.emoji, style: const TextStyle(fontSize: 20))),
+                              : Text(vegFor(c.vegId!).emoji, style: const TextStyle(fontSize: 20))),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                        child: Text(c.vegId == null ? '채소 고르기' : veggies[c.vegId]!.name,
+                        child: Text(c.vegId == null ? '채소 고르기' : vegFor(c.vegId!).name,
                             maxLines: 1, overflow: TextOverflow.ellipsis, style: T.s(c.vegId == null ? 15 : 17, 24, w: FontWeight.w700))),
                   ]),
                   const SizedBox(height: 8),
                   if (c.vegId == null)
-                    Text(m.isDemo ? '아직 시작 전이에요' : '도전 채소 저장은 준비 중이에요', style: T.c12m)
+                    Text('아직 시작 전이에요', style: T.c12m)
                   else ...[
                     Text.rich(TextSpan(children: [
                       TextSpan(text: '한 입 도장 ', style: T.c12m),
