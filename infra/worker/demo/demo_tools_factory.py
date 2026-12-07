@@ -6,10 +6,13 @@ production Worker at this module.
 """
 
 import json
+from contextlib import closing
 from hashlib import sha256
 from typing import Any
 from uuid import UUID
 
+from app.db.connection import open_mysql
+from app.db.households.consents import read_current_consent
 from app.jobs.worker_claim import ClaimedJob
 from app.planning.allergens import normalize_all
 from app.planning.school_meal import LUNCH_ALLERGENS
@@ -35,7 +38,45 @@ MOCK_PRODUCT_ALLERGENS = {
 MOCK_LABEL_REVISION = 1
 
 
+def _demo_substitute() -> dict[str, Any]:
+    product_id = "partner-mock-001"
+    original = {
+        "product_id": product_id,
+        "allergy_numbers": [5],
+        "flagged_allergens": ["대두"],
+        "unknown_components": [],
+    }
+    label_hash = sha256(json.dumps(original, sort_keys=True).encode()).hexdigest()
+    return {
+        "product_id": product_id,
+        "name": "시연용 두부 채소 도시락",
+        "is_partner": True,
+        "source": "partner_mock",
+        "food_groups": ["채소", "단백질"],
+        "product_facts": {**original, "label_hash": label_hash},
+    }
+
+
 class DemoDinnerPlanTools(DinnerPlanTools):
+    def _partner_enabled(self, household_id: str) -> bool:
+        self._require_household(household_id)
+        with open_mysql() as connection, closing(connection.cursor()) as cursor:
+            choices = read_current_consent(cursor, household_id).choices
+        return choices.service_use and choices.partner_display
+
+    def load_substitute_candidates(self, household_id: str, meal_date: str) -> dict[str, Any]:
+        enabled = self._partner_enabled(household_id)
+        return {
+            "partner_display": enabled,
+            "candidates": [_demo_substitute()] if enabled else [],
+        }
+
+    def load_product_facts(self, household_id: str, product_id: str) -> dict[str, Any] | None:
+        if not self._partner_enabled(household_id):
+            return None
+        product = _demo_substitute()
+        return product if product["product_id"] == product_id else None
+
     def load_label_context(self, household_id: str, ingredient_ids: list[str]) -> dict[str, Any]:
         context = super().load_label_context(household_id, ingredient_ids)
         for ingredient_id in ingredient_ids:
