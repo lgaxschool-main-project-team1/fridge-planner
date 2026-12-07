@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.api import appliances as appliances_api
 from app.api import auth as auth_api
 from app.api import dinner_plans as dinner_plans_api
 from app.api import job_responses as job_responses_api
@@ -34,6 +35,7 @@ app = FastAPI(title="Fridge Planner API")
 app.add_middleware(RequestIDMiddleware)
 for router in (
     auth_api.router,
+    appliances_api.router,
     households_api.router,
     household_consents_api.router,
     challenge_api.router,
