@@ -174,6 +174,20 @@ def update_household_profile(
     return version, profile, allergies
 
 
+def read_recommendation_child_ids(connection: Connection, *, household_id: str) -> list[str]:
+    """Read the IDs of currently registered children in profile order."""
+    with closing(connection.cursor()) as cursor:
+        cursor.execute(
+            "SELECT profile FROM household_profile WHERE household_id=%s", (household_id,)
+        )
+        row = cursor.fetchone()
+    if not row or row[0] is None:
+        return []
+    return [
+        member["member_id"] for member in json.loads(row[0])["members"] if member["kind"] == "child"
+    ]
+
+
 def read_profile_menu_conditions(connection: Connection, *, household_id: str) -> dict[str, Any]:
     """Read the consent-filtered profile fields needed by the Graph A context tool."""
     _, conditions = read_profile_menu_snapshot(connection, household_id=household_id)
