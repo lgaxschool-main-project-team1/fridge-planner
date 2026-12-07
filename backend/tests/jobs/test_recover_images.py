@@ -50,7 +50,7 @@ def test_preview_and_changed_rows_do_not_delete_anything():
     s3.delete_object.assert_not_called()
 
 
-def test_storage_failure_rolls_back_without_hiding_failed_count():
+def test_storage_failure_rolls_back_without_hiding_failed_count(caplog):
     connection, s3 = Mock(), Mock()
     cursor = connection.cursor.return_value
     cursor.fetchall.return_value = [ROW]
@@ -63,3 +63,5 @@ def test_storage_failure_rolls_back_without_hiding_failed_count():
     }
     connection.rollback.assert_called_once()
     connection.commit.assert_not_called()
+    assert f"image_id={IMAGE} exception_type=OSError" in caplog.text
+    assert "private object key" not in caplog.text

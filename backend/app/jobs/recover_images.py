@@ -86,7 +86,11 @@ def recover_batch(connection, *, cutoff, limit: int, s3=None, bucket: str = "") 
         try:
             completed = _recover_one(connection, cutoff, row, s3=s3, bucket=bucket)
         except Exception as error:
-            logger.warning("Image recovery failed exception_type=%s", type(error).__name__)
+            logger.warning(
+                "Image recovery failed image_id=%s exception_type=%s",
+                row[0],
+                type(error).__name__,
+            )
             results["failed"] += 1
         else:
             results["recovered" if completed else "changed"] += 1
