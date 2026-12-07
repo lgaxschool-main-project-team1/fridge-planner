@@ -43,7 +43,8 @@ def request_resume(connection, *, confirmation="confirm_meal"):
     ("status", "version", "deadline", "expected"),
     [
         ("waiting", 3, NOW_UTC, resume.ResumeDeadlinePassed),
-        ("expired", 4, NOW_UTC, resume.ResumeVersionConflict),
+        ("expired", 4, NOW_UTC, resume.ResumeDeadlinePassed),
+        ("expired", 4, None, resume.ResumeDeadlinePassed),
         ("done", 4, NOW_UTC, resume.ResumeVersionConflict),
         ("waiting", 4, None, resume.ResumeVersionConflict),
     ],
