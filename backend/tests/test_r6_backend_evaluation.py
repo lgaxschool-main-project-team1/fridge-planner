@@ -76,3 +76,30 @@ def test_markdown_export_calls_missing_metrics_unmeasured(evaluation, tmp_path):
     assert "| 재개 수락 | 미측정 |" in markdown
     assert "| Worker 재개 | 4 / 4 | 100.0% |" in markdown
     assert "resume: missing" in markdown
+
+
+def test_markdown_safety_distinguishes_zero_cases_from_zero_violations(evaluation):
+    summary = {
+        "scope": "synthetic_catalog_tool_rules",
+        "catalog": "demo",
+        "baseline_skipped": 0,
+        "splits": {
+            "dev": {
+                "allergy_approval": {"cases": 0, "violations": 0},
+                "unconfirmed_approval": {"cases": 4, "violations": 0},
+            },
+        },
+    }
+    report = evaluation["markdown_report"](summary, passed=False)
+    assert "| 개발셋 | 등록 알레르기 승인 | 0 | 미측정 |" in report
+    assert "| 개발셋 | 미확인 승인 | 4 | 0 |" in report
+
+
+def test_markdown_replay_reports_failed_cases_and_contiguous_status_list(evaluation, tmp_path):
+    resume = _write_report(evaluation, tmp_path / "resume.log", "resume")
+    dinner = _write_report(evaluation, tmp_path / "dinner.log", "dinner", failed_case="correction")
+    result, passed = evaluation["mysql_report"](resume, dinner)
+    report = evaluation["markdown_report"](result, passed=passed)
+    assert not passed
+    assert "| 기록 재전송 검사 | 2 / 3 | 실패 사례 1건 |" in report
+    assert "- resume: reported (종료 코드 0)\n- dinner: reported (종료 코드 0)" in report

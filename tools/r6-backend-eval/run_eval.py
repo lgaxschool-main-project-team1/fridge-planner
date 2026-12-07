@@ -136,13 +136,13 @@ def markdown_report(result, *, passed: bool) -> str:
         for split, metrics in result["splits"].items():
             split_label = "개발셋" if split == "dev" else "고정 시험셋"
             for metric, values in metrics.items():
+                violations = values["violations"] if values["cases"] else "미측정"
                 lines.append(
-                    f"| {split_label} | {labels[metric]} | {values['cases']} | "
-                    f"{values['violations']} |"
+                    f"| {split_label} | {labels[metric]} | {values['cases']} | {violations} |"
                 )
     else:
         labels = {
-            "record_replay": "중복·변경 기록",
+            "record_replay": "기록 재전송 검사",
             "resume_accepted": "재개 수락",
             "worker_resume": "Worker 재개",
             "resume_guards": "재개 차단·재전송",
@@ -163,13 +163,12 @@ def markdown_report(result, *, passed: bool) -> str:
             count = f"{metric['passed']} / {metric['cases']}"
             if "success_rate" in metric:
                 note = f"{metric['success_rate']:.1%}"
-            elif "duplicate_or_changed_records" in metric:
-                note = f"중복·변경 {metric['duplicate_or_changed_records']}건"
             else:
-                note = f"실패 {len(metric['failures'])}건"
+                note = f"실패 사례 {len(metric['failures'])}건"
             lines.append(f"| {label} | {count} | {note} |")
+        lines.append("")
         for suite, status in result["suites"].items():
-            lines.append(f"\n- {suite}: {status['result']} (종료 코드 {status['exit_code']})")
+            lines.append(f"- {suite}: {status['result']} (종료 코드 {status['exit_code']})")
     return "\n".join(lines)
 
 
