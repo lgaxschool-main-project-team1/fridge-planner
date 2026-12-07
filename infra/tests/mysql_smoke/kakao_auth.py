@@ -19,7 +19,8 @@ identity = KakaoIdentity(KAKAO_ISSUER, f"ci-{uuid4()}")
 expired = sha256(uuid4().bytes).digest()
 with open_mysql() as connection, closing(connection.cursor()) as cursor:
     cursor.execute(
-        "INSERT INTO kakao_login_nonce VALUES (%s, UTC_TIMESTAMP(6) - INTERVAL 1 DAY)",
+        "INSERT INTO kakao_login_nonce (nonce_hash, expires_at) "
+        "VALUES (%s, UTC_TIMESTAMP(6) - INTERVAL 1 DAY)",
         (expired,),
     )
     nonces = [issue_kakao_login_nonce(connection) for _ in range(4)]
