@@ -65,3 +65,14 @@ def test_nonzero_exit_is_failure_even_with_complete_metrics(evaluation, tmp_path
     assert not passed
     assert result["suites"]["resume"] == {"exit_code": 3, "result": "reported"}
     assert result["metrics"]["worker_resume"]["success_rate"] == 1
+
+
+def test_markdown_export_calls_missing_metrics_unmeasured(evaluation, tmp_path):
+    dinner = _write_report(evaluation, tmp_path / "dinner.log", "dinner")
+    result, passed = evaluation["mysql_report"](tmp_path / "resume.log", dinner)
+    markdown = evaluation["markdown_report"](result, passed=passed)
+
+    assert not passed
+    assert "| 재개 수락 | 미측정 |" in markdown
+    assert "| Worker 재개 | 4 / 4 | 100.0% |" in markdown
+    assert "resume: missing" in markdown

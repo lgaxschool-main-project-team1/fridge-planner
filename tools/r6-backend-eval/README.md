@@ -31,3 +31,15 @@ python tools/r6-backend-eval/run_eval.py mysql \
 평가 프로세스는 위반 또는 결과 누락 시 종료 코드 1을 반환합니다. CI 요약의 MySQL 평가는 `job_resume.py`와 `dinner_approval.py`를 집계합니다. 스모크가 검사 실패로 중간 종료해 결과 줄을 출력하지 못하면 해당 스모크는 `missing`으로 표시되며, 그 스모크의 부분 성공률은 계산할 수 없습니다. 앞선 MySQL 초기화, `jobs.py`, `running_recovery.py` 단계가 실패하면 이 집계 단계에 도달하지 않습니다.
 
 CI는 스모크별 종료 코드와 결과 상태(정상 출력·누락·형식 오류)를 실행 요약에 남긴 뒤 실패 종료 코드를 반환합니다. 재개 성공률의 분모는 정상 응답으로 지정한 회귀 사례입니다. 고정된 거절 사례와 운영 작업의 성공률은 별도 지표입니다. AWS의 첫 추천 Tool 호출 횟수와 발표 양식 확정은 #119 후속 항목입니다.
+
+## 발표용 표 내보내기
+
+기존 명령의 모드 뒤에 `--format markdown`을 붙인다.
+안전 평가 표에는 합성 카탈로그 해시와 개발·고정 시험셋의 분모를 넣는다.
+MySQL 표는 격리 환경의 재개와 기록 검증을 구분한다. 실패나 결과 누락은 표에 그대로 남는다.
+실제 고객 환경과 Vision 평가 수치는 이 도구에서 산출하지 않는다.
+
+```bash
+python tools/r6-backend-eval/run_eval.py safety --format markdown
+python tools/r6-backend-eval/run_eval.py mysql --resume-log resume.log --dinner-log dinner.log --format markdown
+```

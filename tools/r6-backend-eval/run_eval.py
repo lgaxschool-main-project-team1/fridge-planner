@@ -116,11 +116,70 @@ def mysql_report(
     }, passed
 
 
+def markdown_report(result, *, passed: bool) -> str:
+    lines = ["## 원잇 백엔드 회귀 평가", "", f"전체 결과: {'통과' if passed else '확인 필요'}", ""]
+    if result["scope"] == "synthetic_catalog_tool_rules":
+        labels = {
+            "allergy_approval": "등록 알레르기 승인",
+            "unconfirmed_approval": "미확인 승인",
+            "product_facts_approval": "제품 근거 위반 승인",
+        }
+        lines.extend(
+            [
+                f"합성 카탈로그 해시: `{result['catalog']}`",
+                f"기준에서 제외된 사례: {result['baseline_skipped']}건",
+                "",
+                "| 구분 | 검증 항목 | 사례 수 | 위반 수 |",
+                "| --- | --- | ---: | ---: |",
+            ]
+        )
+        for split, metrics in result["splits"].items():
+            split_label = "개발셋" if split == "dev" else "고정 시험셋"
+            for metric, values in metrics.items():
+                lines.append(
+                    f"| {split_label} | {labels[metric]} | {values['cases']} | "
+                    f"{values['violations']} |"
+                )
+    else:
+        labels = {
+            "record_replay": "중복·변경 기록",
+            "resume_accepted": "재개 수락",
+            "worker_resume": "Worker 재개",
+            "resume_guards": "재개 차단·재전송",
+        }
+        lines.extend(
+            [
+                "격리 MySQL과 동일 프로세스 Worker에서 실행한 결과입니다.",
+                "",
+                "| 검증 항목 | 통과 / 사례 | 비고 |",
+                "| --- | ---: | --- |",
+            ]
+        )
+        for name, label in labels.items():
+            metric = result["metrics"].get(name)
+            if metric is None:
+                lines.append(f"| {label} | 미측정 | 실행 결과 없음 |")
+                continue
+            count = f"{metric['passed']} / {metric['cases']}"
+            if "success_rate" in metric:
+                note = f"{metric['success_rate']:.1%}"
+            elif "duplicate_or_changed_records" in metric:
+                note = f"중복·변경 {metric['duplicate_or_changed_records']}건"
+            else:
+                note = f"실패 {len(metric['failures'])}건"
+            lines.append(f"| {label} | {count} | {note} |")
+        for suite, status in result["suites"].items():
+            lines.append(f"\n- {suite}: {status['result']} (종료 코드 {status['exit_code']})")
+    return "\n".join(lines)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest="mode", required=True)
-    modes.add_parser("safety")
+    safety = modes.add_parser("safety")
+    safety.add_argument("--format", choices=("json", "markdown"), default="json")
     mysql = modes.add_parser("mysql")
+    mysql.add_argument("--format", choices=("json", "markdown"), default="json")
     mysql.add_argument("--resume-log", type=Path, required=True)
     mysql.add_argument("--dinner-log", type=Path, required=True)
     mysql.add_argument("--resume-exit-code", type=int, default=0)
@@ -139,7 +198,10 @@ def main() -> int:
         )
     except (ValueError, OSError) as error:
         parser.exit(1, f"평가 결과를 읽을 수 없습니다 ({type(error).__name__}).\n")
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    if args.format == "markdown":
+        print(markdown_report(result, passed=passed))
+    else:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0 if passed else 1
 
 
