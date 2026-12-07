@@ -32,7 +32,7 @@ def request_vegetable_review(connection, *, household_id, user_id, raw_name, too
         with closing(connection.cursor()) as cursor:
             cursor.execute(
                 "SELECT role FROM household_membership WHERE household_id=%s AND user_id=%s "
-                "AND revoked_at IS NULL FOR UPDATE",
+                "AND revoked_at IS NULL FOR SHARE",
                 (household_id, user_id),
             )
             if cursor.fetchone() != ("parent",):
