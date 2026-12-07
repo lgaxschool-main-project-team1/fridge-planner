@@ -290,6 +290,6 @@ sudo docker compose --env-file .env -f compose.backend.yaml exec -T api \
 python -m app.jobs.recover_images --older-than-hours 24
 ```
 
-미리보기는 상태별 개수를 출력한다. 적용할 때만 `--apply-to-bucket <설정된 사진 버킷>`을 덧붙인다.
+미리보기는 상태별 개수를 출력한다. 다음 묶음이 있으면 `next_cursor`도 출력한다. 실패한 행이 있어도 동일한 실행 옵션에 `--after "<next_cursor>"`를 덧붙여 다음 묶음을 처리할 수 있다. 새 회수 작업을 시작할 때는 커서를 생략한다. 적용할 때만 `--apply-to-bucket <설정된 사진 버킷>`을 덧붙인다.
 삭제 중이거나 업로드에 실패한 사진을 정리하고, 달력 키가 기록된 마무리 중 사진은 원본을 지우고 달력 키를 보존한다.
 이미 정리 큐에 있는 사진은 큐에 맡긴다. 진행 중인 업로드 또는 달력 키가 기록되지 않은 사진은 개별 확인이 필요하다.

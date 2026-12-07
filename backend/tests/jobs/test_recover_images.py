@@ -9,7 +9,15 @@ from app.jobs.recover_images import recover_batch
 IMAGE = str(uuid4())
 HOUSEHOLD = str(uuid4())
 PREFIX = f"images/{HOUSEHOLD}/plate_after/{IMAGE}"
-ROW = (IMAGE, HOUSEHOLD, "plate_after", "finalizing", f"{PREFIX}/original", f"{PREFIX}/calendar")
+ROW = (
+    IMAGE,
+    HOUSEHOLD,
+    "plate_after",
+    "finalizing",
+    f"{PREFIX}/original",
+    f"{PREFIX}/calendar",
+    datetime(2026, 11, 30),
+)
 CUTOFF = datetime(2026, 12, 1)
 
 
@@ -65,3 +73,38 @@ def test_storage_failure_rolls_back_without_hiding_failed_count(caplog):
     connection.commit.assert_not_called()
     assert f"image_id={IMAGE} exception_type=OSError" in caplog.text
     assert "private object key" not in caplog.text
+
+
+def test_next_batch_can_advance_past_a_failed_row():
+    next_id = str(uuid4())
+    next_prefix = f"images/{HOUSEHOLD}/plate_after/{next_id}"
+    next_row = (
+        next_id,
+        HOUSEHOLD,
+        "plate_after",
+        "finalizing",
+        f"{next_prefix}/original",
+        f"{next_prefix}/calendar",
+        ROW[-1],
+    )
+    connection, storage = Mock(), Mock()
+    cursor = connection.cursor.return_value
+    cursor.fetchall.side_effect = ([ROW, next_row], [next_row])
+    cursor.fetchone.side_effect = (ROW, next_row)
+    storage.delete_object.side_effect = (OSError("failure"), None)
+    first = recover_batch(connection, cutoff=CUTOFF, limit=1, s3=storage, bucket="test")
+    assert first["failed"] == 1
+    timestamp, image_id = first["next_cursor"].split("|")
+    assert image_id == IMAGE
+    next_result = recover_batch(
+        connection,
+        cutoff=CUTOFF,
+        limit=1,
+        s3=storage,
+        bucket="test",
+        after=(datetime.fromisoformat(timestamp), image_id),
+    )
+    assert next_result == {"finalizing": 1, "recovered": 1}
+    assert any(
+        op.args[1] == (CUTOFF, ROW[-1], ROW[-1], IMAGE, 2) for op in cursor.execute.call_args_list
+    )
