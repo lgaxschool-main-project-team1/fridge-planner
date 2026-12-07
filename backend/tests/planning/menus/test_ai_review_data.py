@@ -94,6 +94,19 @@ def test_book_label_that_contradicts_its_page_stays_held(full, menu_id):
     assert not is_data_reviewed(full.get(menu_id, 1))
 
 
+# AI-estimated servings recheck (#278 review, 서현님 R2): 빵가루·튀김가루·절임 설탕 counted
+# at 0 stay under 1.5x, counted in full go over. The steps show what stays in the food:
+# F2955 mixes 빵가루 into the patty (and splits it 70g each); F1077 puts 500g into both the
+# dough and the coat. Coat-only (F1075) or brine-only (F0824·F2956) sugar is kept.
+COATING_RECHECK_HOLDS = ("F1077", "F2955")
+
+
+@pytest.mark.parametrize("menu_id", COATING_RECHECK_HOLDS)
+def test_menu_whose_kept_coating_or_filler_breaks_the_servings_stays_held(full, menu_id):
+    assert menu_id not in {record["combo_id"] for record in RECORDS}
+    assert not is_data_reviewed(full.get(menu_id, 1))
+
+
 def test_changed_content_drops_the_review(full):
     record = RECORDS[0]
     combo = copy.deepcopy(full.get(record["combo_id"], record["version"]))
