@@ -6,6 +6,7 @@ import '../../app/app_model.dart';
 import '../../core/art.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../../data/meal_record_models.dart';
 import '../dinner/photo_picker.dart';
 import '../jobs/job_runner.dart';
 import '../today/today_screen.dart' show StampRow;
@@ -22,8 +23,9 @@ class ChallengeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = AppScope.of(context);
     final c = m.challenge;
+    final views = m.mealViews;
     return ListenableBuilder(
-      listenable: c,
+      listenable: views == null ? c : Listenable.merge([c, views]),
       builder: (context, _) {
         final kids = m.kids;
         final kidId = c.kidId ?? (kids.isEmpty ? null : kids.first.id);
@@ -581,10 +583,21 @@ class _Active extends StatelessWidget {
     final v = vegFor(c.vegId!);
     final kid = m.kids.where((k) => k.id == kidId).firstOrNull;
     if (kid == null) return const SizedBox.shrink();
-    final count = c.tastedCount(kid.id);
     final day = c.dayOfChallenge(m.today);
     final todayKey = ymd(m.today);
     final todayRec = c.recordOf(kid.id, todayKey);
+    // 실연동: 맛봄은 식후 기록(그래프 B)에서 부모가 확인한 서버 기록만 센다(#114). 기기 안 기록은 시연 전용.
+    final views = c.live ? m.mealViews : null;
+    final int count;
+    PlateDay? todayPlate;
+    if (views != null) {
+      count = views.challengeTastedCount(kid.id, vegetable: c.serverNameOf(c.vegId!), start: c.startDate) ?? 0;
+      final thisMonth = monthKey(m.today.year, m.today.month);
+      views.ensurePlate(kid.id, thisMonth);
+      todayPlate = views.plate(kid.id, thisMonth)?.day(todayKey);
+    } else {
+      count = c.tastedCount(kid.id);
+    }
     final banner = c.live ? _statusBanner(context, c, v) : null;
     // 실연동: 서버 규칙상 지금 채소가 조건에 맞지 않을 때(current_invalid)만 바꿀 수 있다. 14일 뒤는 제안 카드로 고른다.
     final showChange = !c.live || c.canRepick;
@@ -650,6 +663,9 @@ class _Active extends StatelessWidget {
             ),
           ]),
           const SizedBox(height: 12),
+          if (views != null)
+            _liveToday(m, v, todayPlate)
+          else ...[
           Row(children: [
             Expanded(
               child: _pillBtn(todayRec.tasted ? '✓ 한 입 맛봤어요' : '한 입 맛봤어요', todayRec.tasted ? C.good : _goodBgL, todayRec.tasted ? Colors.white : C.good, () {
@@ -676,6 +692,7 @@ class _Active extends StatelessWidget {
               child: Text(todayRec.hasPhoto ? '📷  오늘 접시 사진 수정하기' : '📷  오늘 접시 사진 남기기', style: T.s(12.5, 18, w: FontWeight.w600, c: C.body2)),
             ),
           ),
+          ],
         ]),
       ),
       const SizedBox(height: 16),
@@ -683,7 +700,7 @@ class _Active extends StatelessWidget {
       const SizedBox(height: 16),
       Tap(
         label: '식단 분석 보기',
-        onTap: () => m.openAnalysisFor(kid.avatar),
+        onTap: () => m.openAnalysisFor(m.isDemo ? kid.avatar : kid.id),
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: C.blue.withValues(alpha: .15))),
@@ -780,6 +797,29 @@ class _Active extends StatelessWidget {
         ]));
   }
 
+  /// 실연동 오늘 칸: 맛봄은 앱에서 바로 찍지 않고, 저녁 승인 뒤 식후 기록에서 부모가 확인한 것만 도장이 된다.
+  Widget _liveToday(AppModel m, Veg v, PlateDay? today) {
+    if (today != null && today.tasted) {
+      return Container(
+        height: 44,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: _goodBgL, borderRadius: BorderRadius.circular(999)),
+        child: Text('✓ 오늘 ${v.name} 한 입 맛봄을 확인했어요', style: T.s(13.5, 18, w: FontWeight.w600, c: C.good)),
+      );
+    }
+    final pending = today?.pending ?? false;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(
+        pending
+            ? '오늘 저녁 식후 기록이 기다리고 있어요. 아이가 알고 스스로 맛봤다면 거기서 알려 주세요.'
+            : '맛봄은 저녁을 먹은 뒤 식후 기록에서 부모님이 확인해요. 아이가 알고 스스로 맛본 날만 도장을 찍어요.',
+        style: T.s(12.5, 18, c: C.sub),
+      ),
+      const SizedBox(height: 10),
+      Btn(pending ? '식후 기록하러 가기' : '오늘 저녁 화면으로', sec: !pending, height: 44, fontSize: 14, radius: 999, onTap: () => m.setTab(0)),
+    ]);
+  }
+
   Widget _pillBtn(String t, Color bg, Color fg, VoidCallback f) => Tap(
         label: t,
         onTap: f,
@@ -800,12 +840,22 @@ class _Calendar extends StatelessWidget {
     final y = c.viewYear, mo = c.viewMonth;
     final lead = DateTime(y, mo, 1).weekday % 7;
     final dim = DateTime(y, mo + 1, 0).day;
+    // 실연동: 아이별 접시 달력 조회(#114). 받는 동안에는 이전 값을 그대로 보여 준다.
+    final views = c.live ? m.mealViews : null;
+    final month = monthKey(y, mo);
+    views?.ensurePlate(kid.id, month);
+    final cal = views?.plate(kid.id, month);
+    final err = views?.plateError(kid.id, month);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
       child: Column(children: [
-        Text('${veg.name} 접시 달력', style: T.s(16, 22, w: FontWeight.w700)),
-        Text('날짜를 눌러 사진과 맛봄을 기록해요', style: T.s(12, 16, c: C.sub)),
+        Text(views == null ? '${veg.name} 접시 달력' : '${kid.name}의 접시 달력', style: T.s(16, 22, w: FontWeight.w700)),
+        Text(views == null ? '날짜를 눌러 사진과 맛봄을 기록해요' : '날짜를 누르면 그날 식후 기록을 볼 수 있어요', style: T.s(12, 16, c: C.sub)),
+        if (views != null && err != null) ...[
+          const SizedBox(height: 12),
+          NoticeCard(title: '접시 달력을 불러오지 못했어요', body: err.userMessage, action: '다시 시도', onAction: () => views.retryPlate(kid.id, month)),
+        ],
         const SizedBox(height: 12),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           _round('back', '이전 달', () => c.moveMonth(-1)),
@@ -824,6 +874,7 @@ class _Calendar extends StatelessWidget {
                 Expanded(child: Center(child: Text(w, style: T.s(11, 14, w: FontWeight.w600, c: C.sub)))),
             ]),
             const SizedBox(height: 8),
+            if (views != null && cal == null && err == null) ...[const LinearProgressIndicator(minHeight: 2), const SizedBox(height: 8)],
             GridView.count(
               crossAxisCount: 7,
               shrinkWrap: true,
@@ -831,7 +882,8 @@ class _Calendar extends StatelessWidget {
               mainAxisSpacing: 10,
               children: [
                 for (var i = 0; i < lead; i++) const SizedBox.shrink(),
-                for (var d = 1; d <= dim; d++) _cell(context, m, DateTime(y, mo, d)),
+                for (var d = 1; d <= dim; d++)
+                  views == null ? _cell(context, m, DateTime(y, mo, d)) : _liveCell(context, m, DateTime(y, mo, d), cal?.day(ymd(DateTime(y, mo, d)))),
               ],
             ),
           ]),
@@ -844,11 +896,48 @@ class _Calendar extends StatelessWidget {
             _badge(15, C.good, check: true),
             Text('  맛봄 확인', style: T.s(11, 14, c: C.sub)),
             const SizedBox(width: 14),
+            if (views != null) ...[
+              _badge(14, C.blue),
+              Text('  기록 기다림', style: T.s(11, 14, c: C.sub)),
+              const SizedBox(width: 14),
+            ],
             _badge(14, const Color(0xFF8F949E)),
-            Text('  사진만 등록', style: T.s(11, 14, c: C.sub)),
+            Text(views == null ? '  사진만 등록' : '  사진 있음', style: T.s(11, 14, c: C.sub)),
           ]),
         ),
       ]),
+    );
+  }
+
+  /// 실연동 칸: 맛봄 확인(초록 체크)·식후 기록 진행 중(파란 점)·사진 있음(회색 점). 맛보지 않은 날은 따로 표시하지 않는다.
+  Widget _liveCell(BuildContext context, AppModel m, DateTime day, PlateDay? p) {
+    final isToday = day == m.today;
+    final tasted = p?.tasted ?? false;
+    final label = p == null ? '' : plateDayText(p, veg.name).$1;
+    return Tap(
+      label: '${day.month}월 ${day.day}일 $label',
+      onTap: p == null ? null : () => _plateSheet(context, store, kid, veg, p),
+      child: Center(
+        child: Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: tasted ? _goodBgL : null,
+            boxShadow: isToday ? const [BoxShadow(color: Colors.white, spreadRadius: 1), BoxShadow(color: C.blue, spreadRadius: 3)] : null,
+          ),
+          child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+            Text('${day.day}',
+                style: T.s(13, 16, w: tasted || isToday ? FontWeight.w700 : FontWeight.w500, c: tasted ? C.good : isToday ? C.blue : C.sub)),
+            if (tasted)
+              Positioned(right: -2, bottom: -2, child: _badge(17, C.good, check: true, border: true))
+            else if (p?.pending ?? false)
+              Positioned(right: -2, bottom: -2, child: _badge(14, C.blue, border: true))
+            else if (p?.hasPhoto ?? false)
+              Positioned(right: -2, bottom: -2, child: _badge(14, const Color(0xFF8F949E), border: true)),
+          ]),
+        ),
+      ),
     );
   }
 
@@ -907,6 +996,46 @@ class _Calendar extends StatelessWidget {
         onTap: f,
         child: Container(width: 32, height: 32, decoration: const BoxDecoration(color: C.subtle, shape: BoxShape.circle), child: Center(child: Ic(ic, size: 16, stroke: 2.2))),
       );
+}
+
+/// 실연동 그날 기록 시트(읽기 전용). 사진은 열 때만 서명 URL을 받아 보여 주고 기기에 저장하지 않는다.
+void _plateSheet(BuildContext context, ChallengeStore c, KidView kid, Veg v, PlateDay d) {
+  final (title, body) = plateDayText(d, v.name);
+  final photo = d.imageId == null ? null : c.api!.imageUrl(c.hid!, d.imageId!);
+  final day = DateTime.parse(d.date);
+  Widget photoError() => Center(child: Text('사진을 불러오지 못했어요', style: T.s(12.5, 18, c: C.sub)));
+  showAppSheet(context, builder: (ctx) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('${day.year}년 ${day.month}월 ${day.day}일', style: T.s(12.5, 18, w: FontWeight.w600, c: C.good)),
+        Text('${kid.name} · 식후 기록', style: T.s(18.5, 25, w: FontWeight.w700)),
+        const SizedBox(height: 14),
+        Text(title, style: T.s(15.5, 22, w: FontWeight.w700)),
+        const SizedBox(height: 4),
+        Text(body, style: T.s(13, 19, c: C.body2)),
+        if (photo != null) ...[
+          const SizedBox(height: 16),
+          Text('그날 접시 사진', style: T.s(12.5, 18, w: FontWeight.w700, c: C.sub)),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Container(
+              height: 180,
+              color: C.subtle,
+              child: FutureBuilder<String>(
+                future: photo,
+                builder: (_, s) {
+                  if (s.hasError) return photoError();
+                  if (!s.hasData) return const Center(child: CircularProgressIndicator());
+                  return Image.network(s.data!, fit: BoxFit.cover, width: double.infinity, errorBuilder: (_, _, _) => photoError());
+                },
+              ),
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
+        Text('부모님이 식후 기록에서 확인한 내용이에요', style: T.s(11.5, 16, c: C.sub)),
+        const SizedBox(height: 12),
+        Btn('닫기', sec: true, height: 50, fontSize: 15, onTap: () => Navigator.pop(ctx)),
+      ]));
 }
 
 /// 그날의 한 입 기록 시트(HTML sheet-day). 시연 모드에서만 기기 안에 저장한다.
@@ -999,7 +1128,6 @@ void _daySheet(BuildContext context, ChallengeStore c, KidView kid, Veg v, DateT
                 ]),
                 const SizedBox(height: 12),
                 Center(child: Text('접시 사진은 선택이에요 · 아이 얼굴이 나오지 않게 찍어주세요', style: T.s(11, 15, c: C.sub))),
-                if (!c.demo) Center(child: Text('접시 달력 저장 API는 준비 중이에요', style: T.s(11, 15, c: C.redDeep))),
               ]),
             ),
           ),

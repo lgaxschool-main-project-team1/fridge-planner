@@ -7,6 +7,7 @@ import '../data/job_backend.dart';
 import '../data/school_meal_backend.dart';
 import '../features/challenge/challenge_store.dart';
 import '../features/jobs/job_runner.dart';
+import '../features/meal_views/meal_views.dart';
 import 'session.dart';
 
 /// 아이 표시용(시연은 HTML의 지우·서준, 실연동은 프로필 아이 별칭)
@@ -102,16 +103,26 @@ class AppModel extends ChangeNotifier {
     return out;
   }
 
+  /// 실연동 접시 달력·주간 균형 조회(#114). 시연 모드는 시연 데이터를 그대로 쓴다.
+  late final MealViews? mealViews = isDemo ? null : MealViews.live(session.api, session.householdId!);
+
+  /// 식단 분석 탭 번호(app.dart _tabs)
+  static const analysisTab = 3;
+
   void setTab(int i) {
     // 가족 조건이 바뀌면 고를 수 있는 채소·상태도 바뀌므로 도전 달력에 들어올 때마다 다시 받는다
     if (i == challengeTab && tab != challengeTab) challenge.load();
+    // 식후 기록이 끝난 뒤 홈 도장판·달력·균형에 반영되게 세 탭에 들어올 때마다 다시 받는다
+    if ((i == 0 || i == challengeTab || i == analysisTab) && tab != i) mealViews?.invalidate();
     tab = i;
     notifyListeners();
   }
 
+  /// [who]: 시연은 아바타 키(all·mom·dad·kid·kid2), 실연동은 아이 member_id
   void openAnalysisFor(String who) {
     analysisWho = who;
-    tab = 3;
+    if (tab != analysisTab) mealViews?.invalidate();
+    tab = analysisTab;
     notifyListeners();
   }
 
@@ -137,6 +148,7 @@ class AppModel extends ChangeNotifier {
   void dispose() {
     dinner.dispose();
     challenge.dispose();
+    mealViews?.dispose();
     super.dispose();
   }
 }
