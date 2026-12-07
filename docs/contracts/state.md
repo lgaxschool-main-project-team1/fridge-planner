@@ -53,7 +53,7 @@
 | 필드 | 설명 |
 | --- | --- |
 | `id` | UUID v4. LangGraph `thread_id`와 같다 |
-| `graph` | `dinner_plan` · `meal_record` · `school_meal` · `monthly_report`(제안: D의 원장 사용 여부는 9절 7번 결정 전) |
+| `graph` | `dinner_plan` · `meal_record` · `school_meal` · `monthly_report`(D도 원장과 Worker로 실행, #293, 7절 D) |
 | `household_id` | 소유 가구. 모든 조회·재개에서 검사 |
 | `created_by` | 작업을 시작한 사용자 |
 | `status` | 5절 상태 |
@@ -224,10 +224,13 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 - **A4a 보류:** 제휴 동의가 없거나 후보·최신 상품을 찾을 수 없으면 `no_substitute`, 성분표가 바뀌거나 확인이 필요하면 `needs_confirmation`, 최신 조건과 충돌하면 `validation_failed`로 종료한다. 선택과 최종 승인 응답 후에 상품 ID로 현재 원본과 제휴 동의를 다시 확인한다. 비교에 쓰는 해시는 그래프가 기록한 값이다.
 - **C NEIS 조회 종료(`school_meal`):** 조회 성공 응답(`ok`)에 행이 없으면 결과는 `status: approved`, `lookup_status: no_data`다. 조회 실패(`unavailable`)와 부모 확인 저장값 대체 조회(`cached`)는 각 상태를 그대로 전달한다. 세 경우 모두 부모 확인 대기와 새 급식 저장 없이 종료한다. 행이 있는 정상 조회는 C6 부모 확인으로 이어진다.
 - **C 급식 등록 결과(`school_meal`, 2026-12-01 R2·R6 결정 #100, 구현 #164·#165):** `approved` 결과의 `saved_count`는 **이번 작업이 실제로 추가하거나 최신 확인으로 교체한 급식 행 수**다. 같은 기관·날짜·끼니에 더 최신(또는 같은 시각) 부모 확인이 이미 저장돼 건너뛴 행은 세지 않는다. 같은 작업의 재실행은 처음 확정한 수를 돌려준다. 마이그레이션 012 이전에 저장한 작업은 재실행 시 기본값 0을 돌려준다. **0이어도 `status: approved`**이며, 화면(R4)은 "이번 요청으로 변경된 급식이 없어요"로 안내한다. 저장 Tool이 `0`~요청 행 수 범위의 정수가 아닌 값을 돌려주면 그래프는 작업을 `failed`로 끝낸다(저장은 이미 커밋된 뒤이므로, R6 #95 어댑터는 Tool 반환값을 그대로 넘긴다). `cleanup_pending_image_ids`는 원본 삭제에 실패한 식단표 사진 ID다. 이 목록을 자동으로 다시 지우는 작업은 **구현 전**이다.
-- **D 월간 리포트(`monthly_report`, 제안, 2026-11-30 R2·R3·R6 #142):**
+- **D 월간 리포트(`monthly_report`, 확정, 설계 #142, 구현 #293):**
   - **시작 입력:** `child_id`(별칭 ID), `month`(`YYYY-MM`), `as_of`(선택, `YYYY-MM-DD`). **`as_of`는 서버만 정한다**(요청 본문에 와도 쓰지 않음, R6 #117). 이번 달(KST)이면 오늘(KST), 지난 달이면 넣지 않는다. 다음 달 이후는 API가 `422`로 거절하고, 그래프도 `as_of`가 대상 월 시작보다 앞이면 `failed`로 끝낸다(빈 '0일 리포트' 방지).
   - **결과(`approved`):** `month`, `end_date`(집계 마지막 날, 화면 "○일까지 기준"), `complete`(한 달 전체 집계면 `true`), `basis: "recorded_meals"`, `data_source`(`mock`·`stored`·`null`, `mock`이면 "가상 30일 데이터"), `school_lunch`·`dinner`·`tastes`·`taste_total`·`conflicts`·`weeks`(R3 `monthly_report`), `next_month_menus`, `next_month_note`(빈 이유: `allergy_unconfirmed`·`no_reviewed_menu`·`needs_confirmation`·`excluded`, 메뉴가 있으면 `null`), `next_month_held`(`{"needs_confirmation", "excluded"}` 메뉴 수), `auto_send: false`.
-  - 대기 지점이 없어 `queued → running → done`으로 끝나고, 가구·아이·월 단위 결과는 하나만 저장한다(R6 #89 제안, 8절).
+  - **실행:** 대기 지점이 없다. 정상 실행은 `queued → running → done`, 오류는 `failed`로 끝난다.
+  - **작업 재사용:** 작업은 가구·아이·월마다 하나다(`monthly_report_job`의 기본 키). 같은 요청은 진행 중이거나 완료된 작업 ID를 돌려주고, 기존 작업이 `failed`일 때만 새 작업을 만들어 연결을 바꾼다. 이 중복 방지는 8절의 요청 키 없이 동작한다.
+  - **집계 기준일:** 새 작업을 만들 때만 서버가 `as_of`를 정한다. 완료된 리포트는 다시 요청해도 기준일이 바뀌지 않으므로, 이번 달 리포트를 월초에 만들면 월말에도 그날까지의 결과가 나온다.
+  - **조회 권한:** 부모만 리포트를 만들고 조회한다. 일반 작업 목록·상세에서도 구성원에게는 D 작업을 보여 주지 않는다(상세는 `404 JOB_NOT_FOUND`).
 
 ## 8. 작업 ID와 멱등성 — 제안
 
@@ -250,7 +253,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 4. 구성원(`member`)의 응답 권한 범위(사진 제출·식후 한 탭·맛봄 확인)
 5. ~~`choose_followups`의 위치~~ → 그래프 밖 별도 API로 정함(확정: 2026-11-30 R2 결정·2안, R6 동의 #143). 장보기·예열 API 경로는 R6가 08 명세에 정한다
 6. B 식후 확인 기한·알림 시각과 채널
-7. ~~D 리포트의 작업 원장 사용 여부~~ → 원장으로 실행(대기 없음, R6 #89 동의, 7절 D). 남은 것: 가상 30일 데이터 형식(R6 #103)
+7. ~~D 리포트의 작업 원장 사용 여부~~ → 원장으로 실행(대기 없음, 7절 D). 가상 30일 데이터 형식도 정함(#293, 문서 끝 '그래프 D 시연 입력')
 8. 승인 강제 설정(CODEOWNERS·브랜치 보호)
 
 ## 10. 현재 코드와의 차이
@@ -261,7 +264,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 
 - 그래프 흐름: 재고 확인 → 허용 조합 검색 → 조건 변경 → 준비표 구성을 **조회 → 후보·사전 검증(Tool 1회) → 메뉴 선택 → 필요 재료 확인 → (대안) → 재검사 → 승인 → 후속 선택**으로 변경(04 6-3절)
 - Tool 인터페이스: `search_allowed_combinations`·`suggest_condition_changes`·`apply_condition_change`·`compose_plan`을 단골 메뉴 검색·후보 생성·사전 검증·부족량 계산 Tool로 교체. `recognize_fridge`는 재고 후보 대신 필요 재료별 `confirmed`/`uncertain`/`not_seen` 반환([fridge_vision](fridge_vision.md), `not_seen`은 '없음'이 아님)
-- `GraphName`에 `monthly_report` 추가(제안)
+- **반영(#293):** `GraphName`의 `monthly_report`를 Worker Tool과 월간 리포트 API에 연결했다
 - `resolve_ingredients`: `basis` 필수·`unresolved`·서버 부여 `confirmed_by`·`confirmed_at`·재검증 1회 상한 유지(PR #30 코드와 일치, 제안)
 - **반영(2026-12-07, #284):** 재개 거절에서 `DEADLINE_PASSED`와 `VERSION_CONFLICT`를 구분한다(5절 재개 규칙 3)
 - PR #30에서 `queued`·`resuming`·`expired`와 `done` 및 `result_status` 분리를 반영했다. 기존 성분 확인은 사용자 ID·시각·근거를 기록하며, 부분 확인 후 보류 결과에도 확인 기록을 보존한다
