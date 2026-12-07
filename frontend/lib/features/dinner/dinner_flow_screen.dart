@@ -796,13 +796,18 @@ class _ApproveView extends StatelessWidget {
 
 // ───────────────── A4a 대체 상품 ─────────────────
 
-/// 대체 상품 출처 배지(PR 297 리뷰). 시연용 제휴 상품(partner_mock)을 실제 제휴 상품처럼 보이지 않게 한다.
-/// team_mock은 팀 Mock, 그 밖에 mock이 들어간 출처도 Mock으로 표시하고, 나머지만 제휴 상품으로 표시한다.
+/// 서버가 실제 제휴 상품으로 정한 출처 값. 아직 실제 제휴 API가 없어 비어 있다(값 목록은 이슈 112에서 정리 예정).
+const livePartnerSources = <String>{};
+
+/// 대체 상품 출처 배지(PR 297 리뷰, PR 303 후속 리뷰). 시연용 상품을 실제 제휴 상품처럼 보이지 않게 한다.
+/// team_mock은 팀 Mock, mock이 들어간 출처(partner_mock 등)는 시연용 제휴 상품(Mock),
+/// [livePartnerSources]에 있는 값만 제휴 상품이고, 없거나 모르는 값은 출처 미확인으로 표시한다. 대소문자·앞뒤 공백은 무시한다.
 (SourceKind, String) substituteSourceBadge(Object? source) {
-  final s = '${source ?? ''}';
+  final s = '${source ?? ''}'.trim().toLowerCase();
   if (s == 'team_mock') return (SourceKind.teamMock, '팀 Mock');
   if (s.contains('mock')) return (SourceKind.mock, '시연용 제휴 상품(Mock)');
-  return (SourceKind.live, '제휴 상품');
+  if (livePartnerSources.contains(s)) return (SourceKind.live, '제휴 상품');
+  return (SourceKind.pending, '출처 미확인');
 }
 
 class SubstituteView extends StatelessWidget {

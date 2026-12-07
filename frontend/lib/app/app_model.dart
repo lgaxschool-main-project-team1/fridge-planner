@@ -44,6 +44,9 @@ class AppModel extends ChangeNotifier {
   int tab = 0;
   String analysisWho = 'all';
 
+  /// 실연동 주간 균형 카드의 아이(member_id). 월간 리포트 미리 보기(시연 데이터) 아바타와 따로 둔다(PR 303 후속 리뷰).
+  String? balanceChildId;
+
   bool get isDemo => session.isDemo;
 
   /// 급식(그래프 C): 실연동은 가구 API, 시연은 팀 Mock 시뮬레이터
@@ -121,6 +124,7 @@ class AppModel extends ChangeNotifier {
   /// [who]: 시연은 아바타 키(all·mom·dad·kid·kid2), 실연동은 아이 member_id
   void openAnalysisFor(String who) {
     analysisWho = who;
+    if (!isDemo) balanceChildId = who;
     if (tab != analysisTab) mealViews?.invalidate();
     tab = analysisTab;
     notifyListeners();

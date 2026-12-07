@@ -50,18 +50,18 @@ class _MealRecordCardState extends State<MealRecordCard> {
     }
   }
 
-  bool _expiredSeen = false;
-
   void _onJob() {
     if (!mounted) return;
     final s = _r!.snap;
     final fin = s?.finished;
+    final views = AppScope.read(context).mealViews;
     // 이 화면에서 기록이 끝나면 홈 도장판·도전 달력·주간 균형이 서버 기록을 다시 받게 한다.
-    // 만료를 처음 본 때도 다시 받아, 만료 카드가 만료 전에 받아 둔 달력 값으로 끼니를 말하지 않게 한다(PR 303 리뷰).
-    final justFinished = _wasFinished == false && fin == true;
-    final firstExpired = s?.status == 'expired' && !_expiredSeen;
-    if (s?.status == 'expired') _expiredSeen = true;
-    if (justFinished || firstExpired) AppScope.read(context).mealViews?.refresh();
+    // 만료는 작업마다 처음 볼 때 한 번만 다시 받아, 만료 카드가 만료 전에 받아 둔 달력 값으로 끼니를 말하지 않게 한다(PR 303 리뷰·후속 리뷰).
+    if (s?.status == 'expired') {
+      views?.refreshOnExpired(widget.jobId);
+    } else if (_wasFinished == false && fin == true) {
+      views?.refresh();
+    }
     if (fin != null) _wasFinished = fin;
     setState(() {});
   }
