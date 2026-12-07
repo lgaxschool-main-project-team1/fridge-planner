@@ -20865,45 +20865,6 @@
     }
   },
   {
-    "combo_id": "F1077",
-    "version": 1,
-    "content_sha256": "sha256:e4ddc1cc09c0a684f9ef786754d0db24dd0a3c94885b192e6c994bce94ed4ed7",
-    "recipe_servings": 1,
-    "servings_source": "ai_estimate",
-    "data_review": {
-      "method": "ai_dual_review",
-      "requested_by": "R3",
-      "reviewed_on": "2026-12-05",
-      "passes": [
-        {
-          "direction": "source_to_converted",
-          "model": "claude-opus-5-5",
-          "recipe_servings": 1,
-          "checklist": {
-            "source_terms_ok": true,
-            "ingredients_mapped": true,
-            "allergens_mapped": true,
-            "steps_amounts_ok": true
-          },
-          "servings_basis": "단호박 80g 크로켓 1인분"
-        },
-        {
-          "direction": "converted_to_source",
-          "model": "gpt-6.2-sol",
-          "recipe_servings": 1,
-          "checklist": {
-            "source_terms_ok": true,
-            "ingredients_mapped": true,
-            "allergens_mapped": true,
-            "steps_amounts_ok": true
-          },
-          "servings_basis": "단호박 80g과 채소·치즈 50g으로 크로켓 한 접시"
-        }
-      ],
-      "invariants_ok": true
-    }
-  },
-  {
     "combo_id": "F1078",
     "version": 1,
     "content_sha256": "sha256:986094a4db5db0e731080d45f26729c1040ca1568e9f06c8b3b6d3169f022132",
@@ -21210,45 +21171,6 @@
             "steps_amounts_ok": true
           },
           "servings_basis": "메밀가루 50g과 무 30g으로 만드는 빙떡 분량 기준"
-        }
-      ],
-      "invariants_ok": true
-    }
-  },
-  {
-    "combo_id": "F2955",
-    "version": 1,
-    "content_sha256": "sha256:4afbe48acd0a913774dcfc5ee963419b2ee88fdc44d1ccb3daf6c9cf31af01de",
-    "recipe_servings": 1,
-    "servings_source": "ai_estimate",
-    "data_review": {
-      "method": "ai_dual_review",
-      "requested_by": "R3",
-      "reviewed_on": "2026-12-05",
-      "passes": [
-        {
-          "direction": "source_to_converted",
-          "model": "claude-opus-5-5",
-          "recipe_servings": 1,
-          "checklist": {
-            "source_terms_ok": true,
-            "ingredients_mapped": true,
-            "allergens_mapped": true,
-            "steps_amounts_ok": true
-          },
-          "servings_basis": "다진 소고기 50g, 반죽 70g 1개로 1인분"
-        },
-        {
-          "direction": "converted_to_source",
-          "model": "gpt-6.2-sol",
-          "recipe_servings": 1,
-          "checklist": {
-            "source_terms_ok": true,
-            "ingredients_mapped": true,
-            "allergens_mapped": true,
-            "steps_amounts_ok": true
-          },
-          "servings_basis": "다진 소고기 50g에 반죽 재료와 카레소스를 곁들이는 양 기준"
         }
       ],
       "invariants_ok": true
