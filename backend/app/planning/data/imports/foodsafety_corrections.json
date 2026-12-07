@@ -16243,13 +16243,19 @@
    "ingredients": [
     {
      "name": "도토리묵",
-     "amount": null,
-     "source_quote": "도토리묵"
+     "amount": {
+      "value": 25,
+      "unit": "g"
+     },
+     "source_quote": "도토리묵, 올방개묵, 검정깨묵 각각 25g"
     },
     {
      "name": "올방개묵",
-     "amount": null,
-     "source_quote": "올방개묵"
+     "amount": {
+      "value": 25,
+      "unit": "g"
+     },
+     "source_quote": "도토리묵, 올방개묵, 검정깨묵 각각 25g"
     },
     {
      "name": "검정깨묵",
@@ -43595,8 +43601,11 @@
     },
     {
      "name": "포도씨유",
-     "amount": null,
-     "source_quote": "포도씨유"
+     "amount": {
+      "value": 12,
+      "unit": "g"
+     },
+     "source_quote": "포도씨유, 12g"
     },
     {
      "name": "생크림",
@@ -43646,8 +43655,11 @@
     },
     {
      "name": "표고버섯",
-     "amount": null,
-     "source_quote": "표고버섯"
+     "amount": {
+      "value": 8,
+      "unit": "g"
+     },
+     "source_quote": "표고버섯, 8g"
     },
     {
      "name": "소금",

@@ -40,7 +40,9 @@ def full():
 def test_every_corrected_row_quotes_its_source():
     for menu_id, fix in FIXES.items():
         source = DRAFT_BY_ID[menu_id]
-        texts = [i["raw"] for i in source["ingredients"]] + [s["text"] for s in source["steps"]]
+        texts = [source.get("source_ingredient_text", "")]
+        texts += [i["raw"] for i in source["ingredients"]]
+        texts += [s["text"] for s in source["steps"]]
         for row in fix["ingredients"]:
             quote = row["source_quote"]
             assert quote.strip() and any(quote in t for t in texts), (menu_id, row)
@@ -66,6 +68,22 @@ def test_fixable_corrections_are_what_the_catalog_serves(full):
         combo = full.get(menu_id, 1)
         expected = [r["name"] for r in fix["ingredients"] if r["name"] != combo["name"]]
         assert [r["name"] for r in combo["ingredients"]] == expected, menu_id
+
+
+@pytest.mark.parametrize(
+    ("menu_id", "name", "grams"),
+    [
+        ("F0336", "도토리묵", 25),
+        ("F0336", "올방개묵", 25),
+        ("F0701", "포도씨유", 12),
+        ("F0706", "표고버섯", 8),
+    ],
+)
+def test_source_amount_split_across_ingredient_lines(full, menu_id, name, grams):
+    combo = full.get(menu_id, 1)
+    assert not is_data_reviewed(combo)
+    (row,) = (row for row in combo["ingredients"] if row["name"] == name)
+    assert row["amount"] == {"unit": "g", "fixed": {"min": grams, "max": grams}}
 
 
 def test_allergen_table_uses_labeled_codes_and_stays_unreviewed(full):
