@@ -169,9 +169,11 @@ def check_combo(
                 if facts is not None
                 else rt
             )
-            confirm.append(
-                _entry("label_unconfirmed", "label", label_target, f"{row['name']}: 성분표 미확인")
-            )
+            message = f"{row['name']}: 성분표 미확인"
+            if check := catalog.label_check_allergens(iid):
+                label_target = {**label_target, "check_allergens": check}
+                message += f" (제품에 따라 {'·'.join(check)} 포함 가능)"
+            confirm.append(_entry("label_unconfirmed", "label", label_target, message))
 
     if cond.allergy_status == "unknown" and not any(
         e["code"] == "allergy_unknown" for e in confirm
