@@ -1,0 +1,5 @@
+"request_id","ingredient_id","status","reason","evidence","annotator_id","reviewer_id","review_status"
+"F03-A","carrot","confirmed","appearance_distinct","오른쪽 아래 투명 서랍 안에 주황색의 길쭉하고 끝이 가는 몸통이 보임","R1","","reviewed"
+"F03-A","tofu","not_seen","no_visible_evidence","","R1","","reviewed"
+"F03-A","onion","not_seen","no_visible_evidence","","R1","","reviewed"
+"F03-A","egg","uncertain","partially_occluded","문 위쪽 선반에 투명 선반 테두리 뒤로 갈색의 둥근 물체 일부가 보임","R1","","reviewed"

@@ -1,0 +1,5 @@
+"request_id","ingredient_id","status","reason","evidence","annotator_id","reviewer_id","review_status"
+"F02-A","tofu","not_seen","no_visible_evidence","","R1","","reviewed"
+"F02-A","cheese","uncertain","label_unreadable","초록색 포장 안에 연노란 직사각형 식품이 보이며 앞면 글자는 흐릿함","R1","","reviewed"
+"F02-A","onion","not_seen","no_visible_evidence","","R1","","reviewed"
+"F02-A","egg","not_seen","no_visible_evidence","","R1","","reviewed"
