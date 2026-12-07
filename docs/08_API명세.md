@@ -237,9 +237,11 @@ Worker에서 NEIS의 점심을 조회하고 행이 있으면 부모의 `confirm_
 
 | 메서드 · 경로 | 기능 | 주요 입력 → 응답 |
 | --- | --- | --- |
-| POST /households/{hid}/monthly-reports | 리포트 생성 작업 시작 · 부모 | 대상 월, 데이터 출처(`demo_30d` 가상 30일 데이터) → 작업 |
-| GET /households/{hid}/monthly-reports | 리포트 목록 | 페이지 → 월·생성 시각·데이터 출처 |
-| GET /households/{hid}/monthly-reports/{report_id} | 리포트 상세 | 리포트 ID → 식품군 균형·맛봄 추이·다음 달 메뉴, '기록된 끼니 기준' 끼니 수·제외 끼니 수 |
+| POST /households/{hid}/monthly-reports | 리포트 생성 작업 시작 · 부모 | 아이 ID, 대상 월, 데이터 출처(`demo_30d`) → `202 {job_id}` |
+| GET /households/{hid}/monthly-reports | 리포트 목록 · 부모 | 커서 페이지 → 월·생성 시각·데이터 출처 |
+| GET /households/{hid}/monthly-reports/{report_id} | 리포트 상세 · 부모 | 리포트 ID → 식품군 균형·맛봄 추이·다음 달 메뉴, '기록된 끼니 기준' 끼니 수·제외 끼니 수 |
+
+요청의 `child_id`는 가구 프로필에 등록된 아이 ID다. 서버의 한국 날짜를 기준으로 이번 달이면 오늘을 `as_of`로 저장하고, 지난달이면 생략한다. 앱이 보낸 `as_of`는 무시하며 앞으로 올 달은 `422 FUTURE_REPORT_MONTH`다. 동일 가구·아이·월의 요청은 최초 작업 ID를 재사용한다. 일반 작업 조회에서 상태를 확인하고 완료 후 같은 ID로 상세를 읽는다. 목록은 완료된 리포트만 최신 월부터 반환한다. 목록과 상세의 `data_source: mock`은 요청 `demo_30d`에 대응한다. 상세의 `report`에 `end_date`, `complete`, 제공된 점심과 확인된 저녁의 끼니 수, 미확인·미기록·먹지 않은 저녁 수, `next_month_note`, `next_month_held`가 포함된다.
 
 월간 자동 발송과 결제는 구현하지 않는다. 구독 여부 확인 경로는 수익 구조가 확정된 뒤 추가한다(팀 결정 필요).
 

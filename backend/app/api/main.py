@@ -10,6 +10,7 @@ from app.api import job_responses as job_responses_api
 from app.api import jobs as jobs_api
 from app.api import meal_records as meal_records_api
 from app.api import menus as menus_api
+from app.api import monthly_reports as monthly_reports_api
 from app.api import school_meals as school_meals_api
 from app.api import schools as schools_api
 from app.api.errors import (
@@ -45,6 +46,7 @@ for router in (
     dinner_plans_api.router,
     meal_records_api.router,
     menus_api.router,
+    monthly_reports_api.router,
     favorite_menus_api.router,
     school_meals_api.router,
     schools_api.router,

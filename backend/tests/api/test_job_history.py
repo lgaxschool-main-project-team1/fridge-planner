@@ -55,6 +55,7 @@ def test_history_scopes_list_and_uses_last_returned_row_as_cursor(monkeypatch):
         "status": "running",
         "limit": 2,
         "before": (now.replace(tzinfo=None), first),
+        "include_monthly_reports": False,
     }
 
 
@@ -94,7 +95,9 @@ def test_lookup_uses_role_in_requested_household(monkeypatch):
     monkeypatch.setenv("ONEEAT_JOB_READER", "mysql")
     monkeypatch.setattr(jobs, "open_mysql", nullcontext)
     monkeypatch.setattr(
-        jobs, "read_mysql_job_summary", Mock(return_value={"pending_input": None, "result": result})
+        jobs,
+        "read_mysql_job_summary",
+        Mock(return_value={"graph": "dinner_plan", "pending_input": None, "result": result}),
     )
     with TestClient(main.app) as client:
         for role in ("member", "parent"):

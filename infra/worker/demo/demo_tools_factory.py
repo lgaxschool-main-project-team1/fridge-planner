@@ -16,6 +16,7 @@ from app.planning.school_meal import LUNCH_ALLERGENS
 from app.worker.tools_factory import (
     DinnerPlanTools,
     MealRecordTools,
+    MonthlyReportTools,
     SchoolMealTools,
     _dinner_catalog,
     create_tools_factory,
@@ -70,7 +71,8 @@ def _demo_dinner_tools(job: ClaimedJob) -> DemoDinnerPlanTools:
 
 
 _select_tools = create_tools_factory(
-    dinner_plan=_demo_dinner_tools, school_meal=SchoolMealTools, meal_record=MealRecordTools
+    dinner_plan=_demo_dinner_tools, school_meal=SchoolMealTools, meal_record=MealRecordTools,
+    monthly_report=MonthlyReportTools,
 )
 
 

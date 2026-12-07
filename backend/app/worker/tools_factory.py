@@ -20,6 +20,7 @@ from app.tools.images.fridge import FridgePhotoTools
 from app.tools.images.plate_photo import PlatePhotoTools
 from app.tools.images.schedule import SchedulePhotoTools
 from app.tools.menu_context import build_menu_context
+from app.tools.monthly_report_demo import load_demo_report
 from app.tools.school_meal_fallback import fetch_neis_meals_with_fallback
 
 ToolsBuilder = Callable[[ClaimedJob], Any]
@@ -30,10 +31,14 @@ def create_tools_factory(
     dinner_plan: ToolsBuilder,
     school_meal: ToolsBuilder,
     meal_record: ToolsBuilder | None = None,
+    monthly_report: ToolsBuilder | None = None,
 ) -> ToolsBuilder:
     builders = {"dinner_plan": dinner_plan, "school_meal": school_meal}
     if meal_record is not None:
         builders["meal_record"] = meal_record
+
+    if monthly_report is not None:
+        builders["monthly_report"] = monthly_report
 
     def select_tools(job: ClaimedJob) -> Any:
         builder = builders.get(job.graph)
@@ -179,6 +184,21 @@ def _dinner_tools(job: ClaimedJob) -> DinnerPlanTools:
     return DinnerPlanTools(job, _dinner_catalog())
 
 
+class MonthlyReportTools(R3MenuTools):
+    def __init__(self, job: ClaimedJob):
+        super().__init__(_dinner_catalog())
+        self.job = job
+
+    def load_report_data(self, household_id: str, child_id: str, month: str) -> dict:
+        if (
+            household_id != self.job.household_id
+            or child_id != self.job.request_payload["child_id"]
+            or month != self.job.request_payload["month"]
+        ):
+            raise ValueError("Report request does not match the claimed job")
+        return load_demo_report(household_id, child_id, month)
+
+
 def tools_for_job(job: ClaimedJob) -> Any:
     """Entry point for ONEEAT_DINNER_TOOLS_FACTORY in integration environments."""
     UUID(job.household_id)
@@ -186,5 +206,8 @@ def tools_for_job(job: ClaimedJob) -> Any:
 
 
 _select_tools = create_tools_factory(
-    dinner_plan=_dinner_tools, school_meal=SchoolMealTools, meal_record=MealRecordTools
+    dinner_plan=_dinner_tools,
+    school_meal=SchoolMealTools,
+    meal_record=MealRecordTools,
+    monthly_report=MonthlyReportTools,
 )
