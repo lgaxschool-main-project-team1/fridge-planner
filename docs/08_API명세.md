@@ -117,6 +117,8 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 | GET /households/{hid}/appliances | 연결 가전 조회 | 가구 ID → 가상 오븐 지원 여부·`source` |
 | POST /households/{hid}/dinner-plans/{plan_id}/oven-preheat | 가상 오븐 예열 · 부모 | `Idempotency-Key` 필수, `approved` 계획만(아니면 `409`) → 예열 상태·`source`(`thinq_virtual`·`team_mock`) (#113) |
 
+장보기 항목은 직접 조리 승인 때 최종 `to_buy`와 같은 재료의 `need_min`·`need_max`를 저장한다. 목록 API는 활성 구성원이 커서로 조회한다. 구매 여부는 부모만 기대 버전으로 변경할 수 있다. 제휴 링크는 부모가 버튼을 누른 시점에 서비스 이용·제휴 표시 동의를 확인하고, 요청을 기록한 뒤 `is_partner: true`와 `source: partner_mock`을 반환한다. 모의 링크는 예시 페이지이며 그 주소에 가구·재료 정보를 넣지 않는다.
+
 A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `approve_substitute`, `submit_fridge_image`, `confirm_ingredients`, `choose_alternative`, `resolve_ingredients`, `approve_plan`이다(입력 형식은 `contracts/state.md` 6절). A10 장보기 연결·A11 오븐 예열은 대기 종류가 아니라 승인 후 별도 API다(확정: 2026-11-30 R2 결정·2안, R6 동의 #143).
 
 - 사전 검증(급식 겹침·알레르기)을 통과한 후보만 `choose_menu`에 담는다. 반려 후보는 내보내지 않는다.

@@ -12,6 +12,7 @@ from app.api import meal_records as meal_records_api
 from app.api import menus as menus_api
 from app.api import school_meals as school_meals_api
 from app.api import schools as schools_api
+from app.api import shopping as shopping_api
 from app.api.errors import (
     ErrorResponse,
     request_validation_error_handler,
@@ -48,6 +49,7 @@ for router in (
     favorite_menus_api.router,
     school_meals_api.router,
     schools_api.router,
+    shopping_api.router,
     job_responses_api.router,
 ):
     app.include_router(
