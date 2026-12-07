@@ -45597,7 +45597,11 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "적당량"
+          "unit": "g",
+          "fixed": {
+            "min": 25,
+            "max": 25
+          }
         }
       },
       {
@@ -45607,7 +45611,11 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "적당량"
+          "unit": "g",
+          "fixed": {
+            "min": 25,
+            "max": 25
+          }
         }
       },
       {
@@ -139627,7 +139635,11 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "적당량"
+          "unit": "g",
+          "fixed": {
+            "min": 12,
+            "max": 12
+          }
         }
       },
       {
@@ -140205,7 +140217,11 @@
         "allergens": [],
         "processed": false,
         "amount": {
-          "unit": "적당량"
+          "unit": "g",
+          "fixed": {
+            "min": 8,
+            "max": 8
+          }
         }
       },
       {

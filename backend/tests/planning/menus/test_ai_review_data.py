@@ -46,6 +46,9 @@ STATED = {
     if d["servings_in_source"]
 }
 PARTIAL_SERVINGS = {"F0805"}
+SOURCE_REFERENCES = json.loads(
+    (DATA_DIR / "reviews" / "foodsafety_servings_sources.json").read_text("utf-8")
+)
 
 
 @pytest.fixture(scope="module")
@@ -59,6 +62,29 @@ def reviewed_menus(catalog):
 
 def test_every_record_attaches_to_its_menu(full):
     assert {c["combo_id"] for c in reviewed_menus(full)} == {r["combo_id"] for r in RECORDS}
+
+
+def test_book_and_publication_references_have_versioned_review_records():
+    by_id = {record["combo_id"]: record for record in RECORDS}
+    assert SOURCE_REFERENCES
+    for menu_id, evidence in SOURCE_REFERENCES.items():
+        assert evidence["url"].startswith(
+            ("https://www.foodsafetykorea.go.kr/", "https://www.10000recipe.com/recipe/")
+        )
+        assert evidence["basis"].strip()
+        assert by_id[menu_id]["recipe_servings"] == evidence["servings"]
+        assert by_id[menu_id]["servings_source"] == "source"
+
+
+# The book page says 1인분, but its own 1인분 kcal is far below the listed amounts (꼬막
+# 1,000g at 70kcal), so the label is not taken as evidence (#276: 지훈 결정, hold).
+SOURCE_LABEL_CONFLICTS = ("F0137", "F0162", "F0163")
+
+
+@pytest.mark.parametrize("menu_id", SOURCE_LABEL_CONFLICTS)
+def test_book_label_that_contradicts_its_page_stays_held(full, menu_id):
+    assert menu_id not in SOURCE_REFERENCES
+    assert not is_data_reviewed(full.get(menu_id, 1))
 
 
 def test_changed_content_drops_the_review(full):
@@ -82,6 +108,9 @@ def test_reviewed_menu_invariants(full, record):
     # Servings the source states for the whole recipe win (#276: 지훈 결정, no picking an
     # estimate); the passes stay as the models judged them.
     stated = STATED.get(record["combo_id"])
+    if evidence := SOURCE_REFERENCES.get(record["combo_id"]):
+        assert stated is None or stated == evidence["servings"]
+        stated = evidence["servings"]
     if stated and record["combo_id"] not in PARTIAL_SERVINGS:
         assert record["servings_source"] == "source"
         assert record["recipe_servings"] == stated

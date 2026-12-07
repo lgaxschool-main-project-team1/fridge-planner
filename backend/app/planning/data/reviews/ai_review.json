@@ -26986,5 +26986,1058 @@
       ],
       "invariants_ok": true
     }
+  },
+  {
+    "combo_id": "F0031",
+    "version": 1,
+    "content_sha256": "sha256:6b4e733f50a700aba13f2f5a3f54deddb0c52612aba17ee2907163f4518ca37d",
+    "recipe_servings": 1,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-06",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 1,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "방울토마토 150g 반찬 1인분"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "방울토마토 150g(5개)을 2~3개씩 나누는 반찬 분량"
+        }
+      ],
+      "invariants_ok": true
+    }
+  },
+  {
+    "combo_id": "F0039",
+    "version": 1,
+    "content_sha256": "sha256:df92277e9fe82654deb81fd2d4addb9a15aa35176c37648b017fb50385ac4cb6",
+    "recipe_servings": 1,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-06",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "두부 120g·요거트 70g 2인분"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 1,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "두부 120g과 요거트 70g을 갈아 만드는 냉스프 한 그릇 분량"
+        }
+      ],
+      "invariants_ok": true
+    }
+  },
+  {
+    "combo_id": "F0087",
+    "version": 1,
+    "content_sha256": "sha256:c016358d844bf601d45b4e044b25c0c75562d61e1bc7a30fa1b12e5c790a62de",
+    "recipe_servings": 1,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-06",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 1,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "딸기 70g·메추리알 3개 1인분"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "딸기 70g, 양상추 70g, 메추리알 3개에 요거트 85g을 곁들이는 샐러드 두 접시 분량"
+        }
+      ],
+      "invariants_ok": true
+    }
+  },
+  {
+    "combo_id": "F0125",
+    "version": 1,
+    "content_sha256": "sha256:59fd60a81ac93b7ce495fd7fe90cdb0f5b509402a8ca6b9134665c9350d2d535",
+    "recipe_servings": 1,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-06",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 3,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "현미·찹쌀 생쌀 280g 약 3인분"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "불리기 전 현미와 찹쌀 총 280g을 70g씩 나누는 밥 네 그릇 분량"
+        }
+      ],
+      "invariants_ok": true
+    }
+  },
+  {
+    "combo_id": "F0159",
+    "version": 1,
+    "content_sha256": "sha256:9b3e11c97b212eb68df98df3c059f747da3ed049f68df20eca4ebe69034b935a",
+    "recipe_servings": 1,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-06",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 1,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "배추 70g 1인분"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "배추 70g에 무·미나리·쪽파를 채워 두 접시에 나누는 김치 분량"
+        }
+      ],
+      "invariants_ok": true
+    }
+  },
+  {
+    "combo_id": "F0181",
+    "version": 1,
+    "content_sha256": "sha256:3803100fd100dae3660da3b44e5eb0c4a3c9755868fa9efa10e2fcbd15b83023",
+    "recipe_servings": 1,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-06",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "감자 100g·양배추 150g·달걀 1개 2인분"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 3,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "양배추 150g과 감자 100g에 달걀·부침가루 등을 더한 반죽을 세 접시에 나누는 분량"
+        }
+      ],
+      "invariants_ok": true
+    }
+  },
+  {
+    "combo_id": "F0201",
+    "version": 1,
+    "content_sha256": "sha256:b0daf13c28275bca5bc8454153ec818d190b68603c79baad8d9f95807a0d439b",
+    "recipe_servings": 1,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-06",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "민들레 잎 40g·드레싱 약 2인분"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 1,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "민들레 잎 40g, 비트 5g, 오렌지 껍질 40g으로 작은 샐러드 한 접시 분량"
+        }
+      ],
+      "invariants_ok": true
+    }
+  },
+  {
+    "combo_id": "F0242",
+    "version": 1,
+    "content_sha256": "sha256:ed92511012b070d7b1c4df450ce286e4852708028a2b7005ba4b988623d09fcd",
+    "recipe_servings": 1,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-06",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "닭가슴살 150g 기준 2인분"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 1,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "닭가슴살 150g에 채소와 견과류를 넣어 마는 분량."
+        }
+      ],
+      "invariants_ok": true
+    }
+  },
+  {
+    "combo_id": "F0256",
+    "version": 1,
+    "content_sha256": "sha256:a615620eafd57f01fb8687fe2101f15073a25fcd871aa8ed0ec798ad0424b847",
+    "recipe_servings": 1,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-06",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "대하 4마리 기준 2인분"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 1,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "대하 4마리에 시금치, 아보카도, 토마토를 곁들이는 분량."
+        }
+      ],
+      "invariants_ok": true
+    }
+  },
+  {
+    "combo_id": "F0264",
+    "version": 1,
+    "content_sha256": "sha256:42eea663fa706f67072d2a88be59724952b3974d0f13cfdfb2719fec46103c6f",
+    "recipe_servings": 1,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-06",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 1,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "육수 300g·두부 40g, 1인 국"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "육수 300g과 두부·버섯·채소로 작은 두 그릇 분량"
+        }
+      ],
+      "invariants_ok": true
+    }
+  },
+  {
+    "combo_id": "F0271",
+    "version": 1,
+    "content_sha256": "sha256:3f4111076c2ec3f8f44a49e830dd1509cad8e91b2276932912991f9d379c6d93",
+    "recipe_servings": 1,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-06",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 1,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "닭가슴살 60g·두부 60g·육수 300g, 1인분"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "육수용 물 300g, 김치 120g, 닭고기와 두부 각 60g 기준"
+        }
+      ],
+      "invariants_ok": true
+    }
+  },
+  {
+    "combo_id": "F0273",
+    "version": 1,
+    "content_sha256": "sha256:84c5d7d2e4b1e7b3457a2f53c89d77def1d1e8b8458c72bb33bf6442e316041f",
+    "recipe_servings": 1,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-06",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "백김치 100g·콩비지 100g·물 200g, 2인분"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 1,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "물 200g, 콩비지와 백김치 각 100g 기준"
+        }
+      ],
+      "invariants_ok": true
+    }
+  },
+  {
+    "combo_id": "F0277",
+    "version": 1,
+    "content_sha256": "sha256:1ce663618cdd67f6c973661b1f2851e90b1290c5a4e4e1696e2064be006d744b",
+    "recipe_servings": 1,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-06",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 1,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "사골육수 300g·햄 30g, 1인분"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "사골육수 300g과 햄·완자·두부·채소 분량 기준"
+        }
+      ],
+      "invariants_ok": true
+    }
+  },
+  {
+    "combo_id": "F0290",
+    "version": 1,
+    "content_sha256": "sha256:a3a10167c5243aa2729907a31922f9660827cf167a0d0c3d5ee57c1e7769deb1",
+    "recipe_servings": 1,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-06",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 1,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "우삼겹 50g, 1인분"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "육수용 물 600g과 우삼겹 50g·버섯 40g 기준"
+        }
+      ],
+      "invariants_ok": true
+    }
+  },
+  {
+    "combo_id": "F0293",
+    "version": 1,
+    "content_sha256": "sha256:e88bd8f25a4822e8189a1f3a00055c66c21faf169f7ff1cb27d5a202abe459e7",
+    "recipe_servings": 1,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-06",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 1,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "버섯 약 100g·물 400g, 1인 국"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "육수용 물 400g과 버섯 97g으로 작은 두 그릇 분량"
+        }
+      ],
+      "invariants_ok": true
+    }
+  },
+  {
+    "combo_id": "F0298",
+    "version": 1,
+    "content_sha256": "sha256:c2d37a07887654c7f8e0da0470060796b0ce704d08de474854fc25813b175d70",
+    "recipe_servings": 1,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-06",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 1,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "쌀 100g·쇠고기 80g, 1인분"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "밥 짓기 전 현미·멥쌀 100g과 쇠고기 80g 기준"
+        }
+      ],
+      "invariants_ok": true
+    }
+  },
+  {
+    "combo_id": "F0302",
+    "version": 1,
+    "content_sha256": "sha256:1a327d9a2c29ec8145cc6043a989a91c098a2c4b819004fc9bf461b2e8ee3e11",
+    "recipe_servings": 1,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-06",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 1,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "스파게티면 60g·우유 200g으로 1인분"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "면은 60g이지만 과채 360g과 크림소스 분량을 합쳐 두 접시로 추정."
+        }
+      ],
+      "invariants_ok": true
+    }
+  },
+  {
+    "combo_id": "F0349",
+    "version": 1,
+    "content_sha256": "sha256:29c24f9030dc54967197604514ed79d9882b8076b27d6e5fbed6f4de8852d1fe",
+    "recipe_servings": 1,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-06",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 1,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "닭육수 250g·채소 160g으로 1인분"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "닭육수 250g과 채소 160g을 작은 국그릇 두 개에 나누는 기준."
+        }
+      ],
+      "invariants_ok": true
+    }
+  },
+  {
+    "combo_id": "F0644",
+    "version": 1,
+    "content_sha256": "sha256:234753e299e59081356b8f309d991a5831ff06ffcbc4ff6d799c84f4810f4e5a",
+    "recipe_servings": 1,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-06",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 1,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "메밀면 120g 기준 1인분"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "메밀면 120g과 검은콩 200g으로 콩국수 두 그릇을 잡음"
+        }
+      ],
+      "invariants_ok": true
+    }
+  },
+  {
+    "combo_id": "F2976",
+    "version": 1,
+    "content_sha256": "sha256:2c2d67f24f9a7a957649f9e182859200ce633a236c867cd784907821c8f1629e",
+    "recipe_servings": 1,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-06",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 1,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "콜라비 80g 깍두기 1인분"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "콜라비 80g을 작은 김치 반찬 두 접시로 추정"
+        }
+      ],
+      "invariants_ok": true
+    }
+  },
+  {
+    "combo_id": "F2991",
+    "version": 1,
+    "content_sha256": "sha256:b630a9b18ffd90171dcda1674e18a3394f8b14200eb52cb84dee9cc7e5658aca",
+    "recipe_servings": 1,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-06",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 1,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "닭 정육 90g·물 600g 탕 1인분"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "육수용 물 600g과 닭 정육 90g으로 국 두 그릇 추정"
+        }
+      ],
+      "invariants_ok": true
+    }
+  },
+  {
+    "combo_id": "F3006",
+    "version": 1,
+    "content_sha256": "sha256:849a56852f80987d434aaa6d2c61fe768c61f7107b2b9070bfc71d26db07ca7b",
+    "recipe_servings": 1,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-06",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 1,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "배추 50g·무 20g 소량, 1인분"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "배추와 무 등 채소 약 85g으로 겉절이 반찬 2인분."
+        }
+      ],
+      "invariants_ok": true
+    }
+  },
+  {
+    "combo_id": "F3242",
+    "version": 1,
+    "content_sha256": "sha256:faf4b1174cbb588cea2325269d36d5c0431877e5f2dde5beac680b6283f9d31b",
+    "recipe_servings": 1,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-06",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 1,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "양배추 2장·오이 60g 1인분"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "양배추 2장과 채소 속 100g으로 말이 두 줄 분량"
+        }
+      ],
+      "invariants_ok": true
+    }
+  },
+  {
+    "combo_id": "F3243",
+    "version": 1,
+    "content_sha256": "sha256:e703a583af2299d9042ff5fa0df5db0a9961913fb3c4983439394a4c1c4f64ff",
+    "recipe_servings": 1,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-06",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 1,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "연어 100g·메밀면 70g 1인분"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "연어 100g으로 만든 말이 두 개와 토마토 356g을 사용한 수프로 2인분"
+        }
+      ],
+      "invariants_ok": true
+    }
+  },
+  {
+    "combo_id": "F3244",
+    "version": 1,
+    "content_sha256": "sha256:3a6b71b06cf80edbe7a6974ce92180c6f010ee762507bd7145b7a525c18b1b70",
+    "recipe_servings": 1,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-06",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 3,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "단호박 800g 1개를 6~7등분, 약 3인분"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "단호박 800g 한 통에 달걀과 치즈를 더해 4인분 추정"
+        }
+      ],
+      "invariants_ok": true
+    }
+  },
+  {
+    "combo_id": "F3768",
+    "version": 1,
+    "content_sha256": "sha256:29486d9460f727c2b2c5bdb1ec61f5d3ac61ce58a74c5c0d5561c6f1ca6245df",
+    "recipe_servings": 1,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-06",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 3,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "멥쌀가루 180g으로 45g 송편 약 6개, 소스 300g 기준 3인분"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "멥쌀가루 180g으로 빚은 송편과 우유·생크림 300g으로 만든 소스를 나누는 기준."
+        }
+      ],
+      "invariants_ok": true
+    }
+  },
+  {
+    "combo_id": "F3772",
+    "version": 1,
+    "content_sha256": "sha256:24170461bc38eacd005995a4fef5480da73667fa0d4c898a489f77c07318d9a9",
+    "recipe_servings": 1,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-06",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 1,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "현미밥 210g, 대구살 150g 한 그릇 기준 1인분"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "한 그릇에 현미밥 105g, 대구살 75g, 녹차 150ml씩 나누는 기준."
+        }
+      ],
+      "invariants_ok": true
+    }
   }
 ]
