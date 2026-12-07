@@ -23,7 +23,7 @@ from app.db.households.challenge import (
     read_challenge,
     save_challenge,
 )
-from app.db.households.profiles import read_profile_menu_conditions
+from app.db.households.profiles import read_profile_menu_conditions, read_recommendation_child_ids
 from app.jobs.creation import IdempotencyConflict
 from app.planning.catalog import load_catalog
 from app.planning.menu_tools import R3MenuTools
@@ -220,18 +220,28 @@ def prepare_share_card(
                         404, "CHALLENGE_NOT_FOUND", "현재 도전을 찾을 수 없습니다.", no_store=True
                     )
                 vegetable = current["vegetable"]
-                cursor.execute(
-                    """
-                    SELECT COUNT(DISTINCT meal_date)
-                    FROM meal_record
-                    WHERE household_id = %s AND meal_date BETWEEN %s AND %s
-                      AND JSON_UNQUOTE(JSON_EXTRACT(record, '$.status')) = 'confirmed'
-                      AND JSON_EXTRACT(record, '$.tasted_knowingly') = CAST('true' AS JSON)
-                      AND JSON_UNQUOTE(JSON_EXTRACT(record, '$.vegetable')) = %s
-                    """,
-                    (str(hid), current["start_date"], datetime.now(KST).date(), vegetable),
-                )
-                (count,) = cursor.fetchone()
+                child_ids = read_recommendation_child_ids(connection, household_id=str(hid))
+                count = 0
+                if child_ids:
+                    cursor.execute(
+                        """
+                        SELECT COUNT(DISTINCT meal_date)
+                        FROM meal_record
+                        WHERE household_id = %s AND meal_date BETWEEN %s AND %s
+                          AND child_id IN %s
+                          AND JSON_UNQUOTE(JSON_EXTRACT(record, '$.status')) = 'confirmed'
+                          AND JSON_EXTRACT(record, '$.tasted_knowingly') = CAST('true' AS JSON)
+                          AND JSON_UNQUOTE(JSON_EXTRACT(record, '$.vegetable')) = %s
+                        """,
+                        (
+                            str(hid),
+                            current["start_date"],
+                            datetime.now(KST).date(),
+                            tuple(child_ids),
+                            vegetable,
+                        ),
+                    )
+                    (count,) = cursor.fetchone()
             finally:
                 connection.rollback()
     except (MySQLError, OSError, ValueError):

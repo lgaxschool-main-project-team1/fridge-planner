@@ -27,6 +27,8 @@ def test_share_card_returns_only_shareable_fields_for_current_challenge(monkeypa
     cursor.fetchone.return_value = (2,)
     monkeypatch.setattr(challenge, "open_mysql", lambda: nullcontext(connection))
     monkeypatch.setattr(challenge, "read_challenge", lambda *_: CURRENT)
+    child = str(uuid4())
+    monkeypatch.setattr(challenge, "read_recommendation_child_ids", lambda *_, **__: [child])
     settings = challenge._settings(HOUSEHOLD, CURRENT)
 
     with TestClient(app) as client:
@@ -41,6 +43,7 @@ def test_share_card_returns_only_shareable_fields_for_current_challenge(monkeypa
         "tasted_days": 2,
     }
     assert cursor.execute.call_count == 1
+    assert cursor.execute.call_args.args[1][3] == (child,)
 
 
 def test_members_cannot_prepare_share_card(monkeypatch):
