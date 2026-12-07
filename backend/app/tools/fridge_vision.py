@@ -10,7 +10,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.tools.errors import VisionUnavailable
+from app.tools.errors import InvalidVisionResponse, VisionUnavailable
 from app.tools.vision_response import response_text as _response_text
 
 _REASONS = {
@@ -136,4 +136,4 @@ def recognize_fridge(
         except ValueError:
             continue
     logger.warning("Fridge Vision output failed validation twice")
-    raise VisionUnavailable("Fridge Vision output failed validation")
+    raise InvalidVisionResponse("Fridge Vision output failed validation")

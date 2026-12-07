@@ -90,21 +90,26 @@ def summarize_single_package(frames: list[dict], package_name: str) -> dict:
         if name == expected or (len(name.split()) >= 2 and expected.endswith(" " + name)):
             matching.append((frame["time_seconds"], label))
 
-    weights = defaultdict(list)
-    dates = defaultdict(lambda: defaultdict(list))
+    weights = defaultdict(dict)
+    dates = defaultdict(lambda: defaultdict(dict))
     for timestamp, label in matching:
         if label["declared_weight_text"]:
-            weights[label["declared_weight_text"]].append(timestamp)
+            text = label["declared_weight_text"]
+            spellings = weights["".join(text.split())]
+            spellings.setdefault(timestamp, text)
         for date in label["dates"]:
             if date["kind"] is not None:
-                times = dates[date["kind"]][date["printed_text"]]
-                if timestamp not in times:
-                    times.append(timestamp)
+                text = date["printed_text"]
+                spellings = dates[date["kind"]]["".join(text.split())]
+                spellings.setdefault(timestamp, text)
 
     weight = None
     if len(weights) == 1:
-        value, times = next(iter(weights.items()))
-        weight = {"printed_text": value, "supporting_frame_times": times}
+        spellings = next(iter(weights.values()))
+        weight = {
+            "printed_text": next(iter(spellings.values())),
+            "supporting_frame_times": list(spellings),
+        }
 
     confirmed_dates = []
     conflicting_dates = []
@@ -112,9 +117,13 @@ def summarize_single_package(frames: list[dict], package_name: str) -> dict:
         if len(values) != 1:
             conflicting_dates.append(kind)
             continue
-        value, times = next(iter(values.items()))
+        spellings = next(iter(values.values()))
         confirmed_dates.append(
-            {"kind": kind, "printed_text": value, "supporting_frame_times": times}
+            {
+                "kind": kind,
+                "printed_text": next(iter(spellings.values())),
+                "supporting_frame_times": list(spellings),
+            }
         )
 
     return {

@@ -10,6 +10,7 @@ from app.graphs.runner import InvalidAnswer
 from app.tools import fridge_video_experiment as experiment
 from app.tools import package_label_vision
 from app.tools.egg_tray_vision import EggTrayFrame, summarize_egg_tray
+from app.tools.errors import InvalidVisionResponse, VisionUnavailable
 from app.tools.fridge_video_confirmation import preview_video_confirmation
 
 INGREDIENTS = [{"ingredient_id": "onion", "name": "양파"}]
@@ -149,9 +150,11 @@ def test_no_motion_uses_uniform_samples(tmp_path, monkeypatch):
     monkeypatch.setattr(experiment, "_motion_anchors", detect)
     monkeypatch.setattr(experiment, "_inspect_frame", Mock(return_value=b"clean"))
 
-    samples = list(experiment.sample_frames(path, sampling="motion"))
+    report = experiment.evaluate_video(path, [], model="test", sampling="motion")
 
-    assert [timestamp for timestamp, _ in samples] == [
+    assert report["sampling"] == "motion"
+    assert report["effective_sampling"] == "uniform"
+    assert [frame["time_seconds"] for frame in report["frames"]] == [
         index / 10 for index in experiment._uniform_indexes(70)
     ]
     capture.release.assert_called_once()
@@ -385,3 +388,55 @@ def test_video_confirmation_rejects_answer_for_different_ingredient():
 
     with pytest.raises(InvalidAnswer):
         preview_video_confirmation(INGREDIENTS, {}, answer)
+
+
+def test_label_summary_ignores_whitespace_without_changing_first_observed_text():
+    frames = [
+        {
+            "time_seconds": i,
+            "package_label": {
+                "product_name": "두부",
+                "declared_weight_text": weight,
+                "dates": [{"kind": "use_by", "printed_text": date}],
+            },
+        }
+        for i, weight, date in [(1, "300 g", "2026년 12월 10일"), (2, "300g", "2026년12월10일")]
+    ]
+    result = package_label_vision.summarize_single_package(frames, "두부")
+
+    assert result["declared_weight"] == {"printed_text": "300 g", "supporting_frame_times": [1, 2]}
+    assert result["dates"] == [
+        {"kind": "use_by", "printed_text": "2026년 12월 10일", "supporting_frame_times": [1, 2]}
+    ]
+
+
+def test_tray_close_frames_do_not_confirm_total():
+    frames = [{"time_seconds": t, "coverage": "full", "visible_eggs": 20} for t in (2.4, 2.48)]
+
+    assert summarize_egg_tray(frames)["minimum_visible_eggs"] == 20
+    assert summarize_egg_tray(frames)["estimated_total_eggs"] is None
+
+
+@pytest.mark.parametrize("ingredient_mode", [True, False])
+def test_video_distinguishes_invalid_response_from_unavailable(monkeypatch, ingredient_mode):
+    def samples(_, **options):
+        yield 0.0, b"first"
+        yield 1.0, b"second"
+
+    monkeypatch.setattr(experiment, "sample_frames", samples)
+    if ingredient_mode:
+        inspect = Mock(side_effect=[InvalidVisionResponse(), VisionUnavailable()])
+        monkeypatch.setattr(experiment, "recognize_fridge", inspect)
+        result = experiment.evaluate_video(
+            Path("clip.mp4"), INGREDIENTS, model="test", api_key="test"
+        )
+    else:
+        inspect = Mock(side_effect=[ValueError(), VisionUnavailable()])
+        result = experiment._evaluate_frame_details(
+            Path("clip.mp4"), inspect, model="test", api_key="test", sampling="uniform"
+        )
+
+    assert [frame["status"] for frame in result["frames"]] == [
+        "vision_invalid_response",
+        "vision_unavailable",
+    ]

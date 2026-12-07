@@ -14,7 +14,7 @@ import numpy as np
 from pydantic import BaseModel
 
 from app.tools.egg_tray_vision import inspect_egg_tray, summarize_egg_tray
-from app.tools.errors import VisionUnavailable
+from app.tools.errors import InvalidVisionResponse, VisionUnavailable
 from app.tools.fridge_video_confirmation import preview_video_confirmation
 from app.tools.fridge_vision import recognize_fridge
 from app.tools.images.validation import ImageInspectionUnavailable, ImageRejected, inspect_image
@@ -167,6 +167,7 @@ def sample_frames(
     *,
     sampling: str = "uniform",
     motion_roi: tuple[float, float, float, float] | None = None,
+    on_uniform_fallback: Callable[[], None] | None = None,
 ) -> Iterator[tuple[float, bytes | str]]:
     if path.stat().st_size > MAX_FILE_BYTES:
         raise ValueError("Video exceeds 50 MiB")
@@ -186,6 +187,8 @@ def sample_frames(
             for index, frame in _motion_samples(capture, anchors, fps, last, motion_roi):
                 yield round(index / fps, 3), frame
         else:
+            if sampling == "motion" and on_uniform_fallback is not None:
+                on_uniform_fallback()
             for index in _uniform_indexes(last):
                 yield round(index / fps, 3), _inspect_frame(capture, index)
     finally:
@@ -211,7 +214,15 @@ def evaluate_video(
         calls += 1
         return True
 
-    with closing(sample_frames(path, sampling=sampling, motion_roi=motion_roi)) as samples:
+    sampling_info = {"sampling": sampling, "effective_sampling": sampling}
+    with closing(
+        sample_frames(
+            path,
+            sampling=sampling,
+            motion_roi=motion_roi,
+            on_uniform_fallback=lambda: sampling_info.update(effective_sampling="uniform"),
+        )
+    ) as samples:
         for timestamp, frame in samples:
             row = {"time_seconds": timestamp}
             frames.append(row)
@@ -225,6 +236,9 @@ def evaluate_video(
                 response = recognize_fridge(
                     frame, required, model=model, api_key=api_key, can_send=count_call
                 )
+            except InvalidVisionResponse:
+                row["status"] = "vision_invalid_response"
+                continue
             except VisionUnavailable:
                 row["status"] = "vision_unavailable"
                 continue
@@ -249,7 +263,7 @@ def evaluate_video(
     return {
         "input": path.name,
         "model": model if api_key else None,
-        "sampling": sampling,
+        **sampling_info,
         "vision_attempts": calls,
         "frame_status_counts": dict(Counter(frame["status"] for frame in frames)),
         "frames": frames,
@@ -285,7 +299,15 @@ def _evaluate_frame_details(
     start = perf_counter()
     frames = []
     calls = 0
-    with closing(sample_frames(path, sampling=sampling, motion_roi=motion_roi)) as samples:
+    sampling_info = {"sampling": sampling, "effective_sampling": sampling}
+    with closing(
+        sample_frames(
+            path,
+            sampling=sampling,
+            motion_roi=motion_roi,
+            on_uniform_fallback=lambda: sampling_info.update(effective_sampling="uniform"),
+        )
+    ) as samples:
         for timestamp, frame in samples:
             row = {"time_seconds": timestamp}
             frames.append(row)
@@ -301,7 +323,10 @@ def _evaluate_frame_details(
             calls += 1
             try:
                 row.update(inspect(frame, model=model, api_key=api_key).model_dump())
-            except (VisionUnavailable, ValueError):
+            except (InvalidVisionResponse, ValueError):
+                row["status"] = "vision_invalid_response"
+                continue
+            except VisionUnavailable:
                 row["status"] = "vision_unavailable"
                 continue
             row["status"] = "ok"
@@ -309,7 +334,7 @@ def _evaluate_frame_details(
     return {
         "input": path.name,
         "model": model,
-        "sampling": sampling,
+        **sampling_info,
         "vision_attempts": calls,
         "frames": frames,
         "elapsed_seconds": round(perf_counter() - start, 3),

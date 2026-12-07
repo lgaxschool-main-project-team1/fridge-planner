@@ -7,6 +7,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.tools.vision_response import response_text
 
+MIN_FULL_FRAME_SEPARATION_SECONDS = 0.5
+
 
 class EggTrayFrame(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
@@ -67,7 +69,11 @@ def summarize_egg_tray(frames: list[dict]) -> dict:
     full_times = {frame["time_seconds"] for frame in observations if frame["coverage"] == "full"}
     full_counts = {frame["visible_eggs"] for frame in observations if frame["coverage"] == "full"}
     total = None
-    if len(full_times) >= 2 and full_counts == {minimum}:
+    separated = (
+        len(full_times) >= 2
+        and round(max(full_times) - min(full_times), 3) >= MIN_FULL_FRAME_SEPARATION_SECONDS
+    )
+    if separated and full_counts == {minimum}:
         if not any(frame.get("coverage") == "ambiguous" for frame in frames):
             total = minimum
     return {
