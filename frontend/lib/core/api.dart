@@ -23,8 +23,16 @@ class ApiException implements Exception {
   bool get unauthorized => status == 401;
 
   /// 같은 요청 키로 다시 보내도 되는 오류인지(서버 일시 장애·처리 중·네트워크).
+  /// 게이트웨이 502·504는 서버가 요청을 이미 처리했는지 알 수 없으므로, 새 키가 아니라 같은 키로 다시 보내야
+  /// 처음 결과를 돌려받는다(중복 작업 방지, PR 269 리뷰).
   bool get retryable =>
-      network || status == 429 || status == 503 || code == 'IMAGE_UPLOAD_PENDING' || code == 'IMAGE_PROCESSING';
+      network ||
+      status == 429 ||
+      status == 502 ||
+      status == 503 ||
+      status == 504 ||
+      code == 'IMAGE_UPLOAD_PENDING' ||
+      code == 'IMAGE_PROCESSING';
 
   /// 화면에 보여 줄 문구. 서버 메시지가 있으면 그대로 쓰고, 없으면 상태별 기본 문구.
   String get userMessage {

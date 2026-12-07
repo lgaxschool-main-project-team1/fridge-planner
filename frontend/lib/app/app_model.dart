@@ -2,7 +2,9 @@ import 'package:flutter/widgets.dart';
 
 import '../data/demo/demo_backend.dart';
 import '../data/demo/demo_data.dart';
+import '../data/demo/demo_school_meal.dart';
 import '../data/job_backend.dart';
+import '../data/school_meal_backend.dart';
 import '../features/challenge/challenge_store.dart';
 import '../features/jobs/job_runner.dart';
 import 'session.dart';
@@ -42,6 +44,10 @@ class AppModel extends ChangeNotifier {
   String analysisWho = 'all';
 
   bool get isDemo => session.isDemo;
+
+  /// 급식(그래프 C): 실연동은 가구 API, 시연은 팀 Mock 시뮬레이터
+  late final SchoolMealBackend schoolMeals =
+      isDemo ? DemoSchoolMealBackend() : LiveSchoolMealBackend(session.api, session.householdId!, backend);
 
   /// 기준일: 시연은 2026-12-01(화), 실연동은 한국 시간 오늘
   DateTime get today {
