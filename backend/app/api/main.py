@@ -36,6 +36,7 @@ for router in (
     households_api.router,
     household_consents_api.router,
     challenge_api.router,
+    challenge_api.share_router,
     household_profiles_api.router,
     household_invitations_api.router,
     invitation_acceptance_api.router,
