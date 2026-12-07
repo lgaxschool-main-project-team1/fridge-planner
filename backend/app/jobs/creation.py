@@ -36,12 +36,14 @@ def create_job_once(
     graph: GraphName,
     request_payload: dict[str, Any] | None = None,
     prepare_new_job: Callable[[Connection], dict[str, Any]] | None = None,
+    reuse_active_job: Callable[[Connection, str], str | None] | None = None,
 ) -> tuple[str, bool]:
     """Fingerprint the client input and prepare the worker payload only for new jobs."""
     key_scope = (created_by, household_id, request_path, str(idempotency_key))
     payload_json = _encode_payload(request_payload or {})
     request_hash = sha256(f"{graph}\n{payload_json}".encode("utf-8")).digest()
 
+    created = False
     connection.begin()
     try:
         with closing(connection.cursor()) as cursor:
@@ -53,19 +55,22 @@ def create_job_once(
             if stored_result is None:
                 if prepare_new_job is not None:
                     payload_json = _encode_payload(prepare_new_job(connection))
-                job_id = create_queued_job(
-                    connection,
-                    household_id=household_id,
-                    created_by=created_by,
-                    graph=graph,
-                )
-                cursor.execute(_SAVE_REQUEST, (payload_json, job_id, household_id))
+                job_id = reuse_active_job(connection, payload_json) if reuse_active_job else None
+                if job_id is None:
+                    job_id = create_queued_job(
+                        connection,
+                        household_id=household_id,
+                        created_by=created_by,
+                        graph=graph,
+                    )
+                    cursor.execute(_SAVE_REQUEST, (payload_json, job_id, household_id))
+                    created = True
                 save_request_result(cursor, key_scope, {"job_id": job_id})
             else:
                 job_id = json.loads(stored_result)["job_id"]
 
         connection.commit()
-        return job_id, stored_result is None
+        return job_id, created
     except Exception:
         connection.rollback()
         raise

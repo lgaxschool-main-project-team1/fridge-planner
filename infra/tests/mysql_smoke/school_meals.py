@@ -154,7 +154,16 @@ def verify_photo_import() -> None:
                 (str(image_id), household, actor, f"photo-import-smoke/{image_id}"),
             )
 
-        accepted = school_meals.start_school_meal_import(home, request, Response(), user, key)
+        distinct_keys = [key, str(uuid4()), str(uuid4())]
+        ready = Barrier(len(distinct_keys))
+
+        def import_photo(request_key):
+            ready.wait(timeout=15)
+            return school_meals.start_school_meal_import(home, request, Response(), user, request_key)
+
+        with ThreadPoolExecutor(max_workers=len(distinct_keys)) as executor:
+            accepted, second, third = executor.map(import_photo, distinct_keys)
+        assert accepted == second == third
         publish.assert_called_once_with(accepted.job_id)
 
         with open_mysql() as connection, closing(connection.cursor()) as cursor:
@@ -180,7 +189,7 @@ def verify_photo_import() -> None:
         assert conflict.status_code == 409
         publish.assert_called_once_with(accepted.job_id)
 
-    print("MySQL school meal photo import: rollback, enqueue once, replay after deletion verified.")
+    print("MySQL school meal photo import: concurrent request keys shared one job and one publication.")
     verify_elementary_photo_import(home, user)
 
 
