@@ -97,14 +97,14 @@ def test_motion_outside_the_camera_entrance_region_does_not_select_anchors():
 
 
 def test_motion_replaces_rejected_frame_without_reusing_an_anchor(monkeypatch):
-    inspect = Mock(side_effect=lambda _, index: b"clean" if index == 19 else "FACE_DETECTED")
+    inspect = Mock(side_effect=lambda _, index: b"clean" if index == 19 else "IMAGE_BLURRY")
     monkeypatch.setattr(experiment, "_inspect_frame", inspect)
 
     monkeypatch.setattr(experiment, "_frame_sharpness", lambda *_: 10.0)
     samples = experiment._motion_samples(None, [20, 21], 10, 22)
 
     assert (19, b"clean") in samples
-    assert (21, "FACE_DETECTED") in samples
+    assert (21, "IMAGE_BLURRY") in samples
     assert len(samples) == experiment.SAMPLE_COUNT
     inspected = [call.args[1] for call in inspect.call_args_list]
     assert inspected.count(19) == 1
@@ -440,3 +440,64 @@ def test_video_distinguishes_invalid_response_from_unavailable(monkeypatch, ingr
         "vision_invalid_response",
         "vision_unavailable",
     ]
+
+
+@pytest.mark.parametrize("face_index", [12, 14, 16])
+def test_motion_never_sends_frames_from_face_window(monkeypatch, face_index):
+    # At 25 fps, anchor 12 has candidates 8, 10, 12, 14, 16.
+    # The uniform frame at 9 is also inside that blocked window.
+    def inspect(_, index):
+        return "FACE_DETECTED" if index == face_index else str(index).encode()
+
+    def samples(_, **options):
+        for index, frame in experiment._motion_samples(None, [12, 45], 25, 63):
+            yield index / 25, frame
+
+    def recognize(frame, *_args, **_kwargs):
+        assert int(frame) not in range(8, 17)
+        assert abs(int(frame) - face_index) > 4
+        return {"photo_quality": "ok", "ingredient_results": []}
+
+    monkeypatch.setattr(experiment, "_inspect_frame", inspect)
+    monkeypatch.setattr(experiment, "_frame_sharpness", lambda *_: 1.0)
+    monkeypatch.setattr(experiment, "sample_frames", samples)
+    reader = Mock(side_effect=recognize)
+    monkeypatch.setattr(experiment, "recognize_fridge", reader)
+
+    result = experiment.evaluate_video(Path("clip.mp4"), INGREDIENTS, model="test", api_key="test")
+
+    assert reader.call_count > 0
+    assert any(frame["status"] in ("FACE_DETECTED", "FACE_NEARBY") for frame in result["frames"])
+
+
+def test_uniform_face_discovery_blocks_previously_clean_motion_candidate(monkeypatch):
+    monkeypatch.setattr(
+        experiment,
+        "_inspect_frame",
+        lambda _, index: "FACE_DETECTED" if index == 9 else str(index).encode(),
+    )
+    monkeypatch.setattr(experiment, "_frame_sharpness", lambda *_: 1.0)
+
+    samples = experiment._motion_samples(None, [12], 25, 63)
+
+    assert (12, "FACE_NEARBY") in samples
+    assert not any(5 <= index <= 16 and isinstance(frame, bytes) for index, frame in samples)
+
+
+def test_uniform_sampling_does_not_send_neighbours_of_detected_face(tmp_path, monkeypatch):
+    clip = tmp_path / "short.mp4"
+    clip.touch()
+    capture = Mock()
+    capture.get.side_effect = [25, 8]
+    monkeypatch.setattr(experiment.cv2, "VideoCapture", Mock(return_value=capture))
+    monkeypatch.setattr(
+        experiment,
+        "_inspect_frame",
+        lambda _, index: "FACE_DETECTED" if index == 5 else str(index).encode(),
+    )
+
+    frames = dict(experiment.sample_frames(clip))
+
+    assert frames[0.0] == b"0"
+    assert frames[0.04] == "FACE_NEARBY"
+    assert frames[0.2] == "FACE_DETECTED"

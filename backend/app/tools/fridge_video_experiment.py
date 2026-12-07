@@ -118,6 +118,21 @@ def _inspect_frame(capture: cv2.VideoCapture, index: int) -> bytes | str:
         return "FRAME_INSPECTION_UNAVAILABLE"
 
 
+def _face_blocked_indexes(
+    inspected: dict[int, bytes | str], anchors: list[int], radius: int
+) -> set[int]:
+    faces = [index for index, frame in inspected.items() if frame == "FACE_DETECTED"]
+    blocked_centers = set(faces)
+    blocked_centers.update(
+        anchor for anchor in anchors if any(abs(anchor - face) <= radius for face in faces)
+    )
+    return {
+        index
+        for index in inspected
+        if any(abs(index - center) <= radius for center in blocked_centers)
+    }
+
+
 def _motion_samples(
     capture: cv2.VideoCapture,
     anchors: list[int],
@@ -126,38 +141,59 @@ def _motion_samples(
     roi: tuple[float, float, float, float] | None = None,
 ) -> list[tuple[int, bytes | str]]:
     step = max(1, round(fps * 0.08))
-    reserved = set(anchors)
-    selected = set()
-    samples = []
-    for anchor in anchors:
-        frame = _inspect_frame(capture, anchor)
-        best_index, best_frame = anchor, frame
-        best_score = _frame_sharpness(frame, roi) if isinstance(frame, bytes) else -1.0
-        for offset in (step, -step, 2 * step, -2 * step):
-            index = anchor + offset
-            if not 0 <= index <= last or index in reserved or index in selected:
+    uniform = _uniform_indexes(last)
+    windows = {
+        anchor: [
+            anchor + offset
+            for offset in (0, step, -step, 2 * step, -2 * step)
+            if 0 <= anchor + offset <= last
+        ]
+        for anchor in anchors
+    }
+    # Check all candidate frames before choosing any frame for Vision. A later
+    # face detection must also block previously encountered neighbouring frames.
+    candidates = dict.fromkeys([index for window in windows.values() for index in window] + uniform)
+    inspected = {index: _inspect_frame(capture, index) for index in candidates}
+    blocked = _face_blocked_indexes(inspected, anchors, radius=2 * step)
+
+    samples: list[tuple[int, bytes | str]] = []
+    selected = set(anchors)
+    for anchor, indexes in windows.items():
+        if anchor in blocked:
+            samples.append(
+                (anchor, "FACE_DETECTED" if inspected[anchor] == "FACE_DETECTED" else "FACE_NEARBY")
+            )
+            continue
+        best_index, best_frame = anchor, inspected[anchor]
+        best_score = _frame_sharpness(best_frame, roi) if isinstance(best_frame, bytes) else -1.0
+        for index in indexes[1:]:
+            if index in selected or index in blocked:
                 continue
-            candidate = _inspect_frame(capture, index)
-            if isinstance(candidate, str):
-                continue
-            score = _frame_sharpness(candidate, roi)
-            if score > best_score:
-                best_index, best_frame, best_score = index, candidate, score
+            candidate = inspected[index]
+            if isinstance(candidate, bytes):
+                score = _frame_sharpness(candidate, roi)
+                if score > best_score:
+                    best_index, best_frame, best_score = index, candidate, score
         selected.add(best_index)
         samples.append((best_index, best_frame))
 
-    for index in _uniform_indexes(last):
-        if index in reserved or index in selected:
+    for index in uniform:
+        if index in selected or index in blocked:
             continue
-        # Keep the remaining budget useful when the motion frames are blurred or occluded.
-        slot = next((i for i, (_, frame) in enumerate(samples) if isinstance(frame, str)), None)
-        if slot is None and len(samples) == SAMPLE_COUNT:
-            break
-        frame = _inspect_frame(capture, index)
+        frame = inspected[index]
         if len(samples) < SAMPLE_COUNT:
             samples.append((index, frame))
         elif isinstance(frame, bytes):
-            samples[slot] = (index, frame)
+            slot = next(
+                (
+                    i
+                    for i, (original, value) in enumerate(samples)
+                    if original not in blocked and isinstance(value, str)
+                ),
+                None,
+            )
+            if slot is not None:
+                samples[slot] = (index, frame)
 
     return sorted(samples, key=lambda item: item[0])
 
@@ -189,8 +225,13 @@ def sample_frames(
         else:
             if sampling == "motion" and on_uniform_fallback is not None:
                 on_uniform_fallback()
-            for index in _uniform_indexes(last):
-                yield round(index / fps, 3), _inspect_frame(capture, index)
+            uniform = {index: _inspect_frame(capture, index) for index in _uniform_indexes(last)}
+            radius = 2 * max(1, round(fps * 0.08))
+            blocked = _face_blocked_indexes(uniform, [], radius)
+            for index, frame in uniform.items():
+                if index in blocked and frame != "FACE_DETECTED":
+                    frame = "FACE_NEARBY"
+                yield round(index / fps, 3), frame
     finally:
         capture.release()
 
