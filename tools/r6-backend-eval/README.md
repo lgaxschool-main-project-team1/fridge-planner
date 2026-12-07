@@ -41,5 +41,5 @@ MySQL 표는 격리 환경의 재개와 기록 검증을 구분한다. 0건인 �
 
 ```bash
 python tools/r6-backend-eval/run_eval.py safety --format markdown
-python tools/r6-backend-eval/run_eval.py mysql --resume-log resume.log --dinner-log dinner.log --format markdown
+python tools/r6-backend-eval/run_eval.py mysql --resume-log /tmp/oneeat-job-resume.log --dinner-log /tmp/oneeat-dinner.log --format markdown
 ```
