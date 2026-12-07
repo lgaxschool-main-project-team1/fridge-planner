@@ -19,6 +19,7 @@ WHERE id = %s AND status = 'resuming'
 _CLAIM_RESUMING = """
 UPDATE agent_job
 SET status = 'running',
+    dispatch_attempt_count = 0,
     version = version + 1,
     updated_at = UTC_TIMESTAMP(6),
     claimed_by = %s, claimed_task_id = %s, claimed_at = IF(%s IS NULL, NULL, UTC_TIMESTAMP(6))

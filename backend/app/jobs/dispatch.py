@@ -1,3 +1,4 @@
+import logging
 import sys
 from collections.abc import Callable
 from contextlib import closing
@@ -8,7 +9,10 @@ from pymysql.connections import Connection
 from app.db.connection import open_mysql
 from app.worker.config import JOB_QUEUE, JOB_TASK, create_app
 
+logger = logging.getLogger(__name__)
+
 _AUTO_DISPATCH_LIMIT = 50
+_WARNING_ATTEMPT_COUNT = 5
 _AUTO_DISPATCH_FILTER = """
 status IN ('queued', 'resuming')
 AND graph IN ('dinner_plan', 'meal_record', 'school_meal', 'monthly_report')
@@ -16,7 +20,7 @@ AND updated_at <= UTC_TIMESTAMP(6) - INTERVAL 2 MINUTE
 AND (next_dispatch_at IS NULL OR next_dispatch_at <= UTC_TIMESTAMP(6))
 """
 _SELECT_STALE_JOBS = f"""
-SELECT id, version
+SELECT id, version, dispatch_attempt_count
 FROM agent_job
 WHERE {_AUTO_DISPATCH_FILTER}
 ORDER BY COALESCE(next_dispatch_at, updated_at), id
@@ -24,8 +28,9 @@ LIMIT %s
 """
 _RESERVE_DISPATCH = f"""
 UPDATE agent_job
-SET next_dispatch_at = UTC_TIMESTAMP(6) + INTERVAL 5 MINUTE
-WHERE id = %s AND version = %s AND {_AUTO_DISPATCH_FILTER}
+SET next_dispatch_at = UTC_TIMESTAMP(6) + INTERVAL 5 MINUTE,
+    dispatch_attempt_count = dispatch_attempt_count + 1
+WHERE id = %s AND version = %s AND dispatch_attempt_count = %s AND {_AUTO_DISPATCH_FILTER}
 """
 
 _SELECT_PENDING_JOBS = """
@@ -82,11 +87,17 @@ def dispatch_stale_jobs(
         candidates = cursor.fetchall()
 
     sent = failed = 0
-    for job_id, version in candidates:
+    for job_id, version, previous_attempts in candidates:
         with closing(connection.cursor()) as cursor:
-            if cursor.execute(_RESERVE_DISPATCH, (job_id, version)) != 1:
+            if cursor.execute(_RESERVE_DISPATCH, (job_id, version, previous_attempts)) != 1:
                 continue
         connection.commit()
+        if previous_attempts + 1 == _WARNING_ATTEMPT_COUNT:
+            logger.warning(
+                "Job still unclaimed after automatic redispatch job_id=%s attempts=%s",
+                job_id,
+                _WARNING_ATTEMPT_COUNT,
+            )
         try:
             publish(job_id)
         except (OperationalError, OSError):
