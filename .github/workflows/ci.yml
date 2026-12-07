@@ -191,6 +191,7 @@ jobs:
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/kakao_auth.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/households.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/meal_correction.py
+          "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/challenge_share.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/invitation_acceptance.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/image_upload.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/school_meals.py

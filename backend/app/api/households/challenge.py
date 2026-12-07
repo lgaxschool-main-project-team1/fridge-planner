@@ -4,7 +4,7 @@ from contextlib import closing
 from datetime import date, datetime
 from functools import lru_cache
 from typing import Annotated
-from uuid import UUID
+from uuid import NAMESPACE_URL, UUID, uuid5
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Header, Query, Response
@@ -23,12 +23,13 @@ from app.db.households.challenge import (
     read_challenge,
     save_challenge,
 )
-from app.db.households.profiles import read_profile_menu_conditions
+from app.db.households.profiles import read_profile_menu_conditions, read_recommendation_child_ids
 from app.jobs.creation import IdempotencyConflict
 from app.planning.catalog import load_catalog
 from app.planning.menu_tools import R3MenuTools
 
 router = APIRouter(prefix="/v1/households/{hid}/challenge", tags=["households"])
+share_router = APIRouter(prefix="/v1/households/{hid}/challenges", tags=["households"])
 User = Annotated[AuthenticatedUser | None, Depends(get_authenticated_user)]
 KST = ZoneInfo("Asia/Seoul")
 
@@ -42,6 +43,7 @@ class ChallengeUpdate(BaseModel):
 
 
 class ChallengeSettings(BaseModel):
+    challenge_id: UUID
     vegetable: str
     start_date: date
     previous_vegetables: list[str]
@@ -115,7 +117,7 @@ def get_challenge(
             current = read_challenge(cursor, str(hid))
             conditions = read_profile_menu_conditions(connection, household_id=str(hid))
         overview = ChallengeOverview(
-            current=current,
+            current=_settings(hid, current) if current else None,
             version=current["version"] if current else 0,
             challenge_status=challenge_status(tools, conditions, current, datetime.now(KST).date()),
             options=tools.challenge_vegetables(conditions, query=query, offset=offset, limit=limit),
@@ -184,4 +186,74 @@ def put_challenge(
     except (MySQLError, OSError, ValueError):
         return _store_error()
     response.headers["Cache-Control"] = "no-store"
-    return ChallengeSettings.model_validate(saved)
+    return _settings(hid, saved)
+
+
+def _settings(hid: UUID, current: dict) -> ChallengeSettings:
+    challenge_id = uuid5(NAMESPACE_URL, f"oneeat:challenge:{hid}:{current['version']}")
+    return ChallengeSettings(challenge_id=challenge_id, **current)
+
+
+class ChallengeShareCard(BaseModel):
+    title: str
+    vegetable: str
+    tasted_days: int
+
+
+@share_router.post(
+    "/{challenge_id}/share-card",
+    response_model=ChallengeShareCard,
+    responses=documented_errors(401, 403, 404, 500, 503),
+)
+def prepare_share_card(
+    hid: UUID, challenge_id: UUID, response: Response, user: User
+) -> ChallengeShareCard | JSONResponse:
+    if (error := _access_error(hid, user)) is not None:
+        return error
+    try:
+        with open_mysql() as connection, closing(connection.cursor()) as cursor:
+            connection.begin()
+            try:
+                current = read_challenge(cursor, str(hid))
+                if current is None or _settings(hid, current).challenge_id != challenge_id:
+                    return api_error(
+                        404, "CHALLENGE_NOT_FOUND", "현재 도전을 찾을 수 없습니다.", no_store=True
+                    )
+                vegetable = current["vegetable"]
+                try:
+                    child_ids = read_recommendation_child_ids(connection, household_id=str(hid))
+                except (KeyError, TypeError, ValueError):
+                    return api_error(
+                        500,
+                        "CHALLENGE_PROFILE_INVALID",
+                        "공유 카드에 사용할 가족 정보를 읽을 수 없습니다.",
+                        no_store=True,
+                    )
+                count = 0
+                if child_ids:
+                    cursor.execute(
+                        """
+                        SELECT COUNT(DISTINCT meal_date)
+                        FROM meal_record
+                        WHERE household_id = %s AND meal_date BETWEEN %s AND %s
+                          AND child_id IN %s
+                          AND JSON_UNQUOTE(JSON_EXTRACT(record, '$.status')) = 'confirmed'
+                          AND JSON_EXTRACT(record, '$.tasted_knowingly') = CAST('true' AS JSON)
+                          AND JSON_UNQUOTE(JSON_EXTRACT(record, '$.vegetable')) = %s
+                        """,
+                        (
+                            str(hid),
+                            current["start_date"],
+                            datetime.now(KST).date(),
+                            tuple(child_ids),
+                            vegetable,
+                        ),
+                    )
+                    (count,) = cursor.fetchone()
+            finally:
+                connection.rollback()
+    except (MySQLError, OSError, ValueError):
+        return _store_error()
+
+    response.headers["Cache-Control"] = "no-store"
+    return ChallengeShareCard(title="원잇 채소 한 입 도전", vegetable=vegetable, tasted_days=count)
