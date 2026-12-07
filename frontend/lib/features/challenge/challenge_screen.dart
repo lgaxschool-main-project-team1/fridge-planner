@@ -591,13 +591,7 @@ class _Active extends StatelessWidget {
     final int count;
     PlateDay? todayPlate;
     if (views != null) {
-      final start = c.startDate;
-      final months = start == null ? const <String>[] : challengeMonths(start);
-      for (final mo in months) {
-        views.ensurePlate(kid.id, mo);
-      }
-      final days = [for (final mo in months) ...?views.plate(kid.id, mo)?.days];
-      count = start == null ? 0 : tastedInChallenge(days, vegetable: c.serverNameOf(c.vegId!), start: start);
+      count = views.challengeTastedCount(kid.id, vegetable: c.serverNameOf(c.vegId!), start: c.startDate) ?? 0;
       final thisMonth = monthKey(m.today.year, m.today.month);
       views.ensurePlate(kid.id, thisMonth);
       todayPlate = views.plate(kid.id, thisMonth)?.day(todayKey);

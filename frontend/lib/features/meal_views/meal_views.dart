@@ -60,6 +60,25 @@ class MealViews extends ChangeNotifier {
   /// 다음 ensure*에서 모두 새로 받는다. 받는 동안 이전 값은 그대로 보여 준다.
   void invalidate() => _epoch++;
 
+  /// 지금 보이는 화면도 바로 다시 받게 한다(식후 기록이 끝난 직후 홈 도장판 등).
+  void refresh() {
+    _epoch++;
+    if (!_disposed) notifyListeners();
+  }
+
+  /// 도전 기간(시작일부터 14일)의 서버 맛봄 수. 기간에 걸친 달을 조회 예약한다(build 안에서 불러도 된다).
+  /// 아직 한 번도 받지 못한 달이 있으면 null(화면은 0으로 단정하지 않는다).
+  int? challengeTastedCount(String childId, {required String vegetable, required DateTime? start}) {
+    if (start == null) return 0;
+    final months = challengeMonths(start);
+    for (final mo in months) {
+      ensurePlate(childId, mo);
+    }
+    final cals = [for (final mo in months) plate(childId, mo)];
+    if (cals.any((c) => c == null)) return null;
+    return tastedInChallenge([for (final c in cals) ...c!.days], vegetable: vegetable, start: start);
+  }
+
   void _ensure<T>(Map<String, _Entry<T>> map, String key, Future<T> Function() fetch) {
     final e = map.putIfAbsent(key, _Entry<T>.new);
     if (e.loading || e.epoch == _epoch) return;

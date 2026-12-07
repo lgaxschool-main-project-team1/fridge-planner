@@ -609,6 +609,10 @@ class _ResolveViewState extends State<_ResolveView> {
         ]),
         const SizedBox(height: 8),
         for (final c in (it['checks'] as List? ?? const [])) Text('· ${_checkText(Json.from(c as Map))}', style: T.c13),
+        if (checkAllergensText(it) case final hint?) ...[
+          const SizedBox(height: 4),
+          Text(hint, style: T.s(13, 19, w: FontWeight.w600, c: C.ink2)),
+        ],
         const SizedBox(height: 4),
         Text(
           product == null
@@ -658,6 +662,21 @@ class _ResolveViewState extends State<_ResolveView> {
       'items': [for (final it in items) resolutionAnswer(it, _res['${it['ingredient_id']}']!)],
     });
   }
+}
+
+/// 성분표에서 찾아볼 알레르기 안내(R3 PR 277: label_unchecked의 check_allergens, 예: 국간장 → 밀).
+/// 제품에 따라 원재료로 들어 있을 수 있다는 안내일 뿐이라 함유로 단정하거나 확인 완료로 쓰지 않는다. 없으면 null.
+String? checkAllergensText(Json item) {
+  final names = <String>[];
+  for (final c in (item['checks'] as List? ?? const [])) {
+    if (c is! Map || c['type'] != 'label_unchecked') continue;
+    for (final a in (c['check_allergens'] as List? ?? const [])) {
+      if (a is String && a.isNotEmpty && !names.contains(a)) names.add(a);
+    }
+  }
+  if (names.isEmpty) return null;
+  final list = names.join('·');
+  return '제품에 따라 $list${josaIGa(names.last)} 들어 있을 수 있어요. 성분표에서 찾아봐 주세요.';
 }
 
 /// A8 성분 확인 응답 한 항목(state §6). 확인함은 화면의 product_id·label_hash를 그대로 담는다(#186·#230).

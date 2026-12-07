@@ -24,14 +24,24 @@ class _MealRecordCardState extends State<MealRecordCard> {
   JobRunner? _r;
   bool _uploading = false;
   String? _photoErr;
+  bool? _wasFinished;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_r == null) {
-      _r = JobRunner(AppScope.read(context).backend, widget.jobId)..addListener(() => setState(() {}));
+      _r = JobRunner(AppScope.read(context).backend, widget.jobId)..addListener(_onJob);
       _r!.refresh();
     }
+  }
+
+  void _onJob() {
+    if (!mounted) return;
+    final fin = _r!.snap?.finished;
+    // 이 화면에서 기록이 끝나면 홈 도장판·도전 달력·주간 균형이 서버 기록을 다시 받게 한다
+    if (_wasFinished == false && fin == true) AppScope.read(context).mealViews?.refresh();
+    if (fin != null) _wasFinished = fin;
+    setState(() {});
   }
 
   @override
@@ -101,6 +111,16 @@ class _MealRecordCardState extends State<MealRecordCard> {
           if (r.backend.isMock) ...[const SizedBox(height: 8), const SourceBadge(SourceKind.mock)],
         ]),
       );
+    }
+    if (r.deadlinePassed) {
+      // 기한은 지났고 서버 만료 처리가 아직이다. 결과(B1 미확인, B2·B5 저장된 식사)는 다시 조회해서 보여 준다.
+      return CardBox(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        head('식후 기록', '$name · 응답 기한이 지났어요'),
+        const SizedBox(height: 8),
+        Text('기록 결과를 정리하고 있어요. 잠시 뒤 새로 확인해 주세요.', style: T.c13m),
+        const SizedBox(height: 12),
+        Btn('새로 확인', sec: true, height: 44, fontSize: 15, radius: 12, onTap: r.refresh),
+      ]));
     }
     final p = s.pending ?? const {};
     final err = r.error;

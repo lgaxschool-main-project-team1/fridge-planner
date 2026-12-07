@@ -106,8 +106,8 @@ class AppModel extends ChangeNotifier {
   void setTab(int i) {
     // 가족 조건이 바뀌면 고를 수 있는 채소·상태도 바뀌므로 도전 달력에 들어올 때마다 다시 받는다
     if (i == challengeTab && tab != challengeTab) challenge.load();
-    // 식후 기록이 끝난 뒤 달력·균형에 반영되게 두 탭에 들어올 때마다 다시 받는다
-    if ((i == challengeTab || i == analysisTab) && tab != i) mealViews?.invalidate();
+    // 식후 기록이 끝난 뒤 홈 도장판·달력·균형에 반영되게 세 탭에 들어올 때마다 다시 받는다
+    if ((i == 0 || i == challengeTab || i == analysisTab) && tab != i) mealViews?.invalidate();
     tab = i;
     notifyListeners();
   }

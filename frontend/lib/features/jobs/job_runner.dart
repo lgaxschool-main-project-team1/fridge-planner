@@ -20,6 +20,14 @@ class JobRunner extends ChangeNotifier {
   bool _disposed = false;
   Timer? _timer;
   DateTime? _pollStart; // queued·running이 시작된 시각
+  int? _deadlineVersion; // DEADLINE_PASSED를 받은 대기 버전
+
+  /// 서버가 기한 초과(409 DEADLINE_PASSED)라고 답한 대기 단계에 아직 머물러 있다(만료 처리 전).
+  /// 이때는 같은 응답을 다시 보내지 않고, 최신 상태 조회로 기록 결과(미확인·저장된 식사)를 확인한다.
+  bool get deadlinePassed {
+    final s = snap;
+    return s != null && s.status == 'needs_input' && s.version == _deadlineVersion;
+  }
 
   Future<void> refresh() async {
     try {
@@ -57,6 +65,12 @@ class JobRunner extends ChangeNotifier {
   Future<bool> respond(String type, Json data, {int? onlyVersion}) async {
     final s = snap;
     if (s == null || sending || s.status != 'needs_input') return false;
+    if (deadlinePassed) {
+      // 기한이 지난 같은 단계에는 응답을 다시 보내지 않는다. 서버 만료 처리가 끝났는지만 다시 본다(이슈 210, PR 284).
+      showToast('응답 기한이 지났어요.');
+      await refresh();
+      return false;
+    }
     if (onlyVersion != null && (s.version != onlyVersion || s.pendingType != type)) return false;
     sending = true;
     error = null;
@@ -76,6 +90,7 @@ class JobRunner extends ChangeNotifier {
         case 'VERSION_CONFLICT':
         case 'IDEMPOTENCY_CONFLICT':
         case 'DEADLINE_PASSED':
+          if (e.code == 'DEADLINE_PASSED') _deadlineVersion = s.version;
           showToast(e.userMessage);
           await refresh(); // 최신 상태로 다시 그린다
         default:
