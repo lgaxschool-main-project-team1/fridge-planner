@@ -14,6 +14,10 @@ class ReportChildNotFound(Exception):
     """The child is outside the household's current profile."""
 
 
+class ReportProfileInvalid(Exception):
+    """The stored profile cannot be read to validate the child."""
+
+
 def start_monthly_report(
     connection: Connection,
     *,
@@ -28,17 +32,23 @@ def start_monthly_report(
         with closing(connection.cursor()) as cursor:
             # Serialize report creation for the household so different parents reuse one job.
             cursor.execute("SELECT id FROM household WHERE id = %s FOR UPDATE", (household_id,))
-            if cursor.fetchone() is None or child_id not in read_recommendation_child_ids(
-                connection, household_id=household_id
-            ):
+            if cursor.fetchone() is None:
                 raise ReportChildNotFound
+            try:
+                child_ids = read_recommendation_child_ids(connection, household_id=household_id)
+            except (ValueError, TypeError, KeyError):
+                raise ReportProfileInvalid from None
+            if child_id not in child_ids:
+                raise ReportChildNotFound
+            scope = (household_id, child_id, month)
             cursor.execute(
-                "SELECT job_id FROM monthly_report_job "
-                "WHERE household_id = %s AND child_id = %s AND report_month = %s",
-                (household_id, child_id, month),
+                "SELECT r.job_id, j.status FROM monthly_report_job AS r "
+                "JOIN agent_job AS j ON j.id = r.job_id "
+                "WHERE r.household_id = %s AND r.child_id = %s AND r.report_month = %s",
+                scope,
             )
             existing = cursor.fetchone()
-            if existing is not None:
+            if existing is not None and existing[1] != "failed":
                 connection.commit()
                 return existing[0], False
 
@@ -52,11 +62,18 @@ def start_monthly_report(
                 "UPDATE agent_job SET request_payload = %s WHERE id = %s",
                 (json.dumps(payload), job_id),
             )
-            cursor.execute(
-                "INSERT INTO monthly_report_job (household_id, child_id, report_month, job_id) "
-                "VALUES (%s, %s, %s, %s)",
-                (household_id, child_id, month, job_id),
-            )
+            if existing is None:
+                cursor.execute(
+                    "INSERT INTO monthly_report_job (household_id, child_id, report_month, job_id) "
+                    "VALUES (%s, %s, %s, %s)",
+                    (*scope, job_id),
+                )
+            else:
+                cursor.execute(
+                    "UPDATE monthly_report_job SET job_id = %s "
+                    "WHERE household_id = %s AND child_id = %s AND report_month = %s",
+                    (job_id, *scope),
+                )
         connection.commit()
         return job_id, True
     except Exception:

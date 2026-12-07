@@ -95,3 +95,26 @@ def test_synthetic_inputs_run_through_graph_d_with_unconfirmed_dinner_excluded()
     assert result["dinner"]["unconfirmed_meals"] > 0
     assert result["next_month_menus"] == []
     assert result["next_month_note"] == "allergy_unconfirmed"
+
+
+def test_corrupt_profile_returns_safe_report_data_error(monkeypatch):
+    user = authenticated("parent")
+    monkeypatch.setitem(app.dependency_overrides, get_authenticated_user, lambda: user)
+    monkeypatch.setenv("ONEEAT_JOB_READER", "mysql")
+    monkeypatch.setattr(monthly_reports, "open_mysql", lambda: nullcontext("db"))
+    monkeypatch.setattr(
+        monthly_reports,
+        "start_monthly_report",
+        Mock(side_effect=monthly_reports.ReportProfileInvalid("private field")),
+    )
+    publish = Mock()
+    monkeypatch.setattr(monthly_reports, "publish_job", publish)
+    with TestClient(app) as client:
+        response = client.post(
+            ROUTE, json={"child_id": CHILD, "month": "2026-10", "data_source": "demo_30d"}
+        )
+    assert response.status_code == 500
+    assert response.json()["error"]["code"] == "REPORT_DATA_INVALID"
+    assert response.headers["Cache-Control"] == "no-store"
+    assert "private field" not in response.text
+    publish.assert_not_called()

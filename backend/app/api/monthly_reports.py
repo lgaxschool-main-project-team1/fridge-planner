@@ -15,7 +15,12 @@ from pymysql.err import MySQLError
 from app.api.auth import AuthenticatedUser, get_authenticated_user
 from app.api.errors import api_error, documented_errors
 from app.db.connection import open_mysql
-from app.db.monthly_reports import ReportChildNotFound, read_monthly_reports, start_monthly_report
+from app.db.monthly_reports import (
+    ReportChildNotFound,
+    ReportProfileInvalid,
+    read_monthly_reports,
+    start_monthly_report,
+)
 from app.jobs.dispatch import publish_job
 
 logger = logging.getLogger(__name__)
@@ -71,7 +76,7 @@ def _unavailable() -> JSONResponse:
     "",
     status_code=202,
     response_model=ReportAccepted,
-    responses=documented_errors(401, 403, 404, 503),
+    responses=documented_errors(401, 403, 404, 500, 503),
 )
 def start_report(
     hid: UUID, request: ReportRequest, response: Response, user: User
@@ -96,6 +101,14 @@ def start_report(
                 month=month,
                 as_of=today if month == today.replace(day=1) else None,
             )
+    except ReportProfileInvalid:
+        logger.error("Stored monthly report profile is invalid")
+        return api_error(
+            500,
+            "REPORT_DATA_INVALID",
+            "리포트에 사용할 가족 정보를 읽을 수 없습니다.",
+            no_store=True,
+        )
     except ReportChildNotFound:
         return api_error(
             404, "REPORT_CHILD_NOT_FOUND", "아이 정보를 찾을 수 없습니다.", no_store=True

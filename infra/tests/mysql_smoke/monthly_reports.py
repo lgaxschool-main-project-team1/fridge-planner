@@ -25,30 +25,40 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
         (household_id, child_id),
     )
 
-ready = Barrier(2)
+def start_concurrently():
+    ready = Barrier(2)
+
+    def queue_report(_):
+        with open_mysql() as connection:
+            ready.wait(timeout=15)
+            return start_monthly_report(
+                connection, household_id=household_id, user_id=user_id,
+                child_id=child_id, month=date(2026, 10, 1), as_of=None,
+            )
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        starts = list(executor.map(queue_report, range(2)))
+    job_id = starts[0][0]
+    assert starts[1][0] == job_id and sum(created for _, created in starts) == 1
+    return job_id
 
 
-def queue_report(_):
-    with open_mysql() as connection:
-        ready.wait(timeout=15)
-        return start_monthly_report(
-            connection, household_id=household_id, user_id=user_id,
-            child_id=child_id, month=date(2026, 10, 1), as_of=None,
-        )
-
-
-with ThreadPoolExecutor(max_workers=2) as executor:
-    starts = list(executor.map(queue_report, range(2)))
-job_id = starts[0][0]
-assert starts[1][0] == job_id and sum(created for _, created in starts) == 1
-with open_mysql() as connection:
+failed_job_id = start_concurrently()
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    cursor.execute("UPDATE agent_job SET status = 'failed' WHERE id = %s", (failed_job_id,))
     assert read_monthly_reports(connection, household_id=household_id) == []
 
+job_id = start_concurrently()
+assert job_id != failed_job_id
 with create_app() as app:
     register_job_task(app, tools_for_job=tools_for_job)
     app.tasks[JOB_TASK].apply(args=[job_id], throw=True)
 
 with open_mysql() as connection:
+    assert start_monthly_report(
+        connection, household_id=household_id, user_id=user_id, child_id=child_id,
+        month=date(2026, 10, 1), as_of=None,
+    ) == (job_id, False)
     rows = read_monthly_reports(connection, household_id=household_id)
     assert [row["report_id"] for row in rows] == [job_id], rows
     detail, = read_monthly_reports(connection, household_id=household_id, report_id=job_id)
