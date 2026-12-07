@@ -51,13 +51,13 @@ def every(tools, conditions, **kwargs):
 def test_score_adds_up_instead_of_one_rule_winning(tools):
     # Old order: never-eaten C004 (두부, 단백질) beat C007 (면, 곡류) eaten once before.
     # Now the week's missing 곡류 outweighs one older dinner of C007.
-    result = rank(
+    result = every(
         tools,
         cond(tools),
         recent_menu_ids=["C001", "C002", "C003", "C007"],
         food_group_counts={"단백질": 6, "채소": 3},
     )
-    assert ids(result)[0] == "C007"
+    assert ids(result).index("C007") < ids(result).index("C004")
     terms = score(result, "C007")["terms"]
     assert terms["food_group_week"] > 0 and terms["recent"] < 0
 
@@ -189,11 +189,42 @@ def test_every_master_ingredient_needs_a_food_group(tmp_path, seed):
 
 
 def test_without_score_version_the_demo_order_is_unchanged(tools):
-    # #239 demo contract: familiar menus by fewest recent dinners, no score fields.
+    # #239 demo contract: fewest recent dinners first, no score fields. Recent dinners
+    # are not familiar picks (#287), so never-eaten menus come before them.
     result = tools.rank_menus(cond(tools), recent_menu_ids=["C002", "C002", "C001"])
     assert result["scoring"] is None
     assert all("score" not in c for c in result["candidates"])
-    assert ids(result)[:2] == ["C001", "C002"]
+    assert not {"C001", "C002"} & set(ids(result))
+    others = [c["combo_id"] for c in tools.catalog.combos if c["combo_id"] not in ("C001", "C002")]
+    last = tools.rank_menus(
+        cond(tools), recent_menu_ids=["C002", "C002", "C001"], shown_menu_ids=others
+    )
+    assert ids(last) == ["C001", "C002"]
+
+
+@pytest.mark.parametrize("scored", [False, True])
+@pytest.mark.parametrize(
+    ("favorites", "first"),
+    [((), ["C001", "C002", "C003"]), (("C003",), ["C003", "C001", "C002"])],
+)
+def test_yesterdays_dinner_does_not_take_a_familiar_slot(tools, scored, favorites, first):
+    # #287 R2 review: yesterday's C009 came first because recent menus filled the
+    # familiar slots before new ones. Favorites not eaten recently keep those slots.
+    kwargs = {"score_version": SCORE_VERSION} if scored else {}
+    result = tools.rank_menus(
+        cond(tools), favorite_menu_ids=favorites, recent_menu_ids=["C009"], **kwargs
+    )
+    assert "C009" not in ids(result)
+    if not scored:
+        assert ids(result) == first
+
+
+def test_recent_favorite_loses_its_familiar_slot(tools):
+    result = tools.rank_menus(
+        cond(tools), favorite_menu_ids=["C003", "C004"], recent_menu_ids=["C004"]
+    )
+    assert ids(result)[0] == "C003"
+    assert "C004" not in ids(result)
 
 
 def test_unknown_score_version_is_rejected(tools):

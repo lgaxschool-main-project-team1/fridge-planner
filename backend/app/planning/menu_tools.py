@@ -264,9 +264,13 @@ class R3MenuTools:
             )
         else:
             eligible.sort(key=_legacy_order(Counter(recent_list), counts))
-        familiar = [item for item in eligible if not item["is_new"]]
-        fresh = [item for item in eligible if item["is_new"]]
-        selected = familiar[: CANDIDATE_LIMIT - 1] + fresh if fresh else eligible
+        # Familiar slots go to favorites not eaten recently. A recent dinner is not a
+        # familiar pick (#287 R2): it competes with new menus in the sorted order, where
+        # the recent count (legacy) or the recent penalty (score) already ranks it.
+        familiar = [i for i in eligible if i["menu_id"] in favorites - recent]
+        rest = [i for i in eligible if i not in familiar]
+        keep = CANDIDATE_LIMIT - 1
+        selected = familiar[:keep] + rest + familiar[keep:]
         return {
             "candidates": selected[:CANDIDATE_LIMIT],
             "rejected": rejected,
