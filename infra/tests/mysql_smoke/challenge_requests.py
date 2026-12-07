@@ -51,5 +51,8 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
         "SELECT raw_name FROM challenge_vegetable_request WHERE household_id=%s", (household,)
     )
     assert cursor.fetchall() == ((" 보라별잎 ",),)
+    english = request_vegetable_review(connection, raw_name="Starleaf", **settings)
+    assert request_vegetable_review(connection, raw_name="starleaf", **settings) == english
+    assert len(list_requests(connection, household)) == 2
 
 print("MySQL challenge review: duplicate intake reused a row and private input stayed scoped.")

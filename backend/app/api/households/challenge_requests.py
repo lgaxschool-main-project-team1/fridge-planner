@@ -61,12 +61,13 @@ def submit_vegetable(
         return api_error(403, "FORBIDDEN", "부모만 도전 채소를 요청할 수 있습니다.", no_store=True)
     except ProfileNotFound:
         return api_error(409, "PROFILE_REQUIRED", "가족 조건을 먼저 등록해 주세요.", no_store=True)
-    except VegetableNotAccepted:
+    except VegetableNotAccepted as error:
         return api_error(
             422,
             "CHALLENGE_REQUEST_UNAVAILABLE",
             "이 이름으로 검수를 요청할 수 없습니다.",
             no_store=True,
+            fields=[{"loc": ["body", "name"], "type": error.reason}],
         )
     except (MySQLError, OSError, ValueError):
         return _store_error()

@@ -50,3 +50,22 @@ def test_member_cannot_submit_or_read(monkeypatch):
         assert client.post(ROUTE, json={"name": "보라별잎"}).status_code == 403
         assert client.get(ROUTE).status_code == 403
     connect.assert_not_called()
+
+
+def test_rejection_returns_reason_without_raw_name(monkeypatch):
+    parent = AuthenticatedUser(
+        str(uuid4()), frozenset({HOUSEHOLD}), (HouseholdMembership(HOUSEHOLD, "parent"),)
+    )
+    monkeypatch.setitem(app.dependency_overrides, get_authenticated_user, lambda: parent)
+    monkeypatch.setattr(challenge, "open_mysql", nullcontext)
+    monkeypatch.setattr(
+        challenge,
+        "request_vegetable_review",
+        Mock(side_effect=challenge.VegetableNotAccepted("blocked")),
+    )
+    with TestClient(app) as client:
+        response = client.post(ROUTE, json={"name": "private value"})
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "CHALLENGE_REQUEST_UNAVAILABLE"
+    assert response.json()["error"]["fields"] == [{"loc": ["body", "name"], "type": "blocked"}]
+    assert "private value" not in response.text
