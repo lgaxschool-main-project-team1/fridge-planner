@@ -11,7 +11,7 @@ from app.worker.config import JOB_QUEUE, JOB_TASK, create_app
 _AUTO_DISPATCH_LIMIT = 50
 _AUTO_DISPATCH_FILTER = """
 status IN ('queued', 'resuming')
-AND graph IN ('dinner_plan', 'meal_record', 'school_meal')
+AND graph IN ('dinner_plan', 'meal_record', 'school_meal', 'monthly_report')
 AND updated_at <= UTC_TIMESTAMP(6) - INTERVAL 2 MINUTE
 AND (next_dispatch_at IS NULL OR next_dispatch_at <= UTC_TIMESTAMP(6))
 """
@@ -33,6 +33,7 @@ SELECT id
 FROM agent_job
 WHERE (graph = 'dinner_plan' AND status IN ('queued', 'resuming'))
    OR (graph = 'meal_record' AND status = 'resuming')
+   OR (graph = 'monthly_report' AND status = 'queued')
 ORDER BY updated_at, id
 LIMIT %s
 """

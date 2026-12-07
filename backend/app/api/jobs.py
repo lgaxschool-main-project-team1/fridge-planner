@@ -59,6 +59,7 @@ def get_jobs(
     authorized_household_ids: Annotated[
         frozenset[str] | None, Depends(get_authorized_household_ids)
     ],
+    user: Annotated[AuthenticatedUser | None, Depends(get_authenticated_user)],
     graph: JobGraph | None = None,
     status: JobStatus | None = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
@@ -91,7 +92,13 @@ def get_jobs(
     try:
         with open_mysql() as connection:
             rows = list_mysql_jobs(
-                connection, str(hid), graph=graph, status=status, before=before, limit=limit + 1
+                connection,
+                str(hid),
+                graph=graph,
+                status=status,
+                before=before,
+                limit=limit + 1,
+                include_monthly_reports=user is not None and user.is_parent_in(str(hid)),
             )
     except (MySQLError, OSError):
         logger.exception("job store unavailable")
@@ -144,7 +151,9 @@ def read_job(
     else:
         summary = get_household_job_summary(job_ledger, job_id, hid)
 
-    if summary is None:
+    if summary is None or (
+        summary["graph"] == "monthly_report" and (user is None or not user.is_parent_in(hid))
+    ):
         return api_error(404, "JOB_NOT_FOUND", "작업을 찾을 수 없습니다.", no_store=True)
 
     response.headers["Cache-Control"] = "no-store"
