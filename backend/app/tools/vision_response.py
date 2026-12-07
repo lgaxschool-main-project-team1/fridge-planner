@@ -38,6 +38,17 @@ def _report_usage(payload: dict, response: dict, elapsed: float) -> None:
     )
 
 
+def _report_failure(payload: dict, reason: str, started: float, *, http_status=None) -> None:
+    logger.warning(
+        "Vision provider error model=%s schema=%s reason=%s http_status=%s elapsed_ms=%d",
+        payload.get("model"),
+        payload.get("text", {}).get("format", {}).get("name"),
+        reason,
+        http_status,
+        round((perf_counter() - started) * 1000),
+    )
+
+
 def read_vision_key(path: str) -> str:
     if not path.strip():
         return ""
@@ -61,16 +72,25 @@ def response_text(
             )
             with connection.getresponse() as response:
                 if response.status != 200:
-                    logger.warning("Vision provider error http_status=%d", response.status)
+                    _report_failure(payload, "http_error", started, http_status=response.status)
                     raise VisionUnavailable("Vision provider request failed")
                 data = response.read(max_bytes + 1)
-    except (OSError, HTTPException):
+    except (OSError, HTTPException) as error:
+        reason = "timeout" if isinstance(error, TimeoutError) else "connection_error"
+        _report_failure(payload, reason, started)
         raise VisionUnavailable("Vision provider connection failed") from None
     if len(data) > max_bytes:
+        _report_failure(payload, "response_too_large", started)
         raise ValueError("Vision response exceeded size limit")
-    body = json.loads(data)
+    try:
+        body = json.loads(data)
+    except (ValueError, UnicodeError):
+        _report_failure(payload, "invalid_json", started)
+        raise
     if isinstance(body, dict):
         _report_usage(payload, body, perf_counter() - started)
+    else:
+        _report_failure(payload, "invalid_response", started)
     if not isinstance(body, dict) or body.get("status") != "completed":
         raise ValueError("Vision response did not complete")
     output = body.get("output")
