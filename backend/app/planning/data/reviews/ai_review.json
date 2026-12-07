@@ -25857,45 +25857,6 @@
     }
   },
   {
-    "combo_id": "F3297",
-    "version": 1,
-    "content_sha256": "sha256:dfc7c0e33b12043ca764acdb7e56677481b0da255a03840c7ed2f23dd887f55a",
-    "recipe_servings": 2,
-    "servings_source": "source",
-    "data_review": {
-      "method": "ai_dual_review",
-      "requested_by": "R3",
-      "reviewed_on": "2026-12-05",
-      "passes": [
-        {
-          "direction": "source_to_converted",
-          "model": "claude-opus-5-5",
-          "recipe_servings": 3,
-          "checklist": {
-            "source_terms_ok": true,
-            "ingredients_mapped": true,
-            "allergens_mapped": true,
-            "steps_amounts_ok": true
-          },
-          "servings_basis": "오징어 1마리·새우 200g"
-        },
-        {
-          "direction": "converted_to_source",
-          "model": "gpt-6.2-sol",
-          "recipe_servings": 3,
-          "checklist": {
-            "source_terms_ok": true,
-            "ingredients_mapped": true,
-            "allergens_mapped": true,
-            "steps_amounts_ok": true
-          },
-          "servings_basis": "오징어 1마리, 새우 200g, 방울토마토 200g 기준"
-        }
-      ],
-      "invariants_ok": true
-    }
-  },
-  {
     "combo_id": "F3298",
     "version": 1,
     "content_sha256": "sha256:aa6adbffdd898d6e7e85ae6aa143f923a5e28e933258c826ad6e85b63d5caa5a",
@@ -26403,45 +26364,6 @@
     }
   },
   {
-    "combo_id": "F3572",
-    "version": 1,
-    "content_sha256": "sha256:1f65a9229561fb81dcdc87c474164aa5ee5bdd80fb3b70c21818f354f80daebc",
-    "recipe_servings": 1,
-    "servings_source": "source",
-    "data_review": {
-      "method": "ai_dual_review",
-      "requested_by": "R3",
-      "reviewed_on": "2026-12-05",
-      "passes": [
-        {
-          "direction": "source_to_converted",
-          "model": "claude-opus-5-5",
-          "recipe_servings": 1,
-          "checklist": {
-            "source_terms_ok": true,
-            "ingredients_mapped": true,
-            "allergens_mapped": true,
-            "steps_amounts_ok": true
-          },
-          "servings_basis": "닭가슴살 40g"
-        },
-        {
-          "direction": "converted_to_source",
-          "model": "gpt-6.2-sol",
-          "recipe_servings": 1,
-          "checklist": {
-            "source_terms_ok": true,
-            "ingredients_mapped": true,
-            "allergens_mapped": true,
-            "steps_amounts_ok": true
-          },
-          "servings_basis": "닭가슴살 40g과 두부 15g으로 만든 작은 함박 4개 분량"
-        }
-      ],
-      "invariants_ok": true
-    }
-  },
-  {
     "combo_id": "F3573",
     "version": 1,
     "content_sha256": "sha256:b9eade189e45f623f22745ff3b77063897d0863e7af41100617a2ed20c37941e",
@@ -26475,45 +26397,6 @@
             "steps_amounts_ok": true
           },
           "servings_basis": "오리고기 90g과 채소 30g 기준"
-        }
-      ],
-      "invariants_ok": true
-    }
-  },
-  {
-    "combo_id": "F3574",
-    "version": 1,
-    "content_sha256": "sha256:03f99ec52c660e576e9f475b9e2356544da6b4e88e442629fa5b1681b8c0d420",
-    "recipe_servings": 1,
-    "servings_source": "source",
-    "data_review": {
-      "method": "ai_dual_review",
-      "requested_by": "R3",
-      "reviewed_on": "2026-12-05",
-      "passes": [
-        {
-          "direction": "source_to_converted",
-          "model": "claude-opus-5-5",
-          "recipe_servings": 1,
-          "checklist": {
-            "source_terms_ok": true,
-            "ingredients_mapped": true,
-            "allergens_mapped": true,
-            "steps_amounts_ok": true
-          },
-          "servings_basis": "갈치 1토막 70g"
-        },
-        {
-          "direction": "converted_to_source",
-          "model": "gpt-6.2-sol",
-          "recipe_servings": 1,
-          "checklist": {
-            "source_terms_ok": true,
-            "ingredients_mapped": true,
-            "allergens_mapped": true,
-            "steps_amounts_ok": true
-          },
-          "servings_basis": "갈치 1토막 70g과 과카몰리 분량 기준"
         }
       ],
       "invariants_ok": true
