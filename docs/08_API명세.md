@@ -128,7 +128,7 @@ A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `approve_substi
 - 그래프 A 승인 작업의 결과에는 확정 계획의 `plan_id`·`version`과 `meal_record_jobs: [{child_id, job_id}]`가 들어간다. 승인 저장 시점에 등록된 아이별로 B1 작업을 한 건씩 만들며, 등록 아이가 없으면 빈 목록을 반환한다. 각 B 작업은 해당 `job_id`로 조회·응답한다.
 - 부모는 최신 작업 조회의 `version`을 `expected_version`으로 넣어 승인 응답을 제출한다. 제출이 수락되면 `202`를 반환하며, 작업 버전이 다르면 `409 VERSION_CONFLICT`를 반환한다. Worker는 승인 확정 전에 최신 알레르기·성분을 재검사한다. 미확인 성분이나 알레르기 모름으로 확정할 수 없으면 작업 조회에서 `status: completed`, `result_status: held`, `result.reason: needs_confirmation`을 반환한다. 별도의 검증 문제가 있으면 `result.reason: validation_failed`로 보류될 수 있다. 승인 여부는 작업 조회 결과를 기준으로 판단한다.
 - 장보기 연결은 부모 요청 시 부족 재료 1개부터다. 제휴 표시를 끈 가구에는 제휴 연결·대체 상품을 노출하지 않는다.
-- 가상 오븐 예열은 승인된 계획에서 부모가 예열을 요청한 경우에만 서버가 호출한다(그래프 밖 별도 API, 아래 A 표 `oven-preheat`). 응답 `source`(`thinq_virtual`·`team_mock`)로 실제 호출과 팀 Mock을 구분한다. ThinQ 토큰은 서버에만 두고 응답·로그에 넣지 않는다.
+- 가상 오븐 예열은 승인된 계획에서 부모가 예열을 요청한 경우에만 서버가 호출한다(그래프 밖 별도 API, 아래 A 표 `oven-preheat`). 응답 `source`(`thinq_virtual`·`team_mock`)로 실제 호출과 팀 Mock을 구분한다. ThinQ 토큰은 서버에만 두고 응답·로그에 넣지 않는다. 현재 `GET /appliances`는 활성 구성원에게 `oven.preheat_supported: true`, `oven.source: team_mock`을 반환한다. 예열 Mock은 부모가 요청한 같은 가구의 직접 조리 승인 계획에서만 `200`과 `status: simulated`, `preheat_id`, `plan_id`, `source: team_mock`을 반환한다. 같은 요청 키로 같은 계획을 요청하면 기존 응답을 반환한다. 다른 계획에 같은 키를 쓰거나 계획의 결과 상태가 `approved`가 아니면 `409`다. 실제 예열 또는 ThinQ 호출은 이 응답에서 일어나지 않는다.
 
 ### A.1 메뉴 목록·가족별 확인 (#110 계약 초안)
 
