@@ -278,8 +278,28 @@ tomorrow_context = build_menu_context(household_id, tomorrow, conditions={})
 assert tomorrow_context["recent_menu_ids"] == ["C001"]
 assert tomorrow_context["food_group_counts"] == {"채소": 1}
 second_context = build_menu_context(household_id, tomorrow, child_id=second, conditions={})
-assert second_context["recent_menu_ids"] == []
-print("MySQL menu context: confirmed dinners feed history once; today's dinner is excluded.")
+assert second_context["recent_menu_ids"] == ["C001"]
+assert second_context["food_group_counts"] == {}
+
+# Exercise both-confirmed and only-second-confirmed without altering later fixture expectations.
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    update_status = """
+        UPDATE meal_record SET record=JSON_SET(record, '$.status', %s)
+        WHERE household_id=%s AND child_id=%s AND meal_date=%s
+    """
+    try:
+        cursor.execute(update_status, ("confirmed", household_id, second, meal_date))
+        assert build_menu_context(household_id, tomorrow, conditions={})["recent_menu_ids"] == [
+            "C001"
+        ]
+        cursor.execute(update_status, ("not_eaten", household_id, first, meal_date))
+        only_second = build_menu_context(household_id, tomorrow, conditions={})
+        assert only_second["recent_menu_ids"] == ["C001"]
+        assert only_second["food_group_counts"] == {}
+    finally:
+        cursor.execute(update_status, ("confirmed", household_id, first, meal_date))
+        cursor.execute(update_status, ("not_eaten", household_id, second, meal_date))
+print("MySQL menu context: household history deduplicates plans and counts only first child groups.")
 correcting_job = str(uuid4())
 corrected = save_meal_record({**records[first], "tasted_knowingly": False}, correcting_job)
 assert corrected["revision"] == 2

@@ -6,11 +6,12 @@ from datetime import date, timedelta
 from typing import Any
 
 from app.db.connection import open_mysql
+from app.db.dinner_plans import read_recent_confirmed_menu_ids
 from app.db.households.challenge import read_challenge
 from app.db.households.favorite_menus import read_favorite_menus
 from app.db.households.meal_source import read_meal_source
-from app.db.households.profiles import read_profile_menu_conditions, read_recommendation_child_id
-from app.db.meal_records import read_recent_confirmed_dinners
+from app.db.households.profiles import read_profile_menu_conditions, read_recommendation_child_ids
+from app.db.meal_records import read_meal_records
 from app.db.school_meal_reader import read_confirmed_school_meals
 from app.planning.meal_records import weekly_balance
 from app.planning.school_meal import build_school_meal
@@ -34,16 +35,19 @@ def build_menu_context(
 
     with open_mysql() as connection:
         allergy_conditions = read_profile_menu_conditions(connection, household_id=household_id)
+        child_ids = []
+        if child_id is None or recent_menu_ids is None:
+            child_ids = read_recommendation_child_ids(connection, household_id=household_id)
         if child_id is None:
-            child_id = read_recommendation_child_id(connection, household_id=household_id)
-        if child_id and (dinners is None or recent_menu_ids is None):
-            stored_dinners, stored_menu_ids = read_recent_confirmed_dinners(
-                connection, household_id, child_id, week_start, day
+            child_id = next(iter(child_ids), None)
+        if dinners is None and child_id:
+            dinners = read_meal_records(
+                connection, household_id, child_id, week_start, day - timedelta(days=1)
             )
-            if dinners is None:
-                dinners = stored_dinners
-            if recent_menu_ids is None:
-                recent_menu_ids = stored_menu_ids
+        if recent_menu_ids is None and child_ids:
+            recent_menu_ids = read_recent_confirmed_menu_ids(
+                connection, household_id, child_ids, week_start, day
+            )
         if favorite_menu_ids is None:
             _, favorite_menu_ids = read_favorite_menus(connection, household_id)
         if school_source_id is None:

@@ -263,9 +263,19 @@ class R3MenuTools:
             )
         else:
             eligible.sort(key=_legacy_order(Counter(recent_list), counts))
-        familiar = [item for item in eligible if not item["is_new"]]
-        fresh = [item for item in eligible if item["is_new"]]
-        selected = familiar[: CANDIDATE_LIMIT - 1] + fresh if fresh else eligible
+        not_recent = [item for item in eligible if item["menu_id"] not in recent]
+        repeats = [item for item in eligible if item["menu_id"] in recent]
+        favorites_not_recent = [item for item in not_recent if not item["is_new"]]
+        fresh = [item for item in not_recent if item["is_new"]]
+        if fresh:
+            selected = (
+                favorites_not_recent[: CANDIDATE_LIMIT - 1]
+                + fresh
+                + favorites_not_recent[CANDIDATE_LIMIT - 1 :]
+            )
+        else:
+            selected = not_recent
+        selected += repeats
         return {
             "candidates": selected[:CANDIDATE_LIMIT],
             "rejected": rejected,

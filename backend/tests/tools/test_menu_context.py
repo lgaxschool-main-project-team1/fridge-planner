@@ -179,8 +179,8 @@ def test_menu_context_reads_registered_child_history(monkeypatch):
     monkeypatch.setattr(menu_context, "read_profile_menu_conditions", Mock(return_value={}))
     monkeypatch.setattr(menu_context, "read_favorite_menus", Mock(return_value=(0, [])))
     monkeypatch.setattr(menu_context, "read_meal_source", Mock(return_value=(0, None)))
-    child = Mock(return_value=CHILD)
-    monkeypatch.setattr(menu_context, "read_recommendation_child_id", child)
+    children = Mock(return_value=[CHILD, "child-2"])
+    monkeypatch.setattr(menu_context, "read_recommendation_child_ids", children)
     dinner = {
         "household_id": HOUSEHOLD,
         "child_id": CHILD,
@@ -191,14 +191,19 @@ def test_menu_context_reads_registered_child_history(monkeypatch):
         "vegetable": None,
         "tasted_knowingly": None,
     }
-    read = Mock(return_value=([dinner], ["C002", "C001", "C002"]))
-    monkeypatch.setattr(menu_context, "read_recent_confirmed_dinners", read)
+    read_dinners = Mock(return_value=[dinner])
+    read_menus = Mock(return_value=["C002", "C001", "C002"])
+    monkeypatch.setattr(menu_context, "read_meal_records", read_dinners)
+    monkeypatch.setattr(menu_context, "read_recent_confirmed_menu_ids", read_menus)
 
     context = menu_context.build_menu_context(HOUSEHOLD, TODAY, conditions={})
 
-    child.assert_called_once_with(connection, household_id=HOUSEHOLD)
-    read.assert_called_once_with(
-        connection, HOUSEHOLD, CHILD, date(2026, 11, 24), date(2026, 12, 1)
+    children.assert_called_once_with(connection, household_id=HOUSEHOLD)
+    read_dinners.assert_called_once_with(
+        connection, HOUSEHOLD, CHILD, date(2026, 11, 24), date(2026, 11, 30)
+    )
+    read_menus.assert_called_once_with(
+        connection, HOUSEHOLD, [CHILD, "child-2"], date(2026, 11, 24), date(2026, 12, 1)
     )
     assert context["recent_menu_ids"] == ["C002", "C001", "C002"]
     assert context["food_group_counts"] == {"채소": 1}
@@ -209,9 +214,10 @@ def test_menu_context_does_not_read_dinners_without_a_registered_child(monkeypat
     monkeypatch.setattr(menu_context, "read_profile_menu_conditions", Mock(return_value={}))
     monkeypatch.setattr(menu_context, "read_favorite_menus", Mock(return_value=(0, [])))
     monkeypatch.setattr(menu_context, "read_meal_source", Mock(return_value=(0, None)))
-    monkeypatch.setattr(menu_context, "read_recommendation_child_id", Mock(return_value=None))
+    monkeypatch.setattr(menu_context, "read_recommendation_child_ids", Mock(return_value=[]))
     read = Mock()
-    monkeypatch.setattr(menu_context, "read_recent_confirmed_dinners", read)
+    monkeypatch.setattr(menu_context, "read_meal_records", read)
+    monkeypatch.setattr(menu_context, "read_recent_confirmed_menu_ids", read)
 
     context = menu_context.build_menu_context(HOUSEHOLD, TODAY, conditions={})
 

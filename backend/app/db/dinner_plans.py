@@ -64,6 +64,38 @@ def list_dinner_plans(
         return [_decode_plan(row) for row in cursor.fetchall()]
 
 
+def read_recent_confirmed_menu_ids(
+    connection: Connection, household_id: str, child_ids: list[str], start: date, before: date
+) -> list[str]:
+    """Return one entry per prior plan confirmed eaten by any registered child."""
+    if not child_ids:
+        return []
+    with closing(connection.cursor()) as cursor:
+        cursor.execute(
+            """
+            SELECT JSON_EXTRACT(p.result, '$.menu.menu_id')
+            FROM dinner_plan AS p
+            WHERE p.household_id = %s AND p.meal_date >= %s AND p.meal_date < %s
+              AND EXISTS (
+                  SELECT 1 FROM meal_record AS m
+                  WHERE m.household_id = p.household_id AND m.meal_date = p.meal_date
+                    AND m.child_id IN %s
+                    AND JSON_UNQUOTE(JSON_EXTRACT(m.record, '$.plan_id')) = p.id
+                    AND JSON_UNQUOTE(JSON_EXTRACT(m.record, '$.status')) = 'confirmed'
+              )
+            ORDER BY p.meal_date DESC, p.approved_at DESC, p.id DESC
+            """,
+            (household_id, start, before, tuple(child_ids)),
+        )
+        rows = cursor.fetchall()
+    menu_ids = []
+    for (raw_menu_id,) in rows:
+        menu_id = json.loads(raw_menu_id) if raw_menu_id is not None else None
+        if isinstance(menu_id, str) and menu_id.strip():
+            menu_ids.append(menu_id)
+    return menu_ids
+
+
 def read_dinner_plan(
     connection: Connection, household_id: str, plan_id: str
 ) -> dict[str, Any] | None:

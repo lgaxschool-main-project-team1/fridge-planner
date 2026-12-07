@@ -50,37 +50,6 @@ def read_meal_records(
         return [json.loads(raw) for (raw,) in cursor.fetchall()]
 
 
-def read_recent_confirmed_dinners(
-    connection: Connection, household_id: str, child_id: str, start: date, before: date
-) -> tuple[list[dict[str, Any]], list[str]]:
-    """Read confirmed meals and their known menu IDs in newest-first calendar order."""
-    with closing(connection.cursor()) as cursor:
-        cursor.execute(
-            """
-            SELECT m.record, JSON_EXTRACT(p.result, '$.menu.menu_id')
-            FROM meal_record AS m
-            LEFT JOIN dinner_plan AS p
-              ON p.id = JSON_UNQUOTE(JSON_EXTRACT(m.record, '$.plan_id'))
-             AND p.household_id = m.household_id AND p.meal_date = m.meal_date
-            WHERE m.household_id = %s AND m.child_id = %s
-              AND m.meal_date >= %s AND m.meal_date < %s
-              AND JSON_UNQUOTE(JSON_EXTRACT(m.record, '$.status')) = 'confirmed'
-            ORDER BY m.meal_date DESC
-            """,
-            (household_id, child_id, start, before),
-        )
-        rows = cursor.fetchall()
-
-    dinners = []
-    menu_ids = []
-    for raw_record, raw_menu_id in rows:
-        dinners.append(json.loads(raw_record))
-        menu_id = json.loads(raw_menu_id) if raw_menu_id is not None else None
-        if isinstance(menu_id, str) and menu_id.strip():
-            menu_ids.append(menu_id)
-    return dinners, menu_ids
-
-
 def read_calendar_records(
     connection: Connection, household_id: str, child_id: str, start: date, end: date
 ) -> dict[date, tuple[dict[str, Any], str | None]]:
