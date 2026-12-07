@@ -10,6 +10,7 @@ import '../../data/job_backend.dart';
 import '../../data/school_meal_models.dart';
 import '../dinner/photo_picker.dart';
 import '../jobs/job_runner.dart';
+import 'schedule_photo_import.dart';
 import 'school_meal_screens.dart';
 
 const _wd = ['', '월', '화', '수', '목', '금', '토', '일'];
@@ -39,6 +40,7 @@ class _LunchScreenState extends State<LunchScreen> {
   ApiException? _err;
   bool _starting = false;
   int _gen = 0;
+  late SchedulePhotoImport _photoImport;
 
   @override
   void didChangeDependencies() {
@@ -49,6 +51,10 @@ class _LunchScreenState extends State<LunchScreen> {
       _sel = m.today;
       _year = m.today.year;
       _month = m.today.month;
+      // 실연동은 가구별로 기기에 남겨 화면을 다시 열어도 같은 사진으로 등록을 이어 간다
+      _photoImport = m.isDemo
+          ? SchedulePhotoImport(scope: 'demo')
+          : SchedulePhotoImport(prefs: m.session.prefs, scope: m.session.householdId!);
       _inited = true;
       _refresh();
     }
@@ -234,7 +240,7 @@ class _LunchScreenState extends State<LunchScreen> {
           Btn('NEIS에서 $_month월 급식 가져오기', height: 50, fontSize: 16, radius: 14, busy: _starting, onTap: _importNeis),
           const SizedBox(height: 8),
         ],
-        Btn('식단표 사진으로 등록', icon: 'cam', sec: src.isNeis, height: 50, fontSize: 16, radius: 14, busy: _starting && !src.isNeis, onTap: _importPhoto),
+        ..._photoButton(src, '식단표 사진으로 등록'),
         const SizedBox(height: 8),
         Text('가져온 급식은 저장 전에 부모가 확인해요.', style: T.c12m),
       ]),
@@ -262,13 +268,33 @@ class _LunchScreenState extends State<LunchScreen> {
           Btn('NEIS에서 $_month월 급식 가져오기', height: 50, fontSize: 16, radius: 14, busy: _starting, onTap: _importNeis),
           const SizedBox(height: 8),
         ],
-        Btn('예시 식단표 사진으로 등록', icon: 'cam', sec: src.isNeis, height: 50, fontSize: 16, radius: 14, busy: _starting && !src.isNeis, onTap: _importPhoto),
+        ..._photoButton(src, '예시 식단표 사진으로 등록'),
         const SizedBox(height: 8),
         Text('가져온 급식은 저장 전에 부모가 확인해요. 시연 결과는 저장되지 않아요.', style: T.c12m),
         const SizedBox(height: 8),
         const SourceBadge(SourceKind.teamMock),
       ]),
     );
+  }
+
+  /// 식단표 사진 버튼. 올린 사진의 등록이 끝나지 않았으면 그 사진으로 다시 등록하는 버튼과 '다른 사진' 선택을 보여 준다.
+  List<Widget> _photoButton(MealSource src, String label) {
+    final waiting = _photoImport.pending != null;
+    return [
+      Btn(waiting ? '올린 사진으로 다시 등록' : label,
+          icon: waiting ? null : 'cam', sec: src.isNeis, height: 50, fontSize: 16, radius: 14, busy: _starting && !src.isNeis, onTap: _importPhoto),
+      if (waiting && !_starting) ...[
+        const SizedBox(height: 6),
+        Row(children: [
+          Expanded(child: Text('사진은 올라갔고 등록 요청만 다시 보내요.', style: T.c12m)),
+          Tap(
+            label: '다른 식단표 사진 고르기',
+            onTap: _discardPendingPhoto,
+            child: Text('다른 사진', style: T.s(13, 18, w: FontWeight.w600, c: C.tealInk)),
+          ),
+        ]),
+      ],
+    ];
   }
 
   String? _shortOf(DateTime d) {
@@ -347,35 +373,45 @@ class _LunchScreenState extends State<LunchScreen> {
     if (mounted) setState(() => _starting = false);
   }
 
+  /// 업로드는 됐지만 등록(imports)이 끝나지 않은 사진이 있으면, 다시 누를 때 업로드 없이 등록만 다시 보낸다(PR 269 리뷰).
   Future<void> _importPhoto() async {
     final src = _source;
     if (_starting || src == null) return;
     final m = _m;
-    // 시연은 사진을 고르지 않고 예시 식단표로 진행한다
-    final file = m.isDemo ? null : await pickPhoto(context, note: '식단표만 나오게 찍어 주세요. 확인한 뒤 사진은 지워요.');
-    if ((!m.isDemo && file == null) || !mounted) return;
-    setState(() => _starting = true);
-    String? imageId;
+    final imp = _photoImport;
+    if (imp.pending != null) setState(() => _starting = true);
     try {
-      imageId = await m.schoolMeals.jobs.uploadImage('meal_schedule', file, 'schedule:new:${m.isDemo ? 'demo' : _hid}:${file?.path}');
+      final id = await imp.run(
+        src.institutionName,
+        upload: () async {
+          // 시연은 사진을 고르지 않고 예시 식단표로 진행한다
+          final file = m.isDemo ? null : await pickPhoto(context, note: '식단표만 나오게 찍어 주세요. 확인한 뒤 사진은 지워요.');
+          if ((!m.isDemo && file == null) || !mounted) return null;
+          setState(() => _starting = true);
+          try {
+            return await m.schoolMeals.jobs.uploadImage('meal_schedule', file, 'schedule:new:${m.isDemo ? 'demo' : _hid}:${file?.path}');
+          } on ApiException catch (e) {
+            showToast(photoRejectMessage(e)); // 흐림·얼굴·크기 등 업로드 거절(#209)
+            return null;
+          }
+        },
+        register: m.schoolMeals.importPhoto,
+      );
+      if (id != null && mounted) await _openJob(id);
     } on ApiException catch (e) {
-      showToast(photoRejectMessage(e)); // 흐림·얼굴·크기 등 업로드 거절(#209)
-    }
-    if (imageId != null) {
-      try {
-        final id = await m.schoolMeals.importPhoto(src.institutionName, imageId);
-        if (mounted) await _openJob(id);
-      } on ApiException catch (e) {
-        showToast(switch (e.code) {
-          'MEAL_SOURCE_MISMATCH' => '급식 출처가 바뀌었어요. 다시 확인해 주세요.',
-          'IMAGE_NOT_FOUND' => '식단표 사진을 찾지 못했어요. 다시 올려 주세요.',
-          _ => e.userMessage,
-        });
-        if (e.code == 'MEAL_SOURCE_MISMATCH' && mounted) _load();
-      }
+      showToast(switch (e.code) {
+        'MEAL_SOURCE_MISMATCH' => '급식 출처가 바뀌었어요. 다시 확인해 주세요.',
+        'IMAGE_NOT_FOUND' => '식단표 사진을 찾지 못했어요. 다시 올려 주세요.',
+        _ when e.retryable => '등록 요청을 마치지 못했어요. 올린 사진으로 다시 등록해 주세요.',
+        _ => e.userMessage,
+      });
+      if (e.code == 'MEAL_SOURCE_MISMATCH' && mounted) _load();
     }
     if (mounted) setState(() => _starting = false);
   }
+
+  /// 등록을 기다리는 사진을 버리고 새 사진으로 시작한다
+  void _discardPendingPhoto() => setState(_photoImport.clear);
 
   // ───────────────────────── 공통(시연·실연동) ─────────────────────────
 

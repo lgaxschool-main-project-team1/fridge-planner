@@ -7,6 +7,7 @@ import 'package:mobile/core/api.dart';
 import 'package:mobile/data/models.dart';
 import 'package:mobile/data/oneeat_api.dart';
 import 'package:mobile/features/lunch/schedule_draft.dart';
+import 'package:mobile/features/lunch/schedule_photo_import.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 급식(그래프 C) 연결: 학교 검색·출처·조회·등록 API와 칸 확인 응답
@@ -285,11 +286,96 @@ void main() {
       expect(schoolMealResultText(snap('expired', null)).$1, '확인 기한이 지났어요');
     });
 
+    test('사진 삭제는 정리 대기 목록이 비었을 때만 지웠다고 말한다(PR 269 리뷰)', () {
+      String unreadable(Object? cleanup) => schoolMealResultText(snap('completed', {
+            'status': 'held',
+            'reason': 'schedule_unreadable',
+            'cleanup_pending_image_ids': ?cleanup,
+          })).$2;
+      expect(unreadable(['img-1']), isNot(contains('지웠어요')));
+      expect(unreadable(['img-1']), contains('사진 삭제는 아직 끝나지 않았어요'));
+      expect(unreadable(<String>[]), contains('사진은 지웠어요'));
+      expect(unreadable(null), isNot(contains('지웠어요'))); // 삭제 결과를 모르면 말하지 않는다
+      expect(unreadable(null), contains('저장하지 않았어요'));
+      // 저장은 됐지만 원본 삭제가 남은 경우
+      final saved = schoolMealResultText(snap('completed', {'status': 'approved', 'saved_count': 3, 'cleanup_pending_image_ids': ['img-2']})).$2;
+      expect(saved, contains('3끼'));
+      expect(saved, contains('사진 삭제는 아직 끝나지 않았어요'));
+    });
+
+    test('저장 수가 0이면 변경된 급식이 없다고 안내한다(state.md C 결과)', () {
+      final (title, body) = schoolMealResultText(snap('completed', {'status': 'approved', 'saved_count': 0, 'cleanup_pending_image_ids': <String>[]}));
+      expect(title, '급식을 확인했어요');
+      expect(body, contains('이번 요청으로 변경된 급식이 없어요'));
+    });
+
     test('식단표 사진 재요청 사유', () {
       expect(scheduleIssueText(['face_detected']), contains('얼굴'));
       expect(scheduleIssueText(['not_target']), contains('식단표가 아닌'));
       expect(scheduleIssueText(['IMAGE_BLURRY']), contains('흐려요'));
       expect(scheduleIssueText(['schedule_unreadable']), contains('반듯하게'));
+    });
+  });
+
+  group('식단표 사진 등록 재시도(PR 269 리뷰)', () {
+    test('업로드 뒤 imports 응답이 끊기면 다시 올리지 않고 같은 입력·같은 요청 키로 imports만 보낸다', () async {
+      final keys = <String?>[];
+      final bodies = <Map>[];
+      var calls = 0;
+      final api = apiWith(MockClient((req) async {
+        keys.add(req.headers['Idempotency-Key']);
+        bodies.add(jsonDecode(req.body) as Map);
+        if (++calls == 1) throw http.ClientException('connection reset'); // 서버는 받았을 수도 있지만 응답이 끊김
+        return http.Response(jsonEncode({'job_id': 'job-1', 'status': 'queued'}), 202);
+      }));
+      var uploads = 0;
+      Future<String?> upload() async => 'img-${++uploads}';
+      Future<String> register(String inst, String imageId) => api.importSchedulePhoto('hid', inst, imageId);
+
+      final imp = SchedulePhotoImport(prefs: prefs, scope: 'hid');
+      await expectLater(imp.run('우리 유치원', upload: upload, register: register), throwsA(isA<ApiException>().having((e) => e.retryable, 'retryable', isTrue)));
+      expect(imp.pending?.imageId, 'img-1');
+
+      // 화면을 닫았다 다시 열어도(새 인스턴스) 같은 사진으로 이어 간다. 그사이 출처 이름이 바뀌어도 올릴 때의 기관명을 보낸다.
+      final again = SchedulePhotoImport(prefs: prefs, scope: 'hid');
+      expect(await again.run('다른 이름', upload: upload, register: register), 'job-1');
+      expect(uploads, 1); // 사진은 한 번만 올렸다
+      expect(bodies, [
+        {'source_type': 'photo', 'institution_name': '우리 유치원', 'image_id': 'img-1'},
+        {'source_type': 'photo', 'institution_name': '우리 유치원', 'image_id': 'img-1'},
+      ]);
+      expect(keys[0], isNotNull);
+      expect(keys[1], keys[0]); // 같은 요청 키
+      expect(again.pending, isNull); // 등록이 끝나면 남겨 둔 사진을 지운다
+      expect(SchedulePhotoImport(prefs: prefs, scope: 'hid').pending, isNull);
+    });
+
+    test('다시 보내도 안 되는 오류(출처 바뀜)는 남겨 둔 사진을 버리고 다음에는 새로 올린다', () async {
+      var uploads = 0;
+      final imp = SchedulePhotoImport(prefs: prefs, scope: 'hid');
+      await expectLater(
+        imp.run('우리 유치원',
+            upload: () async => 'img-${++uploads}', register: (_, _) async => throw ApiException(409, code: 'MEAL_SOURCE_MISMATCH')),
+        throwsA(isA<ApiException>()),
+      );
+      expect(imp.pending, isNull);
+      expect(await imp.run('우리 유치원', upload: () async => 'img-${++uploads}', register: (_, id) async => 'job-$id'), 'job-img-2');
+      expect(uploads, 2);
+    });
+
+    test('사진 선택을 취소하면 등록하지 않고, 부모가 다른 사진을 고르면 대기 사진을 버린다', () async {
+      final imp = SchedulePhotoImport(scope: 'demo'); // 시연은 기기에 남기지 않는다
+      var registered = 0;
+      expect(await imp.run('우리 유치원', upload: () async => null, register: (_, _) async => 'job-${++registered}'), isNull);
+      expect(registered, 0);
+      await expectLater(
+        imp.run('우리 유치원', upload: () async => 'img-1', register: (_, _) async => throw ApiException(503, code: 'JOB_STORE_UNAVAILABLE')),
+        throwsA(isA<ApiException>()),
+      );
+      expect(imp.pending?.imageId, 'img-1');
+      imp.clear();
+      expect(imp.pending, isNull);
+      expect(prefs.getKeys(), isEmpty);
     });
   });
 }
