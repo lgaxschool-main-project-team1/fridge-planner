@@ -301,6 +301,10 @@ def verify_neis_import(home: UUID, user: AuthenticatedUser) -> None:
         patch.object(school_meals, "publish_job") as publish,
     ):
         accepted = school_meals.start_school_meal_import(home, request, Response(), user, key)
+        assert school_meals.start_school_meal_import(
+            home, request, Response(), user, str(uuid4())
+        ) == accepted
+        publish.assert_called_once_with(accepted.job_id)
         with open_mysql() as connection, closing(connection.cursor()) as cursor:
             cursor.execute(
                 "SELECT graph, status, request_payload FROM agent_job WHERE id = %s",
@@ -309,6 +313,14 @@ def verify_neis_import(home: UUID, user: AuthenticatedUser) -> None:
             graph, status, payload = cursor.fetchone()
             assert (graph, status) == ("school_meal", "queued")
             assert json.loads(payload) == {**request.model_dump(), "source_id": "neis:B10:7654321"}
+            cursor.execute(
+                "UPDATE agent_job SET status = 'done' WHERE id = %s", (accepted.job_id,)
+            )
+        replacement = school_meals.start_school_meal_import(
+            home, request, Response(), user, str(uuid4())
+        )
+        assert replacement.job_id != accepted.job_id
+        with open_mysql() as connection:
             update_meal_source(
                 connection,
                 household_id=house,
@@ -333,8 +345,10 @@ def verify_neis_import(home: UUID, user: AuthenticatedUser) -> None:
             ).status_code
             == 409
         )
-        publish.assert_called_once_with(accepted.job_id)
-    print("MySQL NEIS import: school snapshot, single dispatch and replay verified.")
+        assert [entry.args[0] for entry in publish.call_args_list] == [
+            accepted.job_id, replacement.job_id,
+        ]
+    print("MySQL NEIS import: active job reused; terminal job allowed a new registration.")
 
 
 def main() -> None:
