@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from pymysql.err import OperationalError
 
 from app.api import dinner_plans
-from app.api.auth import AuthenticatedUser, get_authenticated_user
+from app.api.auth import AuthenticatedUser, HouseholdMembership, get_authenticated_user
 from app.api.main import app
 
 
@@ -194,3 +194,101 @@ def test_invalid_stored_plan_returns_safe_500(
     assert "private-value" not in response.text
     assert "private-value" not in caplog.text
     assert "items" not in response.json()
+
+
+@pytest.fixture
+def meal_check(history, monkeypatch):
+    client, hid = history
+    monkeypatch.setitem(
+        app.dependency_overrides,
+        get_authenticated_user,
+        lambda: AuthenticatedUser(
+            "parent", frozenset({hid}), (HouseholdMembership(hid, "parent"),)
+        ),
+    )
+    return client, hid, uuid4(), uuid4(), uuid4()
+
+
+def test_late_meal_check_returns_waiting_job(meal_check, monkeypatch):
+    client, hid, plan_id, child_id, request_key = meal_check
+    job_id = uuid4()
+    store = Mock(return_value=str(job_id))
+    monkeypatch.setattr(dinner_plans, "open_meal_check", store)
+    reply = client.post(
+        f"/v1/households/{hid}/dinner-plans/{plan_id}/meal-check",
+        json={"child_id": str(child_id)},
+        headers={"Idempotency-Key": str(request_key)},
+    )
+    assert reply.status_code == 202
+    assert reply.headers["Cache-Control"] == "no-store"
+    assert reply.json() == {"job_id": str(job_id), "status": "needs_input"}
+    kwargs = store.call_args.kwargs
+    assert kwargs.pop("now").utcoffset() == timezone.utc.utcoffset(None)
+    assert kwargs == {
+        "actor_id": "parent",
+        "household_id": hid,
+        "plan_id": str(plan_id),
+        "child_id": str(child_id),
+        "idempotency_key": request_key,
+    }
+
+
+@pytest.mark.parametrize(
+    ("role", "status", "code"),
+    [
+        (None, 401, "UNAUTHENTICATED"),
+        ("outside", 404, "DINNER_PLAN_NOT_FOUND"),
+        ("member", 403, "FORBIDDEN"),
+    ],
+)
+def test_late_meal_check_requires_parent(meal_check, monkeypatch, role, status, code):
+    client, hid, plan_id, child_id, request_key = meal_check
+    memberships = (HouseholdMembership(hid, "member"),) if role == "member" else ()
+    user = AuthenticatedUser("adult", frozenset(m.household_id for m in memberships), memberships)
+    monkeypatch.setitem(
+        app.dependency_overrides, get_authenticated_user, lambda: None if role is None else user
+    )
+    store = Mock()
+    monkeypatch.setattr(dinner_plans, "open_meal_check", store)
+    reply = client.post(
+        f"/v1/households/{hid}/dinner-plans/{plan_id}/meal-check",
+        json={"child_id": str(child_id)},
+        headers={"Idempotency-Key": str(request_key)},
+    )
+    assert reply.status_code == status
+    assert reply.json()["error"]["code"] == code
+    store.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("error", "status", "code"),
+    [
+        (dinner_plans.MealRecordChildNotFound, 404, "DINNER_PLAN_NOT_FOUND"),
+        (dinner_plans.MealCheckConflict, 409, "MEAL_CHECK_CONFLICT"),
+        (dinner_plans.IdempotencyConflict, 409, "IDEMPOTENCY_CONFLICT"),
+        (OperationalError, 503, "DINNER_PLAN_STORE_UNAVAILABLE"),
+    ],
+)
+def test_late_meal_check_maps_store_errors(meal_check, monkeypatch, error, status, code):
+    client, hid, plan_id, child_id, request_key = meal_check
+    monkeypatch.setattr(dinner_plans, "open_meal_check", Mock(side_effect=error))
+    reply = client.post(
+        f"/v1/households/{hid}/dinner-plans/{plan_id}/meal-check",
+        json={"child_id": str(child_id)},
+        headers={"Idempotency-Key": str(request_key)},
+    )
+    assert reply.status_code == status
+    assert reply.headers["Cache-Control"] == "no-store"
+    assert reply.json()["error"]["code"] == code
+
+
+def test_late_meal_check_requires_uuid_key(meal_check, monkeypatch):
+    client, hid, plan_id, child_id, _ = meal_check
+    store = Mock()
+    monkeypatch.setattr(dinner_plans, "open_meal_check", store)
+    reply = client.post(
+        f"/v1/households/{hid}/dinner-plans/{plan_id}/meal-check",
+        json={"child_id": str(child_id)},
+    )
+    assert reply.status_code == 422
+    store.assert_not_called()

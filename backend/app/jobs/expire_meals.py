@@ -72,7 +72,10 @@ def expire_waiting_meal(connection: Connection, row: tuple) -> bool:
                     raise ValueError("Meal checkpoint does not match the stored job")
 
                 saved, preserved = write_meal_record(
-                    connection, record, job_id, replace="unconfirmed"
+                    connection,
+                    record,
+                    job_id,
+                    replace="same_plan" if request.get("correction") is True else "unconfirmed",
                 )
                 for image_id, crop in output["photo_cleanup"].items():
                     enqueue_meal_photo_cleanup(
