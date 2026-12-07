@@ -309,29 +309,42 @@ class DemoJobBackend implements JobBackend, ChallengeSkipStart {
     return (kidId, j.id);
   }
 
+  /// 그래프 B 결과(graph_b meal_record_result와 같은 키): 먹음 여부는 meal_status로 준다
+  Json _mealResult(String mealStatus, {Object? tasted, String? plateState}) => {
+        'status': 'approved',
+        'meal_status': mealStatus,
+        'tasted_knowingly': tasted,
+        'plate_state': plateState,
+        'deadline_passed': false,
+      };
+
   void Function() _mealStep(_Job j, String type, Json data) {
     switch (type) {
       case 'confirm_meal':
-        if (data['ate'] != true) return () => j.finish('approved', {'status': 'approved', 'ate': false, 'deadline_passed': false});
+        if (data['ate'] != true) return () => j.finish('approved', _mealResult('not_eaten'));
         return () => j.wait('submit_plate_image', {'optional': true, 'issues': [], 'attempts_left': 3});
       case 'submit_plate_image':
         j.photoTaken = data['image_id'] != null;
-        if (j.menu!.challenge == null || j.skipChallenge) return () => j.finish('approved', {'status': 'approved', 'ate': true});
-        return () => j.wait('confirm_taste', {'vegetable': j.menu!.challenge, 'plate_state': j.photoTaken ? 'reduced' : null});
+        final plate = j.photoTaken ? 'reduced' : null;
+        // 도전 채소가 없거나 도전을 쉰 저녁이면 맛봄 질문 없이 끝난다(R2 #235)
+        if (j.menu!.challenge == null || j.skipChallenge) return () => j.finish('approved', _mealResult('confirmed', plateState: plate));
+        return () => j.wait('confirm_taste', {'vegetable': j.menu!.challenge, 'plate_state': plate});
       case 'confirm_taste':
-        return () => j.finish('approved', {'status': 'approved', 'ate': true, 'tasted_knowingly': data['tasted_knowingly']});
+        final plate = j.photoTaken ? 'reduced' : null;
+        return () => j.finish('approved', _mealResult('confirmed', tasted: data['tasted_knowingly'], plateState: plate));
     }
     throw ApiException(422, code: 'INVALID_JOB_RESPONSE');
   }
 
   /// 시연 '저녁 후' 시나리오: 오늘 승인된 계획(닭고기 채소볶음 · 도전 채소 브로콜리)을 만든다.
-  String seedApprovedPlan(String mealDate) {
+  /// [skipChallenge]면 '오늘은 도전 쉬기'로 승인한 저녁처럼 식후 기록에서 맛봄을 묻지 않는다.
+  String seedApprovedPlan(String mealDate, {bool skipChallenge = false}) {
     final j = _Job(_id('demo-job'), 'dinner_plan', mealDate)..menu = demoMenus[1];
     for (final i in j.menu!.ingredients) {
       j.presence[i.id] = true;
     }
     final planId = _id('demo-plan');
-    final jobs = [for (final k in demoKids) _startMeal(planId, k.id, j.menu!)];
+    final jobs = [for (final k in demoKids) _startMeal(planId, k.id, j.menu!, skipChallenge: skipChallenge)];
     _plans[planId] = _detail(planId, j, mealJobs: jobs);
     return planId;
   }

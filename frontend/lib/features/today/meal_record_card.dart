@@ -73,16 +73,18 @@ class _MealRecordCardState extends State<MealRecordCard> {
     }
     if (s.status == 'completed' || s.status == 'failed') {
       final res = s.result ?? const {};
-      final ate = res['ate'];
+      // 서버 결과는 meal_status(confirmed·not_eaten·unconfirmed)로 먹음 여부를 준다(graph_b meal_record_result)
+      final notEaten = res['meal_status'] == 'not_eaten';
       final tasted = res['tasted_knowingly'];
       final String msg;
       if (s.status == 'failed') {
         msg = '기록을 마치지 못했어요. 잠시 후 다시 확인해 주세요.';
+      } else if (res['record_preserved'] == true) {
+        // 기한 처리에서 이미 확인된 기록이 있으면 덮어쓰지 않는다(deadline_passed와 함께 온다)
+        msg = '이미 확인된 기록을 그대로 두었어요.';
       } else if (res['deadline_passed'] == true) {
         msg = '기한이 지나 먹은 것까지만 기록했어요(맛봄은 미확인).';
-      } else if (res['record_preserved'] == true) {
-        msg = '이미 확인된 기록을 그대로 두었어요.';
-      } else if (ate == false) {
+      } else if (notEaten) {
         msg = '괜찮아요. 다음에 또 기회가 있어요.';
       } else if (tasted == true) {
         msg = '$name${josaIGa(name)} ${veg ?? '채소'}${josaEulReul(veg ?? '채소')} 스스로 맛봤어요. 도전 달력에 도장을 찍었어요.';
@@ -132,7 +134,7 @@ class _MealRecordCardState extends State<MealRecordCard> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(color: C.warnBg, borderRadius: BorderRadius.circular(12)),
-                child: Text(_photoErr ?? _issueText(issues), style: T.s(14, 20, c: C.redDeep)),
+                child: Text(_photoErr ?? plateIssueText(issues), style: T.s(14, 20, c: C.redDeep)),
               ),
             ],
             const SizedBox(height: 12),
@@ -194,10 +196,6 @@ class _MealRecordCardState extends State<MealRecordCard> {
     }
     if (mounted) setState(() => _uploading = false);
   }
-
-  String _issueText(List<String> issues) => issues.contains('face_detected')
-      ? '사진에 얼굴이 보여 저장하지 않았어요. 접시만 나오게 다시 찍어 주세요.'
-      : '사진을 확인하기 어려웠어요. 밝은 곳에서 접시 전체가 보이게 다시 찍어 주세요.';
 
   /// plate_state는 참고 표시만(#159·#212)
   String _plateText(String ps) => switch (ps) {

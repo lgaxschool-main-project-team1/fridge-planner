@@ -105,7 +105,7 @@ class TodayScreen extends StatelessWidget {
   }
 
   Widget _vegTag(ChallengeStore c) {
-    final v = veggies[c.vegId]!;
+    final v = vegFor(c.vegId!); // 기본 8종 밖의 서버 채소(예: 미나리)도 기본 카드로 보여 준다(PR 267 리뷰)
     return Pill('${v.emoji} ${v.name} · 가구 공통', kind: ChipKind.fresh, height: 26, fontSize: 12);
   }
 
@@ -274,7 +274,7 @@ class _Hero extends StatelessWidget {
       return _HeroShell(
         eyebrow: '오늘 저녁 추천',
         title: d.starting ? '후보를 고르고 있어요' : '오늘 저녁 뭐 먹을까요?',
-        sub: '급식과 겹치지 않고 가족 알레르기를 피한 메뉴를 최대 3개 골라 드려요',
+        sub: '오늘 급식을 고려하고 가족 알레르기를 피한 메뉴를 최대 3개 골라 드려요',
         plate: platePalettes[0],
         cta: d.starting ? null : '오늘 저녁 추천 받기',
         busy: d.starting,
@@ -377,20 +377,7 @@ class _Hero extends StatelessWidget {
     );
   }
 
-  String _why(Json o, Map? lunch) {
-    final g = o['main_food_group'];
-    final add = [for (final x in (lunch?['to_add'] as List? ?? const [])) '$x'];
-    // partial이면 식품군을 모르는 점심 메뉴가 있어 '점심에 없던'을 단정하지 않는다(state §6)
-    if (lunch?['status'] == 'ok' && lunch?['partial'] != true && g != null && add.contains(g)) {
-      return '점심에 없던 $g${josaEulReul('$g')} 채워요';
-    }
-    if (lunch?['status'] == 'ok' && lunch?['partial'] == true && g != null) return '$g 식품군을 채워요 · 점심 일부 메뉴는 식품군 미확인';
-    if (lunch?['status'] == 'ok' && add.isNotEmpty) return '점심과 겹치지 않아요 · 저녁엔 ${add.join('·')}도 더해 보세요';
-    if (lunch?['status'] != 'ok') {
-      return g == null ? '급식 정보가 없어 겹침은 확인하지 못했어요' : '$g 식품군을 채워요 · 급식 정보는 없어요';
-    }
-    return g == null ? '오늘 급식과 겹치지 않는 메뉴예요' : '$g 식품군을 채워요';
-  }
+  String _why(Json o, Map? lunch) => lunchReason(o, lunch);
 
   String _stageTitle(JobSnapshot s) => switch (s.pendingType) {
         'submit_fridge_image' || 'confirm_ingredients' => '재료를 확인해 주세요',
@@ -431,6 +418,31 @@ class _SkipChallengeChip extends StatelessWidget {
           ]),
         ),
       );
+}
+
+/// 추천 이유 한 줄. 점심 식품군 안내(lunch_food_groups)는 식품군 정보일 뿐 급식 겹침 검증 결과가 아니므로
+/// '겹치지 않아요'를 말하지 않고, 확인된 식품군 기준으로만 안내한다(state §6, PR #232 리뷰).
+String lunchReason(Json o, Map? lunch) {
+  final g = o['main_food_group'] as String?;
+  final add = [for (final x in (lunch?['to_add'] as List? ?? const [])) '$x'];
+  if (lunch?['status'] != 'ok') {
+    return g == null ? '급식 정보가 없어 겹침은 확인하지 못했어요' : '$g 식품군을 채워요 · 급식 정보는 없어요';
+  }
+  if (lunch?['partial'] == true) {
+    // 식품군을 모르는 점심 메뉴가 있어 '점심에 없던'을 단정하지 않는다
+    return g == null ? '점심 일부 메뉴는 식품군을 확인하지 못했어요' : '$g 식품군을 채워요 · 점심 일부 메뉴는 식품군 미확인';
+  }
+  if (lunch?['estimated'] == true) {
+    // 점심 식품군 일부가 이름 규칙 추정(state §6)이라 '점심에 없던'을 단정하지 않고 추정 기준을 밝힌다(PR #265 리뷰)
+    const basis = '점심 식품군 추정 기준';
+    if (add.isNotEmpty && !(g != null && add.contains(g))) {
+      return g == null ? '저녁엔 ${add.join('·')}도 더해 보세요 · $basis' : '$g 식품군을 채워요 · 저녁엔 ${add.join('·')}도 더해 보세요 · $basis';
+    }
+    return g == null ? '오늘 점심 식품군(추정)을 반영한 추천이에요' : '$g 식품군을 채워요 · $basis';
+  }
+  if (g != null && add.contains(g)) return '점심에 없던 $g${josaEulReul(g)} 채워요';
+  if (add.isNotEmpty) return g == null ? '저녁엔 ${add.join('·')}도 더해 보세요' : '$g 식품군을 채워요 · 저녁엔 ${add.join('·')}도 더해 보세요';
+  return g == null ? '오늘 점심 식품군을 반영한 추천이에요' : '$g 식품군을 채워요';
 }
 
 /// 이전에 고른 후보가 지금 목록에 없으면 첫 후보를 보여 준다(보이는 것과 보내는 것을 같게).
@@ -789,16 +801,16 @@ class _ChallengeCards extends StatelessWidget {
                       child: Center(
                           child: c.vegId == null
                               ? const Ic('plus', size: 20, color: C.blue)
-                              : Text(veggies[c.vegId]!.emoji, style: const TextStyle(fontSize: 20))),
+                              : Text(vegFor(c.vegId!).emoji, style: const TextStyle(fontSize: 20))),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                        child: Text(c.vegId == null ? '채소 고르기' : veggies[c.vegId]!.name,
+                        child: Text(c.vegId == null ? '채소 고르기' : vegFor(c.vegId!).name,
                             maxLines: 1, overflow: TextOverflow.ellipsis, style: T.s(c.vegId == null ? 15 : 17, 24, w: FontWeight.w700))),
                   ]),
                   const SizedBox(height: 8),
                   if (c.vegId == null)
-                    Text(m.isDemo ? '아직 시작 전이에요' : '도전 채소 저장은 준비 중이에요', style: T.c12m)
+                    Text('아직 시작 전이에요', style: T.c12m)
                   else ...[
                     Text.rich(TextSpan(children: [
                       TextSpan(text: '한 입 도장 ', style: T.c12m),

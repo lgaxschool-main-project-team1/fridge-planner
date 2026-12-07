@@ -9,11 +9,12 @@ from fractions import Fraction
 from typing import Any
 
 from app.planning import allergens
-from app.planning.catalog import PANTRY, Catalog, load_catalog
+from app.planning.catalog import PANTRY, Catalog, is_data_reviewed, load_catalog
 from app.planning.conditions import ProductFacts, _product_facts, parse
+from app.planning.measures import household_reading
 from app.planning.planner import active_rows
 from app.planning.quantities import merge_amounts
-from app.planning.rules import _entry, check_combo
+from app.planning.rules import _entry, check_combo, row_codes
 
 PHOTO_LIMIT = 6
 VEGETABLE_NAME = re.compile(r"[가-힣A-Za-z ]{1,20}")
@@ -105,8 +106,11 @@ def _presence_index(rows):
 
 
 class R3MenuTools:
-    def __init__(self, catalog: Catalog | None = None):
+    def __init__(self, catalog: Catalog | None = None, *, list_catalog: Catalog | None = None):
         self.catalog = catalog if catalog is not None else load_catalog()
+        # menu_list may read a wider catalog than recommendations: reviewed recipe menus
+        # (#261 PM) join the family pre-check list, while rank_menus keeps ``catalog``.
+        self.list_catalog = list_catalog
 
     def _conditions(self, conditions, excluded_ingredient_ids):
         parsed = parse(conditions, self.catalog)
@@ -260,9 +264,19 @@ class R3MenuTools:
             )
         else:
             eligible.sort(key=_legacy_order(Counter(recent_list), counts))
-        familiar = [item for item in eligible if not item["is_new"]]
-        fresh = [item for item in eligible if item["is_new"]]
-        selected = familiar[: CANDIDATE_LIMIT - 1] + fresh if fresh else eligible
+        not_recent = [item for item in eligible if item["menu_id"] not in recent]
+        repeats = [item for item in eligible if item["menu_id"] in recent]
+        favorites_not_recent = [item for item in not_recent if not item["is_new"]]
+        fresh = [item for item in not_recent if item["is_new"]]
+        if fresh:
+            selected = (
+                favorites_not_recent[: CANDIDATE_LIMIT - 1]
+                + fresh
+                + favorites_not_recent[CANDIDATE_LIMIT - 1 :]
+            )
+        else:
+            selected = not_recent
+        selected += repeats
         return {
             "candidates": selected[:CANDIDATE_LIMIT],
             "rejected": rejected,
@@ -389,7 +403,9 @@ class R3MenuTools:
         cond = self._conditions(conditions, excluded_ingredient_ids)
         result.update(_served(combo, cond))
         result["child_tip"] = _child_tip(combo) if cond.servings["children"] else None
-        amounts = merge_amounts(active_rows(combo, cond), cond.servings)
+        amounts = merge_amounts(
+            active_rows(combo, cond), cond.servings, combo.get("recipe_servings")
+        )
         presence_by_id = _presence_index(presence)
         missing = {
             row["ingredient_id"]
@@ -457,6 +473,9 @@ class R3MenuTools:
                 if "facts_doubts" in target:
                     # Why the source data alone is not enough (shown to the parent).
                     row["facts_doubts"] = target["facts_doubts"]
+                if "check_allergens" in target:
+                    # Allergens some products contain: what to look for on the label.
+                    row["check_allergens"] = target["check_allergens"]
                 pending.append(row)
             elif code == "allergy_unknown":
                 for allergen in target["allergens"]:
@@ -634,7 +653,9 @@ class R3MenuTools:
                     "need_min": row["min"],
                     "need_max": row["max"],
                 }
-                for row in merge_amounts(active_rows(combo, cond), cond.servings)
+                for row in merge_amounts(
+                    active_rows(combo, cond), cond.servings, combo.get("recipe_servings")
+                )
                 if row["ingredient_id"] in missing
             ]
             if can_shop
@@ -793,24 +814,47 @@ class R3MenuTools:
             plan["status"] = "excluded"
         return plan
 
-    def menu_list(self, conditions, *, query=None, offset=0, limit=20, favorite_menu_ids=()):
+    def menu_list(
+        self,
+        conditions,
+        *,
+        query=None,
+        food_group=None,
+        offset=0,
+        limit=20,
+        favorite_menu_ids=(),
+        favorite_only=False,
+        sort_by="favorites_first",
+    ):
         """Menus a parent may browse before the family confirmation (사전 확인·후보군) and
         for favorite chips and search (기획서 30·32쪽). R3 draft until the R2·R3·R6
         contract: listing is neither a confirmation nor an approval.
 
-        Lists the latest version of every catalog menu that is not retired and passes
+        Lists the latest version of every catalog menu that is not retired, has a complete
+        team data review (``data_review``, human or AI) and passes
         this household's conditions with the same acceptance as
         ``rank_menus`` (only A8 confirmations may remain, given in ``needs_confirmation``).
         Today's school lunch and challenge do not filter it. Order: favorites, then name
         (temporary until #240 decides the order).
 
-        No team data review is required (사용자 결정 2026-12-03): the parent's own
-        confirmation is the filter.
+        Team data review is required (#254 option 1, replacing the 2026-12-03 decision):
+        recipes are reviewed before the Tool, which then judges only per family.
 
         ``status``: ok | not_found (search matched no menu) | no_menu (catalog has no
-        listable menu: "준비 중") | excluded (every matching menu fails the
+        reviewed listable menu: "준비 중") | excluded (every matching menu fails the
         conditions) | allergy_status_missing | allergy_unresolved | conditions_invalid.
         """
+        if self.list_catalog is not None and self.list_catalog is not self.catalog:
+            return R3MenuTools(self.list_catalog).menu_list(
+                conditions,
+                query=query,
+                food_group=food_group,
+                offset=offset,
+                limit=limit,
+                favorite_menu_ids=favorite_menu_ids,
+                favorite_only=favorite_only,
+                sort_by=sort_by,
+            )
         if (
             type(offset) is not int  # bool is an int subclass: reject True/False
             or type(limit) is not int
@@ -818,6 +862,10 @@ class R3MenuTools:
             or not 1 <= limit <= 50
         ):
             raise ValueError("offset must be >= 0 and limit 1..50")
+        if food_group is not None and food_group not in FOOD_GROUP_ORDER:
+            raise ValueError("unknown food group")
+        if sort_by not in ("favorites_first", "name"):
+            raise ValueError("unknown menu list sort")
         result = {"status": None, "total": 0, "items": [], "next_offset": None}
         cond = self._conditions({**conditions, "school_meal": None, "challenge": None}, ())
         if cond.invalid_fields:
@@ -827,35 +875,40 @@ class R3MenuTools:
         if cond.allergy_status == "missing":
             return {**result, "status": "allergy_status_missing"}
         # published() judges the latest version only, so a retired one hides older ones.
-        menus = self.catalog.published(("candidate", "testing", "verified"))
+        menus = [
+            c
+            for c in self.catalog.published(("candidate", "testing", "verified"))
+            if is_data_reviewed(c)
+        ]
         if not menus:
             return {**result, "status": "no_menu"}
         text = query.strip() if isinstance(query, str) else ""
         if text:
             menus = [c for c in menus if text in c["name"]]
-            if not menus:
-                return {**result, "status": "not_found"}
+        if food_group is not None:
+            menus = [c for c in menus if MAIN_FOOD_GROUPS.get(c["main_category"]) == food_group]
+        if not menus:
+            return {**result, "status": "not_found"}
         favorites = set(favorite_menu_ids)
         items = []
         for combo in menus:
-            issues, confirm = check_combo(combo, cond, self.catalog)
-            if issues or any(item["code"] not in A8_CONFIRMATIONS for item in confirm):
-                continue
-            items.append(
-                {
-                    "menu_id": combo["combo_id"],
-                    "version": combo["version"],
-                    "name": combo["name"],
-                    "main_food_group": MAIN_FOOD_GROUPS.get(combo["main_category"]),
-                    "favorite": combo["combo_id"] in favorites,
-                    "cooking_confirmed": combo["status"] == "verified",
-                    "time_measured": (combo.get("time") or {}).get("measured") is True,
-                    "needs_confirmation": sorted({item["code"] for item in confirm}),
-                }
-            )
+            listed = self._listable_menu(combo, cond)
+            if listed is not None:
+                item, _ = listed
+                items.append({**item, "favorite": item["menu_id"] in favorites})
         if not items:
             return {**result, "status": "excluded"}
-        items.sort(key=lambda item: (not item["favorite"], item["name"]))
+        if favorite_only:
+            items = [item for item in items if item["favorite"]]
+            if not items:
+                return {**result, "status": "not_found"}
+        items.sort(
+            key=lambda item: (
+                sort_by == "favorites_first" and not item["favorite"],
+                item["name"],
+                item["menu_id"],
+            )
+        )
         end = offset + limit
         return {
             "status": "ok",
@@ -863,6 +916,79 @@ class R3MenuTools:
             "items": items[offset:end],
             "next_offset": end if end < len(items) else None,
         }
+
+    def _listable_menu(self, combo, cond):
+        issues, confirm = check_combo(combo, cond, self.catalog)
+        if issues or any(item["code"] not in A8_CONFIRMATIONS for item in confirm):
+            return None
+        return (
+            {
+                "menu_id": combo["combo_id"],
+                "version": combo["version"],
+                "name": combo["name"],
+                "main_food_group": MAIN_FOOD_GROUPS.get(combo["main_category"]),
+                "cooking_confirmed": combo["status"] == "verified",
+                "time_measured": (combo.get("time") or {}).get("measured") is True,
+                "needs_confirmation": sorted({item["code"] for item in confirm}),
+            },
+            confirm,
+        )
+
+    def reviewed_menu_detail(self, conditions, menu_id):
+        """Return ingredients for a parent-facing listing eligible under current conditions."""
+        if self.list_catalog is not None and self.list_catalog is not self.catalog:
+            return R3MenuTools(self.list_catalog).reviewed_menu_detail(conditions, menu_id)
+        combo = self._latest(menu_id)
+        if (
+            combo is None
+            or combo["status"] not in ("candidate", "testing", "verified")
+            or not is_data_reviewed(combo)
+        ):
+            return None
+        cond = self._conditions({**conditions, "school_meal": None, "challenge": None}, ())
+        listed = self._listable_menu(combo, cond)
+        if listed is None:
+            return None
+        item, confirm = listed
+        label_checks = {
+            issue["target"]["ingredient_id"]: issue["target"].get("check_allergens", [])
+            for issue in confirm
+            if issue["code"] == "label_unconfirmed"
+        }
+        label_ids = set(label_checks)
+        rows = active_rows(combo, cond)
+        codes_by_ingredient = {}
+        for row in rows:
+            codes_by_ingredient.setdefault(row["ingredient_id"], set()).update(
+                row_codes(self.catalog, cond, row)
+            )
+        ingredients = []
+        for row in merge_amounts(rows, cond.servings, combo.get("recipe_servings")):
+            ingredient_id = row["ingredient_id"]
+            codes = codes_by_ingredient[ingredient_id]
+            ingredients.append(
+                {
+                    "ingredient_id": ingredient_id,
+                    "name": row["name"],
+                    "unit": row["unit"],
+                    "amount": None
+                    if row["min"] is None
+                    else {"min": row["min"], "max": row["max"]},
+                    "amount_basis": row.get("amount_basis"),
+                    # Kitchen wording for grams (약 2½작은술 (12g)); display only.
+                    "display_amount": household_reading(
+                        row["name"], row["unit"], row["min"], row["max"]
+                    ),
+                    "pantry": ingredient_id in PANTRY,
+                    "allergen_ingredients": (
+                        None
+                        if ingredient_id in label_ids
+                        else sorted(allergens.ALLERGENS[code] for code in codes)
+                    ),
+                    "check_allergens": label_checks.get(ingredient_id, []),
+                }
+            )
+        return {**item, "ingredients": ingredients, "product_check_ids": sorted(label_ids)}
 
     def _challenge_passes(self, combo, cond, vegetable):
         # A choice is not an approval: unchecked labels are asked at A8, anything else skips.

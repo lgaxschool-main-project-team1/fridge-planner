@@ -1,11 +1,11 @@
 """List and read approved plans without exposing their stored graph state."""
 
 import logging
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Header, Query, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, ValidationError
 from pymysql.err import MySQLError
@@ -14,6 +14,14 @@ from app.api.auth import AuthenticatedUser, get_authenticated_user
 from app.api.errors import api_error, documented_errors
 from app.db.connection import open_mysql
 from app.db.dinner_plans import InvalidDinnerPlanData, list_dinner_plans, read_dinner_plan
+from app.db.meal_records import MealRecordChildNotFound
+from app.jobs.creation import IdempotencyConflict
+from app.jobs.meal_checks import (
+    MealCheckConflict,
+    MealCheckForbidden,
+    MealCheckNotFound,
+    open_meal_check,
+)
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1/households/{hid}/dinner-plans", tags=["dinner plans"])
@@ -192,3 +200,74 @@ def get_dinner_plan(
         return _store_error(error)
     response.headers["Cache-Control"] = "no-store"
     return detail
+
+
+class MealCheckRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    child_id: UUID
+
+
+class MealCheckAccepted(BaseModel):
+    job_id: UUID
+    status: Literal["needs_input"] = "needs_input"
+
+
+@router.post(
+    "/{plan_id}/meal-check",
+    status_code=202,
+    response_model=MealCheckAccepted,
+    responses=documented_errors(401, 403, 404, 409, 500, 503),
+)
+def start_meal_check(
+    hid: UUID,
+    plan_id: UUID,
+    request: MealCheckRequest,
+    response: Response,
+    user: ActiveUser,
+    idempotency_key: Annotated[UUID, Header(alias="Idempotency-Key")],
+) -> MealCheckAccepted | JSONResponse:
+    if error := _access_error(user, hid):
+        return error
+    if not user.is_parent_in(str(hid)):
+        return _meal_check_forbidden()
+    try:
+        with open_mysql() as connection:
+            job_id = open_meal_check(
+                connection,
+                household_id=str(hid),
+                actor_id=user.user_id,
+                plan_id=str(plan_id),
+                child_id=str(request.child_id),
+                idempotency_key=idempotency_key,
+                now=datetime.now(UTC),
+            )
+        accepted = MealCheckAccepted(job_id=job_id)
+    except (MealCheckNotFound, MealRecordChildNotFound):
+        return _not_found()
+    except MealCheckForbidden:
+        return _meal_check_forbidden()
+    except MealCheckConflict:
+        return api_error(
+            409,
+            "MEAL_CHECK_CONFLICT",
+            "현재 식후 기록과 작업 상태를 다시 확인해 주세요.",
+            no_store=True,
+        )
+    except IdempotencyConflict:
+        return api_error(
+            409,
+            "IDEMPOTENCY_CONFLICT",
+            "같은 요청 키에 다른 아이를 지정할 수 없습니다.",
+            no_store=True,
+        )
+    except (InvalidDinnerPlanData, ValidationError) as error:
+        return _data_error(error)
+    except (MySQLError, OSError, KeyError, ValueError) as error:
+        return _store_error(error)
+    response.headers["Cache-Control"] = "no-store"
+    return accepted
+
+
+def _meal_check_forbidden() -> JSONResponse:
+    return api_error(403, "FORBIDDEN", "보호자만 식후 기록을 정정할 수 있습니다.", no_store=True)

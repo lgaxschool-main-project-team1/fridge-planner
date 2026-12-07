@@ -26,6 +26,8 @@ class AppModel extends ChangeNotifier {
     challenge = session.isDemo
         ? ChallengeStore(demo: true)
         : ChallengeStore(demo: false, api: session.api, hid: session.householdId, isParent: session.isParent);
+    // 홈은 AppModel만 구독한다. 도전 조회가 늦게 끝나도 채소 배지·'오늘은 도전 쉬기'가 갱신되게 알림을 잇는다(PR 267 리뷰).
+    challenge.addListener(notifyListeners);
     challenge.load(); // 부모만 조회(구성원은 403이라 부르지 않는다)
     _newDinner();
   }

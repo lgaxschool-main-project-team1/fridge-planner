@@ -169,9 +169,11 @@ def check_combo(
                 if facts is not None
                 else rt
             )
-            confirm.append(
-                _entry("label_unconfirmed", "label", label_target, f"{row['name']}: 성분표 미확인")
-            )
+            message = f"{row['name']}: 성분표 미확인"
+            if check := catalog.label_check_allergens(iid):
+                label_target = {**label_target, "check_allergens": check}
+                message += f" (제품에 따라 {'·'.join(check)} 포함 가능)"
+            confirm.append(_entry("label_unconfirmed", "label", label_target, message))
 
     if cond.allergy_status == "unknown" and not any(
         e["code"] == "allergy_unknown" for e in confirm
@@ -180,10 +182,13 @@ def check_combo(
             _entry("allergy_status_unknown", "allergy", target, "가족 알레르기 정보 확인 필요")
         )
 
-    # 3) Portion: fixed (per-batch) amounts are reviewed for basis ±1 people.
+    # 3) Portion: fixed (per-batch) amounts are reviewed for basis ±1 people, unless the
+    # menu's recipe servings let the Tool scale them to the household.
     people = cond.servings["adults"] + cond.servings["children"]
     basis = combo["servings_basis"]["adults"] + combo["servings_basis"]["children"]
-    has_fixed = any("fixed" in i["amount"] for i in combo["ingredients"])
+    has_fixed = not combo.get("recipe_servings") and any(
+        "fixed" in i["amount"] for i in combo["ingredients"]
+    )
     if people < 1 or (has_fixed and abs(people - basis) > 1):
         issues.append(
             _entry(

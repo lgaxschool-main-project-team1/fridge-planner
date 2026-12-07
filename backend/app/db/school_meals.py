@@ -1,13 +1,19 @@
 """Persist school meals confirmed by a parent in graph C."""
 
 import json
-from contextlib import closing
+import time
+from contextlib import closing, suppress
 from hashlib import sha256
 from typing import Any
 from uuid import UUID
 
+from pymysql.err import MySQLError, OperationalError
+
 from app.db.connection import open_mysql
 from app.planning.school_meal import rows_from_confirmation
+
+_RETRYABLE_MYSQL_CODES = frozenset({1205, 1213, 2006, 2013})
+_SAVE_ATTEMPTS = 3
 
 
 class SchoolMealSaveConflict(ValueError):
@@ -62,6 +68,22 @@ def save_school_meals(source_id: str, rows: list[dict[str, Any]], job_id: str) -
     payload = json.dumps(confirmed, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     payload_hash = sha256(payload.encode("utf-8")).digest()
 
+    for attempt in range(1, _SAVE_ATTEMPTS + 1):
+        try:
+            return _save_school_meals_once(source_id, confirmed, job_id, payload_hash)
+        except OperationalError as error:
+            code = error.args[0] if error.args else None
+            if code not in _RETRYABLE_MYSQL_CODES or attempt == _SAVE_ATTEMPTS:
+                raise
+            # Every attempt opens a fresh transaction. A committed receipt also
+            # makes retry safe if the prior commit response was lost.
+            time.sleep(0.2 * attempt)
+    raise AssertionError("unreachable")
+
+
+def _save_school_meals_once(
+    source_id: str, confirmed: list[dict[str, Any]], job_id: str, payload_hash: bytes
+) -> int:
     with open_mysql() as connection, closing(connection.cursor()) as cursor:
         connection.begin()
         try:
@@ -144,5 +166,6 @@ def save_school_meals(source_id: str, rows: list[dict[str, Any]], job_id: str) -
             connection.commit()
             return applied_count
         except Exception:
-            connection.rollback()
+            with suppress(MySQLError):
+                connection.rollback()
             raise
