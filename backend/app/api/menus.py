@@ -99,6 +99,8 @@ class MenuIngredient(BaseModel):
     display_amount: str | None = None
     pantry: bool
     allergen_ingredients: list[str] | None
+    # Label-check rows only: allergens some products contain (look for them on the label).
+    check_allergens: list[str] = Field(default_factory=list)
 
 
 class ProductCheck(BaseModel):

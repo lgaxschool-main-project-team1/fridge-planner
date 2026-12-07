@@ -6,10 +6,12 @@ import pytest
 from planning_helpers import confirmed_conditions
 
 from app.planning.catalog import IMPORTED, load_catalog
-from app.planning.importers.foodsafety_catalog import DRAFTS, build
+from app.planning.importers.foodsafety_catalog import build, stored_inputs
 from app.planning.menu_tools import R3MenuTools
 
 MILK_WORDS = ("우유", "치즈", "버터", "생크림", "요거트", "요구르트")
+# Named like dairy but not dairy (the per-name allergen table gives 땅콩, 대두 only).
+NOT_DAIRY = ("땅콩버터",)
 
 
 @pytest.fixture(scope="module")
@@ -34,7 +36,8 @@ def test_opt_in_catalog_loads_seed_and_every_imported_menu(full, seed):
 
 
 def test_stored_files_match_the_importer(seed):
-    combos, ingredients, _ = build(json.loads(DRAFTS.read_text("utf-8")), seed)
+    drafts, corrections, review = stored_inputs()
+    combos, ingredients, _ = build(drafts, seed, corrections, review)
     assert combos == json.loads(IMPORTED[0].read_text("utf-8"))
     assert ingredients == json.loads(IMPORTED[1].read_text("utf-8"))
 
@@ -66,7 +69,11 @@ def test_milk_allergy_removes_every_menu_with_a_dairy_row():
     dairy = {
         c["combo_id"]
         for c in imported(full)
-        if any(word in row["name"] for row in c["ingredients"] for word in MILK_WORDS)
+        if any(
+            word in row["name"] and row["name"] not in NOT_DAIRY
+            for row in c["ingredients"]
+            for word in MILK_WORDS
+        )
     }
     assert dairy and dairy <= rejected
     assert not dairy & {c["menu_id"] for c in result["candidates"]}

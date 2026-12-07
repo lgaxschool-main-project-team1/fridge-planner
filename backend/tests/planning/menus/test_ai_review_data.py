@@ -7,8 +7,10 @@ import re
 import pytest
 from conftest import base_conditions
 
+from app.planning import allergens
 from app.planning.catalog import (
     AI_REVIEWS,
+    DATA_DIR,
     attach_reviews,
     content_hash,
     is_data_reviewed,
@@ -18,21 +20,34 @@ from app.planning.menu_tools import R3MenuTools
 from app.planning.quantities import amount_range, merge_amounts
 
 RECORDS = json.loads(AI_REVIEWS.read_text("utf-8"))
-# Allergy-relevant words that must not appear in the steps without an ingredient row
-# (batch-01 rule `unlisted_in_steps`); a keyword check, so the AI passes still read steps.
-STEP_KEYWORDS = (
-    "간장",
-    "된장",
-    "고추장",
-    "달걀",
-    "우유",
-    "버터",
-    "밀가루",
-    "새우",
-    "땅콩",
-    "돼지",
-    "소고기",
-    "닭",
+# Allergy-relevant words in the steps and the allergen an ingredient row must then carry
+# (batch-01 rule `unlisted_in_steps`). Matched by code, not by name, so 쇠고기/계란/대하
+# rows satisfy 소고기/달걀/새우 in the steps; the AI passes still read the steps.
+STEP_KEYWORDS = {
+    "간장": "대두",
+    "된장": "대두",
+    "고추장": "대두",
+    "달걀": "알류",
+    "우유": "우유",
+    "버터": "우유",
+    "밀가루": "밀",
+    "새우": "새우",
+    "땅콩": "땅콩",
+    "돼지": "돼지고기",
+    "소고기": "쇠고기",
+    "닭": "닭고기",
+}
+# Words that contain a keyword but are not that food (zucchini, peanut butter).
+NOT_KEYWORD = ("돼지호박", "땅콩버터")
+# Servings the source states ("[ 2인분 ]", "1인분 기준"). F0805's 5인분 is its sauce only.
+STATED = {
+    f"F{int(d['source']['rcp_seq']):04d}": d["servings_in_source"]
+    for d in json.loads((DATA_DIR / "imports" / "foodsafety_drafts.json").read_text("utf-8"))
+    if d["servings_in_source"]
+}
+PARTIAL_SERVINGS = {"F0805"}
+SOURCE_REFERENCES = json.loads(
+    (DATA_DIR / "reviews" / "foodsafety_servings_sources.json").read_text("utf-8")
 )
 
 
@@ -47,6 +62,36 @@ def reviewed_menus(catalog):
 
 def test_every_record_attaches_to_its_menu(full):
     assert {c["combo_id"] for c in reviewed_menus(full)} == {r["combo_id"] for r in RECORDS}
+
+
+def test_book_and_publication_references_have_versioned_review_records():
+    by_id = {record["combo_id"]: record for record in RECORDS}
+    assert SOURCE_REFERENCES
+    for menu_id, evidence in SOURCE_REFERENCES.items():
+        assert evidence["url"].startswith(
+            ("https://www.foodsafetykorea.go.kr/", "https://www.10000recipe.com/recipe/")
+        )
+        assert evidence["basis"].strip()
+        assert by_id[menu_id]["recipe_servings"] == evidence["servings"]
+        assert by_id[menu_id]["servings_source"] == "source"
+
+
+# The book page says 1인분, but its own 1인분 kcal is far below the listed amounts (꼬막
+# 1,000g at 70kcal), so the label is not taken as evidence (#276: 지훈 결정, hold).
+# F0125·F0181·F0298·F0644·F3244: same check against the draft's nutrition (#278 review);
+# F0242·F3276 from the same check over every source-stated record (F3276: recipe line);
+# F3297 when the check was redone with K-FIND (식약처 영양성분 DB) values: its source 2인분
+# also differs from both passes (3). API kcal alone does not hold a menu (F3572·F3574 kept).
+SOURCE_LABEL_CONFLICTS = (
+    *("F0125", "F0137", "F0162", "F0163", "F0181", "F0242"),
+    *("F0298", "F0644", "F3244", "F3276", "F3297"),
+)
+
+
+@pytest.mark.parametrize("menu_id", SOURCE_LABEL_CONFLICTS)
+def test_book_label_that_contradicts_its_page_stays_held(full, menu_id):
+    assert menu_id not in SOURCE_REFERENCES
+    assert not is_data_reviewed(full.get(menu_id, 1))
 
 
 def test_changed_content_drops_the_review(full):
@@ -64,21 +109,37 @@ def test_changed_content_drops_the_review(full):
 @pytest.mark.parametrize("record", RECORDS, ids=lambda r: r["combo_id"])
 def test_reviewed_menu_invariants(full, record):
     combo = full.get(record["combo_id"], record["version"])
-    # Both passes estimated the same recipe servings, and that is what the menu uses.
     passes = record["data_review"]["passes"]
-    assert {p["recipe_servings"] for p in passes} == {record["recipe_servings"]}
     assert combo["recipe_servings"] == record["recipe_servings"] >= 1
     # PM (#261): stated and estimated servings are told apart, and an estimate needs a basis.
-    assert record["servings_source"] in {"source", "ai_estimate"}
+    # Servings the source states for the whole recipe win (#276: 지훈 결정, no picking an
+    # estimate); the passes stay as the models judged them.
+    stated = STATED.get(record["combo_id"])
+    if evidence := SOURCE_REFERENCES.get(record["combo_id"]):
+        assert stated is None or stated == evidence["servings"]
+        stated = evidence["servings"]
+    if stated and record["combo_id"] not in PARTIAL_SERVINGS:
+        assert record["servings_source"] == "source"
+        assert record["recipe_servings"] == stated
+    else:
+        # Both passes estimated the same recipe servings, and that is what the menu uses.
+        assert record["servings_source"] == "ai_estimate"
+        assert {p["recipe_servings"] for p in passes} == {record["recipe_servings"]}
     assert combo["recipe_servings_source"] == record["servings_source"]
     assert all(isinstance(p["servings_basis"], str) and p["servings_basis"].strip() for p in passes)
-    names = " ".join(i["name"] for i in combo["ingredients"])
+    codes = set()
+    for ing in combo["ingredients"]:
+        codes |= set(full.ingredient_allergens(ing["ingredient_id"]))
+        codes |= allergens.normalize_all(ing["allergens"])
     for step in combo["common_steps"]:
         text = step["text"]
         assert "?" not in text, text  # garbled source step
-        for word in STEP_KEYWORDS:
-            if word in text:
-                assert word in names, f"{word} in steps but not in ingredients"
+        plain = text
+        for compound in NOT_KEYWORD:
+            plain = plain.replace(compound, "")
+        for word, allergen in STEP_KEYWORDS.items():
+            if word in plain:
+                assert allergens.normalize_all([allergen]) <= codes, f"{word} in steps, no row"
     assert re.search(r"[.다]\s*$", combo["common_steps"][-1]["text"]), "last step cut off"
     for ing in combo["ingredients"]:
         assert ing["ingredient_id"] in full.ingredients

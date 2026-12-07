@@ -121,6 +121,13 @@ class DinnerFlow extends ChangeNotifier {
   int _gen = 0; // reset()마다 증가: 이전 흐름의 늦은 응답을 버린다
   List<Json> fridgeRequired = const []; // 사진 요청 때 받은 필요 재료(전체 목록 표시용)
   String? selectedCandidate;
+  /// 시작 전 부모가 고른 '오늘은 도전 쉬기'(#213). 이번 시작 요청에만 쓰고 저장하지 않는다.
+  bool skipChallenge = false;
+
+  void toggleSkipChallenge() {
+    skipChallenge = !skipChallenge;
+    _notify();
+  }
   bool _disposed = false;
 
   String get _key => 'dinnerJob:$scope:$mealDate';
@@ -192,14 +199,18 @@ class DinnerFlow extends ChangeNotifier {
     _notify();
   }
 
-  Future<void> start() async {
+  /// [skipChallenge]: 부모의 '오늘은 도전 쉬기'(#213). 이 저녁만 도전 채소 없이 추천하고 2주 설정은 그대로 둔다.
+  Future<void> start({bool skipChallenge = false}) async {
     if (starting) return;
     starting = true;
     error = null;
     _notify();
     try {
       final gen = _gen;
-      final id = await backend.startDinner(mealDate);
+      final b = backend;
+      final id = (skipChallenge && b is ChallengeSkipStart)
+          ? await (b as ChallengeSkipStart).startDinnerSkippingChallenge(mealDate)
+          : await b.startDinner(mealDate);
       // 그사이 흐름이 폐기·초기화됐으면 작업을 연결하지 않는다(폐기된 흐름의 폴링 방지)
       if (_disposed || gen != _gen) return;
       await prefs.setString(_key, id);
@@ -274,6 +285,7 @@ class DinnerFlow extends ChangeNotifier {
     plan = null;
     fridgeRequired = const [];
     selectedCandidate = null;
+    skipChallenge = false;
     error = null;
     _notify();
   }

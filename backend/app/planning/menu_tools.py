@@ -463,6 +463,9 @@ class R3MenuTools:
                 if "facts_doubts" in target:
                     # Why the source data alone is not enough (shown to the parent).
                     row["facts_doubts"] = target["facts_doubts"]
+                if "check_allergens" in target:
+                    # Allergens some products contain: what to look for on the label.
+                    row["check_allergens"] = target["check_allergens"]
                 pending.append(row)
             elif code == "allergy_unknown":
                 for allergen in target["allergens"]:
@@ -937,11 +940,12 @@ class R3MenuTools:
         if listed is None:
             return None
         item, confirm = listed
-        label_ids = {
-            issue["target"]["ingredient_id"]
+        label_checks = {
+            issue["target"]["ingredient_id"]: issue["target"].get("check_allergens", [])
             for issue in confirm
             if issue["code"] == "label_unconfirmed"
         }
+        label_ids = set(label_checks)
         rows = active_rows(combo, cond)
         codes_by_ingredient = {}
         for row in rows:
@@ -971,6 +975,7 @@ class R3MenuTools:
                         if ingredient_id in label_ids
                         else sorted(allergens.ALLERGENS[code] for code in codes)
                     ),
+                    "check_allergens": label_checks.get(ingredient_id, []),
                 }
             )
         return {**item, "ingredients": ingredients, "product_check_ids": sorted(label_ids)}

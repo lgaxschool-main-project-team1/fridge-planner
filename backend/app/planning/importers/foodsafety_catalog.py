@@ -5,8 +5,9 @@ loaded only with ``load_catalog(include_imported=True)``: they have no team data
 review yet (#239), so recommendations, lists and the demo do not read them.
 
 Safety (CLAUDE.md allergy rules): an ingredient missing from the reviewed master gets
-a generated ID, allergen codes guessed from its name (over-inclusive, so a family
-allergy can only remove more menus), ``processed: true`` so the parent must confirm
+a generated ID, allergen codes from the two-model table (``INGREDIENT_REVIEW``, their
+union) or else guessed from its name (over-inclusive, so a family allergy can only
+remove more menus), ``processed: true`` so the parent must confirm
 the product label before approval, and ``food_group: 미확인`` so no score counts it.
 Nothing the source does not say is invented: no challenge options (child awareness
 not reviewed), no health tip text, and amounts the source lacks stay ``적당량``.
@@ -26,12 +27,21 @@ from app.planning.importers.foodsafety import suggest_allergens
 DRAFTS = DATA_DIR / "imports" / "foodsafety_drafts.json"
 COMBOS_OUT = DATA_DIR / "foodsafety_combos.json"
 INGREDIENTS_OUT = DATA_DIR / "foodsafety_ingredients.json"
+# AI review follow-ups (#254, #262): ingredient lists rebuilt from the source lines (each
+# row quotes the source) and allergen codes judged per ingredient name by two models.
+CORRECTIONS = DATA_DIR / "imports" / "foodsafety_corrections.json"
+INGREDIENT_REVIEW = DATA_DIR / "imports" / "foodsafety_ingredient_review.json"
 
 # shortcut: the source gives no servings, so every recipe is one batch for 2 adults
 # and 1 child; replace per recipe when the team reviews its amounts.
 SERVINGS_BASIS = {"adults": 2, "children": 1}
 CHILD_TIP = "다 익으면 아이 몫을 먼저 덜어 아이 그릇에 담아요"
-UNITS = {"g": "g", "ml": "ml", "개": "개", "Ts": "큰술", "ts": "작은술", "줌": "줌"}
+COUNT_UNITS = ("장", "마리", "컵", "알", "쪽", "뿌리", "대", "톨", "줄기", "송이", "모")
+UNITS = {
+    **{u: u for u in ("g", "ml", "개", "큰술", "작은술", "줌", *COUNT_UNITS)},
+    "Ts": "큰술",
+    "ts": "작은술",
+}
 # First ingredient whose name matches decides the school-meal overlap category.
 MAIN_CATEGORY = (
     ("닭고기", ("닭",)),
@@ -103,8 +113,51 @@ def main_category(names: list[str]) -> str:
     return "기타"
 
 
+def generated_ingredient(iid: str, name: str, review: dict[str, dict]) -> dict[str, Any]:
+    judged = review.get(name)
+    if judged is None:
+        return {
+            "ingredient_id": iid,
+            "name": name,
+            "allergens": guessed_codes(name),
+            "processed": True,
+            "food_group": "미확인",
+            "allergens_reviewed": False,
+            "note": "식품안전나라 레시피에서 추가, 이름 기반 알레르기 추정",
+        }
+    # AI judgement is not a person's review: allergens_reviewed stays False and the
+    # label check stays (processed), even for foods both models call raw.
+    return {
+        "ingredient_id": iid,
+        "name": name,
+        "allergens": sorted(judged["allergens"]),
+        "processed": True,
+        "food_group": "미확인",
+        "allergens_reviewed": False,
+        "allergens_source": "ai_dual_review",
+        "note": "식품안전나라 레시피에서 추가, 두 모델의 알레르기 판정 합집합",
+    }
+
+
+def corrected(draft: dict[str, Any], fix: dict[str, Any], catalog: Catalog) -> dict[str, Any]:
+    """The draft with its ingredient list rebuilt from quoted source lines."""
+    rows = [
+        {
+            "name": item["name"],
+            "amount": item["amount"],
+            "ingredient_id": catalog.id_for_name(item["name"]),
+        }
+        for item in fix["ingredients"]
+    ]
+    return {**draft, "ingredients": rows}
+
+
 def to_combo(
-    draft: dict[str, Any], combo_id: str, catalog: Catalog, generated: dict[str, dict]
+    draft: dict[str, Any],
+    combo_id: str,
+    catalog: Catalog,
+    generated: dict[str, dict],
+    review: dict[str, dict] | None = None,
 ) -> dict[str, Any] | None:
     rows = []
     for ing in draft["ingredients"]:
@@ -115,18 +168,7 @@ def to_combo(
         master = catalog.ingredients.get(iid) if iid else None
         if master is None:
             iid = generated_id(name)
-            generated.setdefault(
-                iid,
-                {
-                    "ingredient_id": iid,
-                    "name": name,
-                    "allergens": guessed_codes(name),
-                    "processed": True,
-                    "food_group": "미확인",
-                    "allergens_reviewed": False,
-                    "note": "식품안전나라 레시피에서 추가, 이름 기반 알레르기 추정",
-                },
-            )
+            generated.setdefault(iid, generated_ingredient(iid, name, review or {}))
             codes, processed = generated[iid]["allergens"], True
         else:
             codes, processed = [], bool(master["processed"])
@@ -176,11 +218,19 @@ def to_combo(
     }
 
 
-def build(drafts: list[dict], catalog: Catalog) -> tuple[list[dict], list[dict], list[str]]:
+def build(
+    drafts: list[dict],
+    catalog: Catalog,
+    corrections: dict[str, dict] | None = None,
+    review: dict[str, dict] | None = None,
+) -> tuple[list[dict], list[dict], list[str]]:
     combos, generated, skipped = [], {}, []
     for draft in drafts:
         combo_id = f"F{int(draft['source']['rcp_seq']):04d}"
-        combo = to_combo(draft, combo_id, catalog, generated)
+        fix = (corrections or {}).get(combo_id)
+        if fix and fix["fixable"]:
+            draft = corrected(draft, fix, catalog)
+        combo = to_combo(draft, combo_id, catalog, generated, review)
         if combo is None:
             skipped.append(draft["draft_id"])
         else:
@@ -188,9 +238,18 @@ def build(drafts: list[dict], catalog: Catalog) -> tuple[list[dict], list[dict],
     return combos, sorted(generated.values(), key=lambda i: i["ingredient_id"]), skipped
 
 
+def stored_inputs() -> tuple[list[dict], dict[str, dict], dict[str, dict]]:
+    """Drafts, per-menu corrections and the per-name allergen table as stored."""
+    corrections, review = (
+        json.loads(path.read_text("utf-8")) if path.exists() else {}
+        for path in (CORRECTIONS, INGREDIENT_REVIEW)
+    )
+    return json.loads(DRAFTS.read_text("utf-8")), corrections.get("menus", {}), review
+
+
 def main() -> int:
-    drafts = json.loads(DRAFTS.read_text("utf-8"))
-    combos, ingredients, skipped = build(drafts, load_catalog())
+    drafts, corrections, review = stored_inputs()
+    combos, ingredients, skipped = build(drafts, load_catalog(), corrections, review)
     for path, data in ((COMBOS_OUT, combos), (INGREDIENTS_OUT, ingredients)):
         path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", "utf-8")
     print(f"menus {len(combos)}, generated ingredients {len(ingredients)}, skipped {skipped}")
