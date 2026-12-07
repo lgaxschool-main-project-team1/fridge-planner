@@ -111,7 +111,7 @@ def _inspect_frame(capture: cv2.VideoCapture, index: int) -> bytes | str:
     if not ok:
         return "FRAME_ENCODING_FAILED"
     try:
-        return inspect_image(encoded.tobytes())
+        return inspect_image(encoded.tobytes(), check_faces_on_quality_failure=True)
     except ImageRejected as error:
         return error.code
     except ImageInspectionUnavailable:

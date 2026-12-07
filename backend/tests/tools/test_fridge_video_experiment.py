@@ -12,6 +12,7 @@ from app.tools import package_label_vision
 from app.tools.egg_tray_vision import EggTrayFrame, summarize_egg_tray
 from app.tools.errors import InvalidVisionResponse, VisionUnavailable
 from app.tools.fridge_video_confirmation import preview_video_confirmation
+from app.tools.images import validation
 
 INGREDIENTS = [{"ingredient_id": "onion", "name": "양파"}]
 
@@ -501,3 +502,28 @@ def test_uniform_sampling_does_not_send_neighbours_of_detected_face(tmp_path, mo
     assert frames[0.0] == b"0"
     assert frames[0.04] == "FACE_NEARBY"
     assert frames[0.2] == "FACE_DETECTED"
+
+
+@pytest.mark.parametrize(
+    ("brightness", "quality_error"), [(10, "IMAGE_LIGHTING"), (128, "IMAGE_BLURRY")]
+)
+def test_video_evaluates_faces_even_on_quality_rejected_frames(
+    monkeypatch, brightness, quality_error
+):
+    size = validation.MIN_SHORT_SIDE
+    frame = np.full((size, size, 3), brightness, dtype=np.uint8)
+    capture = Mock()
+    capture.read.return_value = (True, frame)
+    detector = Mock(side_effect=[True, False])
+    monkeypatch.setattr(validation, "_contains_face", detector)
+
+    assert experiment._inspect_frame(capture, 0) == "FACE_DETECTED"
+    assert experiment._inspect_frame(capture, 1) == quality_error
+    assert detector.call_count == 2
+
+    buffer = experiment.cv2.imencode(".jpg", frame)[1].tobytes()
+    detector.reset_mock()
+    with pytest.raises(validation.ImageRejected) as error:
+        validation.inspect_image(buffer)
+    assert error.value.code == quality_error
+    detector.assert_not_called()
