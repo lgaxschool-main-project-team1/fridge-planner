@@ -80,3 +80,28 @@ def test_verify_rejects_non_rs256_algorithm(verifier, claims):
 
     with pytest.raises(InvalidKakaoToken):
         verifier.verify(token, expected_nonce=NONCE)
+
+
+@pytest.mark.parametrize(("offset", "accepted"), [(15, True), (45, False)])
+def test_verify_allows_only_small_issued_at_clock_skew(
+    verifier, signing_key, claims, offset, accepted
+):
+    claims["iat"] = int(datetime.now(UTC).timestamp()) + offset
+    token = jwt.encode(claims, signing_key, algorithm="RS256", headers={"kid": KEY_ID})
+
+    if accepted:
+        assert verifier.verify(token, expected_nonce=NONCE).subject == claims["sub"]
+    else:
+        with pytest.raises(InvalidKakaoToken):
+            verifier.verify(token, expected_nonce=NONCE)
+
+
+@pytest.mark.parametrize(("seconds_ago", "accepted"), [(15, True), (45, False)])
+def test_verify_expiration_leeway(verifier, signing_key, claims, seconds_ago, accepted):
+    claims["exp"] = int(datetime.now(UTC).timestamp()) - seconds_ago
+    token = jwt.encode(claims, signing_key, algorithm="RS256", headers={"kid": KEY_ID})
+    if accepted:
+        assert verifier.verify(token, expected_nonce=NONCE).subject == claims["sub"]
+    else:
+        with pytest.raises(InvalidKakaoToken):
+            verifier.verify(token, expected_nonce=NONCE)

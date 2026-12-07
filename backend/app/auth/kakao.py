@@ -11,6 +11,7 @@ from jwt.exceptions import (
 
 KAKAO_ISSUER = "https://kauth.kakao.com"
 KAKAO_JWKS_URL = f"{KAKAO_ISSUER}/.well-known/jwks.json"
+_CLOCK_SKEW_SECONDS = 30
 
 
 class InvalidKakaoToken(ValueError):
@@ -55,6 +56,7 @@ class KakaoTokenVerifier:
                 algorithms=["RS256"],
                 audience=self._audience,
                 issuer=KAKAO_ISSUER,
+                leeway=_CLOCK_SKEW_SECONDS,
                 options={
                     "require": ["iss", "sub", "aud", "exp", "iat", "nonce"],
                     "strict_aud": True,
