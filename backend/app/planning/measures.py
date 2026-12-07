@@ -10,6 +10,8 @@ spoon (e.g. "올리브유 10g(2작은술)", "설탕 5g(1작은술)"), most use 1
 shown in ml (1g = 1ml). Count foods (양파, 달걀) stay in grams: no basis per piece.
 """
 
+import math
+
 TABLESPOON_G = 15  # 1큰술 (식품안전나라 원문 표기 기준)
 TEASPOON_G = 5  # 1작은술
 LARGEST_SPOON_G = 60  # above 4큰술 a scale or cup reads better than spoons
@@ -26,14 +28,8 @@ MINCED = ("다진 마늘", "다진마늘", "다진 생강", "다진생강", "다
 
 
 def _grams(value: float) -> str:
-    """Whole grams from 10g, half grams from 1g, one decimal below (display only)."""
-    if value >= 10:
-        shown = round(value)
-    elif value >= 1:
-        shown = round(value * 2) / 2
-    else:
-        shown = max(round(value, 1), 0.1)
-    return f"{shown:g}g"
+    """The source amount as is (up to two decimals), so the grams are never rounded."""
+    return f"{round(value, 2):g}g"
 
 
 def _spoons(value: float) -> str | None:
@@ -42,7 +38,7 @@ def _spoons(value: float) -> str | None:
         unit, size = "큰술", TABLESPOON_G
     else:
         unit, size = "작은술", TEASPOON_G
-    halves = round(value / size * 2)
+    halves = math.floor(value / size * 2 + 0.5)  # half up: 1.25g is ½작은술, not 약간
     if halves == 0:
         return None
     whole, half = divmod(halves, 2)
