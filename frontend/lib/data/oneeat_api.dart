@@ -73,9 +73,31 @@ class OneEatApi {
     return JobSnapshot.fromJson(j);
   }
 
+  // ── 도전 채소(#213, R6 #233) ──
+  /// 부모만 조회한다. 검색은 채소 이름 기준이며 더 보기는 options.next_offset으로 이어 받는다.
+  Future<ChallengeOverview> challenge(String hid, {String? query, int offset = 0, int limit = 20}) async =>
+      ChallengeOverview.fromJson(await c.get('/v1/households/$hid/challenge', query: {
+        'query': (query == null || query.trim().isEmpty) ? null : query.trim(),
+        'offset': '$offset',
+        'limit': '$limit',
+      }));
+
+  /// 첫 선택·교체 확정 때만 보낸다('나중에'·거절은 보내지 않음). 같은 확정의 재시도는 같은 키를 쓴다.
+  Future<ChallengeSettings> putChallenge(String hid, String vegetable, int expectedVersion) async {
+    final j = await _once('challenge:put:$hid:$expectedVersion:${stableHash(vegetable)}',
+        (k) => c.put('/v1/households/$hid/challenge', body: {'vegetable': vegetable, 'expected_version': expectedVersion}, idem: k));
+    return ChallengeSettings.fromJson(Json.from(j as Map));
+  }
+
   // ── 저녁 계획(#211) ──
-  Future<String> startDinnerPlan(String hid, String mealDate, {String? adultLunch, String? adultGoal}) async {
-    final body = {'meal_date': mealDate, 'adult_lunch': adultLunch, 'adult_goal': adultGoal};
+  /// [skipChallenge]는 부모의 '오늘은 도전 쉬기'(#213). true일 때만 본문에 넣어, 평소 요청은 이전과 같은 본문을 유지한다.
+  Future<String> startDinnerPlan(String hid, String mealDate, {String? adultLunch, String? adultGoal, bool skipChallenge = false}) async {
+    final body = {
+      'meal_date': mealDate,
+      'adult_lunch': adultLunch,
+      'adult_goal': adultGoal,
+      if (skipChallenge) 'skip_challenge_today': true,
+    };
     final j = await _once('dinner:start:$hid:${stableHash(_canon(body))}',
         (k) => c.post('/v1/households/$hid/dinner-plans', body: body, idem: k, timeout: ApiClient.slowTimeout));
     return '${j['job_id']}';
