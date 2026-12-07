@@ -11,8 +11,7 @@ OpenCV로 균등한 8개 시점을 검사한 뒤 통과 프레임만 기존 냉�
 백엔드 의존성을 설치한 환경에서 `backend/`로 이동해 실행한다.
 
 ```bash
-python -m app.tools.fridge_video_experiment "$HOME"/Downloads/vision_test/*.mp4 \
-  "$HOME"/Downloads/vision_test/vision5.MOV
+python -m app.tools.fridge_video_experiment /path/to/clip.mp4 /path/to/clip.mov
 ```
 
 실제 Vision 실행은 끝에 `--ingredients /path/to/ingredients.json --key-file /path/to/openai-key`를 붙인다.
