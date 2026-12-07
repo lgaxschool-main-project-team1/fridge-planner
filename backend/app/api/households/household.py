@@ -1,4 +1,5 @@
 import logging
+from contextlib import ExitStack, contextmanager
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -23,6 +24,20 @@ from app.db.households.household import (
 
 router = APIRouter(prefix="/v1", tags=["households"])
 logger = logging.getLogger(__name__)
+
+
+class HouseholdStoreMisconfigured(RuntimeError):
+    """The database connection could not be configured."""
+
+
+@contextmanager
+def _open_household_store():
+    with ExitStack() as stack:
+        try:
+            connection = stack.enter_context(open_mysql())
+        except (KeyError, ValueError):
+            raise HouseholdStoreMisconfigured("MySQL connection settings are invalid") from None
+        yield connection
 
 
 class HouseholdCreateRequest(BaseModel):
@@ -66,7 +81,7 @@ def revoke_member(
         return api_error(401, "UNAUTHENTICATED", "로그인이 필요합니다.", no_store=True)
 
     try:
-        with open_mysql() as connection:
+        with _open_household_store() as connection:
             revoke_household_member(
                 connection,
                 household_id=str(hid),
@@ -79,7 +94,7 @@ def revoke_member(
         return api_error(
             403, "FORBIDDEN", "이 구성원의 접근을 철회할 권한이 없습니다.", no_store=True
         )
-    except (MySQLError, OSError) as error:
+    except (MySQLError, OSError, HouseholdStoreMisconfigured) as error:
         logger.error("household revocation unavailable exception_type=%s", type(error).__name__)
         return api_error(
             503, "HOUSEHOLD_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True
@@ -103,13 +118,13 @@ def get_household(
 
     household_id = str(hid)
     try:
-        with open_mysql() as connection:
+        with _open_household_store() as connection:
             detail = read_household_detail(
                 connection, household_id=household_id, user_id=user.user_id
             )
     except HouseholdDetailForbidden:
         return api_error(403, "FORBIDDEN", "가구 구성원을 조회할 권한이 없습니다.", no_store=True)
-    except (MySQLError, OSError):
+    except (MySQLError, OSError, HouseholdStoreMisconfigured):
         logger.exception("household store unavailable")
         return api_error(
             503, "HOUSEHOLD_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True
@@ -153,7 +168,7 @@ def create_household(
         )
 
     try:
-        with open_mysql() as connection:
+        with _open_household_store() as connection:
             household_id = create_household_once(
                 connection,
                 user_id=user.user_id,
@@ -167,7 +182,7 @@ def create_household(
             "같은 요청 키에 다른 입력을 사용할 수 없습니다.",
             no_store=True,
         )
-    except (MySQLError, OSError):
+    except (MySQLError, OSError, HouseholdStoreMisconfigured):
         logger.exception("household store unavailable")
         return api_error(
             503, "HOUSEHOLD_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True

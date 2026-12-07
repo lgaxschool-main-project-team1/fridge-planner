@@ -214,3 +214,16 @@ def test_detail_normalizes_uppercase_id_and_disables_caching(client, signed_in, 
     response = client.get(f"/v1/households/{household_id.upper()}")
     assert response.status_code == 200
     assert response.headers["Cache-Control"] == "no-store"
+
+
+@pytest.mark.parametrize("error", [KeyError("missing"), ValueError("invalid")])
+def test_database_configuration_error_returns_503(client, signed_in, monkeypatch, error):
+    @contextmanager
+    def unopened():
+        raise error
+        yield
+
+    monkeypatch.setattr(households, "open_mysql", unopened)
+    response = client.get(f"/v1/households/{uuid4()}")
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "HOUSEHOLD_STORE_UNAVAILABLE"
