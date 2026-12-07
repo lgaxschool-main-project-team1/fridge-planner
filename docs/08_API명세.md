@@ -43,6 +43,10 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 | GET /households/{hid}/jobs/{job_id} | 작업 상태·결과 | 작업 ID → 작업 스냅샷 |
 | POST /households/{hid}/jobs/{job_id}/responses | 확인 후 작업 재개 | 기대 버전·확인 종류·입력 → 작업 스냅샷 |
 
+가구 개설 `POST /households`는 `Idempotency-Key` UUID와 `display_name`을 받는다. 이름 앞뒤 공백을 제거해 `201`로 `household_id`, `display_name`, `role: parent`를 반환한다. 같은 키에 다른 이름은 `409 IDEMPOTENCY_CONFLICT`다. 미인증은 `401`, 잘못된 이름이나 키는 `422`, DB 장애는 `503 HOUSEHOLD_STORE_UNAVAILABLE`이다.
+
+초대 수락 `POST /invitations/accept`는 `Idempotency-Key` UUID와 `token`을 요구한다. 유효한 초대는 `201`로 가구 ID와 멤버십을 반환한다. 미인증은 `401`, 유효하지 않거나 만료된 초대는 `404`, 이미 가입·철회된 멤버십·요청 키 충돌은 각각 `409 ALREADY_MEMBER`, `409 MEMBERSHIP_REVOKED`, `409 IDEMPOTENCY_CONFLICT`다. 형식 오류는 `422`, 저장소 장애는 `503`이다. 가구 응답에는 `Cache-Control: no-store`를 붙인다.
+
 작업 조회 `200`과 재개 `202`는 OpenAPI의 `JobSnapshot` 모델을 공유한다. `pending_input`과 `result`는 그래프·단계에 따라 구조가 달라지며 해당 값이 없으면 `null`이다. 저녁 계획 시작 `202`의 모델은 `DinnerPlanAccepted`다. 작업 조회의 성공과 오류 응답에 `Cache-Control: no-store`를 설정한다.
 
 동의 조회·갱신 성공 응답은 `200`이며 `household_id`, `version`과 네 불리언 필드(`service_use`, `allergy_sensitive_data`, `product_improvement`, `partner_display`)를 반환한다. 미응답 가구는 버전 `0`이며 네 값이 모두 `false`다. `PUT`은 네 값과 `expected_version`을 함께 받는다. 서비스 이용 동의가 `false`인데 다른 동의가 하나라도 `true`이면 `422 SERVICE_CONSENT_REQUIRED`이며 입력값은 반환하지 않는다. 서비스 이용 철회는 네 값을 모두 `false`로 제출한다. 기존 민감정보 동의를 철회하면 동의 이력 저장과 알레르기 삭제가 한 트랜잭션에서 처리된다. 조회·갱신 응답의 `policy_version`은 저장된 문구 버전이며 최초 미응답과 기록 전 이력은 `null`이다. 앱은 문구 버전을 보내지 않는다. 서버는 설정된 현재 문구 버전을 기록하며, 첫 제출이나 선택·문구 버전 변경 시 동의 버전을 1 올린다. 현재 버전에서 선택·문구 버전이 같으면 기존 이력을 유지한다. 버전이 다르면 `409 VERSION_CONFLICT`를 반환한다. 응답을 받지 못한 뒤 같은 버전으로 다시 보냈다가 409가 오면, `GET /households/{hid}/consents`로 현재 값을 조회해 의도한 변경과 비교한다. 값이 다르고 사용자가 계속 변경하려면 조회한 최신 버전으로 다시 제출한다.
