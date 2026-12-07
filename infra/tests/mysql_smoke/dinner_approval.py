@@ -3,7 +3,7 @@
 import json
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from io import BytesIO
 from unittest.mock import Mock, patch
 from uuid import UUID, uuid4
@@ -29,6 +29,7 @@ from app.jobs.dispatch import dispatch_pending_jobs, dispatch_stale_jobs
 from app.jobs.execution import run_pending_job
 from app.jobs.expire_meals import _checkpoint_values, expire_due_meals, expire_waiting_meal
 from app.jobs.reader import read_mysql_job_summary
+from app.tools.menu_context import build_menu_context
 from app.worker.config import JOB_TASK
 from app.worker.tasks import register_job_task
 from app.worker.tools_factory import tools_for_job
@@ -38,7 +39,7 @@ meal_date = date.today().isoformat()
 now = datetime.now(timezone.utc)
 approval = {
     "status": "approved",
-    "menu": {"name": "시연 메뉴"},
+    "menu": {"menu_id": "C001", "name": "시연 메뉴"},
     "challenge_vegetable": "브로콜리",
     "food_groups": ["채소"],
 }
@@ -269,6 +270,16 @@ assert records[second]["tasted_knowingly"] is None
 assert calendar_for(first).status == "tasted"
 assert calendar_for(second).meal_status == "not_eaten"
 assert {row["plan_id"] for row in records.values()} == {plan["plan_id"]}
+# Recommendations use the first registered child and only prior confirmed meals.
+today_context = build_menu_context(household_id, meal_date, conditions={})
+assert today_context["recent_menu_ids"] == []
+tomorrow = (date.fromisoformat(meal_date) + timedelta(days=1)).isoformat()
+tomorrow_context = build_menu_context(household_id, tomorrow, conditions={})
+assert tomorrow_context["recent_menu_ids"] == ["C001"]
+assert tomorrow_context["food_group_counts"] == {"채소": 1}
+second_context = build_menu_context(household_id, tomorrow, child_id=second, conditions={})
+assert second_context["recent_menu_ids"] == []
+print("MySQL menu context: confirmed dinners feed history once; today's dinner is excluded.")
 correcting_job = str(uuid4())
 corrected = save_meal_record({**records[first], "tasted_knowingly": False}, correcting_job)
 assert corrected["revision"] == 2

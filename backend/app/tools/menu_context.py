@@ -9,7 +9,8 @@ from app.db.connection import open_mysql
 from app.db.households.challenge import read_challenge
 from app.db.households.favorite_menus import read_favorite_menus
 from app.db.households.meal_source import read_meal_source
-from app.db.households.profiles import read_profile_menu_conditions
+from app.db.households.profiles import read_profile_menu_conditions, read_recommendation_child_id
+from app.db.meal_records import read_recent_confirmed_dinners
 from app.db.school_meal_reader import read_confirmed_school_meals
 from app.planning.meal_records import weekly_balance
 from app.planning.school_meal import build_school_meal
@@ -19,11 +20,11 @@ def build_menu_context(
     household_id: str,
     meal_date: str,
     *,
-    child_id: str,
+    child_id: str | None = None,
     school_source_id: str | None = None,
-    dinners: list[dict[str, Any]],
+    dinners: list[dict[str, Any]] | None = None,
     favorite_menu_ids: list[str] | None = None,
-    recent_menu_ids: list[str],
+    recent_menu_ids: list[str] | None = None,
     conditions: dict[str, Any],
     include_challenge: bool = False,
 ) -> dict[str, Any]:
@@ -33,6 +34,16 @@ def build_menu_context(
 
     with open_mysql() as connection:
         allergy_conditions = read_profile_menu_conditions(connection, household_id=household_id)
+        if child_id is None:
+            child_id = read_recommendation_child_id(connection, household_id=household_id)
+        if child_id and (dinners is None or recent_menu_ids is None):
+            stored_dinners, stored_menu_ids = read_recent_confirmed_dinners(
+                connection, household_id, child_id, week_start, day
+            )
+            if dinners is None:
+                dinners = stored_dinners
+            if recent_menu_ids is None:
+                recent_menu_ids = stored_menu_ids
         if favorite_menu_ids is None:
             _, favorite_menu_ids = read_favorite_menus(connection, household_id)
         if school_source_id is None:
@@ -73,9 +84,9 @@ def build_menu_context(
     balance = weekly_balance(
         week_start,
         historical_lunches,
-        dinners,
+        dinners or [],
         household_id=household_id,
-        child_id=child_id,
+        child_id=child_id or "",
         school_source_id=school_source_id,
     )
     counts = Counter(balance["school_lunch"]["food_groups"])
@@ -85,7 +96,7 @@ def build_menu_context(
         **challenge_context,
         "conditions": current_conditions,
         "favorite_menu_ids": list(favorite_menu_ids),
-        "recent_menu_ids": list(recent_menu_ids),
+        "recent_menu_ids": list(recent_menu_ids or []),
         "food_group_counts": dict(counts),
         "school_source_id": school_source_id,
         "school_schedules": today,

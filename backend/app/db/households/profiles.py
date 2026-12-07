@@ -174,6 +174,25 @@ def update_household_profile(
     return version, profile, allergies
 
 
+def read_recommendation_child_id(connection: Connection, *, household_id: str) -> str | None:
+    """Use the first registered child when a household dinner has no child selector."""
+    with closing(connection.cursor()) as cursor:
+        cursor.execute(
+            "SELECT profile FROM household_profile WHERE household_id=%s", (household_id,)
+        )
+        row = cursor.fetchone()
+    if not row or row[0] is None:
+        return None
+    return next(
+        (
+            member["member_id"]
+            for member in json.loads(row[0])["members"]
+            if member["kind"] == "child"
+        ),
+        None,
+    )
+
+
 def read_profile_menu_conditions(connection: Connection, *, household_id: str) -> dict[str, Any]:
     """Read the consent-filtered profile fields needed by the Graph A context tool."""
     _, conditions = read_profile_menu_snapshot(connection, household_id=household_id)
