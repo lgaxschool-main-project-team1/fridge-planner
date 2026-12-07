@@ -19,6 +19,7 @@ from app.api.errors import (
     unexpected_error_handler,
 )
 from app.api.households import challenge as challenge_api
+from app.api.households import challenge_requests as challenge_requests_api
 from app.api.households import consents as household_consents_api
 from app.api.households import favorite_menus as favorite_menus_api
 from app.api.households import household as households_api
@@ -37,6 +38,7 @@ for router in (
     household_consents_api.router,
     challenge_api.router,
     household_profiles_api.router,
+    challenge_requests_api.router,
     household_invitations_api.router,
     invitation_acceptance_api.router,
     household_images_api.router,

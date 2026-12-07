@@ -6,7 +6,7 @@ from uuid import uuid4
 from fastapi.testclient import TestClient
 
 from app.api.auth import AuthenticatedUser, HouseholdMembership, get_authenticated_user
-from app.api.households import challenge
+from app.api.households import challenge_requests as challenge
 from app.api.main import app
 
 HOUSEHOLD = str(uuid4())
