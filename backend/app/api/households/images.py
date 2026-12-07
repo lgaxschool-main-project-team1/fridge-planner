@@ -169,6 +169,7 @@ def upload_image(
             422, "INVALID_IDEMPOTENCY_KEY", "요청 키는 UUID여야 합니다.", no_store=True
         )
 
+    stage = "membership"
     try:
         with open_mysql() as connection:
             check_image_upload_permission(
@@ -178,14 +179,17 @@ def upload_image(
                 image_type=image_type,
             )
 
+        stage = "image_validation"
         original = file.file.read(MAX_IMAGE_BYTES + 1)
         jpeg = inspect_image(original, document=image_type == "meal_schedule")
         digest = sha256(image_type.encode("ascii") + b"\0")
         digest.update(original)
+        stage = "bucket_config"
         bucket = os.environ.get("ONEEAT_PHOTO_BUCKET", "").strip()
         if not bucket:
             raise ValueError("ONEEAT_PHOTO_BUCKET is required for image uploads")
 
+        stage = "db_reservation"
         with open_mysql() as connection:
             reservation = reserve_image_upload(
                 connection,
@@ -212,6 +216,7 @@ def upload_image(
             )
 
         try:
+            stage = "s3_put"
             try:
                 _s3_client().put_object(
                     Bucket=bucket,
@@ -226,6 +231,7 @@ def upload_image(
                 if error.response.get("ResponseMetadata", {}).get("HTTPStatusCode") != 412:
                     raise
 
+            stage = "db_publish"
             with open_mysql() as connection:
                 if not mark_image_stored(
                     connection, household_id=hid, image_id=reservation.image_id
@@ -281,7 +287,9 @@ def upload_image(
         ValueError,
         RuntimeError,
     ) as error:
-        logger.error("image upload unavailable exception_type=%s", type(error).__name__)
+        logger.error(
+            "image upload unavailable stage=%s exception_type=%s", stage, type(error).__name__
+        )
         return api_error(
             503, "IMAGE_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True
         )
