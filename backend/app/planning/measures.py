@@ -24,6 +24,8 @@ SPOON_ENDINGS = (
     *("깨", "버터", "크림", "마요네즈", "꿀", "물엿", "올리고당", "요리당", "조청", "청"),
     *("후추", "케첩", "된장", "고추장", "쌈장", "춘장", "맛술", "청주", "미림", "전분"),
 )
+# Dry seasonings under ¼작은술 read as "한 꼬집" (no official grams; display only).
+DRY_ENDINGS = ("소금", "후추", "가루", "설탕")
 MINCED = ("다진 마늘", "다진마늘", "다진 생강", "다진생강", "다진 파", "다진 대파")
 
 
@@ -54,7 +56,7 @@ def _spoonable(name: str) -> bool:
 
 
 def household_reading(name: str, unit: str, low: float | None, high: float | None) -> str | None:
-    """'약 2½작은술 (12g)', '약간 (0.3g)', '300ml' (water) or None to show as is."""
+    """'약 2½작은술 (12g)', '한 꼬집 (0.3g)', '300ml' (water) or None to show as is."""
     if unit != "g" or low is None or high is None:
         return None
     if _is_water(name):
@@ -66,8 +68,9 @@ def household_reading(name: str, unit: str, low: float | None, high: float | Non
         return None
     grams = _grams(low) if _grams(low) == _grams(high) else f"{_grams(low)}~{_grams(high)}"
     lo, hi = _spoons(low), _spoons(high)
+    small = "한 꼬집" if name.endswith(DRY_ENDINGS) else "약간"  # under ¼작은술
     if hi is None:
-        return f"약간 ({grams})"  # under ¼작은술: a pinch
+        return f"{small} ({grams})"
     if lo is None:
-        return f"약간~약 {hi} ({grams})"
+        return f"{small}~약 {hi} ({grams})"
     return f"약 {hi if lo == hi else f'{lo}~{hi}'} ({grams})"
