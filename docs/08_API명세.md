@@ -51,7 +51,7 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 
 입력이 거절되면 저장된 값과 버전은 그대로다. 기존 값이 ‘없음’이면 앱은 “아직 ‘없음’으로 저장되어 있어요”를 안내하고, 재료를 수정하거나 부모가 ‘아직 몰라요’(`unknown`, 빈 재료 목록)를 직접 저장하도록 한다. `unknown`은 저녁 승인 전 확인 대상이며 도전 채소 선택과 다음 달 메뉴 추천은 `allergy_unconfirmed`로 보류된다.
 
-사진 상태 조회 성공 응답은 `200`이며 `image_id`, `image_type`, `status`를 반환한다. 상태는 `uploading`, `upload_failed`, `stored`, `finalizing`, `finalized`, `deleting`, `deleted`다. 사진이 없거나 해당 가구의 활성 구성원이 아니면 동일하게 `404 IMAGE_NOT_FOUND`를 반환한다. 재촬영 사유는 업로드 실패 응답에서 전달한다.
+사진 상태 조회 성공 응답은 `200`이며 `image_id`, `image_type`, `status`를 반환한다. 상태는 `uploading`, `upload_failed`, `stored`, `finalizing`, `finalized`, `deleting`, `deleted`다. 사진이 없거나 해당 가구의 활성 구성원이 아니면 동일하게 `404 IMAGE_NOT_FOUND`를 반환한다. 재촬영 사유는 업로드 실패 응답에서 전달한다. 상태가 `upload_failed`이면 같은 사진과 같은 `Idempotency-Key`로 업로드를 다시 보낸다. 사진 저장소 장애의 응답은 `503 IMAGE_STORE_UNAVAILABLE`이며, 응답의 요청 ID로 로그의 장애 구간(버킷 설정·DB 예약·S3 저장·DB 완료 기록)을 확인할 수 있다.
 
 사진 콘텐츠 조회는 `stored`의 원본 또는 `finalized`의 달력용 이미지를 선택해 `307`과 `Location` 헤더를 반환한다. 그 외 상태, 없는 사진, 다른 가구 또는 철회된 구성원은 `404 IMAGE_NOT_FOUND`다. 앱은 S3로 이동할 때 원잇 Authorization 헤더를 전달하지 않고, 서명 URL을 저장하거나 로그에 남기지 않는다. 발급된 URL은 최대 60초 동안 접근에 사용할 수 있다.
 
