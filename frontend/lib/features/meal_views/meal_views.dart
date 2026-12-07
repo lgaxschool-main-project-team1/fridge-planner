@@ -33,6 +33,14 @@ class MealViews extends ChangeNotifier {
   bool _disposed = false;
 
   PlateCalendar? plate(String childId, String month) => _plates['$childId|$month']?.data;
+
+  /// 지금 세대에서 오류 없이 새로 받은 달력만. 다시 받는 중이거나 마지막 조회가 실패했으면 null이다.
+  /// 이전 값을 보여 줘도 되는 화면(달력·도장판)은 [plate]를, 지금 상태를 단정해야 하는 곳(만료 카드)은 이것을 쓴다(PR 303 리뷰).
+  PlateCalendar? freshPlate(String childId, String month) {
+    final e = _plates['$childId|$month'];
+    if (e == null || e.loading || e.error != null || e.epoch != _epoch) return null;
+    return e.data;
+  }
   bool plateLoading(String childId, String month) => _plates['$childId|$month']?.loading ?? false;
   ApiException? plateError(String childId, String month) => _plates['$childId|$month']?.error;
 

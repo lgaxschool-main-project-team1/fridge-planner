@@ -50,11 +50,18 @@ class _MealRecordCardState extends State<MealRecordCard> {
     }
   }
 
+  bool _expiredSeen = false;
+
   void _onJob() {
     if (!mounted) return;
-    final fin = _r!.snap?.finished;
-    // 이 화면에서 기록이 끝나면 홈 도장판·도전 달력·주간 균형이 서버 기록을 다시 받게 한다
-    if (_wasFinished == false && fin == true) AppScope.read(context).mealViews?.refresh();
+    final s = _r!.snap;
+    final fin = s?.finished;
+    // 이 화면에서 기록이 끝나면 홈 도장판·도전 달력·주간 균형이 서버 기록을 다시 받게 한다.
+    // 만료를 처음 본 때도 다시 받아, 만료 카드가 만료 전에 받아 둔 달력 값으로 끼니를 말하지 않게 한다(PR 303 리뷰).
+    final justFinished = _wasFinished == false && fin == true;
+    final firstExpired = s?.status == 'expired' && !_expiredSeen;
+    if (s?.status == 'expired') _expiredSeen = true;
+    if (justFinished || firstExpired) AppScope.read(context).mealViews?.refresh();
     if (fin != null) _wasFinished = fin;
     setState(() {});
   }
@@ -91,7 +98,8 @@ class _MealRecordCardState extends State<MealRecordCard> {
     }
     if (s.status == 'expired') {
       // 작업이 만료돼도 같은 아이·날짜에 다른 계획으로 저장된 기록이 있으면 서버가 보존한다(expire_meals, PR 303 리뷰).
-      // 작업 상태만 단정하고, 끼니 상태는 접시 달력 조회 값으로 말한다.
+      // 작업 상태만 단정하고, 끼니 상태는 만료를 본 뒤 새로 받은 접시 달력 값으로만 말한다.
+      // 다시 받는 중이거나 실패했으면(이전 값이 남아 있어도) 작업 기한만 안내한다(PR 303 리뷰).
       final views = m.mealViews;
       final date = widget.mealDate;
       if (views == null || date == null) return _expiredCard(head, name, null);
@@ -100,7 +108,7 @@ class _MealRecordCardState extends State<MealRecordCard> {
         listenable: views,
         builder: (context, _) {
           views.ensurePlate(widget.kid.id, month);
-          return _expiredCard(head, name, views.plate(widget.kid.id, month)?.day(date));
+          return _expiredCard(head, name, views.freshPlate(widget.kid.id, month)?.day(date));
         },
       );
     }

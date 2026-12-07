@@ -2,6 +2,7 @@
 // 1) B1이 만료돼도 다른 계획으로 저장된 끼니는 미확인이라고 하지 않는다(서버 보존).
 // 2) 기한 초과 뒤 '새로 확인' 조회가 실패하면 오류를 함께 보여 준다.
 // 3) B2·B5가 기한으로 먼저 끝나 새 응답이 VERSION_CONFLICT를 받으면, 다시 조회한 저장 결과를 보여 준다.
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -33,13 +34,15 @@ const _taste = {'type': 'confirm_taste', 'vegetable': '브로콜리', 'plate_sta
 
 /// 응답 순서를 시험마다 정하는 모의 서버. [jobs]는 작업 조회 응답을 차례로 꺼내고, 마지막 값은 계속 쓴다.
 class _Server {
-  _Server({required this.jobs, this.respond, this.plateDays});
+  _Server({required this.jobs, this.respond, List<Map<String, Object?>>? plateDays, List<FutureOr<http.Response> Function()>? plates})
+      : plates = plates ?? (plateDays == null ? null : [() => _plate(plateDays)]);
   final List<http.Response Function()> jobs;
   final http.Response Function()? respond;
-  /// 2026-12 접시 달력의 날짜 목록. null이면 접시 달력 조회는 404
-  final List<Map<String, Object?>>? plateDays;
+  /// 2026-12 접시 달력 조회 응답(차례로 꺼내고 마지막 값은 계속 쓴다). null이면 접시 달력 조회는 404
+  final List<FutureOr<http.Response> Function()>? plates;
   int jobReads = 0;
   int responds = 0;
+  int plateReads = 0;
 
   Future<http.Response> handle(http.Request req) async {
     final path = req.url.path;
@@ -84,8 +87,11 @@ class _Server {
       jobReads++;
       return jobs[i]();
     }
-    if (plateDays != null && path.endsWith('/plate-calendar')) {
-      return _json({'child_id': 'k1', 'month': req.url.queryParameters['month'], 'days': plateDays});
+    final ps = plates;
+    if (ps != null && path.endsWith('/plate-calendar')) {
+      final i = plateReads < ps.length ? plateReads : ps.length - 1;
+      plateReads++;
+      return ps[i]();
     }
     if (path.endsWith('/dinner-plans')) return _json({'items': <Object>[], 'next_cursor': null});
     return _json({}, 404);
@@ -115,6 +121,8 @@ Future<void> _pumpCard(WidgetTester tester, AppModel m) async {
   await tester.pump(const Duration(milliseconds: 50));
 }
 
+http.Response _plate(List<Map<String, Object?>> days) => _json({'child_id': 'k1', 'month': '2026-12', 'days': days});
+
 Map<String, Object?> _day(String? meal) =>
     {'date': '2026-12-01', 'status': meal == 'confirmed' ? 'not_tasted' : 'unrecorded', 'meal_status': meal, 'vegetable': null, 'image_id': null};
 
@@ -140,6 +148,55 @@ void main() {
 
       expect(find.textContaining('하늘 · 기록 안 됨'), findsOneWidget);
       expect(find.textContaining('미확인이라 집계(기록된 끼니 기준)에서 빠져요'), findsOneWidget);
+    });
+
+    testWidgets('이전에 받은 달력 값(미확인)이 남아 있어도 재조회가 503이면 끼니 상태를 말하지 않는다(PR 303 재리뷰)', (tester) async {
+      final server = _Server(
+        jobs: [() => _json(_job('expired', 2))],
+        plates: [() => _plate([_day('unconfirmed')]), () => _err(503, 'MEAL_RECORD_STORE_UNAVAILABLE')],
+      );
+      final m = await _model(server);
+      addTearDown(m.dispose);
+      // 만료 전에 도전 달력 등에서 받아 둔 값: 미확인
+      m.mealViews!.ensurePlate('k1', '2026-12');
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(m.mealViews!.plate('k1', '2026-12')!.day('2026-12-01')!.mealStatus, 'unconfirmed');
+
+      await _pumpCard(tester, m);
+      expect(server.plateReads, 2); // 만료를 보고 다시 받았고, 실패했다
+      expect(m.mealViews!.plate('k1', '2026-12')!.day('2026-12-01')!.mealStatus, 'unconfirmed'); // 이전 값은 남아 있다
+      expect(find.textContaining('응답 기한(다음날 12시)이 지났어요'), findsOneWidget);
+      expect(find.textContaining('미확인'), findsNothing);
+      expect(find.textContaining('기록 안 됨'), findsNothing);
+      expect(find.textContaining('도전 달력에서 확인할 수 있어요'), findsOneWidget);
+    });
+
+    testWidgets('달력을 다시 받는 중에는 작업 기한만 알리고, 받은 뒤 끼니 상태를 말한다(PR 303 재리뷰)', (tester) async {
+      final gate = Completer<void>();
+      final server = _Server(
+        jobs: [() => _json(_job('expired', 2))],
+        plates: [
+          () => _plate([_day('unconfirmed')]),
+          () async {
+            await gate.future;
+            return _plate([_day('confirmed')]);
+          },
+        ],
+      );
+      final m = await _model(server);
+      addTearDown(m.dispose);
+      m.mealViews!.ensurePlate('k1', '2026-12');
+      await tester.pump(const Duration(milliseconds: 20));
+
+      await _pumpCard(tester, m);
+      expect(server.plateReads, 2);
+      expect(find.textContaining('미확인'), findsNothing); // 이전 값(미확인)을 쓰지 않는다
+      expect(find.textContaining('저장된 기록'), findsNothing);
+
+      gate.complete();
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.textContaining('먹었다고 저장된 기록이 있어 그대로 두었어요'), findsOneWidget);
     });
 
     testWidgets('끼니 기록을 확인하지 못하면 작업 만료만 알리고 끼니 상태는 단정하지 않는다', (tester) async {
