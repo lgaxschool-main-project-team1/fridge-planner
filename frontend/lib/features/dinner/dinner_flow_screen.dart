@@ -51,7 +51,7 @@ class DinnerFlowScreen extends StatelessWidget {
         case 'choose_substitute':
         case 'approve_substitute':
           title = '대체 상품';
-          body = _SubstituteView(key: key, runner: r);
+          body = SubstituteView(key: key, runner: r);
         case 'choose_menu':
           // 메뉴 선택은 홈 화면에서 한다.
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -796,27 +796,37 @@ class _ApproveView extends StatelessWidget {
 
 // ───────────────── A4a 대체 상품 ─────────────────
 
-class _SubstituteView extends StatelessWidget {
-  const _SubstituteView({super.key, required this.runner});
+/// 대체 상품 출처 배지(PR 297 리뷰). 시연용 제휴 상품(partner_mock)을 실제 제휴 상품처럼 보이지 않게 한다.
+/// team_mock은 팀 Mock, 그 밖에 mock이 들어간 출처도 Mock으로 표시하고, 나머지만 제휴 상품으로 표시한다.
+(SourceKind, String) substituteSourceBadge(Object? source) {
+  final s = '${source ?? ''}';
+  if (s == 'team_mock') return (SourceKind.teamMock, '팀 Mock');
+  if (s.contains('mock')) return (SourceKind.mock, '시연용 제휴 상품(Mock)');
+  return (SourceKind.live, '제휴 상품');
+}
+
+class SubstituteView extends StatelessWidget {
+  const SubstituteView({super.key, required this.runner});
   final JobRunner runner;
   @override
   Widget build(BuildContext context) {
     final s = runner.snap!;
     final p = Json.from(s.pending!['product'] as Map? ?? {});
     final approve = s.pendingType == 'approve_substitute';
+    final badge = substituteSourceBadge(p['source']);
     return Column(children: [
       Expanded(
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
           Text(approve ? '성분을 다시 확인했어요' : '오늘은 이 상품 어때요?', style: T.t22),
           const SizedBox(height: 6),
-          Text(approve ? '최신 성분으로 다시 확인한 상품이에요. 승인하면 오늘 저녁으로 정해요.' : '가족 알레르기와 급식 겹침을 확인한 대체 상품 1개예요.', style: T.c13m),
+          Text(approve ? '최신 성분으로 다시 확인한 상품이에요. 승인하면 오늘 저녁으로 정해요.' : '가족 알레르기와 상품 성분을 확인한 대체 상품 1개예요.', style: T.c13m),
           const SizedBox(height: 16),
           CardBox(
             child: Row(children: [
               Container(width: 52, height: 52, decoration: BoxDecoration(color: C.subtle, borderRadius: BorderRadius.circular(14)), child: const Center(child: Ic('basket'))),
               const SizedBox(width: 12),
               Expanded(child: Text('${p['name'] ?? '상품'}', style: T.t16)),
-              SourceBadge(p['source'] == 'team_mock' ? SourceKind.teamMock : SourceKind.live, text: p['source'] == 'team_mock' ? '팀 Mock' : '제휴 상품'),
+              SourceBadge(badge.$1, text: badge.$2),
             ]),
           ),
           if (runner.error != null) ...[const SizedBox(height: 12), NoticeCard(title: runner.error!.userMessage, tone: ChipKind.warn)],
