@@ -27105,45 +27105,6 @@
     }
   },
   {
-    "combo_id": "F0125",
-    "version": 1,
-    "content_sha256": "sha256:59fd60a81ac93b7ce495fd7fe90cdb0f5b509402a8ca6b9134665c9350d2d535",
-    "recipe_servings": 1,
-    "servings_source": "source",
-    "data_review": {
-      "method": "ai_dual_review",
-      "requested_by": "R3",
-      "reviewed_on": "2026-12-06",
-      "passes": [
-        {
-          "direction": "source_to_converted",
-          "model": "claude-opus-5-5",
-          "recipe_servings": 3,
-          "checklist": {
-            "source_terms_ok": true,
-            "ingredients_mapped": true,
-            "allergens_mapped": true,
-            "steps_amounts_ok": true
-          },
-          "servings_basis": "현미·찹쌀 생쌀 280g 약 3인분"
-        },
-        {
-          "direction": "converted_to_source",
-          "model": "gpt-6.2-sol",
-          "recipe_servings": 4,
-          "checklist": {
-            "source_terms_ok": true,
-            "ingredients_mapped": true,
-            "allergens_mapped": true,
-            "steps_amounts_ok": true
-          },
-          "servings_basis": "불리기 전 현미와 찹쌀 총 280g을 70g씩 나누는 밥 네 그릇 분량"
-        }
-      ],
-      "invariants_ok": true
-    }
-  },
-  {
     "combo_id": "F0159",
     "version": 1,
     "content_sha256": "sha256:9b3e11c97b212eb68df98df3c059f747da3ed049f68df20eca4ebe69034b935a",
@@ -27177,45 +27138,6 @@
             "steps_amounts_ok": true
           },
           "servings_basis": "배추 70g에 무·미나리·쪽파를 채워 두 접시에 나누는 김치 분량"
-        }
-      ],
-      "invariants_ok": true
-    }
-  },
-  {
-    "combo_id": "F0181",
-    "version": 1,
-    "content_sha256": "sha256:3803100fd100dae3660da3b44e5eb0c4a3c9755868fa9efa10e2fcbd15b83023",
-    "recipe_servings": 1,
-    "servings_source": "source",
-    "data_review": {
-      "method": "ai_dual_review",
-      "requested_by": "R3",
-      "reviewed_on": "2026-12-06",
-      "passes": [
-        {
-          "direction": "source_to_converted",
-          "model": "claude-opus-5-5",
-          "recipe_servings": 2,
-          "checklist": {
-            "source_terms_ok": true,
-            "ingredients_mapped": true,
-            "allergens_mapped": true,
-            "steps_amounts_ok": true
-          },
-          "servings_basis": "감자 100g·양배추 150g·달걀 1개 2인분"
-        },
-        {
-          "direction": "converted_to_source",
-          "model": "gpt-6.2-sol",
-          "recipe_servings": 3,
-          "checklist": {
-            "source_terms_ok": true,
-            "ingredients_mapped": true,
-            "allergens_mapped": true,
-            "steps_amounts_ok": true
-          },
-          "servings_basis": "양배추 150g과 감자 100g에 달걀·부침가루 등을 더한 반죽을 세 접시에 나누는 분량"
         }
       ],
       "invariants_ok": true
@@ -27573,45 +27495,6 @@
     }
   },
   {
-    "combo_id": "F0298",
-    "version": 1,
-    "content_sha256": "sha256:c2d37a07887654c7f8e0da0470060796b0ce704d08de474854fc25813b175d70",
-    "recipe_servings": 1,
-    "servings_source": "source",
-    "data_review": {
-      "method": "ai_dual_review",
-      "requested_by": "R3",
-      "reviewed_on": "2026-12-06",
-      "passes": [
-        {
-          "direction": "source_to_converted",
-          "model": "claude-opus-5-5",
-          "recipe_servings": 1,
-          "checklist": {
-            "source_terms_ok": true,
-            "ingredients_mapped": true,
-            "allergens_mapped": true,
-            "steps_amounts_ok": true
-          },
-          "servings_basis": "쌀 100g·쇠고기 80g, 1인분"
-        },
-        {
-          "direction": "converted_to_source",
-          "model": "gpt-6.2-sol",
-          "recipe_servings": 2,
-          "checklist": {
-            "source_terms_ok": true,
-            "ingredients_mapped": true,
-            "allergens_mapped": true,
-            "steps_amounts_ok": true
-          },
-          "servings_basis": "밥 짓기 전 현미·멥쌀 100g과 쇠고기 80g 기준"
-        }
-      ],
-      "invariants_ok": true
-    }
-  },
-  {
     "combo_id": "F0302",
     "version": 1,
     "content_sha256": "sha256:1a327d9a2c29ec8145cc6043a989a91c098a2c4b819004fc9bf461b2e8ee3e11",
@@ -27684,45 +27567,6 @@
             "steps_amounts_ok": true
           },
           "servings_basis": "닭육수 250g과 채소 160g을 작은 국그릇 두 개에 나누는 기준."
-        }
-      ],
-      "invariants_ok": true
-    }
-  },
-  {
-    "combo_id": "F0644",
-    "version": 1,
-    "content_sha256": "sha256:234753e299e59081356b8f309d991a5831ff06ffcbc4ff6d799c84f4810f4e5a",
-    "recipe_servings": 1,
-    "servings_source": "source",
-    "data_review": {
-      "method": "ai_dual_review",
-      "requested_by": "R3",
-      "reviewed_on": "2026-12-06",
-      "passes": [
-        {
-          "direction": "source_to_converted",
-          "model": "claude-opus-5-5",
-          "recipe_servings": 1,
-          "checklist": {
-            "source_terms_ok": true,
-            "ingredients_mapped": true,
-            "allergens_mapped": true,
-            "steps_amounts_ok": true
-          },
-          "servings_basis": "메밀면 120g 기준 1인분"
-        },
-        {
-          "direction": "converted_to_source",
-          "model": "gpt-6.2-sol",
-          "recipe_servings": 2,
-          "checklist": {
-            "source_terms_ok": true,
-            "ingredients_mapped": true,
-            "allergens_mapped": true,
-            "steps_amounts_ok": true
-          },
-          "servings_basis": "메밀면 120g과 검은콩 200g으로 콩국수 두 그릇을 잡음"
         }
       ],
       "invariants_ok": true
@@ -27918,45 +27762,6 @@
             "steps_amounts_ok": true
           },
           "servings_basis": "연어 100g으로 만든 말이 두 개와 토마토 356g을 사용한 수프로 2인분"
-        }
-      ],
-      "invariants_ok": true
-    }
-  },
-  {
-    "combo_id": "F3244",
-    "version": 1,
-    "content_sha256": "sha256:3a6b71b06cf80edbe7a6974ce92180c6f010ee762507bd7145b7a525c18b1b70",
-    "recipe_servings": 1,
-    "servings_source": "source",
-    "data_review": {
-      "method": "ai_dual_review",
-      "requested_by": "R3",
-      "reviewed_on": "2026-12-06",
-      "passes": [
-        {
-          "direction": "source_to_converted",
-          "model": "claude-opus-5-5",
-          "recipe_servings": 3,
-          "checklist": {
-            "source_terms_ok": true,
-            "ingredients_mapped": true,
-            "allergens_mapped": true,
-            "steps_amounts_ok": true
-          },
-          "servings_basis": "단호박 800g 1개를 6~7등분, 약 3인분"
-        },
-        {
-          "direction": "converted_to_source",
-          "model": "gpt-6.2-sol",
-          "recipe_servings": 4,
-          "checklist": {
-            "source_terms_ok": true,
-            "ingredients_mapped": true,
-            "allergens_mapped": true,
-            "steps_amounts_ok": true
-          },
-          "servings_basis": "단호박 800g 한 통에 달걀과 치즈를 더해 4인분 추정"
         }
       ],
       "invariants_ok": true

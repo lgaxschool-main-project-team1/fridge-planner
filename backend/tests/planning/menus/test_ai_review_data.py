@@ -78,7 +78,8 @@ def test_book_and_publication_references_have_versioned_review_records():
 
 # The book page says 1인분, but its own 1인분 kcal is far below the listed amounts (꼬막
 # 1,000g at 70kcal), so the label is not taken as evidence (#276: 지훈 결정, hold).
-SOURCE_LABEL_CONFLICTS = ("F0137", "F0162", "F0163")
+# F0125·F0181·F0298·F0644·F3244: same check against the draft's nutrition (#278 review).
+SOURCE_LABEL_CONFLICTS = ("F0125", "F0137", "F0162", "F0163", "F0181", "F0298", "F0644", "F3244")
 
 
 @pytest.mark.parametrize("menu_id", SOURCE_LABEL_CONFLICTS)
