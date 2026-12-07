@@ -350,6 +350,71 @@ void main() {
       expect(SchedulePhotoImport(prefs: prefs, scope: 'hid').pending, isNull);
     });
 
+    test('게이트웨이 504처럼 결과를 모르는 응답도 사진·기관명·요청 키를 남겨 imports만 다시 보낸다(PR 269 재리뷰)', () async {
+      final keys = <String?>[];
+      final bodies = <Map>[];
+      var calls = 0;
+      final api = apiWith(MockClient((req) async {
+        keys.add(req.headers['Idempotency-Key']);
+        bodies.add(jsonDecode(req.body) as Map);
+        // 프록시가 JSON이 아닌 504를 준다. 서버는 첫 등록을 이미 받았을 수 있다
+        if (++calls == 1) return http.Response('<html>504 Gateway Time-out</html>', 504);
+        return http.Response(jsonEncode({'job_id': 'job-1', 'status': 'queued'}), 202);
+      }));
+      var uploads = 0;
+      final imp = SchedulePhotoImport(prefs: prefs, scope: 'hid');
+      Future<String?> run() => imp.run('우리 유치원',
+          upload: () async => 'img-${++uploads}', register: (inst, id) => api.importSchedulePhoto('hid', inst, id));
+
+      await expectLater(run(), throwsA(isA<ApiException>().having((e) => e.status, 'status', 504)));
+      expect(imp.pending?.imageId, 'img-1');
+      expect(await run(), 'job-1');
+      expect(uploads, 1);
+      expect(keys[1], keys[0]);
+      expect(bodies[1], bodies[0]);
+    });
+
+    test('502·504는 같은 요청 키로 다시 보내고, 결과가 확정된 오류는 키를 버린다(NEIS 등록)', () async {
+      final keys = <String?>[];
+      final replies = [
+        () => http.Response('bad gateway', 502),
+        () => http.Response('gateway timeout', 504),
+        () => http.Response(jsonEncode({'job_id': 'job-n', 'status': 'queued'}), 202),
+      ];
+      final api = apiWith(MockClient((req) async {
+        keys.add(req.headers['Idempotency-Key']);
+        return replies[keys.length - 1]();
+      }));
+      for (var i = 0; i < 2; i++) {
+        await expectLater(api.importNeisMeals('hid', '2026-12-01', '2026-12-31'), throwsA(isA<ApiException>().having((e) => e.retryable, 'retryable', isTrue)));
+      }
+      expect(await api.importNeisMeals('hid', '2026-12-01', '2026-12-31'), 'job-n');
+      expect(keys.toSet().length, 1); // 세 번 모두 같은 키
+      expect(ApiException(409, code: 'MEAL_SOURCE_MISMATCH').retryable, isFalse);
+      expect(ApiException(422, code: 'INVALID_IMAGE').retryable, isFalse);
+    });
+
+    test('서버가 작업을 만들면 작업 ID를 먼저 남긴 뒤 대기 사진을 정리한다(화면이 닫혀도 이어 가게)', () async {
+      final imp = SchedulePhotoImport(prefs: prefs, scope: 'hid');
+      final order = <String>[];
+      final id = await imp.run(
+        '우리 유치원',
+        upload: () async => 'img-1',
+        register: (_, _) async => 'job-7',
+        onAccepted: (jobId) async {
+          // 작업 ID를 남기는 시점에는 대기 사진이 아직 남아 있다(저장 실패 시 같은 키로 다시 보낼 수 있게)
+          expect(imp.pending?.imageId, 'img-1');
+          await prefs.setString('schoolMealJob:hid', jobId);
+          order.add('job saved');
+        },
+      );
+      order.add('run done');
+      expect(id, 'job-7');
+      expect(prefs.getString('schoolMealJob:hid'), 'job-7');
+      expect(imp.pending, isNull);
+      expect(order, ['job saved', 'run done']);
+    });
+
     test('다시 보내도 안 되는 오류(출처 바뀜)는 남겨 둔 사진을 버리고 다음에는 새로 올린다', () async {
       var uploads = 0;
       final imp = SchedulePhotoImport(prefs: prefs, scope: 'hid');

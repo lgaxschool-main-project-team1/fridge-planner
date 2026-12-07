@@ -346,9 +346,17 @@ class _LunchScreenState extends State<LunchScreen> {
     if (changed == true && mounted) _refresh();
   }
 
+  /// 서버가 만든 급식 등록 작업 ID를 가구별로 먼저 남긴다. 응답을 기다리는 사이 화면을 닫아도
+  /// 다시 열면 '이어서 확인'으로 그 작업을 이어 간다(PR 269 리뷰). 화면(context)에 기대지 않는다.
+  static Future<void> _rememberJob(AppModel m, String jobId) async {
+    final hid = m.session.householdId;
+    if (m.isDemo || hid == null) return;
+    await m.session.prefs.setString(schoolMealJobKey(hid), jobId);
+  }
+
   Future<void> _openJob(String jobId) async {
     final m = _m;
-    if (!m.isDemo) await m.session.prefs.setString(schoolMealJobKey(_hid), jobId);
+    await _rememberJob(m, jobId);
     if (!mounted) return;
     await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => AppScope(model: m, child: SchoolMealJobScreen(jobId: jobId))));
     if (mounted) _refresh();
@@ -361,6 +369,7 @@ class _LunchScreenState extends State<LunchScreen> {
     setState(() => _starting = true);
     try {
       final id = await m.schoolMeals.importNeis(ymd(first), ymd(last));
+      await _rememberJob(m, id); // 화면이 닫혀도 작업 ID는 남긴다
       if (mounted) await _openJob(id);
     } on ApiException catch (e) {
       if (e.code == 'NEIS_MEAL_SOURCE_REQUIRED') {
@@ -396,6 +405,8 @@ class _LunchScreenState extends State<LunchScreen> {
           }
         },
         register: m.schoolMeals.importPhoto,
+        // 작업 ID를 먼저 남긴 뒤 대기 사진을 정리한다(화면이 닫혀 있어도)
+        onAccepted: (id) => _rememberJob(m, id),
       );
       if (id != null && mounted) await _openJob(id);
     } on ApiException catch (e) {

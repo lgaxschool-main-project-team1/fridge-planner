@@ -57,11 +57,14 @@ class SchedulePhotoImport {
 
   /// 등록 작업 ID를 돌려준다. [upload]가 null을 돌려주면(사진 선택 취소·업로드 거절) 등록하지 않고 null.
   /// 남겨 둔 사진이 있으면 [upload]를 부르지 않고, 그때 기관명으로 [register]만 다시 부른다.
-  /// [register]의 오류는 그대로 던진다. 다시 보내면 될 오류(`retryable`)만 사진을 남긴다.
+  /// [register]의 오류는 그대로 던진다. 다시 보내야 결과를 알 수 있는 오류(`retryable`: 네트워크·429·502·503·504)만
+  /// 사진을 남긴다. 출처 불일치·사진 없음처럼 결과가 확정된 오류는 버린다.
+  /// 서버가 작업을 만들면 [onAccepted]로 작업 ID를 먼저 남긴 뒤 대기 사진을 정리한다(화면이 닫혀도 이어 가게).
   Future<String?> run(
     String institutionName, {
     required Future<String?> Function() upload,
     required Future<String> Function(String institutionName, String imageId) register,
+    Future<void> Function(String jobId)? onAccepted,
   }) async {
     var p = pending;
     if (p == null) {
@@ -72,6 +75,7 @@ class SchedulePhotoImport {
     }
     try {
       final jobId = await register(p.institutionName, p.imageId);
+      await onAccepted?.call(jobId);
       clear();
       return jobId;
     } on ApiException catch (e) {
