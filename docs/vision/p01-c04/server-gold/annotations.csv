@@ -1,0 +1,2 @@
+"image_id","target_ingredient","baseline_description","remaining_state","reason_code","evidence","crop_x","crop_y","crop_width","crop_height","guardian_taste_confirmation","annotator_id","reviewer_id","review_status"
+"P01-C04","잎채소 샐러드","P01-C04-REF에서 흰 접시에 초록색과 자주색 잎채소가 겹쳐 담긴 상태를 확인","indeterminate","occluded","흰 접시 위를 투명 포장과 식기가 덮고 있으며 가장자리 일부에 녹색 잎이 보임","0.35","0.28","0.65","0.64","","R1","Codex","reviewed"

@@ -3,16 +3,25 @@
 import json
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from io import BytesIO
 from unittest.mock import Mock, patch
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from celery import Celery
+from fastapi import Response
 from PIL import Image
 from pymysql.err import ProgrammingError
 
+from app.api.auth import AuthenticatedUser
+from app.api.meal_records import (
+    PlateCalendarQuery,
+    WeeklyBalanceQuery,
+    get_plate_calendar,
+    get_weekly_balance,
+)
 from app.db.connection import open_mysql
+from app.db import shopping
 from app.db.dinner_plans import list_dinner_plans, read_dinner_plan
 from app.db.meal_records import save_meal_record
 from app.jobs.accept_response import accept_job_response
@@ -21,6 +30,7 @@ from app.jobs.dispatch import dispatch_pending_jobs, dispatch_stale_jobs
 from app.jobs.execution import run_pending_job
 from app.jobs.expire_meals import _checkpoint_values, expire_due_meals, expire_waiting_meal
 from app.jobs.reader import read_mysql_job_summary
+from app.tools.menu_context import build_menu_context
 from app.worker.config import JOB_TASK
 from app.worker.tasks import register_job_task
 from app.worker.tools_factory import tools_for_job
@@ -30,9 +40,13 @@ meal_date = date.today().isoformat()
 now = datetime.now(timezone.utc)
 approval = {
     "status": "approved",
-    "menu": {"name": "시연 메뉴"},
+    "menu": {"menu_id": "C001", "name": "시연 메뉴"},
     "challenge_vegetable": "브로콜리",
     "food_groups": ["채소"],
+    "ingredients": [
+        {"ingredient_id": "onion", "name": "양파", "unit": "g", "need_min": 80, "need_max": 100, "to_buy": True},
+    ],
+    "to_buy": ["onion"],
 }
 
 with open_mysql() as connection, closing(connection.cursor()) as cursor:
@@ -106,11 +120,39 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     )
     assert cursor.fetchone() == (2,)
 
+day = date.fromisoformat(meal_date)
+member = AuthenticatedUser(user_id, frozenset({household_id}))
+
+
+def calendar_for(child_id):
+    response = Response()
+    result = get_plate_calendar(
+        UUID(household_id),
+        response,
+        member,
+        PlateCalendarQuery(child_id=UUID(child_id), month=meal_date[:7]),
+    )
+    assert response.headers["Cache-Control"] == "no-store"
+    return result.days[day.day - 1]
+
+
+assert calendar_for(first).status == "pending"
+assert calendar_for(second).status == "pending"
+assert (
+    get_plate_calendar(
+        UUID(household_id),
+        Response(),
+        member,
+        PlateCalendarQuery(child_id=uuid4(), month=meal_date[:7]),
+    ).status_code
+    == 404
+)
+
 app = Celery("meal-record-smoke")
 register_job_task(app, tools_for_job=tools_for_job)
 
 
-def answer(child, kind, data, *, redispatch=False):
+def answer(child, kind, data, *, redispatch=False) -> dict:
     job_id = jobs[child]
     with open_mysql() as connection:
         state = read_mysql_job_summary(connection, job_id, household_id)
@@ -139,7 +181,8 @@ def answer(child, kind, data, *, redispatch=False):
                 assert cursor.fetchone() == (None,)
     if not redispatch:
         assert app.tasks[JOB_TASK](job_id) == "saved"
-        return
+        with open_mysql() as connection:
+            return read_mysql_job_summary(connection, job_id, household_id)
 
     notifications = []
     with open_mysql() as connection:
@@ -203,22 +246,23 @@ def answer(child, kind, data, *, redispatch=False):
     assert resumed["version"] == state["version"] + 3
     assert resumed["pending_input"]["type"] == "submit_plate_image"
     print("MySQL dinner redispatch: duplicate notifications were claimed once.")
+    return resumed
 
 
 # Recovery can advance the ledger version before the first B1 response.
 with open_mysql() as connection, closing(connection.cursor()) as cursor:
     cursor.execute("UPDATE agent_job SET version=version+2 WHERE id=%s", (jobs[first],))
 
-answer(first, "confirm_meal", {"ate": True}, redispatch=True)
-answer(first, "submit_plate_image", {"image_id": None})
-answer(first, "confirm_taste", {"tasted_knowingly": True})
+after_meal = answer(first, "confirm_meal", {"ate": True}, redispatch=True)
+after_photo = answer(first, "submit_plate_image", {"image_id": None})
+after_taste = answer(first, "confirm_taste", {"tasted_knowingly": True})
 with open_mysql() as connection:
     assert (
         read_mysql_job_summary(connection, jobs[second], household_id)["pending_input"]["type"]
         == "confirm_meal"
     )
 
-answer(second, "confirm_meal", {"ate": False})
+after_not_eaten = answer(second, "confirm_meal", {"ate": False})
 with open_mysql() as connection, closing(connection.cursor()) as cursor:
     cursor.execute(
         "SELECT child_id, record FROM meal_record WHERE household_id=%s", (household_id,)
@@ -228,18 +272,52 @@ assert records[first]["status"] == "confirmed"
 assert records[first]["tasted_knowingly"] is True
 assert records[second]["status"] == "not_eaten"
 assert records[second]["tasted_knowingly"] is None
+assert calendar_for(first).status == "tasted"
+assert calendar_for(second).meal_status == "not_eaten"
 assert {row["plan_id"] for row in records.values()} == {plan["plan_id"]}
+# Recommendations use the first registered child and only prior confirmed meals.
+today_context = build_menu_context(household_id, meal_date, conditions={})
+assert today_context["recent_menu_ids"] == []
+tomorrow = (date.fromisoformat(meal_date) + timedelta(days=1)).isoformat()
+tomorrow_context = build_menu_context(household_id, tomorrow, conditions={})
+assert tomorrow_context["recent_menu_ids"] == ["C001"]
+assert tomorrow_context["food_group_counts"] == {"채소": 1}
+second_context = build_menu_context(household_id, tomorrow, child_id=second, conditions={})
+assert second_context["recent_menu_ids"] == ["C001"]
+assert second_context["food_group_counts"] == {}
+
+# Exercise both-confirmed and only-second-confirmed without altering later fixture expectations.
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    update_status = """
+        UPDATE meal_record SET record=JSON_SET(record, '$.status', %s)
+        WHERE household_id=%s AND child_id=%s AND meal_date=%s
+    """
+    try:
+        cursor.execute(update_status, ("confirmed", household_id, second, meal_date))
+        assert build_menu_context(household_id, tomorrow, conditions={})["recent_menu_ids"] == [
+            "C001"
+        ]
+        cursor.execute(update_status, ("not_eaten", household_id, first, meal_date))
+        only_second = build_menu_context(household_id, tomorrow, conditions={})
+        assert only_second["recent_menu_ids"] == ["C001"]
+        assert only_second["food_group_counts"] == {}
+    finally:
+        cursor.execute(update_status, ("confirmed", household_id, first, meal_date))
+        cursor.execute(update_status, ("not_eaten", household_id, second, meal_date))
+print("MySQL menu context: household history deduplicates plans and counts only first child groups.")
 correcting_job = str(uuid4())
 corrected = save_meal_record({**records[first], "tasted_knowingly": False}, correcting_job)
 assert corrected["revision"] == 2
-assert save_meal_record(records[first], jobs[first]) == records[first]
-assert save_meal_record(corrected, correcting_job) == corrected
+original_replayed = save_meal_record(records[first], jobs[first]) == records[first]
+correction_replayed = save_meal_record(corrected, correcting_job) == corrected
+assert original_replayed and correction_replayed
 with open_mysql() as connection, closing(connection.cursor()) as cursor:
     cursor.execute(
         "SELECT revision FROM meal_record WHERE household_id=%s AND child_id=%s",
         (household_id, first),
     )
-    assert cursor.fetchone() == (2,)
+    revision_unchanged = cursor.fetchone() == (2,)
+    assert revision_unchanged
 
 empty_household = str(uuid4())
 with open_mysql() as connection, closing(connection.cursor()) as cursor:
@@ -294,7 +372,6 @@ assert (
     == "saved"
 )
 
-day = date.fromisoformat(meal_date)
 with open_mysql() as connection:
     (first_page,) = list_dinner_plans(
         connection, household_id, start_date=day, end_date=day, before=None, limit=1
@@ -501,6 +578,7 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     assert requests == {(household_id, photo_id): crop, (household_id, other_photo): None}
     cursor.execute("SELECT status FROM household_image WHERE id=%s", (photo_id,))
     assert cursor.fetchone() == ("stored",)
+assert calendar_for(unanswered).image_id is None
 print("MySQL meal expiry: B5 queues the accepted and deferred rejected photos once each.")
 
 s3 = Mock()
@@ -554,6 +632,50 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     s3.put_object.assert_called_once()
 print("MySQL meal photo cleanup: retry retains request and continues past the blocked row.")
 
+deadline_day = calendar_for(unanswered)
+assert deadline_day.status == "taste_unknown" and deadline_day.meal_status == "confirmed"
+assert deadline_day.image_id == UUID(photo_id)
+assert calendar_for(eaten).image_id is None
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    cursor.execute(
+        """
+        INSERT INTO household_meal_source
+            (household_id, kind, institution_name, source_id, version, updated_at)
+        VALUES (%s, 'daycare', 'Smoke school', 'photo:Smoke school', 1, UTC_TIMESTAMP(6))
+        """,
+        (household_id,),
+    )
+    lunch_items = json.dumps([{"menu": "현미밥", "allergy_numbers": None}])
+    cursor.executemany(
+        """
+        INSERT INTO school_meal
+            (household_id, source_id, meal_date, meal, items, confirmed_empty,
+             confirming_job_id, confirmed_at)
+        VALUES (%s, %s, %s, %s, %s, 0, %s, UTC_TIMESTAMP(6))
+        """,
+        [
+            (household_id, school, meal_date, meal, lunch_items, source_id)
+            for school, meal in (
+                ("photo:Smoke school", "lunch"),
+                ("photo:Smoke school", "dinner"),
+                ("photo:Other school", "lunch"),
+            )
+        ],
+    )
+    cursor.execute("UPDATE household_image SET status='deleting' WHERE id=%s", (photo_id,))
+
+assert calendar_for(unanswered).image_id is None
+summary = get_weekly_balance(
+    UUID(household_id),
+    Response(),
+    member,
+    WeeklyBalanceQuery(child_id=UUID(unanswered), week_start=meal_date),
+)
+assert summary.recorded_meals == 2
+assert summary.school_lunch.food_groups == {"곡류": 1}
+assert summary.dinner.food_groups == {"채소": 1}
+print("MySQL meal views: child scope, finalized photo visibility and split weekly totals verified.")
+
 atomic_job, atomic_photo = str(uuid4()), str(uuid4())
 atomic_record = {**records[first], "date": "2040-02-01"}
 atomic_record["record_key"] = json.dumps([household_id, first, atomic_record["date"], "dinner"])
@@ -589,12 +711,76 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     assert cursor.fetchone() is None
     saved = save_meal_record(atomic_record, atomic_job, photo_cleanup={atomic_photo: None})
     assert saved["revision"] == 1
-    assert save_meal_record(atomic_record, atomic_job, photo_cleanup={atomic_photo: None}) == saved
+    photo_replayed = (
+        save_meal_record(atomic_record, atomic_job, photo_cleanup={atomic_photo: None}) == saved
+    )
+    assert photo_replayed
     cursor.execute(
         "SELECT image_id, calendar_crop FROM meal_photo_cleanup WHERE job_id=%s", (atomic_job,)
     )
-    assert cursor.fetchall() == ((atomic_photo, None),)
+    one_cleanup = cursor.fetchall() == ((atomic_photo, None),)
+    assert one_cleanup
 print("MySQL meal record: failed cleanup insert rolls back the record and replay queues once.")
 
 app.close()
 print("MySQL meal expiry: late waits, stale versions, preserved records and repeat runs verified.")
+
+print(
+    "ONEEAT_EVAL "
+    + json.dumps(
+        {
+            "suite": "dinner",
+            "metrics": {
+                "record_replay": {
+                    "original": original_replayed and revision_unchanged,
+                    "correction": correction_replayed and revision_unchanged,
+                    "photo_cleanup": photo_replayed and one_cleanup,
+                },
+                "worker_resume": {
+                    "meal_with_photo_step": after_meal["pending_input"]["type"]
+                    == "submit_plate_image",
+                    "skip_photo": after_photo["pending_input"]["type"] == "confirm_taste",
+                    "taste": (
+                        after_taste["status"] == "completed"
+                        and records[first]["tasted_knowingly"] is True
+                    ),
+                    "meal_not_eaten": (
+                        after_not_eaten["status"] == "completed"
+                        and records[second]["status"] == "not_eaten"
+                    ),
+                },
+            },
+        }
+    )
+)
+
+
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    items = shopping.list_items(connection, household_id, before=None, limit=10)
+    item, = [entry for entry in items if entry["plan_id"] == plan["plan_id"]]
+    assert (item["ingredient_id"], item["need_min"], item["need_max"]) == ("onion", 80, 100)
+    assert shopping.list_items(connection, empty_household, before=None, limit=10) == []
+    changed = shopping.update_item(connection, household_id, item["item_id"], purchased=True, expected_version=1)
+    assert changed["purchased"] is True and changed["version"] == 2
+    try:
+        shopping.update_item(connection, household_id, item["item_id"], purchased=False, expected_version=1)
+    except shopping.VersionConflict:
+        pass
+    else:
+        raise AssertionError("A stale shopping version must be rejected")
+    try:
+        shopping.request_partner_link(connection, household_id, item["item_id"])
+    except shopping.PartnerConsentRequired:
+        pass
+    else:
+        raise AssertionError("Partner mock requires consent")
+    cursor.execute(
+        "INSERT INTO household_consent_history (household_id, version, service_use, allergy_sensitive_data, "
+        "product_improvement, partner_display, changed_by, changed_at, policy_version) "
+        "VALUES (%s, 1, 1, 0, 0, 1, %s, UTC_TIMESTAMP(6), 'ci')",
+        (household_id, user_id),
+    )
+    event_id = shopping.request_partner_link(connection, household_id, item["item_id"])
+    cursor.execute("SELECT item_id FROM shopping_partner_request WHERE id = %s", (event_id,))
+    assert cursor.fetchone() == (item["item_id"],)
+print("MySQL shopping: approval created one item, purchase versions enforced, partner request consent checked.")

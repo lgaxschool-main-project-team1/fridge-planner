@@ -7,9 +7,10 @@ from uuid import uuid4
 
 import boto3
 import pytest
-from botocore.exceptions import ClientError
+from botocore.exceptions import ClientError, NoCredentialsError
 from fastapi.testclient import TestClient
 from PIL import Image
+from pymysql.err import OperationalError
 
 from app.api.auth import AuthenticatedUser, get_authenticated_user
 from app.api.households import images as household_images
@@ -207,7 +208,7 @@ def test_failed_upload_retries_with_same_image_and_key(client, monkeypatch, alre
 
 
 @pytest.mark.parametrize("bucket", ["", "   "])
-def test_blank_photo_bucket_never_reserves_or_uploads(client, monkeypatch, bucket):
+def test_blank_photo_bucket_never_reserves_or_uploads(client, monkeypatch, bucket, caplog):
     monkeypatch.setenv("ONEEAT_PHOTO_BUCKET", bucket)
     reserve = Mock()
     s3_client = Mock()
@@ -225,6 +226,46 @@ def test_blank_photo_bucket_never_reserves_or_uploads(client, monkeypatch, bucke
     assert response.json()["error"]["code"] == "IMAGE_STORE_UNAVAILABLE"
     reserve.assert_not_called()
     s3_client.assert_not_called()
+    assert "stage=bucket_config exception_type=ValueError" in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("step", "error", "stage", "exception_type"),
+    [
+        ("reserve", OperationalError(1213, "private marker"), "db_reservation", "OperationalError"),
+        (
+            "put",
+            ClientError(
+                {"Error": {"Code": "AccessDenied", "Message": "private marker"}}, "PutObject"
+            ),
+            "s3_put",
+            "ClientError",
+        ),
+        ("put", NoCredentialsError(), "s3_put", "NoCredentialsError"),
+        ("publish", OperationalError(2013, "private marker"), "db_publish", "OperationalError"),
+    ],
+)
+def test_upload_store_failure_logs_stage_without_details(
+    client, monkeypatch, caplog, step, error, stage, exception_type
+):
+    image_id = str(uuid4())
+    reserve = Mock(return_value=ImageUploadReservation(image_id, "uploading", "fixture/original"))
+    mark_stored = Mock(return_value=True)
+    s3 = Mock()
+    targets = {"reserve": reserve, "put": s3.put_object, "publish": mark_stored}
+    targets[step].side_effect = error
+    monkeypatch.setattr(household_images, "reserve_image_upload", reserve)
+    monkeypatch.setattr(household_images, "mark_image_stored", mark_stored)
+    monkeypatch.setattr(household_images, "mark_image_upload_failed", Mock())
+    monkeypatch.setattr(household_images, "_s3_client", lambda: s3)
+
+    response = upload(client, f"/v1/households/{uuid4()}/images", uuid4(), "plate_without_face.jpg")
+
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "IMAGE_STORE_UNAVAILABLE"
+    assert f"stage={stage} exception_type={exception_type}" in caplog.text
+    assert "private marker" not in caplog.text
+    assert "fixture/original" not in caplog.text
 
 
 def test_in_progress_upload_returns_conflict_without_writing(client, monkeypatch):

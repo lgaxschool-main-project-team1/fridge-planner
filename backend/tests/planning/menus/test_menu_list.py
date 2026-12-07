@@ -5,7 +5,23 @@ import copy
 import pytest
 from conftest import base_conditions, make_catalog
 
+from app.planning.catalog import DATA_REVIEW_CHECKLIST
 from app.planning.menu_tools import R3MenuTools
+
+REVIEW = {
+    "method": "ai_dual_review",
+    "requested_by": "R3",
+    "reviewed_on": "2026-12-04",
+    "passes": [
+        {"direction": d, "model": "model", "checklist": {k: True for k in DATA_REVIEW_CHECKLIST}}
+        for d in ("source_to_converted", "converted_to_source")
+    ],
+    "invariants_ok": True,
+}
+
+
+def reviewed(combos):
+    return [{**copy.deepcopy(c), "data_review": copy.deepcopy(REVIEW)} for c in combos]
 
 
 def cond(**over):
@@ -13,15 +29,26 @@ def cond(**over):
 
 
 @pytest.fixture
-def tools(seed):
-    return R3MenuTools(seed)
+def tools(tmp_path, seed):
+    return R3MenuTools(make_catalog(tmp_path, reviewed(seed.combos)))
 
 
 def ids(result):
     return [item["menu_id"] for item in result["items"]]
 
 
-def test_lists_every_menu_without_a_team_data_review(tools):
+def test_lists_only_team_reviewed_menus(tmp_path, seed):
+    # #254 option 1: recipes are reviewed before the Tool (replaces the 2026-12-03 decision).
+    combos = reviewed(seed.combos[:3]) + [copy.deepcopy(c) for c in seed.combos[3:]]
+    result = R3MenuTools(make_catalog(tmp_path, combos)).menu_list(cond(), limit=50)
+    assert {*ids(result)} == {c["combo_id"] for c in seed.combos[:3]}
+
+
+def test_no_reviewed_menu_is_no_menu(seed):
+    assert R3MenuTools(seed).menu_list(cond())["status"] == "no_menu"
+
+
+def test_lists_every_reviewed_menu(tools):
     result = tools.menu_list(cond(), limit=50)
     assert result["status"] == "ok" and result["total"] == 10
     item = result["items"][0]
@@ -67,7 +94,7 @@ def test_conditions_that_block_the_whole_list(tools, over, status):
 def test_retired_latest_version_hides_the_menu(tmp_path, seed):
     c001 = seed.combos[0]
     retired = {**copy.deepcopy(c001), "version": 2, "status": "retired"}
-    catalog = make_catalog(tmp_path, [copy.deepcopy(c001), retired])
+    catalog = make_catalog(tmp_path, reviewed([c001, retired]))
     assert R3MenuTools(catalog).menu_list(cond())["status"] == "no_menu"
 
 
@@ -92,9 +119,9 @@ def test_favorites_come_first(tools):
     assert item["favorite"] is True
 
 
-def test_list_matches_the_recommendation_filter(verified_catalog):
+def test_list_matches_the_recommendation_filter(tmp_path, verified_catalog):
     # A parent must never confirm a menu the recommendation filter would drop, or miss one it keeps.
-    tools = R3MenuTools(verified_catalog)
+    tools = R3MenuTools(make_catalog(tmp_path, reviewed(verified_catalog.combos)))
     for conditions in (cond(), cond(allergies=["닭고기"]), cond(allergy_status="unknown")):
         listed = {i["menu_id"] for i in tools.menu_list(conditions, limit=50)["items"]}
         ranked = {c["menu_id"] for c in tools.rank_menus(conditions)["candidates"]}

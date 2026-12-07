@@ -2,12 +2,14 @@
 
 import json
 from contextlib import closing
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date
 from typing import Any
 from uuid import uuid4
 
 from pymysql.connections import Connection
 
+from app.db.shopping import insert_plan_items
+from app.jobs.meal_checks import insert_waiting_meal_job, meal_deadline
 from app.jobs.outcome import save_job_outcome
 from app.jobs.worker_claim import ClaimedJob
 
@@ -63,6 +65,7 @@ def save_dinner_approval(connection: Connection, job: ClaimedJob, outcome: dict[
                 json.dumps(plan, allow_nan=False),
             ),
         )
+        insert_plan_items(cursor, household_id=job.household_id, plan_id=plan_id, result=result)
         cursor.execute(
             "SELECT profile FROM household_profile WHERE household_id=%s",
             (job.household_id,),
@@ -70,32 +73,19 @@ def save_dinner_approval(connection: Connection, job: ClaimedJob, outcome: dict[
         profile = cursor.fetchone()
         members = json.loads(profile[0])["members"] if profile else []
         child_ids = sorted({member["member_id"] for member in members if member["kind"] == "child"})
-        korea = timezone(timedelta(hours=9))
-        deadline = datetime.combine(meal_date + timedelta(days=1), time(12), korea)
-        deadline_utc = deadline.astimezone(timezone.utc).replace(tzinfo=None)
+        deadline = meal_deadline(meal_date)
         child_jobs = []
         for child_id in child_ids:
-            child_job = str(uuid4())
-            child_jobs.append({"child_id": child_id, "job_id": child_job})
-            request = {"plan": plan, "child_id": child_id, "meal_date": meal_date.isoformat()}
-            pending = {"menu": {"name": name}, "child_id": child_id, "plan_id": plan_id}
-            cursor.execute(
-                """
-                INSERT INTO agent_job
-                  (id, household_id, created_by, graph, status, stage, pending_type,
-                   pending_payload, deadline_at, request_payload, created_at, updated_at)
-                VALUES (%s, %s, %s, 'meal_record', 'waiting', 'start', 'confirm_meal',
-                        %s, %s, %s, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))
-                """,
-                (
-                    child_job,
-                    job.household_id,
-                    actor["id"],
-                    json.dumps(pending),
-                    deadline_utc,
-                    json.dumps(request, allow_nan=False),
-                ),
+            child_job = insert_waiting_meal_job(
+                cursor,
+                household_id=job.household_id,
+                actor_id=actor["id"],
+                child_id=child_id,
+                meal_date=meal_date,
+                plan=plan,
+                deadline=deadline,
             )
+            child_jobs.append({"child_id": child_id, "job_id": child_job})
             cursor.execute(
                 "INSERT INTO dinner_plan_child_job (plan_id, child_id, job_id) VALUES (%s, %s, %s)",
                 (plan_id, child_id, child_job),

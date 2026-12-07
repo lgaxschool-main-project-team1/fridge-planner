@@ -2,9 +2,12 @@ import 'package:flutter/widgets.dart';
 
 import '../data/demo/demo_backend.dart';
 import '../data/demo/demo_data.dart';
+import '../data/demo/demo_school_meal.dart';
 import '../data/job_backend.dart';
+import '../data/school_meal_backend.dart';
 import '../features/challenge/challenge_store.dart';
 import '../features/jobs/job_runner.dart';
+import '../features/meal_views/meal_views.dart';
 import 'session.dart';
 
 /// 아이 표시용(시연은 HTML의 지우·서준, 실연동은 프로필 아이 별칭)
@@ -22,9 +25,17 @@ class KidView {
 class AppModel extends ChangeNotifier {
   AppModel(this.session) {
     backend = session.isDemo ? DemoJobBackend() : LiveJobBackend(session.api, session.householdId!);
-    challenge = ChallengeStore(demo: session.isDemo);
+    challenge = session.isDemo
+        ? ChallengeStore(demo: true)
+        : ChallengeStore(demo: false, api: session.api, hid: session.householdId, isParent: session.isParent);
+    // 홈은 AppModel만 구독한다. 도전 조회가 늦게 끝나도 채소 배지·'오늘은 도전 쉬기'가 갱신되게 알림을 잇는다(PR 267 리뷰).
+    challenge.addListener(notifyListeners);
+    challenge.load(); // 부모만 조회(구성원은 403이라 부르지 않는다)
     _newDinner();
   }
+
+  /// 도전 달력 탭 번호(app.dart _tabs)
+  static const challengeTab = 2;
 
   final Session session;
   late final JobBackend backend;
@@ -34,6 +45,10 @@ class AppModel extends ChangeNotifier {
   String analysisWho = 'all';
 
   bool get isDemo => session.isDemo;
+
+  /// 급식(그래프 C): 실연동은 가구 API, 시연은 팀 Mock 시뮬레이터
+  late final SchoolMealBackend schoolMeals =
+      isDemo ? DemoSchoolMealBackend() : LiveSchoolMealBackend(session.api, session.householdId!, backend);
 
   /// 기준일: 시연은 2026-12-01(화), 실연동은 한국 시간 오늘
   DateTime get today {
@@ -88,14 +103,26 @@ class AppModel extends ChangeNotifier {
     return out;
   }
 
+  /// 실연동 접시 달력·주간 균형 조회(#114). 시연 모드는 시연 데이터를 그대로 쓴다.
+  late final MealViews? mealViews = isDemo ? null : MealViews.live(session.api, session.householdId!);
+
+  /// 식단 분석 탭 번호(app.dart _tabs)
+  static const analysisTab = 3;
+
   void setTab(int i) {
+    // 가족 조건이 바뀌면 고를 수 있는 채소·상태도 바뀌므로 도전 달력에 들어올 때마다 다시 받는다
+    if (i == challengeTab && tab != challengeTab) challenge.load();
+    // 식후 기록이 끝난 뒤 홈 도장판·달력·균형에 반영되게 세 탭에 들어올 때마다 다시 받는다
+    if ((i == 0 || i == challengeTab || i == analysisTab) && tab != i) mealViews?.invalidate();
     tab = i;
     notifyListeners();
   }
 
+  /// [who]: 시연은 아바타 키(all·mom·dad·kid·kid2), 실연동은 아이 member_id
   void openAnalysisFor(String who) {
     analysisWho = who;
-    tab = 3;
+    if (tab != analysisTab) mealViews?.invalidate();
+    tab = analysisTab;
     notifyListeners();
   }
 
@@ -121,6 +148,7 @@ class AppModel extends ChangeNotifier {
   void dispose() {
     dinner.dispose();
     challenge.dispose();
+    mealViews?.dispose();
     super.dispose();
   }
 }

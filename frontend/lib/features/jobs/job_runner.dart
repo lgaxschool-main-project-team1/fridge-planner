@@ -20,6 +20,14 @@ class JobRunner extends ChangeNotifier {
   bool _disposed = false;
   Timer? _timer;
   DateTime? _pollStart; // queued·running이 시작된 시각
+  int? _deadlineVersion; // DEADLINE_PASSED를 받은 대기 버전
+
+  /// 서버가 기한 초과(409 DEADLINE_PASSED)라고 답한 대기 단계에 아직 머물러 있다(만료 처리 전).
+  /// 이때는 같은 응답을 다시 보내지 않고, 최신 상태 조회로 기록 결과(미확인·저장된 식사)를 확인한다.
+  bool get deadlinePassed {
+    final s = snap;
+    return s != null && s.status == 'needs_input' && s.version == _deadlineVersion;
+  }
 
   Future<void> refresh() async {
     try {
@@ -57,6 +65,12 @@ class JobRunner extends ChangeNotifier {
   Future<bool> respond(String type, Json data, {int? onlyVersion}) async {
     final s = snap;
     if (s == null || sending || s.status != 'needs_input') return false;
+    if (deadlinePassed) {
+      // 기한이 지난 같은 단계에는 응답을 다시 보내지 않는다. 서버 만료 처리가 끝났는지만 다시 본다(이슈 210, PR 284).
+      showToast('응답 기한이 지났어요.');
+      await refresh();
+      return false;
+    }
     if (onlyVersion != null && (s.version != onlyVersion || s.pendingType != type)) return false;
     sending = true;
     error = null;
@@ -76,6 +90,7 @@ class JobRunner extends ChangeNotifier {
         case 'VERSION_CONFLICT':
         case 'IDEMPOTENCY_CONFLICT':
         case 'DEADLINE_PASSED':
+          if (e.code == 'DEADLINE_PASSED') _deadlineVersion = s.version;
           showToast(e.userMessage);
           await refresh(); // 최신 상태로 다시 그린다
         default:
@@ -121,6 +136,13 @@ class DinnerFlow extends ChangeNotifier {
   int _gen = 0; // reset()마다 증가: 이전 흐름의 늦은 응답을 버린다
   List<Json> fridgeRequired = const []; // 사진 요청 때 받은 필요 재료(전체 목록 표시용)
   String? selectedCandidate;
+  /// 시작 전 부모가 고른 '오늘은 도전 쉬기'(#213). 이번 시작 요청에만 쓰고 저장하지 않는다.
+  bool skipChallenge = false;
+
+  void toggleSkipChallenge() {
+    skipChallenge = !skipChallenge;
+    _notify();
+  }
   bool _disposed = false;
 
   String get _key => 'dinnerJob:$scope:$mealDate';
@@ -130,10 +152,12 @@ class DinnerFlow extends ChangeNotifier {
     final saved = prefs.getString(_key);
     if (saved != null) {
       _attach(saved);
-      await runner!.refresh();
-      if (runner!.error?.code == 'JOB_NOT_FOUND' || runner!.error?.status == 404) {
-        // 없는 작업(다른 가구·삭제): 기억을 지우고 새로 시작할 수 있게 한다
-        await reset();
+      final r = runner!;
+      await r.refresh();
+      if (_jobGone(r)) {
+        // 없는 작업(다른 가구·삭제): 폴링 404와 같은 정리를 쓰고 끝날 때까지 기다린다.
+        // 작업·메뉴 기억만 지우고, 이미 불러온 오늘 계획은 지우지 않는다(PR #265 리뷰)
+        await _forgetJob(r);
       }
       final s = runner?.snap;
       if (s != null && s.status == 'completed' && s.result?['plan_id'] != null) {
@@ -168,11 +192,16 @@ class DinnerFlow extends ChangeNotifier {
     runner = JobRunner(backend, jobId)..addListener(_onJob);
   }
 
+  /// 서버가 이 작업을 없다고 답했는지(첫 조회·재조회 모두)
+  bool _jobGone(JobRunner r) => r.snap == null && (r.error?.code == 'JOB_NOT_FOUND' || r.error?.status == 404);
+
   void _onJob() {
     final r = runner;
-    if (r != null && r.snap == null && (r.error?.code == 'JOB_NOT_FOUND' || r.error?.status == 404)) {
-      // 재조회에서 없는 작업으로 확인됨(503 → 404 포함): 저장된 작업·메뉴 기억을 정리한다
-      reset();
+    if (r != null && _jobGone(r)) {
+      // 재조회에서 없는 작업으로 확인됨(503 → 404 포함): 저장된 작업·메뉴 기억만 정리한다.
+      // 다른 기기에서 승인한 오늘 계획을 이미 불러왔다면 그 계획은 지우지 않는다(PR #232 리뷰).
+      // runner가 알림을 보내는 중이라 바로 폐기하지 않고, 알림이 끝난 뒤 정리한다
+      scheduleMicrotask(() => _forgetJob(r));
       return;
     }
     final s = runner?.snap;
@@ -185,14 +214,18 @@ class DinnerFlow extends ChangeNotifier {
     _notify();
   }
 
-  Future<void> start() async {
+  /// [skipChallenge]: 부모의 '오늘은 도전 쉬기'(#213). 이 저녁만 도전 채소 없이 추천하고 2주 설정은 그대로 둔다.
+  Future<void> start({bool skipChallenge = false}) async {
     if (starting) return;
     starting = true;
     error = null;
     _notify();
     try {
       final gen = _gen;
-      final id = await backend.startDinner(mealDate);
+      final b = backend;
+      final id = (skipChallenge && b is ChallengeSkipStart)
+          ? await (b as ChallengeSkipStart).startDinnerSkippingChallenge(mealDate)
+          : await b.startDinner(mealDate);
       // 그사이 흐름이 폐기·초기화됐으면 작업을 연결하지 않는다(폐기된 흐름의 폴링 방지)
       if (_disposed || gen != _gen) return;
       await prefs.setString(_key, id);
@@ -234,6 +267,28 @@ class DinnerFlow extends ChangeNotifier {
   }
 
   /// 보류·실패·만료 뒤 새 작업으로 다시 시작(같은 입력 재추천은 서버가 하지 않는다).
+  /// 없는 작업의 기억(작업 ID·메뉴·runner)만 지운다. 불러온 계획(plan)은 유지한다.
+  Future<void>? _forgetting;
+
+  /// 404로 확인된 작업 [r]의 기억만 지운다. 첫 조회(restore)와 폴링 알림이 같은 정리를 함께 기다리며 한 번만 실행한다.
+  /// 그사이 다른 작업이 연결됐으면(runner가 바뀜) 새 작업은 건드리지 않는다.
+  Future<void> _forgetJob(JobRunner r) {
+    if (runner != r) return _forgetting ?? Future<void>.value();
+    return _forgetting ??= () async {
+      // 세대(_gen)는 올리지 않는다: 진행 중인 계획 조회 응답까지 버리면 안 되므로
+      r.removeListener(_onJob);
+      r.dispose();
+      runner = null;
+      fridgeRequired = const [];
+      selectedCandidate = null;
+      await prefs.remove(_key);
+      await prefs.remove('$_key:menu');
+      await prefs.remove('$_key:tip');
+      _notify();
+    }()
+        .whenComplete(() => _forgetting = null);
+  }
+
   Future<void> reset() async {
     _gen++;
     await prefs.remove(_key);
@@ -245,6 +300,7 @@ class DinnerFlow extends ChangeNotifier {
     plan = null;
     fridgeRequired = const [];
     selectedCandidate = null;
+    skipChallenge = false;
     error = null;
     _notify();
   }

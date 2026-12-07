@@ -83,7 +83,10 @@ def accept_invitation(
             no_store=True,
         )
     except (MySQLError, OSError, KeyError, ValueError) as error:
-        logger.error("invitation acceptance unavailable exception_type=%s", type(error).__name__)
+        logger.error(
+            "invitation acceptance unavailable exception_type=%s",
+            type(error).__name__,
+        )
         return api_error(
             503,
             "INVITATION_STORE_UNAVAILABLE",

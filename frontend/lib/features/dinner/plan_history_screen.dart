@@ -8,7 +8,22 @@ import '../../core/widgets.dart';
 import '../../data/models.dart';
 import 'plan_screen.dart';
 
-/// 저녁 계획 이력(GET /households/{hid}/dinner-plans, #211). 식사일 최신순, 20개씩 '더 보기'.
+/// 승인 시각(한국 시간) 'M월 D일 HH:mm'
+String approvalTimeText(DateTime t) {
+  final k = t.toUtc().add(const Duration(hours: 9));
+  String two(int v) => v.toString().padLeft(2, '0');
+  return '${k.month}월 ${k.day}일 ${two(k.hour)}:${two(k.minute)}';
+}
+
+/// 같은 식사일에 계획이 여럿이면(다시 승인) 가장 최근 승인과 이전 승인을 구분한다(#211, R6 답변).
+/// 목록은 같은 날 안에서 승인 시각 최신순이다(byLatestApproval). 하나뿐이면 null.
+String? sameDayLabel(List<DinnerPlanItem> items, int i) {
+  final date = items[i].mealDate;
+  if (items.where((x) => x.mealDate == date).length < 2) return null;
+  return items.indexWhere((x) => x.mealDate == date) == i ? '최근 승인' : '이전 승인';
+}
+
+/// 저녁 계획 이력(GET /households/{hid}/dinner-plans, #211). 식사일 최신순(같은 날은 승인 시각 최신순), 20개씩 '더 보기'.
 class PlanHistoryScreen extends StatefulWidget {
   const PlanHistoryScreen({super.key});
   @override
@@ -89,8 +104,13 @@ class _PlanHistoryScreenState extends State<PlanHistoryScreen> {
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                 Text(_items[i].menuName, style: T.t16),
                                 Text('${_items[i].mealDate}${_items[i].status == 'substitute' ? ' · 대체 상품' : ''}', style: T.c12m),
+                                if (_items[i].approvedAt != null) Text('승인 ${approvalTimeText(_items[i].approvedAt!)}', style: T.c12m),
                               ]),
                             ),
+                            if (sameDayLabel(_items, i) case final label?) ...[
+                              Pill(label, kind: label == '최근 승인' ? ChipKind.good : ChipKind.plain, height: 26, fontSize: 12),
+                              const SizedBox(width: 6),
+                            ],
                             const Ic('chev', size: 18, color: C.disabled),
                           ]),
                         ),

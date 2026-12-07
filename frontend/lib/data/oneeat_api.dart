@@ -1,7 +1,9 @@
 import 'dart:io';
 
 import '../core/api.dart';
+import 'meal_record_models.dart';
 import 'models.dart';
+import 'school_meal_models.dart';
 
 /// 운영 OpenAPI의 업무 경로. 기본 URL은 `https://oneeat.duckdns.org/api`(Nginx가 `/api`를 떼고 FastAPI `/v1`로 전달).
 class OneEatApi {
@@ -73,9 +75,40 @@ class OneEatApi {
     return JobSnapshot.fromJson(j);
   }
 
+  // ── 도전 채소(#213, R6 #233) ──
+  /// 부모만 조회한다. 검색은 채소 이름 기준이며 더 보기는 options.next_offset으로 이어 받는다.
+  Future<ChallengeOverview> challenge(String hid, {String? query, int offset = 0, int limit = 20}) async =>
+      ChallengeOverview.fromJson(await c.get('/v1/households/$hid/challenge', query: {
+        'query': (query == null || query.trim().isEmpty) ? null : query.trim(),
+        'offset': '$offset',
+        'limit': '$limit',
+      }));
+
+  /// 첫 선택·교체 확정 때만 보낸다('나중에'·거절은 보내지 않음). 같은 확정의 재시도는 같은 키를 쓴다.
+  Future<ChallengeSettings> putChallenge(String hid, String vegetable, int expectedVersion) async {
+    final j = await _once('challenge:put:$hid:$expectedVersion:${stableHash(vegetable)}',
+        (k) => c.put('/v1/households/$hid/challenge', body: {'vegetable': vegetable, 'expected_version': expectedVersion}, idem: k));
+    return ChallengeSettings.fromJson(Json.from(j as Map));
+  }
+
+  // ── 접시 달력·주간 균형(#114, R6 PR 270): 가구 구성원이 아이별로 읽기만 한다 ──
+  /// [month]는 'YYYY-MM'. 그달 날짜 전체를 오름차순으로 받는다.
+  Future<PlateCalendar> plateCalendar(String hid, String childId, String month) async => PlateCalendar.fromJson(
+      Json.from(await c.get('/v1/households/$hid/plate-calendar', query: {'child_id': childId, 'month': month}) as Map));
+
+  /// [weekStart]('YYYY-MM-DD')부터 7일. KST 오늘까지의 기록된 끼니만 센다.
+  Future<WeeklyBalance> weeklyBalance(String hid, String childId, String weekStart) async => WeeklyBalance.fromJson(
+      Json.from(await c.get('/v1/households/$hid/weekly-balance', query: {'child_id': childId, 'week_start': weekStart}) as Map));
+
   // ── 저녁 계획(#211) ──
-  Future<String> startDinnerPlan(String hid, String mealDate, {String? adultLunch, String? adultGoal}) async {
-    final body = {'meal_date': mealDate, 'adult_lunch': adultLunch, 'adult_goal': adultGoal};
+  /// [skipChallenge]는 부모의 '오늘은 도전 쉬기'(#213). true일 때만 본문에 넣어, 평소 요청은 이전과 같은 본문을 유지한다.
+  Future<String> startDinnerPlan(String hid, String mealDate, {String? adultLunch, String? adultGoal, bool skipChallenge = false}) async {
+    final body = {
+      'meal_date': mealDate,
+      'adult_lunch': adultLunch,
+      'adult_goal': adultGoal,
+      if (skipChallenge) 'skip_challenge_today': true,
+    };
     final j = await _once('dinner:start:$hid:${stableHash(_canon(body))}',
         (k) => c.post('/v1/households/$hid/dinner-plans', body: body, idem: k, timeout: ApiClient.slowTimeout));
     return '${j['job_id']}';
@@ -84,11 +117,54 @@ class OneEatApi {
   Future<(List<DinnerPlanItem>, String?)> dinnerPlans(String hid, {String? start, String? end, int limit = 20, String? cursor}) async {
     final j = await c.get('/v1/households/$hid/dinner-plans',
         query: {'start_date': start, 'end_date': end, 'limit': '$limit', 'cursor': cursor});
-    return ([for (final x in (j['items'] as List)) DinnerPlanItem.fromJson(Json.from(x as Map))], j['next_cursor'] as String?);
+    return (byLatestApproval([for (final x in (j['items'] as List)) DinnerPlanItem.fromJson(Json.from(x as Map))]), j['next_cursor'] as String?);
   }
 
   Future<DinnerPlanDetail> dinnerPlan(String hid, String planId) async =>
       DinnerPlanDetail.fromJson(await c.get('/v1/households/$hid/dinner-plans/$planId'));
+
+  // ── 급식(그래프 C) ──
+  /// 초등학교 검색(로그인, q 2~100자). 다음 쪽이 없으면 nextPage null. 결과가 없으면 빈 목록이다.
+  Future<(List<SchoolSummary>, int?)> searchSchools(String q, {int page = 1}) async {
+    final j = await c.get('/v1/schools', query: {'q': q.trim(), 'page': '$page'});
+    return ([for (final x in (j['items'] as List? ?? const [])) SchoolSummary.fromJson(Json.from(x as Map))], (j['next_page'] as num?)?.toInt());
+  }
+
+  /// 급식 출처(부모만, 구성원은 403)
+  Future<MealSourceState> mealSource(String hid) async => MealSourceState.fromJson(await c.get('/v1/households/$hid/meal-source'));
+
+  /// 초등학교는 [schoolId](neis:…)만 보내고 공식 기관명은 서버가 NEIS에서 정한다. 유치원·어린이집은 [institutionName].
+  Future<MealSourceState> putMealSource(String hid,
+      {required int expectedVersion, required String kind, String? schoolId, String? institutionName}) async {
+    final body = <String, Object>{'expected_version': expectedVersion, 'kind': kind};
+    if (kind == 'elementary_school') {
+      body['school_id'] = schoolId!;
+    } else {
+      body['institution_name'] = institutionName!.trim();
+    }
+    return MealSourceState.fromJson(await c.put('/v1/households/$hid/meal-source', body: body));
+  }
+
+  /// 부모가 확인한 급식(활성 구성원). 출처가 없으면 sourceId null과 빈 목록.
+  Future<(String?, List<SchoolMealDay>)> schoolMeals(String hid, String start, String end, {String? meal}) async {
+    final j = await c.get('/v1/households/$hid/school-meals', query: {'start': start, 'end': end, 'meal': meal});
+    return (j['source_id'] as String?, [for (final x in (j['items'] as List? ?? const [])) SchoolMealDay.fromJson(Json.from(x as Map))]);
+  }
+
+  /// NEIS 급식 가져오기(부모). 날짜 범위가 바뀌면 키 이름이 달라져 새 요청 키가 된다.
+  Future<String> importNeisMeals(String hid, String start, String end) async {
+    final j = await _once('school-meal:neis:$hid:$start:$end',
+        (k) => c.post('/v1/households/$hid/school-meals/imports', body: {'source_type': 'neis', 'start': start, 'end': end}, idem: k));
+    return '${j['job_id']}';
+  }
+
+  /// 식단표 사진으로 급식 등록(부모). 사진은 먼저 meal_schedule 유형으로 올린다.
+  Future<String> importSchedulePhoto(String hid, String institutionName, String imageId) async {
+    final body = {'source_type': 'photo', 'institution_name': institutionName, 'image_id': imageId};
+    final j = await _once('school-meal:photo:$hid:$imageId:${stableHash(institutionName)}',
+        (k) => c.post('/v1/households/$hid/school-meals/imports', body: body, idem: k));
+    return '${j['job_id']}';
+  }
 }
 
 extension on OneEatApi {
@@ -105,6 +181,20 @@ extension on OneEatApi {
       rethrow;
     }
   }
+}
+
+/// 저녁 계획 목록을 식사일 최신순으로 두고, 같은 식사일 안에서는 승인 시각 최신순으로 맞춘다(#211).
+/// 서버는 식사일 다음에 무작위 계획 ID 순으로 정렬해서, 같은 날 다시 승인하면 첫 항목이 최신 승인이라는 보장이 없다.
+List<DinnerPlanItem> byLatestApproval(List<DinnerPlanItem> items) {
+  final indexed = [for (var i = 0; i < items.length; i++) (i, items[i])];
+  indexed.sort((a, b) {
+    final byDate = b.$2.mealDate.compareTo(a.$2.mealDate);
+    if (byDate != 0) return byDate;
+    final ta = a.$2.approvedAt, tb = b.$2.approvedAt;
+    if (ta != null && tb != null && ta != tb) return tb.compareTo(ta);
+    return a.$1.compareTo(b.$1); // 시각을 모르면 서버 순서를 유지
+  });
+  return [for (final e in indexed) e.$2];
 }
 
 /// 실행마다 같은 값이 나오는 32비트 FNV-1a 해시(String.hashCode는 실행 간 같다는 보장이 없음)

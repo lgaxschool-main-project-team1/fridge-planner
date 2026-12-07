@@ -18,13 +18,15 @@ def test_issue_and_verify_access_token():
     assert service.verify(service.issue(USER_ID)) == USER_ID
 
 
-@pytest.mark.parametrize("case", ["wrong-key", "wrong-type", "unsigned", "expired"])
+@pytest.mark.parametrize(
+    "case", ["wrong-key", "wrong-type", "unsigned", "expired", "wrong-audience", "wrong-issuer"]
+)
 def test_verify_rejects_invalid_access_token(case):
     service = AccessTokenService(SIGNING_KEY, issuer=ISSUER)
     now = int(datetime.now(UTC).timestamp())
     claims = {
-        "iss": ISSUER,
-        "aud": "oneeat-api",
+        "iss": "another-issuer" if case == "wrong-issuer" else ISSUER,
+        "aud": "another-audience" if case == "wrong-audience" else "oneeat-api",
         "sub": USER_ID,
         "iat": now - 60,
         "exp": now - 1 if case == "expired" else now + 60,

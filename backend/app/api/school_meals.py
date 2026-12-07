@@ -2,6 +2,7 @@
 
 import logging
 import os
+from contextlib import closing
 from datetime import date
 from typing import Annotated, Any, Literal
 from uuid import UUID
@@ -195,11 +196,11 @@ def start_school_meal_import(
 
     # Resolve the source only for a new job. Replays retain the originally selected school.
     def prepare_import(connection: Connection) -> dict[str, Any]:
-        if isinstance(request, SchoolMealPhotoImport) and read_image_status(
-            connection, household_id=hid, image_id=request.image_id, user_id=user.user_id
-        ) != ("meal_schedule", "stored"):
-            raise ScheduleImageNotFound
-        _, selected = read_meal_source(connection, household_id=household_id, lock=True)
+        # Serialize same-household imports as well as updates to the selected source.
+        with closing(connection.cursor()) as cursor:
+            cursor.execute("SELECT id FROM household WHERE id = %s FOR UPDATE", (household_id,))
+            cursor.fetchone()
+        _, selected = read_meal_source(connection, household_id=household_id)
         if isinstance(request, SchoolMealNeisImport):
             if (
                 selected is None
@@ -214,6 +215,27 @@ def start_school_meal_import(
             raise MealSourceMismatch
         return {**payload, "source_id": selected.source_id}
 
+    def reuse_active_import(connection: Connection, prepared_json: str) -> str | None:
+        with closing(connection.cursor()) as cursor:
+            cursor.execute(
+                """
+                SELECT id FROM agent_job
+                WHERE household_id = %s AND graph = 'school_meal'
+                  AND status IN ('queued', 'running', 'waiting', 'resuming')
+                  AND request_payload = CAST(%s AS JSON)
+                ORDER BY created_at, id LIMIT 1
+                """,
+                (household_id, prepared_json),
+            )
+            existing = cursor.fetchone()
+        if existing is not None:
+            return existing[0]
+        if isinstance(request, SchoolMealPhotoImport) and read_image_status(
+            connection, household_id=hid, image_id=request.image_id, user_id=user.user_id
+        ) != ("meal_schedule", "stored"):
+            raise ScheduleImageNotFound
+        return None
+
     try:
         with open_mysql() as connection:
             job_id, created = create_job_once(
@@ -225,6 +247,7 @@ def start_school_meal_import(
                 graph="school_meal",
                 request_payload=payload,
                 prepare_new_job=prepare_import,
+                reuse_active_job=reuse_active_import,
             )
     except ScheduleImageNotFound:
         return api_error(404, "IMAGE_NOT_FOUND", "식단표 사진을 찾을 수 없습니다.", no_store=True)

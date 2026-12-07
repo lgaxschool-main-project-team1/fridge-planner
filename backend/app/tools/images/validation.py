@@ -77,8 +77,14 @@ def _contains_face(bgr: np.ndarray) -> bool:
     return faces is not None and len(faces) > 0
 
 
-def inspect_image(content: bytes, *, document: bool = False) -> bytes:
-    """Check an image and return a metadata-stripped JPEG for storage."""
+def inspect_image(
+    content: bytes, *, document: bool = False, check_faces_on_quality_failure: bool = False
+) -> bytes:
+    """Check an image and return a metadata-stripped JPEG for storage.
+
+    Video sampling can detect faces on otherwise unusable frames to also
+    exclude neighbouring frames from external requests.
+    """
     rgb = _read_rgb(content)
 
     try:
@@ -96,18 +102,22 @@ def inspect_image(content: bytes, *, document: bool = False) -> bytes:
             # White pages can be bright across most pixels while their print remains clear.
             dark, light = np.percentile(quality_image, (1, 95))
             too_bright = light - dark < MIN_BRIGHT_DOCUMENT_CONTRAST
+        quality_error = None
         if brightness < MIN_MEAN_BRIGHTNESS or too_bright:
-            raise ImageRejected(
+            quality_error = ImageRejected(
                 422, "IMAGE_LIGHTING", "밝은 곳에서 빛 반사를 피해 다시 찍어 주세요."
             )
+        elif float(cv2.Laplacian(quality_image, cv2.CV_64F).var()) < MIN_SHARPNESS:
+            quality_error = ImageRejected(422, "IMAGE_BLURRY", "초점을 맞춰 다시 찍어 주세요.")
 
-        sharpness = float(cv2.Laplacian(quality_image, cv2.CV_64F).var())
-        if sharpness < MIN_SHARPNESS:
-            raise ImageRejected(422, "IMAGE_BLURRY", "초점을 맞춰 다시 찍어 주세요.")
+        if quality_error is not None and not check_faces_on_quality_failure:
+            raise quality_error
 
         bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
         if _contains_face(bgr):
             raise ImageRejected(422, "FACE_DETECTED", "얼굴이 나오지 않게 다시 찍어 주세요.")
+        if quality_error is not None:
+            raise quality_error
         encoded, jpeg = cv2.imencode(".jpg", bgr, [cv2.IMWRITE_JPEG_QUALITY, 90])
         if not encoded:
             raise ImageInspectionUnavailable("JPEG encoding failed")

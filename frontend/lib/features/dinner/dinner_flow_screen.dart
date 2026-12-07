@@ -51,7 +51,7 @@ class DinnerFlowScreen extends StatelessWidget {
         case 'choose_substitute':
         case 'approve_substitute':
           title = '대체 상품';
-          body = _SubstituteView(key: key, runner: r);
+          body = SubstituteView(key: key, runner: r);
         case 'choose_menu':
           // 메뉴 선택은 홈 화면에서 한다.
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -167,6 +167,7 @@ class _CheckViewState extends State<CheckView> {
     final need = total - settled;
     final pantry = [for (final a in asked) if (a['pantry'] == true) a];
     final missing = [for (final a in asked) if (_ans['${a['ingredient_id']}'] == 'n' || _ans['${a['ingredient_id']}'] == 'w') '${a['name']}'];
+    final reasonNote = asking ? confirmReasonText(s.pending!['reason']) : null;
     final ready = asking && asked.every((a) => const {'y', 'n', 'w'}.contains(_ans['${a['ingredient_id']}']));
 
     return Column(children: [
@@ -207,7 +208,11 @@ class _CheckViewState extends State<CheckView> {
           ),
           const SizedBox(height: 12),
           if (!asking) _photoCard(AppScope.of(context)),
-          if (asking && s.pending!['final'] == true) ...[
+          // 사진 확인을 못 한 이유가 있으면 그 이유로 안내하고(#210), 없으면 마지막 확인 안내를 쓴다
+          if (reasonNote != null) ...[
+            NoticeCard(title: reasonNote.$1, body: reasonNote.$2),
+            const SizedBox(height: 12),
+          ] else if (asking && s.pending!['final'] == true) ...[
             const NoticeCard(title: '마지막 확인이에요', body: '사진으로 찾지 못한 재료를 직접 골라 주세요. 모르면 "이 재료 없이"를 고를 수 있어요.'),
             const SizedBox(height: 12),
           ],
@@ -291,7 +296,7 @@ class _CheckViewState extends State<CheckView> {
           const SizedBox(height: 4),
           Text(
               retake
-                  ? _retakeText(p['reason'], p['retake_target'])
+                  ? fridgeRetakeText(p['reason'], p['retake_target'])
                   : '냉장고 문을 열고 한 장에 담아 주세요. 사진은 재료가 있는지만 봐요.',
               style: T.c13m),
           if (_photoError != null) ...[
@@ -315,19 +320,6 @@ class _CheckViewState extends State<CheckView> {
         ]),
       ),
     );
-  }
-
-  String _retakeText(Object? reason, Object? target) {
-    final where = target is Map ? (fridgeZoneText[target['fridge_zone']] ?? frameRegionText[target['frame_region']]) : null;
-    final why = switch (reason) {
-      'blur' || 'blurry' => '사진이 흐려요.',
-      'dark' => '사진이 어두워요.',
-      'cropped' => '일부가 잘렸어요.',
-      'occluded' => '다른 물건에 가려졌어요.',
-      'unreadable' => '사진을 읽기 어려웠어요.',
-      _ => '재료가 잘 안 보였어요.',
-    };
-    return '$why ${where == null ? '냉장고 전체가 보이게' : '$where이 잘 보이게'} 다시 찍어 주세요. (재촬영·질문은 합쳐서 최대 2번이에요)';
   }
 
   void _tips() => showAppSheet(context, builder: (ctx) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -617,6 +609,10 @@ class _ResolveViewState extends State<_ResolveView> {
         ]),
         const SizedBox(height: 8),
         for (final c in (it['checks'] as List? ?? const [])) Text('· ${_checkText(Json.from(c as Map))}', style: T.c13),
+        if (checkAllergensText(it) case final hint?) ...[
+          const SizedBox(height: 4),
+          Text(hint, style: T.s(13, 19, w: FontWeight.w600, c: C.ink2)),
+        ],
         const SizedBox(height: 4),
         Text(
           product == null
@@ -666,6 +662,21 @@ class _ResolveViewState extends State<_ResolveView> {
       'items': [for (final it in items) resolutionAnswer(it, _res['${it['ingredient_id']}']!)],
     });
   }
+}
+
+/// 성분표에서 찾아볼 알레르기 안내(R3 PR 277: label_unchecked의 check_allergens, 예: 국간장 → 밀).
+/// 제품에 따라 원재료로 들어 있을 수 있다는 안내일 뿐이라 함유로 단정하거나 확인 완료로 쓰지 않는다. 없으면 null.
+String? checkAllergensText(Json item) {
+  final names = <String>[];
+  for (final c in (item['checks'] as List? ?? const [])) {
+    if (c is! Map || c['type'] != 'label_unchecked') continue;
+    for (final a in (c['check_allergens'] as List? ?? const [])) {
+      if (a is String && a.isNotEmpty && !names.contains(a)) names.add(a);
+    }
+  }
+  if (names.isEmpty) return null;
+  final list = names.join('·');
+  return '제품에 따라 $list${josaIGa(names.last)} 들어 있을 수 있어요. 성분표에서 찾아봐 주세요.';
 }
 
 /// A8 성분 확인 응답 한 항목(state §6). 확인함은 화면의 product_id·label_hash를 그대로 담는다(#186·#230).
@@ -785,27 +796,37 @@ class _ApproveView extends StatelessWidget {
 
 // ───────────────── A4a 대체 상품 ─────────────────
 
-class _SubstituteView extends StatelessWidget {
-  const _SubstituteView({super.key, required this.runner});
+/// 대체 상품 출처 배지(PR 297 리뷰). 시연용 제휴 상품(partner_mock)을 실제 제휴 상품처럼 보이지 않게 한다.
+/// team_mock은 팀 Mock, 그 밖에 mock이 들어간 출처도 Mock으로 표시하고, 나머지만 제휴 상품으로 표시한다.
+(SourceKind, String) substituteSourceBadge(Object? source) {
+  final s = '${source ?? ''}';
+  if (s == 'team_mock') return (SourceKind.teamMock, '팀 Mock');
+  if (s.contains('mock')) return (SourceKind.mock, '시연용 제휴 상품(Mock)');
+  return (SourceKind.live, '제휴 상품');
+}
+
+class SubstituteView extends StatelessWidget {
+  const SubstituteView({super.key, required this.runner});
   final JobRunner runner;
   @override
   Widget build(BuildContext context) {
     final s = runner.snap!;
     final p = Json.from(s.pending!['product'] as Map? ?? {});
     final approve = s.pendingType == 'approve_substitute';
+    final badge = substituteSourceBadge(p['source']);
     return Column(children: [
       Expanded(
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
           Text(approve ? '성분을 다시 확인했어요' : '오늘은 이 상품 어때요?', style: T.t22),
           const SizedBox(height: 6),
-          Text(approve ? '최신 성분으로 다시 확인한 상품이에요. 승인하면 오늘 저녁으로 정해요.' : '가족 알레르기와 급식 겹침을 확인한 대체 상품 1개예요.', style: T.c13m),
+          Text(approve ? '최신 성분으로 다시 확인한 상품이에요. 승인하면 오늘 저녁으로 정해요.' : '가족 알레르기와 상품 성분을 확인한 대체 상품 1개예요.', style: T.c13m),
           const SizedBox(height: 16),
           CardBox(
             child: Row(children: [
               Container(width: 52, height: 52, decoration: BoxDecoration(color: C.subtle, borderRadius: BorderRadius.circular(14)), child: const Center(child: Ic('basket'))),
               const SizedBox(width: 12),
               Expanded(child: Text('${p['name'] ?? '상품'}', style: T.t16)),
-              SourceBadge(p['source'] == 'team_mock' ? SourceKind.teamMock : SourceKind.live, text: p['source'] == 'team_mock' ? '팀 Mock' : '제휴 상품'),
+              SourceBadge(badge.$1, text: badge.$2),
             ]),
           ),
           if (runner.error != null) ...[const SizedBox(height: 12), NoticeCard(title: runner.error!.userMessage, tone: ChipKind.warn)],

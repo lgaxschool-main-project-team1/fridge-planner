@@ -6,16 +6,31 @@ import '../../core/art.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../data/job_backend.dart';
+import '../../data/meal_record_models.dart';
 import '../dinner/photo_picker.dart';
 import '../jobs/job_runner.dart';
 
 /// HTML afterCard — 아이별 식후 기록(그래프 B, #212).
 /// confirm_meal(먹었어요?) → submit_plate_image(선택) → confirm_taste(부모, 알고 자발적으로 맛봄)
+/// B1(식후 확인) 작업이 만료됐을 때의 (제목, 안내). 작업 만료만 단정하고, 끼니 상태는 접시 달력의 그날 기록([day])으로 말한다.
+/// 다른 계획으로 저장된 기록(confirmed·not_eaten)은 서버가 보존하므로 미확인이라고 하지 않는다(expire_meals, PR 303 리뷰).
+(String, String) expiredMealRecordText(String name, PlateDay? day) {
+  const lead = '이 식후 확인의 응답 기한(다음날 12시)이 지났어요.';
+  return switch (day?.mealStatus) {
+    'confirmed' => ('$name · 응답 기한이 지났어요', '$lead 이 날 저녁은 먹었다고 저장된 기록이 있어 그대로 두었어요.'),
+    'not_eaten' => ('$name · 응답 기한이 지났어요', '$lead 이 날 저녁은 안 먹었다고 저장된 기록이 있어 그대로 두었어요.'),
+    'unconfirmed' => ('$name · 기록 안 됨', '$lead 이 끼니는 미확인이라 집계(기록된 끼니 기준)에서 빠져요.'),
+    _ => ('$name · 응답 기한이 지났어요', '$lead 이 날 끼니 기록은 도전 달력에서 확인할 수 있어요.'),
+  };
+}
+
 class MealRecordCard extends StatefulWidget {
-  const MealRecordCard({super.key, required this.jobId, required this.kid, this.vegetable});
+  const MealRecordCard({super.key, required this.jobId, required this.kid, this.vegetable, this.mealDate});
   final String jobId;
   final KidView kid;
   final String? vegetable;
+  /// 계획의 식사 날짜(YYYY-MM-DD). 만료된 작업의 끼니 상태를 접시 달력에서 찾을 때 쓴다.
+  final String? mealDate;
   @override
   State<MealRecordCard> createState() => _MealRecordCardState();
 }
@@ -24,14 +39,31 @@ class _MealRecordCardState extends State<MealRecordCard> {
   JobRunner? _r;
   bool _uploading = false;
   String? _photoErr;
+  bool? _wasFinished;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_r == null) {
-      _r = JobRunner(AppScope.read(context).backend, widget.jobId)..addListener(() => setState(() {}));
+      _r = JobRunner(AppScope.read(context).backend, widget.jobId)..addListener(_onJob);
       _r!.refresh();
     }
+  }
+
+  bool _expiredSeen = false;
+
+  void _onJob() {
+    if (!mounted) return;
+    final s = _r!.snap;
+    final fin = s?.finished;
+    // 이 화면에서 기록이 끝나면 홈 도장판·도전 달력·주간 균형이 서버 기록을 다시 받게 한다.
+    // 만료를 처음 본 때도 다시 받아, 만료 카드가 만료 전에 받아 둔 달력 값으로 끼니를 말하지 않게 한다(PR 303 리뷰).
+    final justFinished = _wasFinished == false && fin == true;
+    final firstExpired = s?.status == 'expired' && !_expiredSeen;
+    if (s?.status == 'expired') _expiredSeen = true;
+    if (justFinished || firstExpired) AppScope.read(context).mealViews?.refresh();
+    if (fin != null) _wasFinished = fin;
+    setState(() {});
   }
 
   @override
@@ -65,24 +97,35 @@ class _MealRecordCardState extends State<MealRecordCard> {
       return CardBox(child: Row(children: [const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: C.ink)), const SizedBox(width: 12), Text('$name 기록을 저장하고 있어요', style: T.c13m)]));
     }
     if (s.status == 'expired') {
-      return CardBox(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        head('식후 기록', '$name · 기록 안 됨'),
-        const SizedBox(height: 8),
-        Text('응답 기한(다음날 12시)이 지나 미확인으로 남았어요. 집계는 기록된 끼니 기준이라 빠져요.', style: T.c13m),
-      ]));
+      // 작업이 만료돼도 같은 아이·날짜에 다른 계획으로 저장된 기록이 있으면 서버가 보존한다(expire_meals, PR 303 리뷰).
+      // 작업 상태만 단정하고, 끼니 상태는 만료를 본 뒤 새로 받은 접시 달력 값으로만 말한다.
+      // 다시 받는 중이거나 실패했으면(이전 값이 남아 있어도) 작업 기한만 안내한다(PR 303 리뷰).
+      final views = m.mealViews;
+      final date = widget.mealDate;
+      if (views == null || date == null) return _expiredCard(head, name, null);
+      final month = date.substring(0, 7);
+      return ListenableBuilder(
+        listenable: views,
+        builder: (context, _) {
+          views.ensurePlate(widget.kid.id, month);
+          return _expiredCard(head, name, views.freshPlate(widget.kid.id, month)?.day(date));
+        },
+      );
     }
     if (s.status == 'completed' || s.status == 'failed') {
       final res = s.result ?? const {};
-      final ate = res['ate'];
+      // 서버 결과는 meal_status(confirmed·not_eaten·unconfirmed)로 먹음 여부를 준다(graph_b meal_record_result)
+      final notEaten = res['meal_status'] == 'not_eaten';
       final tasted = res['tasted_knowingly'];
       final String msg;
       if (s.status == 'failed') {
         msg = '기록을 마치지 못했어요. 잠시 후 다시 확인해 주세요.';
+      } else if (res['record_preserved'] == true) {
+        // 기한 처리에서 이미 확인된 기록이 있으면 덮어쓰지 않는다(deadline_passed와 함께 온다)
+        msg = '이미 확인된 기록을 그대로 두었어요.';
       } else if (res['deadline_passed'] == true) {
         msg = '기한이 지나 먹은 것까지만 기록했어요(맛봄은 미확인).';
-      } else if (res['record_preserved'] == true) {
-        msg = '이미 확인된 기록을 그대로 두었어요.';
-      } else if (ate == false) {
+      } else if (notEaten) {
         msg = '괜찮아요. 다음에 또 기회가 있어요.';
       } else if (tasted == true) {
         msg = '$name${josaIGa(name)} ${veg ?? '채소'}${josaEulReul(veg ?? '채소')} 스스로 맛봤어요. 도전 달력에 도장을 찍었어요.';
@@ -100,11 +143,23 @@ class _MealRecordCardState extends State<MealRecordCard> {
         ]),
       );
     }
-    final p = s.pending ?? const {};
     final err = r.error;
     Widget errBox() => err == null
         ? const SizedBox.shrink()
         : Padding(padding: const EdgeInsets.only(top: 10), child: Text(err.userMessage, style: T.s(14, 20, c: C.redDeep)));
+    if (r.deadlinePassed) {
+      // 기한은 지났고 서버 만료 처리가 아직이다. 결과(B1 만료, B2·B5 저장된 식사)는 다시 조회해서 보여 준다.
+      // '새로 확인' 조회가 실패하면 그 오류도 함께 보여 준다(PR 303 리뷰).
+      return CardBox(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        head('식후 기록', '$name · 응답 기한이 지났어요'),
+        const SizedBox(height: 8),
+        Text('기록 결과를 정리하고 있어요. 잠시 뒤 새로 확인해 주세요.', style: T.c13m),
+        if (err != null && err.code != 'DEADLINE_PASSED') errBox(),
+        const SizedBox(height: 12),
+        Btn('새로 확인', sec: true, height: 44, fontSize: 15, radius: 12, onTap: r.refresh),
+      ]));
+    }
+    final p = s.pending ?? const {};
 
     switch (s.pendingType) {
       case 'confirm_meal':
@@ -132,7 +187,7 @@ class _MealRecordCardState extends State<MealRecordCard> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(color: C.warnBg, borderRadius: BorderRadius.circular(12)),
-                child: Text(_photoErr ?? _issueText(issues), style: T.s(14, 20, c: C.redDeep)),
+                child: Text(_photoErr ?? plateIssueText(issues), style: T.s(14, 20, c: C.redDeep)),
               ),
             ],
             const SizedBox(height: 12),
@@ -173,6 +228,15 @@ class _MealRecordCardState extends State<MealRecordCard> {
     return CardBox(child: Text('확인 종류: ${s.pendingType}', style: T.c13m));
   }
 
+  Widget _expiredCard(Widget Function(String, String) head, String name, PlateDay? day) {
+    final (title, body) = expiredMealRecordText(name, day);
+    return CardBox(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      head('식후 기록', title),
+      const SizedBox(height: 8),
+      Text(body, style: T.c13m),
+    ]));
+  }
+
   Future<void> _taste(AppModel m, bool v) async {
     final ok = await _r!.respond('confirm_taste', {'tasted_knowingly': v});
     if (ok && m.isDemo) m.challenge.setToday(v, kidId: widget.kid.id);
@@ -194,10 +258,6 @@ class _MealRecordCardState extends State<MealRecordCard> {
     }
     if (mounted) setState(() => _uploading = false);
   }
-
-  String _issueText(List<String> issues) => issues.contains('face_detected')
-      ? '사진에 얼굴이 보여 저장하지 않았어요. 접시만 나오게 다시 찍어 주세요.'
-      : '사진을 확인하기 어려웠어요. 밝은 곳에서 접시 전체가 보이게 다시 찍어 주세요.';
 
   /// plate_state는 참고 표시만(#159·#212)
   String _plateText(String ps) => switch (ps) {

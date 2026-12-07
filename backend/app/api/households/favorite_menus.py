@@ -1,0 +1,142 @@
+"""Household menu preferences, independent of family confirmation."""
+
+import logging
+from functools import cache
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Response
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pymysql.err import MySQLError
+
+from app.api.auth import AuthenticatedUser, get_authenticated_user
+from app.api.errors import api_error, documented_errors
+from app.db.connection import open_mysql
+from app.db.households.favorite_menus import (
+    FavoriteMenuVersionConflict,
+    read_favorite_menus,
+    replace_favorite_menus,
+)
+from app.db.households.profiles import ProfileForbidden, ProfileNotFound
+from app.planning.catalog import is_data_reviewed, load_catalog
+
+logger = logging.getLogger(__name__)
+router = APIRouter(prefix="/v1/households/{hid}/favorite-menus", tags=["menus"])
+User = Annotated[AuthenticatedUser | None, Depends(get_authenticated_user)]
+MenuID = Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9_-]{1,64}$")]
+
+
+class FavoriteMenus(BaseModel):
+    version: int
+    menu_ids: list[MenuID]
+
+
+class FavoriteMenusUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    expected_version: Annotated[int, Field(strict=True, ge=0, le=2**63 - 1)]
+    menu_ids: list[MenuID] = Field(max_length=20)
+
+    @model_validator(mode="after")
+    def forbid_duplicates(self):
+        if len(set(self.menu_ids)) != len(self.menu_ids):
+            raise ValueError("Favorite menu IDs must be unique")
+        return self
+
+
+@cache
+def _reviewed_menu_ids() -> frozenset[str]:
+    catalog = load_catalog(include_imported=True)
+    return frozenset(
+        menu["combo_id"]
+        for menu in catalog.published(("candidate", "testing", "verified"))
+        if is_data_reviewed(menu)
+    )
+
+
+def _household_not_found() -> JSONResponse:
+    return api_error(404, "HOUSEHOLD_NOT_FOUND", "가구를 찾을 수 없습니다.", no_store=True)
+
+
+def _parent_required() -> JSONResponse:
+    return api_error(403, "FORBIDDEN", "부모만 단골 메뉴를 설정할 수 있습니다.", no_store=True)
+
+
+def _access_error(household_id: str, user: AuthenticatedUser | None) -> JSONResponse | None:
+    if user is None:
+        return api_error(401, "UNAUTHENTICATED", "로그인이 필요합니다.", no_store=True)
+    return None if household_id in user.household_ids else _household_not_found()
+
+
+def _store_error() -> JSONResponse:
+    logger.exception("Favorite menu store unavailable")
+    return api_error(
+        503, "FAVORITE_MENU_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True
+    )
+
+
+def _bad_data() -> JSONResponse:
+    logger.error("Invalid household favorites or catalog data")
+    return api_error(
+        500, "FAVORITE_MENU_DATA_INVALID", "단골 메뉴를 표시할 수 없습니다.", no_store=True
+    )
+
+
+@router.get("", response_model=FavoriteMenus, responses=documented_errors(401, 404, 500, 503))
+def get_favorite_menus(hid: UUID, response: Response, user: User) -> FavoriteMenus | JSONResponse:
+    household_id = str(hid)
+    if error := _access_error(household_id, user):
+        return error
+    try:
+        with open_mysql() as connection:
+            version, menu_ids = read_favorite_menus(connection, household_id)
+        result = FavoriteMenus(version=version, menu_ids=menu_ids)
+    except (MySQLError, OSError):
+        return _store_error()
+    except (KeyError, TypeError, ValueError):
+        return _bad_data()
+    response.headers["Cache-Control"] = "no-store"
+    return result
+
+
+@router.put(
+    "", response_model=FavoriteMenus, responses=documented_errors(401, 403, 404, 409, 500, 503)
+)
+def put_favorite_menus(
+    hid: UUID, request: FavoriteMenusUpdate, response: Response, user: User
+) -> FavoriteMenus | JSONResponse:
+    household_id = str(hid)
+    if error := _access_error(household_id, user):
+        return error
+    assert user is not None
+    if not user.is_parent_in(household_id):
+        return _parent_required()
+    try:
+        if request.menu_ids and not _reviewed_menu_ids().issuperset(request.menu_ids):
+            return api_error(
+                422, "FAVORITE_MENU_UNAVAILABLE", "검수된 메뉴를 다시 선택해 주세요.", no_store=True
+            )
+        with open_mysql() as connection:
+            version, menu_ids = replace_favorite_menus(
+                connection,
+                household_id=household_id,
+                user_id=user.user_id,
+                expected_version=request.expected_version,
+                menu_ids=request.menu_ids,
+            )
+        result = FavoriteMenus(version=version, menu_ids=menu_ids)
+    except ProfileNotFound:
+        return _household_not_found()
+    except ProfileForbidden:
+        return _parent_required()
+    except FavoriteMenuVersionConflict:
+        return api_error(
+            409, "VERSION_CONFLICT", "최신 단골 목록을 다시 조회해 주세요.", no_store=True
+        )
+    except (MySQLError, OSError):
+        return _store_error()
+    except (KeyError, TypeError, ValueError):
+        return _bad_data()
+    response.headers["Cache-Control"] = "no-store"
+    return result

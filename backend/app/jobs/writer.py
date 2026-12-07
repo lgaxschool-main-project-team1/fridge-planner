@@ -24,6 +24,7 @@ VALUES (%s, %s, %s, %s, 'queued', 1, 1, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))
 _CLAIM_QUEUED_JOB = """
 UPDATE agent_job
 SET status = 'running', version = version + 1, updated_at = UTC_TIMESTAMP(6),
+    dispatch_attempt_count = 0,
     claimed_by = %s, claimed_task_id = %s, claimed_at = IF(%s IS NULL, NULL, UTC_TIMESTAMP(6))
 WHERE id = %s AND household_id = %s AND status = 'queued' AND version = %s
 """
