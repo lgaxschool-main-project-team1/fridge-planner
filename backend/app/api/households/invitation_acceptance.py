@@ -56,6 +56,7 @@ def accept_invitation(
             422, "INVALID_IDEMPOTENCY_KEY", "요청 키는 UUID여야 합니다.", no_store=True
         )
 
+    phase = "store"
     try:
         with open_mysql() as connection:
             household_id, role = accept_invitation_once(
@@ -83,7 +84,11 @@ def accept_invitation(
             no_store=True,
         )
     except (MySQLError, OSError, KeyError, ValueError) as error:
-        logger.error("invitation acceptance unavailable exception_type=%s", type(error).__name__)
+        logger.error(
+            "invitation acceptance unavailable phase=%s exception_type=%s",
+            phase,
+            type(error).__name__,
+        )
         return api_error(
             503,
             "INVITATION_STORE_UNAVAILABLE",

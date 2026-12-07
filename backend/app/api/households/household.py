@@ -63,7 +63,7 @@ def revoke_member(
     user: Annotated[AuthenticatedUser | None, Depends(get_authenticated_user)],
 ) -> Response:
     if user is None:
-        return api_error(401, "UNAUTHENTICATED", "로그인이 필요합니다.")
+        return api_error(401, "UNAUTHENTICATED", "로그인이 필요합니다.", no_store=True)
 
     try:
         with open_mysql() as connection:
@@ -74,14 +74,18 @@ def revoke_member(
                 member_id=str(member_id),
             )
     except HouseholdMembershipNotFound:
-        return api_error(404, "MEMBER_NOT_FOUND", "가구 구성원을 찾을 수 없습니다.")
+        return api_error(404, "MEMBER_NOT_FOUND", "가구 구성원을 찾을 수 없습니다.", no_store=True)
     except HouseholdRevocationForbidden:
-        return api_error(403, "FORBIDDEN", "이 구성원의 접근을 철회할 권한이 없습니다.")
-    except (MySQLError, OSError, KeyError, ValueError) as error:
+        return api_error(
+            403, "FORBIDDEN", "이 구성원의 접근을 철회할 권한이 없습니다.", no_store=True
+        )
+    except (MySQLError, OSError) as error:
         logger.error("household revocation unavailable exception_type=%s", type(error).__name__)
-        return api_error(503, "HOUSEHOLD_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.")
+        return api_error(
+            503, "HOUSEHOLD_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True
+        )
 
-    return Response(status_code=204)
+    return Response(status_code=204, headers={"Cache-Control": "no-store"})
 
 
 @router.get(
@@ -91,10 +95,11 @@ def revoke_member(
 )
 def get_household(
     hid: UUID,
+    response: Response,
     user: Annotated[AuthenticatedUser | None, Depends(get_authenticated_user)],
 ) -> HouseholdDetailResponse | JSONResponse:
     if user is None:
-        return api_error(401, "UNAUTHENTICATED", "로그인이 필요합니다.")
+        return api_error(401, "UNAUTHENTICATED", "로그인이 필요합니다.", no_store=True)
 
     household_id = str(hid)
     try:
@@ -103,15 +108,18 @@ def get_household(
                 connection, household_id=household_id, user_id=user.user_id
             )
     except HouseholdDetailForbidden:
-        return api_error(403, "FORBIDDEN", "가구 구성원을 조회할 권한이 없습니다.")
-    except (MySQLError, OSError, KeyError, ValueError):
+        return api_error(403, "FORBIDDEN", "가구 구성원을 조회할 권한이 없습니다.", no_store=True)
+    except (MySQLError, OSError):
         logger.exception("household store unavailable")
-        return api_error(503, "HOUSEHOLD_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.")
+        return api_error(
+            503, "HOUSEHOLD_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True
+        )
 
     if detail is None:
-        return api_error(404, "HOUSEHOLD_NOT_FOUND", "가구를 찾을 수 없습니다.")
+        return api_error(404, "HOUSEHOLD_NOT_FOUND", "가구를 찾을 수 없습니다.", no_store=True)
 
     display_name, members = detail
+    response.headers["Cache-Control"] = "no-store"
     return HouseholdDetailResponse(
         household_id=household_id,
         display_name=display_name,
@@ -130,16 +138,19 @@ def get_household(
 )
 def create_household(
     request: HouseholdCreateRequest,
+    response: Response,
     user: Annotated[AuthenticatedUser | None, Depends(get_authenticated_user)],
     idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> HouseholdCreated | JSONResponse:
     if user is None:
-        return api_error(401, "UNAUTHENTICATED", "로그인이 필요합니다.")
+        return api_error(401, "UNAUTHENTICATED", "로그인이 필요합니다.", no_store=True)
 
     try:
         request_key = UUID(idempotency_key or "")
     except ValueError:
-        return api_error(422, "INVALID_IDEMPOTENCY_KEY", "요청 키는 UUID여야 합니다.")
+        return api_error(
+            422, "INVALID_IDEMPOTENCY_KEY", "요청 키는 UUID여야 합니다.", no_store=True
+        )
 
     try:
         with open_mysql() as connection:
@@ -151,10 +162,16 @@ def create_household(
             )
     except HouseholdCreationConflict:
         return api_error(
-            409, "IDEMPOTENCY_CONFLICT", "같은 요청 키에 다른 입력을 사용할 수 없습니다."
+            409,
+            "IDEMPOTENCY_CONFLICT",
+            "같은 요청 키에 다른 입력을 사용할 수 없습니다.",
+            no_store=True,
         )
-    except (MySQLError, OSError, KeyError, ValueError):
+    except (MySQLError, OSError):
         logger.exception("household store unavailable")
-        return api_error(503, "HOUSEHOLD_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.")
+        return api_error(
+            503, "HOUSEHOLD_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True
+        )
 
+    response.headers["Cache-Control"] = "no-store"
     return HouseholdCreated(household_id=household_id, display_name=request.display_name)

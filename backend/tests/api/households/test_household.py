@@ -168,3 +168,49 @@ def test_create_logs_store_failure_and_returns_safe_503(client, signed_in, monke
         and record.exc_info
         for record in caplog.records
     )
+
+
+def test_create_trims_name_and_returns_parent_membership(client, signed_in, monkeypatch):
+    household_id, key = uuid4(), uuid4()
+    monkeypatch.setattr(households, "open_mysql", nullcontext)
+
+    def create(_db, *, user_id, display_name, request_key):
+        assert (user_id, display_name, request_key) == (signed_in.user_id, "우리 집", key)
+        return str(household_id)
+
+    monkeypatch.setattr(households, "create_household_once", create)
+    response = client.post(
+        "/v1/households",
+        json={"display_name": "  우리 집  "},
+        headers={"Idempotency-Key": str(key)},
+    )
+    assert response.status_code == 201
+    assert response.headers["Cache-Control"] == "no-store"
+    assert response.json() == {
+        "household_id": str(household_id),
+        "display_name": "우리 집",
+        "role": "parent",
+    }
+
+
+def test_household_path_ids_are_validated_before_db_access(client, signed_in, monkeypatch):
+    def reject_db_access():
+        raise AssertionError("Malformed UUID must be rejected before database access")
+
+    monkeypatch.setattr(households, "open_mysql", reject_db_access)
+    assert client.get("/v1/households/not-a-uuid").status_code == 422
+    assert client.delete(f"/v1/households/{uuid4()}/members/not-a-uuid").status_code == 422
+
+
+def test_detail_normalizes_uppercase_id_and_disables_caching(client, signed_in, monkeypatch):
+    household_id = str(uuid4())
+    monkeypatch.setattr(households, "open_mysql", nullcontext)
+
+    def detail(_db, **params):
+        assert params["household_id"] == household_id
+        return "우리 집", []
+
+    monkeypatch.setattr(households, "read_household_detail", detail)
+    response = client.get(f"/v1/households/{household_id.upper()}")
+    assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-store"
