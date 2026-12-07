@@ -207,6 +207,10 @@ B는 저녁 승인과 함께 아이별 작업을 생성하고, 저녁 계획 응
 - 접시 달력은 `child_id`, `month`, `days[]`를 반환한다. 한 달 전체를 날짜 오름차순으로 조회하며, 이전·다음 달은 `month`를 변경한다. 각 칸은 `date`, `status`, `meal_status`, `vegetable`, `image_id`를 가진다. 부모가 알고 자발적으로 맛봤다고 확인하면 `tasted`, 맛보지 않았다고 응답하면 `not_tasted`, 진행 중인 작업은 `pending`이다. 식사 확인 기록은 있고 맛봄 응답과 진행 중인 작업이 없으면 `taste_unknown`을 반환하며 화면에는 “식사 확인 · 맛봄 미확인”으로 표시한다. B5 기한 종료가 이 경우에 해당한다. 이외에 맛봄 확인이나 진행 중인 작업이 없는 날은 `unrecorded`다. `meal_status`의 `confirmed`·`not_eaten`·`unconfirmed`·`null`로 식사 기록을 따로 구분한다. `unrecorded`이더라도 `meal_status: unconfirmed`이면 미확인으로 표시할 수 있다. 사진 ID는 현재 식사 기록에 연결된 같은 가구의 정리 완료 달력용 이미지에만 실린다. 기록에 연결한 사진이 없거나 삭제·정리 중이면 `null`이다. 표시할 때는 기존 `GET .../images/{image_id}/content`를 호출한다.
 - 주간 균형은 `child_id`, `start_date`, `end_date`, `as_of`, `basis`, `recorded_meals`, `message`, `school_lunch`, `dinner`를 반환한다. 지정한 날짜부터 7일을 조회하고 KST 오늘까지의 자료를 센다. 아직 시작하지 않은 기간은 `as_of: null`이다. 선택한 기관에서 부모가 확인한 점심과 해당 아이가 먹었다고 확인된 저녁을 따로 집계한다. 급식 없음·미확인·먹지 않은 저녁·미래 날짜는 `recorded_meals`에서 제외한다. 급식의 이름 규칙 추정과 미분류 메뉴 수는 `estimated_items`와 `unclassified_items`로 구분한다. 집계는 '기록된 끼니 기준' 식품군 정보이며, 한 끼에서 같은 식품군은 한 번 센다.
 
+### 직접 입력한 도전 채소
+
+부모는 `POST /households/{hid}/challenge/requests`에 목록에 없는 채소 이름을 보낸다. R3 검사가 허용하면 `202`로 검수 대기 상태를 반환하며 `GET`으로 접수 결과를 확인할 수 있다. 검수에서 카탈로그 재료가 연결되어도 기존 도전 선택 API의 알레르기·검수 메뉴 조건을 충족해야 하고, 부모가 선택을 확정한다. `422 CHALLENGE_REQUEST_UNAVAILABLE`은 `error.fields`의 `["body","name"]`에 검수 접수 거절 사유 코드(`invalid_name`, `blocked`, `not_vegetable` 등)를 반환한다. 영문 대소문자만 다른 이름은 같은 접수로 처리한다. `linked`는 카탈로그 연결 완료이며 앱은 “목록에 추가됨”으로 표시할 수 있다. 선택 가능 여부와 “메뉴 준비 중” 표시는 도전 목록의 `selectable`·`reason`을 따른다.
+
 ## C. 급식 등록
 
 | 메서드 · 경로 | 기능 | 주요 입력 → 응답 |
