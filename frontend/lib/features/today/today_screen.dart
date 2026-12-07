@@ -75,7 +75,7 @@ class TodayScreen extends StatelessWidget {
                 SectionHead('어제 저녁 기록 · 오늘 12시까지', size: 17),
                 for (final (childId, jobId) in d.yesterdayPlan!.mealRecordJobs) ...[
                   const SizedBox(height: 12),
-                  MealRecordCard(key: ValueKey(jobId), jobId: jobId, kid: _kidFor(m, childId), vegetable: d.yesterdayPlan!.challengeVegetable),
+                  MealRecordCard(key: ValueKey(jobId), jobId: jobId, kid: _kidFor(m, childId), vegetable: d.yesterdayPlan!.challengeVegetable, mealDate: d.yesterdayPlan!.mealDate),
                 ],
                 const SizedBox(height: 16),
               ],
@@ -83,7 +83,7 @@ class TodayScreen extends StatelessWidget {
                 _PlanSummary(plan: plan),
                 for (final (childId, jobId) in plan.mealRecordJobs) ...[
                   const SizedBox(height: 12),
-                  MealRecordCard(key: ValueKey(jobId), jobId: jobId, kid: _kidFor(m, childId), vegetable: plan.challengeVegetable),
+                  MealRecordCard(key: ValueKey(jobId), jobId: jobId, kid: _kidFor(m, childId), vegetable: plan.challengeVegetable, mealDate: plan.mealDate),
                 ],
               ] else ...[
                 const SectionHead('우리 가족을 위한 오늘의 후보'),
