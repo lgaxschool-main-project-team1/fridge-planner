@@ -15,9 +15,10 @@ from pydantic import BaseModel
 
 from app.tools.egg_tray_vision import inspect_egg_tray, summarize_egg_tray
 from app.tools.errors import VisionUnavailable
+from app.tools.fridge_video_confirmation import preview_video_confirmation
 from app.tools.fridge_vision import recognize_fridge
 from app.tools.images.validation import ImageInspectionUnavailable, ImageRejected, inspect_image
-from app.tools.package_label_vision import read_package_label
+from app.tools.package_label_vision import read_package_label, summarize_single_package
 
 MAX_DURATION_SECONDS = 30
 MAX_FILE_BYTES = 50 * 1024 * 1024
@@ -258,6 +259,19 @@ def evaluate_video(
     }
 
 
+def _inspect_label_region(jpeg: bytes, roi: tuple[float, float, float, float]) -> bytes | str:
+    frame = cv2.imdecode(np.frombuffer(jpeg, dtype=np.uint8), cv2.IMREAD_COLOR)
+    ok, encoded = cv2.imencode(".jpg", _crop_roi(frame, roi), [cv2.IMWRITE_JPEG_QUALITY, 95])
+    if not ok:
+        return "FRAME_ENCODING_FAILED"
+    try:
+        return inspect_image(encoded.tobytes())
+    except ImageRejected as error:
+        return error.code
+    except ImageInspectionUnavailable:
+        return "FRAME_INSPECTION_UNAVAILABLE"
+
+
 def _evaluate_frame_details(
     path: Path,
     inspect: Callable[..., BaseModel],
@@ -266,6 +280,7 @@ def _evaluate_frame_details(
     api_key: str,
     sampling: str,
     motion_roi: tuple[float, float, float, float] | None = None,
+    label_roi: tuple[float, float, float, float] | None = None,
 ) -> dict:
     start = perf_counter()
     frames = []
@@ -277,6 +292,12 @@ def _evaluate_frame_details(
             if isinstance(frame, str):
                 row["status"] = frame
                 continue
+            if label_roi is not None:
+                frame = _inspect_label_region(frame, label_roi)
+                if isinstance(frame, str):
+                    row["status"] = frame
+                    row["stage"] = "label_crop"
+                    continue
             calls += 1
             try:
                 row.update(inspect(frame, model=model, api_key=api_key).model_dump())
@@ -315,6 +336,15 @@ def evaluate_egg_tray(
     return result
 
 
+def _parse_roi(parser, option, coordinates) -> tuple[float, float, float, float] | None:
+    if coordinates is None:
+        return None
+    x, y, width, height = coordinates
+    if not (0 <= x < 1 and 0 <= y < 1 and 0 < width <= 1 - x and 0 < height <= 1 - y):
+        parser.error(f"{option} must describe a nonempty rectangle inside the frame")
+    return x, y, width, height
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("videos", nargs="+", type=Path)
@@ -329,6 +359,27 @@ def main() -> None:
         metavar=("X", "Y", "WIDTH", "HEIGHT"),
         help="Motion detection region as fractions of the frame, measured from the top left",
     )
+    parser.add_argument(
+        "--label-roi",
+        nargs=4,
+        type=float,
+        metavar=("X", "Y", "WIDTH", "HEIGHT"),
+        help="Label region to crop and inspect in each selected frame, as frame fractions",
+    )
+    parser.add_argument(
+        "--single-package-name",
+        help="Merge matching observations when the clip shows one selected package",
+    )
+    parser.add_argument(
+        "--preview-conversation",
+        action="store_true",
+        help="Preview the existing parent confirmation graph with video observations",
+    )
+    parser.add_argument(
+        "--parent-answer-file",
+        type=Path,
+        help="Optionally exercise resumption in this process with a test answer",
+    )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
         "--count-egg-tray",
@@ -342,20 +393,31 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    motion_roi = None
-    if args.motion_roi is not None:
-        x, y, width, height = args.motion_roi
-        if args.sampling != "motion":
-            parser.error("--motion-roi requires --sampling motion")
-        if not (0 <= x < 1 and 0 <= y < 1 and 0 < width <= 1 - x and 0 < height <= 1 - y):
-            parser.error("--motion-roi must describe a nonempty rectangle inside the frame")
-        motion_roi = (x, y, width, height)
+    motion_roi = _parse_roi(parser, "--motion-roi", args.motion_roi)
+    label_roi = _parse_roi(parser, "--label-roi", args.label_roi)
+    if motion_roi is not None and args.sampling != "motion":
+        parser.error("--motion-roi requires --sampling motion")
+    if (
+        label_roi is not None or args.single_package_name is not None
+    ) and not args.read_package_label:
+        parser.error("--label-roi and --single-package-name require --read-package-label")
+    if args.single_package_name is not None and not args.single_package_name.strip():
+        parser.error("--single-package-name must be nonempty")
 
     frame_details = args.count_egg_tray or args.read_package_label
     if frame_details and (not args.key_file or args.ingredients):
         parser.error("Tray and label modes require --key-file and take no ingredient list")
     if args.key_file and not (args.ingredients or frame_details):
         parser.error("Vision requires --ingredients")
+    if args.parent_answer_file is not None and not args.preview_conversation:
+        parser.error("--parent-answer-file requires --preview-conversation")
+    if args.preview_conversation and (frame_details or not args.ingredients):
+        parser.error("--preview-conversation is for the ingredient recognition mode")
+    parent_answer = None
+    if args.parent_answer_file is not None:
+        parent_answer = json.loads(args.parent_answer_file.read_text(encoding="utf-8"))
+        if not isinstance(parent_answer, dict):
+            parser.error("--parent-answer-file must contain a JSON object")
     required = []
     if args.ingredients:
         required = json.loads(args.ingredients.read_text(encoding="utf-8"))
@@ -383,8 +445,15 @@ def main() -> None:
                 api_key=api_key,
                 sampling=args.sampling,
                 motion_roi=motion_roi,
+                label_roi=label_roi,
             )
-            print(json.dumps(result))
+            if label_roi is not None:
+                result["label_roi"] = label_roi
+            if args.single_package_name is not None:
+                result["single_package"] = summarize_single_package(
+                    result["frames"], args.single_package_name.strip()
+                )
+            print(json.dumps(result, ensure_ascii=False))
             continue
         if args.count_egg_tray:
             result = evaluate_egg_tray(
@@ -404,6 +473,10 @@ def main() -> None:
             sampling=args.sampling,
             motion_roi=motion_roi,
         )
+        if args.preview_conversation:
+            result["confirmation_preview"] = preview_video_confirmation(
+                required, result["observations"], parent_answer
+            )
         print(json.dumps(result))
 
 

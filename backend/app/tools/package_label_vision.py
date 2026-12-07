@@ -1,6 +1,7 @@
 """Read visible text on a package for the offline video experiment."""
 
 from base64 import b64encode
+from collections import defaultdict
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -75,3 +76,53 @@ def read_package_label(jpeg: bytes, *, model: str, api_key: str) -> PackageLabel
         },
     }
     return PackageLabelFrame.model_validate_json(response_text(payload, api_key))
+
+
+def summarize_single_package(frames: list[dict], package_name: str) -> dict:
+    """Combine observations of an operator-selected single package, preserving evidence."""
+    expected = " ".join(package_name.casefold().split())
+    matching = []
+    for frame in frames:
+        label = frame.get("package_label")
+        if not label or not label["product_name"]:
+            continue
+        name = " ".join(label["product_name"].casefold().split())
+        if name == expected or (len(name.split()) >= 2 and expected.endswith(" " + name)):
+            matching.append((frame["time_seconds"], label))
+
+    weights = defaultdict(list)
+    dates = defaultdict(lambda: defaultdict(list))
+    for timestamp, label in matching:
+        if label["declared_weight_text"]:
+            weights[label["declared_weight_text"]].append(timestamp)
+        for date in label["dates"]:
+            if date["kind"] is not None:
+                times = dates[date["kind"]][date["printed_text"]]
+                if timestamp not in times:
+                    times.append(timestamp)
+
+    weight = None
+    if len(weights) == 1:
+        value, times = next(iter(weights.items()))
+        weight = {"printed_text": value, "supporting_frame_times": times}
+
+    confirmed_dates = []
+    conflicting_dates = []
+    for kind, values in dates.items():
+        if len(values) != 1:
+            conflicting_dates.append(kind)
+            continue
+        value, times = next(iter(values.items()))
+        confirmed_dates.append(
+            {"kind": kind, "printed_text": value, "supporting_frame_times": times}
+        )
+
+    return {
+        "product_name": package_name if matching else None,
+        "matching_frame_times": [timestamp for timestamp, _ in matching],
+        "declared_weight": weight,
+        "dates": confirmed_dates,
+        "weight_conflict": len(weights) > 1,
+        "conflicting_date_kinds": conflicting_dates,
+        "needs_parent_confirmation": True,
+    }

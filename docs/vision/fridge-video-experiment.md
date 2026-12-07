@@ -65,7 +65,33 @@ python -m app.tools.fridge_video_experiment /path/to/label-clip.mov \
 
 검사를 통과한 프레임마다 상품명, 표시 중량과 날짜를 `package_label`에 기록한다.
 잘 보이지 않는 값은 `null`로 둔다. 날짜 원문만 있고 항목명이 보이지 않으면 `kind: null`로 반환한다.
-서로 다른 프레임의 값을 합치지 않는다. 잔량과 소비 가능 여부는 계산하지 않으며, 앱·운영 Worker와는 연결하지 않는다.
+기본 결과는 프레임별로 유지한다. 라벨이 같은 위치에 머무는 영상에서는
+`--label-roi X Y WIDTH HEIGHT`로 프레임에서 상대 영역을 잘라 보낼 수 있다.
+전체 프레임과 자른 영역이 각각 품질·얼굴 검사를 통과해야 한다.
+`--motion-roi`는 움직임과 선명도를 계산하는 범위이며 Vision 전송 이미지를 자르지 않는다.
+
+영상에서 동일한 포장 하나를 확인한 경우에만 `--single-package-name "초록마을 무항생제 한돈"`으로
+상품명이 일치하는 프레임을 묶는다. 이름이 없는 읽기 결과와 날짜 종류가 모호한 결과는 합치지 않는다.
+값이 충돌하면 병합값을 비우고, 일치한 값의 프레임 시각을 남긴다.
+이 옵션은 실제 포장 추적을 대신하지 않으며 잔량과 소비 가능 여부는 계산하지 않는다.
+앱·운영 Worker와는 연결하지 않는다.
+
+## 영상 관측에서 기존 부모 확인으로 넘어가는 로컬 검증
+
+재료 인식 모드에 `--preview-conversation`을 추가하면 기존 A5~A6 LangGraph의
+`confirm_ingredients`를 실행한다. 영상에서 관측하지 못한 재료를 질문 앞에 배치하고,
+관측 시각은 별도 근거로 보여 준다. 영상에서 보인 재료도 부모 확인 전에는 보유로 확정하지 않는다.
+
+```bash
+python -m app.tools.fridge_video_experiment /path/to/clip.mov \
+  --sampling motion --ingredients /path/to/ingredients.json \
+  --key-file /path/to/openai-key --preview-conversation
+```
+
+`--parent-answer-file /path/to/answer.json`을 추가하면 같은 실행 안에서 기존 응답 검증을 거쳐 재개한다.
+예시 응답은 `{"items":[{"ingredient_id":"tofu","present":true}]}`이며 질문에 포함된 재료에 각각 한 번씩 답한다.
+결과는 A7 대안 또는 A8 재검사로 넘길 입력을 보여 준다. 실제 대안 추천·승인, 앱 영상 업로드,
+운영 Worker 연결은 이 로컬 미리보기의 범위 밖이며 재개 상태는 로컬 메모리에만 저장한다.
 
 ## R1 고정 시험셋 정답과 채점
 

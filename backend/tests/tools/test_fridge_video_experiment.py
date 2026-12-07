@@ -6,9 +6,11 @@ from unittest.mock import Mock
 import numpy as np
 import pytest
 
+from app.graphs.runner import InvalidAnswer
 from app.tools import fridge_video_experiment as experiment
 from app.tools import package_label_vision
 from app.tools.egg_tray_vision import EggTrayFrame, summarize_egg_tray
+from app.tools.fridge_video_confirmation import preview_video_confirmation
 
 INGREDIENTS = [{"ingredient_id": "onion", "name": "양파"}]
 
@@ -262,3 +264,124 @@ def test_label_mode_rejects_unknown_structured_fields():
                 }
             }
         )
+
+
+def test_package_summary_does_not_merge_unmatched_packages_or_unknown_dates():
+    frames = [
+        {
+            "time_seconds": 1.2,
+            "package_label": {
+                "product_name": "무항생제 한돈",
+                "declared_weight_text": None,
+                "dates": [{"kind": "use_by", "printed_text": "2026년 11월 30일"}],
+            },
+        },
+        {
+            "time_seconds": 1.8,
+            "package_label": {
+                "product_name": "초록마을 무항생제 한돈",
+                "declared_weight_text": "300g",
+                "dates": [{"kind": None, "printed_text": "11/30"}],
+            },
+        },
+        {
+            "time_seconds": 2.0,
+            "package_label": {
+                "product_name": "다른 포장",
+                "declared_weight_text": "150g",
+                "dates": [],
+            },
+        },
+        {
+            "time_seconds": 3.0,
+            "package_label": {
+                "product_name": None,
+                "declared_weight_text": "150g",
+                "dates": [],
+            },
+        },
+    ]
+    result = package_label_vision.summarize_single_package(frames, "초록마을 무항생제 한돈")
+
+    assert result["matching_frame_times"] == [1.2, 1.8]
+    assert result["declared_weight"] == {"printed_text": "300g", "supporting_frame_times": [1.8]}
+    assert result["dates"] == [
+        {"kind": "use_by", "printed_text": "2026년 11월 30일", "supporting_frame_times": [1.2]}
+    ]
+
+
+def test_package_summary_withholds_conflicting_readings():
+    frames = [
+        {
+            "time_seconds": i,
+            "package_label": {
+                "product_name": "두부",
+                "declared_weight_text": weight,
+                "dates": [{"kind": "use_by", "printed_text": date}],
+            },
+        }
+        for i, weight, date in [(0, "300g", "11/30"), (1, "350g", "11/29")]
+    ]
+
+    result = package_label_vision.summarize_single_package(frames, "두부")
+
+    assert result["declared_weight"] is None
+    assert result["weight_conflict"] is True
+    assert result["dates"] == []
+    assert result["conflicting_date_kinds"] == ["use_by"]
+
+
+def test_label_crop_is_checked_after_full_frame_and_before_vision(monkeypatch):
+    def samples(_, **options):
+        yield 0.0, "FACE_DETECTED"
+        yield 1.0, b"full"
+        yield 2.0, b"another"
+
+    region_check = Mock(side_effect=["IMAGE_BLURRY", b"cropped"])
+    reader = Mock(return_value=package_label_vision.PackageLabelFrame(package_label=None))
+    monkeypatch.setattr(experiment, "sample_frames", samples)
+    monkeypatch.setattr(experiment, "_inspect_label_region", region_check)
+
+    result = experiment._evaluate_frame_details(
+        Path("clip.mp4"),
+        reader,
+        model="test",
+        api_key="test",
+        sampling="motion",
+        label_roi=(0.2, 0.2, 0.6, 0.6),
+    )
+
+    assert result["frames"][1]["stage"] == "label_crop"
+    assert region_check.call_count == 2
+    reader.assert_called_once_with(b"cropped", model="test", api_key="test")
+
+
+def test_video_evidence_guides_the_existing_parent_question_without_committing_presence():
+    required = [*INGREDIENTS, {"ingredient_id": "tofu", "name": "두부"}]
+    evidence = {"onion": {"observed_in_video": True, "supporting_frame_times": [2.5]}}
+    result = preview_video_confirmation(required, evidence)
+
+    assert result["status"] == "waiting"
+    assert result["question"]["kind"] == "confirm_ingredients"
+    assert [item["ingredient_id"] for item in result["question"]["items"]] == ["tofu", "onion"]
+    assert result["video_evidence"]["onion"]["supporting_frame_times"] == [2.5]
+    assert result["result"] is None
+
+
+@pytest.mark.parametrize(("present", "next_stage"), [(False, "A7"), (True, "A8")])
+def test_video_confirmation_handoff_uses_parent_answer(present, next_stage):
+    evidence = {"onion": {"observed_in_video": True, "supporting_frame_times": [2.5]}}
+    answer = {"items": [{"ingredient_id": "onion", "present": present}]}
+    result = preview_video_confirmation(INGREDIENTS, evidence, answer)
+
+    assert result["status"] == "done"
+    assert result["result"]["status"] == "held"
+    assert result["result"]["presence"] == {"onion": present}
+    assert result["result"]["suggested_next_stage"] == next_stage
+
+
+def test_video_confirmation_rejects_answer_for_different_ingredient():
+    answer = {"items": [{"ingredient_id": "unasked", "present": True}]}
+
+    with pytest.raises(InvalidAnswer):
+        preview_video_confirmation(INGREDIENTS, {}, answer)
