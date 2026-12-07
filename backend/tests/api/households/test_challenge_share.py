@@ -44,6 +44,15 @@ def test_share_card_returns_only_shareable_fields_for_current_challenge(monkeypa
     }
     assert cursor.execute.call_count == 1
     assert cursor.execute.call_args.args[1][3] == (child,)
+    monkeypatch.setattr(
+        challenge, "read_recommendation_child_ids", Mock(side_effect=KeyError("private field"))
+    )
+    with TestClient(app) as client:
+        invalid = client.post(f"{route}/{settings.challenge_id}/share-card")
+    assert invalid.status_code == 500
+    assert invalid.json()["error"]["code"] == "CHALLENGE_PROFILE_INVALID"
+    assert invalid.headers["Cache-Control"] == "no-store"
+    assert "private field" not in invalid.text
 
 
 def test_members_cannot_prepare_share_card(monkeypatch):

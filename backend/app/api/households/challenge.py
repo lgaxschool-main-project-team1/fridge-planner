@@ -203,7 +203,7 @@ class ChallengeShareCard(BaseModel):
 @share_router.post(
     "/{challenge_id}/share-card",
     response_model=ChallengeShareCard,
-    responses=documented_errors(401, 403, 404, 503),
+    responses=documented_errors(401, 403, 404, 500, 503),
 )
 def prepare_share_card(
     hid: UUID, challenge_id: UUID, response: Response, user: User
@@ -220,7 +220,15 @@ def prepare_share_card(
                         404, "CHALLENGE_NOT_FOUND", "현재 도전을 찾을 수 없습니다.", no_store=True
                     )
                 vegetable = current["vegetable"]
-                child_ids = read_recommendation_child_ids(connection, household_id=str(hid))
+                try:
+                    child_ids = read_recommendation_child_ids(connection, household_id=str(hid))
+                except (KeyError, TypeError, ValueError):
+                    return api_error(
+                        500,
+                        "CHALLENGE_PROFILE_INVALID",
+                        "공유 카드에 사용할 가족 정보를 읽을 수 없습니다.",
+                        no_store=True,
+                    )
                 count = 0
                 if child_ids:
                     cursor.execute(
