@@ -103,9 +103,11 @@ def resume_job_once(
                 return snapshot, False
 
             graph, status, version, pending_type, raw_pending, deadline = job
+            if status != "waiting":
+                raise ResumeVersionConflict
             if deadline is not None and deadline <= now:
                 raise ResumeDeadlinePassed
-            if status != "waiting" or version != expected_version:
+            if version != expected_version:
                 raise ResumeVersionConflict
             if pending_type != confirmation_type:
                 raise InvalidAnswer("Response type does not match the waiting job")

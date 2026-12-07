@@ -93,7 +93,7 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 
 `POST /households/{hid}/jobs/{job_id}/responses`는 Bearer 토큰과 UUID 형식의 `Idempotency-Key`를 받는다. 본문에는 `expected_version`, `type`, `data`를 보낸다. 서버는 현재 활성 멤버십과 저장된 대기 종류·선택지를 기준으로 검사한다. `confirm_meal`과 `submit_plate_image`에는 부모와 구성원이 응답할 수 있다. 해당 확인에 응답할 수 없는 활성 구성원은 `403 FORBIDDEN`, 가구 밖·철회·없는 작업은 `404 JOB_NOT_FOUND`를 받는다.
 
-기한 초과는 `409 DEADLINE_PASSED`, 상태·버전 불일치는 `409 VERSION_CONFLICT`, 같은 키에 다른 입력은 `409 IDEMPOTENCY_CONFLICT`를 반환한다. 대기 종류나 답변이 유효하지 않으면 `422 INVALID_JOB_RESPONSE`를 반환한다. 요청 키가 없거나 UUID가 아니면 `422 INVALID_IDEMPOTENCY_KEY`다.
+아직 대기 중인 작업에 기한이 지난 뒤 답하면 `409 DEADLINE_PASSED`를 반환한다. 이미 만료 처리되어 대기 상태를 벗어난 작업이나 버전이 다른 작업은 `409 VERSION_CONFLICT`를 반환한다. 같은 키에 다른 입력은 `409 IDEMPOTENCY_CONFLICT`를 반환한다. 대기 종류나 답변이 유효하지 않으면 `422 INVALID_JOB_RESPONSE`를 반환한다. 요청 키가 없거나 UUID가 아니면 `422 INVALID_IDEMPOTENCY_KEY`다.
 
 수락된 요청은 `202`와 버전이 증가한 `running` 스냅샷을 반환한다. 같은 키·같은 입력의 재요청은 최초 스냅샷을 반환한다. Celery 발행에 실패해도 이미 저장한 응답은 보존하므로 `202`를 반환한다. 앱은 작업 조회로 다음 상태를 확인한다.
 
