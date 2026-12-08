@@ -11,7 +11,7 @@
 python score_fridge_models.py f01_responses.jsonl --smoke-draft F01-A --smoke-draft F01-B
 ```
 
-사람 판정 초안은 9건이다. 우유 1건은 라벨 근거로 확정, 토마토 2건은 가림으로 판단 보류, 나머지 6건은 사진 근거 미확인이다. `draft_smoke` 결과는 실습용이며 실제 모델 호출은 아직 0건이다.
+사람 판정 초안은 9건이다. 우유 1건은 라벨 근거로 확정, 토마토 2건은 가림으로 판단 보류, 나머지 6건은 사진 근거 미확인이다. `draft_smoke` 결과는 실습용이다. [12/3의 F01-A·B 호출](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/97)은 문서 해시 `066e5bbce013d9727a4bc69d27d77869400d0ec8b07c7bed7264192e23cd575e`에 해당하는 이전 지침으로 실행했다. 현재 매니페스트 해시는 재실행에 사용할 지침을 가리킨다.
 
 F01-B 두부의 현재 판정은 `not_seen / no_visible_evidence` 초안이다. 아래쪽 선반의 흰 비닐 포장 물체가 두부 후보로 볼 만한지 R5와 원본 사진을 다시 대조하고, `uncertain / ambiguous_item` 적용 여부를 정한 뒤 판정을 확정한다.
 

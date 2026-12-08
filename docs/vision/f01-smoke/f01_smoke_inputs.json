@@ -2,7 +2,7 @@
   "image_path": "images/F01.jpg",
   "image_sha256": "a72c0cd3d3d72322d463231ba1ec6ed7965674f58df0d47ed63a278c31b08481",
   "prompt_path": "../fridge_vision_prompt.md",
-  "prompt_sha256": "066e5bbce013d9727a4bc69d27d77869400d0ec8b07c7bed7264192e23cd575e",
+  "prompt_sha256": "6891d2532419481530d3402db066377ee6d01b878ba767c064d5acee9e3905ed",
   "requests": [
     {
       "request_id": "F01-A",
