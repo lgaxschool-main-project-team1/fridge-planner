@@ -100,6 +100,19 @@ class OneEatApi {
   Future<WeeklyBalance> weeklyBalance(String hid, String childId, String weekStart) async => WeeklyBalance.fromJson(
       Json.from(await c.get('/v1/households/$hid/weekly-balance', query: {'child_id': childId, 'week_start': weekStart}) as Map));
 
+  // ── 월간 리포트 시연(#312) ──
+  Future<String> startMonthlyReport(String hid, String childId, String month) async {
+    final j = await c.post('/v1/households/$hid/monthly-reports',
+        body: {'child_id': childId, 'month': month, 'data_source': 'demo_30d'});
+    return j['job_id'] as String;
+  }
+
+  Future<Json> monthlyReports(String hid, {String? cursor}) async =>
+      await c.get('/v1/households/$hid/monthly-reports', query: {'cursor': cursor});
+
+  Future<Json> monthlyReport(String hid, String reportId) async =>
+      await c.get('/v1/households/$hid/monthly-reports/$reportId');
+
   // ── 저녁 계획(#211) ──
   /// [skipChallenge]는 부모의 '오늘은 도전 쉬기'(#213). true일 때만 본문에 넣어, 평소 요청은 이전과 같은 본문을 유지한다.
   Future<String> startDinnerPlan(String hid, String mealDate, {String? adultLunch, String? adultGoal, bool skipChallenge = false}) async {
