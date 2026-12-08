@@ -639,11 +639,11 @@ assert calendar_for(eaten).image_id is None
 with open_mysql() as connection, closing(connection.cursor()) as cursor:
     cursor.execute(
         """
-        INSERT INTO household_meal_source
-            (household_id, kind, institution_name, source_id, version, updated_at)
-        VALUES (%s, 'daycare', 'Smoke school', 'photo:Smoke school', 1, UTC_TIMESTAMP(6))
+        INSERT INTO child_meal_source
+            (household_id, child_id, kind, institution_name, source_id, version, updated_at)
+        VALUES (%s, %s, 'daycare', 'Smoke school', 'photo:Smoke school', 1, UTC_TIMESTAMP(6))
         """,
-        (household_id,),
+        (household_id, unanswered),
     )
     lunch_items = json.dumps([{"menu": "현미밥", "allergy_numbers": None}])
     cursor.executemany(

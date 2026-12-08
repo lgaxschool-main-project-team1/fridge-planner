@@ -146,10 +146,8 @@ class _FamilyScreenState extends State<FamilyScreen> {
                 () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AppScope(model: m, child: const PlanHistoryScreen())))),
             _link('oven', 'LG ThinQ 연동', '가상 오븐 연동 준비 중 (실제 호출·팀 Mock 구분 표시)', const Color(0xFFFDECEC), C.redDeep,
                 () => showToast('LG 가상 오븐 연결은 준비 중이에요(#113)')),
-            _link('school', '아이 급식 연결', m.isDemo ? '급식 출처 정하기 체험 (팀 Mock)' : '초등학교·유치원·어린이집 급식 출처', const Color(0xFFFFF4D6), const Color(0xFFB7791F),
-                () => !m.isDemo && !s.isParent
-                    ? showToast('급식 출처는 부모가 정해요')
-                    : Navigator.of(context).push(MaterialPageRoute(builder: (_) => AppScope(model: m, child: const MealSourceScreen())))),
+            _link('school', '아이 급식 연결', m.isDemo ? '아이별 급식 출처 정하기 체험 (팀 Mock)' : '아이마다 다니는 초등학교·유치원·어린이집', const Color(0xFFFFF4D6), const Color(0xFFB7791F),
+                () => !m.isDemo && !s.isParent ? showToast('급식 출처는 부모가 정해요') : _openMealSource(context, m)),
             _link('menu', '급식 보기·등록', 'NEIS나 식단표 사진으로 가져와 부모가 확인해요', const Color(0xFFE6F0FA), C.info,
                 () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AppScope(model: m, child: const LunchScreen())))),
             _link('heart', '우리 집 단골 메뉴', '단골 메뉴 설정 API 준비 중', const Color(0xFFFDE7EF), const Color(0xFFC2185B),
@@ -352,6 +350,42 @@ class _FamilyScreenState extends State<FamilyScreen> {
       }
     }
     if (mounted) setState(() {});
+  }
+
+  /// 급식 출처는 아이마다 따로 정한다. 아이가 한 명이면 바로, 여럿이면 고른 아이의 설정으로 간다.
+  Future<void> _openMealSource(BuildContext context, AppModel m) async {
+    final kids = m.kids;
+    if (kids.isEmpty) {
+      showToast('아이를 먼저 등록하면 급식을 연결할 수 있어요');
+      return;
+    }
+    final kid = kids.length == 1
+        ? kids.first
+        : await showAppSheet<KidView>(context, builder: (ctx) {
+            return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('어느 아이의 급식을 연결할까요?', style: T.t22),
+              Text('아이마다 다니는 곳을 따로 정해요', style: T.c13m),
+              const SizedBox(height: 10),
+              for (final k in kids)
+                Tap(
+                  label: '${k.name} 급식 연결',
+                  onTap: () => Navigator.pop(ctx, k),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
+                    child: Row(children: [
+                      Avatar(k.avatar, size: 36),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(k.name, style: T.t16)),
+                      const Ic('chev', size: 18, color: C.disabled),
+                    ]),
+                  ),
+                ),
+            ]);
+          });
+    if (kid == null || !context.mounted) return;
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => AppScope(model: m, child: MealSourceScreen(childId: kid.id, childName: kid.name))));
   }
 
   Future<void> _invite(BuildContext context, AppModel m) async {

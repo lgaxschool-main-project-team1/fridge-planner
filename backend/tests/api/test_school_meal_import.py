@@ -12,12 +12,18 @@ from app.api.main import app
 from app.db.households.meal_source import MealSource
 from app.jobs.creation import IdempotencyConflict
 
-HOUSEHOLD, OTHER, ACTOR, IMAGE, JOB, KEY = (str(uuid4()) for _ in range(6))
+HOUSEHOLD, OTHER, ACTOR, IMAGE, JOB, KEY, CHILD = (str(uuid4()) for _ in range(7))
 PATH = f"/v1/households/{HOUSEHOLD}/school-meals/imports"
-BODY = {"source_type": "photo", "institution_name": "  우리  유치원 ", "image_id": IMAGE}
+BODY = {
+    "source_type": "photo",
+    "child_id": CHILD,
+    "institution_name": "  우리  유치원 ",
+    "image_id": IMAGE,
+}
 HEADERS = {"Idempotency-Key": KEY}
 ELEMENTARY_SOURCE = MealSource("elementary_school", "우리 초등학교", "neis:B10:1234567")
-NEIS_BODY = {"source_type": "neis", "start": "2026-12-01", "end": "2026-12-31"}
+NEIS_BODY = {"source_type": "neis", "child_id": CHILD, "start": "2026-12-01", "end": "2026-12-31"}
+NEIS_JOB = {"source_type": "neis", "start": "2026-12-01", "end": "2026-12-31"}
 
 
 @pytest.fixture
@@ -34,7 +40,8 @@ def api(monkeypatch):
     create = Mock()
     publish = Mock()
     monkeypatch.setattr(school_meals, "read_image_status", image_status)
-    monkeypatch.setattr(school_meals, "read_meal_source", lambda *_args, **_kwargs: (0, None))
+    monkeypatch.setattr(school_meals, "read_child_meal_source", lambda *_args, **_kwargs: (0, None))
+    monkeypatch.setattr(school_meals, "require_meal_source_child", Mock())
     monkeypatch.setattr(school_meals, "create_job_once", create)
     monkeypatch.setattr(school_meals, "publish_job", publish)
     with TestClient(app) as client:
@@ -46,10 +53,11 @@ def test_initial_photo_is_validated_and_published(api):
 
     def persist(connection, **kwargs):
         prepared = kwargs["prepare_new_job"](connection)
-        assert prepared == kwargs["request_payload"]
+        # The request key covers the child; the job only needs the source.
+        assert kwargs["request_payload"] == {**prepared, "child_id": CHILD}
         assert kwargs["reuse_active_job"](connection, json.dumps(prepared)) is None
         assert kwargs["graph"] == "school_meal"
-        assert kwargs["request_payload"] == {
+        assert prepared == {
             "source_type": "photo",
             "source_id": "photo:우리 유치원",
             "image_id": IMAGE,
@@ -111,10 +119,11 @@ def test_new_import_requires_the_configured_institution(
 ):
     client, _, create, publish = api
     read_source = Mock(return_value=(1, selected))
-    monkeypatch.setattr(school_meals, "read_meal_source", read_source)
+    monkeypatch.setattr(school_meals, "read_child_meal_source", read_source)
 
     def persist(connection, **kwargs):
-        client_payload = kwargs["request_payload"]
+        client_payload = {**kwargs["request_payload"]}
+        assert client_payload.pop("child_id") == CHILD
         assert client_payload["source_id"] == "photo:" + " ".join(institution_name.split())
         assert kwargs["prepare_new_job"](connection) == {
             **client_payload,
@@ -128,7 +137,9 @@ def test_new_import_requires_the_configured_institution(
     )
 
     assert response.status_code == expected
-    read_source.assert_called_once_with(create.call_args.args[0], household_id=HOUSEHOLD)
+    read_source.assert_called_once_with(
+        create.call_args.args[0], household_id=HOUSEHOLD, child_id=CHILD
+    )
     if expected == 202:
         publish.assert_called_once_with(JOB)
     else:
@@ -181,13 +192,13 @@ def test_start_requires_idempotency_key(api):
 def test_neis_import_uses_the_selected_school_for_new_jobs(api, monkeypatch):
     client, image_status, create, publish = api
     read = Mock(return_value=(1, ELEMENTARY_SOURCE))
-    monkeypatch.setattr(school_meals, "read_meal_source", read)
+    monkeypatch.setattr(school_meals, "read_child_meal_source", read)
 
     def persist(connection, **kwargs):
         assert kwargs["graph"] == "school_meal"
         assert kwargs["request_payload"] == NEIS_BODY
         assert kwargs["prepare_new_job"](connection) == {
-            **NEIS_BODY,
+            **NEIS_JOB,
             "source_id": ELEMENTARY_SOURCE.source_id,
         }
         return JOB, True
@@ -199,14 +210,14 @@ def test_neis_import_uses_the_selected_school_for_new_jobs(api, monkeypatch):
     assert response.json() == {"job_id": JOB, "status": "queued"}
     assert response.headers["Cache-Control"] == "no-store"
     image_status.assert_not_called()
-    read.assert_called_once_with(create.call_args.args[0], household_id=HOUSEHOLD)
+    read.assert_called_once_with(create.call_args.args[0], household_id=HOUSEHOLD, child_id=CHILD)
     publish.assert_called_once_with(JOB)
 
 
 @pytest.mark.parametrize("selected", [None, MealSource("daycare", "어린이집", "photo:어린이집")])
 def test_neis_import_requires_a_selected_elementary_school(api, monkeypatch, selected):
     client, image_status, create, publish = api
-    monkeypatch.setattr(school_meals, "read_meal_source", Mock(return_value=(0, selected)))
+    monkeypatch.setattr(school_meals, "read_child_meal_source", Mock(return_value=(0, selected)))
     create.side_effect = lambda connection, **kwargs: kwargs["prepare_new_job"](connection)
 
     response = client.post(PATH, json=NEIS_BODY, headers=HEADERS)
@@ -249,3 +260,42 @@ def test_new_request_key_reuses_active_import_without_publish(api):
     assert response.status_code == 202 and response.json()["job_id"] == JOB
     image_status.assert_not_called()
     publish.assert_not_called()
+
+
+def test_import_needs_a_child_of_the_household(api, monkeypatch):
+    from app.db.households.meal_source import MealSourceChildNotFound
+
+    client, image_status, create, publish = api
+    body = {key: value for key, value in NEIS_BODY.items() if key != "child_id"}
+    assert client.post(PATH, json=body, headers=HEADERS).status_code == 422
+
+    monkeypatch.setattr(
+        school_meals, "require_meal_source_child", Mock(side_effect=MealSourceChildNotFound)
+    )
+    create.side_effect = lambda connection, **kwargs: kwargs["prepare_new_job"](connection)
+    response = client.post(PATH, json=NEIS_BODY, headers=HEADERS)
+
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "CHILD_NOT_FOUND"
+    publish.assert_not_called()
+
+
+def test_siblings_at_one_school_share_the_job_payload(api, monkeypatch):
+    client, _, create, _ = api
+    monkeypatch.setattr(
+        school_meals, "read_child_meal_source", Mock(return_value=(1, ELEMENTARY_SOURCE))
+    )
+    prepared = []
+
+    def persist(connection, **kwargs):
+        prepared.append((kwargs["request_payload"], kwargs["prepare_new_job"](connection)))
+        return JOB, True
+
+    create.side_effect = persist
+    sibling = str(uuid4())
+    client.post(PATH, json=NEIS_BODY, headers=HEADERS)
+    client.post(PATH, json={**NEIS_BODY, "child_id": sibling}, headers=HEADERS)
+
+    (first_key, first_job), (second_key, second_job) = prepared
+    assert first_key != second_key  # a reused request key with another child is a conflict
+    assert first_job == second_job  # same active job can be reused for the same school

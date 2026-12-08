@@ -1,4 +1,4 @@
-"""Start school meal imports and read parent-confirmed meals."""
+"""Start school meal imports and read parent-confirmed meals, per child source."""
 
 import logging
 import os
@@ -17,7 +17,12 @@ from app.api.auth import AuthenticatedUser, get_authenticated_user
 from app.api.errors import api_error, documented_errors
 from app.db.connection import open_mysql
 from app.db.households.images import read_image_status
-from app.db.households.meal_source import photo_source_id, read_meal_source
+from app.db.households.meal_source import (
+    MealSourceChildNotFound,
+    photo_source_id,
+    read_child_meal_source,
+    require_meal_source_child,
+)
 from app.db.school_meal_reader import read_confirmed_school_meals
 from app.jobs.creation import IdempotencyConflict, create_job_once
 from app.jobs.dispatch import publish_job
@@ -35,6 +40,7 @@ class SchoolMealPhotoImport(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     source_type: Literal["photo"]
+    child_id: UUID
     institution_name: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
     ]
@@ -57,6 +63,7 @@ class SchoolMealDateRange(BaseModel):
 
 class SchoolMealNeisImport(SchoolMealDateRange):
     source_type: Literal["neis"]
+    child_id: UUID
 
 
 SchoolMealImport = Annotated[
@@ -70,6 +77,7 @@ class SchoolMealImportAccepted(BaseModel):
 
 
 class SchoolMealQuery(SchoolMealDateRange):
+    child_id: UUID
     meal: Meal | None = None
 
 
@@ -88,6 +96,7 @@ class ConfirmedSchoolMeal(BaseModel):
 
 
 class SchoolMealList(BaseModel):
+    child_id: UUID
     source_id: str | None
     items: list[ConfirmedSchoolMeal]
 
@@ -97,11 +106,15 @@ class ScheduleImageNotFound(Exception):
 
 
 class MealSourceMismatch(Exception):
-    """The requested institution is different from the household's current source."""
+    """The requested institution is different from the child's current source."""
 
 
 class NeisSourceRequired(Exception):
-    """The household has no selected NEIS elementary-school source."""
+    """The child has no selected NEIS elementary-school source."""
+
+
+def _child_not_found() -> JSONResponse:
+    return api_error(404, "CHILD_NOT_FOUND", "아이를 찾을 수 없습니다.", no_store=True)
 
 
 @router.get(
@@ -121,9 +134,13 @@ def list_school_meals(
     if household_id not in user.household_ids:
         return api_error(404, "HOUSEHOLD_NOT_FOUND", "가구를 찾을 수 없습니다.", no_store=True)
 
+    child_id = str(query.child_id)
     try:
         with open_mysql() as connection:
-            _, source = read_meal_source(connection, household_id=household_id)
+            require_meal_source_child(connection, household_id, child_id)
+            _, source = read_child_meal_source(
+                connection, household_id=household_id, child_id=child_id
+            )
             source_id = source.source_id if source else None
             rows = (
                 read_confirmed_school_meals(
@@ -137,7 +154,11 @@ def list_school_meals(
                 if source_id is not None
                 else []
             )
-        result = SchoolMealList.model_validate({"source_id": source_id, "items": rows})
+        result = SchoolMealList.model_validate(
+            {"child_id": query.child_id, "source_id": source_id, "items": rows}
+        )
+    except MealSourceChildNotFound:
+        return _child_not_found()
     except (MySQLError, OSError):
         logger.exception("School meal store unavailable")
         return api_error(
@@ -185,6 +206,7 @@ def start_school_meal_import(
             503, "JOB_STORE_UNAVAILABLE", "작업 저장소를 사용할 수 없습니다.", no_store=True
         )
 
+    child_id = str(request.child_id)
     if isinstance(request, SchoolMealPhotoImport):
         payload = {
             "source_type": request.source_type,
@@ -192,7 +214,10 @@ def start_school_meal_import(
             "image_id": str(request.image_id),
         }
     else:
-        payload = request.model_dump()
+        payload = request.model_dump(exclude={"child_id"})
+    # The request key covers the child too. The job itself only needs the source, so
+    # siblings at the same institution share one active import of the same range.
+    request_payload = {**payload, "child_id": child_id}
 
     # Resolve the source only for a new job. Replays retain the originally selected school.
     def prepare_import(connection: Connection) -> dict[str, Any]:
@@ -200,7 +225,10 @@ def start_school_meal_import(
         with closing(connection.cursor()) as cursor:
             cursor.execute("SELECT id FROM household WHERE id = %s FOR UPDATE", (household_id,))
             cursor.fetchone()
-        _, selected = read_meal_source(connection, household_id=household_id)
+        require_meal_source_child(connection, household_id, child_id)
+        _, selected = read_child_meal_source(
+            connection, household_id=household_id, child_id=child_id
+        )
         if isinstance(request, SchoolMealNeisImport):
             if (
                 selected is None
@@ -245,12 +273,14 @@ def start_school_meal_import(
                 request_path=SCHOOL_MEAL_IMPORT_ROUTE,
                 idempotency_key=request_key,
                 graph="school_meal",
-                request_payload=payload,
+                request_payload=request_payload,
                 prepare_new_job=prepare_import,
                 reuse_active_job=reuse_active_import,
             )
     except ScheduleImageNotFound:
         return api_error(404, "IMAGE_NOT_FOUND", "식단표 사진을 찾을 수 없습니다.", no_store=True)
+    except MealSourceChildNotFound:
+        return _child_not_found()
     except MealSourceMismatch:
         return api_error(
             409, "MEAL_SOURCE_MISMATCH", "설정된 급식 출처를 확인해 주세요.", no_store=True

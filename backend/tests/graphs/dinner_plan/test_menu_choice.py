@@ -8,9 +8,10 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 
 from app.graphs.graph_a import build_graph_a
-from app.graphs.menu_choice import lunch_food_groups, with_today_lunch
+from app.graphs.menu_choice import lunch_food_groups, merge_lunches, with_today_lunch
 from app.graphs.runner import GraphRunner, InMemoryJobLedger, InvalidAnswer, JobForbidden
 from app.planning.menu_tools import R3MenuTools
+from app.planning.rules import meal_overlaps
 from app.planning.school_meal import build_school_meal
 
 HOUSEHOLD = "house-1"
@@ -426,3 +427,124 @@ def test_household_challenge_only_applies_kept_vegetable(status):
     assert job.pending["challenge_status"]["status"] == status
     ranked = next(args["conditions"] for name, args in tools.calls if name == "rank_menus")
     assert ranked.get("challenge") == ({"vegetable": "당근"} if status == "keep" else None)
+
+
+# ---- one school-meal source per child (siblings at different institutions) ----
+
+
+def _lunch(source_id, status, *items, reason=None):
+    meal = {"source_id": source_id, "date": MEAL_DATE, "meal": "lunch", "status": status}
+    meal["items"] = [
+        {"menu": name, "main_category": main, "cooking_type": cooking, "food_groups": groups}
+        for name, main, cooking, groups in items
+    ]
+    if reason:
+        meal["reason"] = reason
+    return meal
+
+
+RICE = ("흰쌀밥", "밥", "밥", ["곡류"])
+CURRY = ("카레라이스", "카레", "덮밥", ["곡류", "채소"])
+SOUP = ("미역국", "국", "국", ["채소"])
+SPECIAL = ("특식", None, None, None)
+
+
+def test_one_source_keeps_the_tool_result_unchanged():
+    meal = _lunch("school-1", "ok", RICE)
+    assert merge_lunches([meal]) is meal
+
+
+def test_lunches_of_every_child_are_joined_for_overlap():
+    school = _lunch("school-1", "ok", RICE, SOUP)
+    daycare = _lunch("photo:어린이집", "ok", CURRY, RICE)
+
+    merged = merge_lunches([school, daycare])
+
+    assert merged["status"] == "ok"
+    assert merged["source_ids"] == ["school-1", "photo:어린이집"]
+    assert [item["menu"] for item in merged["items"]] == ["흰쌀밥", "미역국", "카레라이스"]
+    # A curry dinner overlaps the younger child's daycare lunch, not the school lunch.
+    assert not meal_overlaps(school, "카레", "덮밥")
+    assert meal_overlaps(merged, "카레", "덮밥")
+
+
+@pytest.mark.parametrize(
+    ("meals", "status", "reason"),
+    [
+        ([_lunch("a", "ok", RICE), _lunch("b", "none")], "ok", None),
+        ([_lunch("a", "cached", RICE), _lunch("b", "cached", SOUP)], "cached", None),
+        ([_lunch("a", "cached", RICE), _lunch("b", "ok", SOUP)], "ok", None),
+        ([_lunch("a", "ok", RICE), _lunch("b", "mapping_failed", SPECIAL)], "partial", None),
+        ([_lunch("a", "mapping_failed", SPECIAL), _lunch("b", "none")], "mapping_failed", None),
+        (
+            [
+                _lunch("a", "none", reason="confirmed_no_meal"),
+                _lunch("b", "none", reason="confirmed_no_meal"),
+            ],
+            "none",
+            "confirmed_no_meal",
+        ),
+        (
+            [_lunch("a", "none", reason="confirmed_no_meal"), _lunch("b", "none")],
+            "none",
+            None,
+        ),
+        (
+            [_lunch("a", "none", reason="conflicting_records"), _lunch("b", "none")],
+            "none",
+            "conflicting_records",
+        ),
+    ],
+)
+def test_merged_status_follows_build_school_meal(meals, status, reason):
+    merged = merge_lunches(meals)
+    assert merged["status"] == status
+    assert merged.get("reason") == reason
+    if status == "none":
+        assert merged["items"] == []
+
+
+class SiblingTools(FakeTools):
+    """Two children at different institutions; a third shares the first school."""
+
+    def load_menu_context(self, household_id, meal_date):
+        return {
+            **super().load_menu_context(household_id, meal_date),
+            "school_sources": [
+                {"child_id": "k1", "source_id": "school-1", "schedules": ["s1"]},
+                {"child_id": "k2", "source_id": "photo:어린이집", "schedules": ["d1"]},
+                {"child_id": "k3", "source_id": "school-1", "schedules": ["s1"]},
+            ],
+        }
+
+    def build_school_meal(self, schedules, *, source_id, meal_date, allergies):
+        self.calls.append(("build_school_meal", {"source_id": source_id, "rows": schedules}))
+        if source_id == "school-1":
+            return _lunch(source_id, "ok", RICE)
+        return _lunch(source_id, "ok", CURRY)
+
+
+def test_graph_a_checks_dinner_against_every_childs_lunch():
+    tools = SiblingTools()
+    runner, job = start(tools)
+
+    built = [kw for name, kw in tools.calls if name == "build_school_meal"]
+    assert built == [
+        {"source_id": "school-1", "rows": ["s1"]},
+        {"source_id": "photo:어린이집", "rows": ["d1"]},
+    ]
+    meal = dict(tools.calls)["rank_menus"]["conditions"]["school_meal"]
+    assert [item["menu"] for item in meal["items"]] == ["흰쌀밥", "카레라이스"]
+    assert job.pending["lunch_food_groups"]["lunch"] == ["곡류", "채소"]
+
+
+def test_children_without_any_source_continue_without_lunch_info():
+    class NoSourceTools(FakeTools):
+        def load_menu_context(self, household_id, meal_date):
+            return {**super().load_menu_context(household_id, meal_date), "school_sources": []}
+
+    tools = NoSourceTools()
+    runner, job = start(tools)
+
+    assert "build_school_meal" not in dict(tools.calls)
+    assert dict(tools.calls)["rank_menus"]["conditions"]["school_meal"]["status"] == "none"
