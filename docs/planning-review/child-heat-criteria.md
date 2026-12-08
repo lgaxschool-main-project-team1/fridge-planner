@@ -99,8 +99,10 @@ PM 2차 결정으로 맵기 단계·필터는 후속이다. 지금은 AI 검수�
 ## 6. 판정 방법 (AI 교차 검수)
 
 - **대상:** 2절의 검수 대상 메뉴 320개(PM 2차 결정으로 전체 검수). 검수 전과 불일치 메뉴는 `pending`이다.
-- **1차(Claude):** 레시피 원문·재료 양·인분·단계를 읽고 3절 순서대로 판정한다. 판정마다 근거를 남긴다. 예: "2단계에서 양념장에 재움, 원래 재료인 저염간장·마늘·참기름으로 아이 몫을 따로 재울 수 있음 → split(대체 양념)".
-- **2차(Codex):** 1차 결과를 원문과 대조한다. 분리 판정이나 덜 시점이 다르면 반영하지 않고 `pending`으로 둔다.
+- **1차(Codex `gpt-6.2-astra`, 추론 high):** 레시피 원문·재료 ID·양·인분·단계를 읽고 3절 순서대로 판정한다. split이면 공통 단계·덜 시점·어른/아이 마무리·어른 몫으로 옮길 재료 ID를 쓴다. 판정마다 근거(원문 단계 번호)를 남긴다. 사용량을 줄이려고 1차가 `pending`으로 본 메뉴는 2차를 하지 않는다(기록이 없으면 `pending`).
+- **코드 검사:** 덜 시점 = 공통 단계 마지막 번호, 마무리 비어 있지 않음, 재료 ID가 공통 재료, 분리 뒤 아이 몫에 매운 양념 후보가 남지 않음, 아이 몫 단계에 레시피에 없는 양념(간장·된장·소금 등) 이름이 없음. 하나라도 걸리면 기록하지 않는다.
+- **2차(Claude `claude-sonnet-5-5`):** 1차 결과를 보기 전에 원문만으로 판정·유형을 먼저 정한 뒤, 1차의 단계 재구성이 원문 의미를 바꾸지 않았는지, 덜 시점·아이 몫 재료·안내 문구가 맞는지 확인한다(`restructure_ok`).
+- **일치:** 판정(`outcome`)이 같고 2차가 재구성을 확인한 메뉴만 기록한다. 분리 유형(넣기 전 덜기·대체 양념 등)은 경계가 겹쳐 두 모델이 다르게 붙이는 일이 많았다. 유형이 다르면 기록은 하되 `split_type`을 `null`로 둔다(분리 지점과 단계는 두 모델이 확인한 것).
 - **기록 (`reviews/child_split.json`, 일치한 메뉴만):**
   - 공통: `combo_id`, `base_version`, `base_content_sha256`, `method: ai_dual_review`, `criteria_version`, `models[]`(`model`, `date`, `verdict`), `outcome`(`together`|`split`), `reason`, `evidence`.
   - `split`이면 추가: `target_version`(기존보다 큰 새 버전), `after_step`, `instruction`, `common_steps`(마지막 번호 = `after_step`), `finishes.adult`·`finishes.child`(둘 다 비우지 않음), `adult_finish_ingredient_ids`(공통 재료 중 어른 마무리로 옮길 재료).
