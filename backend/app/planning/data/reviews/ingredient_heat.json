@@ -1,0 +1,486 @@
+{
+  "basis": "ai_estimate",
+  "note": "Claude(AI)가 재료 이름과 일반 조리 지식으로 판단한 재료 세기 묶음. 사람 검수 기록이 아니며 실제 조리 확인 전 추정이다. 2 강(와사비·겨자류는 자극 묶음), 1 중, null 원재료 미확인. 목록에 없는 재료는 세지 않은 재료다(후추·생강·파프리카·파프리카가루·오이고추·아삭이고추·카레 가루(순한맛)·백김치 포함). 메뉴의 맵기 단계가 아니며, 아이 몫 분리 검수 대상(child_split pending)을 찾는 그물로만 쓴다(app/planning/child_split.py, docs/planning-review/child-heat-criteria.md).",
+  "ingredients": [
+    {
+      "ingredient_id": "fs_059377d88f",
+      "name": "떡볶이양념파우더",
+      "heat": 2,
+      "reason": "떡볶이 양념가루: 고춧가루·고추장 기반"
+    },
+    {
+      "ingredient_id": "fs_0cc7f9de2d",
+      "name": "갠 고추냉이",
+      "heat": 2,
+      "reason": "고추냉이·와사비: 코로 올라오는 강한 자극, 아이 기준 매움"
+    },
+    {
+      "ingredient_id": "fs_13e9ff9225",
+      "name": "마른 홍고추",
+      "heat": 2,
+      "reason": "말린 홍고추·건고추류: 캡사이신이 농축돼 소량도 아이에게 맵다"
+    },
+    {
+      "ingredient_id": "fs_153428962d",
+      "name": "그린커리 페이스트",
+      "heat": 2,
+      "reason": "그린커리 페이스트: 풋고추를 갈아 만든 매운 페이스트"
+    },
+    {
+      "ingredient_id": "fs_1bcba4482d",
+      "name": "카엔페퍼",
+      "heat": 2,
+      "reason": "수입 고추·핫소스(카옌·할라피뇨·타바스코·스리라차 등): 아이 기준 매움"
+    },
+    {
+      "ingredient_id": "fs_209be6049b",
+      "name": "건고추",
+      "heat": 2,
+      "reason": "말린 홍고추·건고추류: 캡사이신이 농축돼 소량도 아이에게 맵다"
+    },
+    {
+      "ingredient_id": "fs_2588fa031e",
+      "name": "고추냉이",
+      "heat": 2,
+      "reason": "고추냉이·와사비: 코로 올라오는 강한 자극, 아이 기준 매움"
+    },
+    {
+      "ingredient_id": "fs_315a19cf12",
+      "name": "카옌 페퍼",
+      "heat": 2,
+      "reason": "수입 고추·핫소스(카옌·할라피뇨·타바스코·스리라차 등): 아이 기준 매움"
+    },
+    {
+      "ingredient_id": "fs_3c5c409527",
+      "name": "베트남 건고추",
+      "heat": 2,
+      "reason": "말린 홍고추·건고추류: 캡사이신이 농축돼 소량도 아이에게 맵다"
+    },
+    {
+      "ingredient_id": "fs_3e95481aac",
+      "name": "케이엔페퍼",
+      "heat": 2,
+      "reason": "수입 고추·핫소스(카옌·할라피뇨·타바스코·스리라차 등): 아이 기준 매움"
+    },
+    {
+      "ingredient_id": "fs_45f5b35f4b",
+      "name": "타바스코 소스",
+      "heat": 2,
+      "reason": "수입 고추·핫소스(카옌·할라피뇨·타바스코·스리라차 등): 아이 기준 매움"
+    },
+    {
+      "ingredient_id": "fs_4ad34d00f3",
+      "name": "겨자가루",
+      "heat": 2,
+      "reason": "겨자(연겨자·겨자가루 등): 냉채용 겨자는 자극이 강하다"
+    },
+    {
+      "ingredient_id": "fs_4eec8c6655",
+      "name": "와사비",
+      "heat": 2,
+      "reason": "고추냉이·와사비: 코로 올라오는 강한 자극, 아이 기준 매움"
+    },
+    {
+      "ingredient_id": "fs_5d7d0d1876",
+      "name": "겨자",
+      "heat": 2,
+      "reason": "겨자(연겨자·겨자가루 등): 냉채용 겨자는 자극이 강하다"
+    },
+    {
+      "ingredient_id": "fs_5ea5c55e67",
+      "name": "매운고춧가루",
+      "heat": 2,
+      "reason": "고춧가루: 어른 기준 보통이지만 공통 단계에 들어가면 아이 몫 전체가 매워진다"
+    },
+    {
+      "ingredient_id": "fs_61ff132234",
+      "name": "멕시코고추",
+      "heat": 2,
+      "reason": "수입 고추·핫소스(카옌·할라피뇨·타바스코·스리라차 등): 아이 기준 매움"
+    },
+    {
+      "ingredient_id": "fs_69a0c2b12f",
+      "name": "스리라차소스",
+      "heat": 2,
+      "reason": "수입 고추·핫소스(카옌·할라피뇨·타바스코·스리라차 등): 아이 기준 매움"
+    },
+    {
+      "ingredient_id": "fs_7289da74e1",
+      "name": "고추기름",
+      "heat": 2,
+      "reason": "고추기름·두반장: 고추를 기름·장에 농축한 양념"
+    },
+    {
+      "ingredient_id": "fs_801a512f0b",
+      "name": "할라피뇨",
+      "heat": 2,
+      "reason": "수입 고추·핫소스(카옌·할라피뇨·타바스코·스리라차 등): 아이 기준 매움"
+    },
+    {
+      "ingredient_id": "fs_801d3f6930",
+      "name": "건청양고추",
+      "heat": 2,
+      "reason": "청양고추: 일반 풋고추보다 훨씬 매운 품종"
+    },
+    {
+      "ingredient_id": "fs_88d9b16300",
+      "name": "청양고추",
+      "heat": 2,
+      "reason": "청양고추: 일반 풋고추보다 훨씬 매운 품종"
+    },
+    {
+      "ingredient_id": "fs_897529bafb",
+      "name": "겨자분말",
+      "heat": 2,
+      "reason": "겨자(연겨자·겨자가루 등): 냉채용 겨자는 자극이 강하다"
+    },
+    {
+      "ingredient_id": "fs_97f9a09ba6",
+      "name": "말린 청양고추",
+      "heat": 2,
+      "reason": "청양고추: 일반 풋고추보다 훨씬 매운 품종"
+    },
+    {
+      "ingredient_id": "fs_997fea6adf",
+      "name": "다진 청양고추",
+      "heat": 2,
+      "reason": "청양고추: 일반 풋고추보다 훨씬 매운 품종"
+    },
+    {
+      "ingredient_id": "fs_9f163529bf",
+      "name": "매운 고춧가루",
+      "heat": 2,
+      "reason": "고춧가루: 어른 기준 보통이지만 공통 단계에 들어가면 아이 몫 전체가 매워진다"
+    },
+    {
+      "ingredient_id": "fs_a07e7f34e6",
+      "name": "고운고춧가루",
+      "heat": 2,
+      "reason": "고춧가루: 어른 기준 보통이지만 공통 단계에 들어가면 아이 몫 전체가 매워진다"
+    },
+    {
+      "ingredient_id": "fs_a1777bd1b8",
+      "name": "할라피뇨 피클",
+      "heat": 2,
+      "reason": "수입 고추·핫소스(카옌·할라피뇨·타바스코·스리라차 등): 아이 기준 매움"
+    },
+    {
+      "ingredient_id": "fs_aec01ee6f5",
+      "name": "건홍고추",
+      "heat": 2,
+      "reason": "말린 홍고추·건고추류: 캡사이신이 농축돼 소량도 아이에게 맵다"
+    },
+    {
+      "ingredient_id": "fs_b35d778bc5",
+      "name": "마른 고추",
+      "heat": 2,
+      "reason": "말린 홍고추·건고추류: 캡사이신이 농축돼 소량도 아이에게 맵다"
+    },
+    {
+      "ingredient_id": "fs_b4aeb12e5b",
+      "name": "두반장",
+      "heat": 2,
+      "reason": "고추기름·두반장: 고추를 기름·장에 농축한 양념"
+    },
+    {
+      "ingredient_id": "fs_bee58e0de4",
+      "name": "갠 와사비",
+      "heat": 2,
+      "reason": "고추냉이·와사비: 코로 올라오는 강한 자극, 아이 기준 매움"
+    },
+    {
+      "ingredient_id": "fs_c56d79d568",
+      "name": "연겨자",
+      "heat": 2,
+      "reason": "겨자(연겨자·겨자가루 등): 냉채용 겨자는 자극이 강하다"
+    },
+    {
+      "ingredient_id": "fs_c907d6a0ce",
+      "name": "말린 홍고추",
+      "heat": 2,
+      "reason": "말린 홍고추·건고추류: 캡사이신이 농축돼 소량도 아이에게 맵다"
+    },
+    {
+      "ingredient_id": "fs_d4e30a2287",
+      "name": "마른고추",
+      "heat": 2,
+      "reason": "말린 홍고추·건고추류: 캡사이신이 농축돼 소량도 아이에게 맵다"
+    },
+    {
+      "ingredient_id": "fs_d8b0fdb76b",
+      "name": "굵은 고춧가루",
+      "heat": 2,
+      "reason": "고춧가루: 어른 기준 보통이지만 공통 단계에 들어가면 아이 몫 전체가 매워진다"
+    },
+    {
+      "ingredient_id": "fs_e5ca1f81dc",
+      "name": "발효겨자",
+      "heat": 2,
+      "reason": "겨자(연겨자·겨자가루 등): 냉채용 겨자는 자극이 강하다"
+    },
+    {
+      "ingredient_id": "fs_e8aff72645",
+      "name": "타바스코",
+      "heat": 2,
+      "reason": "수입 고추·핫소스(카옌·할라피뇨·타바스코·스리라차 등): 아이 기준 매움"
+    },
+    {
+      "ingredient_id": "fs_f3348edb1f",
+      "name": "고운 고춧가루",
+      "heat": 2,
+      "reason": "고춧가루: 어른 기준 보통이지만 공통 단계에 들어가면 아이 몫 전체가 매워진다"
+    },
+    {
+      "ingredient_id": "fs_ffd22231e7",
+      "name": "레드크러쉬드 페퍼",
+      "heat": 2,
+      "reason": "말린 홍고추·건고추류: 캡사이신이 농축돼 소량도 아이에게 맵다"
+    },
+    {
+      "ingredient_id": "gochugaru",
+      "name": "고춧가루",
+      "heat": 2,
+      "reason": "고춧가루: 어른 기준 보통이지만 공통 단계에 들어가면 아이 몫 전체가 매워진다"
+    },
+    {
+      "ingredient_id": "fs_0716b8dfb0",
+      "name": "김장김치",
+      "heat": 1,
+      "reason": "고춧가루로 버무린 김치: 약간 매움"
+    },
+    {
+      "ingredient_id": "fs_08fa4a7928",
+      "name": "깍두기",
+      "heat": 1,
+      "reason": "고춧가루로 버무린 김치: 약간 매움"
+    },
+    {
+      "ingredient_id": "fs_178394e00b",
+      "name": "칠리소스",
+      "heat": 1,
+      "reason": "스위트칠리·칠리소스·실고추·고추피클: 단맛이나 적은 양 때문에 약간 매움"
+    },
+    {
+      "ingredient_id": "fs_1cceba0f0f",
+      "name": "청고추",
+      "heat": 1,
+      "reason": "생 풋고추·홍고추·꽈리고추: 개체마다 다르나 보통 약간 매움"
+    },
+    {
+      "ingredient_id": "fs_27b6531512",
+      "name": "다진 풋고추",
+      "heat": 1,
+      "reason": "생 풋고추·홍고추·꽈리고추: 개체마다 다르나 보통 약간 매움"
+    },
+    {
+      "ingredient_id": "fs_3546fa6331",
+      "name": "붉은 고추",
+      "heat": 1,
+      "reason": "생 풋고추·홍고추·꽈리고추: 개체마다 다르나 보통 약간 매움"
+    },
+    {
+      "ingredient_id": "fs_38933cdb06",
+      "name": "열무김치",
+      "heat": 1,
+      "reason": "고춧가루로 버무린 김치: 약간 매움"
+    },
+    {
+      "ingredient_id": "fs_47211ee96b",
+      "name": "고추피클",
+      "heat": 1,
+      "reason": "스위트칠리·칠리소스·실고추·고추피클: 단맛이나 적은 양 때문에 약간 매움"
+    },
+    {
+      "ingredient_id": "fs_4d9c45b3a6",
+      "name": "쌈장",
+      "heat": 1,
+      "reason": "고추장·쌈장: 단맛이 섞여 맵기는 중간 이하이나 아이는 맵게 느낄 수 있다"
+    },
+    {
+      "ingredient_id": "fs_5230d3b4ce",
+      "name": "간 홍고추",
+      "heat": 1,
+      "reason": "생 풋고추·홍고추·꽈리고추: 개체마다 다르나 보통 약간 매움"
+    },
+    {
+      "ingredient_id": "fs_5aae8404ac",
+      "name": "스위트칠리",
+      "heat": 1,
+      "reason": "스위트칠리·칠리소스·실고추·고추피클: 단맛이나 적은 양 때문에 약간 매움"
+    },
+    {
+      "ingredient_id": "fs_6fe7c1bf61",
+      "name": "풋고추",
+      "heat": 1,
+      "reason": "생 풋고추·홍고추·꽈리고추: 개체마다 다르나 보통 약간 매움"
+    },
+    {
+      "ingredient_id": "fs_7a69c2da65",
+      "name": "배추김치 줄기",
+      "heat": 1,
+      "reason": "고춧가루로 버무린 김치: 약간 매움"
+    },
+    {
+      "ingredient_id": "fs_828012a5ef",
+      "name": "다진 청·홍고추",
+      "heat": 1,
+      "reason": "생 풋고추·홍고추·꽈리고추: 개체마다 다르나 보통 약간 매움"
+    },
+    {
+      "ingredient_id": "fs_99a6d76282",
+      "name": "다진 청고추",
+      "heat": 1,
+      "reason": "생 풋고추·홍고추·꽈리고추: 개체마다 다르나 보통 약간 매움"
+    },
+    {
+      "ingredient_id": "fs_9e5b32c797",
+      "name": "커리 소스",
+      "heat": 1,
+      "reason": "카레·커리 가루와 소스: 제품마다 고추 함량이 달라 약간 매움으로 둔다"
+    },
+    {
+      "ingredient_id": "fs_9ebf255251",
+      "name": "적겨자",
+      "heat": 1,
+      "reason": "씨겨자·머스터드소스·겨자잎·적겨자: 톡 쏘는 맛 약간"
+    },
+    {
+      "ingredient_id": "fs_a6a794d386",
+      "name": "커리파우더",
+      "heat": 1,
+      "reason": "카레·커리 가루와 소스: 제품마다 고추 함량이 달라 약간 매움으로 둔다"
+    },
+    {
+      "ingredient_id": "fs_b8f7120511",
+      "name": "고추",
+      "heat": 1,
+      "reason": "생 풋고추·홍고추·꽈리고추: 개체마다 다르나 보통 약간 매움"
+    },
+    {
+      "ingredient_id": "fs_b933922e49",
+      "name": "김치",
+      "heat": 1,
+      "reason": "고춧가루로 버무린 김치: 약간 매움"
+    },
+    {
+      "ingredient_id": "fs_c16f21833e",
+      "name": "다진 붉은 고추",
+      "heat": 1,
+      "reason": "생 풋고추·홍고추·꽈리고추: 개체마다 다르나 보통 약간 매움"
+    },
+    {
+      "ingredient_id": "fs_c5b096a578",
+      "name": "청홍고추",
+      "heat": 1,
+      "reason": "생 풋고추·홍고추·꽈리고추: 개체마다 다르나 보통 약간 매움"
+    },
+    {
+      "ingredient_id": "fs_c6aa00112f",
+      "name": "씨겨자",
+      "heat": 1,
+      "reason": "씨겨자·머스터드소스·겨자잎·적겨자: 톡 쏘는 맛 약간"
+    },
+    {
+      "ingredient_id": "fs_c6dac49713",
+      "name": "붉은고추",
+      "heat": 1,
+      "reason": "생 풋고추·홍고추·꽈리고추: 개체마다 다르나 보통 약간 매움"
+    },
+    {
+      "ingredient_id": "fs_d27663cb37",
+      "name": "홍고추",
+      "heat": 1,
+      "reason": "생 풋고추·홍고추·꽈리고추: 개체마다 다르나 보통 약간 매움"
+    },
+    {
+      "ingredient_id": "fs_d7f97902d1",
+      "name": "머스터드소스",
+      "heat": 1,
+      "reason": "씨겨자·머스터드소스·겨자잎·적겨자: 톡 쏘는 맛 약간"
+    },
+    {
+      "ingredient_id": "fs_daf36a8ce7",
+      "name": "커리가루",
+      "heat": 1,
+      "reason": "카레·커리 가루와 소스: 제품마다 고추 함량이 달라 약간 매움으로 둔다"
+    },
+    {
+      "ingredient_id": "fs_ea7cd8b59c",
+      "name": "다진 홍고추",
+      "heat": 1,
+      "reason": "생 풋고추·홍고추·꽈리고추: 개체마다 다르나 보통 약간 매움"
+    },
+    {
+      "ingredient_id": "fs_ed227cec79",
+      "name": "카레가루",
+      "heat": 1,
+      "reason": "카레·커리 가루와 소스: 제품마다 고추 함량이 달라 약간 매움으로 둔다"
+    },
+    {
+      "ingredient_id": "fs_f317532b30",
+      "name": "실고추",
+      "heat": 1,
+      "reason": "스위트칠리·칠리소스·실고추·고추피클: 단맛이나 적은 양 때문에 약간 매움"
+    },
+    {
+      "ingredient_id": "fs_fb64617e22",
+      "name": "다진홍고추",
+      "heat": 1,
+      "reason": "생 풋고추·홍고추·꽈리고추: 개체마다 다르나 보통 약간 매움"
+    },
+    {
+      "ingredient_id": "fs_fef6976a06",
+      "name": "다진청고추",
+      "heat": 1,
+      "reason": "생 풋고추·홍고추·꽈리고추: 개체마다 다르나 보통 약간 매움"
+    },
+    {
+      "ingredient_id": "gochujang",
+      "name": "고추장",
+      "heat": 1,
+      "reason": "고추장·쌈장: 단맛이 섞여 맵기는 중간 이하이나 아이는 맵게 느낄 수 있다"
+    },
+    {
+      "ingredient_id": "kimchi",
+      "name": "배추김치",
+      "heat": 1,
+      "reason": "고춧가루로 버무린 김치: 약간 매움"
+    },
+    {
+      "ingredient_id": "mustard_leaf",
+      "name": "겨자잎",
+      "heat": 1,
+      "reason": "씨겨자·머스터드소스·겨자잎·적겨자: 톡 쏘는 맛 약간"
+    },
+    {
+      "ingredient_id": "shishito_pepper",
+      "name": "꽈리고추",
+      "heat": 1,
+      "reason": "생 풋고추·홍고추·꽈리고추: 개체마다 다르나 보통 약간 매움"
+    },
+    {
+      "ingredient_id": "fs_824557f9f6",
+      "name": "양념족발",
+      "heat": null,
+      "reason": "양념족발: 양념 원재료 미확인"
+    },
+    {
+      "ingredient_id": "fs_9a2ff6e234",
+      "name": "볶음 소스",
+      "heat": null,
+      "reason": "볶음 소스: 원재료 미확인"
+    },
+    {
+      "ingredient_id": "fs_bf25c1bab0",
+      "name": "명이김치",
+      "heat": null,
+      "reason": "명이김치: 간장 절임과 고춧가루 양념이 모두 있어 미확인"
+    },
+    {
+      "ingredient_id": "fs_fc69bdeeb5",
+      "name": "양념장",
+      "heat": null,
+      "reason": "양념장: 레시피마다 재료가 달라 맵기 미확인"
+    }
+  ]
+}

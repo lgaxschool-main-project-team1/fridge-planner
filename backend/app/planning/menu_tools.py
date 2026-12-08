@@ -10,6 +10,8 @@ from typing import Any
 
 from app.planning import allergens
 from app.planning.catalog import PANTRY, Catalog, is_data_reviewed, load_catalog
+from app.planning.child_split import STATUSES as CHILD_SPLIT_STATUSES
+from app.planning.child_split import child_split_status
 from app.planning.conditions import ProductFacts, _product_facts, parse
 from app.planning.measures import household_reading
 from app.planning.planner import active_rows
@@ -19,6 +21,13 @@ from app.planning.rules import _entry, check_combo, row_codes
 PHOTO_LIMIT = 6
 VEGETABLE_NAME = re.compile(r"[가-힣A-Za-z ]{1,20}")
 CANDIDATE_LIMIT = 3
+# Same shape as a rules.py issue, so rejected-menu consumers need no change.
+CHILD_SPLIT_PENDING = {
+    "code": "child_split_pending",
+    "rule": "child_split",
+    "target": {},
+    "message": "아이 몫 분리 방법 검수 전",
+}
 A8_CONFIRMATIONS = frozenset({"allergy_unknown", "allergy_status_unknown", "label_unconfirmed"})
 PRESENCE_REASONS = {
     None: {
@@ -213,6 +222,10 @@ class R3MenuTools:
             if menu_id in tried:
                 continue
             issues, confirm = check_combo(combo, cond, self.catalog)
+            if cond.servings["children"] and child_split_status(combo) == "pending":
+                # #309: a spicy seasoning reaches the child's portion and no review says
+                # how to split it, so a household with a child does not get it.
+                issues = [*issues, CHILD_SPLIT_PENDING]
             if issues or any(item["code"] not in allowed for item in confirm):
                 rejected.append(
                     {"menu_id": menu_id, "issues": issues, "needs_confirmation": confirm}
@@ -825,6 +838,7 @@ class R3MenuTools:
         favorite_menu_ids=(),
         favorite_only=False,
         sort_by="favorites_first",
+        child_split=None,
     ):
         """Menus a parent may browse before the family confirmation (사전 확인·후보군) and
         for favorite chips and search (기획서 30·32쪽). R3 draft until the R2·R3·R6
@@ -834,7 +848,9 @@ class R3MenuTools:
         team data review (``data_review``, human or AI) and passes
         this household's conditions with the same acceptance as
         ``rank_menus`` (only A8 confirmations may remain, given in ``needs_confirmation``).
-        Today's school lunch and challenge do not filter it. Order: favorites, then name
+        Today's school lunch and challenge do not filter it. ``child_split`` (#309)
+        keeps only menus with that status: together | split | pending (a fact, not a
+        heat level; see ``child_split.py``). Order: favorites, then name
         (temporary until #240 decides the order).
 
         Team data review is required (#254 option 1, replacing the 2026-12-03 decision):
@@ -854,6 +870,7 @@ class R3MenuTools:
                 favorite_menu_ids=favorite_menu_ids,
                 favorite_only=favorite_only,
                 sort_by=sort_by,
+                child_split=child_split,
             )
         if (
             type(offset) is not int  # bool is an int subclass: reject True/False
@@ -866,6 +883,8 @@ class R3MenuTools:
             raise ValueError("unknown food group")
         if sort_by not in ("favorites_first", "name"):
             raise ValueError("unknown menu list sort")
+        if child_split is not None and child_split not in CHILD_SPLIT_STATUSES:
+            raise ValueError("unknown child split status")
         result = {"status": None, "total": 0, "items": [], "next_offset": None}
         cond = self._conditions({**conditions, "school_meal": None, "challenge": None}, ())
         if cond.invalid_fields:
@@ -887,6 +906,8 @@ class R3MenuTools:
             menus = [c for c in menus if text in c["name"]]
         if food_group is not None:
             menus = [c for c in menus if MAIN_FOOD_GROUPS.get(c["main_category"]) == food_group]
+        if child_split is not None:
+            menus = [c for c in menus if child_split_status(c) == child_split]
         if not menus:
             return {**result, "status": "not_found"}
         favorites = set(favorite_menu_ids)
@@ -929,6 +950,7 @@ class R3MenuTools:
                 "main_food_group": MAIN_FOOD_GROUPS.get(combo["main_category"]),
                 "cooking_confirmed": combo["status"] == "verified",
                 "time_measured": (combo.get("time") or {}).get("measured") is True,
+                "child_split": child_split_status(combo),
                 "needs_confirmation": sorted({item["code"] for item in confirm}),
             },
             confirm,
@@ -1221,9 +1243,12 @@ def _not_ready(item, menus):
 
 
 def _child_tip(combo):
-    """One line for the child's portion: the split instruction, or the tip of a no-split menu."""
+    """One line for the child's portion: the split instruction, or the tip of a no-split
+    menu. None while the split is pending (#309): the common tip would be wrong there."""
     split = combo.get("split")
-    return split["instruction"] if split else combo.get("child_tip")
+    if split:
+        return split["instruction"]
+    return None if child_split_status(combo) == "pending" else combo.get("child_tip")
 
 
 def _legacy_order(recent: Counter, counts: dict[str, int]):

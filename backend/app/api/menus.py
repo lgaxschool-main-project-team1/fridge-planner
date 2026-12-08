@@ -38,6 +38,7 @@ MenuListStatus = Literal[
     "allergy_unresolved",
     "conditions_invalid",
 ]
+ChildSplit = Literal["together", "split", "pending"]
 ConfirmationCode = Literal["allergy_unknown", "allergy_status_unknown", "label_unconfirmed"]
 MenuID = Annotated[str, Path(pattern=r"^[a-zA-Z0-9_-]{1,64}$")]
 User = Annotated[AuthenticatedUser | None, Depends(get_authenticated_user)]
@@ -54,6 +55,7 @@ class MenuListQuery(BaseModel):
     food_group: FoodGroup | None = None
     favorite_only: bool = False
     sort: Literal["favorites_first", "name"] = "favorites_first"
+    child_split: ChildSplit | None = None
     offset: Annotated[int, Field(ge=0, le=2**31 - 1)] = 0
     limit: Annotated[int, Field(ge=1, le=50)] = 20
 
@@ -72,6 +74,8 @@ class ReviewedMenu(BaseModel):
     favorite: bool
     cooking_confirmed: bool
     time_measured: bool
+    # #309: together (함께 먹기) | split (매운 양념 전 분리 안내 있음) | pending (분리 판단 대기).
+    child_split: ChildSplit
     needs_confirmation: list[ConfirmationCode]
     confirmation: ConfirmationState
 
@@ -242,6 +246,7 @@ def list_reviewed_menus(
                 favorite_menu_ids=favorite_menu_ids,
                 favorite_only=query.favorite_only,
                 sort_by=query.sort,
+                child_split=query.child_split,
             )
             stored = read_menu_confirmations(
                 connection, household_id, [item["menu_id"] for item in result["items"]]
