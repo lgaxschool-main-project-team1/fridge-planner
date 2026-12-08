@@ -130,6 +130,7 @@ def apply_child_splits(
         review = {
             "label": REVIEW_LABEL,
             "outcome": record["outcome"],
+            "split_type": record.get("split_type"),
             "method": record["method"],
             "criteria_version": record["criteria_version"],
             "models": record["models"],
@@ -148,6 +149,10 @@ def apply_child_splits(
             raise CatalogError(f"child_split {record['combo_id']}: unknown common ingredient")
         for iid in moved:
             rows[iid]["role"] = "adult_finish"
+        # A split must leave no spicy-net row in the child's portion.
+        ids, _ = _net()
+        if any(r["role"] in ("common", "child_finish") and iid in ids for iid, r in rows.items()):
+            raise CatalogError(f"child_split {record['combo_id']}: spicy row left for the child")
         split.pop("child_tip", None)
         split.update(
             version=record["target_version"],

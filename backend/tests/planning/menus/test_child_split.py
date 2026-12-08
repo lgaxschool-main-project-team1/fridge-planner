@@ -158,6 +158,7 @@ def test_changed_content_ignores_the_review(seed):
         {"target_version": 1},
         {"finishes": {"adult": [], "child": []}},
         {"adult_finish_ingredient_ids": ["broccoli"]},
+        {"adult_finish_ingredient_ids": []},  # gochujang would stay in the child's portion
     ],
 )
 def test_incomplete_or_person_records_stop_loading(seed, broken):
@@ -184,7 +185,11 @@ def test_real_menu_review_matches_the_loader_hash(tmp_path, monkeypatch):
         combo,
         after_step=steps[-2]["no"],
         common_steps=steps[:-1],
-        adult_finish_ingredient_ids=[],
+        adult_finish_ingredient_ids=[
+            row["ingredient_id"]
+            for row in combo["ingredients"]
+            if row["role"] == "common" and row["ingredient_id"] in child_split._net()[0]
+        ],
     )
     path = tmp_path / "child_split.json"
     path.write_text(json.dumps([record], ensure_ascii=False), "utf-8")
