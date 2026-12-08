@@ -1,1 +1,7921 @@
-[]
+[
+ {
+  "combo_id": "F0991",
+  "version": 1,
+  "content_sha256": "sha256:37f99641c6a367dd52d7c86d35af57729c99d7bf87f61d68db9898f6146a1c24",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "중식당에서 두부와 다진 돼지고기를 고추기름에 조린 산호두부에 해당한다.",
+  "cuisine": "중식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_e780d14a3b",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "green_pea",
+    "form": "whole",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_8f6841cb52",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F0993",
+  "version": 1,
+  "content_sha256": "sha256:b5cdafd7ed3e687e8ce713e2cd1d78ccba893f2ac8906daf826a1858f7e78b96",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "중식당에서 채 썬 돼지고기에 시금치와 부추를 넣어 내는 돼지고기볶음에 해당한다.",
+  "cuisine": "중식",
+  "vegetables": [
+   {
+    "ingredient_id": "spinach",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "garlic_chives",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F0994",
+  "version": 1,
+  "content_sha256": "sha256:112754016a7ab6a602de42bdc029aedfbf07035e97e9d83782bca3ddfe559cb1",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "양식당에서 메인 요리에 곁들이는 발사믹 오븐구이 채소에 해당한다.",
+  "cuisine": "양식",
+  "vegetables": [
+   {
+    "ingredient_id": "kabocha",
+    "form": "cut",
+    "position": "main",
+    "step": 2
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "main",
+    "step": 2
+   },
+   {
+    "ingredient_id": "beet",
+    "form": "cut",
+    "position": "main",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_383ba0d564",
+    "form": "cut",
+    "position": "main",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1006",
+  "version": 1,
+  "content_sha256": "sha256:0cb5fddc33c52de679124501191063fa20ae868777ca1283ec1c57ab07d861e1",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "밥",
+  "role": "one_dish",
+  "role_evidence": "분식집에서 밥과 속재료를 함께 뭉쳐 내는 감자 주먹밥에 해당한다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_e780d14a3b",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "spinach",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1007",
+  "version": 1,
+  "content_sha256": "sha256:6dd99dcfa1dd8189de2558327ee14ddc084a82554877c36ed93096e12a783c86",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "unknown",
+  "role_evidence": "완두콩을 갈아 작은 돼지고기 조각과 조리는 요리로, 식당에서 단품과 반찬 중 어느 쪽으로 내는지는 입력만으로 구분하기 어렵다.",
+  "cuisine": "기타",
+  "vegetables": [
+   {
+    "ingredient_id": "green_pea",
+    "form": "ground",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1012",
+  "version": 1,
+  "content_sha256": "sha256:2c707c30ba474fd31aeb4438e9f8b56f681a7909f0c21dc793f431f149dcc836",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "갈비 정식에서 토마토를 깔고 양념한 갈비를 담아 내는 돼지갈비볶음에 해당한다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "tomato",
+    "form": "cut",
+    "position": "separate",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1013",
+  "version": 1,
+  "content_sha256": "sha256:3a5ac3f535e59621ea1b7aee63856bfd0ec6aa8c5fb406c4d666cf82e2d3d4f4",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "사과와 참마에 건포도·설탕·아몬드를 얹어 굽는 미니 그라탕으로, 양식당의 단품 식사로 볼 근거는 부족하다.",
+  "cuisine": "양식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_b4df131e44",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_acfa031b3c",
+    "form": "ground",
+    "position": "on_top",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [
+   "fs_ea0b207612"
+  ]
+ },
+ {
+  "combo_id": "F1014",
+  "version": 1,
+  "content_sha256": "sha256:9412d04b0779bbe0f91cce27ad1c688c25dc29d56ac5fdd2ae24e28f7f54daac",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "이탈리아 식당에서 돼지등심에 치즈 빵가루를 입혀 익힌 밀라노식 포크 커틀렛으로 내는 요리다.",
+  "cuisine": "양식",
+  "vegetables": [],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1015",
+  "version": 1,
+  "content_sha256": "sha256:40cded6ee0ce9daa18b21c5504a292176c59e58af64f5a73e557f04d53d2bdae",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "중식당에서 조개·새우와 면을 소스에 함께 볶아 한 접시로 내는 해물볶음면에 해당한다.",
+  "cuisine": "중식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_1cceba0f0f",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 6
+   },
+   {
+    "ingredient_id": "garlic",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_f56b7e1815",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_6eb927a3da",
+    "form": "minced",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [
+   "fs_d2f2130615"
+  ],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1016",
+  "version": 1,
+  "content_sha256": "sha256:cdd0e1655eca2e8d2866fe0cf60aad1e8ae0807e64aef7b8acb2d324a339dc7a",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "분식집에서 밥 사이에 치즈와 오이 또는 맛살을 넣어 썰어 내는 밥 샌드위치에 해당한다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "cucumber",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1019",
+  "version": 1,
+  "content_sha256": "sha256:497b9794a143c047bcab7c4c34930a654de10f816191c6beb828d18dd9bfd796",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "정식집에서 흰살생선에 채소를 말아 찌고 잣소스를 곁들여 중심 요리로 내는 생선찜에 해당한다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_2c44520f12",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_6a3a59f254",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_f136fa4ff3",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_ae05c2cccd",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1020",
+  "version": 1,
+  "content_sha256": "sha256:9d88d593ac0c212c9b35db8c83bce9c7377768d1c793fd82a9481668df05c435",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "밥",
+  "role": "one_dish",
+  "role_evidence": "한식당에서 양념한 밥을 깻잎과 쇠고기로 싸서 한 접시로 내는 쇠고기말이 쌈밥에 해당한다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_be1c44643d",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "perilla_leaf",
+    "form": "whole",
+    "position": "mixed",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [
+   "fs_d2f2130615"
+  ],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1021",
+  "version": 1,
+  "content_sha256": "sha256:2d9a33c0875c37ebcc6210614fb04e5168783f82a22ee0cc7927423e43ca40e9",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "양식당에서 구운 등심과 드레싱에 버무린 채소를 한 접시에 나란히 내는 스테이크 샐러드에 해당한다.",
+  "cuisine": "양식",
+  "vegetables": [
+   {
+    "ingredient_id": "romaine",
+    "form": "cut",
+    "position": "separate",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_d91769ac3f",
+    "form": "cut",
+    "position": "separate",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_fca49d592e",
+    "form": "cut",
+    "position": "separate",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [
+   "cherry_tomato"
+  ]
+ },
+ {
+  "combo_id": "F1023",
+  "version": 1,
+  "content_sha256": "sha256:46bc4849902fa512170b21f949438d14a6d6fb790dfb931876636210cfa48ab8",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "밥",
+  "role": "one_dish",
+  "role_evidence": "죽 전문점에서 불린 쌀에 갈아 놓은 견과와 씨앗을 넣고 끓여 한 그릇으로 내는 씨앗죽에 해당한다.",
+  "cuisine": "한식",
+  "vegetables": [],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1027",
+  "version": 1,
+  "content_sha256": "sha256:c2201deb2f2ea648ec3bf62ea2fb285649f36a179a4d73d22aaaccaf59ea48a8",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "동남아 식당에서 닭고기와 쇠고기에 카레·땅콩 양념을 발라 구워 내는 사테식 고기 꼬치에 해당한다.",
+  "cuisine": "동남아",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_f56b7e1815",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1028",
+  "version": 1,
+  "content_sha256": "sha256:e33d23e6c55a53b48b560ec02d3de3149589b9f3246a90d7a3e1beaa22b59216",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "샌드위치 전문점에서 구운 닭고기를 카레·마요네즈에 버무려 식빵 사이에 넣는 치킨샐러드 샌드위치에 해당한다.",
+  "cuisine": "양식",
+  "vegetables": [],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [
+   "fs_dd916ef12f",
+   "fs_ea0b207612"
+  ]
+ },
+ {
+  "combo_id": "F1030",
+  "version": 1,
+  "content_sha256": "sha256:a533d1cbda10ec80df097e0da69f0a575c1fe6cd9ec5df1a941776d7585dd410",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "양식당에서 식빵 사이에 닭고기·베이컨·달걀·채소를 여러 층으로 쌓아 내는 클럽 샌드위치에 해당한다.",
+  "cuisine": "양식",
+  "vegetables": [
+   {
+    "ingredient_id": "iceberg_lettuce",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "tomato",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1031",
+  "version": 1,
+  "content_sha256": "sha256:58c4fd0a9cc13ac951ae2bddc4c4a615bc3fbbbaa75a1d62cf9e1941783339f3",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "양식당에서 여러 채소에 파마산치즈와 빵가루를 덮어 구운 곁들임 채소 요리에 해당한다.",
+  "cuisine": "양식",
+  "vegetables": [
+   {
+    "ingredient_id": "potato",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_383ba0d564",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_f136fa4ff3",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_fca49d592e",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "tomato",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_a44b2b746d",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1034",
+  "version": 1,
+  "content_sha256": "sha256:bbaf882c7df9ba6d02255ef133aef3c59dd102faef99c88eb7742a906172bf98",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "백반집에서 가지를 들기름에 볶고 고추장 양념에 버무려 곁들이는 가지볶음 반찬에 해당한다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "eggplant",
+    "form": "cut",
+    "position": "main",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_8f6841cb52",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1036",
+  "version": 1,
+  "content_sha256": "sha256:5d9b3352a87f1d567da4fbd7206dc019b9d69fb681b5fe730fa153685528725e",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "생선 정식에서 고등어살을 튀겨 고추장 조림장에 버무려 중심 요리로 내는 고등어강정에 해당한다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_e5c05adf80",
+    "form": "ground",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [
+   "fs_d2f2130615"
+  ],
+  "choking_ids": [
+   "fs_efc0dcfd6c"
+  ]
+ },
+ {
+  "combo_id": "F1037",
+  "version": 1,
+  "content_sha256": "sha256:93e9f4f2414ca58a9563a2abafbb156f7fad36a839791b45221e432a24b4d533",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "중식당에서 토막 낸 꽃게를 쪄서 마늘·생강·건고추와 볶아 한 접시로 내는 꽃게볶음에 해당한다.",
+  "cuisine": "중식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_4e3319d7ac",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_209be6049b",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "garlic",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_f56b7e1815",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [
+   "fs_d2f2130615"
+  ],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1039",
+  "version": 1,
+  "content_sha256": "sha256:b12fd164cc4db408631ae25343b4ce707832af07bb87f9d785dded3b99c00ed5",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "중식당에서 얇게 썬 쇠고기와 브로콜리를 볶은 뒤 물전분으로 소스를 마무리해 내는 쇠고기볶음에 해당한다.",
+  "cuisine": "중식",
+  "vegetables": [
+   {
+    "ingredient_id": "broccoli",
+    "form": "cut",
+    "position": "main",
+    "step": 2
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "garlic",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_8f6841cb52",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1040",
+  "version": 1,
+  "content_sha256": "sha256:78d40ebc18fd308544f1cb0eb48ab1bfa1dbe712cdec65693b15bae46b49f393",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "새우소를 채워 지진 두부에 채소와 닭육수를 부어 한 그릇으로 내는 새우 두부 수프에 해당한다.",
+  "cuisine": "중식",
+  "vegetables": [
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_a44b2b746d",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "garlic",
+    "form": "minced",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1043",
+  "version": 1,
+  "content_sha256": "sha256:2a214bc204521c94a776f715b10d1bb0a8bf8298b92311075bc838e4e352d6b6",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "국&찌개",
+  "role": "soup",
+  "role_evidence": "한식 정식에서 연두부와 무순에 차가운 다시마 국물을 부어 내는 연두부 냉국에 해당한다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "radish_sprouts",
+    "form": "whole",
+    "position": "on_top",
+    "step": 5
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "cut",
+    "position": "on_top",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_1cceba0f0f",
+    "form": "cut",
+    "position": "on_top",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "cut",
+    "position": "on_top",
+    "step": 5
+   },
+   {
+    "ingredient_id": "crown_daisy",
+    "form": "whole",
+    "position": "on_top",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [
+   "fs_c827d8b0cb"
+  ],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1045",
+  "version": 1,
+  "content_sha256": "sha256:82fa015232199e78256aa9af1f0cbed7bda471241518dee8256ecd5b04925fa2",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "양식당에서 버터에 볶은 당근을 육수에 익혀 갈고 크림을 더해 차갑게 내는 당근 수프에 해당한다.",
+  "cuisine": "양식",
+  "vegetables": [
+   {
+    "ingredient_id": "carrot",
+    "form": "ground",
+    "position": "main",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_b8011ffa90",
+    "form": "ground",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_f56b7e1815",
+    "form": "ground",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "garlic",
+    "form": "ground",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_6cc1184858",
+    "form": "ground",
+    "position": "mixed",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1047",
+  "version": 1,
+  "content_sha256": "sha256:ea38213beb515a22121c4337a4987edef55585effa5870da845bd34aa4b93be3",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "정식에서 팽이버섯과 청경채를 데쳐 볶아 곁들이는 채소볶음에 해당한다.",
+  "cuisine": "중식",
+  "vegetables": [
+   {
+    "ingredient_id": "enoki",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "bok_choy",
+    "form": "cut",
+    "position": "main",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1059",
+  "version": 1,
+  "content_sha256": "sha256:9a595bc670c8b1af2ffbcd1cdfa42e103cc0389e6f4bd96f769d9af4818dac1b",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "밥",
+  "role": "one_dish",
+  "role_evidence": "한식당에서 청국장지짐을 비빈 밥을 데친 케일로 감싸 한 접시로 내는 쌈밥에 해당한다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "kale",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1060",
+  "version": 1,
+  "content_sha256": "sha256:692f18da83b0e9224e468b0d7f09038ddb91ca1e636993e900d45c066c1295cb",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "밥",
+  "role": "one_dish",
+  "role_evidence": "한식당에서 밥 위에 양념 불고기를 얹고 마늘 칩을 올려 내는 마늘 불고기 덮밥에 해당한다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "king_oyster_mushroom",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "ground",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "ground",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1061",
+  "version": 1,
+  "content_sha256": "sha256:4ebd4dc076361378b101f52bae6bba2550b84454ec18a7b5655392e9f3e1b975",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "밥",
+  "role": "one_dish",
+  "role_evidence": "잡곡밥을 펼쳐 대추고로 버무린 호두·은행·밤을 속에 넣고 말아 밥과 속재료를 함께 내는 말이밥에 해당한다.",
+  "cuisine": "한식",
+  "vegetables": [],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [
+   "fs_5d626bc3f7"
+  ]
+ },
+ {
+  "combo_id": "F1064",
+  "version": 1,
+  "content_sha256": "sha256:6ea378ed378ce97b8998887b8b7f4ad2b2b3f6570c886a76a0309581c7043ca6",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "밥",
+  "role": "one_dish",
+  "role_evidence": "양식당의 리조또처럼 닭고기·채소·밥을 우유와 치즈에 끓이고 대추를 넣어 한 그릇으로 내는 요리다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "shiitake",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "green_pepper",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1065",
+  "version": 1,
+  "content_sha256": "sha256:b42786dd44772edb18cba37ded324dcdcbb55afe74472725007dd0facc613226",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "밥",
+  "role": "one_dish",
+  "role_evidence": "분식집의 참치주먹밥처럼 카레밥 안에 묵은지와 참치 소를 넣어 밥과 속재료를 함께 먹는다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_2162278ee7",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "zucchini",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "eggplant",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1066",
+  "version": 1,
+  "content_sha256": "sha256:f0d0526ebd4b292b593868df02ee622a2a7a0806ccf5a25e4044ee5bd5249199",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "밥",
+  "role": "one_dish",
+  "role_evidence": "분식집의 모둠주먹밥처럼 멸치밥과 소고기밥을 각각 빚어 한 끼로 먹는 구성이다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "spinach",
+    "form": "minced",
+    "position": "on_top",
+    "step": 2
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "minced",
+    "position": "on_top",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1067",
+  "version": 1,
+  "content_sha256": "sha256:f349d60037a810a45ff50d8bbd9acf75dfb32d4d5d1d0b761655585530b8a887",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "한식당의 양배추쌈밥처럼 양배추에 밥을 말고 참치두부쌈장을 얹어 한 끼로 먹는다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "cabbage",
+    "form": "cut",
+    "position": "main",
+    "step": 6
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "minced",
+    "position": "on_top",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_4c537d1314",
+    "form": "minced",
+    "position": "on_top",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "on_top",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1068",
+  "version": 1,
+  "content_sha256": "sha256:6d1dad92e79c10b8168522c05454a9f0bf9354f82526bb3aca231f99ef403595",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "한식당에서 떡갈비 정식의 중심 요리로 내는 갈빗살 구이에 파인애플을 넣은 구성이다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "shiitake",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_4c537d1314",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1070",
+  "version": 1,
+  "content_sha256": "sha256:cb9a0eb78d79038c4bf259e12b419c20b3edb352b0a1037e18f60ff9dfdb75d8",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "두부요리 전문점의 두부강정처럼 고기와 채소로 속을 채운 두부를 통째로 튀겨 양념한 중심 요리다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "king_oyster_mushroom",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [
+   "fs_2e5487d79a"
+  ],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1072",
+  "version": 1,
+  "content_sha256": "sha256:2fde4381085ee4b3bfdba28fc58d423cd3a3b0ffc4821adddd3573846c910964",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "한식 정식의 소고기채소말이 구이처럼 묵은지와 소고기로 채소를 말아 구워 내는 고기 요리다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_2162278ee7",
+    "form": "whole",
+    "position": "main",
+    "step": 5
+   },
+   {
+    "ingredient_id": "enoki",
+    "form": "whole",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "asparagus",
+    "form": "whole",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_f401f96f73",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1073",
+  "version": 1,
+  "content_sha256": "sha256:47cebb8f561be742ed71314dd9f6e9c1ae037e240cca02229bee3b1cbc4c0ad6",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "일식 정식에 곁들이는 달걀말이처럼 바나나를 달걀로 감싸 말고 잘라 내는 반찬이다.",
+  "cuisine": "일식",
+  "vegetables": [],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1075",
+  "version": 1,
+  "content_sha256": "sha256:1169756a526a6de9d90686a3f3698763627b3e0b31a5bdc265c7a990fd1b05b2",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "이탈리아 식당의 아란치니처럼 채소와 볶은 현미밥에 고구마 소를 채워 튀긴 쌀 요리다.",
+  "cuisine": "양식",
+  "vegetables": [
+   {
+    "ingredient_id": "king_oyster_mushroom",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1076",
+  "version": 1,
+  "content_sha256": "sha256:1e4164423028ff65dd11c18d7da292fa114de5ae9587b7ba10a05cdf515894fa",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "중식당에서 단품 요리로 내는 꿔바로우처럼 닭고기를 전분 반죽에 튀긴 뒤 새콤한 소스에 버무린다.",
+  "cuisine": "중식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_8f6841cb52",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1078",
+  "version": 1,
+  "content_sha256": "sha256:986094a4db5db0e731080d45f26729c1040ca1568e9f06c8b3b6d3169f022132",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "밥",
+  "role": "one_dish",
+  "role_evidence": "이탈리아 식당의 아란치니처럼 치즈와 채소 소를 밥 안에 넣고 빵가루를 입혀 튀긴 쌀 요리다.",
+  "cuisine": "양식",
+  "vegetables": [
+   {
+    "ingredient_id": "cherry_tomato",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "basil",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_136539bc43",
+    "form": "whole",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1080",
+  "version": 1,
+  "content_sha256": "sha256:c1747a64b1f4eb194ddcb830d5ccc4cff7d53980b78cc0fba0f62aec80c74ab5",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "베트남·태국 음식점의 새우 볶음쌀국수처럼 쌀국수와 새우, 시금치를 한 팬에서 볶아 낸다.",
+  "cuisine": "동남아",
+  "vegetables": [],
+  "stock_only_ids": [],
+  "alcohol_ids": [
+   "fs_d2f2130615"
+  ],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1081",
+  "version": 1,
+  "content_sha256": "sha256:d5ead00170852333af9d5b397a651220944cb5d0a1ed1579a6be42e2f22280b7",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "unknown",
+  "role_evidence": "새우채소꼬치구이로 따로 낼 수 있으나 꼬치 구성만으로는 식사 단품인지 정식의 곁들임인지 구분하기 어렵다.",
+  "cuisine": "기타",
+  "vegetables": [
+   {
+    "ingredient_id": "kabocha",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "cabbage",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "cherry_tomato",
+    "form": "whole",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [
+   "cherry_tomato"
+  ]
+ },
+ {
+  "combo_id": "F1082",
+  "version": 1,
+  "content_sha256": "sha256:48eaa28e7aa6b3e3600728604bce299b8a5bab25938528894d92e6a0cc54239f",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "unknown",
+  "role_evidence": "분식집에서 닭꼬치로 낱개 판매하는 형태지만 이 분량의 꼬치가 식사 단품인지 곁들임인지는 불분명하다.",
+  "cuisine": "기타",
+  "vegetables": [],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1083",
+  "version": 1,
+  "content_sha256": "sha256:693275e46af0055c34785bebafe820454b1697a5628ba2b21a9a40ef0d23ab24",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "이탈리아 식당의 브루스케타처럼 얇게 구운 바게트에 버섯이나 토마토 소를 얹어 전채로 내는 구성이다.",
+  "cuisine": "양식",
+  "vegetables": [
+   {
+    "ingredient_id": "king_oyster_mushroom",
+    "form": "minced",
+    "position": "on_top",
+    "step": 4
+   },
+   {
+    "ingredient_id": "shiitake",
+    "form": "minced",
+    "position": "on_top",
+    "step": 4
+   },
+   {
+    "ingredient_id": "cherry_tomato",
+    "form": "minced",
+    "position": "on_top",
+    "step": 2
+   },
+   {
+    "ingredient_id": "basil",
+    "form": "cut",
+    "position": "on_top",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "on_top",
+    "step": 1
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F1090",
+  "version": 1,
+  "content_sha256": "sha256:c8f7bd5c481d8bb3c52793749067863b3ca45ca3ea251898ebd6a4201a06ac34",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "백반집의 진미채무침처럼 불린 진미채를 양념에 버무려 밥에 곁들이는 반찬이다.",
+  "cuisine": "한식",
+  "vegetables": [],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F2952",
+  "version": 1,
+  "content_sha256": "sha256:ce6d1f6dc875703d0cfc37478c5fc46371833b8565873885453ca361281784e6",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "국&찌개",
+  "role": "soup",
+  "role_evidence": "한식당에서 바지락미역국으로 내는 국으로 미역과 바지락을 볶다가 따로 낸 육수를 부어 끓인다.",
+  "cuisine": "한식",
+  "vegetables": [],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F2953",
+  "version": 1,
+  "content_sha256": "sha256:9fe805d09625737a146055a5716a8f91431374ad774f5754ec3d1dd076a1e7e0",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "제주 향토음식점에서 빙떡으로 곁들이는 메밀전병으로 얇게 부친 전병에 무채를 넣어 만다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "radish",
+    "form": "cut",
+    "position": "main",
+    "step": 2
+   },
+   {
+    "ingredient_id": "garlic",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_6eb927a3da",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F2956",
+  "version": 1,
+  "content_sha256": "sha256:3d23bbfa4d63dbc74377b91a3d10cb9ed5c3bc988bd5981edfd13d13cf399ac1",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "kimchi",
+  "role_evidence": "양식당에서 모둠피클로 곁들이는 채소 절임으로 오이·파프리카·적양배추에 식초를 넣은 피클물을 붓는다.",
+  "cuisine": "양식",
+  "vegetables": [
+   {
+    "ingredient_id": "cucumber",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "paprika",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "red_cabbage",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F2958",
+  "version": 1,
+  "content_sha256": "sha256:1777382f465e30d1ae90a16920a41c230b0f49662696e237f73398095ae7c185",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "일식 정식에 곁들이는 다시마키타마고처럼 육수를 섞은 달걀을 겹겹이 말아 한입 크기로 내는 반찬이다.",
+  "cuisine": "일식",
+  "vegetables": [],
+  "stock_only_ids": [
+   "fs_5d7e124165"
+  ],
+  "alcohol_ids": [
+   "fs_a0be9ba253"
+  ],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F2959",
+  "version": 1,
+  "content_sha256": "sha256:2910f920b948413dc61398ab2296774627215e71e63fce85d007a245c5a27ca7",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "일식 정식의 가라아게처럼 밥과 함께 먹는 중심 요리로 소고기를 튀겨 칠리소스를 곁들인다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "green_onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "tomato",
+    "form": "minced",
+    "position": "separate",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "separate",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F2960",
+  "version": 1,
+  "content_sha256": "sha256:2fb4d9aa9b6e95bb57d7c06a85e54a8dabb286d5784f0916728332affb6a9a53",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "백반집에서 버섯볶음으로 곁들이는 반찬으로 만가닥버섯을 파프리카와 게살에 섞어 볶는다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "beech_mushroom",
+    "form": "whole",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_8a037b6942",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_2766f8b958",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_6a3a59f254",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F2961",
+  "version": 1,
+  "content_sha256": "sha256:b10b18789aaebcb6fc2ab2bf881ed501f2387ce62d0d493031a6a96bf2f0a039",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "kimchi",
+  "role_evidence": "정식에 유부초절임으로 곁들이는 반찬으로 채 썬 유부와 채소, 다시마를 식초 양념에 버무린다.",
+  "cuisine": "일식",
+  "vegetables": [
+   {
+    "ingredient_id": "cabbage",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "cucumber",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_5d7e124165",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F2962",
+  "version": 1,
+  "content_sha256": "sha256:69aa6ba45dd1f20523cba33d1ac2b110f242f2a74242175f1f05bb7a378fabaa",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "국&찌개",
+  "role": "soup",
+  "role_evidence": "백반집에서 홍합 배춧국으로 내는 국으로 무와 배추를 끓이다 홍합을 넣는다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "radish",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_4c537d1314",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F2964",
+  "version": 1,
+  "content_sha256": "sha256:149279b2eee89110478bd02b275c57e57c7f2c4a78eff6d88acaa99c8e878e23",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "한정식집에서 단호박전처럼 곁들이는 전으로 다진 단호박 반죽에 얇게 썬 마를 올려 부친다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "kabocha",
+    "form": "minced",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_9b7d34baf2",
+    "form": "cut",
+    "position": "on_top",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F2965",
+  "version": 1,
+  "content_sha256": "sha256:1ddc595a3e306430bf3c55fcacc782ab469d81a757f2c3117af7b6bef1cdb7b7",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "정식에 브로콜리볶음으로 곁들이는 채소 반찬으로 데친 브로콜리를 버터에 볶아 견과류를 섞는다.",
+  "cuisine": "양식",
+  "vegetables": [
+   {
+    "ingredient_id": "broccoli",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [
+   "fs_7a020149e4"
+  ]
+ },
+ {
+  "combo_id": "F2967",
+  "version": 1,
+  "content_sha256": "sha256:1d5e88f8f525f6afe4a04813cf6a22e750e2b264689ce6879bcdfbf4197654bc",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "국&찌개",
+  "role": "soup",
+  "role_evidence": "한식당에서 소고기뭇국으로 내는 국으로 고기와 무를 볶다가 물을 붓고 버섯과 숙주를 넣는다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "radish",
+    "form": "cut",
+    "position": "main",
+    "step": 2
+   },
+   {
+    "ingredient_id": "mung_bean_sprouts",
+    "form": "whole",
+    "position": "mixed",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F2968",
+  "version": 1,
+  "content_sha256": "sha256:97c9102cacff803ef703a90b0afed4be2ba7c74d254e15ba0956c7407c0f8f29",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "한정식집에서 삼색나물로 곁들이는 반찬으로 도라지·시금치·고사리를 데쳐 양념장과 함께 낸다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "tomato",
+    "form": "cut",
+    "position": "separate",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "separate",
+    "step": 2
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "minced",
+    "position": "separate",
+    "step": 2
+   },
+   {
+    "ingredient_id": "bellflower_root",
+    "form": "cut",
+    "position": "main",
+    "step": 3
+   },
+   {
+    "ingredient_id": "spinach",
+    "form": "cut",
+    "position": "main",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_9d66145cb8",
+    "form": "whole",
+    "position": "main",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F2969",
+  "version": 1,
+  "content_sha256": "sha256:5c9667df566868388e9e32801459588c0f51cb35c95c69a1d0113ff61daf3653",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "경양식집의 생선튀김 정식처럼 가시를 분리한 삼치살에 튀김옷을 입혀 튀기고 타르타르소스를 곁들인다.",
+  "cuisine": "양식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "minced",
+    "position": "separate",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_88d9b16300",
+    "form": "minced",
+    "position": "separate",
+    "step": 5
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "minced",
+    "position": "separate",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F2970",
+  "version": 1,
+  "content_sha256": "sha256:6d707209180040570ca861e76914b21efa570d74f06158d83f45b2f3b0acf91d",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "한식 정식에 해물완자로 곁들이는 반찬으로 두부와 다진 해물을 작게 빚어 익힌 뒤 간장 양념에 넣는다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_4c537d1314",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F2972",
+  "version": 1,
+  "content_sha256": "sha256:0c916655ef94e743fe0e96b165e0715bbc899b7abe6bda82e4a69c9b87ecd2dd",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "국&찌개",
+  "role": "soup",
+  "role_evidence": "한식당에서 코다리와 뿌리채소를 들깨 국물에 끓여 내는 탕이다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "radish",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "lotus_root",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_f68d8bf7fd",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "burdock",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "oyster_mushroom",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "shiitake",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_88d9b16300",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "crown_daisy",
+    "form": "whole",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_8f6841cb52",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [
+   "fs_5d7e124165"
+  ],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F2973",
+  "version": 1,
+  "content_sha256": "sha256:4a54bb2c1814de7fe8e1c61b29b031292a251d4f00ae4ea4e20c0a7acb9aae22",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "정식집에서 식사에 곁들이는 채소 계란찜에 해당한다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "cherry_tomato",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "broccoli",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_3c654e42e7",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F2975",
+  "version": 1,
+  "content_sha256": "sha256:40c4519296c428056c705e8e6cde1266d7473cf1d2f566def495e36d20846d3a",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "백반집에서 톳을 으깬 두부와 무쳐 톳나물 반찬으로 낸다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_e7d85d1ab9",
+    "form": "cut",
+    "position": "main",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F2976",
+  "version": 1,
+  "content_sha256": "sha256:2c2d67f24f9a7a957649f9e182859200ce633a236c867cd784907821c8f1629e",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "kimchi",
+  "role_evidence": "한식당에서 깍둑 썬 콜라비를 절이고 양념에 버무려 깍두기로 곁들인다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "kohlrabi",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "scallion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "ground",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_8f6841cb52",
+    "form": "ground",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "ground",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "ground",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F2981",
+  "version": 1,
+  "content_sha256": "sha256:0d299a9e508e8f4ce21a0195aa0821de0f61134d9f3e6b3353af0706b473e21f",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "kimchi",
+  "role_evidence": "한정식집에서 오이와 무로 채소를 말아 담근 물김치를 곁들인다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "cucumber",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "radish",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "paprika",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "minari",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F2986",
+  "version": 1,
+  "content_sha256": "sha256:a1ed4ad7399fc936e8c744a6295cb49e8432e9419c81a7b3a4adee67392362fe",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "한식당에서 밥과 함께 주문하는 돼지불고기에 파인애플을 넣은 볶음 요리다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "cabbage",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "garlic_chives",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F2987",
+  "version": 1,
+  "content_sha256": "sha256:e0840394a79879b2159f9971545e5737bcffef9c9c4af23d8249cecc9856a553",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "정식집에서 구운 두부에 버섯소스를 얹어 두부구이 반찬으로 낸다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "oyster_mushroom",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F2989",
+  "version": 1,
+  "content_sha256": "sha256:49aac57b0cdd4e6426a56411380d973bc8304c6268c74242e18b45112cab1418",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "백반집에서 채 썬 우엉을 양파·당근·유부와 간장에 졸여 반찬으로 낸다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "burdock",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F2990",
+  "version": 1,
+  "content_sha256": "sha256:8faec078de7757814c38284d7698b2a6369f10cb74243ff9bb6fbcc0e7988980",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "kimchi",
+  "role_evidence": "한식당에서 고구마를 젓갈에 절이고 고춧가루 양념에 무쳐 김치로 곁들인다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_383ba0d564",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "minari",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F2991",
+  "version": 1,
+  "content_sha256": "sha256:b630a9b18ffd90171dcda1674e18a3394f8b14200eb52cb84dee9cc7e5658aca",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "국&찌개",
+  "role": "soup",
+  "role_evidence": "곰탕집에서 닭 육수에 찢은 닭고기와 채소를 넣어 닭곰탕으로 판다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "green_onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "radish",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_88d9b16300",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [
+   "fs_5d7e124165"
+  ],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F2992",
+  "version": 1,
+  "content_sha256": "sha256:85b2e80e080ae1776ca9b4707337332ce075687c5ed2b465835e24566926c636",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "떡갈비 전문점에서 양념한 다짐육을 빚어 구운 떡갈비를 단품으로 판다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_8f6841cb52",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F2994",
+  "version": 1,
+  "content_sha256": "sha256:6f042766f25ac09a395bbaafc25f8363eb190b376b1f19eef813e98feed79000",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "백반집에서 데친 비름나물을 된장 양념에 무쳐 나물 반찬으로 낸다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "amaranth_greens",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_8f6841cb52",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [
+   "fs_5d7e124165"
+  ],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F2997",
+  "version": 1,
+  "content_sha256": "sha256:ec099eeb89d585d4f87a07ab1be425a1a41476b23d01656fef5e9399c5dc60e7",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "경양식집에서 구운 패티에 볶은 채소와 토마토소스를 곁들여 함박스테이크로 판다.",
+  "cuisine": "양식",
+  "vegetables": [
+   {
+    "ingredient_id": "onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "separate",
+    "step": 6
+   },
+   {
+    "ingredient_id": "tomato",
+    "form": "cut",
+    "position": "separate",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_6a3a59f254",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_6a3a59f254",
+    "form": "cut",
+    "position": "separate",
+    "step": 6
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F2998",
+  "version": 1,
+  "content_sha256": "sha256:2f917dfbdee733252d6badfa05bb8ae7f3c823f06af0db2a7dab8d5ccd4c95f6",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "퓨전 정식집에서 새싹채소에 두부와 치즈를 얹은 샐러드를 곁들인다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_5ddaf5c640",
+    "form": "whole",
+    "position": "separate",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F2999",
+  "version": 1,
+  "content_sha256": "sha256:846048df5d454fa6a99704ccbf8bcac7eb06716279216b769603e82bf639fedb",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "양식당에서 마늘칩을 얹은 감자샐러드를 주 요리에 곁들인다.",
+  "cuisine": "양식",
+  "vegetables": [
+   {
+    "ingredient_id": "potato",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3001",
+  "version": 1,
+  "content_sha256": "sha256:2b5ba06caf24cd5b80c9f1c927f1367d44c50c85552831504915b3a4cfe91d25",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "국&찌개",
+  "role": "soup",
+  "role_evidence": "한식당에서 소고기 육수에 알토란과 채소를 넣어 들깨 알토란탕으로 낸다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "radish",
+    "form": "whole",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_7a3146e05f",
+    "form": "whole",
+    "position": "main",
+    "step": 3
+   },
+   {
+    "ingredient_id": "soybean_sprouts",
+    "form": "whole",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_2676255466",
+    "form": "whole",
+    "position": "mixed",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3002",
+  "version": 1,
+  "content_sha256": "sha256:eb66d823e454ae8ea14aca95a20a2af235237a11c18c3cb93b70dcc612e6f1ce",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "보쌈·수육 전문점에서 썬 돼지수육에 해물냉채를 곁들여 수육 한 접시로 판다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_8a037b6942",
+    "form": "cut",
+    "position": "separate",
+    "step": 6
+   },
+   {
+    "ingredient_id": "fs_2766f8b958",
+    "form": "cut",
+    "position": "separate",
+    "step": 6
+   },
+   {
+    "ingredient_id": "fs_f39505ff47",
+    "form": "cut",
+    "position": "separate",
+    "step": 6
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "separate",
+    "step": 6
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "separate",
+    "step": 6
+   },
+   {
+    "ingredient_id": "cucumber",
+    "form": "cut",
+    "position": "separate",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [
+   "fs_c827d8b0cb"
+  ],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3003",
+  "version": 1,
+  "content_sha256": "sha256:4be6d3ab66d8af023a6105e06e52fd79ba00b91f8c32d4e7c0fd693ac8a6dc85",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "한정식집에서 꽃으로 장식한 화전과 멸치두부전을 정식에 곁들인다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_1f1794c792",
+    "form": "ground",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "spinach",
+    "form": "ground",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_2553c588e3",
+    "form": "whole",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "crown_daisy",
+    "form": "whole",
+    "position": "on_top",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [
+   "fs_4404f44d35"
+  ]
+ },
+ {
+  "combo_id": "F3005",
+  "version": 1,
+  "content_sha256": "sha256:5bd1c650525db4210797c04431ff33be444305ba7d17a60c613dbd98e6676b68",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "백반집에서 데친 고구마순을 두부 된장 양념에 무쳐 나물 반찬으로 낸다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "sweet_potato_stem",
+    "form": "cut",
+    "position": "main",
+    "step": 3
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3006",
+  "version": 1,
+  "content_sha256": "sha256:849a56852f80987d434aaa6d2c61fe768c61f7107b2b9070bfc71d26db07ca7b",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "kimchi",
+  "role_evidence": "한식당에서 잠깐 절인 배추를 김치 양념에 버무려 겉절이로 낸다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "napa_cabbage",
+    "form": "whole",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "radish",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "scallion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_72af904e38",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3009",
+  "version": 1,
+  "content_sha256": "sha256:df8327366b78bc16fdb0cd28f549c96173d30b925a7168e2a5a7b934e55bca64",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "백반집에서 삶은 아욱을 된장에 무쳐 나물 반찬으로 낸다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "mallow",
+    "form": "cut",
+    "position": "main",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3013",
+  "version": 1,
+  "content_sha256": "sha256:e8b53b073978a7d59bbf750a6a746138e693162824cbc05a6084e6a86232537f",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "국&찌개",
+  "role": "soup",
+  "role_evidence": "일식 정식집에서 가다랑어 육수에 미소된장을 풀고 미역을 넣어 국으로 낸다.",
+  "cuisine": "일식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_cb2ec4cd28",
+    "form": "cut",
+    "position": "main",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [
+   "fs_f586de2915"
+  ],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3014",
+  "version": 1,
+  "content_sha256": "sha256:5a8aa9845348b688337431bcb7c01c46e49a72c978bce0c59969699e33b67a01",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "중식당에서 익힌 닭다리살에 고추 간장소스를 끼얹은 유린기를 요리 단품으로 판다.",
+  "cuisine": "중식",
+  "vegetables": [
+   {
+    "ingredient_id": "iceberg_lettuce",
+    "form": "cut",
+    "position": "separate",
+    "step": 6
+   },
+   {
+    "ingredient_id": "fs_159cc56ba2",
+    "form": "cut",
+    "position": "separate",
+    "step": 6
+   },
+   {
+    "ingredient_id": "fs_39ae95ac1f",
+    "form": "cut",
+    "position": "separate",
+    "step": 6
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "minced",
+    "position": "on_top",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_88d9b16300",
+    "form": "minced",
+    "position": "on_top",
+    "step": 4
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "minced",
+    "position": "on_top",
+    "step": 2
+   },
+   {
+    "ingredient_id": "radish_sprouts",
+    "form": "whole",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "on_top",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_8f6841cb52",
+    "form": "minced",
+    "position": "on_top",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3015",
+  "version": 1,
+  "content_sha256": "sha256:d84241eb88b4545a0d00f5c6c2e34e0d89f68481dd2185b0f40f21accd754170",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "양식당에서 잘게 썬 양배추를 마요네즈 드레싱에 버무린 코울슬로를 곁들인다.",
+  "cuisine": "양식",
+  "vegetables": [
+   {
+    "ingredient_id": "cabbage",
+    "form": "cut",
+    "position": "main",
+    "step": 2
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_8a037b6942",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_6a3a59f254",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3016",
+  "version": 1,
+  "content_sha256": "sha256:f145ddfc95a64bf55f80a361bf3775b31f3eb0c8feedc1295da94e5789fdcfb1",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "kimchi",
+  "role_evidence": "정식집에서 락교 절임을 고춧가루와 참기름에 버무려 곁들인다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_59c55cb026",
+    "form": "whole",
+    "position": "main",
+    "step": 6
+   },
+   {
+    "ingredient_id": "scallion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [
+   "fs_59c55cb026"
+  ]
+ },
+ {
+  "combo_id": "F3058",
+  "version": 1,
+  "content_sha256": "sha256:06dcf88e50fd0b22425c01e5142340021e06ad0aa20cab2dea3d9efedfb0fa36",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "국&찌개",
+  "role": "soup",
+  "role_evidence": "한식당에서 꽃게와 바지락을 된장·고추장 국물에 끓여 해물찌개로 낸다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_543bd43ea4",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_a367777982",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "zucchini",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_422009b8de",
+    "form": "whole",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_2eb29fa3be",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3060",
+  "version": 1,
+  "content_sha256": "sha256:d823c3eb04ccd2e8184350d9f70cfef61acfb53af39b2ba12d6f43e19991103f",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "국&찌개",
+  "role": "soup",
+  "role_evidence": "한식당에서 낙지와 묵은지를 콩나물과 함께 끓여 콩나물국으로 낸다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_2162278ee7",
+    "form": "whole",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "soybean_sprouts",
+    "form": "whole",
+    "position": "main",
+    "step": 5
+   },
+   {
+    "ingredient_id": "radish",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3062",
+  "version": 1,
+  "content_sha256": "sha256:474b96f4d5a829a5c2d95c02bb700bccdc7a1b99316c51555f15adbe63ae9219",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "국&찌개",
+  "role": "soup",
+  "role_evidence": "한식당에서 미역과 깍둑 썬 마를 들깨 국물에 끓여 미역국으로 낸다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_cb2ec4cd28",
+    "form": "cut",
+    "position": "main",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_9b7d34baf2",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "whole",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3064",
+  "version": 1,
+  "content_sha256": "sha256:e98eec399bd726a6fddff574d59282241ff6726b9c10500af265c8ad6cc92da5",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "국&찌개",
+  "role": "soup",
+  "role_evidence": "한식당에서 바지락과 무를 맑은 국물에 끓여 바지락맑은국으로 낸다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "enoki",
+    "form": "whole",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "crown_daisy",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "radish",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   }
+  ],
+  "stock_only_ids": [
+   "fs_5d7e124165",
+   "fs_88d9b16300"
+  ],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3065",
+  "version": 1,
+  "content_sha256": "sha256:834c8f8eb0567ada0d613ccc9e5a7cd4aa4c465f9bb9c476ae08a2a320286457",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "국&찌개",
+  "role": "soup",
+  "role_evidence": "백반집에서 참기름에 볶은 미역에 감자를 넣고 끓여 감자미역국으로 낸다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_cb2ec4cd28",
+    "form": "whole",
+    "position": "main",
+    "step": 3
+   },
+   {
+    "ingredient_id": "potato",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3066",
+  "version": 1,
+  "content_sha256": "sha256:26d2eae2cc2e02d4c4d16f6c96c27d83ceff5e2aecda4f97b0085ae31987f693",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "국&찌개",
+  "role": "soup",
+  "role_evidence": "한식당에서 민물새우와 수제비를 국물에 끓인 새뱅이찌개로 내는 형태입니다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_f68d8bf7fd",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "radish",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_88d9b16300",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_4c537d1314",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "crown_daisy",
+    "form": "whole",
+    "position": "on_top",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3067",
+  "version": 1,
+  "content_sha256": "sha256:69aab55a1303a676d36aaa869be49b377fe90e14b9ff8376990afa943a964b3e",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "국&찌개",
+  "role": "soup",
+  "role_evidence": "백반집에서 배추와 두부를 된장 국물에 끓여 밥과 함께 내는 배추된장국입니다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "napa_cabbage",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_88d9b16300",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [
+   "fs_49935b8409"
+  ],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3068",
+  "version": 1,
+  "content_sha256": "sha256:74230c4ba61901b1cc268d1d4fe8e0bd4a1ad05fd463f77d0ab34b775a7fed81",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "국&찌개",
+  "role": "soup",
+  "role_evidence": "한식 백반집에서 미역국에 볶은 콜리플라워를 건더기로 넣어 내는 형태입니다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "cauliflower",
+    "form": "cut",
+    "position": "main",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_cb2ec4cd28",
+    "form": "whole",
+    "position": "main",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3070",
+  "version": 1,
+  "content_sha256": "sha256:1f547d05932c870735e8215ea5fcf483adaccb84071e239346221309d5795ccd",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "국&찌개",
+  "role": "soup",
+  "role_evidence": "유럽식 식당에서 쇠고기와 감자를 토마토 국물에 푹 끓인 굴라쉬로 내는 형태입니다.",
+  "cuisine": "양식",
+  "vegetables": [
+   {
+    "ingredient_id": "onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "potato",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "paprika",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "tomato",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3071",
+  "version": 1,
+  "content_sha256": "sha256:603728ef5037c65f07ce738b124d4ab8f9f8af3ed842d537a42b199b9f22ff60",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "국&찌개",
+  "role": "soup",
+  "role_evidence": "한식당에서 황태와 미역을 참기름에 볶고 육수에 끓여 내는 황태미역국입니다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_cb2ec4cd28",
+    "form": "cut",
+    "position": "main",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [
+   "fs_316628c972",
+   "fs_5d7e124165",
+   "shiitake",
+   "green_onion"
+  ],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3072",
+  "version": 1,
+  "content_sha256": "sha256:885a40ae38025628931c948dcc0f276f5a007e9ed0a636c5394732f1e2c983de",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "떡갈비 전문점에서 다진 고기를 떡에 붙여 구운 떡갈비를 정식의 주된 고기 요리로 내는 형태입니다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_00ca01814f",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [
+   "fs_6af496badb",
+   "fs_1195b7f6e7"
+  ]
+ },
+ {
+  "combo_id": "F3073",
+  "version": 1,
+  "content_sha256": "sha256:5994c105860ba7ab30b15bd0257f89bc6db935e8d392bbfbced34071c7ba7e73",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "경양식당에서 고기 반죽을 납작하게 구워 소스와 함께 내는 함박스테이크입니다.",
+  "cuisine": "양식",
+  "vegetables": [
+   {
+    "ingredient_id": "bellflower_root",
+    "form": "ground",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_8367ddf8d2",
+    "form": "ground",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_8367ddf8d2",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "tomato",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_a367777982",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "button_mushroom",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_6a3a59f254",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_8f6841cb52",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_5ddaf5c640",
+    "form": "whole",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "cherry_tomato",
+    "form": "whole",
+    "position": "on_top",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [
+   "cherry_tomato"
+  ]
+ },
+ {
+  "combo_id": "F3074",
+  "version": 1,
+  "content_sha256": "sha256:17514270021bf978abe6b2ad6a394bf4ea4a8fe08a0945065ae29861401b2864",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "경양식당에서 구운 고기 패티에 단호박 크림소스를 부어 함박스테이크로 내는 형태입니다.",
+  "cuisine": "양식",
+  "vegetables": [
+   {
+    "ingredient_id": "onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3076",
+  "version": 1,
+  "content_sha256": "sha256:5acd2e65170cb8d5bad2ca51aa39d243f724dc05e7b1c8d645683e377aa3474b",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "떡갈비 전문점에서 구운 담양식 떡갈비에 쌈채소와 쌈장을 곁들여 내는 형태입니다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "lettuce",
+    "form": "whole",
+    "position": "separate",
+    "step": 6
+   },
+   {
+    "ingredient_id": "perilla_leaf",
+    "form": "whole",
+    "position": "separate",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [
+   "fs_105ded4cc3"
+  ]
+ },
+ {
+  "combo_id": "F3077",
+  "version": 1,
+  "content_sha256": "sha256:4f7444762d476b8f9757bc835cef800c1d3dd18e6c736c59669b855b9bbb0492",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "보쌈집에서 익힌 돼지고기 앞다리살을 얇게 썰어 수육 접시로 내는 형태입니다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "onion",
+    "form": "whole",
+    "position": "separate",
+    "step": 4
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "whole",
+    "position": "separate",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3078",
+  "version": 1,
+  "content_sha256": "sha256:ea6b357271ed733be12ef162ebf97d66b8d5f3d06f10354096f32ae1e8786068",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "한식당에서 간장에 조린 삼겹살을 썰어 파채무침과 함께 주된 고기 요리로 내는 형태입니다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_5ddaf5c640",
+    "form": "whole",
+    "position": "separate",
+    "step": 6
+   },
+   {
+    "ingredient_id": "fs_2eb29fa3be",
+    "form": "cut",
+    "position": "separate",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_a367777982",
+    "form": "ground",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_311e1c5e1a",
+    "form": "ground",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_1a108e8308",
+    "form": "ground",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3079",
+  "version": 1,
+  "content_sha256": "sha256:a86893ba16909bf993d22ef33381366f16f7c3fd18b6555f277b7d5bde239125",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "퓨전 한식당에서 미나리와 새송이버섯을 돼지 등심으로 감싸 구운 고기말이를 한 접시로 내는 형태입니다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "king_oyster_mushroom",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "minari",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "chamnamul",
+    "form": "ground",
+    "position": "separate",
+    "step": 4
+   },
+   {
+    "ingredient_id": "chwinamul",
+    "form": "ground",
+    "position": "separate",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "ground",
+    "position": "separate",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3080",
+  "version": 1,
+  "content_sha256": "sha256:158cc30352e4f941eb5cc912043e1adf1f6ce49aae1495c591bdb87c337b71a9",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "백반집에서 돼지고기 사태와 메추리알을 간장에 조려 장조림 반찬으로 내는 형태입니다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_4c537d1314",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_5d7e124165",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "shiitake",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [
+   "fs_03449c31f5",
+   "fs_381c950690"
+  ]
+ },
+ {
+  "combo_id": "F3081",
+  "version": 1,
+  "content_sha256": "sha256:3cf220a74727f0eaa985701b38e01dcc8927c2d54b38cdae17496170f0814ba2",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "한식당에서 토막 닭과 가지를 구운 뒤 매실간장 양념에 볶아 닭요리 한 접시로 내는 형태입니다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "eggplant",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_4c537d1314",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [
+   "fs_a0be9ba253"
+  ],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3082",
+  "version": 1,
+  "content_sha256": "sha256:2b0ba31568198464c5d94ba06bb09ca89907eff065713ae52de0fda89b71509c",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "한식당에서 토막 닭을 시래기와 함께 간장 양념에 조려 시래기닭조림으로 내는 형태입니다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "radish",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "fs_1cceba0f0f",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "fs_03d8a43e19",
+    "form": "cut",
+    "position": "main",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3083",
+  "version": 1,
+  "content_sha256": "sha256:49beca86c348b3f79537f3d023edc24c1955688ce5676e667ea43356fd7bc69b",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "경양식당에서 다진 닭가슴살에 빵가루를 입혀 튀긴 치킨 크로켓을 타르타르소스와 함께 내는 형태입니다.",
+  "cuisine": "양식",
+  "vegetables": [
+   {
+    "ingredient_id": "onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_8f6841cb52",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "turnip",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "parsley",
+    "form": "ground",
+    "position": "mixed",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3084",
+  "version": 1,
+  "content_sha256": "sha256:1c2f6d5c6d3aaf9c327bfc48e8970ab5b0c109f60a4d9cc4d8c7ea20b5793cc1",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "일식 정식집에서 두부를 작은 정사각형으로 튀겨 간 무와 가쓰오 국물 소스를 곁들이는 두부 반찬 형태입니다.",
+  "cuisine": "일식",
+  "vegetables": [
+   {
+    "ingredient_id": "perilla_leaf",
+    "form": "cut",
+    "position": "separate",
+    "step": 5
+   },
+   {
+    "ingredient_id": "radish",
+    "form": "ground",
+    "position": "separate",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [
+   "fs_415fa93941"
+  ],
+  "alcohol_ids": [
+   "fs_f586de2915"
+  ],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3085",
+  "version": 1,
+  "content_sha256": "sha256:c848f37c00d19d056e6a1da641328711db1cbc24329bd94d0e2047a2fd0cefa2",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "한정식집에서 얇게 썬 연근에 색을 낸 튀김옷을 입혀 연근튀김 반찬으로 내는 형태입니다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_8367ddf8d2",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "beet",
+    "form": "ground",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "spinach",
+    "form": "ground",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3086",
+  "version": 1,
+  "content_sha256": "sha256:1a5f9da3f6caf7d86258ef50024c7ec4aa426052db5b85fbaed70466f58c519d",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "분식집에서 다른 식사에 곁들이는 오징어튀김의 형태이며, 이 레시피는 딸기잼을 함께 냅니다.",
+  "cuisine": "퓨전",
+  "vegetables": [],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3087",
+  "version": 1,
+  "content_sha256": "sha256:8eb9dcaa66cb0021a08546a2570f35934dd92ecee953b2d9b8e915389321a85f",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "한식 정식집에서 깻잎·상추·배추에 튀김옷을 입혀 채소튀김 반찬으로 내는 형태입니다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "perilla_leaf",
+    "form": "cut",
+    "position": "main",
+    "step": 3
+   },
+   {
+    "ingredient_id": "lettuce",
+    "form": "cut",
+    "position": "main",
+    "step": 3
+   },
+   {
+    "ingredient_id": "napa_cabbage",
+    "form": "cut",
+    "position": "main",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3088",
+  "version": 1,
+  "content_sha256": "sha256:ea3577a0dfd1723a11e32797867ae23d5fc0c033e561777e51d685ce5bcaa1a9",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "백반집에서 부추와 채 썬 채소를 콩 반죽에 섞어 부친 부추전을 반찬으로 내는 형태입니다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "garlic_chives",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "zucchini",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_a367777982",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_6fe7c1bf61",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3089",
+  "version": 1,
+  "content_sha256": "sha256:79de60a481e867aee7d52c2b03bea796eb38b1b26502b86afafbbf54a2bc10e5",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "한정식집에서 먹기 좋게 썬 고사리파전과 단감전을 한 접시에 담아 전 반찬으로 내는 형태입니다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_9d66145cb8",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "scallion",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3090",
+  "version": 1,
+  "content_sha256": "sha256:128185ac4b09b8200ae8e72b0761213779234869a0eace23d031f2780269a82d",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "한식 정식집에서 매생이 반죽에 바지락살을 얹어 부친 매생이전을 곁들임으로 내는 형태입니다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_8e455fb273",
+    "form": "minced",
+    "position": "main",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "cut",
+    "position": "on_top",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3091",
+  "version": 1,
+  "content_sha256": "sha256:923456cac01d982899d9d44f636da102fe22ba092d7db00d4df562d881defb83",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "백반집에서 두부와 병아리콩 반죽에 콩과 파프리카를 섞어 작게 부친 콩전을 반찬으로 내는 형태입니다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_5b8abfa065",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "green_pea",
+    "form": "whole",
+    "position": "mixed",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [
+   "fs_f2e8e66f13",
+   "green_pea"
+  ]
+ },
+ {
+  "combo_id": "F3092",
+  "version": 1,
+  "content_sha256": "sha256:d2f6c6dd5a48a40ad24ee2bb3a207731abf688fc683e68a82c33cd365410b718",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "정식집에서 달걀과 다진 채소를 접어 부친 뒤 토마토소스를 얹어 내는 계란 반찬 형태입니다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "eggplant",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "garlic_chives",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_15f9be84a6",
+    "form": "whole",
+    "position": "on_top",
+    "step": 5
+   },
+   {
+    "ingredient_id": "parsley",
+    "form": "whole",
+    "position": "on_top",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3093",
+  "version": 1,
+  "content_sha256": "sha256:2837d2f2fdd9c21519b66417fe4a48e67143c0882bfe6b2afffc57370fdaf78d",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "한정식집에서 반으로 가른 도라지에 고추장 양념을 발라 구운 도라지구이를 반찬으로 내는 형태입니다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_47357a9253",
+    "form": "whole",
+    "position": "main",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_d5ffaf105c",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3094",
+  "version": 1,
+  "content_sha256": "sha256:dc1398ca9b598c1c60e943b5110504aae0e64b05205d815c1c9d97a98477cdb9",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "한식 정식집에서 시금치와 비트로 색을 낸 달걀물을 층층이 쪄 계란찜 반찬으로 내는 형태입니다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "spinach",
+    "form": "ground",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "beet",
+    "form": "ground",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_db1a12b139",
+    "form": "whole",
+    "position": "on_top",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3095",
+  "version": 1,
+  "content_sha256": "sha256:741d129ca43d1022113bb2a2381a9cfad4075dafcc787a8f647cfcd5340b3f51",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "분식집에서 떡을 단호박 크림소스에 익혀 단호박떡볶이 한 접시로 주문하는 형태입니다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "broccoli",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [
+   "fs_8262e1f40e"
+  ]
+ },
+ {
+  "combo_id": "F3096",
+  "version": 1,
+  "content_sha256": "sha256:a9ff4abc60c8164669101b5e5c3cd6d5d089df947c5bdb25f879c5352d4f88fd",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "중식당에서 포두부채와 피망·버섯을 노두유로 볶아 포두부채볶음 한 접시로 내는 형태입니다.",
+  "cuisine": "중식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_95022a0732",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_6a3a59f254",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_f136fa4ff3",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_4c537d1314",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_8f6841cb52",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "garlic",
+    "form": "minced",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3097",
+  "version": 1,
+  "content_sha256": "sha256:761bb80ff6500ad2f04602621525e25ecceec82c593458fa7c83cb308c3e8581",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "한정식집에서 데친 낙지와 초절임 채소를 미나리로 묶어 새콤한 곁들임으로 내는 형태입니다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "eggplant",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "cucumber",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "shiitake",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "minari",
+    "form": "whole",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3098",
+  "version": 1,
+  "content_sha256": "sha256:7865aef8d7e47b0f97ca19b8caba6b9ecf9ee5b7e090c3230981dd2a79de5f2a",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "한정식집에서 채 썬 채소와 쇠고기를 쌈무에 싸 먹는 곁들임 무쌈에 해당한다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_59d71fcc0f",
+    "form": "cut",
+    "position": "separate",
+    "step": 6
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "shiitake",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "cucumber",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3099",
+  "version": 1,
+  "content_sha256": "sha256:49bbda6e6e25365a6ae35653f5c4e4f3b38def4ab65da6cfbd1b6e04d7506205",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "백반집에서 밥과 함께 내는 마늘견과류조림 반찬에 해당한다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_649ac3a53d",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [
+   "fs_f6c628012b",
+   "fs_5d626bc3f7",
+   "fs_dd916ef12f",
+   "fs_7a020149e4",
+   "fs_efc0dcfd6c"
+  ]
+ },
+ {
+  "combo_id": "F3158",
+  "version": 1,
+  "content_sha256": "sha256:3c5b59b52295fc7c5082734437b6bda792a90c61f79a65073643d39103e8d38e",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "kimchi",
+  "role_evidence": "한식당에서 식사에 곁들이는 배추겉절이에 해당한다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_352e6329ea",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "scallion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_8f6841cb52",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3163",
+  "version": 1,
+  "content_sha256": "sha256:1b9bf468ddf52994a00eebf4c9e0740f839229861d376495bae3ac628b5d533f",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "kimchi",
+  "role_evidence": "보쌈집이나 한정식집에서 고기와 밥에 곁들이는 보쌈김치에 해당한다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "napa_cabbage",
+    "form": "whole",
+    "position": "main",
+    "step": 6
+   },
+   {
+    "ingredient_id": "paprika",
+    "form": "ground",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_543bd43ea4",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "minari",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_a367777982",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [
+   "fs_1195b7f6e7"
+  ]
+ },
+ {
+  "combo_id": "F3164",
+  "version": 1,
+  "content_sha256": "sha256:477229f28824a363a8d7538095264f9b7cac6909282f49dcb6f4704d29774c2f",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "kimchi",
+  "role_evidence": "한식당에서 밥에 곁들이는 청경채김치에 해당한다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "bok_choy",
+    "form": "whole",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_72af904e38",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3165",
+  "version": 1,
+  "content_sha256": "sha256:3eed0d39c5591288e13f26a9f3e8a35d085c47275f649c81458fd2a241039f1a",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "kimchi",
+  "role_evidence": "한식당에서 밥에 곁들이는 순무김치에 해당한다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "turnip",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "scallion",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3166",
+  "version": 1,
+  "content_sha256": "sha256:6ccc463ca6f9f4bbfbd117da61796b76c9ac0da237908118174e903e4b59125f",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "kimchi",
+  "role_evidence": "한정식집에서 식사에 작은 그릇으로 곁들이는 나박김치에 해당한다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "napa_cabbage",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "kohlrabi",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "cucumber",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_4e3319d7ac",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_c5b096a578",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3167",
+  "version": 1,
+  "content_sha256": "sha256:048f881daabac113950fb52d47bc9987100b9bc145a1fe8ee2c6c8bbbb93e02c",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "kimchi",
+  "role_evidence": "한정식집에서 식사에 국물과 함께 곁들이는 배물김치에 해당한다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "potato",
+    "form": "ground",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_c5b096a578",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "minari",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3168",
+  "version": 1,
+  "content_sha256": "sha256:fb80938c10dfd53ed2067cf5978380cd71bce907d082cc156dfc0d97d97c9e73",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "kimchi",
+  "role_evidence": "한정식집에서 식사에 국물과 함께 곁들이는 참외동치미에 해당한다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_8f6841cb52",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3169",
+  "version": 1,
+  "content_sha256": "sha256:0f89e0f2dc8ae0284392318ef25fdb84d29f8ad86d0e20f841661c206b384bad",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "kimchi",
+  "role_evidence": "한식당에서 식사에 곁들이는 무와 과일 깍두기에 해당한다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "radish",
+    "form": "cut",
+    "position": "main",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_4e3319d7ac",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_8f6841cb52",
+    "form": "minced",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3170",
+  "version": 1,
+  "content_sha256": "sha256:29de7a48fe363582876a38f54328f190be7c89ee873dbde58c762b573dd60520",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "kimchi",
+  "role_evidence": "한정식집에서 식사에 곁들이는 배깍두기에 해당한다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "garlic_chives",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3171",
+  "version": 1,
+  "content_sha256": "sha256:2e2f669a8aa54f377a1135a4e0623ef1821efe40320c894ba7795678f798b384",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "한정식집에서 곤약과 오징어, 파프리카를 백김치로 감싸 내는 곁들임 말이에 해당한다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_60f1a70752",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_05b002ea0c",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_53adcbe7cd",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_b45b0e816b",
+    "form": "whole",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "garlic_chives",
+    "form": "whole",
+    "position": "mixed",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [
+   "fs_c88e7f613c"
+  ]
+ },
+ {
+  "combo_id": "F3172",
+  "version": 1,
+  "content_sha256": "sha256:35ee5adeac5b824a0b143303521ebe676f4237dad9d7b78519d80c50b7b83f13",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "kimchi",
+  "role_evidence": "양식당에서 식사에 곁들이는 과일 피클에 해당한다.",
+  "cuisine": "양식",
+  "vegetables": [],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3173",
+  "version": 1,
+  "content_sha256": "sha256:6af3760bcb9f70112aa3735538e7f5f89de6136400cbed17f18e42cb31226d63",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "kimchi",
+  "role_evidence": "양식당에서 식사에 곁들이는 오이피클에 해당한다.",
+  "cuisine": "양식",
+  "vegetables": [
+   {
+    "ingredient_id": "cucumber",
+    "form": "whole",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_f136fa4ff3",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_6a3a59f254",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_f46b6a723a",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3174",
+  "version": 1,
+  "content_sha256": "sha256:d7de090b2dd02e3454073eee441fdf5c9b63d4c82754e1ea5d1adfb4d6825c2c",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "백반집에서 밥에 곁들이는 오이파프리카초무침에 해당한다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "cucumber",
+    "form": "cut",
+    "position": "main",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_60f1a70752",
+    "form": "cut",
+    "position": "main",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_05b002ea0c",
+    "form": "cut",
+    "position": "main",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3175",
+  "version": 1,
+  "content_sha256": "sha256:31a34fb2b4c14cea934fe811076dc8c42ccf9bfbd5520d859472f7cf458b6928",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "정식집에서 주메뉴에 곁들이는 감귤과 콩 샐러드에 해당한다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "green_pea",
+    "form": "whole",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "chicory",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3176",
+  "version": 1,
+  "content_sha256": "sha256:0f566661bd316e6490e0981aa81db430c9af4d81136ea093d72739f674051baa",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "퓨전 한정식집에서 식사에 곁들이는 누룽지상추샐러드에 해당한다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_0ba20aff79",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_0b7676b014",
+    "form": "cut",
+    "position": "on_top",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3177",
+  "version": 1,
+  "content_sha256": "sha256:a775bfb86d07f93ef495cdf0d29bfe7c918e2fd56573bf2448bf07c7f260a536",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "양식당에서 주메뉴와 함께 내는 과일드레싱 양상추샐러드에 해당한다.",
+  "cuisine": "양식",
+  "vegetables": [
+   {
+    "ingredient_id": "iceberg_lettuce",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "red_cabbage",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "chicory",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3179",
+  "version": 1,
+  "content_sha256": "sha256:3bd01bca552ffecf2f12787c2d48ac2e54ba47e1b42aca67ebf91996fe871cf6",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "정식집에서 주메뉴에 곁들이는 시금치사과샐러드에 해당한다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_ac2627558a",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "paprika",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3180",
+  "version": 1,
+  "content_sha256": "sha256:411c6833cfdc1a1190f48d6aaebac9a4f7d44f03ec3297e189a72cf1c228e352",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "백반집에서 밥에 곁들이는 고구마순들깨나물에 해당한다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "sweet_potato_stem",
+    "form": "whole",
+    "position": "main",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3181",
+  "version": 1,
+  "content_sha256": "sha256:785109171c18598d011c489b9bfa21416402ecc07afcfef780fefda0a1928f0b",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "백반집에서 밥에 곁들이는 시금치들깨무침에 해당한다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "spinach",
+    "form": "cut",
+    "position": "main",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_4c537d1314",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3182",
+  "version": 1,
+  "content_sha256": "sha256:7f7f281a2647f15d6cfd08750e6669421c6ebc346a93aea130a28f25650dfb31",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "백반집에서 밥에 곁들이는 시금치토마토무침에 해당한다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "spinach",
+    "form": "whole",
+    "position": "main",
+    "step": 2
+   },
+   {
+    "ingredient_id": "cherry_tomato",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3206",
+  "version": 1,
+  "content_sha256": "sha256:b3e3f823aecbded1f9918d6f6b1eefe1f8279c05d2708789553dc2ace31db5fe",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "생선요리 전문점에서 가자미찜으로 밥과 함께 주문하는 중심 요리에 해당한다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "napa_cabbage",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "garlic",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_6eb927a3da",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [
+   "fs_c827d8b0cb"
+  ],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3208",
+  "version": 1,
+  "content_sha256": "sha256:59ac313fca3e2f509d7f03fb48a4e1f8be0ac0493edf7197427cf6c58fe4caf0",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "양식당에서 크림소스와 볶은 버섯을 곁들인 두부새우볼 한 접시에 해당한다.",
+  "cuisine": "양식",
+  "vegetables": [
+   {
+    "ingredient_id": "onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "king_oyster_mushroom",
+    "form": "cut",
+    "position": "mixed",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3212",
+  "version": 1,
+  "content_sha256": "sha256:1a3d2e8c46bb5affb5ca5d2ae34d12f2deecaba6494220e729d4321efd8b28b4",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "샐러드 전문점에서 메밀면과 닭가슴살을 한 그릇에 담아 내는 식사형 면 샐러드에 해당한다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "iceberg_lettuce",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "cherry_tomato",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_a3c71856dc",
+    "form": "whole",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "garlic",
+    "form": "minced",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3213",
+  "version": 1,
+  "content_sha256": "sha256:d1c0d96454dae83b6693dd3428ea63764ba0b2dc8ed50227f1c960f4207871d5",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "한정식집에서 낼 수 있는 애호박 순대지만, 소를 채워 찐 뒤 썰어 담는 조리법만으로는 단품과 곁들임을 구분하기 어렵다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "zucchini",
+    "form": "cut",
+    "position": "main",
+    "step": 6
+   },
+   {
+    "ingredient_id": "enoki",
+    "form": "ground",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "ground",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "perilla_leaf",
+    "form": "ground",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "paprika",
+    "form": "ground",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "red_onion",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3216",
+  "version": 1,
+  "content_sha256": "sha256:8377dffc53e03264bca90f13c8f51d5d7b1afa94fceecec9f306a95c5c92a6f3",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "파스타 전문점에서 스파게티와 두 가지 채소 소스를 한 접시에 내는 비트 단호박 파스타에 해당한다.",
+  "cuisine": "양식",
+  "vegetables": [
+   {
+    "ingredient_id": "beet",
+    "form": "ground",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "ground",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_6f64b94398",
+    "form": "ground",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "potato",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "fs_a3c71856dc",
+    "form": "whole",
+    "position": "on_top",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3217",
+  "version": 1,
+  "content_sha256": "sha256:c4ec51e96c4b07f546edbe2d3ab856d6f1229807e63dfc663ec2cb4df756af20",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "브런치 식당에서 닭가슴살과 채소를 빵 안에 채워 치즈와 함께 구워 내는 식사빵에 해당한다.",
+  "cuisine": "양식",
+  "vegetables": [
+   {
+    "ingredient_id": "cherry_tomato",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "paprika",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_801a512f0b",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3227",
+  "version": 1,
+  "content_sha256": "sha256:5add23437487961eb3d4eaf56404fe339be6ed4172216e9c2d008f0f32bcec34",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "국수 전문점에서 쌀국수에 토마토 비빔소스와 달걀을 얹어 한 그릇으로 내는 비빔국수에 해당한다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "on_top",
+    "step": 5
+   },
+   {
+    "ingredient_id": "basil",
+    "form": "cut",
+    "position": "on_top",
+    "step": 5
+   },
+   {
+    "ingredient_id": "tomato",
+    "form": "ground",
+    "position": "on_top",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3234",
+  "version": 1,
+  "content_sha256": "sha256:73311502de110d5328fe4768509ed5938a679f49d7d93e3867da77619257ff35",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "면 요리 식당에서 곤약면에 닭가슴살과 채소, 들깨소스를 버무려 한 그릇으로 내는 냉채면에 해당한다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_05b002ea0c",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "cucumber",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_a3c71856dc",
+    "form": "whole",
+    "position": "on_top",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3236",
+  "version": 1,
+  "content_sha256": "sha256:90539766731d7bbf17541501f4dd56e1fbb7a2056c0bcd5cc1bec4381df0704d",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "단호박을 으깨 담고 곤드레 누룽지를 올린 구성으로, 식사에 곁들이는 단호박샐러드에 해당한다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "kabocha",
+    "form": "ground",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "potato",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "shiitake",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [
+   "fs_ea0b207612",
+   "fs_e9c338d71d",
+   "fs_d8e1e74f8d"
+  ]
+ },
+ {
+  "combo_id": "F3239",
+  "version": 1,
+  "content_sha256": "sha256:3ce867c81f44e60e928e6a1bf557ed0abb30df92c09a3e514951382fc19c8df9",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "속을 채운 연두부에 어린잎과 드레싱을 곁들여 내는 두부샐러드 구성이다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "cherry_tomato",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_a3c71856dc",
+    "form": "whole",
+    "position": "separate",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3241",
+  "version": 1,
+  "content_sha256": "sha256:1584c893fd11ec5cb6e1ab547bd05a8e2cad8479f892b924f36e4e8cb11142d5",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "kimchi",
+  "role_evidence": "한식 정식에 곁들이는 물김치로, 절인 무말이를 김칫국물에 담아 낸다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "chamnamul",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "chamnamul",
+    "form": "whole",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "radish",
+    "form": "cut",
+    "position": "main",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "ground",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "ground",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3242",
+  "version": 1,
+  "content_sha256": "sha256:faf4b1174cbb588cea2325269d36d5c0431877e5f2dde5beac680b6283f9d31b",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "kimchi",
+  "role_evidence": "한식 정식에 김치 반찬으로 곁들이는 양배추말이 김치다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "cabbage",
+    "form": "cut",
+    "position": "main",
+    "step": 5
+   },
+   {
+    "ingredient_id": "spinach",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "cucumber",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3243",
+  "version": 1,
+  "content_sha256": "sha256:e703a583af2299d9042ff5fa0df5db0a9961913fb3c4983439394a4c1c4f64ff",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "메밀면 한 끼 분량을 연어로 감싸 쪄서 토마토채소스프와 한 그릇에 내는 면 요리다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "tomato",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "tomato",
+    "form": "ground",
+    "position": "main",
+    "step": 2
+   },
+   {
+    "ingredient_id": "radish",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3245",
+  "version": 1,
+  "content_sha256": "sha256:221463ecaa20f4c0b2b2e2f2961d50af78aff822c807b3d98e2784fd501d978d",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "파스타 식당에서 한 접시 식사로 내는 페스토 스파게티 구성이다.",
+  "cuisine": "양식",
+  "vegetables": [
+   {
+    "ingredient_id": "chamnamul",
+    "form": "ground",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "chamnamul",
+    "form": "cut",
+    "position": "on_top",
+    "step": 5
+   },
+   {
+    "ingredient_id": "cherry_tomato",
+    "form": "cut",
+    "position": "separate",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3246",
+  "version": 1,
+  "content_sha256": "sha256:2762ffd823f8d05d1f7a6d4aa3ce78fcfc17be728a1cbead3f4ea668138c21fe",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "중식당에서 별도 요리로 주문하는 가지 탕수육으로, 가지에 돼지고기 소를 채워 튀긴다.",
+  "cuisine": "중식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_f1609f9dca",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "eggplant",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3247",
+  "version": 1,
+  "content_sha256": "sha256:15a927a1d05f19cd8021ead71ddd2e01e9521d62e021e14f78def8f06c9646f2",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "식사 앞에 곁들이는 게살 냉채 구성으로, 채 썬 재료를 겹쳐 담고 차가운 콩국물소스를 붓는다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "eggplant",
+    "form": "cut",
+    "position": "on_top",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_6d9194aed9",
+    "form": "cut",
+    "position": "on_top",
+    "step": 5
+   },
+   {
+    "ingredient_id": "broccoli",
+    "form": "cut",
+    "position": "on_top",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3248",
+  "version": 1,
+  "content_sha256": "sha256:25f0634a43198387c385e94b539246127d3a3576402e523523ff5ccfeb8320dc",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "한식당에서 소고기육전 한 접시로 따로 주문하는 요리로, 부챗살을 부쳐 전복내장소스를 곁들인다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "scallion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [
+   "fs_c827d8b0cb"
+  ],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3266",
+  "version": 1,
+  "content_sha256": "sha256:f9a40b0a3a4c5a2b54ae4c2bceb1bd6f2bc4687697a6ad1a8d01736202817f83",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "닭다릿살에 페스토와 치즈를 넣어 구운 뒤 채소와 소스를 곁들이는 양식당의 닭고기말이 한 접시 구성이다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "asparagus",
+    "form": "whole",
+    "position": "separate",
+    "step": 6
+   },
+   {
+    "ingredient_id": "cherry_tomato",
+    "form": "whole",
+    "position": "separate",
+    "step": 6
+   },
+   {
+    "ingredient_id": "fs_bf6e3f8580",
+    "form": "ground",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "ground",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [
+   "cherry_tomato"
+  ]
+ },
+ {
+  "combo_id": "F3267",
+  "version": 1,
+  "content_sha256": "sha256:ce8003e2c828f351174e2f9aae5b326f4717af74ffc8953897f2d44b9a58b5a1",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "unknown",
+  "role_evidence": "라이스페이퍼에 고기 반죽을 넣어 구운 소시지로, 식사용 소시지 한 접시인지 정식의 곁들임인지 구분할 단서가 없다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_24afba59cc",
+    "form": "ground",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_b8011ffa90",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "garlic",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3268",
+  "version": 1,
+  "content_sha256": "sha256:aa7b6b5663934c9d6be19c0833ccaba3d5d12cb16c6b2d2cae86e8b71d70cb3c",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "양식당에서 등갈비구이로 주문하는 고기 요리로, 오븐에 구운 등갈비에 디핑소스를 곁들인다.",
+  "cuisine": "양식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "whole",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "garlic",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [
+   "fs_8e2947151f"
+  ],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3270",
+  "version": 1,
+  "content_sha256": "sha256:3b92af2e3dbc53989c690f576aeedca3f171d43d3ce8033be377df1b9f07b9e4",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "one_dish",
+  "role_evidence": "커리 전문점에서 한 끼로 내는 버터치킨카레 구성으로, 카레에 닭꼬치와 바게트를 함께 낸다.",
+  "cuisine": "기타",
+  "vegetables": [
+   {
+    "ingredient_id": "onion",
+    "form": "ground",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "ground",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "tomato",
+    "form": "ground",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_60f1a70752",
+    "form": "cut",
+    "position": "separate",
+    "step": 6
+   },
+   {
+    "ingredient_id": "fs_05b002ea0c",
+    "form": "cut",
+    "position": "separate",
+    "step": 6
+   },
+   {
+    "ingredient_id": "garlic",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "garlic",
+    "form": "ground",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3272",
+  "version": 1,
+  "content_sha256": "sha256:54cfa1239bfad3ab9bff478ed050cc21dfc51652737b3c804bbbfe972af13112",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "양식당에서 연어 파피요트로 주문하는 생선 요리로, 연어 필레와 채소를 종이에 싸서 익힌다.",
+  "cuisine": "양식",
+  "vegetables": [
+   {
+    "ingredient_id": "broccoli",
+    "form": "whole",
+    "position": "on_top",
+    "step": 4
+   },
+   {
+    "ingredient_id": "zucchini",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "on_top",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_05b002ea0c",
+    "form": "cut",
+    "position": "on_top",
+    "step": 4
+   },
+   {
+    "ingredient_id": "cherry_tomato",
+    "form": "cut",
+    "position": "on_top",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "whole",
+    "position": "on_top",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_b8011ffa90",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3274",
+  "version": 1,
+  "content_sha256": "sha256:add740022742123cc848c953a091d3d6c5bbe25c2ae50e4321782baa05c89f0e",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "분식당이나 닭강정 전문점에서 닭강정으로 따로 주문하는 요리로, 튀김옷을 입힌 닭다릿살을 꽈리고추와 볶는다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "shishito_pepper",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_209be6049b",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "garlic",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3280",
+  "version": 1,
+  "content_sha256": "sha256:df0c055ad932d02fef4e0220723c3341cbbd039e767a9e7898e3eddc31f77dfa",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "unknown",
+  "role_evidence": "다진 새우를 라이스페이퍼로 말아 구운 요리로, 식사용 단품인지 곁들임 소시지인지 구분할 단서가 없다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "perilla_leaf",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "garlic",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "garlic",
+    "form": "minced",
+    "position": "on_top",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3281",
+  "version": 1,
+  "content_sha256": "sha256:c0ec8f4daa5cae58275f2183c6e94e3f922a32a70dd495f9d9969fccbc93c6ad",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "밥",
+  "role": "one_dish",
+  "role_evidence": "초밥집에서 한 접시로 내는 채소롤초밥으로, 양념한 밥을 가지와 오이로 만다.",
+  "cuisine": "일식",
+  "vegetables": [
+   {
+    "ingredient_id": "eggplant",
+    "form": "cut",
+    "position": "mixed",
+    "step": 6
+   },
+   {
+    "ingredient_id": "cucumber",
+    "form": "cut",
+    "position": "mixed",
+    "step": 6
+   },
+   {
+    "ingredient_id": "fs_fd52b1d839",
+    "form": "ground",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3291",
+  "version": 1,
+  "content_sha256": "sha256:8594ac741961c7f18132c854431dcd303843b05ee64d4718e7c728a5e54a92e5",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "밥",
+  "role": "one_dish",
+  "role_evidence": "분식당의 참치주먹밥처럼 잡곡밥과 참치, 채소를 한데 뭉쳐 내며, 이 레시피는 두부에 담는다.",
+  "cuisine": "한식",
+  "vegetables": [],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3292",
+  "version": 1,
+  "content_sha256": "sha256:29edae442521f60d75800fa795ffbaed52800f77d4cd47a56a0bc953032728cd",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "국&찌개",
+  "role": "soup",
+  "role_evidence": "양식당의 스튜처럼 볶은 양파와 으깬 토마토에 육수를 부어 끓인 국물 요리다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "cut",
+    "position": "mixed",
+    "step": 6
+   },
+   {
+    "ingredient_id": "tomato",
+    "form": "ground",
+    "position": "main",
+    "step": 6
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "main",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [
+   "fs_5d7e124165",
+   "fs_f0623fc7ba"
+  ],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3295",
+  "version": 1,
+  "content_sha256": "sha256:ac72f37d1fdcf15cc91fc32edeb378953cf2abf91fbdae14c80b1158356511f4",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "백반집에서 전 반찬으로 곁들일 수 있도록 미역 줄기와 맛살 반죽을 조금씩 떼어 부친다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_7b9e8f7298",
+    "form": "cut",
+    "position": "main",
+    "step": 2
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3298",
+  "version": 1,
+  "content_sha256": "sha256:aa6adbffdd898d6e7e85ae6aa143f923a5e28e933258c826ad6e85b63d5caa5a",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "식사에 곁들이는 샐러드로, 속을 파낸 토마토에 볶은 채소와 새우를 채우고 드레싱을 곁들인다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "tomato",
+    "form": "whole",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "potato",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_05b002ea0c",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "broccoli",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "garlic",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3363",
+  "version": 1,
+  "content_sha256": "sha256:dc810498d3b48a4021266f7ec76ef52b11da900706db5382a2af38d5a294edc4",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "경양식당에서 생선까스로 주문하는 요리로, 명태포를 튀겨 타르타르소스를 곁들인다.",
+  "cuisine": "양식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_88d9b16300",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3364",
+  "version": 1,
+  "content_sha256": "sha256:8c09d21bf3d0bc4993832cb11190a7f5e3da3073c36254f1e2d7b8a29b416b0a",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "백반집에서 버섯볶음 반찬으로 곁들이는 요리로, 느타리버섯과 채 썬 채소를 볶아 간한다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "oyster_mushroom",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_5b8abfa065",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_8538df78e4",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_6a3a59f254",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3367",
+  "version": 1,
+  "content_sha256": "sha256:5adfb96e17225c766cbfbba1921843c921877ee58e896f881f94a41c13ff0251",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "일식 식당에서 면이나 밥에 추가로 곁들이는 가라아게 구성으로, 오징어 반죽을 둥글게 튀겨 칠리소스와 낸다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "green_onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "tomato",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3459",
+  "version": 1,
+  "content_sha256": "sha256:87aa8b32e36fd15cbf3050f91285d5e59b33712bf233475a6bdccf0e66b48c8e",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "떡볶이 떡과 소고기, 어묵을 쌈두부로 말아 내며, 분식당의 식사용 단품인지 곁들임인지 구분할 단서가 없다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "cabbage",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "garlic_chives",
+    "form": "whole",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_5b8abfa065",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_8538df78e4",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [
+   "fs_f943d3a1cd"
+  ]
+ },
+ {
+  "combo_id": "F3462",
+  "version": 1,
+  "content_sha256": "sha256:f189dbbabc644024e9cb9a2aa530d8df7e7ab53fff358894b0e00959850dc4ae",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "국&찌개",
+  "role": "soup",
+  "role_evidence": "중식당의 해물누룽지탕처럼 해물과 채소를 육수로 끓인 뒤 누룽지를 올려 내는 탕이다.",
+  "cuisine": "중식",
+  "vegetables": [
+   {
+    "ingredient_id": "baby_napa_cabbage",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "perilla_leaf",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "bok_choy",
+    "form": "cut",
+    "position": "mixed",
+    "step": 6
+   },
+   {
+    "ingredient_id": "enoki",
+    "form": "whole",
+    "position": "mixed",
+    "step": 6
+   },
+   {
+    "ingredient_id": "shiitake",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "mung_bean_sprouts",
+    "form": "whole",
+    "position": "mixed",
+    "step": 6
+   },
+   {
+    "ingredient_id": "fs_3c5c409527",
+    "form": "whole",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "tomato",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_88d9b16300",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_03b7dd961b",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_2bd3f87b7e",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_4db666a63c",
+    "form": "ground",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3463",
+  "version": 1,
+  "content_sha256": "sha256:5719e64cbe15d8c18d4ab84428650555b42d606569a2c645ec863e63cc8aff3f",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "브런치 식당에서 프리타타로 주문하는 달걀 요리로, 소고기와 채소를 달걀물에 구워 한 접시로 낸다.",
+  "cuisine": "양식",
+  "vegetables": [
+   {
+    "ingredient_id": "kabocha",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "enoki",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "king_oyster_mushroom",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "oyster_mushroom",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "ssamchu",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_1cdf7b12d4",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "napa_cabbage",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "mung_bean_sprouts",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_5ddaf5c640",
+    "form": "whole",
+    "position": "on_top",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3464",
+  "version": 1,
+  "content_sha256": "sha256:99c8a2255902486b031d5d61dbdd34decaf6f70d3d923b5629a9537fab4fe587",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "one_dish",
+  "role_evidence": "양식당에서 한 끼로 내는 라자냐 구성으로, 당면을 넣은 고기 소스와 쌈두부, 치즈를 켜켜이 구워 낸다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "mung_bean_sprouts",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "bok_choy",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "napa_cabbage",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "perilla_leaf",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "fs_0cab1ebed5",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "garlic",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [
+   "fs_940e6ba0c7"
+  ],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3466",
+  "version": 1,
+  "content_sha256": "sha256:cbe04c3e1558d8aa5e67cc53306e1e99bf401c46d53d204f6719c25a48fa7400",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "unknown",
+  "role_evidence": "구운 가지에 차돌박이와 채소를 말아 두 가지 소스와 내며, 식사용 단품인지 전채인지 구분할 단서가 없다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "enoki",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "zucchini",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_4c537d1314",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "oyster_mushroom",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "tomato",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "eggplant",
+    "form": "cut",
+    "position": "main",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3467",
+  "version": 1,
+  "content_sha256": "sha256:ddb0e6ef1e9c0f6742df561edd0a7ab610793cd1ae574556ff94bca19bc05247",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "분식당에서 한 줄 식사로 내는 김밥 구성으로, 메밀면과 족발, 채소, 두부샐러드를 김에 말아 썬다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "cucumber",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 6
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "mixed",
+    "step": 6
+   },
+   {
+    "ingredient_id": "cabbage",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "perilla_leaf",
+    "form": "cut",
+    "position": "mixed",
+    "step": 6
+   },
+   {
+    "ingredient_id": "fs_4fdd784c12",
+    "form": "cut",
+    "position": "mixed",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3468",
+  "version": 1,
+  "content_sha256": "sha256:4c7768d137d4d6ce9bae1f8d214a126d71e664c7457e2c82771bdfdb10513b29",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "퓨전 식당에서 고등어와 채소를 두부면과 함께 조려 한 접시에 내는 파스타에 해당한다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_899e5ebbc5",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_3f50c9cc83",
+    "form": "ground",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "eggplant",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "zucchini",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "shiitake",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_88d9b16300",
+    "form": "whole",
+    "position": "mixed",
+    "step": 6
+   },
+   {
+    "ingredient_id": "fs_929bf084b6",
+    "form": "whole",
+    "position": "on_top",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [
+   "radish",
+   "green_onion"
+  ],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3569",
+  "version": 1,
+  "content_sha256": "sha256:f48bb83b8cca8408fd40c119d8bd645631aedb5c98bb636403127ff37ed0a3cf",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "밥",
+  "role": "one_dish",
+  "role_evidence": "퓨전 식당에서 마늘을 넣어 지은 밥에 다진 토마토를 올려 한 접시에 내는 토마토 마늘밥에 해당한다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "whole",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "tomato",
+    "form": "minced",
+    "position": "on_top",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3570",
+  "version": 1,
+  "content_sha256": "sha256:5bcffb2e2a5161bd91f9cd9afd3add69a225feab049825f49429fba2b8a4e389",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "밥",
+  "role": "one_dish",
+  "role_evidence": "볶음밥 전문점에서 낙지·전복·새우와 잡곡밥을 함께 볶아 한 접시에 내는 해물 카레볶음밥에 해당한다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "broccoli",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3572",
+  "version": 1,
+  "content_sha256": "sha256:1f65a9229561fb81dcdc87c474164aa5ee5bdd80fb3b70c21818f354f80daebc",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "경양식집에서 닭가슴살·두부 패티를 구워 고추장 소스를 얹어 내는 함박스테이크에 해당한다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "chamnamul",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_88d9b16300",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "garlic",
+    "form": "minced",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3573",
+  "version": 1,
+  "content_sha256": "sha256:b9eade189e45f623f22745ff3b77063897d0863e7af41100617a2ed20c37941e",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "오리 전문점에서 볶은 오리고기를 채소와 겨자 양념에 버무려 한 접시로 내는 오리 겨자무침에 해당한다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "cucumber",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3574",
+  "version": 1,
+  "content_sha256": "sha256:03f99ec52c660e576e9f475b9e2356544da6b4e88e442629fa5b1681b8c0d420",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "main",
+  "role_evidence": "퓨전 식당에서 구운 갈치를 중심으로 과카몰리를 곁들여 내는 생선구이 단품에 해당한다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "tomato",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "basil",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3575",
+  "version": 1,
+  "content_sha256": "sha256:38539566e30d6720c9f36261884bcbc2f45110b5afcc57adda5b899657047e0a",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "분식집에서 다른 식사에 곁들여 내는 김말이로, 이 레시피는 김에 소고기를 말아 반죽을 묻혀 굽는다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_4fdd784c12",
+    "form": "whole",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_729784d5de",
+    "form": "minced",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "garlic",
+    "form": "minced",
+    "position": "on_top",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3576",
+  "version": 1,
+  "content_sha256": "sha256:dfc03b84526cf27d154e7c51129a30b1cd5fe4905b058315287035d56feb5acc",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "unknown",
+  "role_evidence": "퓨전 식당에서 샐러드말이와 버섯말이깐풍을 한 접시에 낼 수 있으나, 식사 단품인지 곁들임인지는 조리 단계로 구분하기 어렵다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_6c7e82fb8d",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "iceberg_lettuce",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_6d9194aed9",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_ae05c2cccd",
+    "form": "cut",
+    "position": "main",
+    "step": 2
+   },
+   {
+    "ingredient_id": "oyster_mushroom",
+    "form": "cut",
+    "position": "main",
+    "step": 2
+   },
+   {
+    "ingredient_id": "beech_mushroom",
+    "form": "cut",
+    "position": "main",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_1cceba0f0f",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3577",
+  "version": 1,
+  "content_sha256": "sha256:a659f0f9a23a8c088e3f58d0bbece0e3e1199a2740bcc2591d4deeae4f5b9a5a",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "side",
+  "role_evidence": "백반집에서 부추와 배를 액젓·고춧가루 양념에 버무려 밥에 곁들이는 부추무침에 해당한다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "garlic_chives",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "garlic",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3578",
+  "version": 1,
+  "content_sha256": "sha256:17ef54cb3e40b7452674d5e362546179038d5d5b1d6aa621a4de10c4b1cb154a",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "반찬",
+  "role": "kimchi",
+  "role_evidence": "한식 정식집에서 열무와 톳을 어간장·고춧가루에 버무려 밥상에 곁들이는 열무톳김치에 해당한다.",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "young_radish_greens",
+    "form": "cut",
+    "position": "main",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_e8ebbd6f29",
+    "form": "whole",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_8f6841cb52",
+    "form": "minced",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3763",
+  "version": 1,
+  "content_sha256": "sha256:403d4ddb3596fc8a4f1d0c058d5ed89a53f2a6ce56425dedd3038ceb2928db9d",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "퓨전 식당에서 콩물에 담은 감자 뇨끼에 애호박 멘보샤와 샐러드를 곁들여 한 그릇으로 내는 식사에 해당한다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "zucchini",
+    "form": "cut",
+    "position": "main",
+    "step": 1
+   },
+   {
+    "ingredient_id": "cucumber",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "tomato",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "potato",
+    "form": "ground",
+    "position": "main",
+    "step": 4
+   },
+   {
+    "ingredient_id": "cucumber",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3764",
+  "version": 1,
+  "content_sha256": "sha256:3ccd356e9424f74bca2c920fb4f724d550ae2dc757aa065405c87452402753d6",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "퓨전 식당에서 찐 닭다리살 롤과 쿠스쿠스를 닭뼈육수에 함께 담아 내는 쿠스쿠스 삼계롤에 해당한다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "green_onion",
+    "form": "cut",
+    "position": "on_top",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "cut",
+    "position": "on_top",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [
+   "fs_5706f15200",
+   "fs_27a36aee28"
+  ]
+ },
+ {
+  "combo_id": "F3765",
+  "version": 1,
+  "content_sha256": "sha256:b5dc52188c7653044281abbf750a154e5369609a17ba7777ed2c0257fac2270e",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "퓨전 국수집에서 삶은 소면에 조린 닭다리살과 청국장가루를 얹어 한 접시에 내는 국수에 해당한다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "garlic",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "red_onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "red_onion",
+    "form": "cut",
+    "position": "separate",
+    "step": 6
+   },
+   {
+    "ingredient_id": "perilla_leaf",
+    "form": "cut",
+    "position": "separate",
+    "step": 6
+   },
+   {
+    "ingredient_id": "fs_d6c5462815",
+    "form": "cut",
+    "position": "on_top",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3768",
+  "version": 1,
+  "content_sha256": "sha256:29486d9460f727c2b2c5bdb1ec61f5d3ac61ce58a74c5c0d5561c6f1ca6245df",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "구운 송편을 버섯 생크림 소스에 담아 내는 구성으로, 퓨전 식당의 식사 단품인지 후식인지는 원문만으로 구분하기 어렵다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "napa_cabbage",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_88d9b16300",
+    "form": "whole",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "button_mushroom",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "minced",
+    "position": "on_top",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [
+   "fs_2ae3416d57",
+   "fs_2a3f56477c"
+  ]
+ },
+ {
+  "combo_id": "F3769",
+  "version": 1,
+  "content_sha256": "sha256:2b5c5e33fd7425fa04617468468062b62387c27442714096171a424c86a19492",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "소바 전문점의 냉소바처럼 묵말랭이를 차가운 소바육수에 담고 조린 고등어와 채소를 얹어 한 그릇에 낸다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "cabbage",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "scallion",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [
+   "fs_5d7e124165"
+  ],
+  "alcohol_ids": [
+   "fs_c827d8b0cb"
+  ],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3770",
+  "version": 1,
+  "content_sha256": "sha256:d300971639ee4079fb6596bf3560416c3ce39715f9a1de60c5ad68c4f2056f27",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "퓨전 면요리 식당에서 쫄면에 고추장 가스파초를 붓고 닭가슴살과 채소를 올려 한 그릇에 내는 물쫄면에 해당한다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "cabbage",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "ground",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "cucumber",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "tomato",
+    "form": "ground",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_5b8abfa065",
+    "form": "ground",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_88d9b16300",
+    "form": "ground",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "basil",
+    "form": "ground",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "basil",
+    "form": "whole",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "garlic",
+    "form": "ground",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3771",
+  "version": 1,
+  "content_sha256": "sha256:59f9c372ea2ed12baa7afe60ac270a883d8a216c35cd2f670c0b107498ab7c98",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "퓨전 식당에서 곤드레 현미밥으로 순두부와 돼지고기 소를 감싸 튀겨 내는 밥 요리인 아란치니에 해당한다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_86cd72e791",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "garlic",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "garlic",
+    "form": "minced",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "minced",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "fs_7f7aed27fb",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3772",
+  "version": 1,
+  "content_sha256": "sha256:24170461bc38eacd005995a4fef5480da73667fa0d4c898a489f77c07318d9a9",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "퓨전 밥집에서 콩나물밥에 대구살과 달걀지단을 얹고 따뜻한 녹차물을 부어 한 그릇에 내는 녹담밥에 해당한다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "soybean_sprouts",
+    "form": "whole",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "wild_chive",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "garlic",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_5718607003",
+    "form": "ground",
+    "position": "on_top",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "F3773",
+  "version": 1,
+  "content_sha256": "sha256:1fce080ead32699dbbd0305e0655447c522726a25cf4b0bd8d4d6b8d0c37b73f",
+  "method": "ai_estimate",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-08",
+  "source_category": "일품",
+  "role": "one_dish",
+  "role_evidence": "퓨전 식당에서 근대·호박잎으로 싼 현미밥과 소고기·강낭콩을 조린 고추장카르네를 한 그릇에 내는 쌈밥 요리에 해당한다.",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "chard",
+    "form": "whole",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "chard",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "pumpkin_leaf",
+    "form": "whole",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "tomato",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "garlic",
+    "form": "minced",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_48d6db42d2",
+    "form": "ground",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ }
+]
