@@ -14,6 +14,7 @@ from app.planning.child_split import STATUSES as CHILD_SPLIT_STATUSES
 from app.planning.child_split import child_split_status
 from app.planning.conditions import ProductFacts, _product_facts, parse
 from app.planning.measures import household_reading
+from app.planning.menu_class import CUISINES, ROLES, vegetable_forms
 from app.planning.planner import active_rows
 from app.planning.quantities import merge_amounts
 from app.planning.rules import _entry, check_combo, row_codes
@@ -842,6 +843,8 @@ class R3MenuTools:
         favorite_only=False,
         sort_by="favorites_first",
         child_split=None,
+        role=None,
+        cuisine=None,
     ):
         """Menus a parent may browse before the family confirmation (사전 확인·후보군) and
         for favorite chips and search (기획서 30·32쪽). R3 draft until the R2·R3·R6
@@ -853,7 +856,9 @@ class R3MenuTools:
         ``rank_menus`` (only A8 confirmations may remain, given in ``needs_confirmation``).
         Today's school lunch and challenge do not filter it. ``child_split`` (#309)
         keeps only menus with that status: together | split | pending (a fact, not a
-        heat level; see ``child_split.py``). Order: favorites, then name
+        heat level; see ``child_split.py``). ``role`` and ``cuisine`` (#316) keep only
+        menus with that fact (``menu_class.py``); unclassified menus never match.
+        Order: favorites, then name
         (temporary until #240 decides the order).
 
         Team data review is required (#254 option 1, replacing the 2026-12-03 decision):
@@ -874,6 +879,8 @@ class R3MenuTools:
                 favorite_only=favorite_only,
                 sort_by=sort_by,
                 child_split=child_split,
+                role=role,
+                cuisine=cuisine,
             )
         if (
             type(offset) is not int  # bool is an int subclass: reject True/False
@@ -888,6 +895,10 @@ class R3MenuTools:
             raise ValueError("unknown menu list sort")
         if child_split is not None and child_split not in CHILD_SPLIT_STATUSES:
             raise ValueError("unknown child split status")
+        if role is not None and role not in ROLES:
+            raise ValueError("unknown menu role")
+        if cuisine is not None and cuisine not in CUISINES:
+            raise ValueError("unknown cuisine")
         result = {"status": None, "total": 0, "items": [], "next_offset": None}
         cond = self._conditions({**conditions, "school_meal": None, "challenge": None}, ())
         if cond.invalid_fields:
@@ -911,6 +922,9 @@ class R3MenuTools:
             menus = [c for c in menus if MAIN_FOOD_GROUPS.get(c["main_category"]) == food_group]
         if child_split is not None:
             menus = [c for c in menus if child_split_status(c) == child_split]
+        for key, value in (("role", role), ("cuisine", cuisine)):
+            if value is not None:
+                menus = [c for c in menus if (c.get("menu_class") or {}).get(key) == value]
         if not menus:
             return {**result, "status": "not_found"}
         favorites = set(favorite_menu_ids)
@@ -954,6 +968,9 @@ class R3MenuTools:
                 "cooking_confirmed": combo["status"] == "verified",
                 "time_measured": (combo.get("time") or {}).get("measured") is True,
                 "child_split": child_split_status(combo),
+                # #316 facts (AI estimate); None until the menu is classified.
+                "role": (combo.get("menu_class") or {}).get("role"),
+                "cuisine": (combo.get("menu_class") or {}).get("cuisine"),
                 "needs_confirmation": sorted({item["code"] for item in confirm}),
             },
             confirm,
@@ -987,6 +1004,7 @@ class R3MenuTools:
             codes_by_ingredient.setdefault(row["ingredient_id"], set()).update(
                 row_codes(self.catalog, cond, row)
             )
+        forms = vegetable_forms(combo)
         ingredients = []
         for row in merge_amounts(rows, cond.servings, combo.get("recipe_servings")):
             ingredient_id = row["ingredient_id"]
@@ -1011,6 +1029,8 @@ class R3MenuTools:
                         else sorted(allergens.ALLERGENS[code] for code in codes)
                     ),
                     "check_allergens": label_checks.get(ingredient_id, []),
+                    # #316: how a vegetable goes in (form, position, step), or stock only.
+                    "vegetable_form": forms.get(ingredient_id),
                 }
             )
         return {**item, "ingredients": ingredients, "product_check_ids": sorted(label_ids)}
