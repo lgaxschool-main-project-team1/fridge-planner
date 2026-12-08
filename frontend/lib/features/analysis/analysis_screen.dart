@@ -523,7 +523,7 @@ class _LiveWeeklyBalanceState extends State<LiveWeeklyBalance> {
       return NoticeCard(
           title: '아이를 등록하면 주간 식품군 균형을 볼 수 있어요', body: '내 가족에서 아이를 추가해 주세요.', action: '내 가족으로', onAction: () => m.setTab(4));
     }
-    final childId = kids.any((k) => k.id == m.analysisWho) ? m.analysisWho : kids.first.id;
+    final childId = kids.any((k) => k.id == m.balanceChildId) ? m.balanceChildId! : kids.first.id;
     final thisWeek = weekStartOf(m.today);
     final week = _week ?? thisWeek;
     final ws = ymd(week);
@@ -543,7 +543,7 @@ class _LiveWeeklyBalanceState extends State<LiveWeeklyBalance> {
             if (kids.length > 1) ...[
               const SizedBox(height: 10),
               Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final k in kids) _kidChip(k.name, k.id == childId, () => setState(() => m.analysisWho = k.id)),
+                for (final k in kids) _kidChip(k.name, k.id == childId, () => setState(() => m.balanceChildId = k.id)),
               ]),
             ],
             const SizedBox(height: 10),

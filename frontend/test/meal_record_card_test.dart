@@ -199,6 +199,21 @@ void main() {
       expect(find.textContaining('먹었다고 저장된 기록이 있어 그대로 두었어요'), findsOneWidget);
     });
 
+    testWidgets('만료 카드가 화면에 다시 올라와도 같은 작업으로 달력을 다시 받지 않는다(PR 303 후속 리뷰)', (tester) async {
+      final server = _Server(jobs: [() => _json(_job('expired', 2))], plateDays: [_day('confirmed')]);
+      final m = await _model(server);
+      addTearDown(m.dispose);
+      await _pumpCard(tester, m);
+      expect(server.plateReads, 1);
+      expect(find.textContaining('먹었다고 저장된 기록이 있어 그대로 두었어요'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox()); // 카드가 내려갔다가
+      await _pumpCard(tester, m); // 다시 올라온다
+      expect(server.jobReads, 2);
+      expect(server.plateReads, 1);
+      expect(find.textContaining('먹었다고 저장된 기록이 있어 그대로 두었어요'), findsOneWidget);
+    });
+
     testWidgets('끼니 기록을 확인하지 못하면 작업 만료만 알리고 끼니 상태는 단정하지 않는다', (tester) async {
       final server = _Server(jobs: [() => _json(_job('expired', 2))]); // 접시 달력 404
       final m = await _model(server);
