@@ -21,6 +21,7 @@ class Tools:
     def __init__(self):
         self.saved = []
         self.queued = []
+        self.queue_error = None
         self.vision_calls = []
         self.vision = {
             "period": {"year": 2026, "month": 11},
@@ -65,6 +66,8 @@ class Tools:
         return len(rows) if self.applied_count is ... else self.applied_count
 
     def enqueue_schedule_photo_cleanup(self, image_ids):
+        if self.queue_error:
+            raise self.queue_error
         self.queued.extend(image_ids)
 
 
@@ -270,19 +273,26 @@ def test_photo_retake_and_save_queues_all_images():
     )
     assert result.result_status == "approved"
     assert result.result["cleanup_pending_image_ids"] == ["retry", "good"]
+    assert result.result["cleanup_status"] == "queued"
     assert tools.queued == ["retry", "good"]
     assert tools.saved[0][1][0]["items"][0]["allergy_numbers"] is None
 
 
-def test_photo_cleanup_is_queued_after_two_retake_attempts():
+@pytest.mark.parametrize("queue_fails", [False, True])
+def test_terminal_unreadable_reports_cleanup_after_two_retakes(queue_fails):
     tools, _, runner = setup_job()
+    if queue_fails:
+        tools.queue_error = OSError("database unavailable")
     tools.vision = {"malformed": True}
     job = runner.start("job", "home", PHOTO)
     for image_id in ("first", "second", "third"):
         assert job.pending["kind"] == "submit_schedule_image"
         job = answer(runner, job, {"image_id": image_id})
     assert job.result["reason"] == "schedule_unreadable"
-    assert tools.queued == ["first", "second", "third"]
+    assert job.status == "done"
+    assert job.result["cleanup_status"] == ("deferred" if queue_fails else "queued")
+    assert job.result["cleanup_pending_image_ids"] == ["first", "second", "third"]
+    assert tools.queued == ([] if queue_fails else ["first", "second", "third"])
     assert tools.saved == []
 
 

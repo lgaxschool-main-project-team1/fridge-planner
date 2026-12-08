@@ -1,5 +1,6 @@
 """Graph C: NEIS or schedule photo, parent confirmation, then idempotent save."""
 
+import logging
 from datetime import date
 from typing import Any, Literal, Protocol
 
@@ -13,6 +14,8 @@ from app.planning.school_meal import (
     draft_from_schedule_vision,
     rows_from_confirmation,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class SchoolMealTools(Protocol):
@@ -287,14 +290,22 @@ def build_graph_c(tools: SchoolMealTools, checkpointer):
 
     def unreadable(state: SchoolMealState) -> dict[str, Any]:
         image_ids = state.get("image_ids", [])
+        cleanup = {}
         if image_ids:
-            tools.enqueue_schedule_photo_cleanup(image_ids)
+            try:
+                tools.enqueue_schedule_photo_cleanup(image_ids)
+            except Exception as exc:
+                logger.warning("Schedule photo reservation deferred (%s)", type(exc).__name__)
+                cleanup["cleanup_status"] = "deferred"
+            else:
+                cleanup["cleanup_status"] = "queued"
         return {
             "stage": "inspect_schedule_image",
             "result": {
                 "status": "held",
                 "reason": "schedule_unreadable",
                 "cleanup_pending_image_ids": image_ids,
+                **cleanup,
             },
         }
 
@@ -312,6 +323,7 @@ def build_graph_c(tools: SchoolMealTools, checkpointer):
                 "status": "approved",
                 "saved_count": saved_count,
                 "cleanup_pending_image_ids": image_ids,
+                **({"cleanup_status": "queued"} if image_ids else {}),
             },
         }
 

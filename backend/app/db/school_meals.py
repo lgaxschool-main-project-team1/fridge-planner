@@ -65,6 +65,11 @@ def _enqueue_schedule_photo_cleanup(
     cursor, job_id: str, household_id: str, image_ids: list[str]
 ) -> None:
     for image_id in image_ids:
+        try:
+            canonical_id = str(UUID(image_id))
+        except ValueError:
+            # Older checkpoints can contain a rejected, non-UUID photo reference.
+            continue
         cursor.execute(
             """
             INSERT INTO meal_photo_cleanup
@@ -75,12 +80,29 @@ def _enqueue_schedule_photo_cleanup(
               AND status IN ('stored', 'upload_failed', 'deleting')
             ON DUPLICATE KEY UPDATE job_id=meal_photo_cleanup.job_id
             """,
-            (job_id, str(UUID(image_id)), household_id),
+            (job_id, canonical_id, household_id),
         )
 
 
 def enqueue_schedule_photo_cleanup(job_id: str, household_id: str, image_ids: list[str]) -> None:
     """Queue cleanup at terminal unreadable, when there are no school meals to save."""
+    for attempt in range(1, _SAVE_ATTEMPTS + 1):
+        try:
+            _enqueue_schedule_photo_cleanup_once(job_id, household_id, image_ids)
+            return
+        except OperationalError as error:
+            if (
+                not error.args
+                or error.args[0] not in _RETRYABLE_MYSQL_CODES
+                or attempt == _SAVE_ATTEMPTS
+            ):
+                raise
+            time.sleep(0.2 * attempt)
+
+
+def _enqueue_schedule_photo_cleanup_once(
+    job_id: str, household_id: str, image_ids: list[str]
+) -> None:
     with open_mysql() as connection, closing(connection.cursor()) as cursor:
         connection.begin()
         try:

@@ -50,3 +50,54 @@ def test_already_removed_request_is_not_counted_again(monkeypatch):
     monkeypatch.setattr(cleanup, "finalize_plate_image", Mock(return_value={"status": "finalized"}))
 
     assert cleanup.cleanup_meal_photos(connection, s3=Mock(), bucket="photos") == (0, 0)
+
+
+@pytest.mark.parametrize("s3_fails", [False, True])
+def test_schedule_cleanup_routes_to_delete_and_retries_on_failure(monkeypatch, s3_fails):
+    household, image = uuid4(), uuid4()
+    identity = ("job", str(household), str(image))
+    connection, s3 = Mock(), Mock()
+    cursor = connection.cursor.return_value
+    cursor.fetchall.return_value = [(*identity, None, "meal_schedule")]
+    cursor.rowcount = 1
+    delete = Mock(return_value={"deleted": True}, side_effect=OSError if s3_fails else None)
+    finalize = Mock()
+    monkeypatch.setattr(cleanup, "delete_schedule_image", delete)
+    monkeypatch.setattr(cleanup, "finalize_plate_image", finalize)
+
+    assert cleanup.cleanup_meal_photos(connection, s3=s3, bucket="photos") == (
+        (0, 1) if s3_fails else (1, 0)
+    )
+    delete.assert_called_once_with(str(image), household_id=household, s3=s3, bucket="photos")
+    finalize.assert_not_called()
+    cursor.execute.assert_called_with(cleanup._DEFER if s3_fails else cleanup._REMOVE, identity)
+
+
+def test_retry_schedule_cleanup_uses_household_from_held_job(monkeypatch):
+    job, household, image = uuid4(), str(uuid4()), str(uuid4())
+    connection = Mock()
+    cursor = connection.cursor.return_value
+    cursor.fetchone.return_value = (
+        household,
+        '{"reason":"schedule_unreadable","cleanup_status":"deferred",'
+        f'"cleanup_pending_image_ids":["{image}"]}}',
+    )
+    enqueue = Mock()
+    monkeypatch.setattr(cleanup, "enqueue_schedule_photo_cleanup", enqueue)
+
+    cleanup.retry_schedule_cleanup(connection, job)
+
+    assert cursor.execute.call_args.args[1] == (str(job),)
+    enqueue.assert_called_once_with(str(job), household, [image])
+
+
+def test_retry_schedule_cleanup_does_not_accept_a_missing_or_other_job(monkeypatch):
+    connection = Mock()
+    connection.cursor.return_value.fetchone.return_value = None
+    enqueue = Mock()
+    monkeypatch.setattr(cleanup, "enqueue_schedule_photo_cleanup", enqueue)
+
+    with pytest.raises(ValueError, match="No deferred"):
+        cleanup.retry_schedule_cleanup(connection, uuid4())
+
+    enqueue.assert_not_called()

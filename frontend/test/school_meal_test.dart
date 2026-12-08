@@ -303,6 +303,30 @@ void main() {
       expect(saved, contains('사진 삭제는 아직 끝나지 않았어요'));
     });
 
+    test('삭제 예약과 예약 지연을 구분한다', () {
+      for (final (status, message) in [
+        ('queued', '사진은 삭제 대기 중이에요'),
+        ('deferred', '지금은 사진을 삭제하지 못했어요'),
+      ]) {
+        final unreadable = schoolMealResultText(snap('completed', {
+          'status': 'held',
+          'reason': 'schedule_unreadable',
+          'cleanup_status': status,
+          'cleanup_pending_image_ids': <String>[],
+        })).$2;
+        expect(unreadable, contains(message));
+        expect(unreadable, isNot(contains('지웠어요')));
+      }
+      final approved = schoolMealResultText(snap('completed', {
+        'status': 'approved',
+        'saved_count': 1,
+        'cleanup_status': 'queued',
+        'cleanup_pending_image_ids': ['img-1'],
+      })).$2;
+      expect(approved, contains('1끼'));
+      expect(approved, contains('사진은 삭제 대기 중이에요'));
+    });
+
     test('저장 수가 0이면 변경된 급식이 없다고 안내한다(state.md C 결과)', () {
       final (title, body) = schoolMealResultText(snap('completed', {'status': 'approved', 'saved_count': 0, 'cleanup_pending_image_ids': <String>[]}));
       expect(title, '급식을 확인했어요');

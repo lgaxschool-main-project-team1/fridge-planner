@@ -149,6 +149,10 @@ def test_worker_graph_b_only_sends_the_face_free_sample(monkeypatch, photo_store
             assert events == ["enqueue", "save"]
         else:
             assert events == ["enqueue"]
+            connection.begin.assert_called_once()
+            connection.commit.assert_called_once()
+            assert "status='deleting'" in connection.cursor.return_value.execute.call_args.args[0]
+            assert connection.cursor.return_value.execute.call_args.args[1] == (image_id, hid)
     else:
         assert job.pending == {
             "kind": "confirm_taste",

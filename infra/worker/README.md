@@ -35,7 +35,7 @@ Worker는 작업 가구의 저장된 냉장고 사진만 읽고 OpenCV 품질과
 
 접시 사진의 외부 AI 전송을 고지한 동의 문구가 준비되면 Agent의 `ONEEAT_PLATE_VISION_POLICY_VERSION`을 API의 `ONEEAT_CONSENT_POLICY_VERSION`과 같은 값으로 설정한다. 비워 두면 외부 접시 판독은 꺼지고, 버킷이 연결된 경우 사진 검사와 부모 확인·원본 정리는 진행한다. 모델, 키 파일, 버킷은 냉장고 설정과 공유한다. 전송 직전과 형식 오류 재호출 전에 사진 상태와 최신 서비스 이용 동의를 다시 확인한다.
 
-접시 처리에서 Agent는 사진을 읽는다. B3에서 품질·얼굴 검사를 통과한 JPEG만 전송한다. 거절된 사진은 정리 요청을 남기고, 요청 저장에 실패하면 체크포인트에 보관했다가 B6 또는 기한 종료에서 예약한다. B6는 식후 기록과 정리 요청을 같은 MySQL 트랜잭션으로 저장한다. API 서버의 타이머가 달력용 자르기와 원본 삭제를 처리하므로 기록이 먼저 화면에 표시될 수 있다. 현재 앱에서 처음 제공량을 받지 않으므로 B4 남은 상태는 `indeterminate`이고, 맛봄 여부는 부모가 직접 확인한다.
+접시 처리에서 Agent는 사진을 읽는다. B3에서 품질·얼굴 검사를 통과한 JPEG만 전송한다. 거절된 사진은 정리 요청과 조회 차단(`deleting`)을 한 트랜잭션에서 반영하고, 요청 저장에 실패하면 체크포인트에 보관했다가 B6 또는 기한 종료에서 예약한다. B6는 식후 기록과 정리 요청을 같은 MySQL 트랜잭션으로 저장한다. API 서버의 타이머가 달력용 자르기와 원본 삭제를 처리하므로 기록이 먼저 화면에 표시될 수 있다. 현재 앱에서 처음 제공량을 받지 않으므로 B4 남은 상태는 `indeterminate`이고, 맛봄 여부는 부모가 직접 확인한다.
 
 - Compose를 실행할 셸에서 `[ "${ONEEAT_NEIS_API_KEY+x}" = x ] && echo '셸의 NEIS 변수가 파일보다 우선합니다'`로 확인한다. 이 문구가 출력되면 값이 비어 있어도 파일의 설정을 덮어쓴다. 파일 설정을 사용하려면 같은 셸에서 `unset ONEEAT_NEIS_API_KEY`를 실행한 뒤 Compose 명령을 실행한다.
 
@@ -218,7 +218,7 @@ B5 체크포인트에 같은 가구의 정리 대상 접시 사진이 있으면,
 sudo docker compose --env-file .env -f compose.backend.yaml exec -T api python -m app.jobs.cleanup_meal_photos
 ```
 
-기본 실행 한 번에 최대 50건을 시도하며 실패도 포함한다. 오류와 미완료 요청은 10분 뒤부터 재시도할 수 있다. 시도 가능한 요청은 예약 시각이 오래된 순으로 처리하므로 앞 요청이 실패해도 뒤 요청이 다음 실행에서 처리된다. 잘못된 자르기 좌표는 값 없이 경고하고 달력용 사진을 만들지 않는다. 사용자가 삭제 중인 사진의 달력용 객체 삭제는 일반 사진 삭제 복구 경로에서 처리한다(#102).
+기본 실행 한 번에 최대 50건을 시도하며 실패도 포함한다. 오류와 미완료 요청은 10분 뒤부터 재시도할 수 있다. 시도 가능한 요청은 예약 시각이 오래된 순으로 처리하므로 앞 요청이 실패해도 뒤 요청이 다음 실행에서 처리된다. 판독 불가 식단표에서 DB 예약 재시도까지 실패한 결과(`cleanup_status: deferred`)는 API 컨테이너에서 `python -m app.jobs.cleanup_meal_photos --retry-schedule-job JOB_ID`로 해당 작업의 예약을 다시 넣는다. 예약된 원본은 다음 타이머 실행에서 삭제한다. 잘못된 자르기 좌표는 값 없이 경고하고 달력용 사진을 만들지 않는다. 사용자가 삭제 중인 사진의 달력용 객체 삭제는 일반 사진 삭제 복구 경로에서 처리한다(#102).
 
 자동 실행이 필요한 경우 `worker/fridge-meal-photo-cleanup.service`와 `worker/fridge-meal-photo-cleanup.timer`를 API 서버의 `/etc/systemd/system/`에 설치한다. `sudo systemctl daemon-reload` 후 `sudo systemctl enable --now fridge-meal-photo-cleanup.timer`를 실행한다. 기본 주기는 이전 실행 종료 후 5분이고 서비스 실행 제한은 120초다. `sudo journalctl -u fridge-meal-photo-cleanup.service`에서 `completed`와 `pending`을 확인한다.
 

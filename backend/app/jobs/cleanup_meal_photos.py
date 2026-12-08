@@ -10,6 +10,7 @@ from uuid import UUID
 from pymysql.connections import Connection
 
 from app.db.connection import open_mysql
+from app.db.school_meals import enqueue_schedule_photo_cleanup
 from app.graphs.graph_b import valid_calendar_crop
 from app.tools.images.plate import CalendarCrop, finalize_plate_image
 from app.tools.images.schedule import delete_schedule_image
@@ -92,6 +93,26 @@ def cleanup_meal_photos(
     return completed, pending
 
 
+def retry_schedule_cleanup(connection: Connection, job_id: UUID) -> None:
+    """Requeue a terminal unreadable job whose original reservation did not complete."""
+    with closing(connection.cursor()) as cursor:
+        cursor.execute(
+            """
+            SELECT household_id, result FROM agent_job
+            WHERE id=%s AND graph='school_meal' AND status='done' AND result_status='held'
+            """,
+            (str(job_id),),
+        )
+        row = cursor.fetchone()
+    if row is None:
+        raise ValueError("No deferred schedule cleanup for this job")
+    household_id, raw_result = row
+    result = json.loads(raw_result)
+    if result.get("reason") != "schedule_unreadable" or result.get("cleanup_status") != "deferred":
+        raise ValueError("No deferred schedule cleanup for this job")
+    enqueue_schedule_photo_cleanup(str(job_id), household_id, result["cleanup_pending_image_ids"])
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -102,7 +123,16 @@ def main() -> int:
         default=50,
         help="maximum number of requests attempted, including failures",
     )
+    parser.add_argument("--retry-schedule-job", type=UUID, metavar="JOB_ID")
     options = parser.parse_args()
+    if options.retry_schedule_job is not None:
+        try:
+            with open_mysql() as connection:
+                retry_schedule_cleanup(connection, options.retry_schedule_job)
+        except ValueError as error:
+            parser.error(str(error))
+        print("Schedule cleanup reservation checked.")
+        return 0
     bucket = os.environ.get("ONEEAT_PHOTO_BUCKET", "").strip()
     if not bucket:
         parser.error("ONEEAT_PHOTO_BUCKET is required")

@@ -9,11 +9,13 @@ from unittest.mock import Mock, patch
 from uuid import UUID, uuid4
 
 from fastapi import Response
+from pymysql.err import OperationalError
 
 from app.api import school_meals
 from app.api.auth import AuthenticatedUser, HouseholdMembership
 from app.db.connection import open_mysql
 from app.db.households.meal_source import MealSource, MealSourceVersionConflict, update_meal_source
+from app.db import school_meals as school_store
 from app.db.school_meals import SchoolMealSaveConflict, save_school_meals
 from app.jobs.cleanup_meal_photos import cleanup_meal_photos
 from app.jobs.worker_claim import ClaimedJob
@@ -490,14 +492,21 @@ def main() -> None:
                 (image, home, uploader, kind, f"images/{home}/{kind}/{image}/original"),
             )
 
-        try:
-            save_school_meals(
-                photo_source, photo_rows, photo_job, cleanup_image_ids=[image_id, "invalid"]
-            )
-        except ValueError:
-            pass
-        else:
-            raise AssertionError("Invalid cleanup ID should roll back the whole save")
+        enqueue = school_store._enqueue_schedule_photo_cleanup
+
+        def fail_after_enqueue(*args):
+            enqueue(*args)
+            raise OperationalError(1146)
+
+        with patch.object(school_store, "_enqueue_schedule_photo_cleanup", fail_after_enqueue):
+            try:
+                save_school_meals(
+                    photo_source, photo_rows, photo_job, cleanup_image_ids=[image_id]
+                )
+            except OperationalError as error:
+                assert error.args == (1146,)
+            else:
+                raise AssertionError("Failed reservation should roll back the whole save")
         for table, key in (
             ("school_meal", "confirming_job_id"),
             ("school_meal_save", "job_id"),
@@ -506,7 +515,7 @@ def main() -> None:
             cursor.execute(f"SELECT COUNT(*) FROM {table} WHERE {key} = %s", (photo_job,))
             assert cursor.fetchone() == (0,)
 
-        images = [image_id, foreign_image, fridge_image]
+        images = ["invalid", image_id, foreign_image, fridge_image]
         for _ in range(2):
             assert save_school_meals(
                 photo_source, photo_rows, photo_job, cleanup_image_ids=images

@@ -165,6 +165,7 @@ class MealRecordTools:
         self.plate_photos.require_rejected(image_id)
         try:
             with open_mysql() as connection, closing(connection.cursor()) as cursor:
+                connection.begin()
                 queued = enqueue_meal_photo_cleanup(
                     cursor,
                     job_id=self.job.job_id,
@@ -172,6 +173,16 @@ class MealRecordTools:
                     image_id=image_id,
                     crop=None,
                 )
+                if queued:
+                    cursor.execute(
+                        """
+                        UPDATE household_image SET status='deleting', updated_at=UTC_TIMESTAMP(6)
+                        WHERE id=%s AND household_id=%s AND image_type='plate_after'
+                          AND status='stored'
+                        """,
+                        (image_id, self.job.household_id),
+                    )
+                connection.commit()
         except (MySQLError, OSError, ValueError, KeyError):
             raise PlateCleanupNotQueued("Rejected plate cleanup could not be queued") from None
         if not queued:
