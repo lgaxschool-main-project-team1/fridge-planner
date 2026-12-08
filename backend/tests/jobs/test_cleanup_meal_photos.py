@@ -11,7 +11,7 @@ def test_missing_or_invalid_crop_uses_no_crop(monkeypatch, caplog, raw_crop):
     identity = ("job", str(uuid4()), str(uuid4()))
     connection = Mock()
     cursor = connection.cursor.return_value
-    cursor.fetchall.return_value = [(*identity, raw_crop)]
+    cursor.fetchall.return_value = [(*identity, raw_crop, "plate_after")]
     cursor.rowcount = 1
     finalize = Mock(return_value={"status": "deleted"})
     monkeypatch.setattr(cleanup, "finalize_plate_image", finalize)
@@ -29,7 +29,7 @@ def test_failed_request_is_deferred_and_only_selected_batch_is_attempted(monkeyp
     identity = ("job", str(uuid4()), str(uuid4()))
     connection = Mock()
     cursor = connection.cursor.return_value
-    cursor.fetchall.return_value = [(*identity, None)]
+    cursor.fetchall.return_value = [(*identity, None, "plate_after")]
     cursor.rowcount = 1
     finalize = Mock(side_effect=OSError)
     monkeypatch.setattr(cleanup, "finalize_plate_image", finalize)
@@ -45,7 +45,7 @@ def test_failed_request_is_deferred_and_only_selected_batch_is_attempted(monkeyp
 def test_already_removed_request_is_not_counted_again(monkeypatch):
     connection = Mock()
     cursor = connection.cursor.return_value
-    cursor.fetchall.return_value = [("job", str(uuid4()), str(uuid4()), None)]
+    cursor.fetchall.return_value = [("job", str(uuid4()), str(uuid4()), None, "plate_after")]
     cursor.rowcount = 0
     monkeypatch.setattr(cleanup, "finalize_plate_image", Mock(return_value={"status": "finalized"}))
 

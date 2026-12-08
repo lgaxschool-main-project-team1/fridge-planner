@@ -1,6 +1,5 @@
 """Graph C: NEIS or schedule photo, parent confirmation, then idempotent save."""
 
-import logging
 from datetime import date
 from typing import Any, Literal, Protocol
 
@@ -14,8 +13,6 @@ from app.planning.school_meal import (
     draft_from_schedule_vision,
     rows_from_confirmation,
 )
-
-logger = logging.getLogger(__name__)
 
 
 class SchoolMealTools(Protocol):
@@ -33,12 +30,19 @@ class SchoolMealTools(Protocol):
         """Return the R1 Vision result, raising ValueError for unusable output."""
         ...
 
-    def save_school_meals(self, source_id: str, rows: list[dict[str, Any]], job_id: str) -> int:
-        """Return rows inserted or replaced by this job, including on replay."""
+    def save_school_meals(
+        self,
+        source_id: str,
+        rows: list[dict[str, Any]],
+        job_id: str,
+        *,
+        cleanup_image_ids: list[str] | None = None,
+    ) -> int:
+        """Return applied rows and queue any photo cleanup in the save transaction."""
         ...
 
-    def delete_schedule_image(self, image_id: str) -> dict[str, Any]:
-        """Recheck household, job and purpose, then delete idempotently."""
+    def enqueue_schedule_photo_cleanup(self, image_ids: list[str]) -> None:
+        """Queue cleanup after terminal unreadable, without saving meal rows."""
         ...
 
 
@@ -281,32 +285,25 @@ def build_graph_c(tools: SchoolMealTools, checkpointer):
             }
         return {"stage": "confirm_schedule_cells", "rows": rows}
 
-    def cleanup(state: SchoolMealState) -> list[str]:
-        undeleted = []
-        for image_id in state.get("image_ids", []):
-            try:
-                deleted = tools.delete_schedule_image(image_id).get("deleted") is True
-            except Exception as exc:
-                # Cleanup failures must not change a durable save or stop later deletions.
-                logger.warning("Schedule image cleanup deferred (%s)", type(exc).__name__)
-                deleted = False
-            if not deleted:
-                undeleted.append(image_id)
-        return undeleted
-
     def unreadable(state: SchoolMealState) -> dict[str, Any]:
+        image_ids = state.get("image_ids", [])
+        if image_ids:
+            tools.enqueue_schedule_photo_cleanup(image_ids)
         return {
             "stage": "inspect_schedule_image",
             "result": {
                 "status": "held",
                 "reason": "schedule_unreadable",
-                "cleanup_pending_image_ids": cleanup(state),
+                "cleanup_pending_image_ids": image_ids,
             },
         }
 
     def save(state: SchoolMealState) -> dict[str, Any]:
         rows = state["rows"]
-        saved_count = tools.save_school_meals(state["source_id"], rows, state["job_id"])
+        image_ids = state.get("image_ids", [])
+        saved_count = tools.save_school_meals(
+            state["source_id"], rows, state["job_id"], cleanup_image_ids=image_ids
+        )
         if type(saved_count) is not int or not 0 <= saved_count <= len(rows):
             raise ValueError("School meal save must return the number of applied rows")
         return {
@@ -314,7 +311,7 @@ def build_graph_c(tools: SchoolMealTools, checkpointer):
             "result": {
                 "status": "approved",
                 "saved_count": saved_count,
-                "cleanup_pending_image_ids": cleanup(state),
+                "cleanup_pending_image_ids": image_ids,
             },
         }
 

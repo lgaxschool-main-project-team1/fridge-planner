@@ -61,7 +61,44 @@ def _confirmed_rows(source_id: str, rows: list[dict[str, Any]]) -> list[dict[str
     return sorted(canonical, key=lambda row: (row["date"], row["meal"]))
 
 
-def save_school_meals(source_id: str, rows: list[dict[str, Any]], job_id: str) -> int:
+def _enqueue_schedule_photo_cleanup(
+    cursor, job_id: str, household_id: str, image_ids: list[str]
+) -> None:
+    for image_id in image_ids:
+        cursor.execute(
+            """
+            INSERT INTO meal_photo_cleanup
+                (job_id, household_id, image_id, image_type, created_at)
+            SELECT %s, household_id, id, 'meal_schedule', UTC_TIMESTAMP(6)
+            FROM household_image
+            WHERE id=%s AND household_id=%s AND image_type='meal_schedule'
+              AND status IN ('stored', 'upload_failed', 'deleting')
+            ON DUPLICATE KEY UPDATE job_id=meal_photo_cleanup.job_id
+            """,
+            (job_id, str(UUID(image_id)), household_id),
+        )
+
+
+def enqueue_schedule_photo_cleanup(job_id: str, household_id: str, image_ids: list[str]) -> None:
+    """Queue cleanup at terminal unreadable, when there are no school meals to save."""
+    with open_mysql() as connection, closing(connection.cursor()) as cursor:
+        connection.begin()
+        try:
+            _enqueue_schedule_photo_cleanup(cursor, job_id, household_id, image_ids)
+            connection.commit()
+        except Exception:
+            with suppress(MySQLError):
+                connection.rollback()
+            raise
+
+
+def save_school_meals(
+    source_id: str,
+    rows: list[dict[str, Any]],
+    job_id: str,
+    *,
+    cleanup_image_ids: list[str] | None = None,
+) -> int:
     """Return how many rows the first save of this graph C job applied."""
     job_id = str(UUID(job_id))
     confirmed = _confirmed_rows(source_id, rows)
@@ -70,7 +107,9 @@ def save_school_meals(source_id: str, rows: list[dict[str, Any]], job_id: str) -
 
     for attempt in range(1, _SAVE_ATTEMPTS + 1):
         try:
-            return _save_school_meals_once(source_id, confirmed, job_id, payload_hash)
+            return _save_school_meals_once(
+                source_id, confirmed, job_id, payload_hash, cleanup_image_ids or []
+            )
         except OperationalError as error:
             code = error.args[0] if error.args else None
             if code not in _RETRYABLE_MYSQL_CODES or attempt == _SAVE_ATTEMPTS:
@@ -82,7 +121,11 @@ def save_school_meals(source_id: str, rows: list[dict[str, Any]], job_id: str) -
 
 
 def _save_school_meals_once(
-    source_id: str, confirmed: list[dict[str, Any]], job_id: str, payload_hash: bytes
+    source_id: str,
+    confirmed: list[dict[str, Any]],
+    job_id: str,
+    payload_hash: bytes,
+    cleanup_image_ids: list[str],
 ) -> int:
     with open_mysql() as connection, closing(connection.cursor()) as cursor:
         connection.begin()
@@ -109,6 +152,7 @@ def _save_school_meals_once(
             if saved is not None:
                 if saved[0] != payload_hash:
                     raise SchoolMealSaveConflict("School meal job payload changed")
+                _enqueue_schedule_photo_cleanup(cursor, job_id, household_id, cleanup_image_ids)
                 connection.commit()
                 return saved[1]
 
@@ -163,6 +207,7 @@ def _save_school_meals_once(
                 """,
                 (job_id, payload_hash, applied_count),
             )
+            _enqueue_schedule_photo_cleanup(cursor, job_id, household_id, cleanup_image_ids)
             connection.commit()
             return applied_count
         except Exception:

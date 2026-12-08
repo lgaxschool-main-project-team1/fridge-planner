@@ -20,8 +20,7 @@ class Tools:
 
     def __init__(self):
         self.saved = []
-        self.deleted = []
-        self.delete_errors = {}
+        self.queued = []
         self.vision_calls = []
         self.vision = {
             "period": {"year": 2026, "month": 11},
@@ -58,17 +57,15 @@ class Tools:
         self.vision_calls.append(image_id)
         return self.vision
 
-    def save_school_meals(self, source_id, rows, job_id):
+    def save_school_meals(self, source_id, rows, job_id, *, cleanup_image_ids=None):
         if self.save_fails:
             raise OSError("store unavailable")
         self.saved.append((source_id, rows, job_id))
+        self.queued.extend(cleanup_image_ids or [])
         return len(rows) if self.applied_count is ... else self.applied_count
 
-    def delete_schedule_image(self, image_id):
-        self.deleted.append(image_id)
-        if image_id in self.delete_errors:
-            raise self.delete_errors[image_id]
-        return {"deleted": image_id != "retry"}
+    def enqueue_schedule_photo_cleanup(self, image_ids):
+        self.queued.extend(image_ids)
 
 
 def setup_job():
@@ -144,13 +141,13 @@ def test_submitted_photo_goes_directly_to_parent_confirmation():
 
     assert job.pending["kind"] == "confirm_schedule_cells"
     assert tools.vision_calls == ["uploaded"]
-    assert tools.saved == tools.deleted == []
+    assert tools.saved == tools.queued == []
 
     result = answer(runner, job, confirmation(job))
 
     assert result.result_status == "approved"
     assert result.result["saved_count"] == 1
-    assert tools.deleted == ["uploaded"]
+    assert tools.queued == ["uploaded"]
 
 
 def test_rejected_initial_photo_keeps_existing_retake_flow():
@@ -185,7 +182,7 @@ def test_photo_confirmation_saves_distinct_meals(monkeypatch, existing_checkpoin
     assert [cell["meal"] for cell in job.pending["cells"]] == (
         ["lunch", None, None] if existing_checkpoint else meals
     )
-    assert tools.saved == tools.deleted == []
+    assert tools.saved == tools.queued == []
     payload = {
         "period": job.pending["period"],
         "cells": [
@@ -205,7 +202,7 @@ def test_photo_confirmation_saves_distinct_meals(monkeypatch, existing_checkpoin
     assert result.result["saved_count"] == 3
     assert [row["meal"] for row in tools.saved[0][1]] == meals
     assert tools.vision_calls == ["img"]
-    assert tools.deleted == ["img"]
+    assert tools.queued == ["img"]
 
 
 @pytest.mark.parametrize("applied_count", [0, 1, 2])
@@ -226,7 +223,7 @@ def test_c7_reports_applied_rows_and_cleans_photo(applied_count):
     assert result.result_status == "approved"
     assert len(tools.saved[0][1]) == 2
     assert result.result["saved_count"] == applied_count
-    assert tools.deleted == ["img"]
+    assert tools.queued == ["img"]
 
 
 def test_neis_empty_menu_requires_explicit_parent_confirmation():
@@ -253,15 +250,12 @@ def test_photo_with_unanswered_cropped_range_is_not_saved():
     result = answer(runner, job, confirmation(job))
     assert result.result["reason"] == "needs_confirmation"
     assert result.result["retained_image_ids"] == ["img"]
-    assert tools.deleted == []
+    assert tools.queued == []
     assert tools.saved == []
 
 
-@pytest.mark.parametrize("delete_error", [None, RuntimeError("adapter unavailable")])
-def test_photo_retake_and_save_cleanup_all_images(delete_error):
+def test_photo_retake_and_save_queues_all_images():
     tools, _, runner = setup_job()
-    if delete_error is not None:
-        tools.delete_errors["retry"] = delete_error
     tools.quality = False
     job = answer(runner, runner.start("job", "home", PHOTO), {"image_id": "retry"})
     assert job.pending["kind"] == "submit_schedule_image"
@@ -275,12 +269,12 @@ def test_photo_retake_and_save_cleanup_all_images(delete_error):
         confirmation(job, ranges=[{"issue_id": issue_id, "resolved": True}], numbers=[5]),
     )
     assert result.result_status == "approved"
-    assert result.result["cleanup_pending_image_ids"] == ["retry"]
-    assert tools.deleted == ["retry", "good"]
+    assert result.result["cleanup_pending_image_ids"] == ["retry", "good"]
+    assert tools.queued == ["retry", "good"]
     assert tools.saved[0][1][0]["items"][0]["allergy_numbers"] is None
 
 
-def test_photos_are_cleaned_after_two_retake_attempts():
+def test_photo_cleanup_is_queued_after_two_retake_attempts():
     tools, _, runner = setup_job()
     tools.vision = {"malformed": True}
     job = runner.start("job", "home", PHOTO)
@@ -288,7 +282,7 @@ def test_photos_are_cleaned_after_two_retake_attempts():
         assert job.pending["kind"] == "submit_schedule_image"
         job = answer(runner, job, {"image_id": image_id})
     assert job.result["reason"] == "schedule_unreadable"
-    assert tools.deleted == ["first", "second", "third"]
+    assert tools.queued == ["first", "second", "third"]
     assert tools.saved == []
 
 
@@ -300,7 +294,7 @@ def test_store_failure_keeps_original_image():
     with pytest.raises(OSError):
         answer(runner, job, confirmation(job, ranges=[{"issue_id": issue_id, "resolved": True}]))
     assert ledger.get("job").status == "failed"
-    assert tools.deleted == []
+    assert tools.queued == []
 
 
 @pytest.mark.parametrize("bad_count", [None, True, False, -1, 2, 1.0, "1"])

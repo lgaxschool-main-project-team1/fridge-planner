@@ -117,7 +117,6 @@ def test_school_photo_path_does_not_claim_cleanup_success():
     assert tools.check_schedule_quality("photo")["ok"] is False
     with pytest.raises(ValueError, match="Vision"):
         tools.recognize_schedule("photo")
-    assert tools.delete_schedule_image("photo") == {"deleted": False}
 
 
 def test_dinner_adapter_holds_when_no_reviewed_menu_is_available(monkeypatch):
