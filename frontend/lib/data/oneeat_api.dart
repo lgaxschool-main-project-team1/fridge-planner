@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import '../core/api.dart';
+import 'meal_record_models.dart';
 import 'models.dart';
 import 'school_meal_models.dart';
 
@@ -89,6 +90,15 @@ class OneEatApi {
         (k) => c.put('/v1/households/$hid/challenge', body: {'vegetable': vegetable, 'expected_version': expectedVersion}, idem: k));
     return ChallengeSettings.fromJson(Json.from(j as Map));
   }
+
+  // ── 접시 달력·주간 균형(#114, R6 PR 270): 가구 구성원이 아이별로 읽기만 한다 ──
+  /// [month]는 'YYYY-MM'. 그달 날짜 전체를 오름차순으로 받는다.
+  Future<PlateCalendar> plateCalendar(String hid, String childId, String month) async => PlateCalendar.fromJson(
+      Json.from(await c.get('/v1/households/$hid/plate-calendar', query: {'child_id': childId, 'month': month}) as Map));
+
+  /// [weekStart]('YYYY-MM-DD')부터 7일. KST 오늘까지의 기록된 끼니만 센다.
+  Future<WeeklyBalance> weeklyBalance(String hid, String childId, String weekStart) async => WeeklyBalance.fromJson(
+      Json.from(await c.get('/v1/households/$hid/weekly-balance', query: {'child_id': childId, 'week_start': weekStart}) as Map));
 
   // ── 저녁 계획(#211) ──
   /// [skipChallenge]는 부모의 '오늘은 도전 쉬기'(#213). true일 때만 본문에 넣어, 평소 요청은 이전과 같은 본문을 유지한다.

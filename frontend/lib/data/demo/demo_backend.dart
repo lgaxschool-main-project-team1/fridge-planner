@@ -235,7 +235,7 @@ class DemoJobBackend implements JobBackend, ChallengeSkipStart {
             'ingredient_id': 'soy_sauce',
             'name': '간장',
             'checks': [
-              {'type': 'label_unchecked', 'product_id': 'mock:soy_sauce', 'label_hash': 'demo-hash-soy-v1'},
+              {'type': 'label_unchecked', 'product_id': 'mock:soy_sauce', 'label_hash': 'demo-hash-soy-v1', 'check_allergens': ['밀']},
             ],
             'allowed': ['label_checked_ok', 'exclude', 'unresolved'],
           }

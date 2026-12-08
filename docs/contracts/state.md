@@ -227,9 +227,11 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 - **D 월간 리포트(`monthly_report`, 확정, 설계 #142, 구현 #293):**
   - **시작 입력:** `child_id`(별칭 ID), `month`(`YYYY-MM`), `as_of`(선택, `YYYY-MM-DD`). **`as_of`는 서버만 정한다**(요청 본문에 와도 쓰지 않음, R6 #117). 이번 달(KST)이면 오늘(KST), 지난 달이면 넣지 않는다. 다음 달 이후는 API가 `422`로 거절하고, 그래프도 `as_of`가 대상 월 시작보다 앞이면 `failed`로 끝낸다(빈 '0일 리포트' 방지).
   - **결과(`approved`):** `month`, `end_date`(집계 마지막 날, 화면 "○일까지 기준"), `complete`(한 달 전체 집계면 `true`), `basis: "recorded_meals"`, `data_source`(`mock`·`stored`·`null`, `mock`이면 "가상 30일 데이터"), `school_lunch`·`dinner`·`tastes`·`taste_total`·`conflicts`·`weeks`(R3 `monthly_report`), `next_month_menus`, `next_month_note`(빈 이유: `allergy_unconfirmed`·`no_reviewed_menu`·`needs_confirmation`·`excluded`, 메뉴가 있으면 `null`), `next_month_held`(`{"needs_confirmation", "excluded"}` 메뉴 수), `auto_send: false`.
+  - **가상 30일 입력(#103·#117):** `load_report_data`는 대상 월 1일부터 최대 30일까지 합성 패턴을 적용한다. 31일은 합성 기록에 포함되지 않고, 30일 미만인 달은 말일까지 쓴다. 합성 급식은 `build_school_meal`, 합성 저녁은 `build_meal_record`로 변환하며, 미확인 끼니는 집계에서 제외한다.
+  - **Tool 반환:** `school_meals`, `dinners`, `school_source_id: "demo:monthly-report"`, `recent_menu_ids: []`, `data_source: "mock"`. 실제 가족의 급식·식후 기록·알레르기를 읽지 않는다. 가족 조건을 제공하지 않아 다음 달 메뉴는 `allergy_unconfirmed`로 보류한다.
   - **실행:** 대기 지점이 없다. 정상 실행은 `queued → running → done`, 오류는 `failed`로 끝난다.
   - **작업 재사용:** 작업은 가구·아이·월마다 하나다(`monthly_report_job`의 기본 키). 같은 요청은 진행 중이거나 완료된 작업 ID를 돌려주고, 기존 작업이 `failed`일 때만 새 작업을 만들어 연결을 바꾼다. 이 중복 방지는 8절의 요청 키 없이 동작한다.
-  - **집계 기준일:** 새 작업을 만들 때만 서버가 `as_of`를 정한다. 완료된 리포트는 다시 요청해도 기준일이 바뀌지 않으므로, 이번 달 리포트를 월초에 만들면 월말에도 그날까지의 결과가 나온다.
+  - **집계 기준일:** 새 작업을 만들 때만 서버가 `as_of`를 정한다. 완료된 리포트는 다시 요청해도 기준일이 바뀌지 않으므로, 이번 달 리포트를 월초에 만들면 월말에도 그날까지의 결과가 나온다. 시연에는 종료된 달을 사용한다.
   - **조회 권한:** 부모만 리포트를 만들고 조회한다. 일반 작업 목록·상세에서도 구성원에게는 D 작업을 보여 주지 않는다(상세는 `404 JOB_NOT_FOUND`).
 
 ## 8. 작업 ID와 멱등성 — 제안
@@ -253,7 +255,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 4. 구성원(`member`)의 응답 권한 범위(사진 제출·식후 한 탭·맛봄 확인)
 5. ~~`choose_followups`의 위치~~ → 그래프 밖 별도 API로 정함(확정: 2026-11-30 R2 결정·2안, R6 동의 #143). 장보기·예열 API 경로는 R6가 08 명세에 정한다
 6. B 식후 확인 기한·알림 시각과 채널
-7. ~~D 리포트의 작업 원장 사용 여부~~ → 원장으로 실행(대기 없음, 7절 D). 가상 30일 데이터 형식도 정함(#293, 문서 끝 '그래프 D 시연 입력')
+7. ~~D 리포트 작업 원장과 가상 30일 데이터 형식~~ → 7절 D에 반영(#89·#103·#117).
 8. 승인 강제 설정(CODEOWNERS·브랜치 보호)
 
 ## 10. 현재 코드와의 차이

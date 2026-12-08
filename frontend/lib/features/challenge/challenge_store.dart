@@ -27,7 +27,7 @@ const samplePhotos = [
 
 /// 도전 한 입: 가구 공통 채소 1개(14일) + 아이별 맛봄 기록(#199-4, 도전 정책 #125).
 /// 실연동은 `GET/PUT /households/{hid}/challenge`(#213, R6 #233)로 설정을 조회·저장한다(부모만).
-/// 맛봄 도장·접시 달력은 저장 API(#114)가 없어 아직 기기 안에만 둔다.
+/// 실연동 맛봄 도장·접시 달력은 서버 조회(MealViews, #114)로 그린다. 아래 기기 안 기록(records)은 시연 모드 전용이다.
 class ChallengeStore extends ChangeNotifier {
   ChallengeStore({required this.demo, this.api, this.hid, this.isParent = true}) {
     if (demo) {

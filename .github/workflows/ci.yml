@@ -190,10 +190,13 @@ jobs:
           (( report_status == 0 )) || exit "$report_status"
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/kakao_auth.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/households.py
+          "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/challenge_requests.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/meal_correction.py
+          "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/challenge_share.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/invitation_acceptance.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/image_upload.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/school_meals.py
+          "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/monthly_reports.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/school_meal_fallback.py
           backup_config="$DATA_SECRETS_DIR/backup-config"
           mkdir -p "$backup_config"

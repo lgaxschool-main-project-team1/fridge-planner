@@ -1,6 +1,6 @@
 # 원잇 AI Agent 설계서
 
-> LG AX School 실전프로젝트 1팀 1호선 · 갱신 2026-12-07 · 코드 기준 develop `813016b` · 기획 기준 프로젝트 기획서 34쪽본
+> LG AX School 실전프로젝트 1팀 1호선 · 갱신 2026-12-08 · 코드 기준 develop `c14aafd` · 기획 기준 프로젝트 기획서 34쪽본
 > 작성 R2 박서현. 12/14 산출물 제출(예정)용입니다. 초안은 [#281](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/281)에서 R1·R5·R6 의견을 반영해 병합했습니다.
 
 ## 1. 한눈에 보기
@@ -20,10 +20,10 @@
 | --- | --- | --- | --- | --- |
 | A 저녁 계획 | 오늘 저녁 메뉴 정하기 | 냉장고 재료 | 메뉴 선택, 재료 확인, 승인 | 앱 + AWS 격리 서버 검증 |
 | B 식후 기록 | 먹었는지, 맛봤는지 남기기 | 접시(선택) | 맛봄 확인(식사 여부는 가족 구성원도 응답) | 앱 + AWS 격리 서버 검증 |
-| C 급식 등록 | 급식표 옮겨 적기 | 식단표 | 읽은 칸 확인 | 서버 검증·앱 API 연결 병합, 앱 통합 시연 대기 |
-| D 월간 리포트 | 한 달 돌아보기 | 없음 | 생성·조회는 부모, 실행 중 확인 대기 없음 | 가상 30일 데이터의 Worker·API 연결 및 서버 검증, 앱 연결 전 |
+| C 급식 등록 | 급식표 옮겨 적기 | 식단표 | 읽은 칸 확인 | 앱에서 사진 등록·부모 확인·월별 조회 검증 |
+| D 월간 리포트 | 한 달 돌아보기 | 없음 | 생성·조회는 부모, 실행 중 확인 대기 없음 | 가상 30일 결과 생성·조회 API 검증, 앱은 예시 미리 보기 |
 
-'AWS 격리 서버 검증'은 운영과 분리한 서버에서 시험 데이터로 확인했다는 뜻입니다. A·B는 Android 에뮬레이터에서 격리 서버까지 연결해 확인했습니다. C는 앱의 API 연동이 병합됐고, 식단표 사진 등록부터 저장 조회까지 앱에서 확인하면 추가 시연에 포함합니다(6·9절).
+'AWS 격리 서버 검증'은 운영과 분리한 서버에서 시험 데이터로 확인했다는 뜻입니다. A·B와 C의 식단표 사진 경로는 앱에서 격리 서버까지 연결해 확인했습니다. D는 격리 서버 API에서 리포트 생성·저장·조회를 확인했습니다(9절).
 
 ## 2. 에이전트 구성
 
@@ -210,7 +210,7 @@ flowchart TD
 | D3 | `verify` | 메뉴 → 형식과 알레르기 상태 확인. 알레르기를 모르면 메뉴를 비우고 이유 표시 | R2·R3 |
 | D4 | `build_screen` | '기록된 끼니 기준' 화면 데이터 | R2 |
 
-부모가 아이와 월을 지정하면 Worker가 **가상 30일 데이터**로 리포트를 만들고, 생성된 결과는 목록과 상세 API에서 조회합니다. 결과에 `data_source: mock`과 집계 마지막 날을 담습니다. 완료 리포트의 집계 기준일은 고정되므로 한 달 전체 집계 시연은 완료된 2026년 10월을 사용합니다. Flutter는 시연 미리 보기까지 제공하며, API 화면 연동·자동 발송·결제는 후속 범위입니다. [#293 월간 리포트](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/293)
+부모가 아이와 월을 지정하면 Worker가 **가상 30일 데이터**로 리포트를 만들고, 생성된 결과는 목록과 상세 API에서 조회합니다. 결과에 `data_source: mock`과 집계 마지막 날을 담습니다. 완료 리포트는 다시 요청해도 집계 기준일을 유지하므로 시연에는 종료된 달을 사용합니다. 12/8 AWS 격리에서는 2026년 11월을 검증했습니다. Flutter는 예시 미리 보기를 제공하며, API 화면 연동은 #312에서 진행합니다. 자동 발송과 결제는 후속 범위입니다. [#311 상태 계약](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/311) · [#103 AWS 검증](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/103) · [#312 Flutter 연동](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/312)
 
 ## 8. 중단과 재개
 
@@ -249,7 +249,7 @@ queued → running → waiting → resuming → running → done 또는 failed
 
 | 검증 | 결과 | 범위 |
 | --- | --- | --- |
-| 백엔드 전체 테스트 | 2,229개 통과, 2개 건너뜀 | `813016b`, 2026-12-07 GitHub Actions |
+| 백엔드 전체 테스트 | 2,263개 통과, 2개 건너뜀 | #311 HEAD `7146efe`, 2026-12-08 GitHub Actions |
 | 그래프·재개 테스트 분류별 집계 | 485개 통과 | `69b75a1` 로컬 기록. A 175 · B 77 · C 25 · D 39 · 공통 169 |
 | 알레르기·미확인 성분 승인 위반 | 0/765건 | 합성 메뉴, 개발 396건 · 시험 369건 |
 | 정상 응답 재개 | 4/4건 | 임시 MySQL |
@@ -257,7 +257,7 @@ queued → running → waiting → resuming → running → done 또는 failed
 | 잘못된 응답·재전송 처리 | 4/4건 | 임시 MySQL |
 | 재전송으로 생긴 중복 기록 | 0/3건 | 임시 MySQL |
 
-최신 CI의 Docker 스모크에서 가구 저녁 이력, 급식 등록 재전송·저장 조회, 장보기 생성·구매 상태·제휴 동의, 가상 월간 리포트 저장을 확인했습니다. 앞서 측정한 회귀 지표는 실행 환경을 유지해 인용했고, 발표용 내보내기는 미측정 항목과 실패 사례 단위를 표시합니다. [`813016b` CI](https://github.com/lgaxschool-main-project-team1/fridge-planner/actions/runs/47771504986) · [#119 회귀 지표](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/119#issuecomment-7434920774) · [#300 평가 결과 내보내기](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/300)
+#311의 백엔드 검사와 Docker 스모크가 통과했습니다. 앞서 확인한 가구 저녁 이력, 급식 등록 재전송과 저장 조회, 장보기와 제휴 동의, 가상 월간 리포트 저장은 12/7 CI에 기록돼 있습니다. 발표용 내보내기는 미측정 항목과 실패 사례 단위를 표시합니다. [12/8 #311 CI](https://github.com/lgaxschool-main-project-team1/fridge-planner/actions/runs/48016490473) · [12/7 `813016b` CI](https://github.com/lgaxschool-main-project-team1/fridge-planner/actions/runs/47771504986) · [#119 회귀 지표](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/119#issuecomment-7434920774) · [#300 평가 결과 내보내기](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/300)
 
 ### AWS 격리 서버 (2026-12-07, `5ade781`)
 
@@ -277,11 +277,16 @@ Android 에뮬레이터의 앱에서 AWS 격리 서버의 API와 Worker까지, �
 | 일반 도전 | 아이 두 명의 식사와 맛봄(예·아니요)을 따로 저장 | 격리 DB 조회 |
 | 오늘은 도전 쉬기 | 아이별 식사 기록, 맛봄 질문 생략, 도전 채소 설정 유지 | 앱 화면 |
 
-이 실행도 합성 메뉴와 가상 성분표를 썼고 사진 인식은 껐습니다. 도전 달력의 서버 기록 표시는 별도 앱 검증 대상입니다. [R6 앱 실행 기록 #119](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/119#issuecomment-7469279448)
+이 실행도 합성 메뉴와 가상 성분표를 썼고 사진 인식은 껐습니다. [R6 앱 실행 기록 #119](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/119#issuecomment-7469279448)
 
-**급식 등록(C) 추가 시연:** #269가 병합됐습니다. 앱에서 식단표 사진 등록 → 부모의 칸 확인 → 저장 결과 조회를 검증한 뒤 시연에 포함합니다. [#125 시연 범위 합의](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125#issuecomment-7433176466)
+### 추가 통합 검증 (2026-12-08)
 
-대체 상품의 Mock 배지와 안내 문구는 `cc8c3e4`에 #303의 최종 커밋을 합쳐 Flutter 테스트 4개를 확인했습니다. 격리 앱에서 A4a 승인 → 아이별 식후 기록 저장, 접시 달력·균형 조회, 식후 미응답 종료를 확인하는 실행은 남았습니다. [#124 검증 순서](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/124#issuecomment-7475052226) · [#125 일정 논의](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125#issuecomment-7474454717)
+| 경로 | 실행 환경 | 결과 |
+| --- | --- | --- |
+| A4a 대체 상품 → B | Flutter `fff0c04` → AWS 격리 | Mock 상품을 승인한 뒤 아이별 식후 작업 2건 완료, 장보기 0건. 선택·승인 카드의 Mock 배지 문구는 #303의 Flutter 테스트 4개 증적을 사용합니다. [#124](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/124) |
+| B 미응답 종료·기록 조회 | Flutter `fff0c04` → AWS 격리 | B1 미확인과 기존 기록 보존, B2·B5 식사 확인 유지와 맛봄 미확인을 확인했습니다. 늦은 B2 응답의 `409 DEADLINE_PASSED` 뒤 자동 재조회, 아이별 달력과 주간 균형을 확인했습니다. B5 카드는 앱을 다시 열어 확인했습니다. [#125](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125) |
+| C 식단표 사진 등록 | Flutter → AWS 격리, T-M02 | 사진 등록과 부모 확인 뒤 2026년 8월 급식을 다시 조회했습니다. `saved_count`, `applied_count`, 조회 행이 모두 78이고 원본 정리 대기는 0이었습니다. 이 경로를 추가 시연에 포함할 수 있습니다. [#116](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/116) · [#125 시연 범위 합의](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125#issuecomment-7433176466) |
+| D 가상 월간 리포트 | AWS 격리 API·Worker `fff0c04` | 부모가 2026년 11월 리포트 생성 요청(`202`), Worker 완료 후 목록·상세 조회(`200`). `data_source: mock`, 월 마감 집계와 자동 발송 없음 확인. Flutter API 검증은 #312에서 진행합니다. [#103](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/103) |
 
 ### 사진 인식 (R1·R6)
 
@@ -354,9 +359,9 @@ Vision 모델 호출의 사용 토큰·경과 시간·실패 종류를 기록하
 
 | 구분 | 내용 |
 | --- | --- |
-| **구현·검증** | 그래프 A·B·C 서버 경로, 앱의 A→B 일반 도전·쉬기, 사진 인식 3종, 중단·재개와 중복 방지, 작업 회수, 저녁 이력 반영(#287) |
-| **앱 연동 병합·격리 앱 검증 남음** | C 급식 등록(#269·#298), A4a 승인에서 아이별 B 기록까지(#297·#303), 접시 달력·주간 균형·홈 도장 수와 식후 미응답 종료(#303), Vision을 켠 앱 통합 시연 |
-| **서버 API 구현 완료·앱 연결 전** | 가상 월간 리포트·Worker·조회 API(#293), 가상 오븐 팀 Mock API(#294), 장보기 목록·구매 상태·제휴 시연 링크(#297), 도전 채소 공유 카드·자유 입력 접수 및 검수 결과 API(#295·#301) |
+| **구현·검증** | 앱의 A→B 일반 도전·쉬기, A4a 승인과 아이별 식후 기록, 접시 달력·주간 균형·미응답 종료, C 식단표 사진 등록·조회. D 가상 리포트 API, 사진 인식 3종, 중단·재개와 중복 방지, 작업 회수, 저녁 이력 반영(#287) |
+| **격리 앱 추가 검증** | 홈 도장 수 표시, Vision을 켠 A→B 통합 시연 |
+| **서버 API 구현 완료·앱 연결 전** | 가상 월간 리포트 생성·조회(#293·#312), 가상 오븐 팀 Mock API(#294), 장보기 목록·구매 상태·제휴 시연 링크(#297), 도전 채소 공유 카드·자유 입력 접수 및 검수 결과 API(#295·#301) |
 | **서버 보완** | 가구·초대 API 응답 계약 보완(#296) |
 | **구현 전** | 실제 제휴 상품·장보기 연동(#112), 실제 오븐 예열(#113), 식단표 사진 삭제 실패의 자동 재시도 |
 | **시연용 대역** | 합성 메뉴 C001, 가상 성분표, 가상 대체 상품, 가상 30일 기록, 오븐·장보기 제휴 Mock |

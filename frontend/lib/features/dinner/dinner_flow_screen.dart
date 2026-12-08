@@ -51,7 +51,7 @@ class DinnerFlowScreen extends StatelessWidget {
         case 'choose_substitute':
         case 'approve_substitute':
           title = '대체 상품';
-          body = _SubstituteView(key: key, runner: r);
+          body = SubstituteView(key: key, runner: r);
         case 'choose_menu':
           // 메뉴 선택은 홈 화면에서 한다.
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -609,6 +609,10 @@ class _ResolveViewState extends State<_ResolveView> {
         ]),
         const SizedBox(height: 8),
         for (final c in (it['checks'] as List? ?? const [])) Text('· ${_checkText(Json.from(c as Map))}', style: T.c13),
+        if (checkAllergensText(it) case final hint?) ...[
+          const SizedBox(height: 4),
+          Text(hint, style: T.s(13, 19, w: FontWeight.w600, c: C.ink2)),
+        ],
         const SizedBox(height: 4),
         Text(
           product == null
@@ -658,6 +662,21 @@ class _ResolveViewState extends State<_ResolveView> {
       'items': [for (final it in items) resolutionAnswer(it, _res['${it['ingredient_id']}']!)],
     });
   }
+}
+
+/// 성분표에서 찾아볼 알레르기 안내(R3 PR 277: label_unchecked의 check_allergens, 예: 국간장 → 밀).
+/// 제품에 따라 원재료로 들어 있을 수 있다는 안내일 뿐이라 함유로 단정하거나 확인 완료로 쓰지 않는다. 없으면 null.
+String? checkAllergensText(Json item) {
+  final names = <String>[];
+  for (final c in (item['checks'] as List? ?? const [])) {
+    if (c is! Map || c['type'] != 'label_unchecked') continue;
+    for (final a in (c['check_allergens'] as List? ?? const [])) {
+      if (a is String && a.isNotEmpty && !names.contains(a)) names.add(a);
+    }
+  }
+  if (names.isEmpty) return null;
+  final list = names.join('·');
+  return '제품에 따라 $list${josaIGa(names.last)} 들어 있을 수 있어요. 성분표에서 찾아봐 주세요.';
 }
 
 /// A8 성분 확인 응답 한 항목(state §6). 확인함은 화면의 product_id·label_hash를 그대로 담는다(#186·#230).
@@ -777,27 +796,42 @@ class _ApproveView extends StatelessWidget {
 
 // ───────────────── A4a 대체 상품 ─────────────────
 
-class _SubstituteView extends StatelessWidget {
-  const _SubstituteView({super.key, required this.runner});
+/// 서버가 실제 제휴 상품으로 정한 출처 값. 아직 실제 제휴 API가 없어 비어 있다(값 목록은 이슈 112에서 정리 예정).
+const livePartnerSources = <String>{};
+
+/// 대체 상품 출처 배지(PR 297 리뷰, PR 303 후속 리뷰). 시연용 상품을 실제 제휴 상품처럼 보이지 않게 한다.
+/// team_mock은 팀 Mock, mock이 들어간 출처(partner_mock 등)는 시연용 제휴 상품(Mock),
+/// [livePartnerSources]에 있는 값만 제휴 상품이고, 없거나 모르는 값은 출처 미확인으로 표시한다. 대소문자·앞뒤 공백은 무시한다.
+(SourceKind, String) substituteSourceBadge(Object? source) {
+  final s = '${source ?? ''}'.trim().toLowerCase();
+  if (s == 'team_mock') return (SourceKind.teamMock, '팀 Mock');
+  if (s.contains('mock')) return (SourceKind.mock, '시연용 제휴 상품(Mock)');
+  if (livePartnerSources.contains(s)) return (SourceKind.live, '제휴 상품');
+  return (SourceKind.pending, '출처 미확인');
+}
+
+class SubstituteView extends StatelessWidget {
+  const SubstituteView({super.key, required this.runner});
   final JobRunner runner;
   @override
   Widget build(BuildContext context) {
     final s = runner.snap!;
     final p = Json.from(s.pending!['product'] as Map? ?? {});
     final approve = s.pendingType == 'approve_substitute';
+    final badge = substituteSourceBadge(p['source']);
     return Column(children: [
       Expanded(
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
           Text(approve ? '성분을 다시 확인했어요' : '오늘은 이 상품 어때요?', style: T.t22),
           const SizedBox(height: 6),
-          Text(approve ? '최신 성분으로 다시 확인한 상품이에요. 승인하면 오늘 저녁으로 정해요.' : '가족 알레르기와 급식 겹침을 확인한 대체 상품 1개예요.', style: T.c13m),
+          Text(approve ? '최신 성분으로 다시 확인한 상품이에요. 승인하면 오늘 저녁으로 정해요.' : '가족 알레르기와 상품 성분을 확인한 대체 상품 1개예요.', style: T.c13m),
           const SizedBox(height: 16),
           CardBox(
             child: Row(children: [
               Container(width: 52, height: 52, decoration: BoxDecoration(color: C.subtle, borderRadius: BorderRadius.circular(14)), child: const Center(child: Ic('basket'))),
               const SizedBox(width: 12),
               Expanded(child: Text('${p['name'] ?? '상품'}', style: T.t16)),
-              SourceBadge(p['source'] == 'team_mock' ? SourceKind.teamMock : SourceKind.live, text: p['source'] == 'team_mock' ? '팀 Mock' : '제휴 상품'),
+              SourceBadge(badge.$1, text: badge.$2),
             ]),
           ),
           if (runner.error != null) ...[const SizedBox(height: 12), NoticeCard(title: runner.error!.userMessage, tone: ChipKind.warn)],

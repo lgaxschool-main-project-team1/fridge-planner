@@ -6,8 +6,11 @@ import '../../app/app_model.dart';
 import '../../core/art.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../../data/meal_record_models.dart';
+import '../jobs/job_runner.dart' show ymd;
 
-/// HTML ana() — 식단 분석. 주간 균형·월간 리포트 API(그래프 D)가 없어 시연 데이터로만 보여 준다.
+/// HTML ana() — 식단 분석. 실연동은 아이별 주간 식품군 균형(#114)을 서버 집계로 보여 주고,
+/// 월간 리포트(구독 옵션, 그래프 D)는 API가 없어 시연 데이터로만 미리 보여 준다.
 /// #199-8: 식품군은 R3 집계와 같은 5개, 식사 방식·가공도는 근거 데이터가 없어 '준비 중'.
 /// 미확인 끼니는 집계에서 빼고 '기록된 끼니 기준'을 표시한다. 칼로리·섭취량은 말하지 않는다.
 class AnalysisScreen extends StatefulWidget {
@@ -80,17 +83,22 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
         child: Row(children: [
           Text('식단 분석', style: T.h26),
           const Spacer(),
-          IconTap(icon: 'back', label: '이전 달', size: 32, iconSize: 18, onTap: () => showToast('시연 데이터는 11월만 있어요')),
-          Text('2026년 11월', style: T.s(15, 22, w: FontWeight.w600)),
-          const IconTap(icon: 'chev', label: '다음 달', size: 32, iconSize: 18, color: C.dashed),
+          if (m.isDemo) ...[
+            IconTap(icon: 'back', label: '이전 달', size: 32, iconSize: 18, onTap: () => showToast('시연 데이터는 11월만 있어요')),
+            Text('2026년 11월', style: T.s(15, 22, w: FontWeight.w600)),
+            const IconTap(icon: 'chev', label: '다음 달', size: 32, iconSize: 18, color: C.dashed),
+          ],
         ]),
       ),
       Expanded(
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
           if (!m.isDemo) ...[
+            // 실연동: 아이별 주간 식품군 균형(무료 한 줄 안내, #114). 월간 리포트는 구독 옵션이라 시연 데이터 미리 보기만 둔다.
+            const LiveWeeklyBalance(),
+            const SizedBox(height: 16),
             NoticeCard(
-              title: '식단 분석은 준비 중이에요',
-              body: '주간 식품군 균형·월간 리포트(구독 옵션) API가 연결되면 우리 가족 기록으로 보여 드려요. 집계는 기록된 끼니 기준이고 미확인 끼니는 빼요.',
+              title: '월간 리포트는 구독 옵션으로 준비 중이에요',
+              body: '한 달 기록을 모아 보는 리포트예요. 지금은 시연 데이터로만 미리 볼 수 있어요. 집계는 기록된 끼니 기준이고 미확인 끼니는 빼요.',
               action: _preview ? '예시 화면 닫기' : '시연 데이터로 미리 보기',
               onAction: () => setState(() => _preview = !_preview),
             ),
@@ -493,6 +501,166 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
         ]),
       );
 }
+
+/// 실연동 주간 식품군 균형(#114, R6 PR 270). 급식 점심(부모 확인)과 먹었다고 확인된 저녁을 따로 보여 준다.
+/// 미확인·급식 없음·먹지 않은 저녁·미래 날짜는 서버가 빼고 센다('기록된 끼니 기준'). 칼로리·섭취량은 말하지 않는다.
+class LiveWeeklyBalance extends StatefulWidget {
+  const LiveWeeklyBalance({super.key});
+  @override
+  State<LiveWeeklyBalance> createState() => _LiveWeeklyBalanceState();
+}
+
+class _LiveWeeklyBalanceState extends State<LiveWeeklyBalance> {
+  DateTime? _week; // null이면 이번 주
+
+  @override
+  Widget build(BuildContext context) {
+    final m = AppScope.of(context);
+    final views = m.mealViews;
+    if (views == null) return const SizedBox.shrink();
+    final kids = m.kids;
+    if (kids.isEmpty) {
+      return NoticeCard(
+          title: '아이를 등록하면 주간 식품군 균형을 볼 수 있어요', body: '내 가족에서 아이를 추가해 주세요.', action: '내 가족으로', onAction: () => m.setTab(4));
+    }
+    final childId = kids.any((k) => k.id == m.balanceChildId) ? m.balanceChildId! : kids.first.id;
+    final thisWeek = weekStartOf(m.today);
+    final week = _week ?? thisWeek;
+    final ws = ymd(week);
+    return ListenableBuilder(
+      listenable: views,
+      builder: (context, _) {
+        views.ensureBalance(childId, ws);
+        final b = views.balance(childId, ws);
+        final err = views.balanceError(childId, ws);
+        return CardBox(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Text('주간 식품군 균형', style: T.s(17, 25.5, w: FontWeight.w700)),
+              const Spacer(),
+              const SourceBadge(SourceKind.live),
+            ]),
+            if (kids.length > 1) ...[
+              const SizedBox(height: 10),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final k in kids) _kidChip(k.name, k.id == childId, () => setState(() => m.balanceChildId = k.id)),
+              ]),
+            ],
+            const SizedBox(height: 10),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              IconTap(
+                  icon: 'back', label: '이전 주', size: 32, iconSize: 18, onTap: () => setState(() => _week = week.subtract(const Duration(days: 7)))),
+              SizedBox(
+                width: 150,
+                child: Text('${_md(week)} ~ ${_md(week.add(const Duration(days: 6)))}',
+                    textAlign: TextAlign.center, style: T.s(14.5, 20, w: FontWeight.w600)),
+              ),
+              IconTap(
+                icon: 'chev',
+                label: '다음 주',
+                size: 32,
+                iconSize: 18,
+                color: week.isBefore(thisWeek) ? C.ink : C.dashed,
+                onTap: week.isBefore(thisWeek) ? () => setState(() => _week = week.add(const Duration(days: 7))) : null,
+              ),
+            ]),
+            const SizedBox(height: 12),
+            if (err != null)
+              NoticeCard(title: '주간 균형을 불러오지 못했어요', body: err.userMessage, action: '다시 시도', onAction: () => views.retryBalance(childId, ws))
+            else if (b == null)
+              const LinearProgressIndicator(minHeight: 2)
+            else
+              ..._body(b),
+          ]),
+        );
+      },
+    );
+  }
+
+  List<Widget> _body(WeeklyBalance b) {
+    final l = b.schoolLunch, d = b.dinner;
+    final until = b.asOf != null && b.asOf != b.endDate ? ' · ${_md(DateTime.parse(b.asOf!))}까지' : '';
+    return [
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: C.subtle, borderRadius: BorderRadius.circular(14)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(b.notStarted ? '아직 시작하지 않은 주예요' : b.message, style: T.s(15, 22, w: FontWeight.w600)),
+          const SizedBox(height: 4),
+          Text(b.notStarted ? b.basis : '${b.basis} · ${b.recordedMeals}끼$until', style: T.s(12, 17, c: C.mute)),
+        ]),
+      ),
+      if (!b.notStarted) ...[
+        const SizedBox(height: 16),
+        _block(
+          '급식 점심',
+          '부모님이 확인한 급식 ${l.confirmedMeals}끼',
+          l.foodGroups,
+          l.confirmedMeals,
+          empty: '부모님이 확인한 급식이 아직 없어요. 급식은 급식 화면에서 확인한 것만 세요.',
+          notes: [
+            if (l.estimatedItems > 0) '메뉴 이름으로 추정한 식품군 ${l.estimatedItems}개가 들어 있어요(추정)',
+            if (l.unclassifiedItems > 0) '식품군을 알 수 없는 메뉴 ${l.unclassifiedItems}개는 빼고 셌어요',
+          ],
+        ),
+        const SizedBox(height: 16),
+        _block(
+          '확인된 저녁',
+          '먹었다고 확인한 저녁 ${d.confirmedMeals}끼',
+          d.foodGroups,
+          d.confirmedMeals,
+          empty: '먹었다고 확인한 저녁이 아직 없어요. 저녁 뒤 식후 기록에서 확인하면 더해져요.',
+          notes: [if (d.excludedText != null) d.excludedText!],
+        ),
+      ],
+      const SizedBox(height: 12),
+      Text('한 끼에서 같은 식품군은 한 번만 세요. 칼로리·섭취량이 아닌 식품군 균형 참고 정보예요.', style: T.s(11.5, 16.5, c: C.faint)),
+    ];
+  }
+
+  Widget _block(String title, String sub, Map<String, int> groups, int meals, {required String empty, List<String> notes = const []}) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text(title, style: T.s(15, 21, w: FontWeight.w700)),
+          const SizedBox(width: 8),
+          Expanded(child: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.s(12, 17, c: C.mute))),
+        ]),
+        if (meals == 0 || groups.isEmpty)
+          Padding(padding: const EdgeInsets.only(top: 8), child: Text(empty, style: T.s(12.5, 18, c: C.sub)))
+        else
+          for (final g in orderedGroups(groups))
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Row(children: [
+                SizedBox(width: 56, child: Text(g.key, maxLines: 1, style: T.s(14, 19))),
+                const SizedBox(width: 8),
+                Expanded(child: ProgressBar(value: g.value / math.max(meals, 1), color: _groupColor[g.key]?.$2 ?? C.good, bg: C.subtle)),
+                const SizedBox(width: 8),
+                SizedBox(width: 40, child: Text('${g.value}끼', textAlign: TextAlign.right, style: T.s(14, 19, w: FontWeight.w700))),
+              ]),
+            ),
+        for (final n in notes) Padding(padding: const EdgeInsets.only(top: 8), child: Text(n, style: T.s(12, 17, c: C.sub))),
+      ]);
+
+  Widget _kidChip(String t, bool on, VoidCallback f) => Tap(
+        label: t,
+        onTap: f,
+        child: Container(
+          height: 32,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: on ? C.ink : Colors.white,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: on ? C.ink : C.border),
+          ),
+          child: Text(t, style: T.s(13, 18, w: on ? FontWeight.w600 : FontWeight.w500, c: on ? Colors.white : C.sub)),
+        ),
+      );
+}
+
+String _md(DateTime d) => '${d.month}월 ${d.day}일';
 
 class _LinePainter extends CustomPainter {
   _LinePainter(this.pts);

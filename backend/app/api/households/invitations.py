@@ -60,8 +60,10 @@ def create_invitation(
             422, "INVALID_IDEMPOTENCY_KEY", "요청 키는 UUID여야 합니다.", no_store=True
         )
 
+    phase = "signing_key"
     try:
         signing_key = Path(os.environ["ONEEAT_INVITATION_KEY_FILE"]).read_bytes()
+        phase = "store"
         with open_mysql() as connection:
             invitation = issue_member_invitation_once(
                 connection,
@@ -82,7 +84,9 @@ def create_invitation(
             no_store=True,
         )
     except (MySQLError, OSError, KeyError, ValueError) as error:
-        logger.error("invitation store unavailable exception_type=%s", type(error).__name__)
+        logger.error(
+            "invitation store unavailable phase=%s exception_type=%s", phase, type(error).__name__
+        )
         return api_error(
             503, "INVITATION_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True
         )

@@ -41,7 +41,8 @@ class ApiException implements Exception {
       case 'VERSION_CONFLICT':
         return '다른 곳에서 먼저 바뀌었어요. 최신 상태를 불러왔어요.';
       case 'DEADLINE_PASSED':
-        return '응답 기한이 지났어요. 이 끼니는 미확인으로 남아요.';
+        // 모든 대기 작업의 공통 문구. '미확인'은 B1 만료가 확인된 결과 화면에서만 말한다(이슈 210, PR 284)
+        return '응답 기한이 지났어요.';
       case 'IDEMPOTENCY_CONFLICT':
         return '같은 요청이 이미 다른 내용으로 처리됐어요. 화면을 새로 불러올게요.';
       case 'SERVICE_CONSENT_REQUIRED':

@@ -21,6 +21,7 @@ from app.api.meal_records import (
     get_weekly_balance,
 )
 from app.db.connection import open_mysql
+from app.db import shopping
 from app.db.dinner_plans import list_dinner_plans, read_dinner_plan
 from app.db.meal_records import save_meal_record
 from app.jobs.accept_response import accept_job_response
@@ -42,6 +43,10 @@ approval = {
     "menu": {"menu_id": "C001", "name": "시연 메뉴"},
     "challenge_vegetable": "브로콜리",
     "food_groups": ["채소"],
+    "ingredients": [
+        {"ingredient_id": "onion", "name": "양파", "unit": "g", "need_min": 80, "need_max": 100, "to_buy": True},
+    ],
+    "to_buy": ["onion"],
 }
 
 with open_mysql() as connection, closing(connection.cursor()) as cursor:
@@ -748,3 +753,34 @@ print(
         }
     )
 )
+
+
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    items = shopping.list_items(connection, household_id, before=None, limit=10)
+    item, = [entry for entry in items if entry["plan_id"] == plan["plan_id"]]
+    assert (item["ingredient_id"], item["need_min"], item["need_max"]) == ("onion", 80, 100)
+    assert shopping.list_items(connection, empty_household, before=None, limit=10) == []
+    changed = shopping.update_item(connection, household_id, item["item_id"], purchased=True, expected_version=1)
+    assert changed["purchased"] is True and changed["version"] == 2
+    try:
+        shopping.update_item(connection, household_id, item["item_id"], purchased=False, expected_version=1)
+    except shopping.VersionConflict:
+        pass
+    else:
+        raise AssertionError("A stale shopping version must be rejected")
+    try:
+        shopping.request_partner_link(connection, household_id, item["item_id"])
+    except shopping.PartnerConsentRequired:
+        pass
+    else:
+        raise AssertionError("Partner mock requires consent")
+    cursor.execute(
+        "INSERT INTO household_consent_history (household_id, version, service_use, allergy_sensitive_data, "
+        "product_improvement, partner_display, changed_by, changed_at, policy_version) "
+        "VALUES (%s, 1, 1, 0, 0, 1, %s, UTC_TIMESTAMP(6), 'ci')",
+        (household_id, user_id),
+    )
+    event_id = shopping.request_partner_link(connection, household_id, item["item_id"])
+    cursor.execute("SELECT item_id FROM shopping_partner_request WHERE id = %s", (event_id,))
+    assert cursor.fetchone() == (item["item_id"],)
+print("MySQL shopping: approval created one item, purchase versions enforced, partner request consent checked.")

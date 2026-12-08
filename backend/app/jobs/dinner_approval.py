@@ -8,6 +8,7 @@ from uuid import uuid4
 
 from pymysql.connections import Connection
 
+from app.db.shopping import insert_plan_items
 from app.jobs.meal_checks import insert_waiting_meal_job, meal_deadline
 from app.jobs.outcome import save_job_outcome
 from app.jobs.worker_claim import ClaimedJob
@@ -64,6 +65,7 @@ def save_dinner_approval(connection: Connection, job: ClaimedJob, outcome: dict[
                 json.dumps(plan, allow_nan=False),
             ),
         )
+        insert_plan_items(cursor, household_id=job.household_id, plan_id=plan_id, result=result)
         cursor.execute(
             "SELECT profile FROM household_profile WHERE household_id=%s",
             (job.household_id,),

@@ -1,3 +1,4 @@
+import json
 from contextlib import nullcontext
 from unittest.mock import Mock
 from uuid import uuid4
@@ -26,7 +27,9 @@ def api(monkeypatch):
     )
     monkeypatch.setitem(app.dependency_overrides, get_authenticated_user, lambda: user)
     monkeypatch.setenv("ONEEAT_JOB_READER", "mysql")
-    monkeypatch.setattr(school_meals, "open_mysql", nullcontext)
+    db = Mock()
+    db.cursor.return_value.fetchone.return_value = None
+    monkeypatch.setattr(school_meals, "open_mysql", lambda: nullcontext(db))
     image_status = Mock(return_value=("meal_schedule", "stored"))
     create = Mock()
     publish = Mock()
@@ -42,7 +45,9 @@ def test_initial_photo_is_validated_and_published(api):
     client, image_status, create, publish = api
 
     def persist(connection, **kwargs):
-        assert kwargs["prepare_new_job"](connection) == kwargs["request_payload"]
+        prepared = kwargs["prepare_new_job"](connection)
+        assert prepared == kwargs["request_payload"]
+        assert kwargs["reuse_active_job"](connection, json.dumps(prepared)) is None
         assert kwargs["graph"] == "school_meal"
         assert kwargs["request_payload"] == {
             "source_type": "photo",
@@ -67,7 +72,12 @@ def test_initial_photo_is_validated_and_published(api):
 def test_unavailable_photo_prevents_job_creation(api, status):
     client, image_status, create, publish = api
     image_status.return_value = status
-    create.side_effect = lambda connection, **kwargs: kwargs["prepare_new_job"](connection)
+
+    def persist(connection, **kwargs):
+        prepared = kwargs["prepare_new_job"](connection)
+        return kwargs["reuse_active_job"](connection, json.dumps(prepared))
+
+    create.side_effect = persist
 
     response = client.post(PATH, json=BODY, headers=HEADERS)
 
@@ -118,7 +128,7 @@ def test_new_import_requires_the_configured_institution(
     )
 
     assert response.status_code == expected
-    read_source.assert_called_once_with(None, household_id=HOUSEHOLD, lock=True)
+    read_source.assert_called_once_with(create.call_args.args[0], household_id=HOUSEHOLD)
     if expected == 202:
         publish.assert_called_once_with(JOB)
     else:
@@ -189,7 +199,7 @@ def test_neis_import_uses_the_selected_school_for_new_jobs(api, monkeypatch):
     assert response.json() == {"job_id": JOB, "status": "queued"}
     assert response.headers["Cache-Control"] == "no-store"
     image_status.assert_not_called()
-    read.assert_called_once_with(None, household_id=HOUSEHOLD, lock=True)
+    read.assert_called_once_with(create.call_args.args[0], household_id=HOUSEHOLD)
     publish.assert_called_once_with(JOB)
 
 
@@ -223,4 +233,19 @@ def test_neis_import_rejects_invalid_dates_and_client_source(api, extra):
 
     assert client.post(PATH, json={**NEIS_BODY, **extra}, headers=HEADERS).status_code == 422
     create.assert_not_called()
+    publish.assert_not_called()
+
+
+def test_new_request_key_reuses_active_import_without_publish(api):
+    client, image_status, create, publish = api
+
+    def persist(connection, **kwargs):
+        prepared = kwargs["prepare_new_job"](connection)
+        connection.cursor.return_value.fetchone.return_value = (JOB,)
+        return kwargs["reuse_active_job"](connection, json.dumps(prepared)), False
+
+    create.side_effect = persist
+    response = client.post(PATH, json=BODY, headers=HEADERS)
+    assert response.status_code == 202 and response.json()["job_id"] == JOB
+    image_status.assert_not_called()
     publish.assert_not_called()

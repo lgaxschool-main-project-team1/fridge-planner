@@ -75,7 +75,7 @@ class TodayScreen extends StatelessWidget {
                 SectionHead('어제 저녁 기록 · 오늘 12시까지', size: 17),
                 for (final (childId, jobId) in d.yesterdayPlan!.mealRecordJobs) ...[
                   const SizedBox(height: 12),
-                  MealRecordCard(key: ValueKey(jobId), jobId: jobId, kid: _kidFor(m, childId), vegetable: d.yesterdayPlan!.challengeVegetable),
+                  MealRecordCard(key: ValueKey(jobId), jobId: jobId, kid: _kidFor(m, childId), vegetable: d.yesterdayPlan!.challengeVegetable, mealDate: d.yesterdayPlan!.mealDate),
                 ],
                 const SizedBox(height: 16),
               ],
@@ -83,7 +83,7 @@ class TodayScreen extends StatelessWidget {
                 _PlanSummary(plan: plan),
                 for (final (childId, jobId) in plan.mealRecordJobs) ...[
                   const SizedBox(height: 12),
-                  MealRecordCard(key: ValueKey(jobId), jobId: jobId, kid: _kidFor(m, childId), vegetable: plan.challengeVegetable),
+                  MealRecordCard(key: ValueKey(jobId), jobId: jobId, kid: _kidFor(m, childId), vegetable: plan.challengeVegetable, mealDate: plan.mealDate),
                 ],
               ] else ...[
                 const SectionHead('우리 가족을 위한 오늘의 후보'),
@@ -771,6 +771,22 @@ class _ChallengeCards extends StatelessWidget {
     if (kids.isEmpty) {
       return const NoticeCard(title: '아이를 등록하면 한 입 도전을 시작할 수 있어요');
     }
+    // 실연동 도장 수는 식후 기록(그래프 B)으로 서버에 저장된 맛봄만 센다(#114). 기기 안 기록은 시연 전용.
+    final views = c.live ? m.mealViews : null;
+    if (views == null) return _cards(m, c, kids, c.tastedCount);
+    return ListenableBuilder(
+      listenable: views,
+      builder: (context, _) => _cards(
+        m,
+        c,
+        kids,
+        (id) => views.challengeTastedCount(id, vegetable: c.serverNameOf(c.vegId!), start: c.startDate),
+      ),
+    );
+  }
+
+  /// [countOf]가 null이면 아직 서버 기록을 받지 못한 것이라 숫자를 단정하지 않는다.
+  Widget _cards(AppModel m, ChallengeStore c, List<KidView> kids, int? Function(String kidId) countOf) {
     return LayoutBuilder(builder: (context, box) {
       final w = (box.maxWidth - 12) / 2;
       return Wrap(spacing: 12, runSpacing: 12, children: [
@@ -812,13 +828,15 @@ class _ChallengeCards extends StatelessWidget {
                   if (c.vegId == null)
                     Text('아직 시작 전이에요', style: T.c12m)
                   else ...[
-                    Text.rich(TextSpan(children: [
-                      TextSpan(text: '한 입 도장 ', style: T.c12m),
-                      TextSpan(text: '${c.tastedCount(k.id)}', style: T.s(17, 22, w: FontWeight.w700, c: C.good)),
-                      TextSpan(text: ' / ${ChallengeStore.goal}칸', style: T.c12m),
-                    ])),
-                    const SizedBox(height: 6),
-                    StampRow(filled: c.tastedCount(k.id)),
+                    for (final n in [countOf(k.id)]) ...[
+                      Text.rich(TextSpan(children: [
+                        TextSpan(text: '한 입 도장 ', style: T.c12m),
+                        TextSpan(text: n == null ? '–' : '$n', style: T.s(17, 22, w: FontWeight.w700, c: C.good)),
+                        TextSpan(text: ' / ${ChallengeStore.goal}칸', style: T.c12m),
+                      ])),
+                      const SizedBox(height: 6),
+                      StampRow(filled: n ?? 0),
+                    ],
                   ],
                 ]),
               ),

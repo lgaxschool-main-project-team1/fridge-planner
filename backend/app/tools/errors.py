@@ -16,5 +16,9 @@ class VisionUnavailable(RuntimeError):
     """
 
 
+class InvalidVisionResponse(VisionUnavailable):
+    """The provider response did not pass the Vision output contract."""
+
+
 class PlateCleanupNotQueued(RuntimeError):
     """A rejected plate must stay in the checkpoint until cleanup can be queued."""

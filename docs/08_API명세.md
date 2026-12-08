@@ -43,6 +43,10 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 | GET /households/{hid}/jobs/{job_id} | 작업 상태·결과 | 작업 ID → 작업 스냅샷 |
 | POST /households/{hid}/jobs/{job_id}/responses | 확인 후 작업 재개 | 기대 버전·확인 종류·입력 → 작업 스냅샷 |
 
+가구 개설 `POST /households`는 `Idempotency-Key` UUID와 `display_name`을 받는다. 이름 앞뒤 공백을 제거해 `201`로 `household_id`, `display_name`, `role: parent`를 반환한다. 같은 키에 다른 이름은 `409 IDEMPOTENCY_CONFLICT`다. 미인증은 `401`, 잘못된 이름이나 키는 `422`, DB 장애는 `503 HOUSEHOLD_STORE_UNAVAILABLE`이다.
+
+초대 수락 `POST /invitations/accept`는 `Idempotency-Key` UUID와 `token`을 요구한다. 유효한 초대는 `201`로 가구 ID와 멤버십을 반환한다. 미인증은 `401`, 유효하지 않거나 만료된 초대는 `404`, 이미 가입·철회된 멤버십·요청 키 충돌은 각각 `409 ALREADY_MEMBER`, `409 MEMBERSHIP_REVOKED`, `409 IDEMPOTENCY_CONFLICT`다. 형식 오류는 `422`, 저장소 장애는 `503`이다. 가구 응답에는 `Cache-Control: no-store`를 붙인다.
+
 작업 조회 `200`과 재개 `202`는 OpenAPI의 `JobSnapshot` 모델을 공유한다. `pending_input`과 `result`는 그래프·단계에 따라 구조가 달라지며 해당 값이 없으면 `null`이다. 저녁 계획 시작 `202`의 모델은 `DinnerPlanAccepted`다. 작업 조회의 성공과 오류 응답에 `Cache-Control: no-store`를 설정한다.
 
 동의 조회·갱신 성공 응답은 `200`이며 `household_id`, `version`과 네 불리언 필드(`service_use`, `allergy_sensitive_data`, `product_improvement`, `partner_display`)를 반환한다. 미응답 가구는 버전 `0`이며 네 값이 모두 `false`다. `PUT`은 네 값과 `expected_version`을 함께 받는다. 서비스 이용 동의가 `false`인데 다른 동의가 하나라도 `true`이면 `422 SERVICE_CONSENT_REQUIRED`이며 입력값은 반환하지 않는다. 서비스 이용 철회는 네 값을 모두 `false`로 제출한다. 기존 민감정보 동의를 철회하면 동의 이력 저장과 알레르기 삭제가 한 트랜잭션에서 처리된다. 조회·갱신 응답의 `policy_version`은 저장된 문구 버전이며 최초 미응답과 기록 전 이력은 `null`이다. 앱은 문구 버전을 보내지 않는다. 서버는 설정된 현재 문구 버전을 기록하며, 첫 제출이나 선택·문구 버전 변경 시 동의 버전을 1 올린다. 현재 버전에서 선택·문구 버전이 같으면 기존 이력을 유지한다. 버전이 다르면 `409 VERSION_CONFLICT`를 반환한다. 응답을 받지 못한 뒤 같은 버전으로 다시 보냈다가 409가 오면, `GET /households/{hid}/consents`로 현재 값을 조회해 의도한 변경과 비교한다. 값이 다르고 사용자가 계속 변경하려면 조회한 최신 버전으로 다시 제출한다.
@@ -117,6 +121,8 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 | GET /households/{hid}/appliances | 연결 가전 조회 | 가구 ID → 가상 오븐 지원 여부·`source` |
 | POST /households/{hid}/dinner-plans/{plan_id}/oven-preheat | 가상 오븐 예열 · 부모 | `Idempotency-Key` 필수, `approved` 계획만(아니면 `409`) → 예열 상태·`source`(`thinq_virtual`·`team_mock`) (#113) |
 
+장보기 항목은 직접 조리 승인 때 최종 `to_buy`와 같은 재료의 `need_min`·`need_max`를 저장한다. 목록 API는 활성 구성원이 커서로 조회한다. 구매 여부는 부모만 기대 버전으로 변경할 수 있다. 제휴 링크는 부모가 버튼을 누른 시점에 서비스 이용·제휴 표시 동의를 확인하고, 요청을 기록한 뒤 `is_partner: true`와 `source: partner_mock`을 반환한다. 모의 링크는 예시 페이지이며 그 주소에 가구·재료 정보를 넣지 않는다.
+
 A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `approve_substitute`, `submit_fridge_image`, `confirm_ingredients`, `choose_alternative`, `resolve_ingredients`, `approve_plan`이다(입력 형식은 `contracts/state.md` 6절). A10 장보기 연결·A11 오븐 예열은 대기 종류가 아니라 승인 후 별도 API다(확정: 2026-11-30 R2 결정·2안, R6 동의 #143).
 
 - 사전 검증(급식 겹침·알레르기)을 통과한 후보만 `choose_menu`에 담는다. 반려 후보는 내보내지 않는다.
@@ -128,7 +134,7 @@ A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `approve_substi
 - 그래프 A 승인 작업의 결과에는 확정 계획의 `plan_id`·`version`과 `meal_record_jobs: [{child_id, job_id}]`가 들어간다. 승인 저장 시점에 등록된 아이별로 B1 작업을 한 건씩 만들며, 등록 아이가 없으면 빈 목록을 반환한다. 각 B 작업은 해당 `job_id`로 조회·응답한다.
 - 부모는 최신 작업 조회의 `version`을 `expected_version`으로 넣어 승인 응답을 제출한다. 제출이 수락되면 `202`를 반환하며, 작업 버전이 다르면 `409 VERSION_CONFLICT`를 반환한다. Worker는 승인 확정 전에 최신 알레르기·성분을 재검사한다. 미확인 성분이나 알레르기 모름으로 확정할 수 없으면 작업 조회에서 `status: completed`, `result_status: held`, `result.reason: needs_confirmation`을 반환한다. 별도의 검증 문제가 있으면 `result.reason: validation_failed`로 보류될 수 있다. 승인 여부는 작업 조회 결과를 기준으로 판단한다.
 - 장보기 연결은 부모 요청 시 부족 재료 1개부터다. 제휴 표시를 끈 가구에는 제휴 연결·대체 상품을 노출하지 않는다.
-- 가상 오븐 예열은 승인된 계획에서 부모가 예열을 요청한 경우에만 서버가 호출한다(그래프 밖 별도 API, 아래 A 표 `oven-preheat`). 응답 `source`(`thinq_virtual`·`team_mock`)로 실제 호출과 팀 Mock을 구분한다. ThinQ 토큰은 서버에만 두고 응답·로그에 넣지 않는다.
+- 가상 오븐 예열은 승인된 계획에서 부모가 예열을 요청한 경우에만 서버가 호출한다(그래프 밖 별도 API, 아래 A 표 `oven-preheat`). 응답 `source`(`thinq_virtual`·`team_mock`)로 실제 호출과 팀 Mock을 구분한다. ThinQ 토큰은 서버에만 두고 응답·로그에 넣지 않는다. 현재 `GET /appliances`는 활성 구성원에게 `oven.preheat_supported: true`, `oven.source: team_mock`을 반환한다. 예열 Mock은 부모가 요청한 같은 가구의 직접 조리 승인 계획에서만 `200`과 `status: simulated`, `preheat_id`, `plan_id`, `source: team_mock`을 반환한다. 같은 요청 키로 같은 계획을 요청하면 기존 응답을 반환한다. 다른 계획에 같은 키를 쓰거나 계획의 결과 상태가 `approved`가 아니면 `409`다. 실제 예열 또는 ThinQ 호출은 이 응답에서 일어나지 않는다. 앱은 오븐을 사용하는 메뉴로 확인된 계획에서만 예열 버튼을 표시한다.
 
 ### A.1 메뉴 목록·가족별 확인 (#110 계약 초안)
 
@@ -196,12 +202,16 @@ B는 저녁 승인과 함께 아이별 작업을 생성하고, 저녁 계획 응
 - 식후 한 탭에 응답하지 않은 끼니는 미확인으로 보존하고 섭취로 집계하지 않는다.
 - 접시 사진은 선택이다. 사진의 남은 상태 추정, 부모의 맛봄 확인, 사진 미제출은 별도 상태로 저장한다.
 - 채소가 포함된 메뉴 기록과 아이가 알고 자발적으로 맛본 한 입 기록을 구분한다. 결과는 업무 키로 중복 방지한다.
-- 공유 카드는 부모가 Flutter(Kakao SDK)에서 직접 공유하며 접시 원본·안 먹은 기록·알레르기 정보는 넣지 않는다.
+- 공유 카드는 부모가 Flutter(Kakao SDK)에서 직접 공유하며 접시 원본·안 먹은 기록·알레르기 정보는 넣지 않는다. 도전 설정 조회·저장의 `challenge_id`로 현재 도전의 공유 카드를 준비한다. 도전이 바뀌면 이전 ID는 `404 CHALLENGE_NOT_FOUND`다. 응답에는 제목, 채소 이름, 현재 가족 프로필에 등록된 아이 중 현재 도전 시작 뒤 한 명 이상이 알고 자발적으로 맛본 날짜 수(`tasted_days`)만 포함한다. 같은 날 형제가 함께 맛본 경우 하루로 센다.
 
 **접시 달력·주간 균형 조회(#114)** — 활성 가구 구성원이 조회한다. `child_id`에는 현재 가족 프로필에 등록된 아이의 UUID(`member_id`)를 보낸다. 가구 밖 요청은 `404 HOUSEHOLD_NOT_FOUND`, 가구에 해당 아이가 없으면 `404 CHILD_NOT_FOUND`다. 두 응답에는 `Cache-Control: no-store`가 적용된다.
 
 - 접시 달력은 `child_id`, `month`, `days[]`를 반환한다. 한 달 전체를 날짜 오름차순으로 조회하며, 이전·다음 달은 `month`를 변경한다. 각 칸은 `date`, `status`, `meal_status`, `vegetable`, `image_id`를 가진다. 부모가 알고 자발적으로 맛봤다고 확인하면 `tasted`, 맛보지 않았다고 응답하면 `not_tasted`, 진행 중인 작업은 `pending`이다. 식사 확인 기록은 있고 맛봄 응답과 진행 중인 작업이 없으면 `taste_unknown`을 반환하며 화면에는 “식사 확인 · 맛봄 미확인”으로 표시한다. B5 기한 종료가 이 경우에 해당한다. 이외에 맛봄 확인이나 진행 중인 작업이 없는 날은 `unrecorded`다. `meal_status`의 `confirmed`·`not_eaten`·`unconfirmed`·`null`로 식사 기록을 따로 구분한다. `unrecorded`이더라도 `meal_status: unconfirmed`이면 미확인으로 표시할 수 있다. 사진 ID는 현재 식사 기록에 연결된 같은 가구의 정리 완료 달력용 이미지에만 실린다. 기록에 연결한 사진이 없거나 삭제·정리 중이면 `null`이다. 표시할 때는 기존 `GET .../images/{image_id}/content`를 호출한다.
 - 주간 균형은 `child_id`, `start_date`, `end_date`, `as_of`, `basis`, `recorded_meals`, `message`, `school_lunch`, `dinner`를 반환한다. 지정한 날짜부터 7일을 조회하고 KST 오늘까지의 자료를 센다. 아직 시작하지 않은 기간은 `as_of: null`이다. 선택한 기관에서 부모가 확인한 점심과 해당 아이가 먹었다고 확인된 저녁을 따로 집계한다. 급식 없음·미확인·먹지 않은 저녁·미래 날짜는 `recorded_meals`에서 제외한다. 급식의 이름 규칙 추정과 미분류 메뉴 수는 `estimated_items`와 `unclassified_items`로 구분한다. 집계는 '기록된 끼니 기준' 식품군 정보이며, 한 끼에서 같은 식품군은 한 번 센다.
+
+### 직접 입력한 도전 채소
+
+부모는 `POST /households/{hid}/challenge/requests`에 목록에 없는 채소 이름을 보낸다. R3 검사가 허용하면 `202`로 검수 대기 상태를 반환하며 `GET`으로 접수 결과를 확인할 수 있다. 검수에서 카탈로그 재료가 연결되어도 기존 도전 선택 API의 알레르기·검수 메뉴 조건을 충족해야 하고, 부모가 선택을 확정한다. `422 CHALLENGE_REQUEST_UNAVAILABLE`은 `error.fields`의 `["body","name"]`에 검수 접수 거절 사유 코드(`invalid_name`, `blocked`, `not_vegetable` 등)를 반환한다. 영문 대소문자만 다른 이름은 같은 접수로 처리한다. `linked`는 카탈로그 연결 완료이며 앱은 “목록에 추가됨”으로 표시할 수 있다. 선택 가능 여부와 “메뉴 준비 중” 표시는 도전 목록의 `selectable`·`reason`을 따른다.
 
 ## C. 급식 등록
 
@@ -233,13 +243,17 @@ Worker에서 NEIS의 점심을 조회하고 행이 있으면 부모의 `confirm_
 
 새 작업은 MySQL 커밋 뒤 Worker에 발행한다. 같은 키와 같은 입력을 다시 보낼 때는 출처가 바뀌거나 사진이 이미 정리됐어도 동일한 `202` 작업 ID를 반환한다. 같은 키의 다른 입력은 `409 IDEMPOTENCY_CONFLICT`다. 작업 상태와 재촬영·칸 확인은 기존 작업 조회 및 응답 API를 사용한다.
 
+급식 등록은 새 요청 키로 제출하더라도 같은 가구·출처의 같은 `image_id` 또는 완전히 같은 NEIS 조회 기간의 진행 중인 작업이 있으면 해당 작업 ID를 반환한다. 이후 같은 키로 다시 보내면 당시 수락한 작업 ID를 반환한다. 등록 응답의 `status: queued`는 접수 응답이다. 재사용한 작업의 현재 상태와 대기 질문은 반환된 `job_id`로 작업 조회에서 확인한다.
+
 ## D. 월간 리포트(구독 옵션)
 
 | 메서드 · 경로 | 기능 | 주요 입력 → 응답 |
 | --- | --- | --- |
-| POST /households/{hid}/monthly-reports | 리포트 생성 작업 시작 · 부모 | 대상 월, 데이터 출처(`demo_30d` 가상 30일 데이터) → 작업 |
-| GET /households/{hid}/monthly-reports | 리포트 목록 | 페이지 → 월·생성 시각·데이터 출처 |
-| GET /households/{hid}/monthly-reports/{report_id} | 리포트 상세 | 리포트 ID → 식품군 균형·맛봄 추이·다음 달 메뉴, '기록된 끼니 기준' 끼니 수·제외 끼니 수 |
+| POST /households/{hid}/monthly-reports | 리포트 생성 작업 시작 · 부모 | 아이 ID, 대상 월, 데이터 출처(`demo_30d`) → `202 {job_id}` |
+| GET /households/{hid}/monthly-reports | 리포트 목록 · 부모 | 커서 페이지 → 월·생성 시각·데이터 출처 |
+| GET /households/{hid}/monthly-reports/{report_id} | 리포트 상세 · 부모 | 리포트 ID → 식품군 균형·맛봄 추이·다음 달 메뉴, '기록된 끼니 기준' 끼니 수·제외 끼니 수 |
+
+요청의 `child_id`는 가구 프로필에 등록된 아이 ID다. 서버의 한국 날짜를 기준으로 이번 달이면 오늘을 `as_of`로 저장하고, 지난달이면 생략한다. 앱이 보낸 `as_of`는 무시하며 앞으로 올 달은 `422 FUTURE_REPORT_MONTH`다. 동일 가구·아이·월의 요청은 진행 중이거나 완료된 작업 ID를 재사용한다. 기존 작업이 실패한 경우 다음 요청이 새 작업을 생성한다. 이번 달은 새 작업을 만들 때 서버 날짜를 다시 기록한다. 완료된 리포트의 집계 기준일은 유지한다. 전체 월 집계 시연에는 완료된 2026-10을 사용한다. 일반 작업 조회에서 상태를 확인하고 완료 후 같은 ID로 상세를 읽는다. 목록은 완료된 리포트만 최신 월부터 반환한다. 목록과 상세의 `data_source: mock`은 요청 `demo_30d`에 대응한다. 상세의 `report`에 `end_date`, `complete`, 제공된 점심과 확인된 저녁의 끼니 수, 미확인·미기록·먹지 않은 저녁 수, `next_month_note`, `next_month_held`가 포함된다.
 
 월간 자동 발송과 결제는 구현하지 않는다. 구독 여부 확인 경로는 수익 구조가 확정된 뒤 추가한다(팀 결정 필요).
 

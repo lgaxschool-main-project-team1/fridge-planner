@@ -25,7 +25,7 @@ Map<String, Object?> _challenge(String vegetable) => {
     };
 
 /// 저장된 토큰으로 복원한 부모 실연동 세션. [challengeGate]가 있으면 도전 조회 응답을 그때까지 붙잡는다.
-Future<Session> _liveSession({required String vegetable, Completer<void>? challengeGate}) async {
+Future<Session> _liveSession({required String vegetable, Completer<void>? challengeGate, Map<String, List<Map<String, Object?>>>? plates}) async {
   final exp = DateTime.now().add(const Duration(minutes: 10)).millisecondsSinceEpoch;
   SharedPreferences.setMockInitialValues({'mode': 'live'});
   FlutterSecureStorage.setMockInitialValues({'oneeat_access_token': 'T1', 'oneeat_access_token_exp': '$exp'});
@@ -69,6 +69,10 @@ Future<Session> _liveSession({required String vegetable, Completer<void>? challe
         return _json(_challenge(vegetable));
       }
       if (path.endsWith('/dinner-plans')) return _json({'items': <Object>[], 'next_cursor': null});
+      if (plates != null && path.endsWith('/plate-calendar')) {
+        final month = req.url.queryParameters['month']!;
+        return _json({'child_id': req.url.queryParameters['child_id'], 'month': month, 'days': plates[month] ?? const []});
+      }
       return _json({}, 404);
     }),
   );
@@ -119,5 +123,33 @@ void main() {
     expect(notified, greaterThan(before)); // 도전 상태 변경이 홈 구독자(AppModel)에게 전달된다
     expect(find.text('오늘은 도전 쉬기'), findsOneWidget);
     expect(find.text('🥦 브로콜리 · 가구 공통'), findsOneWidget);
+  });
+
+  testWidgets('실연동 홈 도장 수는 서버 접시 달력의 맛봄 기록(도전 14일·지금 채소)으로 센다', (tester) async {
+    Map<String, Object?> d(String date, String status, String veg) =>
+        {'date': date, 'status': status, 'meal_status': 'confirmed', 'vegetable': veg, 'image_id': null};
+    // 도전 시작 2026-11-30(브로콜리) → 11월·12월을 함께 본다
+    final s = await _liveSession(vegetable: '브로콜리', plates: {
+      '2026-11': [d('2026-11-29', 'tasted', '브로콜리'), d('2026-11-30', 'tasted', '브로콜리')], // 11/29는 시작 전
+      '2026-12': [d('2026-12-01', 'not_tasted', '브로콜리'), d('2026-12-02', 'tasted', '당근'), d('2026-12-03', 'tasted', '브로콜리')],
+    });
+    final m = AppModel(s);
+    addTearDown(m.dispose);
+    await _pumpHome(tester, m);
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.textContaining('한 입 도장 2', findRichText: true), findsOneWidget); // 11/30·12/3
+    expect(m.challenge.tastedCount('k1'), 0); // 기기 안 기록은 쓰지 않는다
+  });
+
+  testWidgets('서버 접시 달력을 받기 전에는 도장 수를 0으로 단정하지 않는다', (tester) async {
+    final s = await _liveSession(vegetable: '브로콜리'); // 접시 달력 조회는 404(받지 못함)
+    final m = AppModel(s);
+    addTearDown(m.dispose);
+    await _pumpHome(tester, m);
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.textContaining('한 입 도장 –', findRichText: true), findsOneWidget);
+    expect(find.textContaining('한 입 도장 0', findRichText: true), findsNothing);
   });
 }
