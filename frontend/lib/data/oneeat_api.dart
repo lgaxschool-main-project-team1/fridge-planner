@@ -91,6 +91,9 @@ class OneEatApi {
     return ChallengeSettings.fromJson(Json.from(j as Map));
   }
 
+  Future<ChallengeShareCard> challengeShareCard(String hid, String challengeId) async =>
+      ChallengeShareCard.fromJson(await c.post('/v1/households/$hid/challenges/$challengeId/share-card'));
+
   // ── 접시 달력·주간 균형(#114, R6 PR 270): 가구 구성원이 아이별로 읽기만 한다 ──
   /// [month]는 'YYYY-MM'. 그달 날짜 전체를 오름차순으로 받는다.
   Future<PlateCalendar> plateCalendar(String hid, String childId, String month) async => PlateCalendar.fromJson(
