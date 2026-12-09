@@ -15,9 +15,10 @@ import 'school_meal_screens.dart';
 
 const _wd = ['', '월', '화', '수', '목', '금', '토', '일'];
 
-/// HTML lunch() — 날짜별 급식 · 월 달력.
-/// 시연: 아이별 예시 급식. 실연동: 가구 급식 출처의 부모 확인 급식(`GET /households/{hid}/school-meals`, 그래프 C).
-/// 부모는 여기서 출처를 정하고 NEIS·식단표 사진으로 급식을 가져온다(확인한 급식만 저장).
+/// HTML lunch() — 아이별 날짜별 급식 · 월 달력.
+/// 시연: 아이별 예시 급식. 실연동: 아이마다 정한 급식 출처의 부모 확인 급식
+/// (`GET /households/{hid}/school-meals?child_id=`, 그래프 C). 형제가 다른 기관에 다닐 수 있다.
+/// 부모는 여기서 아이별 출처를 정하고 NEIS·식단표 사진으로 급식을 가져온다(확인한 급식만 저장).
 class LunchScreen extends StatefulWidget {
   const LunchScreen({super.key, this.kidId});
   final String? kidId;
@@ -51,10 +52,7 @@ class _LunchScreenState extends State<LunchScreen> {
       _sel = m.today;
       _year = m.today.year;
       _month = m.today.month;
-      // 실연동은 가구별로 기기에 남겨 화면을 다시 열어도 같은 사진으로 등록을 이어 간다
-      _photoImport = m.isDemo
-          ? SchedulePhotoImport(scope: 'demo')
-          : SchedulePhotoImport(prefs: m.session.prefs, scope: m.session.householdId!);
+      _photoImport = _photoImportFor(m, _kid);
       _inited = true;
       _refresh();
     }
@@ -62,17 +60,41 @@ class _LunchScreenState extends State<LunchScreen> {
 
   AppModel get _m => AppScope.read(context);
 
+  /// 올린 식단표 사진은 아이(기관)별로 남긴다. 실연동은 기기에 남겨 화면을 다시 열어도 같은 사진으로 등록을 이어 간다.
+  static SchedulePhotoImport _photoImportFor(AppModel m, String? kid) => m.isDemo
+      ? SchedulePhotoImport(scope: 'demo:$kid')
+      : SchedulePhotoImport(prefs: m.session.prefs, scope: '${m.session.householdId!}:$kid');
+
+  /// 다른 아이를 고르면 그 아이의 출처·급식으로 바꾼다.
+  void _selectKid(String id) {
+    if (id == _kid) return;
+    setState(() {
+      _kid = id;
+      _gen++; // 이전 아이의 늦은 응답은 버린다
+      _meals = const {};
+      _sourceId = null;
+      _source = null;
+      _err = null;
+      _photoImport = _photoImportFor(_m, id);
+    });
+    _refresh();
+  }
+
   /// 실연동은 급식 목록·출처를, 시연은 체험용 출처만 다시 읽는다(시연 달력은 예시 급식 그대로).
   void _refresh() => _m.isDemo ? _loadDemoSource() : _load();
 
   Future<void> _loadDemoSource() async {
-    final st = await _m.schoolMeals.source();
-    if (mounted) setState(() => _source = st.source);
+    final kid = _kid;
+    if (kid == null) return;
+    final st = await _m.schoolMeals.source(kid);
+    if (mounted && kid == _kid) setState(() => _source = st.source);
   }
   String get _hid => _m.session.householdId!;
   String? get _savedJob => _m.session.prefs.getString(schoolMealJobKey(_hid));
 
   Future<void> _load() async {
+    final kid = _kid;
+    if (kid == null) return;
     final gen = ++_gen;
     final m = _m;
     final first = DateTime(_year, _month, 1), last = DateTime(_year, _month + 1, 0);
@@ -81,11 +103,11 @@ class _LunchScreenState extends State<LunchScreen> {
       _err = null;
     });
     try {
-      final (sourceId, items) = await m.schoolMeals.meals(ymd(first), ymd(last));
+      final (sourceId, items) = await m.schoolMeals.meals(kid, ymd(first), ymd(last));
       MealSource? source = _source;
       if (m.session.isParent) {
         try {
-          source = (await m.schoolMeals.source()).source;
+          source = (await m.schoolMeals.source(kid)).source;
         } on ApiException {
           // 출처 이름은 보조 정보라 실패해도 급식 목록은 보여 준다
         }
@@ -142,7 +164,7 @@ class _LunchScreenState extends State<LunchScreen> {
                   ])
                 : RefreshIndicator(
                     onRefresh: _load,
-                    child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: _live(m)),
+                    child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: _live(m, kids, k)),
                   ),
           ),
         ]),
@@ -154,7 +176,8 @@ class _LunchScreenState extends State<LunchScreen> {
         for (final x in kids)
           Tap(
             label: x.name,
-            onTap: () => setState(() => _kid = x.id),
+            selected: x.id == k?.id,
+            onTap: () => _selectKid(x.id),
             child: Container(
               height: 44,
               padding: const EdgeInsets.fromLTRB(4, 0, 14, 0),
@@ -174,10 +197,17 @@ class _LunchScreenState extends State<LunchScreen> {
 
   // ───────────────────────── 실연동 ─────────────────────────
 
-  List<Widget> _live(AppModel m) {
+  List<Widget> _live(AppModel m, List<KidView> kids, KidView? k) {
+    if (k == null) {
+      return const [
+        NoticeCard(title: '아이를 먼저 등록해 주세요', body: '내 가족에서 아이를 등록하면 아이마다 다니는 곳의 급식을 연결할 수 있어요.'),
+      ];
+    }
     final parent = m.session.isParent;
     final saved = parent ? _savedJob : null;
     return [
+      _kidChips(kids, k),
+      const SizedBox(height: 12),
       if (saved != null) ...[
         NoticeCard(
           title: '마치지 않은 급식 등록이 있어요',
@@ -188,14 +218,14 @@ class _LunchScreenState extends State<LunchScreen> {
         ),
         const SizedBox(height: 12),
       ],
-      _sourceCard(parent),
+      _sourceCard(parent, k),
       const SizedBox(height: 12),
       if (_err != null) ...[
         NoticeCard(title: _err!.userMessage, tone: ChipKind.warn, action: '다시 불러오기', onAction: _load),
         const SizedBox(height: 12),
       ],
       if (_sourceId != null) ...[
-        _liveDayCard(),
+        _liveDayCard(k),
         const SizedBox(height: 12),
         _calendar(dayTap: (d) => _meals.containsKey(ymd(d)), short: _shortOf, demo: false),
         const SizedBox(height: 8),
@@ -206,20 +236,20 @@ class _LunchScreenState extends State<LunchScreen> {
     ];
   }
 
-  Widget _sourceCard(bool parent) {
+  Widget _sourceCard(bool parent, KidView k) {
     final src = _source;
     if (_loading && _sourceId == null && _err == null) {
       return const CardBox(child: Center(child: CircularProgressIndicator(color: C.ink)));
     }
     if (!parent) {
       return _sourceId == null
-          ? const NoticeCard(title: '아직 연결된 급식이 없어요', body: '부모가 급식 출처를 정하고 확인하면 여기에 보여요. 급식 정보가 없어도 저녁 추천은 계속돼요.')
+          ? NoticeCard(title: '${k.name}의 급식이 아직 연결되지 않았어요', body: '부모가 급식 출처를 정하고 확인하면 여기에 보여요. 급식 정보가 없어도 저녁 추천은 계속돼요.')
           : const SizedBox.shrink();
     }
     if (src == null) {
       return NoticeCard(
-        title: '아이 급식을 연결해 주세요',
-        body: '초등학교는 NEIS에서, 유치원·어린이집은 식단표 사진으로 가져와요. 급식 정보가 없어도 저녁 추천은 "급식 정보 없음"으로 계속돼요.',
+        title: '${k.name}의 급식을 연결해 주세요',
+        body: '아이마다 다니는 곳을 따로 정해요. 초등학교는 NEIS에서, 유치원·어린이집은 식단표 사진으로 가져와요. 급식 정보가 없어도 저녁 추천은 "급식 정보 없음"으로 계속돼요.',
         action: '급식 출처 정하기',
         onAction: _openSource,
       );
@@ -229,11 +259,12 @@ class _LunchScreenState extends State<LunchScreen> {
         Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${k.name}의 급식', style: T.c12m),
               Text(src.institutionName, style: T.t18),
               Text('${src.kindName} · ${src.isNeis ? 'NEIS 조회와 식단표 사진' : '식단표 사진'}', style: T.c13m),
             ]),
           ),
-          Tap(label: '급식 출처 바꾸기', onTap: _openSource, child: Text('바꾸기', style: T.s(14, 20, w: FontWeight.w600, c: C.tealInk))),
+          Tap(label: '${k.name} 급식 출처 바꾸기', onTap: _openSource, child: Text('바꾸기', style: T.s(14, 20, w: FontWeight.w600, c: C.tealInk))),
         ]),
         const SizedBox(height: 14),
         if (src.isNeis) ...[
@@ -305,12 +336,12 @@ class _LunchScreenState extends State<LunchScreen> {
     return lunch.items.isEmpty ? '' : lunch.items.first.menu;
   }
 
-  Widget _liveDayCard() {
+  Widget _liveDayCard(KidView k) {
     final list = _meals[ymd(_sel)] ?? const <SchoolMealDay>[];
     final isToday = _sel == _m.today;
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _dayHead(isToday, _source?.institutionName ?? ''),
+        _dayHead(isToday, _source?.institutionName ?? k.name),
         const SizedBox(height: 8),
         if (list.isEmpty)
           Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text('확인된 급식이 없어요', style: T.c13m))
@@ -342,8 +373,11 @@ class _LunchScreenState extends State<LunchScreen> {
 
   Future<void> _openSource() async {
     final m = _m;
-    final changed = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => AppScope(model: m, child: const MealSourceScreen())));
-    if (changed == true && mounted) _refresh();
+    final kid = m.kids.where((x) => x.id == _kid).firstOrNull;
+    if (kid == null) return;
+    final changed = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(builder: (_) => AppScope(model: m, child: MealSourceScreen(childId: kid.id, childName: kid.name))));
+    if (changed == true && mounted && kid.id == _kid) _refresh();
   }
 
   /// 서버가 만든 급식 등록 작업 ID를 가구별로 먼저 남긴다. 응답을 기다리는 사이 화면을 닫아도
@@ -363,12 +397,13 @@ class _LunchScreenState extends State<LunchScreen> {
   }
 
   Future<void> _importNeis() async {
-    if (_starting) return;
+    final kid = _kid;
+    if (_starting || kid == null) return;
     final m = _m;
     final first = DateTime(_year, _month, 1), last = DateTime(_year, _month + 1, 0);
     setState(() => _starting = true);
     try {
-      final id = await m.schoolMeals.importNeis(ymd(first), ymd(last));
+      final id = await m.schoolMeals.importNeis(kid, ymd(first), ymd(last));
       await _rememberJob(m, id); // 화면이 닫혀도 작업 ID는 남긴다
       if (mounted) await _openJob(id);
     } on ApiException catch (e) {
@@ -385,7 +420,8 @@ class _LunchScreenState extends State<LunchScreen> {
   /// 업로드는 됐지만 등록(imports)이 끝나지 않은 사진이 있으면, 다시 누를 때 업로드 없이 등록만 다시 보낸다(PR 269 리뷰).
   Future<void> _importPhoto() async {
     final src = _source;
-    if (_starting || src == null) return;
+    final kid = _kid;
+    if (_starting || src == null || kid == null) return;
     final m = _m;
     final imp = _photoImport;
     if (imp.pending != null) setState(() => _starting = true);
@@ -404,7 +440,7 @@ class _LunchScreenState extends State<LunchScreen> {
             return null;
           }
         },
-        register: m.schoolMeals.importPhoto,
+        register: (institution, imageId) => m.schoolMeals.importPhoto(kid, institution, imageId),
         // 작업 ID를 먼저 남긴 뒤 대기 사진을 정리한다(화면이 닫혀 있어도)
         onAccepted: (id) => _rememberJob(m, id),
       );

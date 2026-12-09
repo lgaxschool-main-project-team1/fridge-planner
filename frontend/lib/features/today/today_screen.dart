@@ -14,6 +14,8 @@ import '../dinner/dinner_flow_screen.dart';
 import '../dinner/plan_screen.dart';
 import '../lunch/lunch_screen.dart';
 import '../family/onboarding_screen.dart';
+import '../jobs/job_runner.dart' show ymd;
+import 'home_lunch.dart';
 import 'meal_record_card.dart';
 
 const _wd = ['', '월', '화', '수', '목', '금', '토', '일'];
@@ -55,6 +57,7 @@ class TodayScreen extends StatelessWidget {
           color: C.ink,
           onRefresh: () async {
             if (m.isDemo) return;
+            m.homeLunch?.refresh(); // 급식 카드는 카드 안에서 오류를 보여 준다
             // 가족 조회와 저녁 상태 복원의 실패를 나눠서 알린다
             try {
               await m.session.refreshFamily();
@@ -165,9 +168,22 @@ class _LunchCarouselState extends State<_LunchCarousel> {
 
   @override
   Widget build(BuildContext context) {
+    final hl = AppScope.of(context).homeLunch;
+    return hl == null ? _card(context, null) : ListenableBuilder(listenable: hl, builder: (context, _) => _card(context, hl));
+  }
+
+  /// [hl]: 실연동 급식 조회(아이마다 자기 기관 급식). 시연은 null이고 아이별 예시 급식을 쓴다.
+  Widget _card(BuildContext context, HomeLunch? hl) {
     final m = AppScope.of(context);
     final kids = m.kids;
     final day = m.today.add(Duration(days: widget.tomorrow ? 1 : 0));
+    final date = ymd(day);
+    // 넘겨 보기 전에 모든 아이 급식을 미리 받아 둔다(아이마다 기관이 다를 수 있다)
+    if (hl != null) {
+      for (final k in kids) {
+        hl.ensure(k.id, date);
+      }
+    }
     final n = kids.isEmpty ? 1 : kids.length;
     final cur = _page % n;
     return Container(
@@ -182,7 +198,7 @@ class _LunchCarouselState extends State<_LunchCarousel> {
             child: Row(children: [
               Text('${widget.tomorrow ? '내일' : '오늘'} 점심 급식', style: T.s(15, 22, w: FontWeight.w700)),
               const SizedBox(width: 8),
-              SourceBadge(m.isDemo ? SourceKind.mock : SourceKind.pending),
+              SourceBadge(m.isDemo ? SourceKind.mock : SourceKind.live),
               const Spacer(),
               Text('${cur + 1} / $n', style: T.s(13, 18, w: FontWeight.w600, c: C.disabled)),
               const SizedBox(width: 4),
@@ -203,6 +219,7 @@ class _LunchCarouselState extends State<_LunchCarousel> {
                   itemBuilder: (context, i) {
                     final k = kids[i % n];
                     final l = m.isDemo ? demoLunchOf(k.id, day) : null;
+                    final live = hl?.day(k.id, date);
                     return Tap(
                       label: '${k.name} 급식 보기',
                       onTap: () => _openLunch(context, k.id),
@@ -216,7 +233,7 @@ class _LunchCarouselState extends State<_LunchCarousel> {
                               Text.rich(TextSpan(children: [
                                 TextSpan(text: k.name, style: T.s(15, 21, w: FontWeight.w700)),
                                 TextSpan(
-                                    text: '  ${k.place ?? ''}${l == null ? '' : ' · ${l.groups}'}',
+                                    text: '  ${k.place ?? ''}${l != null ? ' · ${l.groups}' : (live?.allergyUnknown ?? false) ? ' · 알레르기 번호 미확인' : ''}',
                                     style: T.s(12, 17, c: C.disabled)),
                               ]), maxLines: 1, overflow: TextOverflow.ellipsis),
                               if (l != null)
@@ -230,8 +247,10 @@ class _LunchCarouselState extends State<_LunchCarousel> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 )
+                              else if (m.isDemo)
+                                Text('급식이 없는 날이에요', style: T.s(13, 19, c: C.mute))
                               else
-                                Text(m.isDemo ? '급식이 없는 날이에요' : '급식 정보 없음 · 급식 연동 준비 중이에요', style: T.s(13, 19, c: C.mute)),
+                                _liveLine(m, hl!, k.id, date, live),
                             ]),
                           ),
                         ]),
@@ -255,8 +274,37 @@ class _LunchCarouselState extends State<_LunchCarousel> {
     );
   }
 
-  void _openLunch(BuildContext context, String? kidId) =>
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => AppScope(model: AppScope.read(context), child: LunchScreen(kidId: kidId))));
+  /// 실연동 한 줄. 확인된 점심이 없으면 '급식 정보 없음'으로 말하고, 급식이 없다고 확인한 날과 구분한다.
+  Widget _liveLine(AppModel m, HomeLunch hl, String childId, String date, HomeLunchDay? live) {
+    Widget note(String t) => Text(t, style: T.s(13, 19, c: C.mute), maxLines: 1, overflow: TextOverflow.ellipsis);
+    if (live == null) {
+      // 처음 받는 중이거나 실패(이전 값이 있으면 받는 동안 그대로 보여 준다)
+      if (hl.error(childId, date) != null) return note('급식을 불러오지 못했어요 · 아래로 당겨 다시 불러와 주세요');
+      return note('급식을 불러오고 있어요');
+    }
+    if (!live.hasSource) {
+      return note(m.session.isParent ? '급식 정보 없음 · 눌러서 급식을 연결해 주세요' : '급식 정보 없음 · 부모가 급식을 연결하면 보여요');
+    }
+    final lunch = live.lunch;
+    if (lunch == null) return note('급식 정보 없음 · 확인된 점심 급식이 없어요');
+    if (lunch.confirmedEmpty || lunch.items.isEmpty) return note('급식이 없는 날이에요');
+    final rest = [for (final x in lunch.items.skip(1)) x.menu];
+    return Text.rich(
+      TextSpan(children: [
+        TextSpan(text: lunch.items.first.menu, style: T.s(13, 19, w: FontWeight.w700)),
+        if (rest.isNotEmpty) TextSpan(text: ' · ${rest.join(' · ')}', style: T.s(13, 19, c: C.mute)),
+      ]),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+  }
+
+  Future<void> _openLunch(BuildContext context, String? kidId) async {
+    final m = AppScope.read(context);
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => AppScope(model: m, child: LunchScreen(kidId: kidId))));
+    // 급식 화면에서 출처를 정하거나 급식을 확인·저장했을 수 있다
+    m.homeLunch?.refresh();
+  }
 }
 
 /// HTML .fz1 — 오늘 저녁 히어로. 작업 상태에 따라 시작·진행·후보·보류를 보여 준다.

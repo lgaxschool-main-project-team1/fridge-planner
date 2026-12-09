@@ -14,13 +14,24 @@ from pymysql.err import OperationalError
 from app.api import school_meals
 from app.api.auth import AuthenticatedUser, HouseholdMembership
 from app.db.connection import open_mysql
-from app.db.households.meal_source import MealSource, MealSourceVersionConflict, update_meal_source
 from app.db import school_meals as school_store
+from app.db.households.meal_source import (
+    MealSource,
+    MealSourceVersionConflict,
+    update_child_meal_source,
+)
 from app.db.school_meals import SchoolMealSaveConflict, retry_schedule_cleanup, save_school_meals
 from app.jobs.cleanup_meal_photos import cleanup_meal_photos
 from app.jobs.reader import read_mysql_job_summary
 from app.jobs.worker_claim import ClaimedJob
 from app.worker.tools_factory import tools_for_job
+
+# Two children of the smoke household: siblings may attend different institutions.
+CHILD, SIBLING = str(uuid4()), str(uuid4())
+
+
+def update_meal_source(connection, *, child_id: str = CHILD, **kwargs):
+    return update_child_meal_source(connection, child_id=child_id, **kwargs)
 
 
 def verify_meal_source(household: str, actor: str, job_id: str) -> None:
@@ -70,7 +81,7 @@ def verify_meal_source(household: str, actor: str, job_id: str) -> None:
     assert context["school_schedules"][0]["items"][0]["menu"] == "현미밥"
     member = AuthenticatedUser(actor, frozenset({household}))
     response = Response()
-    query = school_meals.SchoolMealQuery(start=meal_date, end=meal_date)
+    query = school_meals.SchoolMealQuery(child_id=CHILD, start=meal_date, end=meal_date)
     result = school_meals.list_school_meals(UUID(household), response, member, query)
     assert result.source_id == source.source_id
     assert [item.meal for item in result.items] == [
@@ -86,9 +97,37 @@ def verify_meal_source(household: str, actor: str, job_id: str) -> None:
         UUID(household),
         Response(),
         member,
-        school_meals.SchoolMealQuery(start=meal_date, end=meal_date, meal="lunch"),
+        school_meals.SchoolMealQuery(child_id=CHILD, start=meal_date, end=meal_date, meal="lunch"),
     )
     assert lunch_only.items == [result.items[1]]
+    # The sibling has no source yet: the first child's lunch is not shown for them.
+    sibling_query = school_meals.SchoolMealQuery(child_id=SIBLING, start=meal_date, end=meal_date)
+    sibling = school_meals.list_school_meals(UUID(household), Response(), member, sibling_query)
+    assert sibling.source_id is None and sibling.items == []
+    # Graph A keeps the sibling without a source, so their lunch counts as unknown.
+    sources = dinner.load_menu_context(household, meal_date)["school_sources"]
+    assert [(row["child_id"], row["source_id"]) for row in sources] == [
+        (CHILD, source.source_id),
+        (SIBLING, None),
+    ]
+    daycare = MealSource("daycare", "스모크 어린이집", "photo:스모크 어린이집")
+    with open_mysql() as connection:
+        assert update_meal_source(
+            connection,
+            child_id=SIBLING,
+            household_id=household,
+            user_id=actor,
+            expected_version=0,
+            source=daycare,
+        ) == (1, daycare)
+    sibling = school_meals.list_school_meals(UUID(household), Response(), member, sibling_query)
+    assert sibling.source_id == daycare.source_id and sibling.items == []
+    sources = dinner.load_menu_context(household, meal_date)["school_sources"]
+    assert [(row["child_id"], row["source_id"]) for row in sources] == [
+        (CHILD, source.source_id),
+        (SIBLING, daycare.source_id),
+    ]
+    assert [len(row["schedules"]) for row in sources] == [1, 0]
 
     ready = Barrier(2)
 
@@ -114,6 +153,7 @@ def verify_meal_source(household: str, actor: str, job_id: str) -> None:
     changed_result = school_meals.list_school_meals(UUID(household), Response(), member, query)
     assert changed_result.source_id != source.source_id and changed_result.items == []
     print("MySQL meal source: saved photo lunch, source switch, concurrent version guard verified.")
+    print("MySQL meal source: each child reads its own institution in lists and graph A.")
     print("MySQL school meal list: source, meal order, filter and confirmed empty verified.")
 
 
@@ -125,7 +165,7 @@ def verify_photo_import() -> None:
         actor, frozenset({household}), (HouseholdMembership(household, "parent"),)
     )
     request = school_meals.SchoolMealPhotoImport(
-        source_type="photo", institution_name="스모크 유치원", image_id=image_id
+        source_type="photo", child_id=CHILD, institution_name="스모크 유치원", image_id=image_id
     )
 
     with open_mysql() as connection, closing(connection.cursor()) as cursor:
@@ -137,6 +177,20 @@ def verify_photo_import() -> None:
             "INSERT INTO household_membership (household_id, user_id, role) "
             "VALUES (%s, %s, 'parent')",
             (household, actor),
+        )
+        cursor.execute(
+            "INSERT INTO household_profile (household_id, version, profile) VALUES (%s, 1, %s)",
+            (
+                household,
+                json.dumps(
+                    {
+                        "members": [
+                            {"member_id": CHILD, "kind": "child"},
+                            {"member_id": SIBLING, "kind": "child"},
+                        ]
+                    }
+                ),
+            ),
         )
 
     with (
@@ -221,7 +275,10 @@ def verify_elementary_photo_import(home: UUID, user: AuthenticatedUser) -> None:
         )
 
     request = school_meals.SchoolMealPhotoImport(
-        source_type="photo", institution_name=source.institution_name, image_id=image_id
+        source_type="photo",
+        child_id=CHILD,
+        institution_name=source.institution_name,
+        image_id=image_id,
     )
     with (
         patch.dict("os.environ", {"ONEEAT_JOB_READER": "mysql"}),
@@ -297,7 +354,7 @@ def verify_elementary_photo_import(home: UUID, user: AuthenticatedUser) -> None:
 def verify_neis_import(home: UUID, user: AuthenticatedUser) -> None:
     house = str(home)
     request = school_meals.SchoolMealNeisImport(
-        source_type="neis", start="2026-12-01", end="2026-12-31"
+        source_type="neis", child_id=CHILD, start="2026-12-01", end="2026-12-31"
     )
     key = str(uuid4())
     with (
@@ -316,7 +373,10 @@ def verify_neis_import(home: UUID, user: AuthenticatedUser) -> None:
             )
             graph, status, payload = cursor.fetchone()
             assert (graph, status) == ("school_meal", "queued")
-            assert json.loads(payload) == {**request.model_dump(), "source_id": "neis:B10:7654321"}
+            assert json.loads(payload) == {
+                **request.model_dump(exclude={"child_id"}),
+                "source_id": "neis:B10:7654321",
+            }
             cursor.execute(
                 "UPDATE agent_job SET status = 'done' WHERE id = %s", (accepted.job_id,)
             )

@@ -6,6 +6,7 @@ import '../data/demo/demo_school_meal.dart';
 import '../data/job_backend.dart';
 import '../data/school_meal_backend.dart';
 import '../features/challenge/challenge_store.dart';
+import '../features/today/home_lunch.dart';
 import '../features/jobs/job_runner.dart';
 import '../features/meal_views/meal_views.dart';
 import 'session.dart';
@@ -52,6 +53,9 @@ class AppModel extends ChangeNotifier {
   /// 급식(그래프 C): 실연동은 가구 API, 시연은 팀 Mock 시뮬레이터
   late final SchoolMealBackend schoolMeals =
       isDemo ? DemoSchoolMealBackend() : LiveSchoolMealBackend(session.api, session.householdId!, backend);
+
+  /// 실연동 홈 급식 카드(#125). 시연 모드는 시연 데이터를 그대로 쓴다.
+  late final HomeLunch? homeLunch = isDemo ? null : HomeLunch(schoolMeals.meals);
 
   /// 기준일: 시연은 2026-12-01(화), 실연동은 한국 시간 오늘
   DateTime get today {
@@ -117,6 +121,8 @@ class AppModel extends ChangeNotifier {
     if (i == challengeTab && tab != challengeTab) challenge.load();
     // 식후 기록이 끝난 뒤 홈 도장판·달력·균형에 반영되게 세 탭에 들어올 때마다 다시 받는다
     if ((i == 0 || i == challengeTab || i == analysisTab) && tab != i) mealViews?.invalidate();
+    // 가족 탭 등에서 급식을 등록한 뒤 홈에 돌아오면 급식 카드를 다시 받는다
+    if (i == 0 && tab != 0) homeLunch?.invalidate();
     tab = i;
     notifyListeners();
   }
@@ -153,6 +159,7 @@ class AppModel extends ChangeNotifier {
     dinner.dispose();
     challenge.dispose();
     mealViews?.dispose();
+    homeLunch?.dispose();
     super.dispose();
   }
 }

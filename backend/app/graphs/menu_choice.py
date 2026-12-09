@@ -89,6 +89,51 @@ def lunch_food_groups(school_meal: dict[str, Any] | None) -> dict[str, Any]:
     }
 
 
+def merge_lunches(meals: list[dict[str, Any]]) -> dict[str, Any]:
+    """Combine each child's ``build_school_meal`` result into one lunch for A2-A4.
+
+    Children may attend different institutions (one source per child). Dinner must
+    not overlap any child's confirmed lunch, so the items of every found lunch are
+    joined (same menu name once). One source keeps the tool result unchanged. Status
+    follows ``build_school_meal``: every item mapped -> ok (cached only if all were
+    cached), some -> partial, none -> mapping_failed. No found lunch -> none, with
+    ``confirmed_no_meal`` only when every child had a confirmed day without a meal.
+    A child without a source enters as a lunch without data (no ``reason``), so one
+    child's "no meal" is never reported as the whole household's.
+    """
+    if len(meals) == 1:
+        return meals[0]
+    base: dict[str, Any] = {
+        "source_id": None,
+        "source_ids": [meal.get("source_id") for meal in meals],
+        "date": meals[0].get("date") if meals else None,
+        "meal": "lunch",
+        "status": "none",
+        "items": [],
+    }
+    found = [meal for meal in meals if meal.get("status") in LUNCH_FOUND]
+    if not found:
+        reasons = {meal.get("reason") for meal in meals}
+        if meals and reasons == {"confirmed_no_meal"}:
+            base["reason"] = "confirmed_no_meal"
+        elif "conflicting_records" in reasons:
+            base["reason"] = "conflicting_records"
+        return base
+    items: list[dict[str, Any]] = []
+    names: set[Any] = set()
+    for meal in found:
+        for item in meal.get("items") or []:
+            if item.get("menu") not in names:
+                names.add(item.get("menu"))
+                items.append(item)
+    mapped = sum(item.get("main_category") is not None for item in items)
+    if items and mapped == len(items):
+        status = "cached" if all(meal["status"] == "cached" for meal in found) else "ok"
+    else:
+        status = "partial" if mapped else "mapping_failed"
+    return {**base, "status": status, "items": items}
+
+
 def with_today_lunch(counts: dict[str, int] | None, guide: dict[str, Any]) -> dict[str, int]:
     """R6 counts up to yesterday plus 1 per group in today's confirmed lunch (#86)."""
     merged = dict(counts or {})
@@ -103,7 +148,12 @@ class MenuChoiceTools(Protocol):
 
         {"conditions": {...}, "favorite_menu_ids": [...], "recent_menu_ids": [...],
          "food_group_counts": {...}, "school_source_id": str | None,
-         "school_schedules": [...]}  # confirmed lunch rows only
+         "school_schedules": [...],  # confirmed lunch rows only
+         "school_sources": [{"child_id", "source_id", "schedules"}]}  # every child,
+         # source_id None when that child has no source yet
+
+        ``school_sources`` is optional: without it the single ``school_source_id``
+        and ``school_schedules`` are used (contexts made before per-child sources).
 
         ``food_group_counts``: meals per food group over the 7 days before
         ``meal_date`` (today excluded, option 1 in #86).
@@ -207,14 +257,38 @@ def add_menu_choice_nodes(
     def load_menu_context(state: MenuChoiceState) -> dict:
         ctx = tools.load_menu_context(state["household_id"], state["meal_date"])
         conditions, challenge_status = dinner_conditions(ctx, state["meal_date"], tools)
-        source_id = ctx.get("school_source_id")
-        if source_id:
-            conditions["school_meal"] = tools.build_school_meal(
-                ctx.get("school_schedules") or [],
-                source_id=source_id,
-                meal_date=date.fromisoformat(state["meal_date"]),
-                allergies=list(conditions.get("allergies") or []),
+        sources = ctx.get("school_sources")
+        if sources is None:
+            source_id = ctx.get("school_source_id")
+            sources = (
+                [{"source_id": source_id, "schedules": ctx.get("school_schedules") or []}]
+                if source_id
+                else []
             )
+        # Siblings at the same institution share one lunch.
+        unique = list({s["source_id"]: s for s in sources if s.get("source_id")}.values())
+        if unique:
+            meals = [
+                tools.build_school_meal(
+                    source.get("schedules") or [],
+                    source_id=source["source_id"],
+                    meal_date=date.fromisoformat(state["meal_date"]),
+                    allergies=list(conditions.get("allergies") or []),
+                )
+                for source in unique
+            ]
+            if any(not s.get("source_id") for s in sources):
+                # A child without a source: their lunch is unknown, not "no meal".
+                meals.append(
+                    {
+                        "source_id": None,
+                        "date": state["meal_date"],
+                        "meal": "lunch",
+                        "status": "none",
+                        "items": [],
+                    }
+                )
+            conditions["school_meal"] = merge_lunches(meals)
         else:
             # No school or kindergarten registered: same as "급식 정보 없음".
             conditions["school_meal"] = {"status": "none", "items": []}

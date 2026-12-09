@@ -51,10 +51,12 @@ Widget _chip(String label, bool on, VoidCallback onTap) => Tap(
 
 // ───────────────────────── 급식 출처 설정(부모) ─────────────────────────
 
-/// 급식 출처: 초등학교는 NEIS 학교 검색으로, 유치원·어린이집은 기관 이름으로 정한다(부모만).
-/// 저장하면 true로 닫힌다.
+/// 아이 한 명의 급식 출처: 초등학교는 NEIS 학교 검색으로, 유치원·어린이집은 기관 이름으로 정한다(부모만).
+/// 형제가 다른 기관에 다닐 수 있어 출처는 아이마다 따로 정한다. 저장하면 true로 닫힌다.
 class MealSourceScreen extends StatefulWidget {
-  const MealSourceScreen({super.key});
+  const MealSourceScreen({super.key, required this.childId, required this.childName});
+  final String childId;
+  final String childName;
   @override
   State<MealSourceScreen> createState() => _MealSourceScreenState();
 }
@@ -89,7 +91,7 @@ class _MealSourceScreenState extends State<MealSourceScreen> {
 
   Future<void> _load() async {
     try {
-      final st = await _m.schoolMeals.source();
+      final st = await _m.schoolMeals.source(widget.childId);
       if (!mounted) return;
       setState(() {
         _st = st;
@@ -143,10 +145,10 @@ class _MealSourceScreenState extends State<MealSourceScreen> {
       _err = null;
     });
     try {
-      final saved = await _m.schoolMeals.putSource(
+      final saved = await _m.schoolMeals.putSource(widget.childId,
           expectedVersion: st.version, kind: _kind, schoolId: school?.schoolId, institutionName: school == null ? _name.text : null);
       if (!mounted) return;
-      showToast('급식 출처를 ${saved.source?.institutionName ?? ''}(으)로 정했어요');
+      showToast('${widget.childName} 급식을 ${saved.source?.institutionName ?? ''}(으)로 정했어요');
       Navigator.of(context).pop(true);
       return;
     } on ApiException catch (e) {
@@ -157,6 +159,7 @@ class _MealSourceScreenState extends State<MealSourceScreen> {
       } else {
         setState(() => _err = switch (e.code) {
               'SCHOOL_NOT_FOUND' => '이 학교를 찾을 수 없어요. 다시 검색해 주세요.',
+              'CHILD_NOT_FOUND' => '가족 정보에서 아이를 찾을 수 없어요. 내 가족에서 다시 확인해 주세요.',
               'SCHOOL_DIRECTORY_UNAVAILABLE' => '학교 정보를 잠시 후 다시 확인해 주세요.',
               _ => e.userMessage,
             });
@@ -188,7 +191,7 @@ class _MealSourceScreenState extends State<MealSourceScreen> {
                     : ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
                         CardBox(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('지금 연결된 급식', style: T.c12m),
+                            Text('${widget.childName}의 급식', style: T.c12m),
                             const SizedBox(height: 4),
                             Text(cur == null ? '아직 정하지 않았어요' : cur.institutionName, style: T.t18),
                             if (cur != null) Text('${cur.kindName} · ${cur.isNeis ? 'NEIS 조회와 식단표 사진' : '식단표 사진'}', style: T.c13m),
@@ -197,7 +200,7 @@ class _MealSourceScreenState extends State<MealSourceScreen> {
                         const SizedBox(height: 12),
                         const NoticeCard(
                           title: '어떤 경로든 부모가 확인한 급식만 저장해요',
-                          body: '초등학교는 NEIS에서 가져오고, 유치원·어린이집은 식단표 사진으로 등록해요. 급식 정보가 없어도 저녁 추천은 계속돼요.',
+                          body: '아이마다 다니는 곳을 따로 정해요. 초등학교는 NEIS에서 가져오고, 유치원·어린이집은 식단표 사진으로 등록해요. 급식 정보가 없어도 저녁 추천은 계속돼요.',
                         ),
                         const SizedBox(height: 16),
                         Seg(

@@ -146,11 +146,15 @@ class OneEatApi {
     return ([for (final x in (j['items'] as List? ?? const [])) SchoolSummary.fromJson(Json.from(x as Map))], (j['next_page'] as num?)?.toInt());
   }
 
-  /// 급식 출처(부모만, 구성원은 403)
-  Future<MealSourceState> mealSource(String hid) async => MealSourceState.fromJson(await c.get('/v1/households/$hid/meal-source'));
+  /// 아이별 급식 출처(부모만, 구성원은 403). 프로필의 아이 순서이고, 출처가 없는 아이는 version 0·source null.
+  Future<List<MealSourceState>> mealSources(String hid) async {
+    final j = await c.get('/v1/households/$hid/meal-sources');
+    return [for (final x in (j['items'] as List? ?? const [])) MealSourceState.fromJson(Json.from(x as Map))];
+  }
 
-  /// 초등학교는 [schoolId](neis:…)만 보내고 공식 기관명은 서버가 NEIS에서 정한다. 유치원·어린이집은 [institutionName].
-  Future<MealSourceState> putMealSource(String hid,
+  /// 아이 한 명의 급식 출처를 정한다. 초등학교는 [schoolId](neis:…)만 보내고 공식 기관명은 서버가 NEIS에서 정한다.
+  /// 유치원·어린이집은 [institutionName].
+  Future<MealSourceState> putMealSource(String hid, String childId,
       {required int expectedVersion, required String kind, String? schoolId, String? institutionName}) async {
     final body = <String, Object>{'expected_version': expectedVersion, 'kind': kind};
     if (kind == 'elementary_school') {
@@ -158,26 +162,28 @@ class OneEatApi {
     } else {
       body['institution_name'] = institutionName!.trim();
     }
-    return MealSourceState.fromJson(await c.put('/v1/households/$hid/meal-source', body: body));
+    return MealSourceState.fromJson(await c.put('/v1/households/$hid/meal-sources/$childId', body: body));
   }
 
-  /// 부모가 확인한 급식(활성 구성원). 출처가 없으면 sourceId null과 빈 목록.
-  Future<(String?, List<SchoolMealDay>)> schoolMeals(String hid, String start, String end, {String? meal}) async {
-    final j = await c.get('/v1/households/$hid/school-meals', query: {'start': start, 'end': end, 'meal': meal});
+  /// 그 아이 기관의 부모가 확인한 급식(활성 구성원). 출처가 없으면 sourceId null과 빈 목록.
+  Future<(String?, List<SchoolMealDay>)> schoolMeals(String hid, String childId, String start, String end, {String? meal}) async {
+    final j = await c.get('/v1/households/$hid/school-meals', query: {'child_id': childId, 'start': start, 'end': end, 'meal': meal});
     return (j['source_id'] as String?, [for (final x in (j['items'] as List? ?? const [])) SchoolMealDay.fromJson(Json.from(x as Map))]);
   }
 
-  /// NEIS 급식 가져오기(부모). 날짜 범위가 바뀌면 키 이름이 달라져 새 요청 키가 된다.
-  Future<String> importNeisMeals(String hid, String start, String end) async {
-    final j = await _once('school-meal:neis:$hid:$start:$end',
-        (k) => c.post('/v1/households/$hid/school-meals/imports', body: {'source_type': 'neis', 'start': start, 'end': end}, idem: k));
+  /// 아이의 초등학교 급식을 NEIS에서 가져온다(부모). 아이·날짜 범위가 바뀌면 키 이름이 달라져 새 요청 키가 된다.
+  Future<String> importNeisMeals(String hid, String childId, String start, String end) async {
+    final j = await _once(
+        'school-meal:neis:$hid:$childId:$start:$end',
+        (k) => c.post('/v1/households/$hid/school-meals/imports',
+            body: {'source_type': 'neis', 'child_id': childId, 'start': start, 'end': end}, idem: k));
     return '${j['job_id']}';
   }
 
-  /// 식단표 사진으로 급식 등록(부모). 사진은 먼저 meal_schedule 유형으로 올린다.
-  Future<String> importSchedulePhoto(String hid, String institutionName, String imageId) async {
-    final body = {'source_type': 'photo', 'institution_name': institutionName, 'image_id': imageId};
-    final j = await _once('school-meal:photo:$hid:$imageId:${stableHash(institutionName)}',
+  /// 아이 기관의 식단표 사진으로 급식 등록(부모). 사진은 먼저 meal_schedule 유형으로 올린다.
+  Future<String> importSchedulePhoto(String hid, String childId, String institutionName, String imageId) async {
+    final body = {'source_type': 'photo', 'child_id': childId, 'institution_name': institutionName, 'image_id': imageId};
+    final j = await _once('school-meal:photo:$hid:$childId:$imageId:${stableHash(institutionName)}',
         (k) => c.post('/v1/households/$hid/school-meals/imports', body: body, idem: k));
     return '${j['job_id']}';
   }

@@ -9,7 +9,7 @@ from app.db.connection import open_mysql
 from app.db.dinner_plans import read_recent_confirmed_menu_ids
 from app.db.households.challenge import read_challenge
 from app.db.households.favorite_menus import read_favorite_menus
-from app.db.households.meal_source import read_meal_source
+from app.db.households.meal_source import read_child_meal_source_ids
 from app.db.households.profiles import read_profile_menu_conditions, read_recommendation_child_ids
 from app.db.meal_records import read_meal_records
 from app.db.school_meal_reader import read_confirmed_school_meals
@@ -29,14 +29,23 @@ def build_menu_context(
     conditions: dict[str, Any],
     include_challenge: bool = False,
 ) -> dict[str, Any]:
-    """Build graph A context from trusted household data and meal records."""
+    """Build graph A context from trusted household data and meal records.
+
+    Each child has its own school-meal source. ``school_sources`` lists every
+    child in profile order with today's confirmed lunch rows of that child's
+    source, so graph A can avoid overlapping any of them. A child without a source
+    stays in the list with ``source_id: None`` and no rows: graph A then treats the
+    household lunch as partly unknown instead of "every child confirmed no meal".
+    The weekly food-group counts stay with ``child_id`` (the first child by
+    default) and that child's source. Passing ``school_source_id`` uses only it.
+    """
     day = date.fromisoformat(meal_date)
     week_start = day - timedelta(days=7)
 
     with open_mysql() as connection:
         allergy_conditions = read_profile_menu_conditions(connection, household_id=household_id)
         child_ids = []
-        if child_id is None or recent_menu_ids is None:
+        if child_id is None or recent_menu_ids is None or school_source_id is None:
             child_ids = read_recommendation_child_ids(connection, household_id=household_id)
         if child_id is None:
             child_id = next(iter(child_ids), None)
@@ -51,8 +60,13 @@ def build_menu_context(
         if favorite_menu_ids is None:
             _, favorite_menu_ids = read_favorite_menus(connection, household_id)
         if school_source_id is None:
-            _, source = read_meal_source(connection, household_id=household_id)
-            school_source_id = source.source_id if source else None
+            by_child = read_child_meal_source_ids(
+                connection, household_id=household_id, child_ids=child_ids
+            )
+            school_source_id = by_child.get(child_id) if child_id else None
+            sources = [(child, by_child.get(child)) for child in child_ids]
+        else:
+            sources = [(child_id, school_source_id)]
         challenge_context = {}
         if include_challenge:
             with closing(connection.cursor()) as cursor:
@@ -68,6 +82,14 @@ def build_menu_context(
             if school_source_id
             else []
         )
+        today_rows = {
+            school_source_id: [row for row in schedules if row["date"] == day.isoformat()]
+        }
+        for _, source_id in sources:
+            if source_id and source_id not in today_rows:
+                today_rows[source_id] = read_confirmed_school_meals(
+                    connection, household_id=household_id, source_id=source_id, start=day, end=day
+                )
 
     current_conditions = {**conditions, **allergy_conditions}
     today = [row for row in schedules if row["date"] == day.isoformat()]
@@ -104,4 +126,12 @@ def build_menu_context(
         "food_group_counts": dict(counts),
         "school_source_id": school_source_id,
         "school_schedules": today,
+        "school_sources": [
+            {
+                "child_id": child,
+                "source_id": source_id,
+                "schedules": today_rows[source_id] if source_id else [],
+            }
+            for child, source_id in sources
+        ],
     }
