@@ -33,6 +33,8 @@ class _MonthlyReportsScreenState extends State<MonthlyReportsScreen> {
   JobRunner? _runner;
   bool _starting = false;
   bool _loadingList = false;
+  // 조회 중에 들어온 첫 페이지 재조회 요청(예: 리포트 완료). 지금 조회가 끝나면 한 번 더 읽는다.
+  bool _reloadList = false;
   bool _loadingDetail = false;
   String? _error;
   String? _listError;
@@ -44,7 +46,11 @@ class _MonthlyReportsScreenState extends State<MonthlyReportsScreen> {
   }
 
   Future<void> _loadList({bool more = false}) async {
-    if (_loadingList || (more && _cursor == null)) return;
+    if (more && _cursor == null) return;
+    if (_loadingList) {
+      if (!more) _reloadList = true;
+      return;
+    }
     setState(() {
       _loadingList = true;
       _listError = null;
@@ -66,6 +72,10 @@ class _MonthlyReportsScreenState extends State<MonthlyReportsScreen> {
       if (mounted) setState(() => _listError = '리포트 목록을 읽지 못했어요.');
     } finally {
       if (mounted) setState(() => _loadingList = false);
+    }
+    if (_reloadList && mounted) {
+      _reloadList = false;
+      await _loadList();
     }
   }
 
@@ -239,9 +249,12 @@ class _MonthlyReportsScreenState extends State<MonthlyReportsScreen> {
                       if (!snap.inProgress &&
                           !(snap.status == 'completed' &&
                               snap.resultStatus == 'approved'))
-                        const NoticeCard(
+                        NoticeCard(
                           title: '리포트를 만들지 못했어요',
-                          body: '같은 아이와 달로 다시 생성할 수 있어요.',
+                          // 서버는 기존 작업이 failed일 때만 새 작업을 만든다. 그 밖에는 같은 job_id를 돌려준다.
+                          body: snap.status == 'failed'
+                              ? '같은 아이와 달로 다시 생성할 수 있어요.'
+                              : null,
                         ),
                     if (_loadingDetail)
                       const Center(child: CircularProgressIndicator()),
