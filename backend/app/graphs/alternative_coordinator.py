@@ -28,6 +28,7 @@ from concurrent.futures import ThreadPoolExecutor
 from time import perf_counter
 from typing import Any, Protocol
 
+from app.graphs import agent_log
 from app.graphs.menu_planner import challenge_vegetable
 
 logger = logging.getLogger(__name__)
@@ -189,17 +190,11 @@ class _Run:
         **extra: Any,
     ) -> None:
         elapsed = 0 if started is None else round((self.clock() - started) * 1000)
-        message = {
-            "point": "A7",
-            "agent": agent,
-            "step": step,
-            "choice": choice,
-            "reason": reason,
-            "source": source,
-            "elapsed_ms": elapsed,
-            **extra,
-        }
-        self.messages.append(message)
+        self.messages.append(
+            agent_log.message(
+                "A7", agent, step, choice, reason=reason, source=source, elapsed_ms=elapsed, **extra
+            )
+        )
         logger.info(
             "A7 agent=%s step=%s source=%s choice=%s elapsed_ms=%d",
             agent,

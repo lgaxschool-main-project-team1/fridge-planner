@@ -57,6 +57,7 @@ from typing import Any, Protocol
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
+from app.graphs import agent_log
 from app.graphs import alternative_coordinator as a7
 from app.graphs.fridge_check import (
     FridgeCheckState,
@@ -91,6 +92,8 @@ RESOLUTION_KEYS = ("ingredient_id", "resolution", "basis", "product_id", "proof_
 # Fields of an A8 plan shown on the A9 screen (R4, proposal).
 PLAN_INGREDIENT_FIELDS = ("ingredient_id", "name", "unit", "need_min", "need_max", "to_buy")
 SHOP_OPTION_ID = "shop"
+# A8 next step -> outcome word in ``agent_messages`` (#328 rehearsal record).
+RECHECK_OUTCOMES = {"A9": "ok", "A7": "menu_issue", "resolve": "needs_confirmation"}
 # Fields of a replacement menu shown on the A7 screen (R4, proposal).
 ALTERNATIVE_FIELDS = ("menu_id", "name", "is_new", "child_tip", "main_food_group")
 
@@ -405,6 +408,19 @@ def build_graph_a(tools: GraphATools, checkpointer):
         }
 
     def choose_alternative(state: GraphAState) -> dict:
+        update = _choose_alternative(state)
+        if update.get("hold_reason"):
+            choice = "declined"
+        elif update.get("shopping_chosen"):
+            choice = "shop"
+        else:
+            choice = update["selected_menu"].get("name")
+        update["agent_messages"] = agent_log.appended(
+            state, agent_log.message("A7", "parent", "choose", choice, source="parent")
+        )
+        return update
+
+    def _choose_alternative(state: GraphAState) -> dict:
         result = state["alternatives"]
         options = [
             {
@@ -519,6 +535,19 @@ def build_graph_a(tools: GraphATools, checkpointer):
         else:
             # Not ok without a reason: never approve.
             update["hold_reason"] = "validation_failed"
+        outcome = update.get("hold_reason") or RECHECK_OUTCOMES[update["next_step"]]
+        update["agent_messages"] = agent_log.appended(
+            state,
+            agent_log.message(
+                "A8",
+                "verifier",
+                "recheck",
+                outcome,
+                source="code",
+                menu=state["selected_menu"].get("name"),
+                issues=sorted(codes),
+            ),
+        )
         return update
 
     def route_after_recheck(state: GraphAState) -> str:
@@ -600,6 +629,28 @@ def build_graph_a(tools: GraphATools, checkpointer):
         return update
 
     def approve_plan(state: GraphAState) -> dict:
+        update = _approve_plan(state)
+        result = update.get("result")
+        name = state["selected_menu"].get("name")
+        if result is not None and result["status"] == "rejected":
+            messages = [agent_log.message("A9", "parent", "approve", "rejected", source="parent")]
+        else:
+            if result is None:
+                final = "servings_changed"
+            elif result["status"] == "held":
+                final = f"held:{result['reason']}"
+            else:
+                final = "ok"
+            messages = [
+                agent_log.message("A9", "parent", "approve", "approved", source="parent"),
+                agent_log.message(
+                    "A9", "verifier", "final_recheck", final, source="code", menu=name
+                ),
+            ]
+        update["agent_messages"] = agent_log.appended(state, *messages)
+        return update
+
+    def _approve_plan(state: GraphAState) -> dict:
         plan = state["plan"]
         menu = state["selected_menu"]
         answer = interrupt(

@@ -192,7 +192,7 @@ def supervise(
         return rule_decision, None
     entry: dict[str, Any] = {
         "point": "A6",
-        "rule_action": _action_label(rule_decision),
+        "rule_action": action_label(rule_decision),
         "options": [option["option_id"] for option in options],
     }
     if not options:
@@ -225,8 +225,8 @@ def supervise(
     entry.update(
         source="ai",
         chosen=option_id,
-        chosen_action=_action_label(decision),
-        same_as_rule=_action_label(decision) == entry["rule_action"],
+        chosen_action=action_label(decision),
+        same_as_rule=action_label(decision) == entry["rule_action"],
         note=note[:NOTE_LIMIT] if isinstance(note, str) else None,
         elapsed_ms=round((perf_counter() - started) * 1000),
     )
@@ -240,7 +240,7 @@ def supervise(
     return decision, entry
 
 
-def _action_label(decision: dict[str, Any]) -> str:
+def action_label(decision: dict[str, Any]) -> str:
     """Comparable label: "retake:<zone>/<region>", "ask", "ask_final" or "done"."""
     action = decision.get("action")
     if action == "retake":

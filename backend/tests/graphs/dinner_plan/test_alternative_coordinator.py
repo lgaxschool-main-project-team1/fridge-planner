@@ -406,6 +406,58 @@ def test_second_a7_round_does_not_reuse_the_first_order():
     assert [o["id"] for o in job.pending["options"]] == ["menu:C004", "shop"]
 
 
+def flow(messages):
+    return [(m["point"], m["agent"], m["step"], m["source"], m["choice"]) for m in messages]
+
+
+def test_record_reads_as_one_flow_from_a3_to_a9():
+    tools, runner, job = missing_tofu([TWO_MENUS_AND_SHOP], ScriptedAgents())
+    job = reply(runner, job, {"option_id": "shop"})
+    job = reply(runner, job, {"approved": True})
+
+    assert job.result_status == "approved"
+    assert flow(graph_state(runner, job)["agent_messages"]) == [
+        ("A3", "planner", "order", "rule", "두부 조림"),
+        ("A4", "parent", "choose", "parent", "두부 조림"),
+        ("A6", "supervisor", "decide", "rule", "ask"),
+        ("A7", "supervisor", "route", "ai", "plan_and_shop"),
+        ("A7", "planner", "pick", "ai", "달걀 볶음밥"),
+        ("A7", "shopping", "opinion", "ai", "recommend_buy"),
+        ("A7", "supervisor", "review", "ai", "accept"),
+        ("A7", "supervisor", "integrate", "ai", "shop>menu_1"),
+        ("A7", "parent", "choose", "parent", "shop"),
+        ("A8", "verifier", "recheck", "code", "ok"),
+        ("A9", "parent", "approve", "parent", "approved"),
+        ("A9", "verifier", "final_recheck", "code", "ok"),
+    ]
+
+
+def test_record_with_every_agent_off_keeps_rule_and_parent_steps():
+    _, runner, job = missing_tofu([TWO_MENUS_AND_SHOP], None)
+    job = reply(runner, job, {"option_id": None})
+
+    assert flow(graph_state(runner, job)["agent_messages"]) == [
+        ("A3", "planner", "order", "rule", "두부 조림"),
+        ("A4", "parent", "choose", "parent", "두부 조림"),
+        ("A6", "supervisor", "decide", "rule", "ask"),
+        ("A7", "parent", "choose", "parent", "declined"),
+    ]
+
+
+def test_rejected_plan_is_recorded_without_a_final_recheck():
+    tools = AgentTools(menu([TOFU], []), results=[seen("tofu")])
+    runner, job = choose(tools)
+    job = reply(runner, job, {"image_id": "img-1"})
+    job = reply(runner, job, {"approved": False})
+
+    tail = flow(graph_state(runner, job)["agent_messages"])[-3:]
+    assert tail == [
+        ("A6", "supervisor", "decide", "rule", "done"),
+        ("A8", "verifier", "recheck", "code", "ok"),
+        ("A9", "parent", "approve", "parent", "rejected"),
+    ]
+
+
 def test_graph_runner_rejects_unoffered_ids_with_agents_on():
     _, runner, job = missing_tofu([TWO_MENUS_AND_SHOP], ScriptedAgents())
 
