@@ -1,3 +1,4 @@
+import json
 from contextlib import nullcontext
 from unittest.mock import Mock
 from uuid import uuid4
@@ -11,7 +12,9 @@ from app.api.main import app
 from app.db.households.meal_source import (
     MealSource,
     MealSourceChildNotFound,
+    MealSourceProfileInvalid,
     MealSourceVersionConflict,
+    read_child_meal_sources,
 )
 from app.tools import neis_schools
 from app.tools.neis_schools import SchoolDirectoryUnavailable
@@ -227,3 +230,47 @@ def test_elementary_selection_returns_503_for_malformed_school_metadata(api, mon
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "SCHOOL_DIRECTORY_UNAVAILABLE"
     update.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "body", "reader"),
+    [
+        ("PUT", PATH, BODY, "update_child_meal_source"),
+        (
+            "PUT",
+            PATH,
+            {"expected_version": 0, "kind": "elementary_school", "school_id": "neis:B10:1234567"},
+            "require_meal_source_child",
+        ),
+    ],
+)
+def test_invalid_profile_has_distinct_error_and_skips_neis(
+    api, monkeypatch, method, path, body, reader
+):
+    client, _, _ = api
+    monkeypatch.setattr(meal_source, reader, Mock(side_effect=MealSourceProfileInvalid))
+    school_lookup = Mock()
+    monkeypatch.setattr(meal_source, "get_school_name", school_lookup)
+
+    response = client.request(method, path, json=body)
+
+    assert response.status_code == 500
+    assert response.json()["error"]["code"] == "MEAL_SOURCE_PROFILE_INVALID"
+    assert response.headers["Cache-Control"] == "no-store"
+    school_lookup.assert_not_called()
+
+
+def test_list_with_invalid_stored_child_id_returns_profile_error(api, monkeypatch):
+    client, _, _ = api
+    connection = Mock()
+    connection.cursor.return_value.fetchone.return_value = (
+        json.dumps({"members": [{"kind": "child", "member_id": None}]}),
+    )
+    monkeypatch.setattr(meal_source, "open_mysql", lambda: nullcontext(connection))
+    monkeypatch.setattr(meal_source, "read_child_meal_sources", read_child_meal_sources)
+
+    response = client.get(LIST_PATH)
+
+    assert response.status_code == 500
+    assert response.json()["error"]["code"] == "MEAL_SOURCE_PROFILE_INVALID"
+    assert response.headers["Cache-Control"] == "no-store"
