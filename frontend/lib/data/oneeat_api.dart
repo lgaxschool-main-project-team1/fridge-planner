@@ -96,11 +96,14 @@ class OneEatApi {
   Future<VegetableRequest> requestVegetable(String hid, String name) async => VegetableRequest.fromJson(
       Json.from(await c.post('/v1/households/$hid/challenge/requests', body: {'name': name.trim()}) as Map));
 
-  /// 이 가구의 검수 요청 목록(최근 접수 순, 최대 50개).
-  Future<List<VegetableRequest>> vegetableRequests(String hid) async => [
-        for (final x in (await c.get('/v1/households/$hid/challenge/requests') as List? ?? const []))
-          if (x is Map) VegetableRequest.fromJson(Json.from(x)),
-      ];
+  /// 이 가구의 검수 요청 목록(최근 접수 순, 최대 50개). 목록이 아닌 응답은 빈 목록으로 본다.
+  Future<List<VegetableRequest>> vegetableRequests(String hid) async {
+    final j = await c.get('/v1/households/$hid/challenge/requests');
+    return [
+      for (final x in j is List ? j : const [])
+        if (x is Map) VegetableRequest.fromJson(Json.from(x)),
+    ];
+  }
 
   Future<ChallengeShareCard> challengeShareCard(String hid, String challengeId) async =>
       ChallengeShareCard.fromJson(await c.post('/v1/households/$hid/challenges/$challengeId/share-card'));
