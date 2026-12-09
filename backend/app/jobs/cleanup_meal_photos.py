@@ -10,14 +10,16 @@ from uuid import UUID
 from pymysql.connections import Connection
 
 from app.db.connection import open_mysql
+from app.db.school_meals import retry_schedule_cleanup
 from app.graphs.graph_b import valid_calendar_crop
 from app.tools.images.plate import CalendarCrop, finalize_plate_image
+from app.tools.images.schedule import delete_schedule_image
 from app.tools.images.storage import photo_s3_client
 
 logger = logging.getLogger(__name__)
 
 _PENDING = """
-SELECT job_id, household_id, image_id, calendar_crop
+SELECT job_id, household_id, image_id, calendar_crop, image_type
 FROM meal_photo_cleanup
 WHERE available_at <= UTC_TIMESTAMP(6)
 ORDER BY available_at, job_id, image_id
@@ -46,24 +48,33 @@ def cleanup_meal_photos(
         rows = cursor.fetchall()
 
         completed = pending = 0
-        for job_id, household_id, image_id, raw_crop in rows:
+        for job_id, household_id, image_id, raw_crop, image_type in rows:
             identity = (job_id, household_id, image_id)
             try:
-                bounds = valid_calendar_crop(json.loads(raw_crop)) if raw_crop is not None else None
-                if raw_crop is not None and bounds is None:
-                    logger.warning("Invalid meal photo crop job_id=%s", job_id)
-                result = finalize_plate_image(
-                    image_id,
-                    household_id=UUID(household_id),
-                    crop=CalendarCrop(**bounds) if bounds is not None else None,
-                    s3=s3,
-                    bucket=bucket,
-                )
-                terminal = result["status"] in {"finalized", "deleted"}
-                if not terminal:
-                    logger.warning(
-                        "Meal photo cleanup waiting job_id=%s status=%s", job_id, result["status"]
+                if image_type == "meal_schedule":
+                    terminal = delete_schedule_image(
+                        image_id, household_id=UUID(household_id), s3=s3, bucket=bucket
+                    )["deleted"]
+                else:
+                    bounds = (
+                        valid_calendar_crop(json.loads(raw_crop)) if raw_crop is not None else None
                     )
+                    if raw_crop is not None and bounds is None:
+                        logger.warning("Invalid meal photo crop job_id=%s", job_id)
+                    result = finalize_plate_image(
+                        image_id,
+                        household_id=UUID(household_id),
+                        crop=CalendarCrop(**bounds) if bounds is not None else None,
+                        s3=s3,
+                        bucket=bucket,
+                    )
+                    terminal = result["status"] in {"finalized", "deleted"}
+                    if not terminal:
+                        logger.warning(
+                            "Meal photo cleanup waiting job_id=%s status=%s",
+                            job_id,
+                            result["status"],
+                        )
             except Exception as error:
                 terminal = False
                 logger.warning(
@@ -92,7 +103,16 @@ def main() -> int:
         default=50,
         help="maximum number of requests attempted, including failures",
     )
+    parser.add_argument("--retry-schedule-job", type=UUID, metavar="JOB_ID")
     options = parser.parse_args()
+    if options.retry_schedule_job is not None:
+        try:
+            with open_mysql() as connection:
+                retry_schedule_cleanup(connection, options.retry_schedule_job)
+        except ValueError as error:
+            parser.error(str(error))
+        print("Schedule cleanup reservation queued.")
+        return 0
     bucket = os.environ.get("ONEEAT_PHOTO_BUCKET", "").strip()
     if not bucket:
         parser.error("ONEEAT_PHOTO_BUCKET is required")

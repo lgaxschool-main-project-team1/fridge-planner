@@ -74,6 +74,14 @@ class MealViews extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
+  final Set<String> _expiredJobs = {};
+
+  /// 식후 기록 작업의 만료를 처음 봤을 때 한 번만 [refresh]한다. 카드가 다시 올라와도 같은 작업으로는 다시 받지 않는다(PR 303 후속 리뷰).
+  /// 처음 본 만료는 다시 받아야 만료 전에 받아 둔 달력 값으로 끼니를 말하지 않는다(PR 303 리뷰).
+  void refreshOnExpired(String jobId) {
+    if (_expiredJobs.add(jobId)) refresh();
+  }
+
   /// 도전 기간(시작일부터 14일)의 서버 맛봄 수. 기간에 걸친 달을 조회 예약한다(build 안에서 불러도 된다).
   /// 아직 한 번도 받지 못한 달이 있으면 null(화면은 0으로 단정하지 않는다).
   int? challengeTastedCount(String childId, {required String vegetable, required DateTime? start}) {
@@ -100,6 +108,9 @@ class MealViews extends ChangeNotifier {
           ..error = null;
       } on ApiException catch (err) {
         e.error = err;
+      } catch (_) {
+        // 응답 형식이 달라 읽지 못한 경우 등. 오류로 남겨야 카드가 '다시 시도'를 보여 준다(PR 303 후속 리뷰).
+        e.error = ApiException(0, code: 'CLIENT_UNREADABLE', message: '기록을 읽지 못했어요. 다시 시도해 주세요.');
       } finally {
         e
           ..loading = false

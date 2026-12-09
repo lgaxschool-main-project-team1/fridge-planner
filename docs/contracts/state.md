@@ -53,7 +53,7 @@
 | 필드 | 설명 |
 | --- | --- |
 | `id` | UUID v4. LangGraph `thread_id`와 같다 |
-| `graph` | `dinner_plan` · `meal_record` · `school_meal` · `monthly_report`(제안: D의 원장 사용 여부는 9절 7번 결정 전) |
+| `graph` | `dinner_plan` · `meal_record` · `school_meal` · `monthly_report`(D도 원장과 Worker로 실행, #293, 7절 D) |
 | `household_id` | 소유 가구. 모든 조회·재개에서 검사 |
 | `created_by` | 작업을 시작한 사용자 |
 | `status` | 5절 상태 |
@@ -91,12 +91,12 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 - **A10·A11은 그래프 대기가 아니다(확정: 2026-11-30 R2 결정·2안, R6 동의 #143):** 그래프 A는 A9 부모 승인에서 `done`(`result_status=approved`)으로 끝나고 `choose_followups` 대기를 만들지 않는다. 장보기 외부 연결과 가상 오븐 예열은 AI 판단이 없는 조회·외부 호출이므로, 부모가 누른 경우에만 R6 API가 처리한다(장보기 #112, 오븐 #113, 04 6-3절). 누르지 않으면 실행하지 않으므로 기한 처리가 없다. 장보기 항목은 A9 승인 저장 트랜잭션에서 `to_buy`로 `plan_id`별 한 번만 만들고(서버 재계산 없음), 외부 연결만 부모가 누를 때 한다(R6 #143).
 - **기한 공통 규칙:** 처음 제출한 응답은 작업이 아직 대기 중이고 `deadline_at`이 지났거나 작업이 이미 `expired`이면 `409 DEADLINE_PASSED`다. 아래 B2·B5처럼 작업이 `done`으로 끝났으면 `409 VERSION_CONFLICT`를 반환하므로 작업을 다시 조회해 기록 결과를 확인한다. 아래 B2·B5를 뺀 다른 확인 종류의 기한 초과와 `schema_version` 변경은 그대로 `expired`다.
 - **B2·B5 미응답(제안, 2026-11-27 R6 #87 요청·R2 수용):** `submit_plate_image`·`confirm_taste`는 B1에서 `ate: true`를 받은 뒤의 대기라서, 기한이 지나도 `expired`가 아니라 `done`(`result_status=approved`)으로 종료한다. 확인된 저녁이 집계에서 빠지지 않게 하기 위해서다. 전이는 `UPDATE … SET status='done', result_status='approved', version=version+1 WHERE id=? AND status='waiting' AND pending_type IN ('submit_plate_image','confirm_taste') AND version=? AND deadline_at <= :now`로 하고, **같은 트랜잭션에서** 이미 받은 `ate: true`로 식후 기록을 저장한다(사진 없음, `tasted_knowingly: null`, 맛봄 횟수 제외, 식품군은 승인된 계획 기준). 0행이면 응답이 먼저 선점한 것이므로 기록하지 않는다. 통과한 접시 사진이 있으면 원본 삭제와 달력용 자르기도 R6 만료 처리가 하며, 실패하면 정리 작업이 다시 시도한다. B1 `confirm_meal` 기한 초과만 `expired`이고, 그날 `record_key` 행이 없을 때만 `unconfirmed`를 쓴다(6절).
-  - **R2 구현(#122):** R6 만료 작업이 `deadline_at <= now`를 확인한 뒤 `GraphRunner.close_on_deadline(job_id, version, save_meal_record, cleanup_plate_image)`를 부른다. 체크포인트에서 `graph_b.deadline_record()`로 기록을 만들고, 원장 조건부 전이와 `save_meal_record`를 한 단계로 처리한다(메모리 원장 `finish_waiting`, MySQL에서는 위 UPDATE와 저장을 한 트랜잭션). 저장이 실패하면 작업은 `waiting` 그대로 남아 재시도된다. 결과는 B 정상 결과와 같은 형식에 `balance: null`, `deadline_passed: true`다(정상 경로는 항상 `deadline_passed: false`, R6 #126). B5에서 B3를 통과한 사진이 있으면 커밋 뒤 `cleanup_plate_image(image_id, calendar_crop)`(R6 `finalize_plate_image`를 넘긴다)를 부르고, 실패는 로그만 남긴다(R6 정리 작업이 재시도). **기한 검사는 호출자가 아니라 원장 UPDATE가 한다:** `close_on_deadline`과 메모리 원장은 시각을 보지 않으므로, MySQL `finish_waiting`의 조건부 UPDATE에 `deadline_at <= :now`(UTC)를 반드시 넣고, 한 연결·한 트랜잭션에서 UPDATE(1행일 때만) → `save_meal_record` → 커밋 순서로 처리한다(R6 #126).
+  - **R2 구현(#122):** R6 만료 작업이 `deadline_at <= now`를 확인한 뒤 `GraphRunner.close_on_deadline(job_id, version, save_meal_record, cleanup_plate_image)`를 부른다. 체크포인트에서 `graph_b.deadline_record()`로 기록을 만들고, 원장 조건부 전이와 `save_meal_record`를 한 단계로 처리한다(메모리 원장 `finish_waiting`, MySQL에서는 위 UPDATE와 저장을 한 트랜잭션). 저장이 실패하면 작업은 `waiting` 그대로 남아 재시도된다. 결과는 B 정상 결과와 같은 형식에 `balance: null`, `deadline_passed: true`다(정상 경로는 항상 `deadline_passed: false`, R6 #126). 운영 MySQL 만료 경로에서는 B5에서 B3를 통과한 사진의 정리 요청도 같은 트랜잭션에 남기고, API 서버 타이머가 후처리한다. **기한 검사는 호출자가 아니라 원장 UPDATE가 한다:** `close_on_deadline`과 메모리 원장은 시각을 보지 않으므로, MySQL `finish_waiting`의 조건부 UPDATE에 `deadline_at <= :now`(UTC)를 반드시 넣고, 한 연결·한 트랜잭션에서 UPDATE(1행일 때만) → `save_meal_record` → 커밋 순서로 처리한다(R6 #126).
   - **MySQL 식후 기록 보존 규칙:** B1 만료는 기존 기록이 없을 때만 `unconfirmed`를 저장한다. 일반 B 작업의 B2·B5 만료는 기록이 없거나 `unconfirmed`인 경우에 이미 확인된 식사를 반영하고, 기존 `confirmed`·`not_eaten` 기록은 보존한다.
   - **정정 B 작업의 만료(#273):** 정정 B1에 응답하지 않으면 기존 기록을 보존한다. B1에서 `ate: true`가 수락된 뒤 B2·B5에서 만료되면, 현재 기록이 없거나 같은 `plan_id`의 기록일 때 `confirmed`를 저장하고 `revision`을 한 번 올린다. 같은 계획의 기존 `confirmed` 기록에 같은 도전 채소의 맛봄 답변(`true`·`false`)이 있으면 유지하고, 그 외에는 `tasted_knowingly: null`을 저장한다. 새 맛봄 답변으로 정정을 완료하면 새 값을 저장한다. 현재 기록이 다른 계획에 속하면 보존한다. B2·B5 만료로 기록을 보존한 경우 작업 결과에 `record_preserved: true`와 기존 기록의 버전·상태를 반환한다. 같은 작업의 만료를 재실행해도 `revision`은 다시 증가하지 않는다.
-  - **정상 B6 경로의 사진 정리(2026-11-30 R2 결정, R6 #126):** 그래프가 `save_meal_record` 뒤에 B3를 통과한 사진에 대해 R6 `finalize_plate_image(image_id, calendar_crop)`(원본 삭제, 달력용 자르기만 보관)를 부른다. `calendar_crop`은 B4 `read_plate_state`가 돌려준 R1 정규화 좌표(`{x, y, width, height}`, 방향 보정 이미지 기준)이고, 없거나 형식이 틀리면(범위 밖·크기 0·bool·NaN·키 누락) 그래프가 `null`로 바꿔 넘긴다. `null`이면 R6가 원본을 지우고 `deleted`로 끝낸다(달력에 사진 없음, #152). 반환은 `{"image_id", "status": "finalized" | "deleted"}`(#153). 가구 ID·S3·버킷은 Worker 어댑터가 묶는다. 기한 경로와 같은 Tool이며, 실패는 기록을 막지 않고 로그만 남긴다(R6 정리 작업이 재시도).
-  - **정리 예약:** B6에서 식후 기록과 최종 사진의 정리 요청을 한 트랜잭션으로 저장한다. B3에서 거절한 사진은 삭제 전 예약하고, 예약 실패 시 체크포인트의 `deferred_plate_cleanup`에 남겨 B6 또는 기한 종료에서 함께 예약한다. 정리 요청은 작업과 사진의 조합으로 식별한다.
-  - R6 후처리 Tool은 기록 저장 후 호출하며, 가구 ID와 방향 보정 이미지 기준의 검증된 정규화 `calendar_crop` 좌표가 필요하다. `stored → finalizing → finalized`로 진행하며, 달력용 객체 키를 DB에 기록한 뒤 원본을 삭제한다. 재시도에서 기록된 키가 있으면 원본 삭제부터 이어 간다. `calendar_crop`이 `null`이고 기록된 달력용 객체 키가 없으면 원본을 삭제하고 `deleted`로 종료한다. 기록된 달력용 키가 이미 있으면 재시도 입력이 `null`이어도 보존하고 `finalized`로 종료한다. 그래프 B가 좌표를 검증해 틀리면 `null`로 바꿔 넘기고(#154), Worker 어댑터는 가구 ID·S3·버킷을 묶고 dict를 `CalendarCrop`으로 바꿔 넘긴다(R6 #95). `finalizing` 회수는 #102에서 처리한다.
+  - **정상 B6 경로의 사진 정리:** Worker는 식후 기록과 정리 요청을 함께 저장한다. `calendar_crop`은 B4가 반환한 방향 보정 이미지 기준 정규화 좌표다. 없거나 형식이 틀리면 `null`을 예약한다. API 서버의 타이머가 유효한 자르기 좌표로 달력용 사진을 저장하고 원본을 삭제한다. `null`이면 원본만 삭제한다.
+  - **정리 예약:** B6에서 식후 기록과 최종 사진의 정리 요청을 한 트랜잭션으로 저장한다. B3에서 거절한 사진은 API 측 삭제를 예약하고, 예약 실패 시 체크포인트의 `deferred_plate_cleanup`에 남겨 B6 또는 기한 종료에서 함께 예약하고, 같은 트랜잭션에서 해당 사진을 `deleting`으로 전환해 새 원본 조회를 차단한다. 정리 요청은 작업과 사진의 조합으로 식별한다.
+  - R6 후처리 Tool은 기록 저장 후 호출하며, 가구 ID와 방향 보정 이미지 기준의 검증된 정규화 `calendar_crop` 좌표가 필요하다. `stored → finalizing → finalized`로 진행하며, 달력용 객체 키를 DB에 기록한 뒤 원본을 삭제한다. 재시도에서 기록된 키가 있으면 원본 삭제부터 이어 간다. `calendar_crop`이 `null`이고 기록된 달력용 객체 키가 없으면 원본을 삭제하고 `deleted`로 종료한다. 기록된 달력용 키가 이미 있으면 재시도 입력이 `null`이어도 보존하고 `finalized`로 종료한다. 그래프 B가 좌표를 검증해 틀리면 `null`로 바꿔 넘기고(#154), API 정리 작업은 가구와 사진 종류를 확인하고 dict를 `CalendarCrop`으로 바꿔 넘긴다(R6 #95). `finalizing` 회수는 #102에서 처리한다.
 - 종료 상태는 `done`·`failed`·`expired`다. 승인·거절·보류는 상태가 아니라 `result_status`로 구분한다.
 - `expired` 작업은 재개할 수 없다(응답은 `409`). R4 화면은 새 작업으로 다시 시작하도록 안내한다.
 - **재개 규칙**
@@ -126,7 +126,6 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
     B1 비교에서는 R6가 생성 때 넣은 `child_id`·`plan_id`를 뺀다(그래프 B는 입력으로 들고 질문에는 넣지 않음). 비교는 JSON 정규화 값으로 한다.
   - **원장 변경(R6):** `queued`·`resuming`이면 `WHERE status='running' AND version=?`로 되돌리고 버전을 올린다. 알림은 위 자동 재등록이 보낸다. `manual`이면 이유만 출력하고, 운영자가 `--fail`로 다시 실행할 때만 같은 조건으로 `failed`(`WORKER_LOST`)로 끝낸다. 이전 Worker의 늦은 저장은 버전 조건으로 0행이 된다.
   - **중복 방지:** A 승인은 그래프 밖 버전 조건 트랜잭션, B `save_meal_record`·C `save_school_meals`는 멱등 저장이다. 중단된 노드는 다시 실행되므로 Vision·Tool 호출이 한 번 더 있을 수 있다(결과는 같음). 대기 지점을 지난 체크포인트를 `invoke(None)`으로 이어 가는 복구는 2차 후보다.
-
 ### 08 API 상태와의 대응 — R6 제안 → R2 수용(2026-11-21)
 
 | 원장 `status` | API `status` |
@@ -223,11 +222,16 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 
 - **A4a 보류:** 제휴 동의가 없거나 후보·최신 상품을 찾을 수 없으면 `no_substitute`, 성분표가 바뀌거나 확인이 필요하면 `needs_confirmation`, 최신 조건과 충돌하면 `validation_failed`로 종료한다. 선택과 최종 승인 응답 후에 상품 ID로 현재 원본과 제휴 동의를 다시 확인한다. 비교에 쓰는 해시는 그래프가 기록한 값이다.
 - **C NEIS 조회 종료(`school_meal`):** 조회 성공 응답(`ok`)에 행이 없으면 결과는 `status: approved`, `lookup_status: no_data`다. 조회 실패(`unavailable`)와 부모 확인 저장값 대체 조회(`cached`)는 각 상태를 그대로 전달한다. 세 경우 모두 부모 확인 대기와 새 급식 저장 없이 종료한다. 행이 있는 정상 조회는 C6 부모 확인으로 이어진다.
-- **C 급식 등록 결과(`school_meal`, 2026-12-01 R2·R6 결정 #100, 구현 #164·#165):** `approved` 결과의 `saved_count`는 **이번 작업이 실제로 추가하거나 최신 확인으로 교체한 급식 행 수**다. 같은 기관·날짜·끼니에 더 최신(또는 같은 시각) 부모 확인이 이미 저장돼 건너뛴 행은 세지 않는다. 같은 작업의 재실행은 처음 확정한 수를 돌려준다. 마이그레이션 012 이전에 저장한 작업은 재실행 시 기본값 0을 돌려준다. **0이어도 `status: approved`**이며, 화면(R4)은 "이번 요청으로 변경된 급식이 없어요"로 안내한다. 저장 Tool이 `0`~요청 행 수 범위의 정수가 아닌 값을 돌려주면 그래프는 작업을 `failed`로 끝낸다(저장은 이미 커밋된 뒤이므로, R6 #95 어댑터는 Tool 반환값을 그대로 넘긴다). `cleanup_pending_image_ids`는 원본 삭제에 실패한 식단표 사진 ID다. 이 목록을 자동으로 다시 지우는 작업은 **구현 전**이다.
-- **D 월간 리포트(`monthly_report`, 제안, 2026-11-30 R2·R3·R6 #142):**
+- **C 급식 등록 결과(`school_meal`, 2026-12-01 R2·R6 결정 #100, 구현 #164·#165):** `approved` 결과의 `saved_count`는 **이번 작업이 실제로 추가하거나 최신 확인으로 교체한 급식 행 수**다. 같은 기관·날짜·끼니에 더 최신(또는 같은 시각) 부모 확인이 이미 저장돼 건너뛴 행은 세지 않는다. 같은 작업의 재실행은 처음 확정한 수를 돌려준다. 마이그레이션 012 이전에 저장한 작업은 재실행 시 기본값 0을 돌려준다. **0이어도 `status: approved`**이며, 화면(R4)은 "이번 요청으로 변경된 급식이 없어요"로 안내한다. 저장 Tool이 `0`~요청 행 수 범위의 정수가 아닌 값을 돌려주면 그래프는 작업을 `failed`로 끝낸다(저장은 이미 커밋된 뒤이므로, R6 #95 어댑터는 Tool 반환값을 그대로 넘긴다). `cleanup_pending_image_ids`는 작업 종료 시점의 식단표 원본 정리 대상 ID다. 예약된 경우 `cleanup_status: queued`를 함께 반환한다. 실제 삭제와 재시도는 API 서버의 사진 정리 작업이 수행한다.
+- **D 월간 리포트(`monthly_report`, 확정, 설계 #142, 구현 #293):**
   - **시작 입력:** `child_id`(별칭 ID), `month`(`YYYY-MM`), `as_of`(선택, `YYYY-MM-DD`). **`as_of`는 서버만 정한다**(요청 본문에 와도 쓰지 않음, R6 #117). 이번 달(KST)이면 오늘(KST), 지난 달이면 넣지 않는다. 다음 달 이후는 API가 `422`로 거절하고, 그래프도 `as_of`가 대상 월 시작보다 앞이면 `failed`로 끝낸다(빈 '0일 리포트' 방지).
   - **결과(`approved`):** `month`, `end_date`(집계 마지막 날, 화면 "○일까지 기준"), `complete`(한 달 전체 집계면 `true`), `basis: "recorded_meals"`, `data_source`(`mock`·`stored`·`null`, `mock`이면 "가상 30일 데이터"), `school_lunch`·`dinner`·`tastes`·`taste_total`·`conflicts`·`weeks`(R3 `monthly_report`), `next_month_menus`, `next_month_note`(빈 이유: `allergy_unconfirmed`·`no_reviewed_menu`·`needs_confirmation`·`excluded`, 메뉴가 있으면 `null`), `next_month_held`(`{"needs_confirmation", "excluded"}` 메뉴 수), `auto_send: false`.
-  - 대기 지점이 없어 `queued → running → done`으로 끝나고, 가구·아이·월 단위 결과는 하나만 저장한다(R6 #89 제안, 8절).
+  - **가상 30일 입력(#103·#117):** `load_report_data`는 대상 월 1일부터 최대 30일까지 합성 패턴을 적용한다. 31일은 합성 기록에 포함되지 않고, 30일 미만인 달은 말일까지 쓴다. 합성 급식은 `build_school_meal`, 합성 저녁은 `build_meal_record`로 변환하며, 미확인 끼니는 집계에서 제외한다.
+  - **Tool 반환:** `school_meals`, `dinners`, `school_source_id: "demo:monthly-report"`, `recent_menu_ids: []`, `data_source: "mock"`. 실제 가족의 급식·식후 기록·알레르기를 읽지 않는다. 가족 조건을 제공하지 않아 다음 달 메뉴는 `allergy_unconfirmed`로 보류한다.
+  - **실행:** 대기 지점이 없다. 정상 실행은 `queued → running → done`, 오류는 `failed`로 끝난다.
+  - **작업 재사용:** 작업은 가구·아이·월마다 하나다(`monthly_report_job`의 기본 키). 같은 요청은 진행 중이거나 완료된 작업 ID를 돌려주고, 기존 작업이 `failed`일 때만 새 작업을 만들어 연결을 바꾼다. 이 중복 방지는 8절의 요청 키 없이 동작한다.
+  - **집계 기준일:** 새 작업을 만들 때만 서버가 `as_of`를 정한다. 완료된 리포트는 다시 요청해도 기준일이 바뀌지 않으므로, 이번 달 리포트를 월초에 만들면 월말에도 그날까지의 결과가 나온다. 시연에는 종료된 달을 사용한다.
+  - **조회 권한:** 부모만 리포트를 만들고 조회한다. 일반 작업 목록·상세에서도 구성원에게는 D 작업을 보여 주지 않는다(상세는 `404 JOB_NOT_FOUND`).
 
 ## 8. 작업 ID와 멱등성 — 제안
 
@@ -250,7 +254,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 4. 구성원(`member`)의 응답 권한 범위(사진 제출·식후 한 탭·맛봄 확인)
 5. ~~`choose_followups`의 위치~~ → 그래프 밖 별도 API로 정함(확정: 2026-11-30 R2 결정·2안, R6 동의 #143). 장보기·예열 API 경로는 R6가 08 명세에 정한다
 6. B 식후 확인 기한·알림 시각과 채널
-7. ~~D 리포트의 작업 원장 사용 여부~~ → 원장으로 실행(대기 없음, R6 #89 동의, 7절 D). 남은 것: 가상 30일 데이터 형식(R6 #103)
+7. ~~D 리포트 작업 원장과 가상 30일 데이터 형식~~ → 7절 D에 반영(#89·#103·#117).
 8. 승인 강제 설정(CODEOWNERS·브랜치 보호)
 
 ## 10. 현재 코드와의 차이
@@ -261,7 +265,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 
 - 그래프 흐름: 재고 확인 → 허용 조합 검색 → 조건 변경 → 준비표 구성을 **조회 → 후보·사전 검증(Tool 1회) → 메뉴 선택 → 필요 재료 확인 → (대안) → 재검사 → 승인 → 후속 선택**으로 변경(04 6-3절)
 - Tool 인터페이스: `search_allowed_combinations`·`suggest_condition_changes`·`apply_condition_change`·`compose_plan`을 단골 메뉴 검색·후보 생성·사전 검증·부족량 계산 Tool로 교체. `recognize_fridge`는 재고 후보 대신 필요 재료별 `confirmed`/`uncertain`/`not_seen` 반환([fridge_vision](fridge_vision.md), `not_seen`은 '없음'이 아님)
-- `GraphName`에 `monthly_report` 추가(제안)
+- **반영(#293):** `GraphName`의 `monthly_report`를 Worker Tool과 월간 리포트 API에 연결했다
 - `resolve_ingredients`: `basis` 필수·`unresolved`·서버 부여 `confirmed_by`·`confirmed_at`·재검증 1회 상한 유지(PR #30 코드와 일치, 제안)
 - **반영(2026-12-07, #284):** 재개 거절에서 `DEADLINE_PASSED`와 `VERSION_CONFLICT`를 구분한다(5절 재개 규칙 3)
 - PR #30에서 `queued`·`resuming`·`expired`와 `done` 및 `result_status` 분리를 반영했다. 기존 성분 확인은 사용자 ID·시각·근거를 기록하며, 부분 확인 후 보류 결과에도 확인 기록을 보존한다
@@ -298,7 +302,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 
 **확정(PM 최지훈):** NEIS 결과도 C6 부모 확인을 거친 뒤 C7에서 확정 급식으로 저장한다. NEIS 조회 성공만으로 `confirmed: true`를 부여하지 않는다. 사진 경로와 동일하게 기관·기간·날짜·끼니·메뉴를 확인·수정하며, 미확인 초안은 추천·균형 집계에서 제외한다. 부모 확인은 제공 식단 등록 확인이며 실제 섭취·알레르기 없음의 확인이 아니다. 번호 누락은 확인 후에도 `null`로 유지한다.
 
-확인 대기 시 MySQL에 작업 상태를 저장하고 Worker 태스크를 종료한다. 응답은 부모 권한·가구·상태 버전을 검사한 후 재개한다. NEIS 실패 시 부모가 확인한 동일 학교·날짜·끼니 저장값만 재사용하고, 없으면 '급식 정보 없음'으로 계속한다. 사진 원본은 저장 성공 후 삭제하고 저장 실패 시 유지한다. 재촬영 뒤에도 판독할 수 없어 보류한 작업은 원본 삭제를 즉시 시도한다. 두 경로 모두 삭제에 실패하면 미삭제 사진 ID를 결과의 `cleanup_pending_image_ids`에 남긴다. 자동 재시도는 **구현 전**이며, `cleanup_meal_photos`는 식후 접시 사진만 정리한다.
+확인 대기 시 MySQL에 작업 상태를 저장하고 Worker 태스크를 종료한다. 응답은 부모 권한·가구·상태 버전을 검사한 후 재개한다. NEIS 실패 시 부모가 확인한 동일 학교·날짜·끼니 저장값만 재사용하고, 없으면 '급식 정보 없음'으로 계속한다. 사진 원본 정리는 급식 저장과 같은 트랜잭션에서 예약하므로 저장 실패 시 원본이 유지된다. 재촬영 뒤에도 판독할 수 없어 보류한 작업은 급식 저장 없이 정리만 예약한다. 두 경로 모두 종료 시점의 정리 대상 ID를 `cleanup_pending_image_ids`에 남긴다. API 서버의 `cleanup_meal_photos`가 S3 삭제를 수행하고 일시 실패 시 재시도한다. 판독 불가 작업의 DB 예약이 재시도 뒤에도 실패하면 `held(schedule_unreadable)`과 정리 대상 ID를 보존하고 `cleanup_status: deferred`를 반환한다. 운영자가 해당 작업 ID로 예약을 다시 넣으면 예약과 같은 트랜잭션에서 결과를 `queued`로 갱신한다. 작업 상세 조회에서 같은 가구의 대상 원본이 모두 정리된 것을 확인하면 `cleanup_status: completed`와 빈 `cleanup_pending_image_ids`를 반환한다. 작업 버전과 급식 저장 결과는 유지한다.
 
 **계약 확인 필요:** #65의 `submit_schedule_image`, 다중 메뉴·`confirmed_empty` 응답, 잘린 범위별 식별자와 응답 매칭, 변환 Tool 담당·보류 사유 코드는 R1·R2·R3·R6 합의 전이다. 미응답 범위를 확인 완료로 처리하지 않는 동작은 요구사항이며, 필드명이나 백엔드 구현이 이번 기획 수정으로 확정·완료되지는 않는다. 상세 흐름은 기획서 23쪽과 04 6-5절을 따른다.
 
@@ -332,7 +336,3 @@ A1 dinner_conditions는 keep일 때만 저장 채소를 도전 조건에 반영�
 ## #247 점수 정렬·부모 새로고침 PM 결정 (2026-12-03)
 
 기획서 13·33·34쪽 및 recommendation-policy.md를 적용한다. 기존 순차 정렬은 안전·자격 필터 후 식품군/조리법 다양성·단골·최근 기록·추가 확인 필요의 가중 합산으로 개정한다. 점수는 가설이며 칼로리·섭취량·염분/지방 측정으로 표현하지 않는다. 미확정 6군 매핑·연령 권장 횟수는 검증 전 미적용이다. 후보 최대 3개 유지. 시스템 자동 반복은 금지하고 A4에서 부모가 명시 새로고침하면 본 ID를 누적 제외해 요청당 1회 A2 계산을 허용한다. PM 확정: 숫자 상한 없이 도전 채소에 맞는 안전·자격 통과 미노출 후보가 소진될 때까지 부모가 새로고침한다. 당일 쉬기·미설정은 일반 추천 후보에 적용한다. 소진 시 안내·명시 복원하며 복원은 최초 목록 최신 자격 재검사 후 표시하고 Tool 재호출·이력/횟수 초기화·새로고침 재활성화를 하지 않는다. API 필드는 후속 계약으로 명세한다. 가족별 사전 확인 목록은 별도 화면·API이고 미확인 메뉴를 일반 추천에 섞지 않는다. 알레르기·미검수·미확인 승인 차단은 유지한다. 기존 문서의 작업 전체 Tool 1회·동일 입력 재추천 없음은 이 범위에서 개정하며 코드/평가 실행기·새 가중치 효과는 이번 작업에서 구현·측정하지 않았다.
-
-### 그래프 D 시연 입력 (#103·#117)
-
-`load_report_data`는 합성 달력 패턴을 `build_school_meal`, `build_meal_record`로 변환한다. 기준은 완료된 2026-10의 30일이며 다른 달은 달력 날짜에 맞춰 같은 패턴을 적용한다. `data_source: mock`, `recent_menu_ids: []`를 반환한다. 실제 가족의 급식·식후 기록이나 알레르기를 읽지 않으므로 메뉴는 `allergy_unconfirmed`로 보류한다.

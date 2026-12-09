@@ -10,6 +10,7 @@ import '../../data/meal_record_models.dart';
 import '../dinner/photo_picker.dart';
 import '../jobs/job_runner.dart';
 import '../today/today_screen.dart' show StampRow;
+import 'challenge_share_button.dart';
 import 'challenge_store.dart';
 import 'veggies.dart';
 
@@ -588,10 +589,11 @@ class _Active extends StatelessWidget {
     final todayRec = c.recordOf(kid.id, todayKey);
     // 실연동: 맛봄은 식후 기록(그래프 B)에서 부모가 확인한 서버 기록만 센다(#114). 기기 안 기록은 시연 전용.
     final views = c.live ? m.mealViews : null;
-    final int count;
+    // 서버 기록을 아직 받지 못했거나 첫 조회가 실패하면 null: 0으로 단정하지 않고 '–'로 보여 준다(홈 카드와 같음, PR 303 후속 리뷰).
+    final int? count;
     PlateDay? todayPlate;
     if (views != null) {
-      count = views.challengeTastedCount(kid.id, vegetable: c.serverNameOf(c.vegId!), start: c.startDate) ?? 0;
+      count = views.challengeTastedCount(kid.id, vegetable: c.serverNameOf(c.vegId!), start: c.startDate);
       final thisMonth = monthKey(m.today.year, m.today.month);
       views.ensurePlate(kid.id, thisMonth);
       todayPlate = views.plate(kid.id, thisMonth)?.day(todayKey);
@@ -603,6 +605,10 @@ class _Active extends StatelessWidget {
     final showChange = !c.live || c.canRepick;
     return ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
       if (banner != null) ...[banner, const SizedBox(height: 16)],
+      if (c.live && c.isParent && c.challengeId != null) ...[
+        ChallengeShareButton(store: c),
+        const SizedBox(height: 12),
+      ],
       Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
@@ -631,16 +637,16 @@ class _Active extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 Expanded(
-                  child: Text(count >= ChallengeStore.goal ? '도장판을 다 채웠어요! 멋지게 도전했어요' : '${kid.name}의 한 입 도장판',
+                  child: Text((count ?? 0) >= ChallengeStore.goal ? '도장판을 다 채웠어요! 멋지게 도전했어요' : '${kid.name}의 한 입 도장판',
                       style: T.s(14.5, 20, w: FontWeight.w700)),
                 ),
                 Text.rich(TextSpan(children: [
-                  TextSpan(text: '$count', style: T.s(16, 20, w: FontWeight.w700, c: C.good)),
+                  TextSpan(text: count == null ? '–' : '$count', style: T.s(16, 20, w: FontWeight.w700, c: C.good)),
                   TextSpan(text: ' / ${ChallengeStore.goal}칸', style: T.s(12, 16, c: C.sub)),
                 ])),
               ]),
               const SizedBox(height: 10),
-              StampRow(filled: count, size: 30),
+              StampRow(filled: count ?? 0, size: 30),
               const SizedBox(height: 8),
               Text('2주 한 입 도전 · ${day.clamp(1, 99)}일째 · 스스로 맛본 날만 도장을 찍어요', style: T.s(12, 16, c: C.sub)),
             ]),

@@ -8,9 +8,10 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../data/meal_record_models.dart';
 import '../jobs/job_runner.dart' show ymd;
+import 'monthly_reports_screen.dart';
 
 /// HTML ana() — 식단 분석. 실연동은 아이별 주간 식품군 균형(#114)을 서버 집계로 보여 주고,
-/// 월간 리포트(구독 옵션, 그래프 D)는 API가 없어 시연 데이터로만 미리 보여 준다.
+/// 월간 리포트는 부모가 가상 데이터로 생성·조회하는 시연 경로를 제공한다.
 /// #199-8: 식품군은 R3 집계와 같은 5개, 식사 방식·가공도는 근거 데이터가 없어 '준비 중'.
 /// 미확인 끼니는 집계에서 빼고 '기록된 끼니 기준'을 표시한다. 칼로리·섭취량은 말하지 않는다.
 class AnalysisScreen extends StatefulWidget {
@@ -93,9 +94,19 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
       Expanded(
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
           if (!m.isDemo) ...[
-            // 실연동: 아이별 주간 식품군 균형(무료 한 줄 안내, #114). 월간 리포트는 구독 옵션이라 시연 데이터 미리 보기만 둔다.
+            // 실연동: 아이별 주간 식품군 균형과 부모용 월간 리포트 시연.
             const LiveWeeklyBalance(),
             const SizedBox(height: 16),
+            if (m.session.isParent)
+              NoticeCard(
+                title: '월간 리포트 시연',
+                body: '가상 30일 데이터로 아이별 월간 리포트를 만들어요.',
+                action: '월간 리포트 열기',
+                onAction: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => MonthlyReportsScreen(model: m),
+                )),
+              ),
+            const SizedBox(height: 12),
             NoticeCard(
               title: '월간 리포트는 구독 옵션으로 준비 중이에요',
               body: '한 달 기록을 모아 보는 리포트예요. 지금은 시연 데이터로만 미리 볼 수 있어요. 집계는 기록된 끼니 기준이고 미확인 끼니는 빼요.',
@@ -523,7 +534,7 @@ class _LiveWeeklyBalanceState extends State<LiveWeeklyBalance> {
       return NoticeCard(
           title: '아이를 등록하면 주간 식품군 균형을 볼 수 있어요', body: '내 가족에서 아이를 추가해 주세요.', action: '내 가족으로', onAction: () => m.setTab(4));
     }
-    final childId = kids.any((k) => k.id == m.analysisWho) ? m.analysisWho : kids.first.id;
+    final childId = kids.any((k) => k.id == m.balanceChildId) ? m.balanceChildId! : kids.first.id;
     final thisWeek = weekStartOf(m.today);
     final week = _week ?? thisWeek;
     final ws = ymd(week);
@@ -543,7 +554,7 @@ class _LiveWeeklyBalanceState extends State<LiveWeeklyBalance> {
             if (kids.length > 1) ...[
               const SizedBox(height: 10),
               Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final k in kids) _kidChip(k.name, k.id == childId, () => setState(() => m.analysisWho = k.id)),
+                for (final k in kids) _kidChip(k.name, k.id == childId, () => setState(() => m.balanceChildId = k.id)),
               ]),
             ],
             const SizedBox(height: 10),

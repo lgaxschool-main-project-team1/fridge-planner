@@ -174,6 +174,58 @@ void main() {
       expect(v.balance('c1', '2026-11-30')!.message, 'ok');
     });
 
+    test('응답 형식이 달라 읽지 못해도 오류로 남겨 다시 시도할 수 있다(PR 303 후속 리뷰)', () async {
+      var calls = 0;
+      var broken = true;
+      final v = MealViews(
+        fetchPlate: (child, month) async {
+          calls++;
+          if (broken) throw TypeError(); // 본문이 Map이 아니어서 형 변환 실패
+          return cal(month, 'tasted');
+        },
+        fetchBalance: (child, ws) => throw UnimplementedError(),
+      );
+      v.ensurePlate('c1', '2026-12');
+      await pumpEventQueue();
+      expect(v.plateLoading('c1', '2026-12'), isFalse);
+      expect(v.plateError('c1', '2026-12'), isNotNull);
+      expect(v.plateError('c1', '2026-12')!.userMessage, contains('다시 시도'));
+
+      broken = false;
+      v.retryPlate('c1', '2026-12');
+      await pumpEventQueue();
+      expect(calls, 2);
+      expect(v.plateError('c1', '2026-12'), isNull);
+      expect(v.plate('c1', '2026-12'), isNotNull);
+    });
+
+    test('만료를 본 작업마다 한 번만 다시 받는다(PR 303 후속 리뷰)', () async {
+      var calls = 0;
+      final v = MealViews(
+        fetchPlate: (child, month) async {
+          calls++;
+          return cal(month, 'tasted');
+        },
+        fetchBalance: (child, ws) => throw UnimplementedError(),
+      );
+      Future<void> look() async {
+        v.ensurePlate('c1', '2026-12');
+        await pumpEventQueue();
+      }
+
+      await look();
+      expect(calls, 1);
+      v.refreshOnExpired('b1');
+      await look();
+      expect(calls, 2, reason: '처음 본 만료는 다시 받는다');
+      v.refreshOnExpired('b1'); // 같은 작업 카드가 다시 올라옴
+      await look();
+      expect(calls, 2);
+      v.refreshOnExpired('b2'); // 다른 작업의 첫 만료
+      await look();
+      expect(calls, 3);
+    });
+
     test('아이·주가 다르면 따로 받는다', () async {
       final asked = <String>[];
       final v = MealViews(

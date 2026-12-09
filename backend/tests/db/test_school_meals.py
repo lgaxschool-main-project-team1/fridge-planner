@@ -104,3 +104,17 @@ def test_commit_ack_loss_reads_receipt_without_writing_again(monkeypatch):
     second_cursor.executemany.assert_not_called()
     assert second_cursor.execute.call_count == 2
     second.commit.assert_called_once()
+
+
+def test_unreadable_cleanup_retries_transient_mysql_error(monkeypatch):
+    enqueue = Mock(side_effect=[OperationalError(2013), None])
+    sleep = Mock()
+    monkeypatch.setattr(school_meals, "_enqueue_schedule_photo_cleanup_once", enqueue)
+    monkeypatch.setattr(school_meals.time, "sleep", sleep)
+    job, household, image = [str(uuid4()) for _ in range(3)]
+
+    school_meals.enqueue_schedule_photo_cleanup(job, household, [image])
+
+    assert enqueue.call_count == 2
+    enqueue.assert_called_with(job, household, [image])
+    sleep.assert_called_once_with(0.2)

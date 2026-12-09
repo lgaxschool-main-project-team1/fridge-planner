@@ -31,7 +31,9 @@ def test_default_catalog_is_the_seed_only(seed):
 
 def test_opt_in_catalog_loads_seed_and_every_imported_menu(full, seed):
     stored = json.loads(IMPORTED[0].read_text("utf-8"))
-    assert len(full.combos) == len(seed.combos) + len(stored)
+    # An agreeing child split review adds one new version of its menu (#309).
+    added = sum(c["version"] > 1 and "child_split_review" in c for c in full.combos)
+    assert len(full.combos) == len(seed.combos) + len(stored) + added
     assert len(stored) > 900
 
 
@@ -45,7 +47,9 @@ def test_stored_files_match_the_importer(seed):
 def test_imported_menus_invent_nothing_unreviewed(full):
     for combo in imported(full):
         assert combo["challenge_slot"]["options"] == []
-        assert combo["split"] is None and combo["time"]["measured"] is False
+        # A split comes only from an agreeing AI child split review (#309).
+        assert combo["split"] is None or "child_split_review" in combo
+        assert combo["time"]["measured"] is False
 
 
 def test_unmapped_ingredients_need_a_label_check_and_score_nothing(full):
