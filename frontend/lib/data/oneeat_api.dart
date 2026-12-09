@@ -91,6 +91,20 @@ class OneEatApi {
     return ChallengeSettings.fromJson(Json.from(j as Map));
   }
 
+  /// 목록에 없는 채소 검수 요청(부모, #213). 접수되면 202와 pending_review. 대소문자만 다른 이름은 같은 접수다.
+  /// 거절은 422 CHALLENGE_REQUEST_UNAVAILABLE이며 error.fields의 ["body","name"] type에 사유 코드가 온다.
+  Future<VegetableRequest> requestVegetable(String hid, String name) async => VegetableRequest.fromJson(
+      Json.from(await c.post('/v1/households/$hid/challenge/requests', body: {'name': name.trim()}) as Map));
+
+  /// 이 가구의 검수 요청 목록(최근 접수 순, 최대 50개). 목록이 아닌 응답은 빈 목록으로 본다.
+  Future<List<VegetableRequest>> vegetableRequests(String hid) async {
+    final j = await c.get('/v1/households/$hid/challenge/requests');
+    return [
+      for (final x in j is List ? j : const [])
+        if (x is Map) VegetableRequest.fromJson(Json.from(x)),
+    ];
+  }
+
   Future<ChallengeShareCard> challengeShareCard(String hid, String challengeId) async =>
       ChallengeShareCard.fromJson(await c.post('/v1/households/$hid/challenges/$challengeId/share-card'));
 
@@ -138,6 +152,14 @@ class OneEatApi {
 
   Future<DinnerPlanDetail> dinnerPlan(String hid, String planId) async =>
       DinnerPlanDetail.fromJson(await c.get('/v1/households/$hid/dinner-plans/$planId'));
+
+  /// 끝난 식후 기록의 부모 정정(#212, R6 #273). 새 B 작업 ID를 돌려준다(응답 기한은 요청 다음 날 12시 KST).
+  /// 같은 계획·아이·이전 작업에서 다시 누르면 같은 요청 키를 써서 작업이 하나만 생긴다.
+  Future<String> startMealCheck(String hid, String planId, String childId, String fromJobId) async {
+    final j = await _once('meal-check:$hid:$planId:$childId:$fromJobId',
+        (k) => c.post('/v1/households/$hid/dinner-plans/$planId/meal-check', body: {'child_id': childId}, idem: k));
+    return '${j['job_id']}';
+  }
 
   // ── 급식(그래프 C) ──
   /// 초등학교 검색(로그인, q 2~100자). 다음 쪽이 없으면 nextPage null. 결과가 없으면 빈 목록이다.

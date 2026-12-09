@@ -93,6 +93,7 @@ class _Finished extends StatelessWidget {
   final DinnerFlow flow;
   @override
   Widget build(BuildContext context) {
+    final m = AppScope.of(context);
     if (s.result?['plan_id'] != null) {
       // 승인은 끝났음: 같은 plan_id 상세만 다시 조회한다(승인 요청은 다시 보내지 않음)
       final planId = '${s.result!['plan_id']}';
@@ -115,7 +116,7 @@ class _Finished extends StatelessWidget {
               : held
                   ? '오늘 계획을 보류했어요'
                   : '승인하지 않았어요',
-      body: held ? holdText(s.holdReason) : '새로 시작하면 다시 추천받을 수 있어요.',
+      body: held ? holdBody(s.holdReason, s.result, isParent: m.isDemo || m.session.isParent) : '새로 시작하면 다시 추천받을 수 있어요.',
       action: '새로 시작하기',
       onAction: () async {
         await flow.reset();

@@ -143,6 +143,19 @@ class DinnerFlow extends ChangeNotifier {
     skipChallenge = !skipChallenge;
     _notify();
   }
+
+  /// 부모 정정(meal-check)으로 아이의 식후 기록 작업이 바뀌었다. 홈이 들고 있는 오늘·어제 계획에도 새 작업을 반영해,
+  /// 이력 화면에서 고친 뒤 홈으로 돌아와도 같은 새 작업의 질문을 보여 준다(서버 계획 상세도 새 작업을 가리킨다, PR 333 리뷰).
+  void mealJobChanged(String planId, String childId, String jobId) {
+    DinnerPlanDetail? swap(DinnerPlanDetail? p) =>
+        p != null && p.planId == planId && p.mealRecordJobs.any((x) => x.$1 == childId && x.$2 != jobId) ? p.withMealJob(childId, jobId) : p;
+    final today = swap(plan), yesterday = swap(yesterdayPlan);
+    if (identical(today, plan) && identical(yesterday, yesterdayPlan)) return;
+    plan = today;
+    yesterdayPlan = yesterday;
+    _notify();
+  }
+
   bool _disposed = false;
 
   String get _key => 'dinnerJob:$scope:$mealDate';

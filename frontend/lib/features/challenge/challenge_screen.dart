@@ -296,7 +296,9 @@ class _FirstEntryState extends State<_FirstEntry> {
                   height: 44,
                   fontSize: 14,
                   radius: 14,
-                  onTap: () => showToast('요청을 접수하면 검수 대기로 두고, 확인 후 추가돼요(#213)')),
+                  onTap: live
+                      ? () => _requestVegetableSheet(context, c, c.query.trim())
+                      : () => showToast('요청을 접수하면 검수 대기로 두고, 확인 후 추가돼요(#213)')),
             ]),
           ),
         for (final v in shown) ...[_vegItem(context, v), const SizedBox(height: 10)],
@@ -311,6 +313,21 @@ class _FirstEntryState extends State<_FirstEntry> {
               child: Text(c.loadingMore ? '불러오는 중…' : '더보기', style: T.s(13.5, 19, w: FontWeight.w600)),
             ),
           ),
+        // 목록에 없는 채소로 접수한 검수 요청(#213). 검수 대기는 아직 고를 수 없고, 목록에 추가되면 위 목록에서 고른다.
+        if (live && c.requests.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Text('요청한 채소', style: T.s(15, 21, w: FontWeight.w700)),
+          const SizedBox(height: 8),
+          for (final r in c.requests)
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: C.line))),
+              child: Row(children: [
+                Expanded(child: Text(r.vegetable, style: T.s(14, 20, w: FontWeight.w600))),
+                Pill(r.statusText, kind: r.status == 'linked' ? ChipKind.good : ChipKind.plain, height: 26, fontSize: 12),
+              ]),
+            ),
+        ],
         if (!live && matches.length > 6)
           Tap(
             label: c.showAll ? '접기' : '더보기',
@@ -1002,6 +1019,45 @@ class _Calendar extends StatelessWidget {
         onTap: f,
         child: Container(width: 32, height: 32, decoration: const BoxDecoration(color: C.subtle, shape: BoxShape.circle), child: Center(child: Ic(ic, size: 16, stroke: 2.2))),
       );
+}
+
+/// 목록에 없는 채소 검수 요청 시트(#213, 부모·실연동). 접수돼도 바로 도전 채소가 되지 않고 '확인 후 추가돼요'로 안내한다.
+void _requestVegetableSheet(BuildContext context, ChallengeStore c, String initial) {
+  final name = TextEditingController(text: initial);
+  String? err;
+  showAppSheet(context, builder: (ctx) => StatefulBuilder(builder: (ctx, set) {
+        Future<void> submit() async {
+          final msg = await c.requestVegetable(name.text);
+          if (!ctx.mounted) return;
+          if (msg == null) {
+            Navigator.pop(ctx);
+            showToast('검수 요청을 받았어요. 확인 후 목록에 추가돼요');
+          } else {
+            set(() => err = msg);
+          }
+        }
+
+        return ListenableBuilder(
+          listenable: c,
+          builder: (ctx, _) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('목록에 없는 채소 추가 요청', style: T.s(18.5, 25, w: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Text('요청한 채소는 가족 알레르기와 메뉴를 확인한 뒤 목록에 추가돼요. 그전에는 도전 채소로 고를 수 없어요.', style: T.s(13, 19, c: C.body2)),
+            const SizedBox(height: 14),
+            TextField(
+              controller: name,
+              autofocus: initial.isEmpty,
+              maxLength: 100,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => c.requesting ? null : submit(),
+              decoration: const InputDecoration(hintText: '채소 이름 (예: 비트)', counterText: ''),
+            ),
+            if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err!, style: T.s(13.5, 19, c: C.redDeep))),
+            const SizedBox(height: 14),
+            Btn('검수 요청하기', height: 50, fontSize: 15, busy: c.requesting, onTap: c.requesting ? null : submit),
+          ]),
+        );
+      })).whenComplete(name.dispose);
 }
 
 /// 실연동 그날 기록 시트(읽기 전용). 사진은 열 때만 서명 URL을 받아 보여 주고 기기에 저장하지 않는다.

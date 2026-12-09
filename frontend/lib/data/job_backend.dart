@@ -27,7 +27,13 @@ abstract class ChallengeSkipStart {
   Future<String> startDinnerSkippingChallenge(String mealDate);
 }
 
-class LiveJobBackend implements JobBackend, ChallengeSkipStart {
+/// 끝난 식후 기록(B)을 부모가 다시 여는 백엔드(#212, R6 #273). 시연 백엔드는 구현하지 않아 정정 버튼이 보이지 않는다.
+abstract class MealCheckStart {
+  /// [fromJobId]는 지금 보고 있는 끝난 작업이다. 새 작업 ID를 돌려준다.
+  Future<String> startMealCheck(String planId, String childId, String fromJobId);
+}
+
+class LiveJobBackend implements JobBackend, ChallengeSkipStart, MealCheckStart {
   LiveJobBackend(this.api, this.hid);
   final OneEatApi api;
   final String hid;
@@ -44,6 +50,9 @@ class LiveJobBackend implements JobBackend, ChallengeSkipStart {
   Future<JobSnapshot> respond(JobSnapshot job, String type, Json data) => api.respond(hid, job, type, data);
   @override
   Future<DinnerPlanDetail> plan(String planId) => api.dinnerPlan(hid, planId);
+  @override
+  Future<String> startMealCheck(String planId, String childId, String fromJobId) =>
+      api.startMealCheck(hid, planId, childId, fromJobId);
   @override
   Future<List<DinnerPlanItem>> plansBetween(String start, String end) async =>
       (await api.dinnerPlans(hid, start: start, end: end, limit: 20)).$1;
@@ -171,6 +180,27 @@ String _iga(String w) {
 }
 
 /// 보류(held) 사유 → 부모 안내(state §7)
+/// 보류 결과의 세부 사유(result.details.issues[].message, R6 #231). 부모는 사유별 문구를, 구성원은 공개 가능한 사유
+/// (가전 부족·급식 겹침 등)만 받는다. 알레르기 항목은 구성원 응답에서 빠진다. 같은 문구는 한 번만 보여 준다.
+List<String> holdIssueTexts(Json? result) {
+  final details = result?['details'];
+  final issues = details is Map ? details['issues'] : null;
+  final seen = <String>{};
+  return [
+    for (final i in issues is List ? issues : const [])
+      if (i is Map && i['message'] is String && (i['message'] as String).trim().isNotEmpty && seen.add((i['message'] as String).trim()))
+        (i['message'] as String).trim(),
+  ];
+}
+
+/// 보류 카드 본문: 사유 안내 + 세부 사유. 세부 사유가 없는 구성원에게는 부모 확인이 필요하다고 알린다(08 명세 작업 조회).
+String holdBody(String? reason, Json? result, {required bool isParent}) {
+  final issues = holdIssueTexts(result);
+  final base = holdText(reason);
+  if (issues.isNotEmpty) return [base, for (final t in issues) '· $t'].join('\n');
+  return isParent ? base : '$base 자세한 내용은 부모 확인이 필요해요.';
+}
+
 String holdText(String? reason) => switch (reason) {
       'no_candidate' => '오늘 조건에 맞는 메뉴를 찾지 못했어요. 같은 조건으로는 다시 추천하지 않아요. 가족 조건을 확인한 뒤 새로 시작해 주세요.',
       'needs_confirmation' => '아직 확인이 필요한 성분이나 알레르기가 있어서 승인하지 않았어요. 제품 표시를 확인한 뒤 새로 시작해 주세요.',

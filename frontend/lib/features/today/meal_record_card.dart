@@ -25,8 +25,10 @@ import '../jobs/job_runner.dart';
 }
 
 class MealRecordCard extends StatefulWidget {
-  const MealRecordCard({super.key, required this.jobId, required this.kid, this.vegetable, this.mealDate});
+  const MealRecordCard({super.key, required this.jobId, required this.kid, this.vegetable, this.mealDate, this.planId});
   final String jobId;
+  /// 이 식후 기록이 걸린 저녁 계획. 있으면 끝난 기록을 부모가 고칠 수 있다(meal-check, #212).
+  final String? planId;
   final KidView kid;
   final String? vegetable;
   /// 계획의 식사 날짜(YYYY-MM-DD). 만료된 작업의 끼니 상태를 접시 달력에서 찾을 때 쓴다.
@@ -40,6 +42,8 @@ class _MealRecordCardState extends State<MealRecordCard> {
   bool _uploading = false;
   String? _photoErr;
   bool? _wasFinished;
+  bool _correcting = false;
+  String? _correctErr;
 
   @override
   void didChangeDependencies() {
@@ -58,7 +62,7 @@ class _MealRecordCardState extends State<MealRecordCard> {
     // 이 화면에서 기록이 끝나면 홈 도장판·도전 달력·주간 균형이 서버 기록을 다시 받게 한다.
     // 만료는 작업마다 처음 볼 때 한 번만 다시 받아, 만료 카드가 만료 전에 받아 둔 달력 값으로 끼니를 말하지 않게 한다(PR 303 리뷰·후속 리뷰).
     if (s?.status == 'expired') {
-      views?.refreshOnExpired(widget.jobId);
+      views?.refreshOnExpired(_r!.jobId);
     } else if (_wasFinished == false && fin == true) {
       views?.refresh();
     }
@@ -140,6 +144,7 @@ class _MealRecordCardState extends State<MealRecordCard> {
           const SizedBox(height: 4),
           Text(msg, textAlign: TextAlign.center, style: T.c13m),
           if (r.backend.isMock) ...[const SizedBox(height: 8), const SourceBadge(SourceKind.mock)],
+          ..._correction(m),
         ]),
       );
     }
@@ -234,7 +239,49 @@ class _MealRecordCardState extends State<MealRecordCard> {
       head('식후 기록', title),
       const SizedBox(height: 8),
       Text(body, style: T.c13m),
+      ..._correction(AppScope.read(context)),
     ]));
+  }
+
+  /// 끝난 기록(완료·실패·만료)을 부모가 다시 여는 버튼(#212, R6 #273). 실연동 부모이고 계획을 알 때만 보인다.
+  /// 서버가 새 작업을 만들면 이 카드가 그 작업으로 이어서 묻는다. 이미 저장된 기록은 새 답을 받을 때까지 그대로다.
+  List<Widget> _correction(AppModel m) {
+    final backend = _r!.backend;
+    if (widget.planId == null || m.isDemo || !m.session.isParent || backend is! MealCheckStart) return const [];
+    return [
+      const SizedBox(height: 12),
+      SizedBox(
+        width: double.infinity,
+        child: Btn('기록 고치기', sec: true, height: 44, fontSize: 15, radius: 12, busy: _correcting, onTap: _correcting ? null : () => _correct(backend as MealCheckStart)),
+      ),
+      const SizedBox(height: 6),
+      Text('다시 답하면 그 내용으로 바뀌어요. 내일 낮 12시까지 답해 주세요.', style: T.c12m),
+      if (_correctErr != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_correctErr!, style: T.s(14, 20, c: C.redDeep))),
+    ];
+  }
+
+  Future<void> _correct(MealCheckStart backend) async {
+    final old = _r!;
+    setState(() {
+      _correcting = true;
+      _correctErr = null;
+    });
+    try {
+      final id = await backend.startMealCheck(widget.planId!, widget.kid.id, old.jobId);
+      if (!mounted) return;
+      old
+        ..removeListener(_onJob)
+        ..dispose();
+      _wasFinished = null;
+      _r = JobRunner(old.backend, id)..addListener(_onJob);
+      // 같은 계획을 보여 주는 다른 화면(홈 ↔ 저녁 이력)도 새 작업을 쓰게 한다(PR 333 리뷰)
+      AppScope.read(context).dinner.mealJobChanged(widget.planId!, widget.kid.id, id);
+      await _r!.refresh();
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _correctErr = e.userMessage);
+    } finally {
+      if (mounted) setState(() => _correcting = false);
+    }
   }
 
   Future<void> _taste(AppModel m, bool v) async {

@@ -185,6 +185,52 @@ class ChallengeStore extends ChangeNotifier {
     }
   }
 
+  // ── 목록에 없는 채소 검수 요청(#213, R6 challenge/requests) ──
+  List<VegetableRequest> requests = const [];
+  bool requesting = false;
+  int _reqGen = 0; // 목록 조회·요청 접수마다 증가: 접수보다 먼저 시작한 조회 결과를 버린다(PR 333 리뷰)
+
+  /// 부모의 검수 요청 목록을 받는다. 실패해도 고르기 화면은 그대로 쓴다(목록만 비어 보인다).
+  Future<void> loadRequests() async {
+    if (!live || !isParent) return;
+    final gen = ++_reqGen;
+    try {
+      final list = await api!.vegetableRequests(hid!);
+      // 그사이 다른 조회가 시작됐거나 새 요청이 접수됐으면, 이 목록은 그보다 오래된 것이라 덮어쓰지 않는다
+      if (gen != _reqGen || _disposed) return;
+      requests = list;
+      _notify();
+    } on ApiException {
+      // 요청 목록은 보조 정보라 조용히 넘긴다. 다음 요청·새로고침 때 다시 받는다.
+    }
+  }
+
+  /// 목록에 없는 채소를 검수 요청한다. 접수되면 null, 아니면 화면에 보여 줄 문구.
+  /// 접수돼도 바로 고를 수 있는 채소가 되지 않는다. 검수 뒤 목록에 들어오면 부모가 다시 골라 확정한다.
+  Future<String?> requestVegetable(String name) async {
+    if (!live) return '연동 모드에서만 요청할 수 있어요.';
+    if (name.trim().isEmpty) return '채소 이름을 적어 주세요.';
+    if (requesting) return null;
+    requesting = true;
+    _notify();
+    try {
+      final r = await api!.requestVegetable(hid!, name);
+      _reqGen++; // 접수 전에 시작한 목록 조회가 늦게 와도 방금 접수한 채소를 지우지 않게 한다
+      requests = [r, for (final x in requests) if (x.vegetable != r.vegetable) x];
+      return null;
+    } on ApiException catch (e) {
+      if (e.code == 'CHALLENGE_REQUEST_UNAVAILABLE') {
+        final type = e.fields.where((f) => f.loc.isNotEmpty && f.loc.last == 'name').map((f) => f.type).firstOrNull;
+        return vegetableRequestRejectText(type);
+      }
+      if (e.code == 'PROFILE_REQUIRED') return '가족 정보를 먼저 등록해 주세요.';
+      return e.userMessage;
+    } finally {
+      requesting = false;
+      _notify();
+    }
+  }
+
   /// 지금 채소가 가족 조건에 맞지 않을 때(current_invalid)만 다른 채소를 고를 수 있다(서버 규칙).
   bool get canRepick => live ? challengeStatus == 'current_invalid' : true;
 
