@@ -44,7 +44,7 @@ class DinnerFlowScreen extends StatelessWidget {
           body = _AlternativeView(key: key, flow: d, runner: r);
         case 'resolve_ingredients':
           title = '성분 확인';
-          body = _ResolveView(key: key, flow: d, runner: r, mock: m.backend.isMock);
+          body = ResolveView(key: key, runner: r);
         case 'approve_plan':
           title = '부모 승인';
           body = _ApproveView(key: key, runner: r, isParent: m.session.isParent || m.isDemo);
@@ -547,23 +547,33 @@ class _AlternativeViewState extends State<_AlternativeView> {
 
 // ───────────────── A8 성분 확인 ─────────────────
 
-class _ResolveView extends StatefulWidget {
-  const _ResolveView({super.key, required this.flow, required this.runner, required this.mock});
-  final DinnerFlow flow;
+class ResolveView extends StatefulWidget {
+  const ResolveView({super.key, required this.runner});
+
   final JobRunner runner;
-  final bool mock;
+
   @override
-  State<_ResolveView> createState() => _ResolveViewState();
+  State<ResolveView> createState() => _ResolveViewState();
 }
 
-class _ResolveViewState extends State<_ResolveView> {
+class _ResolveViewState extends State<ResolveView> {
   final Map<String, String> _res = {};
 
   @override
   Widget build(BuildContext context) {
-    final s = widget.runner.snap!;
-    final items = [for (final x in (s.pending!['items'] as List)) Json.from(x as Map)];
-    final ready = items.every((i) => _res.containsKey('${i['ingredient_id']}'));
+    final snapshot = widget.runner.snap!;
+    final items = [for (final x in snapshot.pending!['items'] as List) Json.from(x as Map)];
+    final groups = <Object, List<Json>>{};
+    for (final item in items) {
+      final (product, hash) = _labelIdentity(item);
+      final key = product != null && hash != null ? (product, hash) : item['ingredient_id'] as String;
+      (groups[key] ??= []).add(item);
+    }
+    final bulk = items.where((item) {
+      final (_, hash) = _labelIdentity(item);
+      return hash != null && _canConfirmMock(item) && !_res.containsKey(item['ingredient_id']);
+    }).toList();
+    final ready = items.isNotEmpty && items.every((item) => _res.containsKey(item['ingredient_id']));
     return Column(children: [
       Expanded(
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
@@ -571,97 +581,155 @@ class _ResolveViewState extends State<_ResolveView> {
           const SizedBox(height: 6),
           Text('제품 포장의 표시를 직접 보고 골라 주세요. 등록된 알레르기 재료는 여기서 해제할 수 없어요.', style: T.c13m),
           const SizedBox(height: 16),
-          for (final it in items) ...[_item(it), const SizedBox(height: 12)],
-          if (widget.runner.error != null) NoticeCard(title: widget.runner.error!.userMessage, tone: ChipKind.warn),
+          for (final group in groups.values) ...[_productCard(group), const SizedBox(height: 12)],
+          if (bulk.isNotEmpty) ...[
+            Text(
+              '묶어서 확인할 재료: ${bulk.map((item) => item['name'] ?? item['ingredient_id']).join(' · ')}',
+              style: T.c13m,
+            ),
+            const SizedBox(height: 8),
+            Btn(
+              '위 시연용 성분표를 모두 확인했어요',
+              sec: true,
+              onTap: widget.runner.sending
+                  ? null
+                  : () => setState(() {
+                        for (final item in bulk) {
+                          _res.putIfAbsent(item['ingredient_id'] as String, () => 'label_checked_ok');
+                        }
+                      }),
+            ),
+          ],
+          if (widget.runner.error case final error?) NoticeCard(title: error.userMessage, tone: ChipKind.warn),
         ]),
       ),
       Padding(
         padding: EdgeInsets.fromLTRB(20, 12, 20, 12 + MediaQuery.paddingOf(context).bottom),
-        child: Btn(ready ? '확인 보내기' : '모든 재료를 골라 주세요', busy: widget.runner.sending, onTap: ready ? () => _send(items) : null),
+        child: Btn(
+          ready ? '확인 보내기' : '모든 재료를 골라 주세요',
+          busy: widget.runner.sending,
+          onTap: ready ? () => _send(items, snapshot.version) : null,
+        ),
       ),
     ]);
   }
 
-  /// 확인할 제품(checks[].product_id). null이면 '확인했어요'를 열지 않는다(#186).
-  String? _product(Json it) {
-    for (final c in (it['checks'] as List? ?? const [])) {
-      if (c is Map && c['product_id'] != null) return '${c['product_id']}';
-    }
-    return null;
-  }
-
-  Widget _item(Json it) {
-    final id = '${it['ingredient_id']}';
-    final name = '${it['name'] ?? id}';
-    final allowed = [for (final a in (it['allowed'] as List? ?? const [])) '$a'];
-    final product = _product(it);
-    final isMockProduct = product?.startsWith('mock:') == true;
-    // 성분표 증빙(proof_id) 발급 API가 아직 없다(#186 R6 남은 작업). 시연 Mock 제품만 mock-proof로 확인한다.
-    final canConfirmLabel = allowed.contains('label_checked_ok') && product != null && isMockProduct;
-    final (fb, fc) = ingredientColors(name);
+  Widget _productCard(List<Json> items) {
+    final (product, _) = _labelIdentity(items.first);
+    final mock = product?.startsWith('mock:') == true;
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(width: 40, height: 40, decoration: BoxDecoration(color: fb, borderRadius: BorderRadius.circular(12)), child: Center(child: Ic(ingredientIconFor(name), color: fc))),
-          const SizedBox(width: 10),
-          Expanded(child: Text(name, style: T.t16)),
-          if (isMockProduct) const SourceBadge(SourceKind.teamMock, text: 'Mock 성분표'),
-        ]),
-        const SizedBox(height: 8),
-        for (final c in (it['checks'] as List? ?? const [])) Text('· ${_checkText(Json.from(c as Map))}', style: T.c13),
-        if (checkAllergensText(it) case final hint?) ...[
-          const SizedBox(height: 4),
-          Text(hint, style: T.s(13, 19, w: FontWeight.w600, c: C.ink2)),
-        ],
-        const SizedBox(height: 4),
-        Text(
-          product == null
-              ? '어떤 제품인지 정해지지 않았어요. 표시 확인 대신 빼기·모르겠어요만 고를 수 있어요.'
-              : isMockProduct
-                  ? '시연용 가상 제품의 성분표예요(실제 성분표 확인 아님).'
-                  : '성분표 사진 등록이 준비 중이라 지금은 "확인했어요"를 고를 수 없어요.',
-          style: T.c12m,
-        ),
-        const SizedBox(height: 12),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          if (canConfirmLabel) _choice(id, 'label_checked_ok', '표시 확인했어요 · 괜찮아요'),
-          if (allowed.contains('exclude')) _choice(id, 'exclude', '이 재료 빼기'),
-          if (allowed.contains('unresolved')) _choice(id, 'unresolved', '모르겠어요'),
-        ]),
-        if (_res[id] == 'unresolved') ...[
+        if (product != null) ...[
+          if (mock) const SourceBadge(SourceKind.teamMock, text: 'Mock 성분표'),
+          Text('제품 $product', style: T.t16),
+          Text(
+            mock ? '시연용 가상 제품의 성분표예요.' : '실제 제품 성분표 증빙 등록을 준비하고 있어요.',
+            style: T.c12m,
+          ),
           const SizedBox(height: 8),
-          Text('모르겠어요를 고르면 오늘 계획은 승인하지 않고 보류돼요.', style: T.s(13, 19, c: C.redDeep)),
+        ],
+        for (final (index, item) in items.indexed) ...[
+          if (index > 0) const Divider(),
+          _ingredient(item),
         ],
       ]),
     );
   }
 
-  String _checkText(Json c) => switch (c['type']) {
+  Widget _ingredient(Json item) {
+    final id = item['ingredient_id'] as String;
+    final name = '${item['name'] ?? id}';
+    final allowed = item['allowed'] as List? ?? const [];
+    final (product, _) = _labelIdentity(item);
+    final (background, foreground) = ingredientColors(name);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(12)),
+          child: Center(child: Ic(ingredientIconFor(name), color: foreground)),
+        ),
+        const SizedBox(width: 10),
+        Expanded(child: Text(name, style: T.t16)),
+      ]),
+      const SizedBox(height: 8),
+      for (final check in (item['checks'] as List? ?? const []))
+        if (check is Map) Text('· ${_checkText(check)}', style: T.c13),
+      if (checkAllergensText(item) case final hint?) ...[
+        const SizedBox(height: 4),
+        Text(hint, style: T.s(13, 19, w: FontWeight.w600, c: C.ink2)),
+      ],
+      if (product == null)
+        Text('확인할 제품 표시를 특정할 수 없어요. 빼기 또는 모르겠어요를 골라 주세요.', style: T.c12m),
+      const SizedBox(height: 12),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        if (_canConfirmMock(item)) _choice(id, 'label_checked_ok', '표시 확인했어요 · 괜찮아요'),
+        if (allowed.contains('exclude')) _choice(id, 'exclude', '이 재료 빼기'),
+        if (allowed.contains('unresolved')) _choice(id, 'unresolved', '모르겠어요'),
+      ]),
+      if (_res[id] == 'unresolved') ...[
+        const SizedBox(height: 8),
+        Text('모르겠어요를 고르면 저녁 계획을 보류해요.', style: T.s(13, 19, c: C.redDeep)),
+      ],
+    ]);
+  }
+
+  String _checkText(Map check) => switch (check['type']) {
         'label_unchecked' => '제품 표시(성분표)를 아직 확인하지 않았어요',
-        'allergy_unknown' => '${c['member_alias'] ?? '가족'}의 알레르기가 \'모름\'이라 확인이 필요해요',
-        _ => '표시 정보가 서로 달라 확인이 필요해요${c['allergen'] != null ? ' (${c['allergen']})' : ''}',
+        'allergy_unknown' => '${check['member_alias'] ?? '가족'}의 알레르기가 \'모름\'이라 확인이 필요해요',
+        _ => '표시 정보가 서로 달라 확인이 필요해요${check['allergen'] != null ? ' (${check['allergen']})' : ''}',
       };
 
-  Widget _choice(String id, String v, String label) {
-    final on = _res[id] == v;
+  Widget _choice(String id, String value, String label) {
+    final selected = _res[id] == value;
     return Tap(
-      onTap: () => setState(() => _res[id] = v),
+      onTap: widget.runner.sending ? null : () => setState(() => _res[id] = value),
       label: label,
       child: Container(
         height: 40,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-            color: on ? C.ink : Colors.white, borderRadius: BorderRadius.circular(999), border: Border.all(color: on ? C.ink : C.border)),
-        child: Center(widthFactor: 1, child: Text(label, style: T.s(14, 20, w: FontWeight.w600, c: on ? Colors.white : C.ink))),
+          color: selected ? C.ink : Colors.white,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: selected ? C.ink : C.border),
+        ),
+        child: Center(
+          widthFactor: 1,
+          child: Text(label, style: T.s(14, 20, w: FontWeight.w600, c: selected ? Colors.white : C.ink)),
+        ),
       ),
     );
   }
 
-  void _send(List<Json> items) {
-    widget.runner.respond('resolve_ingredients', {
-      'items': [for (final it in items) resolutionAnswer(it, _res['${it['ingredient_id']}']!)],
-    });
+  void _send(List<Json> items, int version) {
+    widget.runner.respond(
+      'resolve_ingredients',
+      {'items': [for (final item in items) resolutionAnswer(item, _res[item['ingredient_id']]!)]},
+      onlyVersion: version,
+    );
   }
+}
+
+/// 동일한 표시인지 비교할 서버 제품 ID와 해시. 충돌하거나 모호하면 제품을 단정하지 않는다.
+(String?, String?) _labelIdentity(Json item) {
+  final labels = (item['checks'] as List? ?? const []).whereType<Map>().where((c) => c['type'] == 'label_unchecked');
+  final identities = <(String, String?)>{};
+  for (final label in labels) {
+    final product = label['product_id'];
+    final hash = label['label_hash'];
+    if (product is! String || product.trim().isEmpty) return (null, null);
+    identities.add((product, hash is String && hash.trim().isNotEmpty ? hash : null));
+  }
+  return identities.length == 1 ? identities.single : (null, null);
+}
+
+bool _canConfirmMock(Json item) {
+  final (product, _) = _labelIdentity(item);
+  final checks = item['checks'] as List? ?? const [];
+  return product?.startsWith('mock:') == true &&
+      (item['allowed'] as List? ?? const []).contains('label_checked_ok') &&
+      checks.every((check) => check is Map && check['type'] == 'label_unchecked');
 }
 
 /// 성분표에서 찾아볼 알레르기 안내(R3 PR 277: label_unchecked의 check_allergens, 예: 국간장 → 밀).
@@ -682,12 +750,7 @@ String? checkAllergensText(Json item) {
 /// A8 성분 확인 응답 한 항목(state §6). 확인함은 화면의 product_id·label_hash를 그대로 담는다(#186·#230).
 /// proof_id는 발급 API가 없어 시연 Mock 규칙(mock-proof:<재료ID>)만 쓴다.
 Json resolutionAnswer(Json item, String resolution) {
-  String? productId, labelHash;
-  for (final c in (item['checks'] as List? ?? const [])) {
-    if (c is! Map) continue;
-    productId ??= c['product_id'] as String?;
-    if (c['type'] == 'label_unchecked' && c['label_hash'] is String) labelHash ??= c['label_hash'] as String;
-  }
+  final (productId, labelHash) = _labelIdentity(item);
   return {
     'ingredient_id': item['ingredient_id'],
     'resolution': resolution,
