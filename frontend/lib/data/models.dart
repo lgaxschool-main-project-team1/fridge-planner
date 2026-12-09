@@ -292,7 +292,8 @@ class DinnerPlanDetail {
 
 /// 저장된 2주 도전 설정. 시작일은 서버가 확정 시점의 KST 날짜로 정한다.
 class ChallengeSettings {
-  ChallengeSettings(this.vegetable, this.startDate, this.previous, this.version);
+  ChallengeSettings(this.vegetable, this.startDate, this.previous, this.version, {this.challengeId});
+  final String? challengeId;
   final String vegetable;
   final DateTime? startDate;
   final List<String> previous;
@@ -302,6 +303,24 @@ class ChallengeSettings {
         DateTime.tryParse('${j['start_date']}'),
         [for (final x in (j['previous_vegetables'] as List? ?? const [])) '$x'],
         _i(j['version']),
+        challengeId: _s(j['challenge_id']),
+      );
+}
+
+class ChallengeShareCard {
+  const ChallengeShareCard(this.title, this.vegetable, this.tastedDays);
+
+  final String title;
+  final String vegetable;
+  final int tastedDays;
+
+  String get progress => '$vegetable · 한 입 맛본 날 $tastedDays일';
+  String get message => '$title\n$progress';
+
+  factory ChallengeShareCard.fromJson(Json j) => ChallengeShareCard(
+        j['title'] as String,
+        j['vegetable'] as String,
+        j['tasted_days'] as int,
       );
 }
 

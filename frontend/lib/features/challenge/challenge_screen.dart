@@ -10,6 +10,7 @@ import '../../data/meal_record_models.dart';
 import '../dinner/photo_picker.dart';
 import '../jobs/job_runner.dart';
 import '../today/today_screen.dart' show StampRow;
+import 'challenge_share_button.dart';
 import 'challenge_store.dart';
 import 'veggies.dart';
 
@@ -604,6 +605,10 @@ class _Active extends StatelessWidget {
     final showChange = !c.live || c.canRepick;
     return ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
       if (banner != null) ...[banner, const SizedBox(height: 16)],
+      if (c.live && c.isParent && c.challengeId != null) ...[
+        ChallengeShareButton(store: c),
+        const SizedBox(height: 12),
+      ],
       Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),

@@ -62,6 +62,7 @@ class ChallengeStore extends ChangeNotifier {
   ApiException? error;
   bool loaded = false;
   int version = 0;
+  String? challengeId;
   /// keep·current_invalid·suggest·no_current·no_option·allergy_unconfirmed·no_child·invalid_start
   String? challengeStatus;
   /// keep·current_invalid면 지금 채소, suggest면 서버가 제안한 다음 채소 이름
@@ -132,6 +133,7 @@ class ChallengeStore extends ChangeNotifier {
       _serverName[vegIdOf(o.vegetable)] = o.vegetable;
     }
     final cur = r.current;
+    challengeId = cur?.challengeId;
     if (cur == null) {
       vegId = null;
       startDate = null;
@@ -157,6 +159,7 @@ class ChallengeStore extends ChangeNotifier {
       _serverName[vegId!] = s.vegetable;
       startDate = s.startDate;
       version = s.version;
+      challengeId = s.challengeId;
       picking = false;
       draft.clear();
       final now = DateTime.now().toUtc().add(const Duration(hours: 9));
