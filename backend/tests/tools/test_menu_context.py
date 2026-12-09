@@ -221,6 +221,8 @@ def test_menu_context_loads_every_childs_lunch_for_today(monkeypatch):
         {"child_id": CHILD, "source_id": school, "schedules": [lunch(school, TODAY)]},
         {"child_id": sibling, "source_id": daycare, "schedules": [lunch(daycare, TODAY)]},
         {"child_id": cousin, "source_id": school, "schedules": [lunch(school, TODAY)]},
+        # No source yet: kept so graph A does not read the household lunch as complete.
+        {"child_id": "child-4", "source_id": None, "schedules": []},
     ]
 
 

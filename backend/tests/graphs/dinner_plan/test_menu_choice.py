@@ -538,10 +538,57 @@ def test_graph_a_checks_dinner_against_every_childs_lunch():
     assert job.pending["lunch_food_groups"]["lunch"] == ["곡류", "채소"]
 
 
+class OneUnsetTools(FakeTools):
+    """k1's parent confirmed no meal today; k2 has no source yet."""
+
+    def load_menu_context(self, household_id, meal_date):
+        return {
+            **super().load_menu_context(household_id, meal_date),
+            "school_sources": [
+                {"child_id": "k1", "source_id": "school-1", "schedules": ["s1"]},
+                {"child_id": "k2", "source_id": None, "schedules": []},
+            ],
+        }
+
+    def build_school_meal(self, schedules, *, source_id, meal_date, allergies):
+        self.calls.append(("build_school_meal", {"source_id": source_id, "rows": schedules}))
+        return _lunch(source_id, "none", reason="confirmed_no_meal")
+
+
+def test_one_childs_no_meal_is_not_the_households_when_a_sibling_has_no_source():
+    tools = OneUnsetTools()
+    runner, job = start(tools)
+
+    assert [kw for name, kw in tools.calls if name == "build_school_meal"] == [
+        {"source_id": "school-1", "rows": ["s1"]}
+    ]
+    meal = dict(tools.calls)["rank_menus"]["conditions"]["school_meal"]
+    assert meal["status"] == "none" and meal["items"] == []
+    # k2's lunch is unknown: "every child confirmed no meal" must not be claimed.
+    assert "reason" not in meal
+    assert meal["source_ids"] == ["school-1", None]
+
+
+def test_one_child_with_a_source_alone_keeps_the_confirmed_no_meal():
+    class OnlyChild(OneUnsetTools):
+        def load_menu_context(self, household_id, meal_date):
+            ctx = super().load_menu_context(household_id, meal_date)
+            return {**ctx, "school_sources": ctx["school_sources"][:1]}
+
+    tools = OnlyChild()
+    runner, job = start(tools)
+
+    meal = dict(tools.calls)["rank_menus"]["conditions"]["school_meal"]
+    assert meal["reason"] == "confirmed_no_meal"
+
+
 def test_children_without_any_source_continue_without_lunch_info():
     class NoSourceTools(FakeTools):
         def load_menu_context(self, household_id, meal_date):
-            return {**super().load_menu_context(household_id, meal_date), "school_sources": []}
+            return {
+                **super().load_menu_context(household_id, meal_date),
+                "school_sources": [{"child_id": "k1", "source_id": None, "schedules": []}],
+            }
 
     tools = NoSourceTools()
     runner, job = start(tools)

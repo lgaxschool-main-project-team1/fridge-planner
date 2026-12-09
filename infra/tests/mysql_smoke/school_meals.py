@@ -104,6 +104,12 @@ def verify_meal_source(household: str, actor: str, job_id: str) -> None:
     sibling_query = school_meals.SchoolMealQuery(child_id=SIBLING, start=meal_date, end=meal_date)
     sibling = school_meals.list_school_meals(UUID(household), Response(), member, sibling_query)
     assert sibling.source_id is None and sibling.items == []
+    # Graph A keeps the sibling without a source, so their lunch counts as unknown.
+    sources = dinner.load_menu_context(household, meal_date)["school_sources"]
+    assert [(row["child_id"], row["source_id"]) for row in sources] == [
+        (CHILD, source.source_id),
+        (SIBLING, None),
+    ]
     daycare = MealSource("daycare", "스모크 어린이집", "photo:스모크 어린이집")
     with open_mysql() as connection:
         assert update_meal_source(

@@ -31,9 +31,12 @@ def build_menu_context(
 ) -> dict[str, Any]:
     """Build graph A context from trusted household data and meal records.
 
-    Each child has its own school-meal source. ``school_sources`` carries today's
-    confirmed lunch rows of every child, so graph A can avoid overlapping any of
-    them. The weekly food-group counts stay with ``child_id`` (the first child by
+    Each child has its own school-meal source. ``school_sources`` lists every
+    child in profile order with today's confirmed lunch rows of that child's
+    source, so graph A can avoid overlapping any of them. A child without a source
+    stays in the list with ``source_id: None`` and no rows: graph A then treats the
+    household lunch as partly unknown instead of "every child confirmed no meal".
+    The weekly food-group counts stay with ``child_id`` (the first child by
     default) and that child's source. Passing ``school_source_id`` uses only it.
     """
     day = date.fromisoformat(meal_date)
@@ -61,7 +64,7 @@ def build_menu_context(
                 connection, household_id=household_id, child_ids=child_ids
             )
             school_source_id = by_child.get(child_id) if child_id else None
-            sources = [(child, by_child[child]) for child in child_ids if child in by_child]
+            sources = [(child, by_child.get(child)) for child in child_ids]
         else:
             sources = [(child_id, school_source_id)]
         challenge_context = {}
@@ -83,7 +86,7 @@ def build_menu_context(
             school_source_id: [row for row in schedules if row["date"] == day.isoformat()]
         }
         for _, source_id in sources:
-            if source_id not in today_rows:
+            if source_id and source_id not in today_rows:
                 today_rows[source_id] = read_confirmed_school_meals(
                     connection, household_id=household_id, source_id=source_id, start=day, end=day
                 )
@@ -124,7 +127,11 @@ def build_menu_context(
         "school_source_id": school_source_id,
         "school_schedules": today,
         "school_sources": [
-            {"child_id": child, "source_id": source_id, "schedules": today_rows[source_id]}
+            {
+                "child_id": child,
+                "source_id": source_id,
+                "schedules": today_rows[source_id] if source_id else [],
+            }
             for child, source_id in sources
         ],
     }
