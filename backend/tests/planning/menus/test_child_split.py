@@ -5,7 +5,7 @@ import json
 
 import pytest
 from conftest import base_conditions, make_catalog
-from planning_helpers import confirmed_conditions
+from planning_helpers import confirmations, confirmed_conditions
 from test_menu_list import reviewed
 
 from app.planning import catalog as catalog_module
@@ -91,6 +91,23 @@ def test_pending_menu_is_held_only_for_households_with_children(tmp_path, verifi
     assert [c["menu_id"] for c in tools.rank_menus(no_child)["candidates"]] == ["C001"]
 
 
+def test_recheck_holds_a_pending_menu_when_a_child_is_added(tmp_path, verified_catalog):
+    # R2 review: picked for adults only, then a child joins before approval (A8·A9).
+    catalog = make_catalog(tmp_path, [_pending(verified_catalog.combos[0])])
+    tools = R3MenuTools(catalog)
+    adults = confirmed_conditions(catalog, servings={"adults": 2, "children": 0})
+    assert confirmations(tools, adults)  # the menu was a candidate for adults only
+    present = [
+        {"ingredient_id": row["ingredient_id"], "present": True}
+        for row in catalog.combos[0]["ingredients"]
+    ]
+    assert tools.recheck_plan("C001", 1, adults, present)["ok"]
+    with_child = confirmed_conditions(catalog)
+    final = tools.recheck_plan("C001", 1, with_child, present)
+    assert not final["ok"] and final["child_tip"] is None
+    assert "child_split_pending" in [i["code"] for i in final["issues"]]
+
+
 def test_together_menu_keeps_its_tip(tmp_path, verified_catalog):
     catalog = make_catalog(tmp_path, [_together(verified_catalog.combos[0])])
     candidate = R3MenuTools(catalog).rank_menus(confirmed_conditions(catalog))["candidates"][0]
@@ -142,6 +159,32 @@ def test_changed_content_ignores_the_review(seed):
 
 
 @pytest.mark.parametrize(
+    ("text", "loads"),
+    [
+        ("청양고추를 넣고 1분 더 볶는다", False),
+        ("아이 접시는 겨자 양념을 붓지 않고 낸다", True),  # F0825
+        ("와사비 초간장 없이 낸다", True),
+        ("고춧가루를 넣기 전에 덜어 둔다", True),
+    ],
+)
+def test_child_steps_must_not_add_strong_spice(seed, text, loads):
+    combo = _pending(seed.combos[0])
+    record = _record(combo)
+    record["common_steps"][-1]["text"] = text
+    combos = [combo]
+
+    def apply():
+        apply_child_splits(combos, [record], {("C001", 1): content_hash(combo)})
+
+    if loads:
+        apply()
+        assert child_split_status(combos[-1]) == "split"
+    else:
+        with pytest.raises(CatalogError, match="child steps still add"):
+            apply()
+
+
+@pytest.mark.parametrize(
     "broken",
     [
         {"reviewed_by": "R3"},
@@ -159,6 +202,12 @@ def test_changed_content_ignores_the_review(seed):
         {"finishes": {"adult": [], "child": []}},
         {"adult_finish_ingredient_ids": ["broccoli"]},
         {"adult_finish_ingredient_ids": []},  # gochujang would stay in the child's portion
+        {  # one model's verdict copied twice is not a cross review
+            "models": [
+                {"model": "first", "date": "2026-12-08", "verdict": "split"},
+                {"model": "first", "date": "2026-12-08", "verdict": "split"},
+            ]
+        },
     ],
 )
 def test_incomplete_or_person_records_stop_loading(seed, broken):
@@ -178,6 +227,10 @@ def test_real_menu_review_matches_the_loader_hash(tmp_path, monkeypatch):
         for c in raw
         if c["combo_id"] in reviewed_ids
         and len(c["common_steps"]) >= 2
+        # the kept steps must not tell the cook to add a strong spice themselves
+        and not child_split.spicy_added_in_text(
+            {**c, "common_steps": c["common_steps"][:-1], "finishes": {"child": []}}
+        )
         and child_split_status(loaded.get(c["combo_id"], c["version"])) == "pending"
     )
     steps = combo["common_steps"]

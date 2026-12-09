@@ -18,6 +18,7 @@ content they reviewed, by the same hash ``ai_review.json`` uses.
 
 import copy
 import json
+import re
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -30,6 +31,10 @@ STATUSES = ("together", "split", "pending")
 REVIEW_LABEL = "분리 안내 데이터 검수 통과·실제 조리 미확인"
 # Names that contain a spicy name but are not spicy, removed before the step-text scan.
 NOT_SPICY_NAMES = ("오이고추", "아삭이고추", "파프리카", "백김치")
+# Words right after a spicy name that keep it out of the child's portion
+# ("겨자 양념을 붓지 않고", "와사비 없이", "고춧가루를 넣기 전").
+KEEP_OUT = ("않", "없", "뺀", "빼", "제외", "말고", "넣기 전")
+KEEP_OUT_WINDOW = 12
 # Person fields stay off AI records so a model is never shown as a person's review.
 PERSON_FIELDS = frozenset({"reviewed_by", "cross_checked_by"})
 REQUIRED = (
@@ -63,6 +68,21 @@ def _child_text(combo: dict[str, Any]) -> str:
     return text
 
 
+def spicy_added_in_text(combo: dict[str, Any]) -> list[str]:
+    """Strong spicy names the child's steps still tell the cook to add (no keep-out word
+    in the same sentence right after the name)."""
+    _, names = _net()
+    text = _child_text(combo)
+    added = []
+    for name in names:
+        for match in re.finditer(re.escape(name), text):
+            after = re.split(r"[.!?]", text[match.end() : match.end() + KEEP_OUT_WINDOW])[0]
+            if not any(word in after for word in KEEP_OUT):
+                added.append(name)
+                break
+    return added
+
+
 def in_spicy_net(combo: dict[str, Any]) -> bool:
     """A spicy-group seasoning reaches the child's portion (rows or step text)."""
     ids, names = _net()
@@ -92,6 +112,9 @@ def _problems(record: dict[str, Any]) -> list[str]:
         for m in models
     ):
         problems.append("models_disagree")
+    if len({m.get("model") for m in models}) < len(models):
+        # Two copies of one model's verdict are not a cross review.
+        problems.append("models_not_distinct")
     if record.get("outcome") not in ("together", "split"):
         problems.append("outcome")
     if record.get("outcome") == "split":
@@ -165,5 +188,7 @@ def apply_child_splits(
             finishes=record["finishes"],
             child_split_review=review,
         )
+        if added := spicy_added_in_text(split):
+            raise CatalogError(f"child_split {record['combo_id']}: child steps still add {added}")
         combos.append(split)
         by_key[(split["combo_id"], split["version"])] = split

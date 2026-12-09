@@ -107,12 +107,14 @@ PM 2차 결정으로 맵기 단계·필터는 후속이다. 지금은 AI 검수�
   - 공통: `combo_id`, `base_version`, `base_content_sha256`, `method: ai_dual_review`, `criteria_version`, `models[]`(`model`, `date`, `verdict`), `outcome`(`together`|`split`), `reason`, `evidence`.
   - `split`이면 추가: `target_version`(기존보다 큰 새 버전), `after_step`, `instruction`, `common_steps`(마지막 번호 = `after_step`), `finishes.adult`·`finishes.child`(둘 다 비우지 않음), `adult_finish_ingredient_ids`(공통 재료 중 어른 마무리로 옮길 재료).
   - 해시는 `ai_review.json`의 `content_sha256`과 같은 값이다(변환 직후 메뉴, 검수 기록을 붙이기 전). 해시가 다르면 그 기록은 무시한다.
-  - 두 모델의 `verdict`가 `outcome`과 다르거나, 필드가 빠졌거나, `reviewed_by`·`cross_checked_by`가 있으면 적재가 멈춘다(`CatalogError`). 불일치 메뉴는 기록하지 않고 `pending`으로 둔다.
+  - 두 모델의 `verdict`가 `outcome`과 다르거나, `models[].model`이 서로 다르지 않거나(같은 모델 판정 복제 금지), 필드가 빠졌거나, `reviewed_by`·`cross_checked_by`가 있으면 적재가 멈춘다(`CatalogError`). 불일치 메뉴는 기록하지 않고 `pending`으로 둔다.
+  - `split` 적용 뒤 아이 몫(공통·아이 마무리 행)에 매운 양념 후보 재료가 남거나, 공통 단계·아이 마무리 문장에 강 그룹 이름을 넣는 지시가 남아도 적재가 멈춘다. 이름 바로 뒤 같은 문장에 제외 표현(않·없·뺀·빼·제외·말고·넣기 전)이 있으면 넣는 지시로 보지 않는다(예: F0825 "겨자 양념을 붓지 않고").
 - **적용:** `together`는 그 버전에 `child_split_review`만 붙인다. `split`은 새 버전을 추가해 `split`·공통 단계·마무리·재료 역할을 바꾸고 `child_tip`을 지운다. 이전 버전은 남는다(승인 이력이 가리키는 버전 보존). 두 경우 모두 `child_split_review.label`은 "분리 안내 데이터 검수 통과·실제 조리 미확인"이다.
 
 ## 7. 추천과 필터 (구현)
 
 - **추천 후보(`rank_menus`):** 아이 분량이 있는 가구에서는 `pending` 메뉴를 후보에서 빼고 `rejected[].issues`에 `child_split_pending`을 남긴다(대체 메뉴 A7도 같은 함수라 같이 적용). 아이 분량이 0이면 그대로 후보다. 점수·`score_version`은 바꾸지 않았다.
+- **재검사(`recheck_plan`, A8·A9·승인 직전):** 같은 판정으로 아이 분량이 있으면 `pending` 메뉴에 `child_split_pending` 이슈를 붙여 `ok: false`가 된다. 어른만으로 후보에 든 뒤 승인 전에 아이가 추가돼도 그래프 A 승인 단계의 재검사에서 보류된다.
 - **아이 몫 안내(`child_tip`):** `split`이면 `split.instruction`, `together`면 기존 팁, `pending`이면 `null`.
 - **메뉴 목록(`menu_list`, `GET /households/{hid}/menus`):** 항목마다 `child_split`을 붙이고, `child_split=together|split|pending` 필터를 받는다. 조건에 맞는 메뉴가 없으면 `not_found`. 목록에서는 `pending`도 보여 준다(사실 표시, 추천만 보류).
 - 화면 문구·필터 칩은 R4, API 명세는 R6와 맞춘다. 제안 문구: `together` "함께 먹어요", `split` "매운 양념 전 아이 몫 덜기", `pending` "아이 몫 분리 확인 중".

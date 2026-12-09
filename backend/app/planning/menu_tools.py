@@ -440,6 +440,9 @@ class R3MenuTools:
             )
             return result
         issues, confirm = check_combo(combo, cond, self.catalog)
+        if cond.servings["children"] and child_split_status(combo) == "pending":
+            # Same hold as rank_menus: children may be added after the menu was picked.
+            issues = [*issues, CHILD_SPLIT_PENDING]
         for row in amounts:
             ingredient_id = row["ingredient_id"]
             present, reason = presence_by_id[ingredient_id]
