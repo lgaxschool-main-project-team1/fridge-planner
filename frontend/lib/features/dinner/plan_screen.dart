@@ -6,6 +6,7 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../data/demo/demo_data.dart';
 import '../../data/models.dart';
+import '../today/meal_record_card.dart';
 
 /// HTML 확정 화면(flow==='done'). 서버 계획 상세(GET dinner-plans/{id}, #211)를 보여 준다.
 class PlanScreen extends StatelessWidget {
@@ -118,6 +119,22 @@ class PlanScreen extends StatelessWidget {
                       ),
                   ]),
                 ),
+              ],
+              // 지난 계획의 아이별 식후 기록(#211·#212). 끝난 기록은 부모가 여기서 고칠 수 있다(meal-check).
+              if (fromHistory && !m.isDemo && plan.mealRecordJobs.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                SectionHead('식후 기록', size: 17),
+                for (final (childId, jobId) in plan.mealRecordJobs) ...[
+                  const SizedBox(height: 12),
+                  MealRecordCard(
+                    key: ValueKey(jobId),
+                    jobId: jobId,
+                    kid: m.kids.where((k) => k.id == childId).firstOrNull ?? KidView(childId, '아이', 'kid'),
+                    vegetable: plan.challengeVegetable,
+                    mealDate: plan.mealDate,
+                    planId: plan.planId,
+                  ),
+                ],
               ],
               if (toBuy.isNotEmpty) ...[
                 const SizedBox(height: 12),

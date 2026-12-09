@@ -139,6 +139,14 @@ class OneEatApi {
   Future<DinnerPlanDetail> dinnerPlan(String hid, String planId) async =>
       DinnerPlanDetail.fromJson(await c.get('/v1/households/$hid/dinner-plans/$planId'));
 
+  /// 끝난 식후 기록의 부모 정정(#212, R6 #273). 새 B 작업 ID를 돌려준다(응답 기한은 요청 다음 날 12시 KST).
+  /// 같은 계획·아이·이전 작업에서 다시 누르면 같은 요청 키를 써서 작업이 하나만 생긴다.
+  Future<String> startMealCheck(String hid, String planId, String childId, String fromJobId) async {
+    final j = await _once('meal-check:$hid:$planId:$childId:$fromJobId',
+        (k) => c.post('/v1/households/$hid/dinner-plans/$planId/meal-check', body: {'child_id': childId}, idem: k));
+    return '${j['job_id']}';
+  }
+
   // ── 급식(그래프 C) ──
   /// 초등학교 검색(로그인, q 2~100자). 다음 쪽이 없으면 nextPage null. 결과가 없으면 빈 목록이다.
   Future<(List<SchoolSummary>, int?)> searchSchools(String q, {int page = 1}) async {

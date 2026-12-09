@@ -27,7 +27,13 @@ abstract class ChallengeSkipStart {
   Future<String> startDinnerSkippingChallenge(String mealDate);
 }
 
-class LiveJobBackend implements JobBackend, ChallengeSkipStart {
+/// 끝난 식후 기록(B)을 부모가 다시 여는 백엔드(#212, R6 #273). 시연 백엔드는 구현하지 않아 정정 버튼이 보이지 않는다.
+abstract class MealCheckStart {
+  /// [fromJobId]는 지금 보고 있는 끝난 작업이다. 새 작업 ID를 돌려준다.
+  Future<String> startMealCheck(String planId, String childId, String fromJobId);
+}
+
+class LiveJobBackend implements JobBackend, ChallengeSkipStart, MealCheckStart {
   LiveJobBackend(this.api, this.hid);
   final OneEatApi api;
   final String hid;
@@ -44,6 +50,9 @@ class LiveJobBackend implements JobBackend, ChallengeSkipStart {
   Future<JobSnapshot> respond(JobSnapshot job, String type, Json data) => api.respond(hid, job, type, data);
   @override
   Future<DinnerPlanDetail> plan(String planId) => api.dinnerPlan(hid, planId);
+  @override
+  Future<String> startMealCheck(String planId, String childId, String fromJobId) =>
+      api.startMealCheck(hid, planId, childId, fromJobId);
   @override
   Future<List<DinnerPlanItem>> plansBetween(String start, String end) async =>
       (await api.dinnerPlans(hid, start: start, end: end, limit: 20)).$1;
