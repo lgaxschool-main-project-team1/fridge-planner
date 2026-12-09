@@ -16,6 +16,11 @@ possible, buying the original menu's missing ingredients. The parent chooses
 - shopping -> A8 with the missing ingredients left ``present: false``
 - decline (``option_id: null``) -> ``held(alternative_declined)``
 R3 returns ``no_safe_menu`` when nothing is left -> ``held(no_safe_menu)``.
+With the A7 agents on (``tools.alternative_agents``, #328) a
+``coordinate_alternatives`` node runs between the two: the supervisor merges the
+planning and shopping opinions and only the order of the same options changes
+(``app.graphs.alternative_coordinator``). It has no interrupt, so a resumed
+``choose_alternative`` never calls the agents again.
 
 Why the loop ends: the re-check after A7 is a final question, so the next A7
 runs with ``confirmation_budget_exhausted`` and R3 offers only menus made from
@@ -52,6 +57,7 @@ from typing import Any, Protocol
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
+from app.graphs import alternative_coordinator as a7
 from app.graphs.fridge_check import (
     FridgeCheckState,
     FridgeCheckTools,
@@ -170,6 +176,10 @@ class GraphAState(MenuChoiceState, FridgeCheckState, total=False):
     # A8 "exclude" answers (none until A8 exists); passed to R3 as excluded IDs.
     excluded_ingredient_ids: list[str]
     alternatives: dict[str, Any] | None
+    # A7 agents (#328): option IDs in the order to show, None for the R3 order.
+    alternative_order: list[str] | None
+    # Every agent step of this job, for the rehearsal record (#328).
+    agent_messages: list[dict[str, Any]]
     shopping_chosen: bool
     # A8: latest recheck result, confirmation round (R3 allows 0 -> 1), answers.
     plan: dict[str, Any] | None
@@ -304,6 +314,8 @@ def build_graph_a(tools: GraphATools, checkpointer):
     # Every normal path waits for a person, and resume needs a checkpoint.
     if checkpointer is None:
         raise ValueError("graph A requires a checkpointer")
+    # A7 agents (#328): None (switch off) keeps the rule-only graph.
+    agents = getattr(tools, "alternative_agents", None)
 
     def prepare_fridge_check(state: GraphAState) -> dict:
         required, manual = _required_from(state["selected_menu"])
@@ -368,10 +380,29 @@ def build_graph_a(tools: GraphATools, checkpointer):
             tried_menu_ids=list(state.get("tried_menu_ids") or []),
             confirmation_budget_exhausted=budget_used,
         )
-        update: dict = {"stage": "suggest_alternatives", "alternatives": result}
+        update: dict = {
+            "stage": "suggest_alternatives",
+            "alternatives": result,
+            # A new A7 round never reuses the order chosen for an earlier one.
+            "alternative_order": None,
+        }
         if result.get("held_reason") == "no_safe_menu":
             update["hold_reason"] = "no_safe_menu"
         return update
+
+    def coordinate_alternatives(state: GraphAState) -> dict:
+        names = {i["ingredient_id"]: i.get("name") for i in state["required_ingredients"]}
+        order, messages = a7.coordinate(
+            agents,
+            state["alternatives"],
+            a7.coordination_context(state),
+            names,
+        )
+        return {
+            "stage": "coordinate_alternatives",
+            "alternative_order": order,
+            "agent_messages": [*(state.get("agent_messages") or []), *messages],
+        }
 
     def choose_alternative(state: GraphAState) -> dict:
         result = state["alternatives"]
@@ -392,6 +423,11 @@ def build_graph_a(tools: GraphATools, checkpointer):
                     "items": list(result["shopping_ingredients"]),
                 }
             )
+        order = state.get("alternative_order")
+        by_id = {option["id"]: option for option in options}
+        if order and sorted(order) == sorted(by_id) and len(set(order)) == len(order):
+            # Same options, supervisor's order (#328). Anything else keeps R3's.
+            options = [by_id[option_id] for option_id in order]
         answer = interrupt({"kind": "choose_alternative", "options": options})
         option_id = answer["option_id"]  # the runner allows only offered ids or null
         if option_id is None:
@@ -758,6 +794,8 @@ def build_graph_a(tools: GraphATools, checkpointer):
     add_fridge_check_nodes(builder, tools, exit_to="route_after_fridge")
     builder.add_node("route_after_fridge", route_after_fridge)
     builder.add_node("suggest_alternatives", suggest_alternatives)
+    if agents is not None:
+        builder.add_node("coordinate_alternatives", coordinate_alternatives)
     builder.add_node("choose_alternative", choose_alternative)
     builder.add_node("recheck", recheck)
     builder.add_node("resolve_ingredients", resolve_ingredients)
@@ -773,11 +811,15 @@ def build_graph_a(tools: GraphATools, checkpointer):
     builder.add_conditional_edges(
         "route_after_fridge", route_after_route, ["suggest_alternatives", "recheck"]
     )
+    # Switch off: the graph is exactly the rule-only A7 (#328).
+    after_suggest = "choose_alternative" if agents is None else "coordinate_alternatives"
     builder.add_conditional_edges(
         "suggest_alternatives",
-        lambda state: "hold" if state.get("hold_reason") else "choose_alternative",
-        ["choose_alternative", "hold"],
+        lambda state: "hold" if state.get("hold_reason") else after_suggest,
+        [after_suggest, "hold"],
     )
+    if agents is not None:
+        builder.add_edge("coordinate_alternatives", "choose_alternative")
     builder.add_conditional_edges(
         "choose_alternative", route_after_alternative, ["fridge_start", "recheck", "hold"]
     )

@@ -1,0 +1,413 @@
+"""A7 coordination (#328): supervisor merges planning and shopping opinions.
+
+Unit tests drive ``coordinate`` with scripted agents; graph tests check that the
+switch off keeps graph A exactly as before and that the switch on only reorders
+the same ``choose_alternative`` options and never calls the agents on resume.
+"""
+
+import time
+
+import pytest
+from graph_a_fakes import (
+    EGG,
+    NO_SAFE_MENU,
+    TOFU,
+    TOFU_TO_BUY,
+    WITH_EGG_MENU_AND_SHOP,
+    Tools,
+    choose,
+    menu,
+    reply,
+    seen,
+)
+from langgraph.checkpoint.memory import InMemorySaver
+
+from app.graphs import alternative_coordinator as a7
+from app.graphs.graph_a import build_graph_a
+from app.graphs.runner import InvalidAnswer
+
+
+def candidate(menu_id, name, group="grain", is_new=False, asks=0):
+    return {
+        "candidate_id": menu_id,
+        "menu_id": menu_id,
+        "version": 1,
+        "name": name,
+        "is_new": is_new,
+        "child_tip": None,
+        "main_food_group": group,
+        "photo_targets": [EGG],
+        "manual_ingredients": [],
+        "pending_presence": [{"ingredient_id": "egg"}] * asks,
+    }
+
+
+TWO_MENUS_AND_SHOP = {
+    "candidates": [candidate("C002", "달걀 볶음밥"), candidate("C003", "애호박전", "vegetable")],
+    "shopping_ingredients": [TOFU_TO_BUY],
+    "held_reason": None,
+}
+NAMES = {"tofu": "두부"}
+CONTEXT = {"original_menu": "두부 조림", "missing_ingredients": ["두부"]}
+
+
+class ScriptedAgents:
+    """Returns the scripted answer per method; an Exception instance is raised."""
+
+    def __init__(self, **answers):
+        self.answers = {
+            "supervisor_route": {"route": "plan_and_shop", "note": "두부는 사기 쉬워요"},
+            "plan_pick": {"menu_ref": "menu_1", "note": "확인 질문이 적어요"},
+            "shop_opinion": {"opinion": "recommend_buy", "note": "한 가지만 사면 돼요"},
+            "supervisor_review": {"decision": "accept", "note": "식품군이 고르게 맞아요"},
+            "supervisor_integrate": {
+                "recommended": "shop",
+                "alternative": "menu_1",
+                "note": "원래 메뉴를 살릴 수 있어요",
+            },
+            **answers,
+        }
+        self.calls: list[tuple[str, dict]] = []
+
+    def _answer(self, name, **seen_args):
+        self.calls.append((name, seen_args))
+        answer = self.answers[name]
+        if isinstance(answer, list):
+            answer = answer.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    def supervisor_route(self, context, routes, *, deadline):
+        return self._answer("supervisor_route", routes=routes, deadline=deadline)
+
+    def plan_pick(self, context, menus, *, deadline):
+        return self._answer("plan_pick", menus=menus, deadline=deadline)
+
+    def shop_opinion(self, context, items, *, deadline):
+        return self._answer("shop_opinion", items=items, deadline=deadline)
+
+    def supervisor_review(self, context, picked, others, *, deadline):
+        return self._answer("supervisor_review", picked=picked, others=others)
+
+    def supervisor_integrate(self, context, options, opinions, *, deadline):
+        return self._answer("supervisor_integrate", options=options, opinions=opinions)
+
+    def names(self):
+        return [name for name, _ in self.calls]
+
+
+def run(agents, alternatives=TWO_MENUS_AND_SHOP, **kw):
+    return a7.coordinate(agents, alternatives, CONTEXT, NAMES, **kw)
+
+
+# --- coordinate ---------------------------------------------------------------
+
+
+def test_no_agents_keeps_r3_order_without_messages():
+    assert run(None) == (None, [])
+
+
+def test_one_option_skips_every_call():
+    agents = ScriptedAgents()
+    only_shop = {"candidates": [], "shopping_ingredients": [TOFU_TO_BUY]}
+
+    order, messages = run(agents, only_shop)
+
+    assert order is None
+    assert agents.calls == []
+    assert [(m["step"], m["source"]) for m in messages] == [("skip", "rule")]
+
+
+def test_full_coordination_moves_recommendation_and_alternative_to_front():
+    agents = ScriptedAgents()
+
+    order, messages = run(agents)
+
+    assert order == ["shop", "menu:C002", "menu:C003"]
+    assert sorted(agents.names()) == sorted(
+        [
+            "supervisor_route",
+            "plan_pick",
+            "shop_opinion",
+            "supervisor_review",
+            "supervisor_integrate",
+        ]
+    )
+    steps = [(m["agent"], m["step"], m["source"]) for m in messages]
+    assert steps == [
+        ("supervisor", "route", "ai"),
+        ("planner", "pick", "ai"),
+        ("shopping", "opinion", "ai"),
+        ("supervisor", "review", "ai"),
+        ("supervisor", "integrate", "ai"),
+    ]
+    assert messages[-1]["same_as_rule"] is False
+    assert messages[-1]["reason"] == "원래 메뉴를 살릴 수 있어요"
+
+
+def test_agents_see_names_not_ids():
+    agents = ScriptedAgents()
+
+    run(agents)
+
+    sent = dict(agents.calls)
+    assert sent["shop_opinion"]["items"] == [
+        {"name": "두부", "unit": "g", "need_min": 150, "need_max": 200}
+    ]
+    assert [m["name"] for m in sent["plan_pick"]["menus"]] == ["달걀 볶음밥", "애호박전"]
+    assert "C002" not in repr(agents.calls)
+
+
+def test_plan_only_route_skips_the_shopping_agent():
+    agents = ScriptedAgents(
+        supervisor_route={"route": "plan_only", "note": ""},
+        supervisor_integrate={"recommended": "menu_2", "alternative": "menu_1", "note": ""},
+    )
+
+    order, _ = run(agents)
+
+    assert "shop_opinion" not in agents.names()
+    assert order == ["menu:C003", "menu:C002", "shop"]
+
+
+def test_no_shopping_means_plan_only_without_a_route_call():
+    agents = ScriptedAgents(
+        supervisor_integrate={"recommended": "menu_1", "alternative": "menu_2", "note": ""},
+    )
+    menus_only = {**TWO_MENUS_AND_SHOP, "shopping_ingredients": []}
+
+    order, messages = run(agents, menus_only)
+
+    assert "supervisor_route" not in agents.names()
+    assert messages[0] == {**messages[0], "step": "route", "choice": "plan_only", "source": "rule"}
+    assert order == ["menu:C002", "menu:C003"]
+    assert messages[-1]["same_as_rule"] is True
+
+
+def test_repick_happens_once_from_the_remaining_menus():
+    agents = ScriptedAgents(
+        supervisor_review={"decision": "repick", "note": "이번 주 곡류가 많아요"},
+        plan_pick=[
+            {"menu_ref": "menu_1", "note": ""},
+            {"menu_ref": "menu_2", "note": "채소를 채워요"},
+        ],
+        supervisor_integrate={"recommended": "menu_2", "alternative": "shop", "note": ""},
+    )
+
+    order, messages = run(agents)
+
+    assert agents.names().count("plan_pick") == 2
+    assert agents.names().count("supervisor_review") == 1
+    # The second pick saw only the remaining menu; R3 was not asked again.
+    second_pick = [args for name, args in agents.calls if name == "plan_pick"][1]
+    assert [m["menu_ref"] for m in second_pick["menus"]] == ["menu_2"]
+    assert ("planner", "repick", "애호박전") in [
+        (m["agent"], m["step"], m["choice"]) for m in messages
+    ]
+    assert order == ["menu:C003", "shop", "menu:C002"]
+
+
+@pytest.mark.parametrize(
+    "override",
+    [
+        {"supervisor_route": {"route": "shop_only", "note": ""}},
+        {"plan_pick": {"menu_ref": "menu_9", "note": ""}},
+        {"shop_opinion": {"opinion": "maybe", "note": ""}},
+        {"supervisor_review": {"decision": "skip", "note": ""}},
+        {"supervisor_integrate": {"recommended": "menu_9", "alternative": "shop", "note": ""}},
+        {"supervisor_integrate": {"recommended": "shop", "alternative": "shop", "note": ""}},
+        {"plan_pick": TimeoutError("late")},
+        {"shop_opinion": RuntimeError("429")},
+        {"supervisor_integrate": "not a dict"},
+    ],
+)
+def test_any_bad_answer_falls_back_to_r3_order(override):
+    agents = ScriptedAgents(**override)
+
+    order, messages = run(agents)
+
+    assert order is None
+    assert messages[-1]["source"] == "rule_fallback"
+
+
+def test_repick_outside_the_remaining_menus_falls_back():
+    agents = ScriptedAgents(
+        supervisor_review={"decision": "repick", "note": ""},
+        plan_pick=[{"menu_ref": "menu_1", "note": ""}, {"menu_ref": "menu_1", "note": ""}],
+    )
+
+    order, messages = run(agents)
+
+    assert order is None
+    assert messages[-1]["source"] == "rule_fallback"
+
+
+def test_budget_used_up_stops_before_the_next_call():
+    ticks = iter([0, 0, 0, 0, 0, 25, 25, 25, 25, 25, 25, 25, 25])
+    agents = ScriptedAgents()
+
+    order, messages = run(agents, clock=lambda: next(ticks))
+
+    assert order is None
+    assert messages[-1] == {**messages[-1], "source": "rule_fallback", "error": "TimeoutError"}
+    assert "supervisor_integrate" not in agents.names()
+
+
+def test_each_call_gets_at_most_eight_seconds():
+    agents = ScriptedAgents()
+
+    run(agents)
+
+    deadlines = [args["deadline"] for _, args in agents.calls if "deadline" in args]
+    assert deadlines and all(0 < d <= a7.PER_CALL_SECONDS for d in deadlines)
+
+
+def test_planning_and_shopping_run_in_parallel():
+    class Slow(ScriptedAgents):
+        def plan_pick(self, context, menus, *, deadline):
+            time.sleep(0.3)
+            return super().plan_pick(context, menus, deadline=deadline)
+
+        def shop_opinion(self, context, items, *, deadline):
+            time.sleep(0.3)
+            return super().shop_opinion(context, items, deadline=deadline)
+
+    started = time.perf_counter()
+    order, _ = run(Slow())
+
+    assert order is not None
+    assert time.perf_counter() - started < 0.55
+
+
+# --- graph A ------------------------------------------------------------------
+
+
+class AgentTools(Tools):
+    def __init__(self, *args, agents=None, **kw):
+        super().__init__(*args, **kw)
+        self.alternative_agents = agents
+
+
+def missing_tofu(alternatives, agents):
+    tools = AgentTools(
+        menu([TOFU], []),
+        results=[seen("tofu", "not_seen")],
+        alternatives=alternatives,
+        agents=agents,
+    )
+    runner, job = choose(tools)
+    job = reply(runner, job, {"image_id": "img-1"})
+    job = reply(runner, job, {"items": [{"ingredient_id": "tofu", "present": False}]})
+    return tools, runner, job
+
+
+def graph_state(runner, job):
+    return runner._graph.get_state({"configurable": {"thread_id": job.job_id}}).values
+
+
+def test_switch_off_graph_has_no_coordination_node():
+    graph = build_graph_a(Tools(menu([TOFU], [])), checkpointer=InMemorySaver())
+
+    assert "coordinate_alternatives" not in graph.get_graph().nodes
+
+
+def test_switch_on_reorders_the_same_options_only():
+    _, _, off = missing_tofu([TWO_MENUS_AND_SHOP], None)
+    _, runner, on = missing_tofu([TWO_MENUS_AND_SHOP], ScriptedAgents())
+
+    off_ids = [option["id"] for option in off.pending["options"]]
+    on_ids = [option["id"] for option in on.pending["options"]]
+    assert off_ids == ["menu:C002", "menu:C003", "shop"]
+    assert on_ids == ["shop", "menu:C002", "menu:C003"]
+    # Same option payloads, only the order differs; no new fields.
+    assert sorted(off.pending["options"], key=lambda o: o["id"]) == sorted(
+        on.pending["options"], key=lambda o: o["id"]
+    )
+    assert on.pending.keys() == {"kind", "options"}
+    messages = graph_state(runner, on)["agent_messages"]
+    assert messages[-1]["step"] == "integrate"
+
+
+def test_failure_shows_the_r3_order():
+    _, runner, job = missing_tofu(
+        [TWO_MENUS_AND_SHOP], ScriptedAgents(plan_pick=TimeoutError("late"))
+    )
+
+    assert [o["id"] for o in job.pending["options"]] == ["menu:C002", "menu:C003", "shop"]
+    assert graph_state(runner, job)["agent_messages"][-1]["source"] == "rule_fallback"
+
+
+def test_resume_does_not_call_the_agents_again():
+    agents = ScriptedAgents()
+    tools, runner, job = missing_tofu([TWO_MENUS_AND_SHOP], agents)
+    calls = len(agents.calls)
+
+    job = reply(runner, job, {"option_id": "shop"})
+
+    assert len(agents.calls) == calls
+    # Parent's choice -> A8 recheck -> A9 approval, as before.
+    assert job.pending["kind"] == "approve_plan"
+    (call,) = tools.a8_calls
+    assert call["menu_id"] == "C001"
+
+
+def test_parent_can_still_pick_a_non_recommended_option():
+    _, runner, job = missing_tofu([TWO_MENUS_AND_SHOP], ScriptedAgents())
+
+    job = reply(runner, job, {"option_id": "menu:C003"})
+
+    assert job.pending["kind"] == "confirm_ingredients"
+
+
+def test_decline_and_no_safe_menu_still_hold():
+    _, runner, job = missing_tofu([TWO_MENUS_AND_SHOP], ScriptedAgents())
+    job = reply(runner, job, {"option_id": None})
+    assert job.result["reason"] == "alternative_declined"
+
+    agents = ScriptedAgents()
+    _, _, held = missing_tofu([NO_SAFE_MENU], agents)
+    assert held.result["reason"] == "no_safe_menu"
+    assert agents.calls == []
+
+
+def test_single_option_round_is_logged_but_not_asked():
+    agents = ScriptedAgents()
+    _, runner, job = missing_tofu([WITH_EGG_MENU_AND_SHOP], agents)
+
+    # One menu plus shopping is two options: coordinated without a planning call.
+    assert "plan_pick" not in agents.names()
+    assert [o["id"] for o in job.pending["options"]][0] == "shop"
+    picks = [m for m in graph_state(runner, job)["agent_messages"] if m["step"] == "pick"]
+    assert picks[0]["source"] == "rule"
+
+
+def test_second_a7_round_does_not_reuse_the_first_order():
+    agents = ScriptedAgents(
+        supervisor_integrate=[
+            {"recommended": "menu_2", "alternative": "menu_1", "note": ""},
+            RuntimeError("down"),
+        ],
+    )
+    second = {**TWO_MENUS_AND_SHOP, "candidates": [candidate("C004", "달걀국")]}
+    tools = AgentTools(
+        menu([TOFU], []),
+        results=[seen("tofu", "not_seen")],
+        alternatives=[TWO_MENUS_AND_SHOP, second],
+        agents=agents,
+    )
+    runner, job = choose(tools)
+    job = reply(runner, job, {"image_id": "img-1"})
+    job = reply(runner, job, {"items": [{"ingredient_id": "tofu", "present": False}]})
+    job = reply(runner, job, {"option_id": "menu:C003"})
+    job = reply(runner, job, {"items": [{"ingredient_id": "egg", "present": False}]})
+
+    assert job.pending["kind"] == "choose_alternative"
+    assert [o["id"] for o in job.pending["options"]] == ["menu:C004", "shop"]
+
+
+def test_graph_runner_rejects_unoffered_ids_with_agents_on():
+    _, runner, job = missing_tofu([TWO_MENUS_AND_SHOP], ScriptedAgents())
+
+    with pytest.raises(InvalidAnswer):
+        reply(runner, job, {"option_id": "menu:C999"})
