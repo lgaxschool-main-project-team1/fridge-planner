@@ -221,11 +221,7 @@ class R3MenuTools:
             menu_id = combo["combo_id"]
             if menu_id in tried:
                 continue
-            issues, confirm = check_combo(combo, cond, self.catalog)
-            if cond.servings["children"] and child_split_status(combo) == "pending":
-                # #309: a spicy seasoning reaches the child's portion and no review says
-                # how to split it, so a household with a child does not get it.
-                issues = [*issues, CHILD_SPLIT_PENDING]
+            issues, confirm = self._eligibility(combo, cond)
             if issues or any(item["code"] not in allowed for item in confirm):
                 rejected.append(
                     {"menu_id": menu_id, "issues": issues, "needs_confirmation": confirm}
@@ -296,6 +292,57 @@ class R3MenuTools:
             "exhausted": passed > 0 and not eligible,
             "scoring": scoring,
         }
+
+    def _eligibility(self, combo, cond):
+        """Issues and A8 confirmations for one menu; shared by ranking and the recheck."""
+        issues, confirm = check_combo(combo, cond, self.catalog)
+        if cond.servings["children"] and child_split_status(combo) == "pending":
+            # #309: a spicy seasoning reaches the child's portion and no review says
+            # how to split it, so a household with a child does not get it.
+            issues = [*issues, CHILD_SPLIT_PENDING]
+        return issues, confirm
+
+    def recheck_candidates(
+        self,
+        conditions: dict[str, Any],
+        candidates: Iterable[Mapping[str, Any]],
+        *,
+        excluded_ingredient_ids: Iterable[str] = (),
+        require_resolved_labels: bool = False,
+    ) -> dict[str, Any]:
+        """Recheck saved candidates for "처음 목록으로" without ranking again (#247, #110).
+
+        Takes the candidates a job saved from ``rank_menus`` and keeps, in the same
+        order, those that still pass the same filters with today's conditions. A menu
+        whose saved version is no longer the latest verified one is dropped
+        (``version_changed``). Kept candidates are returned as saved, with
+        ``needs_confirmation`` refreshed. Shown-menu history is not touched here.
+        """
+        cond = self._conditions(conditions, excluded_ingredient_ids)
+        allowed = () if require_resolved_labels else A8_CONFIRMATIONS
+        kept, dropped = [], []
+        for saved in candidates:
+            menu_id, version = saved.get("menu_id"), saved.get("version")
+            combo = self._current_combo(menu_id, version)
+            if combo is None:
+                dropped.append({"menu_id": menu_id, "reason": "version_changed", "issues": []})
+                continue
+            if require_resolved_labels and cond.allergy_status != "known":
+                issues, confirm = [], [{"code": "allergy_status_unknown"}]
+            else:
+                issues, confirm = self._eligibility(combo, cond)
+            if issues or any(item["code"] not in allowed for item in confirm):
+                dropped.append(
+                    {
+                        "menu_id": menu_id,
+                        "reason": "not_eligible",
+                        "issues": issues,
+                        "needs_confirmation": confirm,
+                    }
+                )
+                continue
+            kept.append({**saved, "needs_confirmation": confirm})
+        return {"candidates": kept, "dropped": dropped}
 
     def _score(self, combo, cond, confirm, favorites, recent, counts, last):
         """Weighted terms for one filtered menu. Missing data scores 0, never a guess."""
