@@ -331,8 +331,15 @@ def load_catalog(
     if include_imported and IMPORTED[0].exists():
         combos += json.loads(IMPORTED[0].read_text("utf-8"))
         master += json.loads(IMPORTED[1].read_text("utf-8"))
+        from app.planning import child_split  # imports this module
+
+        # Both review files hash the menu as converted, before any review is attached.
+        base_hashes = {(c["combo_id"], c["version"]): content_hash(c) for c in combos}
         if AI_REVIEWS.exists():
             attach_reviews(combos, json.loads(AI_REVIEWS.read_text("utf-8")))
+        if child_split.CHILD_SPLIT_REVIEWS.exists():
+            records = json.loads(child_split.CHILD_SPLIT_REVIEWS.read_text("utf-8"))
+            child_split.apply_child_splits(combos, records, base_hashes)
     ingredients = {}
     for item in master:
         ingredient_id = item["ingredient_id"]

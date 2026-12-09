@@ -3,6 +3,7 @@ from uuid import uuid4
 
 import pytest
 
+from app.db import school_meals
 from app.jobs import cleanup_meal_photos as cleanup
 
 
@@ -73,7 +74,8 @@ def test_schedule_cleanup_routes_to_delete_and_retries_on_failure(monkeypatch, s
     cursor.execute.assert_called_with(cleanup._DEFER if s3_fails else cleanup._REMOVE, identity)
 
 
-def test_retry_schedule_cleanup_uses_household_from_held_job(monkeypatch):
+@pytest.mark.parametrize("queue_fails", [False, True])
+def test_retry_schedule_cleanup_updates_result_in_reservation_transaction(monkeypatch, queue_fails):
     job, household, image = uuid4(), str(uuid4()), str(uuid4())
     connection = Mock()
     cursor = connection.cursor.return_value
@@ -82,22 +84,36 @@ def test_retry_schedule_cleanup_uses_household_from_held_job(monkeypatch):
         '{"reason":"schedule_unreadable","cleanup_status":"deferred",'
         f'"cleanup_pending_image_ids":["{image}"]}}',
     )
-    enqueue = Mock()
-    monkeypatch.setattr(cleanup, "enqueue_schedule_photo_cleanup", enqueue)
+    enqueue = Mock(side_effect=OSError if queue_fails else None)
+    monkeypatch.setattr(school_meals, "_enqueue_schedule_photo_cleanup", enqueue)
 
-    cleanup.retry_schedule_cleanup(connection, job)
+    if queue_fails:
+        with pytest.raises(OSError):
+            school_meals.retry_schedule_cleanup(connection, job)
+        connection.commit.assert_not_called()
+        connection.rollback.assert_called_once()
+        cursor.execute.assert_called_once()
+    else:
+        school_meals.retry_schedule_cleanup(connection, job)
+        connection.commit.assert_called_once()
+        connection.rollback.assert_not_called()
+        sql, params = cursor.execute.call_args.args
+        assert "JSON_SET(result, '$.cleanup_status', 'queued')" in sql
+        assert params == (str(job),)
 
-    assert cursor.execute.call_args.args[1] == (str(job),)
-    enqueue.assert_called_once_with(str(job), household, [image])
+    connection.begin.assert_called_once()
+    assert "FOR UPDATE" in cursor.execute.call_args_list[0].args[0]
+    enqueue.assert_called_once_with(cursor, str(job), household, [image])
 
 
 def test_retry_schedule_cleanup_does_not_accept_a_missing_or_other_job(monkeypatch):
     connection = Mock()
     connection.cursor.return_value.fetchone.return_value = None
     enqueue = Mock()
-    monkeypatch.setattr(cleanup, "enqueue_schedule_photo_cleanup", enqueue)
+    monkeypatch.setattr(school_meals, "_enqueue_schedule_photo_cleanup", enqueue)
 
     with pytest.raises(ValueError, match="No deferred"):
-        cleanup.retry_schedule_cleanup(connection, uuid4())
+        school_meals.retry_schedule_cleanup(connection, uuid4())
 
     enqueue.assert_not_called()
+    connection.rollback.assert_called_once()

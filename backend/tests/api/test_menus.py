@@ -222,3 +222,18 @@ def test_saved_favorites_sort_and_filter_before_paging(menu_api, monkeypatch):
     assert by_name["menu_id"] == "F3065" and by_name["favorite"] is False
     detail = client.get(f"{path}/F0673", params={"version": 1}).json()
     assert detail["favorite"] is True
+
+
+def test_child_split_query_and_fields_reach_the_api(menu_api):
+    # #315 review (R6): the field is required, so a Tool item without it would be a 500.
+    client, household_id, _ = menu_api
+    path = f"/v1/households/{household_id}/menus"
+    items = client.get(path).json()["items"]
+    assert items and all(item["child_split"] in ("together", "split", "pending") for item in items)
+    for status in ("together", "split", "pending"):
+        body = client.get(path, params={"child_split": status}).json()
+        assert all(item["child_split"] == status for item in body["items"])
+        assert body["total"] == sum(item["child_split"] == status for item in items)
+    assert client.get(path, params={"child_split": "mild"}).status_code == 422
+    detail = client.get(f"{path}/F3065", params={"version": 1}).json()
+    assert detail["child_split"] in ("together", "split", "pending")

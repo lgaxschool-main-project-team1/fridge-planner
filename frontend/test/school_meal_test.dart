@@ -325,6 +325,14 @@ void main() {
       })).$2;
       expect(approved, contains('1끼'));
       expect(approved, contains('사진은 삭제 대기 중이에요'));
+      final completed = schoolMealResultText(snap('completed', {
+        'status': 'held',
+        'reason': 'schedule_unreadable',
+        'cleanup_status': 'completed',
+        'cleanup_pending_image_ids': <String>[],
+      })).$2;
+      expect(completed, contains('사진은 지웠어요.'));
+      expect(completed, isNot(contains('삭제 대기 중')));
     });
 
     test('저장 수가 0이면 변경된 급식이 없다고 안내한다(state.md C 결과)', () {

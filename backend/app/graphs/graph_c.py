@@ -295,7 +295,11 @@ def build_graph_c(tools: SchoolMealTools, checkpointer):
             try:
                 tools.enqueue_schedule_photo_cleanup(image_ids)
             except Exception as exc:
-                logger.warning("Schedule photo reservation deferred (%s)", type(exc).__name__)
+                logger.warning(
+                    "Schedule photo reservation deferred job_id=%s exception_type=%s",
+                    state.get("job_id"),
+                    type(exc).__name__,
+                )
                 cleanup["cleanup_status"] = "deferred"
             else:
                 cleanup["cleanup_status"] = "queued"

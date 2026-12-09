@@ -16,8 +16,9 @@ from app.api.auth import AuthenticatedUser, HouseholdMembership
 from app.db.connection import open_mysql
 from app.db.households.meal_source import MealSource, MealSourceVersionConflict, update_meal_source
 from app.db import school_meals as school_store
-from app.db.school_meals import SchoolMealSaveConflict, save_school_meals
+from app.db.school_meals import SchoolMealSaveConflict, retry_schedule_cleanup, save_school_meals
 from app.jobs.cleanup_meal_photos import cleanup_meal_photos
+from app.jobs.reader import read_mysql_job_summary
 from app.jobs.worker_claim import ClaimedJob
 from app.worker.tools_factory import tools_for_job
 
@@ -360,7 +361,7 @@ def main() -> None:
     first, replacement, other_job, delayed, same_time, unconfirmed = (
         str(uuid4()) for _ in range(6)
     )
-    photo_job = str(uuid4())
+    photo_job, deferred_job = str(uuid4()), str(uuid4())
     earlier = datetime.fromisoformat("2026-12-01T10:00:00")
     latest = datetime.fromisoformat("2026-12-01T10:05:00")
     source = "neis:TEST:SCHOOL"
@@ -384,6 +385,7 @@ def main() -> None:
                     (same_time, household, latest),
                     (unconfirmed, household, None),
                     (photo_job, household, latest),
+                    (deferred_job, household, None),
                 )
             ],
         )
@@ -469,7 +471,7 @@ def main() -> None:
         {**meal("시험 메뉴")[0], "source_id": photo_source, "meal": meal_type}
         for meal_type in ("lunch", "dinner", "snack")
     ]
-    image_id, foreign_image, fridge_image = (str(uuid4()) for _ in range(3))
+    image_id, foreign_image, fridge_image, deferred_image = (str(uuid4()) for _ in range(4))
     with open_mysql() as connection, closing(connection.cursor()) as cursor:
         cursor.execute("SELECT id FROM app_user ORDER BY id LIMIT 1")
         (uploader,) = cursor.fetchone()
@@ -479,6 +481,7 @@ def main() -> None:
         )
         for image, home, kind in (
             (image_id, household, "meal_schedule"),
+            (deferred_image, household, "meal_schedule"),
             (foreign_image, other_household, "meal_schedule"),
             (fridge_image, household, "fridge"),
         ):
@@ -552,7 +555,37 @@ def main() -> None:
         s3.get_object.assert_not_called()
         cursor.execute("SELECT status FROM household_image WHERE id=%s", (image_id,))
         assert cursor.fetchone() == ("deleted",)
+        deferred_result = {
+            "status": "held",
+            "reason": "schedule_unreadable",
+            "cleanup_status": "deferred",
+            "cleanup_pending_image_ids": [deferred_image],
+        }
+        cursor.execute(
+            "UPDATE agent_job SET status='done', result_status='held', result=%s WHERE id=%s",
+            (json.dumps(deferred_result), deferred_job),
+        )
+        before = read_mysql_job_summary(connection, deferred_job, household)
+        assert before["result"] == deferred_result
+        retry_schedule_cleanup(connection, UUID(deferred_job))
+        queued = read_mysql_job_summary(connection, deferred_job, household)
+        assert queued["result"]["cleanup_status"] == "queued"
+        assert queued["result"]["cleanup_pending_image_ids"] == [deferred_image]
+        cursor.execute(
+            "UPDATE meal_photo_cleanup SET next_attempt_at='2000-01-01 00:00:00' WHERE job_id=%s",
+            (deferred_job,),
+        )
+        assert cleanup_meal_photos(connection, s3=Mock(), bucket="smoke", limit=1) == (1, 0)
+        cursor.execute("SELECT status FROM household_image WHERE id=%s", (deferred_image,))
+        assert cursor.fetchone() == ("deleted",)
+        completed = read_mysql_job_summary(connection, deferred_job, household)
+        assert completed["result"] == {
+            **deferred_result, "cleanup_status": "completed", "cleanup_pending_image_ids": []
+        }
+        assert completed["version"] == before["version"]
     print("MySQL schedule photo cleanup: atomic save, scope, replay and S3 retry verified.")
+    print("MySQL schedule photo cleanup: deferred job moved through queued to completed.")
+
 
     print("MySQL school meals: photo lunch, dinner and snack stored separately.")
 

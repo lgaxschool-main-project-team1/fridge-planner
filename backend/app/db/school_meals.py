@@ -7,6 +7,7 @@ from hashlib import sha256
 from typing import Any
 from uuid import UUID
 
+from pymysql.connections import Connection
 from pymysql.err import MySQLError, OperationalError
 
 from app.db.connection import open_mysql
@@ -112,6 +113,48 @@ def _enqueue_schedule_photo_cleanup_once(
             with suppress(MySQLError):
                 connection.rollback()
             raise
+
+
+def retry_schedule_cleanup(connection: Connection, job_id: UUID) -> None:
+    """Reserve cleanup and update the terminal result together."""
+    connection.begin()
+    try:
+        with closing(connection.cursor()) as cursor:
+            cursor.execute(
+                """
+                SELECT household_id, result FROM agent_job
+                WHERE id=%s AND graph='school_meal' AND status='done' AND result_status='held'
+                FOR UPDATE
+                """,
+                (str(job_id),),
+            )
+            row = cursor.fetchone()
+            if row is None:
+                raise ValueError("No deferred schedule cleanup for this job")
+            household_id, raw_result = row
+            result = json.loads(raw_result)
+            if (
+                not isinstance(result, dict)
+                or result.get("reason") != "schedule_unreadable"
+                or result.get("cleanup_status") != "deferred"
+            ):
+                raise ValueError("No deferred schedule cleanup for this job")
+
+            _enqueue_schedule_photo_cleanup(
+                cursor, str(job_id), household_id, result["cleanup_pending_image_ids"]
+            )
+            cursor.execute(
+                """
+                UPDATE agent_job SET result=JSON_SET(result, '$.cleanup_status', 'queued')
+                WHERE id=%s
+                """,
+                (str(job_id),),
+            )
+        connection.commit()
+    except Exception:
+        with suppress(MySQLError):
+            connection.rollback()
+        raise
 
 
 def save_school_meals(

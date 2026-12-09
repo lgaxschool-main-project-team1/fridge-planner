@@ -94,19 +94,23 @@ def read_pending_meal_days(
 def enqueue_meal_photo_cleanup(
     cursor, *, job_id: str, household_id: str, image_id: str, crop: dict | None
 ) -> bool:
+    raw_crop = json.dumps(crop) if crop is not None else None
     cursor.execute(
         """
         INSERT INTO meal_photo_cleanup
             (job_id, household_id, image_id, calendar_crop, created_at)
-        SELECT %s, household_id, id, %s, UTC_TIMESTAMP(6)
-        FROM household_image
-        WHERE id=%s AND household_id=%s AND image_type='plate_after'
-          AND status IN ('stored', 'finalizing', 'deleting')
-        ON DUPLICATE KEY UPDATE job_id=meal_photo_cleanup.job_id
+        SELECT %s, photo.household_id, photo.id, %s, UTC_TIMESTAMP(6)
+        FROM household_image AS photo
+        WHERE photo.id=%s AND photo.household_id=%s AND photo.image_type='plate_after'
+          AND photo.status IN ('stored', 'finalizing', 'deleting')
+        ON DUPLICATE KEY UPDATE calendar_crop=IF(
+            photo.status='stored', COALESCE(meal_photo_cleanup.calendar_crop, %s),
+            meal_photo_cleanup.calendar_crop
+        )
         """,
-        (job_id, json.dumps(crop) if crop is not None else None, image_id, household_id),
+        (job_id, raw_crop, image_id, household_id, raw_crop),
     )
-    return cursor.rowcount == 1
+    return cursor.rowcount in (1, 2)
 
 
 def save_meal_record(

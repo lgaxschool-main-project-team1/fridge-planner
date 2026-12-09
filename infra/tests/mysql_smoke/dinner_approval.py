@@ -23,7 +23,7 @@ from app.api.meal_records import (
 from app.db.connection import open_mysql
 from app.db import shopping
 from app.db.dinner_plans import list_dinner_plans, read_dinner_plan
-from app.db.meal_records import save_meal_record
+from app.db.meal_records import enqueue_meal_photo_cleanup, save_meal_record
 from app.jobs.accept_response import accept_job_response
 from app.jobs.cleanup_meal_photos import cleanup_meal_photos
 from app.jobs.dispatch import dispatch_pending_jobs, dispatch_stale_jobs
@@ -548,6 +548,10 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
             (other_photo, household_id, user_id, other_key),
         ],
     )
+    # A pending delete-only reservation for a still-stored photo can gain the accepted crop.
+    assert enqueue_meal_photo_cleanup(
+        cursor, job_id=photo_job, household_id=household_id, image_id=photo_id, crop=None
+    )
     cursor.execute("UPDATE agent_job SET deadline_at=UTC_TIMESTAMP(6) WHERE id=%s", (photo_job,))
     cursor.execute(
         """
@@ -576,6 +580,15 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
         for household, image, raw_crop in cursor.fetchall()
     }
     assert requests == {(household_id, photo_id): crop, (household_id, other_photo): None}
+    cursor.execute("UPDATE household_image SET status='deleting' WHERE id=%s", (other_photo,))
+    assert not enqueue_meal_photo_cleanup(
+        cursor, job_id=photo_job, household_id=household_id, image_id=other_photo, crop=crop
+    )
+    cursor.execute(
+        "SELECT calendar_crop FROM meal_photo_cleanup WHERE job_id=%s AND image_id=%s",
+        (photo_job, other_photo),
+    )
+    assert cursor.fetchone() == (None,)
     cursor.execute("SELECT status FROM household_image WHERE id=%s", (photo_id,))
     assert cursor.fetchone() == ("stored",)
 assert calendar_for(unanswered).image_id is None

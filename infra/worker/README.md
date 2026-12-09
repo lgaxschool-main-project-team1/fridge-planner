@@ -212,13 +212,13 @@ B5 체크포인트에 같은 가구의 정리 대상 접시 사진이 있으면,
 
 ### 접시·식단표 사진 정리 작업 (API 서버)
 
-마이그레이션 014·016·020·029와 새 API 이미지를 적용하고, 운영 사진 버킷 설정 및 API 역할의 사진 객체 읽기·쓰기·삭제 권한을 확인한 뒤 실행한다. 020은 작업 하나의 거절 사진과 최종 사진을 각각 예약할 수 있도록 정리 키를 `(job_id, image_id)`로 바꾼다. 029는 기존 정리 요청을 접시 사진으로 유지하고 식단표 요청 유형을 추가한다. 029 적용 → API 교체와 타이머 확인 → Worker 교체 순으로 배포한다.
+마이그레이션 014·016·020·030와 새 API 이미지를 적용하고, 운영 사진 버킷 설정 및 API 역할의 사진 객체 읽기·쓰기·삭제 권한을 확인한 뒤 실행한다. 020은 작업 하나의 거절 사진과 최종 사진을 각각 예약할 수 있도록 정리 키를 `(job_id, image_id)`로 바꾼다. 030는 기존 정리 요청을 접시 사진으로 유지하고 식단표 요청 유형을 추가한다. 030 적용 → API 교체와 타이머 확인 → Worker 교체 순으로 배포한다.
 
 ```bash
 sudo docker compose --env-file .env -f compose.backend.yaml exec -T api python -m app.jobs.cleanup_meal_photos
 ```
 
-기본 실행 한 번에 최대 50건을 시도하며 실패도 포함한다. 오류와 미완료 요청은 10분 뒤부터 재시도할 수 있다. 시도 가능한 요청은 예약 시각이 오래된 순으로 처리하므로 앞 요청이 실패해도 뒤 요청이 다음 실행에서 처리된다. 판독 불가 식단표에서 DB 예약 재시도까지 실패한 결과(`cleanup_status: deferred`)는 API 컨테이너에서 `python -m app.jobs.cleanup_meal_photos --retry-schedule-job JOB_ID`로 해당 작업의 예약을 다시 넣는다. 예약된 원본은 다음 타이머 실행에서 삭제한다. 잘못된 자르기 좌표는 값 없이 경고하고 달력용 사진을 만들지 않는다. 사용자가 삭제 중인 사진의 달력용 객체 삭제는 일반 사진 삭제 복구 경로에서 처리한다(#102).
+기본 실행 한 번에 최대 50건을 시도하며 실패도 포함한다. 오류와 미완료 요청은 10분 뒤부터 재시도할 수 있다. 시도 가능한 요청은 예약 시각이 오래된 순으로 처리하므로 앞 요청이 실패해도 뒤 요청이 다음 실행에서 처리된다. 판독 불가 식단표에서 DB 예약 재시도까지 실패한 결과(`cleanup_status: deferred`)는 API 컨테이너에서 `python -m app.jobs.cleanup_meal_photos --retry-schedule-job JOB_ID`로 해당 작업의 예약을 다시 넣는다. 예약과 작업 결과의 `queued` 변경을 한 트랜잭션에서 처리한다. 예약된 원본은 다음 타이머 실행에서 삭제하고, 작업을 다시 조회하면 완료 상태를 확인할 수 있다. 잘못된 자르기 좌표는 값 없이 경고하고 달력용 사진을 만들지 않는다. 사용자가 삭제 중인 사진의 달력용 객체 삭제는 일반 사진 삭제 복구 경로에서 처리한다(#102).
 
 자동 실행이 필요한 경우 `worker/fridge-meal-photo-cleanup.service`와 `worker/fridge-meal-photo-cleanup.timer`를 API 서버의 `/etc/systemd/system/`에 설치한다. `sudo systemctl daemon-reload` 후 `sudo systemctl enable --now fridge-meal-photo-cleanup.timer`를 실행한다. 기본 주기는 이전 실행 종료 후 5분이고 서비스 실행 제한은 120초다. `sudo journalctl -u fridge-meal-photo-cleanup.service`에서 `completed`와 `pending`을 확인한다.
 

@@ -187,8 +187,9 @@ String scheduleImageIssueText(String code) => switch (code) {
     };
 
 /// 이전 서버 결과는 `cleanup_pending_image_ids`로, 새 결과는 `cleanup_status`로 구분한다.
-/// 빈 목록일 때만 삭제 완료로 보고, 정리 대기가 있거나 필드가 없으면 완료로 말하지 않는다(PR 269 리뷰).
+/// 정리가 완료됐거나 이전 응답의 대기 목록이 비었을 때 삭제 완료로 본다.
 bool? scheduleImagesDeleted(Json result) {
+  if (result['cleanup_status'] == 'completed') return true;
   if (result['cleanup_status'] == 'queued' || result['cleanup_status'] == 'deferred') return false;
   final pending = result['cleanup_pending_image_ids'];
   if (pending is! List) return null;
