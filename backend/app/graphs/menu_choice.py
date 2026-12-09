@@ -198,6 +198,8 @@ class MenuChoiceState(CommonState, total=False):
     # A4 guide from today's confirmed lunch (see ``lunch_food_groups``).
     lunch_food_groups: dict[str, Any]
     candidates: list[dict[str, Any]]
+    # A3 planning agent log (#328, off by default). Never shown on screen.
+    planner_decisions: list[dict[str, Any]]
     rejected_menus: list[dict[str, Any]]
     tried_menu_ids: list[str]
     # Output of A4: the chosen candidate as ranked (not as sent by the client).
@@ -313,13 +315,22 @@ def add_menu_choice_nodes(
             food_group_counts=state["food_group_counts"],
             tried_menu_ids=state.get("tried_menu_ids", []),
         )
-        update: dict = {
-            "stage": "propose_candidates",
-            "candidates": ranked["candidates"],
-            "rejected_menus": ranked.get("rejected", []),
-        }
-        # R2/R3: one call only. Ranking is deterministic, so asking again with the
-        # same input returns the same list; no candidate ends the job here.
+        candidates = ranked["candidates"]
+        update: dict = {"stage": "propose_candidates"}
+        planner = getattr(tools, "menu_planner", None)
+        if planner is not None and candidates:
+            from app.graphs import menu_planner
+
+            # A3 planning agent (#328): reorders R3's passed list only, R3 order on failure.
+            context = menu_planner.planner_context(state["conditions"], state)
+            candidates, entry = menu_planner.plan_order(planner, candidates, context)
+            if entry is not None:
+                update["planner_decisions"] = [*(state.get("planner_decisions") or []), entry]
+        update["candidates"] = candidates
+        update["rejected_menus"] = ranked.get("rejected", [])
+        # R2/R3: one call only. The R3 candidate list is deterministic for the same
+        # input; with the planning AI on, only the order shown may differ. No
+        # candidate ends the job here.
         if not ranked["candidates"]:
             update["hold_reason"] = "no_candidate"
         return update

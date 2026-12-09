@@ -16,10 +16,12 @@ from app.planning.catalog import Catalog, load_catalog
 from app.planning.menu_tools import R3MenuTools
 from app.planning.school_meal import build_school_meal
 from app.tools.errors import PlateCleanupNotQueued
+from app.tools.fridge_supervisor_ai import OpenAIFridgeSupervisor
 from app.tools.images.fridge import FridgePhotoTools
 from app.tools.images.plate_photo import PlatePhotoTools
 from app.tools.images.schedule import SchedulePhotoTools
 from app.tools.menu_context import build_menu_context
+from app.tools.menu_planner_ai import OpenAIMenuPlanner
 from app.tools.monthly_report_demo import load_demo_report
 from app.tools.school_meal_fallback import fetch_neis_meals_with_fallback
 
@@ -57,6 +59,10 @@ class DinnerPlanTools(R3MenuTools):
         self.household_id = job.household_id
         self.skip_challenge_today = job.request_payload.get("skip_challenge_today") is True
         self.fridge_photos = FridgePhotoTools(job.household_id)
+        # A6 supervisor agent (#328): None keeps the rules; on only with ONEEAT_SUPERVISOR_AI=on.
+        self.fridge_supervisor = OpenAIFridgeSupervisor.from_env()
+        # A3 planning agent (#328): on only with ONEEAT_PLANNER_AI=on.
+        self.menu_planner = OpenAIMenuPlanner.from_env()
 
     def _require_household(self, household_id: str) -> None:
         if household_id != self.household_id:
