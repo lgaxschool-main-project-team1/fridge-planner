@@ -29,6 +29,8 @@ Agent에 키 파일(예: `/opt/fridge-planner/infra/secrets/openai_api_key`)을 
 
 같은 `worker.env`에 `ONEEAT_FRIDGE_VISION_MODEL`, `ONEEAT_PHOTO_BUCKET`, `AWS_DEFAULT_REGION`을 설정한다. API는 같은 사진 버킷을 사용하고 Agent 역할에는 해당 버킷 `images/*`의 `s3:GetObject`만 허용한다. Compose 검증은 `config --quiet`로 한다. 모델·키·버킷·동의 버전 중 하나라도 비어 있으면 사진은 Vision에 전송하지 않는다. 모델은 Responses API에서 이미지 입력, 구조화 출력, `medium` 추론을 지원해야 한다.
 
+A6 감독 AI(#328)는 기본값이 꺼져 있다. 켜려면 같은 `worker.env`에 `ONEEAT_SUPERVISOR_AI=on`과 `ONEEAT_SUPERVISOR_AI_MODEL`(Vision과 별도 설정)을 넣는다. 키는 냉장고 Vision의 읽기 전용 OpenAI 키 파일을 함께 쓴다. 모델·키 중 하나라도 없으면 규칙 분기만 쓴다. 모델은 Responses API의 구조화 출력과 `low` 추론을 지원해야 한다. 호출 결과는 Worker 로그의 `Fridge supervisor choice=… rule=… same=… elapsed_ms=…`와 `schema=fridge_supervisor_choice` 사용량 줄로 확인한다.
+
 Worker는 작업 가구의 저장된 냉장고 사진만 읽고 OpenCV 품질과 YuNet 얼굴 검사를 거친 JPEG만 전송한다. 전송 직전에 사진 상태와 최신 동의를 다시 확인한다. F01 실습에서 사용한 R1 한국어 프롬프트를 이미지에 포함하며 응답 필드와 상태 코드는 냉장고 Vision 계약을 따른다. 응답 검증 실패는 한 번 재호출하고 그래프가 재촬영 또는 수동 확인을 결정한다.
 
 ### 접시 Vision 설정

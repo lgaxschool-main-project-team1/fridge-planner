@@ -25,6 +25,9 @@ services:
       ONEEAT_SCHEDULE_VISION_MODEL: ${ONEEAT_SCHEDULE_VISION_MODEL:-}
       ONEEAT_SCHEDULE_VISION_POLICY_VERSION: ${ONEEAT_SCHEDULE_VISION_POLICY_VERSION:-}
       ONEEAT_FRIDGE_VISION_KEY_FILE: /run/secrets/openai_api_key
+      # A6 supervisor agent (#328). Off unless set to "on"; reuses the Vision key file.
+      ONEEAT_SUPERVISOR_AI: ${ONEEAT_SUPERVISOR_AI:-off}
+      ONEEAT_SUPERVISOR_AI_MODEL: ${ONEEAT_SUPERVISOR_AI_MODEL:-}
       # Dotted path to the dinner Tools factory (R2/R3). Empty: oneeat.run_job is not registered.
       ONEEAT_DINNER_TOOLS_FACTORY: ${ONEEAT_DINNER_TOOLS_FACTORY:-}
     secrets:
