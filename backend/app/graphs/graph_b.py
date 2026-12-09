@@ -66,8 +66,8 @@ class MealRecordTools(Protocol):
         """Return quality and face status; raise PermissionError for an out-of-scope image."""
         ...
 
-    def delete_plate_image(self, image_id: str) -> dict[str, Any]:
-        """Verify the household, job and image purpose, then delete idempotently."""
+    def enqueue_rejected_plate_cleanup(self, image_id: str) -> dict[str, Any]:
+        """Queue deletion of a rejected photo, after checking its scope."""
         ...
 
     def read_plate_state(self, image_id: str, menu_name: str) -> dict[str, Any]:
@@ -87,26 +87,13 @@ class MealRecordTools(Protocol):
         job_id: str,
         *,
         photo_cleanup: dict[str, dict[str, float] | None] | None = None,
+        rejected_photo_ids: frozenset[str] = frozenset(),
     ) -> dict[str, Any]:
         """Return the stored row, including the revision assigned by R6.
 
         Store one row per ``record_key``. Replaying the same job keeps its write
         idempotent; a new job correcting the same key increments the revision.
         Queue photo cleanup in the same database transaction as the record.
-        """
-        ...
-
-    def finalize_plate_image(
-        self, image_id: str, calendar_crop: dict[str, float] | None
-    ) -> dict[str, Any]:
-        """After the record is stored: delete the original, keep only the calendar crop.
-
-        Called for a photo that passed B3, on both the normal B6 path and the
-        deadline path (R6 #126). ``calendar_crop`` is the validated crop from B4, or
-        ``None`` (unclear plate, Vision error, bad crop): then R6 deletes the original
-        and ends ``deleted`` with no calendar image (#152). Returns
-        ``{"image_id", "status": "finalized" | "deleted"}``. The Worker adapter binds
-        household, S3 and bucket. Idempotent; a failure is retried by R6's cleanup job.
         """
         ...
 
@@ -202,6 +189,12 @@ def meal_record_result(
     }
 
 
+def _rejected_photo_ids(values: Mapping[str, Any], kept: str | None) -> frozenset[str]:
+    return frozenset(
+        image_id for image_id in values.get("deferred_plate_cleanup", []) if image_id != kept
+    )
+
+
 def _photo_cleanup_requests(
     values: Mapping[str, Any], kept: str | None
 ) -> dict[str, dict[str, float] | None]:
@@ -236,6 +229,7 @@ def deadline_record(pending_type: str, values: Mapping[str, Any]) -> dict[str, A
             valid_calendar_crop(values.get("calendar_crop")) if _text(kept) else None
         ),
         "photo_cleanup": _photo_cleanup_requests(values, kept),
+        "rejected_photo_ids": _rejected_photo_ids(values, kept),
     }
 
 
@@ -311,7 +305,7 @@ def build_graph_b(tools: MealRecordTools, checkpointer):
                 issues = ["plate_unreadable"]
             # A rejected photo is not kept; a face photo never reaches Vision.
             try:
-                tools.delete_plate_image(image_id)
+                tools.enqueue_rejected_plate_cleanup(image_id)
             except PlateCleanupNotQueued:
                 deferred = state.get("deferred_plate_cleanup", [])
                 update["deferred_plate_cleanup"] = list(dict.fromkeys([*deferred, image_id]))
@@ -353,13 +347,8 @@ def build_graph_b(tools: MealRecordTools, checkpointer):
             meal_record_input(state),
             state["job_id"],
             photo_cleanup=_photo_cleanup_requests(state, kept),
+            rejected_photo_ids=_rejected_photo_ids(state, kept),
         )
-        if _text(kept):
-            # Only a photo that passed B3 is still set here (rejected ones are None).
-            try:
-                tools.finalize_plate_image(kept, state.get("calendar_crop"))
-            except Exception as exc:
-                logger.warning("Plate image cleanup deferred (%s)", type(exc).__name__)
         return {"stage": "save_meal_record", "record": saved}
 
     def refresh(state: MealRecordState) -> dict[str, Any]:

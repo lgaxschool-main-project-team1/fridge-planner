@@ -1,5 +1,6 @@
 import json
 from contextlib import contextmanager
+from unittest.mock import Mock
 
 import pytest
 from fastapi.testclient import TestClient
@@ -278,3 +279,33 @@ def test_reader_switch_is_off_by_default(monkeypatch):
 
     assert response.status_code == 404
     assert opened == []
+
+
+@pytest.mark.parametrize("photo_remaining", [True, False])
+def test_schedule_cleanup_status_reflects_current_photo_state(photo_remaining):
+    image_id = "123e4567-e89b-42d3-a456-426614174001"
+    result = {
+        "status": "held",
+        "reason": "schedule_unreadable",
+        "cleanup_status": "queued",
+        "cleanup_pending_image_ids": ["invalid", image_id],
+    }
+    connection = Mock()
+    cursor = connection.cursor.return_value
+    cursor.fetchone.side_effect = [
+        row(graph="school_meal", result=json.dumps(result)),
+        (1,) if photo_remaining else None,
+    ]
+
+    summary = read_mysql_job_summary(connection, JOB_ID, "home-1")
+
+    assert summary["version"] == 3
+    assert summary["result"] == (
+        result
+        if photo_remaining
+        else {**result, "cleanup_status": "completed", "cleanup_pending_image_ids": []}
+    )
+    sql, params = cursor.execute.call_args.args
+    assert "image_type='meal_schedule'" in sql
+    assert "status <> 'deleted'" in sql
+    assert params == ("home-1", (image_id,))

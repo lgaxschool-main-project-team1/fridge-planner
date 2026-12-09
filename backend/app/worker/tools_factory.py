@@ -10,7 +10,7 @@ from pymysql.err import MySQLError
 
 from app.db.connection import open_mysql
 from app.db.meal_records import enqueue_meal_photo_cleanup, refresh_dinner_balance, save_meal_record
-from app.db.school_meals import save_school_meals
+from app.db.school_meals import enqueue_schedule_photo_cleanup, save_school_meals
 from app.jobs.worker_claim import ClaimedJob
 from app.planning.catalog import Catalog, load_catalog
 from app.planning.menu_tools import R3MenuTools
@@ -106,10 +106,17 @@ class SchoolMealTools:
             source_id, start, end, household_id=self.job.household_id
         )
 
-    def save_school_meals(self, source_id: str, rows: list[dict[str, Any]], job_id: str) -> int:
+    def save_school_meals(
+        self,
+        source_id: str,
+        rows: list[dict[str, Any]],
+        job_id: str,
+        *,
+        cleanup_image_ids: list[str] | None = None,
+    ) -> int:
         if job_id != self.job.job_id:
             raise ValueError("Tool job ID does not match the claimed job")
-        return save_school_meals(source_id, rows, job_id)
+        return save_school_meals(source_id, rows, job_id, cleanup_image_ids=cleanup_image_ids)
 
     def check_schedule_quality(self, image_id: str) -> dict[str, Any]:
         return self.schedule_photos.check(image_id)
@@ -117,8 +124,8 @@ class SchoolMealTools:
     def recognize_schedule(self, image_id: str) -> dict[str, Any]:
         return self.schedule_photos.recognize(image_id)
 
-    def delete_schedule_image(self, image_id: str) -> dict[str, bool]:
-        return self.schedule_photos.delete(image_id)
+    def enqueue_schedule_photo_cleanup(self, image_ids: list[str]) -> None:
+        enqueue_schedule_photo_cleanup(self.job.job_id, self.job.household_id, image_ids)
 
 
 class MealRecordTools:
@@ -137,6 +144,7 @@ class MealRecordTools:
         job_id: str,
         *,
         photo_cleanup: dict[str, dict[str, float] | None] | None = None,
+        rejected_photo_ids: frozenset[str] = frozenset(),
     ) -> dict[str, Any]:
         if (
             job_id != self.job.job_id
@@ -144,7 +152,9 @@ class MealRecordTools:
             or record["child_id"] != self.job.request_payload["child_id"]
         ):
             raise ValueError("Meal record does not belong to the claimed job")
-        return save_meal_record(record, job_id, photo_cleanup=photo_cleanup)
+        return save_meal_record(
+            record, job_id, photo_cleanup=photo_cleanup, rejected_photo_ids=rejected_photo_ids
+        )
 
     refresh_balance = staticmethod(refresh_dinner_balance)
 
@@ -154,25 +164,25 @@ class MealRecordTools:
     def read_plate_state(self, image_id: str, menu_name: str) -> dict[str, Any]:
         return self.plate_photos.read_plate_state(image_id)
 
-    def delete_plate_image(self, image_id: str) -> dict[str, Any]:
+    def enqueue_rejected_plate_cleanup(self, image_id: str) -> dict[str, Any]:
         self.plate_photos.require_rejected(image_id)
         try:
             with open_mysql() as connection, closing(connection.cursor()) as cursor:
+                connection.begin()
                 queued = enqueue_meal_photo_cleanup(
                     cursor,
                     job_id=self.job.job_id,
                     household_id=self.job.household_id,
                     image_id=image_id,
                     crop=None,
+                    rejected=True,
                 )
+                connection.commit()
         except (MySQLError, OSError, ValueError, KeyError):
             raise PlateCleanupNotQueued("Rejected plate cleanup could not be queued") from None
         if not queued:
             return {"image_id": image_id, "status": "skipped"}
-        return self.plate_photos.finalize(image_id, None)
-
-    def finalize_plate_image(self, image_id: str, calendar_crop: dict | None) -> dict[str, Any]:
-        return self.plate_photos.finalize(image_id, calendar_crop)
+        return {"image_id": image_id, "status": "queued"}
 
 
 @lru_cache(maxsize=1)

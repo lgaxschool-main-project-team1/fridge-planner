@@ -39,6 +39,36 @@ def is_job_id(value: str) -> bool:
         return False
 
 
+def _schedule_cleanup_result(cursor, household_id: str, result: dict[str, Any]) -> dict[str, Any]:
+    if result.get("cleanup_status") != "queued":
+        return result
+    pending = result.get("cleanup_pending_image_ids")
+    if not isinstance(pending, list):
+        return result
+
+    image_ids = []
+    for image_id in pending:
+        if isinstance(image_id, str):
+            try:
+                image_ids.append(str(UUID(image_id)))
+            except ValueError:
+                continue
+
+    if image_ids:
+        cursor.execute(
+            """
+            SELECT 1 FROM household_image
+            WHERE household_id=%s AND image_type='meal_schedule'
+              AND id IN %s AND status <> 'deleted'
+            LIMIT 1
+            """,
+            (household_id, tuple(image_ids)),
+        )
+        if cursor.fetchone() is not None:
+            return result
+    return {**result, "cleanup_status": "completed", "cleanup_pending_image_ids": []}
+
+
 def read_mysql_job_summary(
     connection,
     job_id: str,
@@ -52,12 +82,14 @@ def read_mysql_job_summary(
         cursor.execute(_SELECT_JOB_SUMMARY, (job_id, authorized_household_id))
         row = cursor.fetchone()
 
-    if row is None:
-        return None
-
-    stored_job_id, graph, status, version, pending_type, pending_payload, result_status, result = (
-        row
-    )
+        if row is None:
+            return None
+        stored_job_id, graph, status, version, pending_type, pending_payload, result_status, raw = (
+            row
+        )
+        result = _json_object(raw)
+        if graph == "school_meal" and status == "done" and result is not None:
+            result = _schedule_cleanup_result(cursor, authorized_household_id, result)
     pending = None
     if pending_type is not None:
         # Same shape as the in-memory ledger, so one conversion serves both stores.
@@ -71,7 +103,7 @@ def read_mysql_job_summary(
         version=version,
         pending=pending,
         result_status=result_status,
-        result=_json_object(result),
+        result=result,
     )
     return job_to_api_summary(job)
 
