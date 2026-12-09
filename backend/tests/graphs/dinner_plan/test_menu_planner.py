@@ -166,3 +166,38 @@ def test_request_has_the_agreed_limits(monkeypatch):
     schema = payload["text"]["format"]
     assert schema["strict"] is True and schema["name"] == "menu_planner_order"
     assert schema["schema"]["properties"]["order"]["items"]["enum"] == ["menu_1", "menu_2"]
+
+
+# --- R3 review on #334: the vegetable R3 ranks with ---
+
+
+@pytest.mark.parametrize(
+    "conditions, expected",
+    [
+        ({"challenge": {"vegetable": "브로콜리"}}, "브로콜리"),
+        (
+            {"challenge": {"vegetable": "브로콜리"}, "preferences": {"skip_challenge_today": True}},
+            None,
+        ),
+        ({"challenge": {"vegetable": "브로콜리"}, "servings": {"adults": 2, "children": 0}}, None),
+        ({"challenge": "브로콜리"}, None),
+        ({}, None),
+    ],
+)
+def test_challenge_vegetable_matches_r3_conditions(conditions, expected):
+    assert menu_planner.challenge_vegetable(conditions) == expected
+
+
+def test_challenge_vegetable_agrees_with_r3_parse():
+    from app.planning.catalog import load_catalog
+    from app.planning.conditions import parse
+
+    catalog = load_catalog()
+    for conditions in (
+        {"challenge": {"vegetable": "브로콜리"}},
+        {"challenge": {"vegetable": "브로콜리"}, "preferences": {"skip_challenge_today": True}},
+        {"challenge": {"vegetable": "브로콜리"}, "servings": {"adults": 2, "children": 0}},
+    ):
+        assert menu_planner.challenge_vegetable(conditions) == (
+            parse(conditions, catalog).challenge_vegetable
+        )

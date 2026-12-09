@@ -328,8 +328,9 @@ def add_menu_choice_nodes(
                 update["planner_decisions"] = [*(state.get("planner_decisions") or []), entry]
         update["candidates"] = candidates
         update["rejected_menus"] = ranked.get("rejected", [])
-        # R2/R3: one call only. Ranking is deterministic, so asking again with the
-        # same input returns the same list; no candidate ends the job here.
+        # R2/R3: one call only. The R3 candidate list is deterministic for the same
+        # input; with the planning AI on, only the order shown may differ. No
+        # candidate ends the job here.
         if not ranked["candidates"]:
             update["hold_reason"] = "no_candidate"
         return update

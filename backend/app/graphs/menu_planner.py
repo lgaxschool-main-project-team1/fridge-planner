@@ -47,13 +47,29 @@ def planner_menus(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ]
 
 
+def challenge_vegetable(conditions: dict[str, Any]) -> str | None:
+    """The vegetable R3 ranks with: None when skipped today or no child eats (R3 review).
+
+    Mirrors ``app.planning.conditions.parse``: ``preferences.skip_challenge_today`` or
+    ``servings.children == 0`` clears it, and a malformed value counts as none.
+    """
+    preferences = conditions.get("preferences") or {}
+    servings = conditions.get("servings") or {}
+    if not isinstance(preferences, dict) or preferences.get("skip_challenge_today"):
+        return None
+    if isinstance(servings, dict) and servings.get("children", 1) == 0:
+        return None
+    challenge = conditions.get("challenge")
+    vegetable = challenge.get("vegetable") if isinstance(challenge, dict) else None
+    return vegetable if isinstance(vegetable, str) else None
+
+
 def planner_context(conditions: dict[str, Any], state: dict[str, Any]) -> dict[str, Any]:
     guide = state.get("lunch_food_groups") or {}
-    challenge = conditions.get("challenge") or {}
     return {
         "today_lunch_food_groups": list(guide.get("lunch") or []),
         "week_food_group_counts": dict(state.get("food_group_counts") or {}),
-        "challenge_vegetable": challenge.get("vegetable"),
+        "challenge_vegetable": challenge_vegetable(conditions),
     }
 
 

@@ -5,8 +5,10 @@ Off by default. It runs only when ``ONEEAT_SUPERVISOR_AI=on``, a model is set in
 the existing Vision key file (``ONEEAT_FRIDGE_VISION_KEY_FILE``) can be read.
 
 Limits agreed on #328: one call per choice point, no retry, 8 seconds, 512 output
-tokens. ``timeout`` is the socket timeout of each connect/read step, not a total
-deadline; latency is measured and logged per call by the graph.
+tokens. The 8 seconds is a wall-clock deadline for the whole call
+(``call_with_deadline``, R3 review on #334); the socket timeout alone applies per
+connect/read step. Past the deadline the graph uses the rule decision at once and
+the abandoned request ends by itself within its socket timeout.
 
 The request carries only the context built by ``app.graphs.fridge_supervisor``:
 ingredient names, statuses, reasons, hints, photo issue types and rounds left.
@@ -15,6 +17,8 @@ No photo, household, user ID or allergy text is sent. ``store`` is off.
 
 import json
 import os
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +33,16 @@ MAX_OUTPUT_TOKENS = 512
 SCHEMA_NAME = "fridge_supervisor_choice"
 
 _PROMPT = (Path(__file__).with_name("fridge_supervisor_prompt.md")).read_text(encoding="utf-8")
+
+
+def call_with_deadline(call: Callable[[], str], deadline: float = TIMEOUT_SECONDS) -> str:
+    """Run ``call`` and raise ``TimeoutError`` if it is not done within ``deadline`` seconds."""
+    executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="oneeat-agent-call")
+    try:
+        return executor.submit(call).result(timeout=deadline)
+    finally:
+        # Do not wait for a late request; the graph falls back to the rule right away.
+        executor.shutdown(wait=False, cancel_futures=True)
 
 
 def _schema(option_ids: list[str]) -> dict[str, Any]:
@@ -82,7 +96,10 @@ class OpenAIFridgeSupervisor:
         }
 
     def choose(self, context: dict[str, Any], options: list[dict[str, Any]]) -> dict[str, Any]:
-        raw = response_text(self.payload(context, options), self.api_key, timeout=self.timeout)
+        payload = self.payload(context, options)
+        raw = call_with_deadline(
+            lambda: response_text(payload, self.api_key, timeout=self.timeout), self.timeout
+        )
         answer = json.loads(raw)
         if not isinstance(answer, dict):
             raise ValueError("Supervisor answer is not an object")

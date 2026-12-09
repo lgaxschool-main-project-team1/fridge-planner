@@ -2,8 +2,8 @@
 
 It runs only when ``ONEEAT_PLANNER_AI=on``, ``ONEEAT_PLANNER_AI_MODEL`` is set and
 the existing Vision key file can be read. Limits follow the A6 supervisor
-(#328): one call, no retry, 8-second socket timeout, 512 output tokens, low
-reasoning, ``store`` off. Only the context from ``app.graphs.menu_planner`` is sent.
+(#328): one call, no retry, an 8-second deadline for the whole call, 512 output
+tokens, low reasoning, ``store`` off. Only the context from ``app.graphs.menu_planner`` is sent.
 """
 
 import json
@@ -11,7 +11,12 @@ import os
 from pathlib import Path
 from typing import Any
 
-from app.tools.fridge_supervisor_ai import KEY_FILE_ENV, MAX_OUTPUT_TOKENS, TIMEOUT_SECONDS
+from app.tools.fridge_supervisor_ai import (
+    KEY_FILE_ENV,
+    MAX_OUTPUT_TOKENS,
+    TIMEOUT_SECONDS,
+    call_with_deadline,
+)
 from app.tools.vision_response import read_vision_key, response_text
 
 SWITCH_ENV = "ONEEAT_PLANNER_AI"
@@ -70,7 +75,10 @@ class OpenAIMenuPlanner:
         }
 
     def order(self, context: dict[str, Any], menus: list[dict[str, Any]]) -> dict[str, Any]:
-        raw = response_text(self.payload(context, menus), self.api_key, timeout=self.timeout)
+        payload = self.payload(context, menus)
+        raw = call_with_deadline(
+            lambda: response_text(payload, self.api_key, timeout=self.timeout), self.timeout
+        )
         answer = json.loads(raw)
         if not isinstance(answer, dict):
             raise ValueError("Planner answer is not an object")

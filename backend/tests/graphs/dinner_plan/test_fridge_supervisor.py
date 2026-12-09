@@ -262,3 +262,47 @@ def test_request_has_the_agreed_limits_and_a_closed_choice(monkeypatch):
     assert schema["strict"] is True and schema["name"] == "fridge_supervisor_choice"
     assert schema["schema"]["properties"]["option_id"]["enum"] == ["retake_1", "ask_parent"]
     assert "sk-test" not in json.dumps(payload)
+
+
+# --- R3 review on #334 ---
+
+
+def test_rule_choice_is_offered_even_for_an_issue_without_a_location():
+    no_location = {"type": "blur", "fridge_zone": None, "frame_region": None}
+    out = vision(result("egg", "not_seen"), issues=[no_location, CROPPED])
+    rule = decide([EGG], out, None, 0)
+    assert rule["target"] == {"fridge_zone": None, "frame_region": None}
+    options = options_for([EGG], out)
+    assert rule in [o["decision"] for o in options]
+    assert [o["option_id"] for o in options] == ["retake_1", "retake_2", "ask_parent"]
+
+
+def test_picking_the_rule_choice_is_logged_as_same_as_rule():
+    no_location = {"type": "blur", "fridge_zone": None, "frame_region": None}
+    out = vision(result("egg", "not_seen"), issues=[no_location, CROPPED])
+    options = options_for([EGG], out)
+    rule_id = next(o["option_id"] for o in options if o["decision"] == decide([EGG], out, None, 0))
+    supervisor = ScriptedSupervisor([{"option_id": rule_id, "note": ""}])
+    tools = SupervisedTools(visions=[out], fridge_supervisor=supervisor)
+    runner, job = start(tools, [EGG])
+    job = photo(runner, job)
+    assert graph_state(runner, job)["supervisor_decisions"][0]["same_as_rule"] is True
+
+
+def test_the_whole_call_has_an_8_second_style_deadline(monkeypatch):
+    import time
+
+    def slow(payload, api_key, *, timeout):
+        time.sleep(0.5)
+        return json.dumps({"option_id": "ask_parent", "note": ""})
+
+    monkeypatch.setattr(fridge_supervisor_ai, "response_text", slow)
+    client = OpenAIFridgeSupervisor("gpt-6-luna", "sk-test", timeout=0.05)
+    started = time.perf_counter()
+    with pytest.raises(TimeoutError):
+        client.choose({}, [{"option_id": "retake_1"}, {"option_id": "ask_parent"}])
+    assert time.perf_counter() - started < 0.4
+
+
+def test_call_with_deadline_returns_a_fast_result():
+    assert fridge_supervisor_ai.call_with_deadline(lambda: "ok", 1) == "ok"

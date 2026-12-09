@@ -7,6 +7,8 @@ module lists every move the rules allow at a choice point, and an AI supervisor
 - Retake targets come only from Vision hints and photo issues. An ingredient
   without a hint is never sent to a guessed spot (R1, #328), and #322 parent-check
   items (cheese) have their hint cleared by the Tool, so they are only asked.
+  The rule's own choice is always one of the options, so ``same_as_rule`` and the
+  comparison tool stay exact.
 - The budget (``MAX_FRIDGE_ROUNDS``), the final batch question, ``vision_unavailable``
   and ``photo_unavailable`` keep the rule result: there is nothing to choose.
 - ``uncertain``/``not_seen`` stay unsettled until the parent answers; a pick only
@@ -112,6 +114,11 @@ def fridge_options(
             if not rules._has_hint(target):
                 continue
             add_retake(target, issue["type"], {"why": "photo_issue", "issue": issue["type"]})
+    # The rule's own move is always offered (R3 review on #334): rule 3 retakes the
+    # first photo issue even when it has no location, which the loop above skips.
+    rule = rules.decide(pending, vision, quality_reason, rounds_used, max_rounds, manual=manual)
+    if rule["action"] == "retake" and rule["target"] not in seen_targets:
+        add_retake(rule["target"], rule["reason"], {"why": "rule_choice", "issue": rule["reason"]})
     if not retakes:
         # Only the question is left: the rules already chose it.
         return []
