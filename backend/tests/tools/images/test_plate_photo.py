@@ -90,7 +90,7 @@ def test_worker_graph_b_only_sends_the_face_free_sample(monkeypatch, photo_store
     monkeypatch.setattr(tools_factory, "open_mysql", lambda: nullcontext(connection))
     monkeypatch.setattr(tools_factory, "enqueue_meal_photo_cleanup", enqueue)
 
-    def save(record, job_id, *, photo_cleanup=None):
+    def save(record, job_id, *, photo_cleanup=None, rejected_photo_ids=frozenset()):
         events.append("save")
         expected = {}
         if not face:
@@ -98,6 +98,7 @@ def test_worker_graph_b_only_sends_the_face_free_sample(monkeypatch, photo_store
         elif failure == "enqueue":
             expected[image_id] = None
         assert photo_cleanup == expected
+        assert rejected_photo_ids == ({image_id} if face and failure == "enqueue" else set())
         return {**record, "revision": 1}
 
     monkeypatch.setattr(tools_factory, "save_meal_record", save)
@@ -135,7 +136,12 @@ def test_worker_graph_b_only_sends_the_face_free_sample(monkeypatch, photo_store
         provider.assert_not_called()
         consent.assert_not_called()
         enqueue.assert_called_once_with(
-            connection.cursor(), job_id=job_id, household_id=hid, image_id=image_id, crop=None
+            connection.cursor(),
+            job_id=job_id,
+            household_id=hid,
+            image_id=image_id,
+            crop=None,
+            rejected=True,
         )
         if failure == "enqueue":
             job = runner.resume(
@@ -151,8 +157,6 @@ def test_worker_graph_b_only_sends_the_face_free_sample(monkeypatch, photo_store
             assert events == ["enqueue"]
             connection.begin.assert_called_once()
             connection.commit.assert_called_once()
-            assert "status='deleting'" in connection.cursor.return_value.execute.call_args.args[0]
-            assert connection.cursor.return_value.execute.call_args.args[1] == (image_id, hid)
     else:
         assert job.pending == {
             "kind": "confirm_taste",
@@ -251,7 +255,12 @@ def test_failed_lookup_cannot_delete_a_photo_without_a_scoped_cleanup_row(monkey
     assert tools.check_plate_photo(image_id)["issues"] == ["check_failed"]
     assert tools.enqueue_rejected_plate_cleanup(image_id)["status"] == "skipped"
     enqueue.assert_called_once_with(
-        connection.cursor(), job_id=job_id, household_id=household_id, image_id=image_id, crop=None
+        connection.cursor(),
+        job_id=job_id,
+        household_id=household_id,
+        image_id=image_id,
+        crop=None,
+        rejected=True,
     )
     storage.delete_object.assert_not_called()
     storage.get_object.assert_not_called()

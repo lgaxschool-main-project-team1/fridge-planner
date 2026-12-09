@@ -23,6 +23,7 @@ from app.api.meal_records import (
 from app.db.connection import open_mysql
 from app.db import shopping
 from app.db.dinner_plans import list_dinner_plans, read_dinner_plan
+from app.db.households.images import read_stored_plate_key
 from app.db.meal_records import enqueue_meal_photo_cleanup, save_meal_record
 from app.jobs.accept_response import accept_job_response
 from app.jobs.cleanup_meal_photos import cleanup_meal_photos
@@ -552,6 +553,9 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     assert enqueue_meal_photo_cleanup(
         cursor, job_id=photo_job, household_id=household_id, image_id=photo_id, crop=None
     )
+    assert enqueue_meal_photo_cleanup(
+        cursor, job_id=photo_job, household_id=household_id, image_id=other_photo, crop=None
+    )
     cursor.execute("UPDATE agent_job SET deadline_at=UTC_TIMESTAMP(6) WHERE id=%s", (photo_job,))
     cursor.execute(
         """
@@ -580,7 +584,11 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
         for household, image, raw_crop in cursor.fetchall()
     }
     assert requests == {(household_id, photo_id): crop, (household_id, other_photo): None}
-    cursor.execute("UPDATE household_image SET status='deleting' WHERE id=%s", (other_photo,))
+    cursor.execute("SELECT status FROM household_image WHERE id=%s", (other_photo,))
+    assert cursor.fetchone() == ("deleting",)
+    assert read_stored_plate_key(
+        connection, household_id=UUID(household_id), image_id=UUID(other_photo)
+    ) is None
     assert not enqueue_meal_photo_cleanup(
         cursor, job_id=photo_job, household_id=household_id, image_id=other_photo, crop=crop
     )
@@ -694,7 +702,8 @@ atomic_record = {**records[first], "date": "2040-02-01"}
 atomic_record["record_key"] = json.dumps([household_id, first, atomic_record["date"], "dinner"])
 
 
-def fail_cleanup_insert(cursor, **_):
+def fail_cleanup_reservation(cursor, **kwargs):
+    enqueue_meal_photo_cleanup(cursor, **kwargs)
     cursor.execute("INSERT INTO no_such_cleanup_table VALUES (1)")
 
 
@@ -708,13 +717,20 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
         """,
         (atomic_photo, household_id, user_id, f"images/smoke/{atomic_photo}"),
     )
-    with patch("app.db.meal_records.enqueue_meal_photo_cleanup", side_effect=fail_cleanup_insert):
+    with patch(
+        "app.db.meal_records.enqueue_meal_photo_cleanup", side_effect=fail_cleanup_reservation
+    ):
         try:
-            save_meal_record(atomic_record, atomic_job, photo_cleanup={atomic_photo: None})
+            save_meal_record(
+                atomic_record,
+                atomic_job,
+                photo_cleanup={atomic_photo: None},
+                rejected_photo_ids=frozenset({atomic_photo}),
+            )
         except ProgrammingError as error:
             assert error.args[0] == 1146
         else:
-            raise AssertionError("A failed cleanup INSERT must abort the meal record")
+            raise AssertionError("A failed cleanup transaction must abort the meal record")
     cursor.execute("SELECT 1 FROM meal_record_write WHERE job_id=%s", (atomic_job,))
     assert cursor.fetchone() is None
     cursor.execute(
@@ -722,10 +738,29 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
         (household_id, first, atomic_record["date"]),
     )
     assert cursor.fetchone() is None
-    saved = save_meal_record(atomic_record, atomic_job, photo_cleanup={atomic_photo: None})
+    cursor.execute("SELECT status FROM household_image WHERE id=%s", (atomic_photo,))
+    assert cursor.fetchone() == ("stored",)
+    cursor.execute("SELECT 1 FROM meal_photo_cleanup WHERE job_id=%s", (atomic_job,))
+    assert cursor.fetchone() is None
+    saved = save_meal_record(
+        atomic_record,
+        atomic_job,
+        photo_cleanup={atomic_photo: None},
+        rejected_photo_ids=frozenset({atomic_photo}),
+    )
+    cursor.execute("SELECT status FROM household_image WHERE id=%s", (atomic_photo,))
+    assert cursor.fetchone() == ("deleting",)
+    assert read_stored_plate_key(
+        connection, household_id=UUID(household_id), image_id=UUID(atomic_photo)
+    ) is None
     assert saved["revision"] == 1
     photo_replayed = (
-        save_meal_record(atomic_record, atomic_job, photo_cleanup={atomic_photo: None}) == saved
+        save_meal_record(
+            atomic_record,
+            atomic_job,
+            photo_cleanup={atomic_photo: None},
+            rejected_photo_ids=frozenset({atomic_photo}),
+        ) == saved
     )
     assert photo_replayed
     cursor.execute(
@@ -733,7 +768,7 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     )
     one_cleanup = cursor.fetchall() == ((atomic_photo, None),)
     assert one_cleanup
-print("MySQL meal record: failed cleanup insert rolls back the record and replay queues once.")
+print("MySQL meal record: cleanup failure rolls back the record, reservation and visibility together.")
 
 app.close()
 print("MySQL meal expiry: late waits, stale versions, preserved records and repeat runs verified.")

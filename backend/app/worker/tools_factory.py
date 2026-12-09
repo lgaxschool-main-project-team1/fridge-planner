@@ -144,6 +144,7 @@ class MealRecordTools:
         job_id: str,
         *,
         photo_cleanup: dict[str, dict[str, float] | None] | None = None,
+        rejected_photo_ids: frozenset[str] = frozenset(),
     ) -> dict[str, Any]:
         if (
             job_id != self.job.job_id
@@ -151,7 +152,9 @@ class MealRecordTools:
             or record["child_id"] != self.job.request_payload["child_id"]
         ):
             raise ValueError("Meal record does not belong to the claimed job")
-        return save_meal_record(record, job_id, photo_cleanup=photo_cleanup)
+        return save_meal_record(
+            record, job_id, photo_cleanup=photo_cleanup, rejected_photo_ids=rejected_photo_ids
+        )
 
     refresh_balance = staticmethod(refresh_dinner_balance)
 
@@ -172,16 +175,8 @@ class MealRecordTools:
                     household_id=self.job.household_id,
                     image_id=image_id,
                     crop=None,
+                    rejected=True,
                 )
-                if queued:
-                    cursor.execute(
-                        """
-                        UPDATE household_image SET status='deleting', updated_at=UTC_TIMESTAMP(6)
-                        WHERE id=%s AND household_id=%s AND image_type='plate_after'
-                          AND status='stored'
-                        """,
-                        (image_id, self.job.household_id),
-                    )
                 connection.commit()
         except (MySQLError, OSError, ValueError, KeyError):
             raise PlateCleanupNotQueued("Rejected plate cleanup could not be queued") from None

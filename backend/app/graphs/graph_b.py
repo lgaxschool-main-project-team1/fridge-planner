@@ -87,6 +87,7 @@ class MealRecordTools(Protocol):
         job_id: str,
         *,
         photo_cleanup: dict[str, dict[str, float] | None] | None = None,
+        rejected_photo_ids: frozenset[str] = frozenset(),
     ) -> dict[str, Any]:
         """Return the stored row, including the revision assigned by R6.
 
@@ -188,6 +189,12 @@ def meal_record_result(
     }
 
 
+def _rejected_photo_ids(values: Mapping[str, Any], kept: str | None) -> frozenset[str]:
+    return frozenset(
+        image_id for image_id in values.get("deferred_plate_cleanup", []) if image_id != kept
+    )
+
+
 def _photo_cleanup_requests(
     values: Mapping[str, Any], kept: str | None
 ) -> dict[str, dict[str, float] | None]:
@@ -222,6 +229,7 @@ def deadline_record(pending_type: str, values: Mapping[str, Any]) -> dict[str, A
             valid_calendar_crop(values.get("calendar_crop")) if _text(kept) else None
         ),
         "photo_cleanup": _photo_cleanup_requests(values, kept),
+        "rejected_photo_ids": _rejected_photo_ids(values, kept),
     }
 
 
@@ -339,6 +347,7 @@ def build_graph_b(tools: MealRecordTools, checkpointer):
             meal_record_input(state),
             state["job_id"],
             photo_cleanup=_photo_cleanup_requests(state, kept),
+            rejected_photo_ids=_rejected_photo_ids(state, kept),
         )
         return {"stage": "save_meal_record", "record": saved}
 
