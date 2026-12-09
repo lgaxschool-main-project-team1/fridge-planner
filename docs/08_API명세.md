@@ -127,6 +127,8 @@ A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `approve_substi
 
 - 사전 검증(급식 겹침·알레르기)을 통과한 후보만 `choose_menu`에 담는다. 반려 후보는 내보내지 않는다.
 - `confirm_ingredients`는 사진에서 미확인인 재료와 사진 없이 확인할 양념·한도 초과 재료의 있어요/없어요 응답이다. 질문 항목은 `source: photo|manual`과 `pantry`를 포함한다. Flutter는 `pantry: true`만 묶고 나머지는 개별 확인한다(기획서 13·20쪽).
+  - 작업 조회에서 `pending_input.type: confirm_ingredients`이고 `final: true`일 때, 사진 확인 장애의 안내가 필요한 경우에만 선택 필드 `pending_input.reason`을 보낸다. `vision_unavailable`이면 Vision을 사용할 수 없어 재촬영 없이 최종 질문을 보낸다. `photo_unavailable`은 현재 가구의 저장 완료 사진을 불러올 수 없다는 뜻이며, 재촬영·사진 질문을 아직 사용하지 않았다면 전체 재촬영을 한 번 요청하고, 합산 횟수를 한 번이라도 사용했다면 최종 질문의 사유로 보낸다.
+  - 일반 재료 질문이나 위 두 사유 없이 상한에 도달한 최종 질문에는 `reason`이 없다. 이 값은 화면 안내용이며 부모가 재료 유무를 제출하는 요청 본문에는 넣지 않는다(#245, [상태 계약](contracts/state.md) 6절).
 - 확정 계획 조회는 활성 가구 구성원에게 허용한다. 가구 밖 사용자와 없는 계획은 동일하게 `404 DINNER_PLAN_NOT_FOUND`를 반환한다. 응답에는 `Cache-Control: no-store`를 설정한다.
 - 목록의 날짜 범위는 양 끝을 포함한다. 식사일·계획 ID 내림차순으로 정렬한다. 같은 식사일의 순서는 승인 시각과 무관하다. `limit`의 기본값은 20, 최대 100이다. 다음 페이지에는 같은 날짜 범위와 반환된 `next_cursor`를 사용한다. 마지막 페이지는 `next_cursor: null`이다.
 - 상세 조회에는 확정 메뉴, 승인자·UTC 시각, 아이 몫 팁, 재료·구매 목록 및 아이별 식후 기록 작업 ID가 포함된다. 이전에 팁을 저장하지 않은 계획은 `child_tip: null`이다. 대체 상품은 `status: substitute`와 `product`를 반환하며, 재료·구매 목록은 `null`이다. 확인 증빙 ID와 내부 기록은 응답에 포함하지 않는다.
