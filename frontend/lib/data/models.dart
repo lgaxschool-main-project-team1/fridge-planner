@@ -335,6 +335,37 @@ class ChallengeOption {
       ChallengeOption('${j['ingredient_id']}', '${j['vegetable']}', j['selectable'] == true, _s(j['reason']));
 }
 
+/// 목록에 없는 채소의 검수 요청(#213, R6 challenge/requests). 접수만 되고 바로 고를 수 있는 채소가 되지는 않는다.
+/// status: pending_review(검수 대기)·linked(목록에 추가됨)·rejected(추가하지 않음)
+class VegetableRequest {
+  const VegetableRequest(this.vegetable, this.status, this.ingredientId, this.rejectionReason);
+  final String vegetable;
+  final String status;
+  final String? ingredientId;
+  final String? rejectionReason;
+
+  String get statusText => switch (status) {
+        'pending_review' => '검수 대기 · 확인 후 추가돼요',
+        'linked' => '목록에 추가됨',
+        'rejected' => '이번엔 추가하지 않았어요',
+        _ => '확인 중',
+      };
+
+  factory VegetableRequest.fromJson(Json j) =>
+      VegetableRequest('${j['vegetable']}', '${j['status']}', _s(j['ingredient_id']), _s(j['rejection_reason']));
+}
+
+/// 검수 요청 거절(422 CHALLENGE_REQUEST_UNAVAILABLE)의 error.fields[].type → 안내(R3 check_custom_vegetable).
+String vegetableRequestRejectText(String? type) => switch (type) {
+      'invalid_name' => '채소 이름만 적어 주세요(한글·영문, 숫자나 기호 없이).',
+      'not_vegetable' => '도전 채소로 고를 수 없는 재료예요.',
+      'blocked' => '가족 알레르기·제외 재료에 해당해서 요청할 수 없어요.',
+      'allergy_unresolved' || 'allergy_unconfirmed' => '가족 알레르기를 먼저 확인해 주세요.',
+      'conditions_invalid' => '가족 정보를 다시 확인한 뒤 요청해 주세요.',
+      'ok' || 'not_ready' => '이미 목록에 있는 채소예요. 목록에서 찾아 골라 주세요.',
+      _ => '이 이름으로는 검수를 요청할 수 없어요.',
+    };
+
 /// GET /households/{hid}/challenge 응답.
 /// challengeStatus: keep·current_invalid·suggest·no_current·no_option·allergy_unconfirmed·no_child·invalid_start
 /// optionsStatus: ok·not_found·hidden·allergy_unconfirmed·allergy_unresolved·conditions_invalid·no_child

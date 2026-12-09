@@ -91,6 +91,17 @@ class OneEatApi {
     return ChallengeSettings.fromJson(Json.from(j as Map));
   }
 
+  /// 목록에 없는 채소 검수 요청(부모, #213). 접수되면 202와 pending_review. 대소문자만 다른 이름은 같은 접수다.
+  /// 거절은 422 CHALLENGE_REQUEST_UNAVAILABLE이며 error.fields의 ["body","name"] type에 사유 코드가 온다.
+  Future<VegetableRequest> requestVegetable(String hid, String name) async => VegetableRequest.fromJson(
+      Json.from(await c.post('/v1/households/$hid/challenge/requests', body: {'name': name.trim()}) as Map));
+
+  /// 이 가구의 검수 요청 목록(최근 접수 순, 최대 50개).
+  Future<List<VegetableRequest>> vegetableRequests(String hid) async => [
+        for (final x in (await c.get('/v1/households/$hid/challenge/requests') as List? ?? const []))
+          if (x is Map) VegetableRequest.fromJson(Json.from(x)),
+      ];
+
   Future<ChallengeShareCard> challengeShareCard(String hid, String challengeId) async =>
       ChallengeShareCard.fromJson(await c.post('/v1/households/$hid/challenges/$challengeId/share-card'));
 

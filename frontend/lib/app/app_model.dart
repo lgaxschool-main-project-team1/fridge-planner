@@ -32,6 +32,7 @@ class AppModel extends ChangeNotifier {
     // 홈은 AppModel만 구독한다. 도전 조회가 늦게 끝나도 채소 배지·'오늘은 도전 쉬기'가 갱신되게 알림을 잇는다(PR 267 리뷰).
     challenge.addListener(notifyListeners);
     challenge.load(); // 부모만 조회(구성원은 403이라 부르지 않는다)
+    challenge.loadRequests(); // 목록에 없는 채소 검수 요청(#213, 부모만)
     _newDinner();
   }
 
@@ -118,7 +119,10 @@ class AppModel extends ChangeNotifier {
 
   void setTab(int i) {
     // 가족 조건이 바뀌면 고를 수 있는 채소·상태도 바뀌므로 도전 달력에 들어올 때마다 다시 받는다
-    if (i == challengeTab && tab != challengeTab) challenge.load();
+    if (i == challengeTab && tab != challengeTab) {
+      challenge.load();
+      challenge.loadRequests();
+    }
     // 식후 기록이 끝난 뒤 홈 도장판·달력·균형에 반영되게 세 탭에 들어올 때마다 다시 받는다
     if ((i == 0 || i == challengeTab || i == analysisTab) && tab != i) mealViews?.invalidate();
     // 가족 탭 등에서 급식을 등록한 뒤 홈에 돌아오면 급식 카드를 다시 받는다
