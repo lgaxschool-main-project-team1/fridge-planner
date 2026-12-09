@@ -10738,5 +10738,6773 @@
   "adult_finish_ingredient_ids": [
    "fs_d27663cb37"
   ]
+ },
+ {
+  "combo_id": "F0824",
+  "base_version": 1,
+  "base_content_sha256": "sha256:bbdb50e92404e133495eae005819f57628d0cc91d5d30ae60b8c405f05b32960",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "홍고추·두반장·고추기름은 소스 단계; 아이 절임액은 식초·설탕·물만 사용, 레시피 재료 내."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "substitute",
+  "reason": "오이를 절여 짤 때까지는 맵지 않아, 절임액을 붓기 전에 나누면 아이 몫에 매운 재료 세 가지가 모두 빠진다.",
+  "evidence": "2단계는 소금 절임이고 4단계에서 홍고추를 자른 뒤 5단계에서 소스를 붓는다. 매운 후보는 말린 홍고추 3g·두반장 3g·고추기름 40g이다.",
+  "target_version": 2,
+  "after_step": 3,
+  "instruction": "절인 오이를 두 그릇에 나누고, 아이 몫은 식초·설탕·물로만 만든 절임액에 담가요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "오이는 길이로 4등분한 뒤 삼각썰기하여 0.8cm 두께의 막대 모양으로 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "오이를 소금에 살짝 절여 꼭 짠다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "통마늘은 길이로 3등분하고 생강은 편으로 썬 뒤, 오이와 함께 두 그릇에 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "말린 홍고추를 가위로 어슷하게 잘라 어른 그릇에 넣는다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "양조식초·설탕·물에 두반장과 고추기름을 섞은 절임액을 재료가 잠기도록 붓고 냉장 보관한다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 그릇에는 양조식초·설탕·물로 만든 절임액을 재료가 잠기도록 붓고 냉장 보관한다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_c907d6a0ce",
+   "fs_b4aeb12e5b",
+   "fs_7289da74e1"
+  ]
+ },
+ {
+  "combo_id": "F0825",
+  "base_version": 1,
+  "base_content_sha256": "sha256:ccb2a392120b6e8da75100879679cfc4b370094f5f267c30835b93f076d7c83e",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "겨자(분량 없음)는 마지막 양념에만; 아이 접시는 양념 없이 낸다."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "겨자는 마지막에 붓는 양념에만 들어가며, 간장은 공통 단계의 표고버섯에도 쓰인다.",
+  "evidence": "2단계는 표고버섯을 간장·들기름에 볶고, 5단계에서 분량 미상의 겨자를 양념에 섞어 6단계에서 완성된 당면과 채소에 붓는다.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "당면과 채소를 먼저 나눠 담고, 겨자 양념은 어른 접시에만 부어요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "당면은 물에 불려 끓는 물에 충분히 삶고, 부드러워지면 찬물에 헹궈 물기를 뺀다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "불린 표고버섯은 꼭 짜서 채 썬 뒤 간장과 들기름에 무쳐 볶는다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "양배추·오이·당근·깻잎·상추·피망·파프리카는 곱게 채 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "두 접시에 채소와 볶은 표고버섯을 나눠 담고 가운데에 당면을 놓는다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "배를 갈아 간장·소금·식초·겨자·설탕과 섞어 잡채 양념을 만든다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "어른 접시에만 양념을 붓는다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 접시는 겨자 양념을 붓지 않고 낸다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_61569786db",
+   "salt",
+   "fs_ef7f61f28e",
+   "fs_5d7d0d1876",
+   "sugar"
+  ]
+ },
+ {
+  "combo_id": "F0834",
+  "base_version": 1,
+  "base_content_sha256": "sha256:8f0b40b6b817af69ae545769c8c4916c56d46488b8b50f89e1e0af526c772b33",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "카레가루·고추는 달걀물/토핑 단계에서 추가되므로 그 전에 나누면 새 재료 없이 아이 몫 완성; 1차는 substitute로 표기."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "카레가루는 달걀옷에, 두 고추는 전 위에 들어가므로 달걀옷부터 따로 준비하면 세 재료를 모두 뺄 수 있다.",
+  "evidence": "3~4단계에서 카레 달걀물을 입히고 5단계에서 청·홍고추를 얹는다. 세 재료 모두 분량이 없으며 6단계 초간장은 별도 곁들임이다.",
+  "target_version": 2,
+  "after_step": 3,
+  "instruction": "달걀물을 먼저 나눠 아이 두부는 달걀만 입히고, 카레가루와 청·홍고추는 어른 몫에만 써요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "두부를 네모지게 썰고 소창으로 물기를 제거한 뒤 소금과 후춧가루로 밑간한다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "두부의 남은 물기를 제거해 밀가루를 묻히고 아이 몫과 어른 몫으로 나눈다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "달걀을 두 그릇에 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "어른 달걀에 카레가루를 넣어 풀고 어른 두부에 입힌다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "송송 썬 청고추와 홍고추를 얹어 식용유 두른 팬에 노릇하게 지지고 초간장소스를 곁들인다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 달걀은 그대로 풀어 아이 두부에 입힌다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "고추를 얹지 않고 깨끗한 팬에 식용유를 두르고 노릇하게 지진 뒤 초간장소스를 곁들인다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_ed227cec79",
+   "fs_1cceba0f0f",
+   "fs_d27663cb37"
+  ]
+ },
+ {
+  "combo_id": "F0835",
+  "base_version": 1,
+  "base_content_sha256": "sha256:ae38bc0b34f82606980529b877f3d6c5e6f63876d91d75c7a8d90fc24e418e6c",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "연겨자 0.5g은 ★강이라 together 불가; 곁들임 소스만 어른 몫."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "연겨자는 찐 두부에 곁들이는 소스에서 제외할 수 있고, 설탕은 속재료에도 쓰므로 어른 전용이 아니다.",
+  "evidence": "2~5단계에서 속을 볶아 두부에 채워 찌고, 6단계에서 겨자 간장소스를 곁들인다. 연겨자 0.5g은 소량이어도 함께 먹는 판정에서 제외된다.",
+  "target_version": 2,
+  "after_step": 5,
+  "instruction": "두부선을 먼저 쪄서 나누고, 겨자 간장소스는 어른 접시에만 곁들여요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "두부를 4×4×2cm로 썰고 윗면에 대각선 칼집을 넣는다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "호박은 3cm 길이로 곱게 채 썰고, 표고버섯과 소고기도 곱게 채 썰어 속재료용 설탕과 참기름으로 양념한다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "팬에 호박을 볶아 내고 양념한 표고버섯과 소고기도 볶는다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "볶은 재료를 두부의 칼집 사이에 끼운다.",
+    "minutes": 0
+   },
+   {
+    "no": 5,
+    "text": "속을 채운 두부를 찜통에 찐다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "간장·물·식초·소스용 설탕·연겨자를 섞어 어른 두부선에 곁들인다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "찐 두부선을 아이 접시에 담고 겨자 간장소스 없이 낸다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_152e3c8c93",
+   "water",
+   "fs_ef7f61f28e",
+   "fs_c56d79d568"
+  ]
+ },
+ {
+  "combo_id": "F0836",
+  "base_version": 1,
+  "base_content_sha256": "sha256:ef57e68a82d7375997491c47cfc007039217f733e1a061b85ce1138aaba2e70d",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "together",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "together",
+    "pass": "second",
+    "note": "고추장 1g(1인분)은 2g 이하라 together; 다른 매운 재료 없음."
+   }
+  ],
+  "outcome": "together",
+  "split_type": null,
+  "reason": "유일한 매운 후보인 고추장이 추정 1인분당 1g으로, 제시된 2g 이하 기준을 충족한다.",
+  "evidence": "4단계에서 조림장에 고추장 1g을 섞고 5~6단계에서 끓여 두부에 입힌다. 1g ÷ 추정 1인분 = 1g이다."
+ },
+ {
+  "combo_id": "F0839",
+  "base_version": 1,
+  "base_content_sha256": "sha256:92ce4ac5e34bb306364226c3600a6f24adccb2c4bb1220560d461799af1a497e",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "청·홍고추를 반죽에 섞기 전에 나누면 아이 몫 완성; 1차는 substitute로 표기(새 재료 없음)."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "전의 바탕은 청국장과 시래기여서, 두 고추 없이도 같은 반죽과 새우살로 아이 전을 부칠 수 있다.",
+  "evidence": "3~4단계에서 청고추·홍고추 각 2g을 다져 반죽에 섞고, 5~6단계에서 새우살을 얹어 부친다.",
+  "target_version": 2,
+  "after_step": 3,
+  "instruction": "청국장·시래기 반죽을 먼저 나누고, 다진 청·홍고추는 어른 반죽에만 섞어요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "시래기는 1cm 길이로 자르고 저나트륨 청국장은 굵게 다진다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "새우살은 굵게 다져 따로 둔다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "청국장·시래기·도토리가루·밀가루·물·달걀을 넣어 되직하게 반죽한 뒤 두 그릇에 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "청고추와 홍고추를 굵게 다져 어른 반죽에만 섞는다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "식용유 두른 팬에 반죽을 놓고 새우살을 얹어 부친다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "고추 없는 반죽을 식용유 두른 깨끗한 팬에 놓고 새우살을 얹어 익을 때까지 부친다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_1cceba0f0f",
+   "fs_d27663cb37"
+  ]
+ },
+ {
+  "combo_id": "F0840",
+  "base_version": 1,
+  "base_content_sha256": "sha256:c03107a1ce7def4a195888290a09a5da1511c368c87786455542dbd84bcc3a32",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "카레 10g 소스는 지진 두부에만 얹는 소스; 아이는 소스 없이."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "두부는 카레소스와 별도 팬에서 지져 완성하므로 소스를 얹지 않은 아이 몫을 낼 수 있다.",
+  "evidence": "2~4단계에서 카레가루 10g으로 채소 소스를 만들고, 5단계에서 별도로 지진 두부에 6단계에서 소스를 뿌린다. 사과는 목록에 있으나 투입 단계는 명시되지 않는다.",
+  "target_version": 2,
+  "after_step": 2,
+  "instruction": "두부를 노릇하게 지져 나누고, 채소 카레소스는 어른 몫에만 얹어요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "두부를 2cm 두께로 썰어 원형틀로 찍는다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "가열한 팬에 두부를 노릇하게 지진다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "소스에 쓸 채소를 작은 정육면체로 썰어 팬에 살짝 볶는다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "물과 카레가루를 섞어 끓이다 감자를 넣고, 감자가 거의 익으면 나머지 볶은 재료를 넣어 끓인다.",
+     "minutes": 0
+    },
+    {
+     "no": 3,
+     "text": "물에 푼 녹말가루로 농도를 맞춰 어른 두부에만 소스를 뿌린다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "지진 두부를 아이 접시에 담아 카레소스 없이 낸다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "zucchini",
+   "fs_16d0a2861e",
+   "eggplant",
+   "paprika",
+   "fs_1380d9145e",
+   "potato",
+   "fs_ed227cec79",
+   "fs_db0766e604",
+   "water"
+  ]
+ },
+ {
+  "combo_id": "F0852",
+  "base_version": 1,
+  "base_content_sha256": "sha256:f086ebfd3382053ad81e31e44edb79d0e6defabe806b35454b91e9c3dfddaf30",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "홍고추는 믹서 소스에만; 밑간·채소에는 없음."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "돼지고기 밑간과 채 써는 채소에 홍고추가 없어, 홍고추를 별도 곁들임 소스에만 사용할 수 있다.",
+  "evidence": "1단계에서 밑간 네 재료를, 2단계에서 채 썰 채소를 열거한다. 3단계에서 소스를 따로 갈고 6단계에서 곁들이며, 홍고추 분량은 0.5g이다.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "구운 돼지고기에 채소를 넣어 말고, 홍고추를 간 소스는 어른 몫에만 곁들여요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "돼지고기는 간장·물엿·다진 마늘·후춧가루로 밑간한다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "레디쉬·깻잎·대파는 채 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "돼지고기에 찹쌀가루를 두 번 입혀 가열한 팬에 지진다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "구운 돼지고기에 준비한 채소를 얹어 말고 두 접시에 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "된장·파인애플·물·홍고추·통마늘을 믹서에 갈아 어른 접시에만 곁들인다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 고기말이는 소스 없이 낸다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_fb968655b5",
+   "fs_d6c105e81b",
+   "water",
+   "fs_d27663cb37",
+   "fs_649ac3a53d"
+  ]
+ },
+ {
+  "combo_id": "F0853",
+  "base_version": 1,
+  "base_content_sha256": "sha256:a0ebf6c519dd6f8b97c709d44fe25828511ca72bae3589854913284b8e174c93",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "와사비를 찍는 초간장에만 쓰는 배분은 재료 나열 순서로 추정(원문 배합 미명시), 허용 범위."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "재움장과 찍는 초간장을 따로 만들 수 있어, 와사비의 사용처를 어른용 초간장으로 한정할 수 있다.",
+  "evidence": "1단계에서 등심을 재우고, 5~6단계에서는 등심을 지진 뒤 별도 초간장에 찍어 먹는다. 원문은 두 양념의 세부 배합을 열거하지 않아 이 분리안에서는 와사비 0.8g을 찍는 소스에만 쓴다.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "와사비는 고기 재움장에 넣지 않고, 어른이 찍어 먹을 초간장에만 풀어요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "소고기 등심을 손질해 칼등으로 두드리고 4cm 길이로 썰어 포도주와 후춧가루로 만든 재움장에 30분 정도 재운다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "오이는 0.2cm 두께로 동그랗게 썰어 소금에 살짝 절였다가 짠다. 배는 껍질과 씨를 제거하고 같은 두께의 반달 모양으로 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "식용유 두른 팬에 오이는 센불에서 살짝 볶고 배는 노릇하게 지진 뒤 재운 등심도 지진다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "지진 배에 등심·오이·잣가루를 얹어 가볍게 싸고 두 접시에 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "간장·사과주스·식초·설탕·와사비를 섞어 어른이 찍어 먹을 초간장으로 낸다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫은 와사비 초간장 없이 낸다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_152e3c8c93",
+   "fs_3b73ddb66f",
+   "fs_ef7f61f28e",
+   "sugar",
+   "fs_4eec8c6655"
+  ]
+ },
+ {
+  "combo_id": "F0857",
+  "base_version": 1,
+  "base_content_sha256": "sha256:4cc618aec1f0b9d0690513151dc30bc0abe4b4183d6acc3ebd9759229ee7a9b4",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고기 양념 전에 나눠 아이 소는 고추 없이 레시피 양념만, 별도 냄비로 국물 접촉도 차단."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "substitute",
+  "reason": "고기소를 양념하기 전에 나누고 육수도 따로 쓰면 아이 몫의 소와 국물 모두에서 청·홍고추를 제외할 수 있다.",
+  "evidence": "3단계에서 다진 소고기를 양념하고 4단계에서 감자에 채운 뒤 5단계에서 육수에 함께 익힌다. 다진 청고추·홍고추는 각 1g이다.",
+  "target_version": 2,
+  "after_step": 2,
+  "instruction": "소고기를 양념하기 전에 나누고, 아이 감자는 고추 없는 소를 채워 별도 냄비에서 익혀요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "감자는 껍질을 벗기고 반으로 갈라 밑면을 평평하게 다듬은 뒤 숟가락으로 윗면을 파낸다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "파낸 감자 안에 녹말을 묻히고, 감자와 다진 소고기를 각각 아이 몫과 어른 몫으로 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "어른 소고기에 다진 파·마늘·청고추·홍고추·간장·설탕·깨소금·참기름·후춧가루를 섞고 어른 감자에 채운다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "감자가 잠길 만큼 육수를 부어 익힌 뒤 물녹말로 걸쭉하게 마무리한다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 소고기는 다진 파·마늘·간장·설탕·깨소금·참기름·후춧가루로만 양념해 아이 감자에 채운다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "별도 냄비에 아이 감자가 잠길 만큼 육수를 부어 감자와 소고기 속까지 익힌 뒤 물녹말로 마무리한다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_99a6d76282",
+   "fs_ea7cd8b59c"
+  ]
+ },
+ {
+  "combo_id": "F0867",
+  "base_version": 1,
+  "base_content_sha256": "sha256:435da3d1211f42b5495a19ca5b794e2243add86b6e69f359c0dec5feea2b5303",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고추기름 무침과 청·홍고추 두부소스 모두 따로 곁들임; 소스 재료 배분은 나열 순서로 추정."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "수육과 절인 무에는 매운 후보가 없으며, 부추 양념과 두부 된장소스를 모두 따로 두면 아이 접시에서 두 후보가 빠진다.",
+  "evidence": "1단계는 대파·마늘·생강·통후추로 고기를 삶고, 2단계는 부추·양파에 매운 소스를 무치며, 6단계는 별도 두부 된장소스를 낸다. 고추기름과 다진 청·홍고추는 각 1g이다.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "아이 수육에는 절인 무와 양념 전 부추·양파를 곁들이고, 두 가지 소스는 모두 어른 접시에만 내요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "돼지고기를 덩어리째 대파·마늘·생강·통후추와 함께 충분히 무르도록 삶는다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "부추와 양파는 3cm 길이로 썰고 양념하지 않은 채 둔다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "무는 채 썰어 소금·설탕·식초에 절였다가 꼭 짠다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "삶은 돼지고기를 건져 얇게 저미고 수육과 채소를 두 몫으로 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "고추기름·간장·발사믹식초·설탕으로 만든 양념에 어른 부추와 양파를 가볍게 무쳐 수육과 절인 무에 곁들인다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "두부를 곱게 다져 된장·다진 청·홍고추·물과 섞고 어른 수육에 곁들인다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 수육에는 절인 무와 양념하지 않은 부추·양파를 곁들이고 두 소스는 내지 않는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_7289da74e1",
+   "fs_152e3c8c93",
+   "fs_fc61a61311",
+   "tofu",
+   "fs_fb968655b5",
+   "fs_828012a5ef",
+   "water"
+  ]
+ },
+ {
+  "combo_id": "F0872",
+  "base_version": 1,
+  "base_content_sha256": "sha256:4474a45ca1fe8360422dfc2991ca2c4914226866b377e47e7e6f5c9ee2e0581e",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "타바스코는 찍는 땅콩소스에만; 육수에는 없음."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "해산물을 익히는 육수와 찍어 먹는 땅콩소스가 별개여서 타바스코가 공통 국물에 들어갈 필요가 없다.",
+  "evidence": "5단계에서 땅콩소스를 따로 만들고 6단계에서 다시마 국물에 익힌 재료를 소스에 찍어 먹는다. 타바스코 소스는 1g이다.",
+  "target_version": 2,
+  "after_step": 5,
+  "instruction": "다시마 국물에 익힌 건더기를 아이 그릇에 덜고, 타바스코 땅콩소스는 어른만 찍어 먹어요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "새우는 내장을 제거하고 오징어는 껍질을 벗겨 안쪽에 대각선 칼집을 낸 뒤 5×6cm로 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "굴은 소금물에 흔들어 씻고 패주는 3등분하며 모시조개는 소금물에 담가 해감한다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "곤약은 2×4cm로 썰어 가운데 칼집을 넣어 꼬고 버섯은 찢는다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "쑥갓·셀러리·당귀잎은 잎만 뜯고 배추잎은 저며 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 5,
+    "text": "냄비에 다시마 국물을 붓고 소금으로 약하게 간한 뒤 해산물과 채소를 번갈아 넣어 익힌다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "볶은 통깨를 갈아 소스용 다시물·땅콩버터·맛술·식초·타바스코 소스·진간장과 섞고 고운 체에 내려 찍는 소스로 낸다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "충분히 익은 해산물과 채소를 아이 그릇에 덜어 땅콩소스 없이 낸다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_b12cacac0f",
+   "fs_1598091636",
+   "fs_d63edc4300",
+   "fs_c827d8b0cb",
+   "fs_ef7f61f28e",
+   "fs_45f5b35f4b",
+   "soy_sauce"
+  ]
+ },
+ {
+  "combo_id": "F0874",
+  "base_version": 1,
+  "base_content_sha256": "sha256:7c9274d6ea1c1ff3711882fc61278a5db0761e995d004aa9bf28213f6b305d9b",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "무치기 전에 나누고 아이 양념은 사과주스·식초·설탕·깨소금·참기름(레시피 재료)으로."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "substitute",
+  "reason": "골뱅이와 기본 채소는 양념 없이 준비하므로, 마지막에 두 그릇을 서로 다른 양념으로 무칠 수 있다.",
+  "evidence": "1~4단계에서 골뱅이와 기본 채소를 손질하고 5~6단계에서 초고추장을 만들어 내기 직전에 무친다. 고춧가루 1g·고추장 2g 외에 청·홍고추도 각 5g이다.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "골뱅이와 채소를 무치기 전에 나누고, 아이 몫은 사과주스·식초 등으로 고추 없이 무쳐요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "양파와 대파는 채 썰고 오이는 반달 모양으로 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "미나리와 깻잎은 다지듯 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "골뱅이는 물기를 제거해 한 입 크기로 썰고, 대파채는 얼음물에 담가 둔다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "무칠 골뱅이와 준비한 채소를 두 그릇에 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "고춧가루·고추장·생강즙·사과주스·설탕·식초·깨소금·참기름·다진 마늘로 초고추장 양념을 만든다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "어른 그릇에 청고추·홍고추와 초고추장 양념을 넣고 내기 직전에 무친다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "사과주스·식초·설탕·깨소금·참기름으로 아이 양념을 만들어 내기 직전에 아이 그릇의 골뱅이와 채소를 무친다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "gochugaru",
+   "gochujang",
+   "fs_1cceba0f0f",
+   "fs_d27663cb37",
+   "fs_e5c05adf80",
+   "garlic"
+  ]
+ },
+ {
+  "combo_id": "F0875",
+  "base_version": 1,
+  "base_content_sha256": "sha256:48ddb8473dd8dd93b969d33a990e38b73ba47caaa467b83c730f933e9ff05c41",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "홍고추 1g은 마지막 고명; 끓인 뒤 나누면 아이 몫 완성."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "adult_bowl",
+  "reason": "홍고추는 국물의 바탕이 아니라 굴과 두부를 끓인 뒤 마지막에 넣는 고명이다.",
+  "evidence": "4단계에서 홍고추 1g을 손질하지만, 국에 넣는 시점은 5단계에서 굴·두부를 끓인 뒤인 6단계다.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "굴과 두부가 익으면 국을 나누고, 씨를 뺀 홍고추채는 어른 그릇에만 넣어요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "굴은 소금으로 깨끗이 씻어 물기를 뺀다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "두부는 2×2×1cm로 썰고 실파는 2cm 길이로 자른다. 김은 구워서 잘게 찢거나 자른다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "다시마 육수를 끓이다가 두부와 굴을 넣어 뭉근히 끓이고, 새우젓과 다진 마늘을 넣어 한소끔 끓인다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "실파를 넣고 국을 아이 그릇과 어른 그릇에 나눠 담는다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "홍고추를 채 썰어 씨를 제거하고 어른 그릇에만 넣은 뒤 김과 참기름으로 마무리한다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 그릇은 김과 참기름으로만 마무리한다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_d27663cb37"
+  ]
+ },
+ {
+  "combo_id": "F0876",
+  "base_version": 1,
+  "base_content_sha256": "sha256:1b724886377072ba913b250d3808c333d1b08398258c9a7a8033310e88cd864b",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "찜소스에 고추 없고 홍고추는 마지막에 얹음; 아이 몫 덜어낸 뒤 어른만 추가. 금태/도미 불일치는 원문 문제."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "before_add",
+  "reason": "찜소스에는 고추가 없으므로 마지막 채소 중 홍고추만 늦춰 넣으면, 생선을 덜 익힌 채 나누지 않아도 된다.",
+  "evidence": "4단계의 찜소스는 다시마국물·간장·맛술·식초이고, 5단계부터 생선을 찌며 분량 미상의 홍고추는 6단계에 처음 얹는다. 생선명은 재료표의 금태와 5단계의 도미가 불일치한다.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "홍고추 없이 생선과 채소를 다 쪄서 아이 몫을 덜고, 어른 몫만 홍고추채를 얹어 조금 더 쪄요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "생선의 아가미와 내장을 제거하고 몸통에 어슷한 칼집을 내 소금·흰후추·청주·생강즙으로 밑간한 뒤 수분을 닦고 녹말가루를 묻힌다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "콩나물은 머리와 꼬리를 떼고 미나리는 7cm 길이로 썬다. 느타리버섯은 굵게 찢고 대파·당근·무는 채 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "다시마국물·간장·맛술·식초를 섞어 찜소스를 만든다. 찜그릇에 무와 당근을 놓고 생선과 찜소스를 얹어 찐다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "중간중간 소스를 뿌리고 느타리버섯·미나리·콩나물·대파를 얹어 생선과 채소가 다 익을 때까지 찐다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "아이 몫을 덜어낸 뒤 남은 생선과 채소 위에 채 썬 홍고추를 얹어 조금 더 찐다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "다 익은 생선과 채소를 홍고추가 들어가기 전에 아이 접시에 덜어 낸다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_d27663cb37"
+  ]
+ },
+ {
+  "combo_id": "F0877",
+  "base_version": 1,
+  "base_content_sha256": "sha256:2be074896f5e5efaf031196b4ebc079642cdb5d2b68f71b8220a26f064689e36",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "홍고추채는 식힌 양념간장에 나중에 섞으므로 그 전에 나누면 됨; 1차는 substitute로 표기."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "홍고추는 간장을 끓일 때가 아니라 식힌 뒤에 섞으므로, 아이 몫도 같은 간장 바탕으로 양념할 수 있다.",
+  "evidence": "3단계에서 양념간장을 끓여 식히고 5단계에서 홍고추채 1g과 마늘·생강을 섞은 뒤 6단계에서 김 위에 붓는다.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "식힌 양념간장을 두 그릇에 나누고, 홍고추채는 어른 김에 부을 간장에만 섞어요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "김은 티를 골라내고 마늘과 생강은 곱게 채 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "물·간장·설탕·물엿·식초를 합해 약한 불에서 약 20분 끓인 뒤 식힌다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "김은 먹기 좋은 크기로 12~18등분해 두 그릇에 각각 차곡차곡 쌓는다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "식힌 양념간장에 마늘채와 생강채를 섞은 뒤 두 몫으로 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "홍고추를 곱게 채 썰어 어른 양념간장에만 섞고 어른 김 위에 붓는다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "홍고추를 넣지 않은 양념간장을 아이 김 위에 붓는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_d27663cb37"
+  ]
+ },
+ {
+  "combo_id": "F0878",
+  "base_version": 1,
+  "base_content_sha256": "sha256:dd70dc511b1b930d725d8b91a40f78ab3231678a074c2289c965a08a28b8710b",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고추장·다진 고추는 구운 뒤 졸여 뿌리는 소스에만."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "고추장뿐 아니라 다진 청·홍고추까지 모두 구운 꽁치에 따로 뿌리는 소스에서 제외할 수 있다.",
+  "evidence": "2단계 밑간은 후춧가루와 청주뿐이다. 4단계에서 꽁치를 굽고 5~6단계에서 고추장 2g·다진 청고추 4g·다진 홍고추 2g이 든 소스를 졸여 뿌린다.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "구운 꽁치를 먼저 나누고, 고추장과 다진 청·홍고추가 든 소스는 어른 몫에만 뿌려요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "꽁치의 머리와 내장을 제거하고 칼집을 낸다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "후춧가루와 청주를 뿌려 밑간한다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "꽁치의 수분을 제거하고 밀가루를 묻힌다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "팬에서 꽁치를 노릇하게 구워 두 접시에 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "토마토케첩·고추장·마늘·생강즙·다진 청고추·다진 홍고추·물엿·간장·물·맛술을 팬에 넣고 살짝 졸인다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "졸인 고추장소스를 어른 꽁치에만 뿌린다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 꽁치는 고추장소스 없이 낸다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_c24465c47c",
+   "gochujang",
+   "fs_7a83acced4",
+   "fs_e5c05adf80",
+   "fs_99a6d76282",
+   "fs_ea7cd8b59c",
+   "fs_ee4b13ad86",
+   "fs_152e3c8c93",
+   "water",
+   "fs_c827d8b0cb"
+  ]
+ },
+ {
+  "combo_id": "F0879",
+  "base_version": 1,
+  "base_content_sha256": "sha256:8387ee8eaab060b27c5c8bfcd4613f29f5a811042023debd23c79a5dcf180a05",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "매운 고춧가루·고추는 별도 소스; 튀긴 꽃게를 나눈 뒤 어른 몫만 버무림."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "꽃게의 밑간과 튀김옷에는 매운 후보가 없고, 튀긴 뒤에만 고추소스와 섞는다.",
+  "evidence": "2단계 밑간은 생강즙·후춧가루이고, 3~4단계에서 청·홍고추와 매운 고춧가루 1.3g으로 소스를 따로 끓인다. 5단계에서 튀긴 꽃게를 6단계에서 소스에 넣는다.",
+  "target_version": 2,
+  "after_step": 3,
+  "instruction": "찹쌀가루를 묻혀 튀긴 꽃게를 먼저 나누고, 매운 고추소스에는 어른 몫만 버무려요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "꽃게를 손질한다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "손질한 꽃게에 생강즙과 후춧가루로 밑간한다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "꽃게에 찹쌀가루를 묻혀 튀긴다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "청고추와 홍고추는 사방 0.7cm로 썰고 생강은 다진다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "매운 고춧가루·맛술·간장·물엿을 섞어 냄비에 끓이다가 손질한 고추와 다진 생강을 넣어 한소끔 더 끓인다.",
+     "minutes": 0
+    },
+    {
+     "no": 3,
+     "text": "어른 몫의 튀긴 꽃게만 소스에 넣어 섞는다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫의 튀긴 꽃게는 소스에 넣지 않고 따로 담는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_1cceba0f0f",
+   "fs_d27663cb37",
+   "fs_8f6841cb52",
+   "fs_9f163529bf",
+   "fs_c827d8b0cb",
+   "fs_152e3c8c93",
+   "fs_ee4b13ad86"
+  ]
+ },
+ {
+  "combo_id": "F0880",
+  "base_version": 1,
+  "base_content_sha256": "sha256:85334b20d6c1b60930184353fbfb7d7f2a01c0757fcefe1b7bc1c36a133b3746",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고추장·고춧가루 1g은 6단계 소스에만 있고 고춧가루 0.3g 초과라 together 불가. 감은 강회까지 공통, 소스는 어른만. 1차 타당."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "고춧가루가 든 소스 없이도 낙지강회가 완성된다.",
+  "evidence": "5단계에서 낙지를 감고 6단계에서 소스를 따로 곁들인다. 추정 1인분에 고추장 1g, 고춧가루 1g이다.",
+  "target_version": 2,
+  "after_step": 5,
+  "instruction": "아이 몫의 낙지강회를 먼저 담고 고추장소스는 어른 몫에만 곁들여요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "낙지는 내장을 손질하고 밀가루로 비벼 씻는다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "낙지를 끓는 소금물에 데친 뒤 다리를 하나씩 떼어 낸다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "실파와 불린 미역, 쌈다시마를 데쳐 알맞게 자른다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "당근은 채 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 5,
+    "text": "데친 낙지를 절반씩 나누어 실파와 미역·다시마로 감는다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "고추장, 고춧가루, 식초, 설탕, 사과주스로 소스를 만들어 어른 몫의 강회에 곁들인다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫의 강회와 당근을 소스 없이 담는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "gochujang",
+   "gochugaru",
+   "fs_ef7f61f28e",
+   "sugar",
+   "fs_3b73ddb66f"
+  ]
+ },
+ {
+  "combo_id": "F0883",
+  "base_version": 1,
+  "base_content_sha256": "sha256:7515c793590aedd7dd19e1f12b4f68b80fea894a721eb1422731679049a362e9",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "홍고추(양 없음)가 반죽에 섞는 추가 재료라 섞기 전에 나누면 아이 반죽이 완성됨. 1차는 substitute로 분류했으나 새 재료가 없어 before_add가 더 맞음. 구조 자체는 이상 없음."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "홍고추는 곁들임장이 아니라 반죽에 들어가므로 반죽을 섞을 때 나누면 된다.",
+  "evidence": "3단계에서 홍고추를 다지고 4단계에서 두부·마와 섞어 5단계에서 굽는다. 홍고추 양은 기재되지 않았다.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "홍고추를 섞기 전에 반죽을 나누고 아이 몫은 소금과 후춧가루로만 간해 구워요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "두부를 소창에 싸서 으깬다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "마는 껍질을 벗기고 강판에 간다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "불린 표고버섯과 손질한 오징어를 잘게 다진다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "두부, 마, 표고버섯, 오징어를 섞어 소금과 후춧가루로 간한 뒤 반죽을 두 몫으로 나눈다. 간장, 조미술, 설탕, 식초는 따로 섞어 곁들임장을 만든다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "홍고추를 다져 어른 반죽에만 섞는다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "반죽을 한 스푼씩 떠서 식용유를 두른 팬에 노릇하게 굽고 곁들임장을 따로 낸다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 반죽을 한 스푼씩 떠서 식용유를 두른 별도 팬에 노릇하게 굽고 곁들임장을 따로 낸다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_d27663cb37"
+  ]
+ },
+ {
+  "combo_id": "F0884",
+  "base_version": 1,
+  "base_content_sha256": "sha256:1f48bb51c782af5af3d9069ec385f3db03c99f75e0088382264527efbae14b33",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "together",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "together",
+    "pass": "second",
+    "note": "고추장 2g이 1인분 기준 2g 이하이고 다른 매운 재료가 없음. 1차 계산 맞음."
+   }
+  ],
+  "outcome": "together",
+  "split_type": null,
+  "reason": "표시된 매운 재료는 고추장뿐이며 추정 1인분당 2g으로 기준 이하이다.",
+  "evidence": "2단계에서 고추장 양념을 졸이고 6단계에서 튀긴 멸치에 버무리거나 끼얹는다. 고추장 2g ÷ 추정 1인분 = 2g이다."
+ },
+ {
+  "combo_id": "F0885",
+  "base_version": 1,
+  "base_content_sha256": "sha256:634a4e8321be10725c79f591d265d21f2d66fc71148231bdff8c42fce217258e",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고추장 2.5g 초과, 꽈리고추 양 없음. 꽈리고추와 양념장 모두 5~6단계 별도 준비라 아이 접시는 4단계까지로 완성됨. 1차 타당."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "꽈리고추와 고추장 양념장이 모두 별도로 준비되어 두 가지를 함께 제외할 수 있다.",
+  "evidence": "1~4단계에서 연두부·미역·오징어를 준비하고 5단계에서 꽈리고추를 따로 데치며 6단계에서 양념장을 곁들인다. 고추장은 추정 1인분당 2.5g이다.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "아이 접시에는 연두부·미역·오징어만 담고 꽈리고추와 고추장 양념장은 어른 접시에만 곁들여요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "연두부를 작은 숟가락으로 떠 놓는다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "불린 미역은 4cm 길이로 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "오징어는 껍질을 벗기고 칼집을 넣어 데친다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "데친 오징어를 솔방울 모양으로 자른다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "꽈리고추를 따로 데쳐 어른 몫의 연두부, 미역, 오징어와 담는다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "고추장, 간장, 물엿, 레몬즙, 식초, 다진 마늘, 생강즙, 다진 파, 참기름, 통깨로 양념장을 만들어 곁들인다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫의 연두부, 미역, 오징어를 양념장 없이 담는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "shishito_pepper",
+   "gochujang",
+   "fs_152e3c8c93",
+   "fs_ee4b13ad86",
+   "fs_80d5b286be",
+   "fs_ef7f61f28e",
+   "garlic",
+   "fs_e5c05adf80",
+   "fs_6eb927a3da",
+   "sesame_oil",
+   "fs_766fcde813"
+  ]
+ },
+ {
+  "combo_id": "F0890",
+  "base_version": 1,
+  "base_content_sha256": "sha256:3ebc092ad82a189c8e88348b4e34ff91d439dc6c19883fd2e39991e3b9713e18",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "청·홍고추는 된장소스에만 들어가고 소스는 기호에 따라 곁들이는 별도 요소. 아이 몫은 소스 없이 쌈. 1차 타당."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "청고추와 홍고추는 오징어나 쌈 채소가 아니라 별도 된장소스에만 들어간다.",
+  "evidence": "5단계에서 청고추와 홍고추 각 0.2g을 다져 소스에 섞고 6단계에서 기호에 맞게 곁들인다.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "아이 몫은 오징어와 채소로 상추쌈을 만들고 청·홍고추가 든 된장소스는 어른 몫에만 곁들여요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "오징어는 반으로 갈라 껍질을 제거하고 몸통 안쪽에 대각선으로 칼집을 넣는다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "오징어를 끓는 물에 데친다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "데친 오징어를 한 입 크기로 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "오이는 돌려 깎아 3cm 길이로 채 썰고 당근은 4cm 길이로 얇게 채 썬다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "양파, 청고추, 홍고추를 잘게 다져 된장, 소스용 물, 식초, 설탕과 섞는다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "상추에 오징어, 오이, 당근을 담고 된장소스를 곁들인다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "상추에 오징어, 오이, 당근을 담아 소스 없이 낸다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_fb968655b5",
+   "onion",
+   "water",
+   "fs_ef7f61f28e",
+   "sugar",
+   "fs_1cceba0f0f",
+   "fs_d27663cb37"
+  ]
+ },
+ {
+  "combo_id": "F0891",
+  "base_version": 1,
+  "base_content_sha256": "sha256:dadc78d141fcc6ad0035db2b9e031d29e663fbb1dc502b2f91da426f895a9276",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "두반장·고추기름(★강)은 5단계 소스에만 사용. 3단계 튀김 완료 후 덜면 아이 몫 완성, 새 재료 없음. 1차 타당."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "칠리소스를 만들기 전에 새우튀김이 완성되어 아이 몫을 확보할 수 있다.",
+  "evidence": "5단계의 ‘2를 넣고’는 참조가 불명확하지만 3단계에서 새우를 두 번 튀기고 6단계에서 튀긴 새우를 소스에 넣는 순서는 명시돼 있다. 소스에는 두반장 1g과 고추기름 3g이 들어간다.",
+  "target_version": 2,
+  "after_step": 3,
+  "instruction": "두 번 튀긴 새우를 먼저 덜고 어른 몫만 칠리소스에 넣어요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "새우를 손질해 물기를 제거한다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "달걀, 녹말가루, 밀가루로 튀김옷을 만들어 새우에 묻힌다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "새우를 170℃ 식용유에 두 번 튀긴 뒤 아이 몫을 먼저 덜어 둔다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "대파, 마늘, 생강을 다진다. 고추기름을 두른 팬에 향채를 볶고 청주, 두반장, 케첩을 넣어 볶은 뒤 물, 설탕, 식초를 넣는다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "소스를 살짝 졸여 어른 몫의 튀긴 새우와 완두콩을 넣고 물녹말로 농도를 맞춘 뒤 참기름을 넣는다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "미리 덜어 둔 새우튀김을 소스 없이 담는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "green_onion",
+   "fs_7a83acced4",
+   "fs_8f6841cb52",
+   "fs_7289da74e1",
+   "fs_d2f2130615",
+   "fs_b4aeb12e5b",
+   "fs_679cd7b192",
+   "water",
+   "sugar",
+   "fs_ef7f61f28e",
+   "green_pea",
+   "fs_1089166b16",
+   "sesame_oil"
+  ]
+ },
+ {
+  "combo_id": "F0918",
+  "base_version": 1,
+  "base_content_sha256": "sha256:d8e5227c8ba8f97f56ddc383893a2750bdcc0b02e2ccf033a33c2edd2b524090",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "카레가루는 볶은 밥에 넣는 후속 양념이라 그 전에 나누면 아이 몫 완성. 1차는 substitute이나 before_add가 더 맞음. 구조는 이상 없음."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "밥에 양념을 섞는 시점에 나누면 아이 몫도 카레 없이 같은 밥스틱으로 완성할 수 있다.",
+  "evidence": "3단계에서 볶은 밥에 카레가루 2g, 소금, 후춧가루를 넣고 5~6단계에서 춘권피에 싸서 튀긴다.",
+  "target_version": 2,
+  "after_step": 3,
+  "instruction": "볶은 밥을 나눠 아이 몫은 소금과 후춧가루로만 간하고 어른 몫에만 카레가루를 섞어요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "당근, 양파, 청피망, 홍피망, 햄을 곱게 다진다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "달군 팬에 다진 재료를 볶고 밥을 넣어 볶은 뒤 두 몫으로 나눈다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "치즈를 적당한 크기로 자른다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "어른 몫의 볶은 밥에 카레가루, 소금, 후춧가루를 섞어 간한다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "춘권피에 볶은 밥과 치즈를 넣어 스틱 모양으로 말고 기름에 튀긴다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫의 볶은 밥은 소금과 후춧가루로만 간한다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "춘권피에 아이 몫의 볶은 밥과 치즈를 넣어 스틱 모양으로 말고 먼저 튀긴다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_ed227cec79"
+  ]
+ },
+ {
+  "combo_id": "F0937",
+  "base_version": 1,
+  "base_content_sha256": "sha256:d9498bb220aa6b34848638eb45d515df823e35f97d7154f18e1f7b5f5a81dde2",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "홍고추가 건더기 중 마지막에 들어가므로 그 직전에 아이 몫을 덜 수 있음. 마늘·국간장·소금 간도 원문 그대로. 1차 타당."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "before_add",
+  "reason": "홍고추가 건더기 중 마지막에 들어가므로 그 직전에 완자와 채소가 익은 국을 덜 수 있다.",
+  "evidence": "4단계에서 육수에 완자를 익히고 5단계에서 당면·팽이버섯·부추 다음에 홍고추 3g을 넣는다. 6단계는 간 맞추기다.",
+  "target_version": 2,
+  "after_step": 5,
+  "instruction": "완자와 당면·채소가 익으면 아이 몫을 먼저 덜고 어른 냄비에만 홍고추를 넣어요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "곱게 다진 새우살에 소금과 흰 후춧가루로 밑간한다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "달걀흰자와 전분을 넣어 치댄 뒤 지름 2cm 정도의 완자를 만든다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "불린 당면, 팽이버섯, 부추는 5cm 길이로 자른다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "다시마육수가 끓으면 완자를 넣고 불을 줄인다.",
+    "minutes": 0
+   },
+   {
+    "no": 5,
+    "text": "완자가 떠오르면 당면, 팽이버섯, 부추 순으로 넣어 익힌 뒤 완자와 건더기, 국물을 함께 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "홍고추를 2cm 길이로 채 썰어 어른 냄비에 넣고 다진 마늘, 국간장, 소금으로 간한다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "덜어 둔 완자탕을 다진 마늘, 국간장, 소금으로 간해 마무리한다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_d27663cb37"
+  ]
+ },
+ {
+  "combo_id": "F0961",
+  "base_version": 1,
+  "base_content_sha256": "sha256:1668f802a559d0e2d9ee96ee14720e06e9183adcbafa14a7a9e4fd0545bf7a88",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고추기름(★강)·청·홍고추는 5~6단계 소스에만 있고 롤은 4단계에서 완성됨. 롤 속 홍피망은 별개 재료. 1차 타당."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "롤 속의 홍피망은 홍고추와 다른 재료이며, 표시된 매운 재료 세 가지는 모두 별도 소스에만 들어간다.",
+  "evidence": "4단계에서 롤이 완성되고 5~6단계에서 홍고추·청고추 각 1g과 분량 미기재 고추기름으로 소스를 만든다.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "완성한 새우롤을 먼저 나누고 고추기름과 청·홍고추로 만든 소스는 어른 몫에만 곁들여요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "새우를 끓는 물에 데쳐 찬물에 식힌 뒤 껍질을 벗긴다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "홍피망은 채 썰고 팽이버섯은 밑동을 자른다. 숙주는 양끝을 다듬어 데치고 찬물에 식혀 물기를 빼며 상추는 채 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "쌀국수를 불렸다가 데쳐 찬물에 식히고 물기를 뺀다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "라이스페이퍼를 따뜻한 물에 적셔 면보에서 물기를 조금 제거하고 새우, 준비한 채소, 쌀국수를 올려 만다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "마늘을 다지고 양파, 홍고추, 청고추를 잘게 썬다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "고추기름에 마늘, 양파, 청·홍고추 순으로 볶고 소스용 물, 식초, 설탕을 넣은 뒤 물전분으로 농도를 맞춰 어른 몫의 롤에 곁들인다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫의 새우롤을 소스 없이 담는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "onion",
+   "fs_7a83acced4",
+   "fs_d27663cb37",
+   "fs_1cceba0f0f",
+   "fs_7289da74e1",
+   "water",
+   "fs_ef7f61f28e",
+   "sugar",
+   "fs_0c112edd85"
+  ]
+ },
+ {
+  "combo_id": "F0969",
+  "base_version": 1,
+  "base_content_sha256": "sha256:7299b33ded2fa2a114bbf1fe169a7a47a0e0abdc94836f98647e5b0fe61cdc9f",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고추기름 0.5g(★강)은 4~5단계 소스에만 있고 튀김은 3~4단계에서 완성됨. 식초·레몬껍질은 원문에 투입 단계가 없어 아이 몫에서 제외한 처리가 안전. 1차 타당."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "고추기름은 튀김옷이나 새우 속이 아니라 별도 팬의 소스에만 쓰인다.",
+  "evidence": "3단계에서 리치를 튀기고 4~5단계에서 고추기름 0.5g을 넣어 소스를 만든다. 식초와 레몬껍질은 소스 쪽 재료로 나열되지만 원문에 투입 단계가 없어 아이 몫에는 쓰지 않는다.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "아이 접시에는 감자튀김과 새우를 채운 리치만 담고 고추기름 소스는 어른 몫에만 얹어요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "새우를 잘게 다져 달걀흰자, 소금, 후추와 섞어 간이 배게 한다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "다진 물밤과 실파를 새우에 섞고 물기를 제거한 리치에 채운다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "속을 채운 리치에 전분을 묻혀 기름에 튀긴다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "감자는 껍질을 벗겨 얇게 썰고 물에 담가 전분을 뺀 뒤 튀긴다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "팬에 올리브오일을 두르고 다진 양파, 마늘, 생강을 살짝 볶는다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "소스용 물, 고추기름, 설탕, 소금, 후추를 넣고 물전분으로 농도를 맞춘다. 어른 접시에 감자튀김과 리치튀김을 담고 소스를 곁들인다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 접시에 감자튀김을 깔고 리치튀김을 소스 없이 담는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_e29435ae92",
+   "fs_b8011ffa90",
+   "garlic",
+   "fs_f56b7e1815",
+   "fs_7289da74e1",
+   "sugar",
+   "water",
+   "fs_ef7f61f28e",
+   "fs_64e4bc550d"
+  ]
+ },
+ {
+  "combo_id": "F0973",
+  "base_version": 1,
+  "base_content_sha256": "sha256:6cbd6b8c16e8d7475ce01847c3f68c9e039ae5a989575a93b5f1138f16484b51",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "할라피뇨(★강)는 쇠고기 속에만 들어가므로 속만 따로 조리하면 퓨레·살사는 공통 사용 가능. 아이 속에 새 재료 없음. 1차 타당."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "substitute",
+  "reason": "할라피뇨가 들어가는 쇠고기 속만 처음부터 따로 간하면 퓨레와 과일 살사는 함께 쓸 수 있다.",
+  "evidence": "1단계에서 할라피뇨 3g을 다져 쇠고기 속을 준비한다. 3단계의 강낭콩 퓨레와 4단계의 과일 살사에는 할라피뇨가 들어가지 않는다.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "쇠고기 속을 볶기 전에 두 몫으로 나누고 아이 몫은 할라피뇨 없이 소금과 후추로 간해요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "양파를 다지고 토마토는 데쳐 껍질과 씨를 제거한 뒤 잘게 썬다. 쇠고기 속에 쓸 재료는 두 몫으로 나눈다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "베이컨, 마늘, 퓨레용 양파를 잘게 썰고 강낭콩은 물기를 뺀다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "베이컨을 볶아 기름을 제거하고 마늘과 양파를 볶다가 강낭콩을 넣는다. 건바질, 소금, 후추로 간하고 갈아 퓨레를 만든다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "배와 오렌지는 1cm 크기로 썰어 레몬주스, 파프리카 가루와 섞어 살사를 만든다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "할라피뇨를 잘게 다져 어른 몫의 양파, 토마토와 볶다가 간 쇠고기를 넣어 익히고 소금, 후추로 간한다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "기름 없이 구운 또띠아에 퓨레를 바르고 어른 몫의 쇠고기 속, 양상추, 아보카도, 베이컨, 토마토, 사워크림을 넣고 말아 살사를 곁들인다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "별도 팬에 아이 몫의 양파와 토마토를 볶다가 간 쇠고기를 넣어 익히고 소금, 후추로 간한다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "기름 없이 구운 또띠아에 퓨레를 바르고 아이 몫의 쇠고기 속, 양상추, 아보카도, 베이컨, 토마토, 사워크림을 넣고 말아 살사를 곁들인다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_801a512f0b"
+  ]
+ },
+ {
+  "combo_id": "F0979",
+  "base_version": 1,
+  "base_content_sha256": "sha256:d90bf8fcf5fe40c6ff2ad7373cba90964000ee15a03524b52dd384a26d2cd481",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "케이엔페퍼(양 없음)·머스타드 2g이 재움 양념에 들어가므로 재우기 전에 아이 양념을 레시피 내 재료(양파·마늘·식초·꿀)로만 따로 구성해야 함. 새 재료 없음. 1차 타당."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "substitute",
+  "reason": "재운 뒤에는 분리할 수 없지만 처음부터 원래 재료 일부로 아이 양념을 만들면 케이엔페퍼와 머스타드를 모두 제외할 수 있다.",
+  "evidence": "1~2단계에서 소스를 섞어 갈비에 바르고 6시간 이상 재우며 6단계에서 다시 바른다. 케이엔페퍼는 분량 미기재이고 머스타드는 2g이다.",
+  "target_version": 2,
+  "after_step": 2,
+  "instruction": "갈비를 재우기 전에 나누고 아이 몫에는 양파·마늘·레드와인식초·꿀로 만든 양념만 발라요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "돼지갈비를 양념이 닿기 전에 아이 몫과 어른 몫으로 나눈다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "양파, 다진 마늘, 레드와인식초, 꿀을 섞어 두 그릇에 나눈다. 재우는 양념과 나중에 덧바를 양념은 생고기에 닿기 전에 각각 덜어 둔다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "어른용 양념에 식용유, 황설탕, 데미글라스, 케첩, 머스타드, 우스터소스, 케이엔페퍼, 소금, 후추를 섞고 어른 갈비에 발라 6시간 이상 재운다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "호일로 감싸 170℃ 오븐에서 30분 굽고 호일을 벗긴 뒤 덧바르기용 어른 양념을 발라 가며 부드러워질 때까지 약 30분 더 굽는다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 갈비에는 따로 나눈 양파·마늘·레드와인식초·꿀 양념만 발라 6시간 이상 재운다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "별도 호일에 감싸 170℃ 오븐에서 30분 굽고 호일을 벗긴 뒤 아이 전용 양념과 솔로 덧발라 가며 부드러워질 때까지 약 30분 더 굽는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "oil",
+   "fs_b38ef37237",
+   "fs_b5905524c5",
+   "fs_c24465c47c",
+   "fs_66159a86df",
+   "fs_d444a657c0",
+   "fs_3e95481aac",
+   "salt",
+   "pepper"
+  ]
+ },
+ {
+  "combo_id": "F0986",
+  "base_version": 1,
+  "base_content_sha256": "sha256:8960c8a0797de347a5b87886fde097d3f2ba544356bcda7f942c7360790559b2",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "홍고추와 디존 머스타드는 모두 후속 추가 재료라 드레싱을 나누고 아이 몫에서 빼면 완성됨. 1차는 substitute이나 before_add가 더 맞음. 구조 이상 없음."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "건더기의 홍고추와 드레싱의 디존 머스타드를 각각 분리해야 아이 몫에 둘 다 남지 않는다.",
+  "evidence": "3단계에서 홍고추 2g을 썰고 5단계에서 디존 머스타드 1g을 드레싱에 섞은 뒤 6단계에서 재료를 버무린다.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "아이 몫은 홍고추 없이 담고 디존 머스타드를 넣기 전에 덜어 둔 드레싱으로 버무려요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "달걀은 완숙으로 삶아 껍질을 벗기고 세로로 4등분한다. 완두콩은 삶아 찬물에 헹궈 물기를 뺀다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "오이는 1cm 크기로 썰고 양파는 링 모양으로 썬다. 로메인은 뜯어 찬물에 담근다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "토마토는 달걀과 같은 모양으로 썰고 참치는 덩어리를 유지해 기름을 뺀다. 바질은 얇게 썰고 마늘은 다진다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "올리브오일, 레드와인식초, 설탕, 다진 마늘을 섞어 드레싱을 두 몫으로 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "어른 드레싱에 디존 머스타드를 섞고 홍고추는 어슷하게 썬다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "어른 몫의 채소, 달걀, 참치, 올리브, 바질에 홍고추를 넣고 어른 드레싱으로 버무린다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫의 채소, 달걀, 참치, 올리브, 바질을 따로 담아 아이용 드레싱으로 버무린다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_d27663cb37",
+   "fs_fa22867ddb"
+  ]
+ },
+ {
+  "combo_id": "F1015",
+  "base_version": 1,
+  "base_content_sha256": "sha256:40cded6ee0ce9daa18b21c5504a292176c59e58af64f5a73e557f04d53d2bdae",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "청·홍고추(양 5g씩)는 5단계 볶음에 추가되는 재료이고 간장소스에는 없음. 소스·면·해물을 나눠 별도 팬에서 고추만 빼면 완성. 1차는 substitute이나 before_add가 더 맞음. 구조 이상 없음."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "간장소스 자체에는 고추가 없으므로 해물을 볶기 전 팬을 나누면 같은 소스로 아이 면을 따로 버무릴 수 있다.",
+  "evidence": "4단계에서 간장소스를 별도로 만들고 5단계에서 청·홍고추 각 5g을 식용유에 볶은 다음 해물과 소스를 넣는다. 6단계에서 면을 합친다.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "간장소스를 나누고 아이 면은 청·홍고추를 볶지 않은 별도 팬에서 버무려요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "바지락살과 새우를 소금물에 흔들어 씻어 체에 받쳐 물기를 뺀다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "대파는 송송 썰고 마늘과 생강은 다진다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "칼국수면을 삶아 냉수에 헹군 뒤 참기름으로 버무린다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "멸치육수에 간장, 설탕, 양파즙, 다진 파, 소스용 다진 마늘 등 분량의 간장소스 재료를 섞는다. 소스, 면, 해물을 두 몫으로 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "청·홍고추를 송송 썬다. 식용유에 마늘, 생강, 고추를 볶다가 어른 몫의 바지락살, 새우, 청주를 넣고 센 불에 볶은 뒤 간장소스를 넣어 끓인다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "소스가 반쯤 졸면 어른 몫의 면을 넣어 볶고 물전분으로 농도를 맞춘 뒤 대파와 참기름을 넣는다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "별도 팬에 식용유를 두르고 마늘, 생강을 볶다가 아이 몫의 바지락살, 새우, 청주를 넣어 볶고 아이 몫의 간장소스를 넣어 끓인다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "소스가 반쯤 졸면 아이 몫의 면을 넣어 볶고 물전분으로 농도를 맞춘 뒤 대파와 참기름을 넣는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_1cceba0f0f",
+   "fs_d27663cb37"
+  ]
+ },
+ {
+  "combo_id": "F1027",
+  "base_version": 1,
+  "base_content_sha256": "sha256:c2201deb2f2ea648ec3bf62ea2fb285649f36a179a4d73d22aaaccaf59ea48a8",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "카레가루 2g은 소스 재료 중 하나라 소스를 나누고 어른 몫에만 추가하면 됨. 1차는 substitute이나 before_add가 더 맞음. 새 재료 없고 굽는 단계 유지, 이상 없음."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "소스를 바르기 전에 나누면 원래 땅콩소스 재료를 유지하면서 아이 몫의 카레가루만 제외할 수 있다.",
+  "evidence": "2단계에서 카레가루 2g을 다른 소스 재료와 섞고 4단계에서 꼬치에 바른 뒤 6단계에서 굽는다.",
+  "target_version": 2,
+  "after_step": 3,
+  "instruction": "땅콩소스를 먼저 나누고 아이 꼬치에는 카레가루를 넣지 않은 소스만 발라 구워요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "닭가슴살과 쇠고기를 먹기 좋은 크기로 자른다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "간장, 땅콩버터, 참기름, 올리브오일, 설탕, 다진 생강을 섞어 소스를 두 그릇에 나눈다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "꼬치에 닭가슴살과 쇠고기를 번갈아 끼워 두 몫으로 나누고 오븐을 176℃로 예열한다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "어른 소스에 카레가루를 섞어 어른 꼬치에 바르고 예열한 오븐에서 고기가 익을 때까지 굽는다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 꼬치에 따로 덜어 둔 땅콩소스를 전용 솔로 바르고 어른 양념이 닿지 않게 놓아 고기가 익을 때까지 굽는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_ed227cec79"
+  ]
+ },
+ {
+  "combo_id": "F1028",
+  "base_version": 1,
+  "base_content_sha256": "sha256:e33d23e6c55a53b48b560ec02d3de3149589b9f3246a90d7a3e1beaa22b59216",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "카레가루는 구운 닭을 다진 뒤 버무릴 때 넣는 재료라 그 전에 나누면 아이 샐러드 완성. 1차는 substitute이나 before_add가 더 맞음. 구조 이상 없음."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "카레가루는 닭을 익힌 뒤 넣는 양념이라 아이 샐러드만 원래 재료로 따로 버무릴 수 있다.",
+  "evidence": "2~3단계에서 닭가슴살을 구워 다지고 4단계에서 카레가루 0.5g과 나머지 샐러드 재료를 섞으며 6단계에서 빵에 얹는다.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "구운 닭가슴살을 두 그릇에 나누고 아이 몫은 카레가루 없이 치킨샐러드로 버무려요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "닭가슴살을 소금, 후추로 간한다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "팬에 기름을 두르고 닭가슴살을 익을 때까지 굽는다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "구운 닭가슴살을 다져 두 그릇에 나눈다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "식빵을 팬에 바삭하게 굽는다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "어른 몫의 닭가슴살에 올리브오일, 카레가루, 레몬주스, 건포도, 아몬드, 마요네즈를 넣어 섞는다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "식빵에 어른 치킨샐러드를 얹고 식빵으로 덮은 뒤 가장자리를 잘라 낸다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫의 닭가슴살에 올리브오일, 레몬주스, 건포도, 아몬드, 마요네즈를 넣어 섞는다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "식빵에 아이 치킨샐러드를 얹고 식빵으로 덮은 뒤 가장자리를 잘라 낸다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_ed227cec79"
+  ]
+ },
+ {
+  "combo_id": "F1034",
+  "base_version": 1,
+  "base_content_sha256": "sha256:bbaf882c7df9ba6d02255ef133aef3c59dd102faef99c88eb7742a906172bf98",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "together",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "together",
+    "pass": "second",
+    "note": "고추장 2g/1인분으로 기준 이내, 계산 맞음"
+   }
+  ],
+  "outcome": "together",
+  "split_type": null,
+  "reason": "표시된 매운 재료는 고추장뿐이고, 추정 1인분당 2g으로 함께 먹는 기준 이내예요.",
+  "evidence": "4단계에서 고추장 2g을 양념장에 섞고 6단계에서 볶은 가지에 넣음. 2g ÷ 추정 1인분 = 2g."
+ },
+ {
+  "combo_id": "F1036",
+  "base_version": 1,
+  "base_content_sha256": "sha256:5d9b3352a87f1d567da4fbd7206dc019b9d69fb681b5fe730fa153685528725e",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고추장 3g이라 together 불가. 튀긴 뒤 조림장에 버무리는 구조라 before_add가 맞고 sauce_apart는 아님(결과는 동일, 유형만 다름). 공통·분리 단계 정확"
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "고등어는 조림장 없이 이미 튀겨졌고, 고추장은 별도 조림장에만 들어가요.",
+  "evidence": "3단계에서 고등어를 두 번 튀김. 5단계에서 고추장 3g으로 조림장을 만들고 6단계에서 고등어와 땅콩을 넣음.",
+  "target_version": 2,
+  "after_step": 3,
+  "instruction": "두 번 튀긴 고등어에서 아이 몫을 먼저 덜고, 어른 몫만 땅콩과 고추장 조림장에 버무려요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "고등어는 머리와 내장을 제거하고 잘 씻어 물기를 뺀다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "살만 포를 떠 한입 크기로 자르고 청주, 생강즙, 소금, 후춧가루로 밑간한다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "앞뒤로 전분을 묻혀 170℃ 기름에 두 번 바삭하게 튀긴다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "땅콩은 껍질을 벗겨 봉지에 담고 밀대로 굵게 찧는다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "간장, 고추장, 설탕, 물엿을 끓여 조림장을 만든다.",
+     "minutes": 0
+    },
+    {
+     "no": 3,
+     "text": "조림장이 반으로 졸면 어른 몫 고등어와 땅콩을 넣고 살살 뒤집어 버무린다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫 고등어는 조림장에 넣지 않고 따로 담는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_152e3c8c93",
+   "gochujang",
+   "sugar",
+   "fs_ee4b13ad86",
+   "fs_efc0dcfd6c"
+  ]
+ },
+ {
+  "combo_id": "F1037",
+  "base_version": 1,
+  "base_content_sha256": "sha256:93e9f4f2414ca58a9563a2abafbb156f7fad36a839791b45221e432a24b4d533",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "찐 꽃게를 건고추 볶기 전에 덜면 아이 몫 완성. 단계 누락 없음"
+   }
+  ],
+  "outcome": "split",
+  "split_type": "before_add",
+  "reason": "건고추를 볶기 전에 꽃게를 별도로 쪄서, 아이 몫을 익힌 상태로 덜 수 있어요.",
+  "evidence": "2단계에서 꽃게를 찜. 건고추 3g은 4단계에서 기름에 볶고, 5단계에서 찐 꽃게를 그 팬에 넣음.",
+  "target_version": 2,
+  "after_step": 2,
+  "instruction": "찐 꽃게에서 아이 몫을 먼저 덜고, 어른 몫만 건고추 기름에 볶아요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "꽃게를 솔로 씻어 물기를 빼고 등딱지를 뗀 뒤 토막 내어 소금, 후춧가루, 청주로 밑간한다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "꽃게에 전분을 묻혀 찜통에 쪄서 익힌다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "마늘과 생강은 얇게 썰고, 실파는 3cm 길이로, 건고추는 어슷하게 썬다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "팬에 식용유를 두르고 마늘, 생강, 건고추를 볶는다.",
+     "minutes": 0
+    },
+    {
+     "no": 3,
+     "text": "매콤한 향이 나면 양념장을 넣어 살짝 볶고 어른 몫의 찐 꽃게를 넣어 뒤적인다.",
+     "minutes": 0
+    },
+    {
+     "no": 4,
+     "text": "실파를 넣고 참기름으로 마무리한다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫은 찐 꽃게살을 발라 따로 담는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "oil",
+   "garlic",
+   "fs_f56b7e1815",
+   "fs_209be6049b",
+   "fs_152e3c8c93",
+   "sugar",
+   "water",
+   "fs_4e3319d7ac",
+   "sesame_oil"
+  ]
+ },
+ {
+  "combo_id": "F1043",
+  "base_version": 1,
+  "base_content_sha256": "sha256:2a214bc204521c94a776f715b10d1bb0a8bf8298b92311075bc838e4e352d6b6",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "청·홍고추는 그릇 고명, 국물에 없음. 남은 단계 모두 옮김"
+   }
+  ],
+  "outcome": "split",
+  "split_type": "adult_bowl",
+  "reason": "두 고추 모두 국물 재료가 아니라 그릇에 따로 올리는 고명이에요.",
+  "evidence": "3단계에서 냉국 국물을 먼저 식힘. 4~5단계에서 청고추와 홍고추 각 3g을 채 썰어 연두부에 올리고, 6단계에서 국물을 부음.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "연두부에 무순과 대파를 올리고, 청고추와 홍고추는 어른 그릇에만 올려요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "무순을 다듬어 물에 흔들어 씻고 물기를 뺀다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "연두부를 먹기 좋은 크기로 나눈다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "다시마 육수에 국물 양념을 섞어 냉장고에서 차갑게 식힌다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "대파를 2cm 길이로 곱게 채 썰고, 각 그릇에 연두부를 담아 무순과 대파를 올린다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "청고추와 홍고추를 2cm 길이로 곱게 채 썰어 어른 그릇에만 올린다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "차가운 국물을 붓고 쑥갓과 통깨를 올린다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 그릇에는 차가운 국물을 붓고 쑥갓과 통깨만 올린다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_1cceba0f0f",
+   "fs_d27663cb37"
+  ]
+ },
+ {
+  "combo_id": "F1059",
+  "base_version": 1,
+  "base_content_sha256": "sha256:9a595bc670c8b1af2ffbcd1cdfa42e103cc0389e6f4bd96f769d9af4818dac1b",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "홍고추는 마지막 장식뿐이라 아이 몫에서 제외 가능"
+   }
+  ],
+  "outcome": "split",
+  "split_type": "adult_bowl",
+  "reason": "홍고추 양은 없지만 완성된 쌈밥의 장식이라 아이 몫에서 전부 뺄 수 있어요.",
+  "evidence": "5단계에서 쌈밥을 말아 자르고, 6단계에서만 어슷 썬 홍고추로 장식함.",
+  "target_version": 2,
+  "after_step": 5,
+  "instruction": "케일쌈밥을 나눠 담고, 홍고추는 어른 접시에만 올려요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "멸치, 무, 양파 절반, 사과를 끓여 육수를 만든다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "남은 양파와 돼지고기를 곱게 다진다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "청국장에 육수, 다진 양파, 돼지고기를 넣고 볶는다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "케일을 끓는 물에 살짝 데쳐 식히고 물기를 뺀다.",
+    "minutes": 0
+   },
+   {
+    "no": 5,
+    "text": "밥에 청국장 지짐을 비비고 케일로 말아 반으로 자른다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "어른 몫을 담고 어슷 썬 홍고추로 장식한다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫은 홍고추 없이 담는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_d27663cb37"
+  ]
+ },
+ {
+  "combo_id": "F1067",
+  "base_version": 1,
+  "base_content_sha256": "sha256:f349d60037a810a45ff50d8bbd9acf75dfb32d4d5d1d0b761655585530b8a887",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "together",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "together",
+    "pass": "second",
+    "note": "고추장 2g/1인분으로 기준 이내, 계산 맞음"
+   }
+  ],
+  "outcome": "together",
+  "split_type": null,
+  "reason": "참치두부쌈장에서 매운 양념으로 표시된 재료는 고추장뿐이고, 추정 1인분당 2g이에요.",
+  "evidence": "4단계에서 고추장 2g을 된장·참치·두부 등과 조리하고 6단계에서 양배추롤에 올림. 2g ÷ 추정 1인분 = 2g."
+ },
+ {
+  "combo_id": "F1070",
+  "base_version": 1,
+  "base_content_sha256": "sha256:cb9a0eb78d79038c4bf259e12b419c20b3edb352b0a1037e18f60ff9dfdb75d8",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고추장 12.5g/인분. 튀긴 두부를 소스에 지지는 구조라 before_add가 맞고 sauce_apart는 아님(유형만 다름). 단계 정확"
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "고추장은 속이나 튀김옷에 들어가지 않고, 튀긴 뒤 입히는 소스에만 들어가요.",
+  "evidence": "5단계에서 두부를 튀기고 6단계에서 고추장 50g으로 소스를 만듦. 50g ÷ 추정 4인분 = 12.5g.",
+  "target_version": 2,
+  "after_step": 5,
+  "instruction": "속을 채워 튀긴 두부에서 아이 몫을 덜고, 어른 몫만 고추장 소스에 지져요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "당근, 새송이버섯, 소고기, 양파를 가늘게 채 썰어 간장, 꿀, 생강가루, 다진 마늘로 양념한 뒤 볶는다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "두부를 반으로 잘라 속에 칼집을 내고 소금을 뿌려 수분을 제거한다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "두부에 전분을 골고루 묻힌다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "볶은 채소와 소고기를 두부 사이에 넣는다.",
+    "minutes": 0
+   },
+   {
+    "no": 5,
+    "text": "튀김가루, 전분, 차가운 맥주를 섞어 반죽을 만들고 두부에 입혀 170℃ 기름에 튀긴다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "고추장, 케첩, 올리고당을 섞어 냄비에 졸인 뒤 어른 몫의 튀긴 두부를 넣어 지진다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫의 튀긴 두부는 소스 없이 담는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "gochujang",
+   "fs_679cd7b192",
+   "fs_fb9bbebbd9"
+  ]
+ },
+ {
+  "combo_id": "F1080",
+  "base_version": 1,
+  "base_content_sha256": "sha256:c1747a64b1f4eb194ddcb830d5ccc4cff7d53980b78cc0fba0f62aec80c74ab5",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고추기름이 올리브오일과 함께 마늘 볶기 전에 들어가 before_add 불가. 원문의 올리브오일만 쓰는 별도 팬이 타당"
+   }
+  ],
+  "outcome": "split",
+  "split_type": "substitute",
+  "reason": "같은 팬에서 나중에 덜 수는 없지만, 원문에 있는 올리브오일로 아이 몫을 따로 볶을 수 있어요.",
+  "evidence": "1~3단계의 면·새우·메추리알에는 고추기름이 없음. 4단계에서 올리브오일 15g과 고추기름 15g을 함께 두른 뒤 면과 새우를 넣음.",
+  "target_version": 2,
+  "after_step": 3,
+  "instruction": "마늘을 볶기 전 팬을 나누고, 아이 몫은 고추기름 없이 올리브오일로만 볶아요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "쌀국수를 미지근한 물에 부드러워질 때까지 불린다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "새우에 소금, 청주, 달걀 흰자, 전분물로 반죽을 입혀 튀긴다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "팬에 메추리알을 부친다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "어른 팬에 올리브오일과 고추기름을 두르고 마늘을 살짝 볶은 뒤 어른 몫 새우와 쌀국수를 넣는다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "굴소스와 식초로 간하고 재료가 다 익어갈 때 시금치를 넣고 불을 끈 뒤 땅콩가루와 메추리알을 올린다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "별도 팬에 올리브오일만 두르고 마늘을 살짝 볶은 뒤 아이 몫 새우와 쌀국수를 넣는다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "굴소스와 식초로 간하고 재료가 다 익어갈 때 시금치를 넣고 불을 끈 뒤 땅콩가루와 메추리알을 올린다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_7289da74e1"
+  ]
+ },
+ {
+  "combo_id": "F1090",
+  "base_version": 1,
+  "base_content_sha256": "sha256:c8f7bd5c481d8bb3c52793749067863b3ca45ca3ea251898ebd6a4201a06ac34",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "와사비가 양념 마지막에 섞이므로 그 전에 양념을 나누면 되는 before_add(1차는 substitute). 새 재료 없음, 단계 정확"
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "진미채를 버무리기 전에 양념을 나누면 새 재료 없이 와사비만 뺄 수 있어요.",
+  "evidence": "4단계에서 유자청, 마요네즈, 와사비 3g, 레몬즙을 섞고 5단계에서 진미채에 양념을 넣음.",
+  "target_version": 2,
+  "after_step": 3,
+  "instruction": "유자마요 양념을 두 그릇에 나누고, 와사비는 어른 양념에만 섞어요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "진미채를 미지근한 물에 불려 물기를 뺀다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "진미채를 따끈해질 때까지 마른 팬에 살짝 볶는다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "유자청을 잘게 다져 마요네즈, 레몬즙과 섞고 양념을 두 그릇에 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "어른 양념에 와사비를 섞고 어른 몫 진미채에 조금씩 넣어 버무린 뒤 깨를 뿌린다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫 진미채에는 와사비 없는 유자마요 양념을 조금씩 넣어 버무린 뒤 깨를 뿌린다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_4eec8c6655"
+  ]
+ },
+ {
+  "combo_id": "F2959",
+  "base_version": 1,
+  "base_content_sha256": "sha256:2910f920b948413dc61398ab2296774627215e71e63fce85d007a245c5a27ca7",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고춧가루 15g은 곁들임 칠리소스에만 들어감"
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "고춧가루는 튀김 반죽에 들어가지 않고 따로 곁들이는 칠리소스에만 들어가요.",
+  "evidence": "2단계에서 소고기 반죽을 튀김. 4~5단계에서 고춧가루 15g을 넣은 소스를 만들고 6단계에서 곁들임. 마늘은 1단계 반죽에도 사용함.",
+  "target_version": 2,
+  "after_step": 2,
+  "instruction": "소고기 가라아게는 따로 담고, 칠리소스는 어른 몫에만 곁들여요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "소고기를 채 썰고 다진 마늘과 대파를 섞는다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "계란노른자, 밀가루, 물을 섞어 반죽하고 작은 공 모양으로 만들어 튀긴다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "토마토는 껍질을 벗겨 다지고 소스용 마늘도 다진다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "식초, 설탕, 물을 끓이다가 토마토, 마늘, 고춧가루를 넣어 끓인다.",
+     "minutes": 0
+    },
+    {
+     "no": 3,
+     "text": "전분으로 농도를 맞추고 어른 몫 가라아게에 곁들인다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫 가라아게는 칠리소스 없이 담는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "tomato",
+   "fs_ef7f61f28e",
+   "sugar",
+   "gochugaru",
+   "fs_7ba0bfa9a5"
+  ]
+ },
+ {
+  "combo_id": "F2962",
+  "base_version": 1,
+  "base_content_sha256": "sha256:69aa6ba45dd1f20523cba33d1ac2b110f242f2a74242175f1f05bb7a378fabaa",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "홍고추 1g은 마지막 고명"
+   }
+  ],
+  "outcome": "split",
+  "split_type": "adult_bowl",
+  "reason": "홍고추는 국물을 끓일 때 쓰지 않고 마지막에 올리는 고명이에요.",
+  "evidence": "5단계에서 소금으로 국의 간을 맞추고, 6단계에서 홍고추 1g을 파와 함께 고명으로 올림.",
+  "target_version": 2,
+  "after_step": 5,
+  "instruction": "홍합 배춧국을 나눠 담고, 파는 두 그릇에, 홍고추는 어른 그릇에만 올려요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "끓는 물에 한입 크기로 썬 무를 넣는다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "무가 투명해지면 배추를 넣고 끓인다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "홍합을 넣는다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "홍합이 입을 벌리면 다진 마늘을 넣는다.",
+    "minutes": 0
+   },
+   {
+    "no": 5,
+    "text": "소금으로 간하고 국을 나눠 담는다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "어슷 썬 파와 홍고추를 어른 그릇에 올린다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 그릇에는 어슷 썬 파만 올린다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_d27663cb37"
+  ]
+ },
+ {
+  "combo_id": "F2967",
+  "base_version": 1,
+  "base_content_sha256": "sha256:1d5e88f8f525f6afe4a04813cf6a22e750e2b264689ce6879bcdfbf4197654bc",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고춧가루는 마지막에 넣으므로 그 전에 아이 국을 덜면 됨. 간장은 공통 처리로 정확"
+   }
+  ],
+  "outcome": "split",
+  "split_type": "before_add",
+  "reason": "고춧가루 양은 없지만 국의 건더기가 다 익은 뒤 넣으므로 아이 몫에서 전부 뺄 수 있어요.",
+  "evidence": "6단계에서 숙주와 파를 넣고 한소끔 끓인 다음 저염간장과 고춧가루를 넣음. 고춧가루 분량은 기재되지 않음.",
+  "target_version": 2,
+  "after_step": 6,
+  "instruction": "숙주와 파를 끓여 간장으로 간한 뒤, 고춧가루를 넣기 전에 아이 국을 덜어요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "소고기를 먹기 좋은 크기로 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "무를 한입 크기로 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "냄비에 참기름을 두르고 소고기의 핏기가 없어질 때까지 볶는다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "고기가 익으면 무를 넣어 투명해질 때까지 볶는다.",
+    "minutes": 0
+   },
+   {
+    "no": 5,
+    "text": "중불에서 물을 붓고 끓으면 느타리버섯을 넣는다.",
+    "minutes": 0
+   },
+   {
+    "no": 6,
+    "text": "숙주와 파를 넣고 한소끔 끓인 뒤 저염간장으로 간한다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "아이 몫을 덜어 낸 뒤 남은 국에 고춧가루를 넣는다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "고춧가루를 넣기 전의 국을 아이 그릇에 따로 담는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "gochugaru"
+  ]
+ },
+ {
+  "combo_id": "F2968",
+  "base_version": 1,
+  "base_content_sha256": "sha256:97c9102cacff803ef703a90b0afed4be2ba7c74d254e15ba0956c7407c0f8f29",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고추장 20g은 곁들임 토마토양념장에만 들어감"
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "나물은 소금물에 따로 데치고, 고추장은 곁들이는 토마토양념장에만 들어가요.",
+  "evidence": "2단계에서 고추장 20g으로 양념장을 만들고, 6단계에서 데쳐 헹군 나물에 양념장을 곁들임.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "데친 삼색나물에서 아이 몫을 덜고, 토마토 고추장 양념은 어른 몫에만 곁들여요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "도라지는 껍질을 벗기고 물에 담가 쓴맛을 뺀 뒤 길이 5cm, 두께 0.5cm로 찢는다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "시금치는 뿌리를 잘라내고 2~4등분한다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "고사리는 깨끗이 씻어 물에 불린다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "끓는 물에 소금을 넣고 도라지, 시금치, 고사리 순으로 데친 뒤 찬물에 헹궈 물기를 짠다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "토마토를 데쳐 껍질을 벗기고 잘게 썬다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "다진 마늘과 양파에 토마토, 고추장, 꿀, 식초를 섞어 어른 몫 나물에 곁들인다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫은 데친 나물만 담는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "tomato",
+   "fs_7a83acced4",
+   "onion",
+   "gochujang",
+   "fs_0f686b5833",
+   "fs_ef7f61f28e"
+  ]
+ },
+ {
+  "combo_id": "F2969",
+  "base_version": 1,
+  "base_content_sha256": "sha256:5c9667df566868388e9e32801459588c0f51cb35c95c69a1d0113ff61daf3653",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "두 고추는 타르타르소스에만 들어감"
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "홍고추와 청양고추 모두 별도 소스에만 들어가고 삼치 밑간과 튀김옷에는 들어가지 않아요.",
+  "evidence": "4단계에서 삼치를 튀긴 뒤 5~6단계에서 홍고추와 청양고추 각 2g을 넣은 소스를 곁들임. 레몬즙과 계란은 각각 2·3단계에도 사용함.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "튀긴 삼치에서 아이 몫을 덜고, 두 고추가 든 타르타르소스는 어른 몫에만 곁들여요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "삼치살에서 가시를 분리한다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "삼치살의 핏기와 물기를 닦고 후추와 레몬즙을 뿌린다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "튀김가루, 계란, 물, 식용유를 섞어 튀김옷을 만든다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "삼치에 튀김옷을 입혀 170℃ 기름에서 두 번 튀긴다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "삶은 계란, 홍고추, 청양고추, 양파를 다진 뒤 마요네즈와 레몬즙을 섞는다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "어른 몫 삼치튀김에 소스를 곁들인다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫 삼치튀김은 소스 없이 담는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_d27663cb37",
+   "fs_88d9b16300",
+   "onion",
+   "fs_7fd81b7ebb"
+  ]
+ },
+ {
+  "combo_id": "F2976",
+  "base_version": 1,
+  "base_content_sha256": "sha256:2c2d67f24f9a7a957649f9e182859200ce633a236c867cd784907821c8f1629e",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "홍고추를 3단계 양념에 갈아 넣으므로 아이 몫 양념을 따로 만드는 substitute 타당. 새 재료 없음"
+   }
+  ],
+  "outcome": "split",
+  "split_type": "substitute",
+  "reason": "콜라비는 소금으로만 절이므로, 버무리기 전 양념을 따로 만들면 두 매운 재료를 모두 뺄 수 있어요.",
+  "evidence": "2단계는 소금 절임이고 3~4단계에서 홍고추 0.5g과 양념장 재료로 양념을 만듦. 고춧가루는 원문 1인분당 4g이며 6단계에서 양념장을 버무림.",
+  "target_version": 2,
+  "after_step": 3,
+  "instruction": "절인 콜라비를 나누고, 아이 몫은 홍고추와 고춧가루를 뺀 양념에 따로 버무려요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "콜라비는 껍질을 벗겨 깍둑 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "천일염을 뿌려 1시간 절인 뒤 물기를 뺀다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "쪽파를 썰고 절인 콜라비와 쪽파를 아이 몫과 어른 몫으로 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "어른 몫 양파, 생강, 마늘을 홍고추와 갈고 고춧가루, 액젓, 매실청을 섞는다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "어른 몫 콜라비와 쪽파에 양념을 버무려 하루 숙성한다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫 양파, 생강, 마늘은 고추가 닿지 않은 도구로 갈고 액젓과 매실청을 섞는다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "아이 몫 콜라비와 쪽파에 이 양념을 버무려 별도 용기에서 하루 숙성한다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_d27663cb37",
+   "gochugaru"
+  ]
+ },
+ {
+  "combo_id": "F2981",
+  "base_version": 1,
+  "base_content_sha256": "sha256:0d299a9e508e8f4ce21a0195aa0821de0f61134d9f3e6b3353af0706b473e21f",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "홍고추를 속에서 빼고 고춧가루 전 배·식초 양념에 따로 재움. 새 재료 없음, 단계 정확"
+   }
+  ],
+  "outcome": "split",
+  "split_type": "substitute",
+  "reason": "채소말이 속과 절임 양념을 각각 나누면 기존 재료만으로 홍고추와 고춧가루를 모두 뺄 수 있어요.",
+  "evidence": "3·5단계에서 홍고추 10g을 채 썰어 속에 넣고, 6단계에서 고춧가루 10g을 배·물·식초에 섞어 재움. 추정 1인분당 각각 5g.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "아이 몫은 홍고추 없이 말고, 고춧가루를 넣기 전 따로 덜어 둔 배·식초 양념에 재워요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "오이와 무를 필러로 길게 슬라이스한다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "무는 설탕물에 잘 구부러질 때까지 재운 뒤 씻는다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "당근과 파프리카를 5cm 길이로 채 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "미나리를 데쳐 식힌 뒤 한 줄씩 찢는다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "홍고추를 5cm 길이로 채 썬다. 어른 몫 오이와 무를 겹치고 당근, 파프리카, 홍고추를 넣어 말아 미나리로 묶는다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "간 배에 물과 식초를 섞고 아이 몫 양념을 먼저 던다. 남은 양념에 고춧가루를 섞어 어른 몫 채소말이를 재운다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫 오이와 무를 겹치고 당근과 파프리카만 넣어 말아 미나리로 묶는다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "고춧가루를 넣기 전에 덜어 둔 배·식초 양념에 아이 몫 채소말이를 따로 재운다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_d27663cb37",
+   "gochugaru"
+  ]
+ },
+ {
+  "combo_id": "F2990",
+  "base_version": 1,
+  "base_content_sha256": "sha256:8faec078de7757814c38284d7698b2a6369f10cb74243ff9bb6fbcc0e7988980",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고춧가루 0.8g·홍고추 1g은 무침 단계에서만 들어가 아이 몫 양념(올리고당·마늘)을 따로 무치면 매운 재료가 남지 않음"
+   }
+  ],
+  "outcome": "split",
+  "split_type": "substitute",
+  "reason": "고구마는 젓갈로만 절이므로 무칠 때 양념을 나누면 홍고추와 고춧가루를 모두 뺄 수 있어요.",
+  "evidence": "2단계에서 젓갈에 절이고 4~5단계에서 양념과 홍고추를 섞음. 추정 1인분에 홍고추 1g, 고춧가루 0.8g.",
+  "target_version": 2,
+  "after_step": 3,
+  "instruction": "절인 고구마와 미나리를 나눠 아이 몫은 올리고당과 마늘로 무치고 참깨를 뿌려요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "고구마를 먹기 좋은 크기로 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "고구마를 젓갈에 절인다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "미나리를 먹기 좋은 크기로 썰고, 절인 고구마와 미나리를 아이 몫과 어른 몫으로 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "홍고추를 먹기 좋은 크기로 썰고, 고춧가루에 어른 몫의 올리고당과 마늘을 섞는다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "고구마와 미나리에 홍고추와 양념을 넣어 무친 뒤 참깨를 뿌린다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫의 올리고당과 마늘을 섞어 고구마와 미나리를 무친 뒤 참깨를 뿌린다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_d27663cb37",
+   "gochugaru"
+  ]
+ },
+ {
+  "combo_id": "F2994",
+  "base_version": 1,
+  "base_content_sha256": "sha256:6f042766f25ac09a395bbaafc25f8363eb190b376b1f19eef813e98feed79000",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고추장·고춧가루가 든 양념장만 어른 몫, 아이는 참기름·참깨로 마무리(안전하나 된장도 빠져 싱거울 수 있음)"
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "고추장과 고춧가루는 별도 양념장에만 들어가고, 참기름과 참깨는 무친 뒤에 넣어요.",
+  "evidence": "3~4단계에서 고추장과 고춧가루를 넣어 양념장을 만들고 5단계에서 나물과 합침. 추정 1인분에 고추장 1g, 고춧가루 1g.",
+  "target_version": 2,
+  "after_step": 2,
+  "instruction": "비름나물과 양파를 먼저 나눠 아이 몫은 참기름과 참깨로 마무리해요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "비름나물을 적당한 길이로 잘라 다시마육수에 데친 뒤 찬물에 헹궈 물기를 뺀다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "양파를 2mm 두께로 채 썰고 비름나물과 양파를 두 몫으로 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "된장을 곱게 다져 구멍이 큰 체에 거른 뒤 고추장, 마요네즈, 고춧가루와 섞는다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "생강과 마늘을 곱게 다져 양념장에 섞고 비름나물, 양파와 골고루 무친다.",
+     "minutes": 0
+    },
+    {
+     "no": 3,
+     "text": "참기름을 둘러 가볍게 섞고 참깨를 뿌린다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "비름나물과 양파에 참기름을 둘러 가볍게 섞고 참깨를 뿌린다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_fb968655b5",
+   "gochujang",
+   "fs_7fd81b7ebb",
+   "gochugaru",
+   "fs_8f6841cb52",
+   "fs_7a83acced4"
+  ]
+ },
+ {
+  "combo_id": "F3001",
+  "base_version": 1,
+  "base_content_sha256": "sha256:2b5ba06caf24cd5b80c9f1c927f1367d44c50c85552831504915b3a4cfe91d25",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고춧가루 10g은 6단계에서 추가되므로 5단계 후 덜어 들깨가루만 넣으면 됨"
+   }
+  ],
+  "outcome": "split",
+  "split_type": "before_add",
+  "reason": "양지와 채소를 끓인 다음 마지막에 가루 양념을 넣으므로 아이 몫에도 들깨 맛을 살릴 수 있어요.",
+  "evidence": "5단계에서 육수에 채소와 양지를 끓이고 6단계에서 고춧가루와 들깨가루를 넣음. 추정 1인분에 고춧가루 10g.",
+  "target_version": 2,
+  "after_step": 5,
+  "instruction": "양지와 채소가 익으면 아이 몫을 덜어 들깨가루만 넣고 한 번 더 끓여요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "양지를 찬물에 담가 핏물을 뺀다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "양지와 무를 냄비에 끓인 뒤 양지를 건진다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "알토란은 쌀뜨물에 1시간 정도 담근 뒤 소금물에 삶는다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "나머지 채소를 손질하고 건져 둔 양지를 찢는다.",
+    "minutes": 0
+   },
+   {
+    "no": 5,
+    "text": "육수에 알토란, 손질한 채소와 양지를 넣어 익을 때까지 끓인 뒤 국물과 건더기를 함께 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "고춧가루와 어른 몫의 들깨가루를 넣고 끓인다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫의 들깨가루를 넣고 끓인다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "gochugaru"
+  ]
+ },
+ {
+  "combo_id": "F3002",
+  "base_version": 1,
+  "base_content_sha256": "sha256:eb66d823e454ae8ea14aca95a20a2af235237a11c18c3cb93b70dcc612e6f1ce",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "겨자가루 5g은 냉채 소스에만 쓰여 해물·채소·수육을 소스 없이 아이 몫으로 분리 가능"
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "겨자는 별도 냉채 소스에만 들어가므로 수육과 해물, 채소를 모두 아이 몫으로 낼 수 있어요.",
+  "evidence": "2단계에서 수육을 삶고 3단계에서 해물과 채소를 준비한 뒤 4단계에서 겨자가루·설탕·식초로 만든 소스에 무침. 추정 1인분에 겨자가루 5g.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "해물과 채소를 겨자 소스에 무치기 전에 아이 몫을 덜어 수육과 함께 담아요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "물에 대파, 생강, 마늘, 통후추, 맛술, 된장을 넣고 끓인다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "끓으면 삼겹살 덩어리를 넣고 35~40분간 삶는다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "새우, 오징어, 주꾸미는 모양을 내 데치고 파프리카, 오이, 당근, 양파는 가늘게 채 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "삶은 삼겹살을 모양대로 썰고 수육, 해물, 채소를 두 몫으로 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "겨자가루를 개어 숙성시킨 뒤 설탕과 식초를 섞어 소스를 만든다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "어른 몫의 해물과 채소를 소스에 무쳐 수육과 함께 담는다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "덜어 둔 해물과 채소를 수육과 함께 담는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_4ad34d00f3",
+   "sugar",
+   "fs_ef7f61f28e"
+  ]
+ },
+ {
+  "combo_id": "F3006",
+  "base_version": 1,
+  "base_content_sha256": "sha256:849a56852f80987d434aaa6d2c61fe768c61f7107b2b9070bfc71d26db07ca7b",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고춧가루 10g은 양념 단계에서만 사용, 절임·손질 후 나눠 아이 양념은 고춧가루만 제외"
+   }
+  ],
+  "outcome": "split",
+  "split_type": "substitute",
+  "reason": "절임에는 소금만 쓰고 버무리는 양념은 따로 만들기 때문에 아이 몫에서 고춧가루만 뺄 수 있어요.",
+  "evidence": "1단계에서 배추를 절여 씻고 3~4단계에서 고춧가루가 든 양념을 만들어 배추에 버무림. 원문 1인분에 고춧가루 10g.",
+  "target_version": 2,
+  "after_step": 2,
+  "instruction": "절인 배추와 손질한 채소를 먼저 나눠 아이 몫은 고춧가루 없이 무쳐요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "배추에 세로로 칼집을 내고 저염소금을 뿌려 10분간 절인 뒤 씻는다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "무를 씻어 얇게 채 썰고 쪽파는 4cm 길이로 썰며 양파는 채 썬 뒤, 배추와 손질한 채소를 두 몫으로 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "어른 몫의 무, 쪽파, 양파에 다진 마늘, 다진 생강, 설탕, 젓갈과 고춧가루를 넣어 버무린다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "절인 배추에 양념을 골고루 버무리고 참깨를 뿌린다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫의 무, 쪽파, 양파에 다진 마늘, 다진 생강, 설탕, 젓갈을 넣어 버무린다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "절인 배추에 아이용 양념을 버무리고 참깨를 뿌린다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "gochugaru"
+  ]
+ },
+ {
+  "combo_id": "F3014",
+  "base_version": 1,
+  "base_content_sha256": "sha256:5a8aa9845348b688337431bcb7c01c46e49a72c978bce0c59969699e33b67a01",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "홍고추·청양고추는 식힌 소스에 나중에 섞으므로 그 전에 소스를 덜면 before_add가 더 정확(1차 sauce_apart와 유형만 다름)"
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "두 고추는 끓여 식힌 소스에 나중에 섞으므로 아이도 같은 기본 소스를 곁들일 수 있어요.",
+  "evidence": "3단계에서 소스를 끓이고 4단계에서 식힌 뒤 다진 고추를 섞음. 추정 1인분에 홍고추와 청양고추가 각각 5g.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "식힌 소스에서 아이 몫을 먼저 덜고 어른 소스에만 홍고추와 청양고추를 섞어요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "양상추, 그린치커리, 라디치오를 먹기 좋은 크기로 찢는다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "대파, 생강, 마늘을 곱게 다지고 식용유를 두른 팬에 볶는다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "식초, 저염간장, 레몬즙, 설탕, 물을 넣어 약한 불에서 5분 정도 끓인 뒤 소스를 식힌다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "닭다리살에 옥수수전분을 묻혀 식용유를 두른 팬에 노릇하게 구운 뒤, 손질한 채소 위에 나눠 담고 식힌 소스도 두 몫으로 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "홍고추와 청양고추를 잘게 다져 어른 소스에 섞고 닭다리살 위에 소스와 무순을 올린다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "닭다리살 위에 덜어 둔 소스와 무순을 올린다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_d27663cb37",
+   "fs_88d9b16300"
+  ]
+ },
+ {
+  "combo_id": "F3016",
+  "base_version": 1,
+  "base_content_sha256": "sha256:f145ddfc95a64bf55f80a361bf3775b31f3eb0c8feedc1295da94e5789fdcfb1",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "together",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "together",
+    "pass": "second",
+    "note": "고춧가루 1인분 0.3g으로 상한 이하, 다른 매운 재료 없음"
+   }
+  ],
+  "outcome": "together",
+  "split_type": null,
+  "reason": "유일한 매운 양념인 고춧가루가 아이 1인분 기준 상한인 0.3g에 해당해요.",
+  "evidence": "5단계에서 양념장을 만들고 6단계에서 락교와 버무림. 고춧가루 0.3g ÷ 추정 1인분 = 1인분당 0.3g."
+ },
+ {
+  "combo_id": "F3067",
+  "base_version": 1,
+  "base_content_sha256": "sha256:69aab55a1303a676d36aaa869be49b377fe90e14b9ff8376990afa943a964b3e",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "청양고추 1g은 5단계에서 추가, 두부·양파·대파 후 나눠 어른 국에만 넣음"
+   }
+  ],
+  "outcome": "split",
+  "split_type": "before_add",
+  "reason": "배추와 육수를 먼저 끓이므로 두부와 채소까지 담은 다음 청양고추만 어른 국에 넣을 수 있어요.",
+  "evidence": "3단계에서 두부를 데치고 4단계에서 배추와 육수를 끓임. 청양고추는 5단계에 두부·양파·대파와 함께 넣고 6단계에서 간을 맞춤. 추정 1인분에 청양고추 1g.",
+  "target_version": 2,
+  "after_step": 5,
+  "instruction": "배추국에 두부와 양파, 대파를 넣고 아이 몫을 던 뒤 어른 국에만 청양고추를 넣어요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "배추, 양파, 두부는 한입 크기로 썰고 대파는 어슷썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "손질하고 남은 양파껍질, 대파뿌리와 다시멸치로 육수를 우린 뒤 거른다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "두부를 끓는 물에 10분 정도 넣어 염분기를 뺀다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "냄비에 참기름과 배추를 넣어 볶다가 쌀뜨물과 육수를 넣고 끓인다.",
+    "minutes": 0
+   },
+   {
+    "no": 5,
+    "text": "두부, 양파, 대파를 넣고 국물과 건더기를 두 몫으로 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "청양고추를 어슷썰어 넣고 된장, 다진 마늘, 생강즙으로 간을 맞춘다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "덜어 둔 국에 아이 몫의 된장, 다진 마늘, 생강즙을 넣어 간을 맞춘다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_88d9b16300"
+  ]
+ },
+ {
+  "combo_id": "F3076",
+  "base_version": 1,
+  "base_content_sha256": "sha256:5acd2e65170cb8d5bad2ca51aa39d243f724dc05e7b1c8d645683e377aa3474b",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "쌈장 5g은 별도 두부 쌈장에만 쓰여 아이 몫은 쌈장 없이 구성 가능"
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "쌈장과 해바라기씨는 별도 양념장에만 쓰이고 두부는 떡갈비 반죽에도 들어가요.",
+  "evidence": "3단계에서 두부 15g을 반죽에 쓰고 5단계에서 나머지 두부 15g에 쌈장과 해바라기씨를 섞음. 추정 1인분에 쌈장 5g.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "아이에게는 구운 떡갈비와 쌈 채소를 담고 두부 쌈장은 어른 몫에만 곁들여요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "소고기와 돼지고기 분쇄육을 해동해 핏물을 뺀다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "두부를 끓는 물에 데쳐 으깬 뒤 반죽용 15g과 양념장용 15g으로 나눈다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "소고기, 돼지고기, 다진 양파, 다진 대파, 반죽용 두부에 간장과 설탕을 넣고 여러 번 치댄다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "고기 반죽에 점성이 생기면 동그랗게 빚어 팬에 굽고 떡갈비와 쌈 채소를 두 몫으로 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "양념장용 두부에 쌈장과 해바라기씨를 섞어 떡갈비와 쌈 채소에 곁들인다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "떡갈비에 상추와 깻잎을 곁들여 담는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_4d9c45b3a6",
+   "fs_105ded4cc3"
+  ]
+ },
+ {
+  "combo_id": "F3078",
+  "base_version": 1,
+  "base_content_sha256": "sha256:ea6b357271ed733be12ef162ebf97d66b8d5f3d06f10354096f32ae1e8786068",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "together",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "together",
+    "pass": "second",
+    "note": "고춧가루 0.17g으로 0.3g 이하, 다른 매운 재료 없음"
+   }
+  ],
+  "outcome": "together",
+  "split_type": null,
+  "reason": "파채무침 소스를 모두 포함해도 유일한 매운 양념인 고춧가루가 1인분 기준 0.3g 이하예요.",
+  "evidence": "5단계에서 고춧가루를 넣은 소스를 채소에 버무리고 6단계에서 삼겹살에 곁들임. 고춧가루 0.17g ÷ 추정 1인분 = 1인분당 0.17g."
+ },
+ {
+  "combo_id": "F3082",
+  "base_version": 1,
+  "base_content_sha256": "sha256:2b0ba31568198464c5d94ba06bb09ca89907eff065713ae52de0fda89b71509c",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "홍고추·청고추 각 1g은 조림 후 고명으로만 올려 어른 그릇에만 올림"
+   }
+  ],
+  "outcome": "split",
+  "split_type": "adult_bowl",
+  "reason": "두 고추 모두 조릴 때 제외하고 완성된 음식 위에 고명으로 올려요.",
+  "evidence": "5단계에서 청홍고추를 제외한 채소로 조리고 6단계에서 홍고추와 청고추를 올림. 추정 1인분에 각각 1g.",
+  "target_version": 2,
+  "after_step": 5,
+  "instruction": "다 조린 닭고기와 시래기를 나눠 담고 홍고추와 청고추는 어른 그릇에만 올려요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "닭고기를 부위별로 토막 내어 끓는 물에 살짝 데친다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "데친 닭고기에 다진 마늘, 후추, 저염간장, 설탕, 물엿을 섞어 30분 이상 재운다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "무, 당근, 양파를 사각으로 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "삶은 무청시래기를 끓는 물에 한 번 더 살짝 데쳐 6cm 길이로 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 5,
+    "text": "냄비에 물 30g, 닭고기, 시래기, 무, 당근, 양파를 넣고 조린다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "어른 몫을 담고 홍고추와 청고추를 송송 썰어 올린다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "조린 닭고기와 시래기, 채소를 아이 그릇에 담는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_d27663cb37",
+   "fs_1cceba0f0f"
+  ]
+ },
+ {
+  "combo_id": "F3085",
+  "base_version": 1,
+  "base_content_sha256": "sha256:c848f37c00d19d056e6a1da641328711db1cbc24329bd94d0e2047a2fd0cefa2",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "카레가루는 세 반죽 중 하나에만 들어가므로 아이는 시금치·비트 튀김옷만 사용"
+   }
+  ],
+  "outcome": "split",
+  "split_type": "substitute",
+  "reason": "원문에서 세 가지 튀김옷을 따로 만들므로 아이 몫에는 시금치옷과 비트옷을 쓸 수 있어요.",
+  "evidence": "4단계에서 기본 반죽을 만들고 5단계에서 시금치·카레·비트를 각각 넣은 뒤 6단계에서 연근에 입혀 튀김. 추정 1인분에 카레가루 1.52g.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "아이 몫 연근은 시금치옷이나 비트옷을 입혀 먼저 튀기고 카레옷은 어른 몫에만 써요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "연근을 얇게 썰어 찬물에 담가 전분기를 제거한다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "건새우를 곱게 간다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "시금치와 비트는 각각 갈아 즙을 준비한다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "튀김가루에 새우가루와 물을 넣어 기본 반죽을 만들고 세 그릇에 나눠 담는다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "남겨 둔 세 번째 반죽에 카레가루를 섞는다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "어른 몫 연근에 전분가루를 묻히고 시금치옷, 비트옷, 카레옷을 각각 입혀 바삭하게 튀긴다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "두 그릇의 반죽에 시금치즙과 비트즙을 각각 섞는다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "아이 몫 연근에 전분가루를 묻힌 뒤 시금치옷이나 비트옷을 입혀 카레옷 연근보다 먼저 바삭하게 튀긴다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_ed227cec79"
+  ]
+ },
+ {
+  "combo_id": "F3088",
+  "base_version": 1,
+  "base_content_sha256": "sha256:ea3577a0dfd1723a11e32797867ae23d5fc0c033e561777e51d685ce5bcaa1a9",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "홍고추·풋고추 0.25g씩은 반죽 섞는 단계에서 추가, 그 전에 나누면 되므로 before_add가 더 정확(1차 substitute와 유형만 다름)"
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "전을 부치기 전에 반죽을 나누면 아이 몫은 원래의 국간장과 채소로 간하고 두 고추를 모두 뺄 수 있어요.",
+  "evidence": "3단계에서 홍고추와 풋고추를 따로 썰고 5단계에서 재료를 섞은 뒤 6단계에서 1인 분량씩 부침. 추정 1인분에 두 고추가 각각 0.25g.",
+  "target_version": 2,
+  "after_step": 3,
+  "instruction": "국간장으로 간한 콩 반죽을 나눠 아이 몫은 채소만 섞고 어른 몫에만 두 고추를 넣어 부쳐요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "부추를 씻어 4~5cm 길이로 썰고 애호박, 당근, 양파는 가늘게 채 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "검정콩을 삶아 거칠게 갈고 콩 삶은 물은 남겨 둔다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "검정콩, 밀가루, 부침가루, 달걀, 국간장을 섞어 두 몫으로 나누고 손질한 채소도 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "홍고추와 풋고추를 어슷썰어 어른 반죽에 채소와 함께 섞고 콩 삶은 물로 농도를 맞춘다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "콩기름을 두른 팬에 1인 분량씩 노릇하게 부친다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 반죽에 부추, 애호박, 당근, 양파를 섞고 콩 삶은 물로 농도를 맞춘다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "콩기름을 두른 팬에 아이 몫을 노릇하게 부친다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_d27663cb37",
+   "fs_6fe7c1bf61"
+  ]
+ },
+ {
+  "combo_id": "F3093",
+  "base_version": 1,
+  "base_content_sha256": "sha256:2837d2f2fdd9c21519b66417fe4a48e67143c0882bfe6b2afffc57370fdaf78d",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고추장 10g은 4단계 양념장에 섞이므로 그 전에 나누면 배·마늘·간장·참기름 양념으로 아이 몫 완성(새 재료 없음). 1차는 substitute였으나 같은 양념에서 고추장만 뺀 것이라 before_add가 맞음."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "도라지에 바르기 전에 양념장을 나누면 아이 몫도 원래 재료로 양념해 구울 수 있다.",
+  "evidence": "4단계에서 고추장 10g으로 양념장을 만들고 5단계에서 도라지에 바른다. 추정 1인분당 10g이다.",
+  "target_version": 2,
+  "after_step": 3,
+  "instruction": "갈아 둔 배와 간장으로 양념장을 만들고, 어른 몫 양념장에만 고추장을 섞어요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "통도라지를 씻어 껍질을 벗기고 소금물에 담가 쓴맛을 우린 뒤 물기를 없앤다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "도라지를 반으로 갈라 방망이로 두들겨 얇고 넓적하게 만든다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "간 배, 다진 마늘, 간장, 참기름을 섞어 양념장을 두 그릇에 나누고 도라지도 아이 몫과 어른 몫으로 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "어른 몫 양념장에 고추장을 섞는다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "도라지를 팬에 굽다가 어른 몫 양념장을 발라 약한 불에서 마저 굽고 골파와 통깨를 뿌린다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫 도라지를 별도 팬에 굽다가 덜어 둔 양념장을 발라 약한 불에서 마저 굽고 골파와 통깨를 뿌린다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "gochujang"
+  ]
+ },
+ {
+  "combo_id": "F3098",
+  "base_version": 1,
+  "base_content_sha256": "sha256:7865aef8d7e47b0f97ca19b8caba6b9ecf9ee5b7e090c3230981dd2a79de5f2a",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "연겨자는 5단계 별도 소스에만 들어가고 속재료는 4단계까지 완성되어 소스 없이 쌈무와 낼 수 있음. 1차 common_steps·finishes 정확."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "연겨자는 따로 만드는 소스에만 들어가며 쌈 속재료는 소스에 버무리기 전에 모두 준비된다.",
+  "evidence": "1~4단계에서 속재료를 준비하고 5단계에서 연겨자 0.28g으로 소스를 만든 뒤 6단계에서 버무린다. 마늘과 설탕은 3단계 밑간에도 쓴다.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "연겨자 소스에 버무리기 전에 아이 몫 쌈 재료를 먼저 덜어요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "당근, 오이, 표고버섯을 5cm 길이로 가늘게 채 썰고 각각 살짝 볶아 식힌다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "쇠고기를 간장, 설탕, 마늘, 참기름으로 밑간해 볶는다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "달걀은 얇게 지단을 부쳐 5cm 길이로 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "볶은 채소와 쇠고기, 지단을 아이 몫과 어른 몫으로 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "연겨자, 식초, 마늘, 설탕, 통깨를 섞어 소스를 만든다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "어른 몫 재료를 소스에 버무려 쌈무와 함께 낸다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "덜어 둔 채소, 쇠고기, 지단을 쌈무와 함께 낸다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_c56d79d568",
+   "fs_ef7f61f28e",
+   "fs_766fcde813"
+  ]
+ },
+ {
+  "combo_id": "F3158",
+  "base_version": 1,
+  "base_content_sha256": "sha256:3c5b59b52295fc7c5082734437b6bda792a90c61f79a65073643d39103e8d38e",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고춧가루 1g(강)은 4단계 양념에만 있고 홍시·마늘·생강·젓갈 양념으로 아이 몫 완성 가능. 1차 substitute는 유형 표기만 달라 before_add로 봄."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "배추는 소금으로 절이고 고춧가루는 무칠 때 쓰므로 아이 몫을 홍시 양념으로 따로 무칠 수 있다.",
+  "evidence": "2단계에서 배추를 소금에 절이고 4~5단계에서 고춧가루 1g을 섞은 홍시 양념으로 무친다. 추정 1인분당 1g이다.",
+  "target_version": 2,
+  "after_step": 3,
+  "instruction": "홍시 양념을 두 그릇에 나누고 어른 몫에만 고춧가루를 섞어 배추를 무쳐요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "연한 배춧잎을 한 장씩 떼어 길게 가르고 소금을 뿌려 절인다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "쪽파는 4cm 길이로 썰고 마늘과 생강은 다진다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "으깬 홍시에 다진 마늘, 생강, 젓갈을 섞어 두 그릇에 나눈다. 절인 배추도 물기를 빼고 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "어른 몫 홍시 양념에 고춧가루를 섞어 배추를 무친다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "쪽파, 통깨, 참기름을 넣어 마무리한다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫 홍시 양념으로 배추를 무치고 쪽파, 통깨, 참기름을 넣어 마무리한다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "gochugaru"
+  ]
+ },
+ {
+  "combo_id": "F3164",
+  "base_version": 1,
+  "base_content_sha256": "sha256:477229f28824a363a8d7538095264f9b7cac6909282f49dcb6f4704d29774c2f",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고춧가루 5g은 5단계 양념장 재료이고 배즙·찹쌀풀·간장·마늘·생강 양념으로 아이 몫 완성 가능. 1차 단계 이동과 after_step 일관됨."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "청경채를 절이는 단계와 양념에 버무리는 단계가 분리되어 있어 아이 몫에는 배즙과 찹쌀풀 양념을 쓸 수 있다.",
+  "evidence": "2단계에서는 소금만 뿌려 절이고 5~6단계에서 양념장을 만들어 버무린다. 재료표의 고춧가루는 추정 1인분당 5g이다.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "배즙과 찹쌀풀 양념을 먼저 나누고 어른 몫에만 고춧가루를 섞어요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "청경채를 반으로 잘라 줄기에 칼집을 넣고 소금을 뿌려 30~40분간 절인다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "배는 껍질을 벗겨 강판에 갈아 즙을 낸다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "물 30g과 찹쌀가루를 끓여 풀을 쑨 뒤 충분히 식힌다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "찹쌀풀에 배즙, 매실액, 저염간장, 다진 마늘, 다진 생강을 섞어 두 그릇에 나눈다. 청경채도 물기를 빼고 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "어른 몫 양념장에 고춧가루를 고루 섞고 청경채를 버무린다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫 청경채를 덜어 둔 배즙과 찹쌀풀 양념에 버무린다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "gochugaru"
+  ]
+ },
+ {
+  "combo_id": "F3165",
+  "base_version": 1,
+  "base_content_sha256": "sha256:3eed0d39c5591288e13f26a9f3e8a35d085c47275f649c81458fd2a241039f1a",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고춧가루 2g(강) 모두 2단계 양념장에 들어가므로 요거트·마늘·소금 양념을 먼저 나누면 됨. 숙성·쪽파 고명 모두 child에 옮겨짐."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "두 종류의 고춧가루를 넣기 전에 요거트 양념을 나누면 아이 몫도 따로 버무려 숙성할 수 있다.",
+  "evidence": "2단계에서 고운 고춧가루 1g과 굵은 고춧가루 1g을 양념에 섞고 4~5단계에서 순무를 버무려 냉장 숙성한다. 추정 1인분당 고춧가루 합계는 2g이다.",
+  "target_version": 2,
+  "after_step": 3,
+  "instruction": "요거트 양념을 먼저 나누고 어른 몫에만 두 종류의 고춧가루를 넣어 따로 숙성해요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "순무를 2.5×2.5×0.3cm 크기로 나박 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "다진 마늘, 소금, 플레인요거트를 섞어 두 그릇에 나누고 순무도 나눈다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "쪽파를 0.2cm 길이로 송송 썬다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "어른 몫 요거트 양념에 고운 고춧가루와 굵은 고춧가루를 모두 섞어 순무를 버무린다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "별도 용기에 담아 하루 정도 냉장 숙성한 뒤 쪽파를 얹는다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫 순무를 덜어 둔 요거트 양념에 버무린다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "별도 용기에 담아 하루 정도 냉장 숙성한 뒤 쪽파를 얹는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_f3348edb1f",
+   "fs_d8b0fdb76b"
+  ]
+ },
+ {
+  "combo_id": "F3166",
+  "base_version": 1,
+  "base_content_sha256": "sha256:6ccc463ca6f9f4bbfbd117da61796b76c9ac0da237908118174e903e4b59125f",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "청홍고추(중)는 4단계에서 채소와 함께 넣으므로 단촛물·채소를 나눈 뒤 어른 용기에만 넣음. 고추 허용 기준 없어 together 불가."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "단촛물에는 고추가 들어가지 않아 숙성 전에 나누면 아이 몫을 같은 단촛물에 따로 절일 수 있다.",
+  "evidence": "3단계에서 식초, 설탕, 오미자청으로 단촛물을 만든 뒤 4단계에서 고추 1g을 채소와 함께 넣어 숙성한다.",
+  "target_version": 2,
+  "after_step": 3,
+  "instruction": "오미자 단촛물과 채소를 두 용기에 나누고 어른 용기에만 고추를 넣어 숙성해요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "배추, 콜라비, 오이, 당근을 나박 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "레몬은 은행잎 모양으로 썰고 실파는 1.5cm 길이로 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "식초, 설탕, 오미자엑기스로 단촛물을 만든 뒤 단촛물과 손질한 채소, 레몬, 실파를 두 용기에 나누어 담는다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "청홍고추를 어슷 썰어 어른 용기에 넣고 숙성한다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "숙성 후 색을 보아 오미자엑기스를 더하고 그릇에 담는다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 용기의 재료를 단촛물에 그대로 숙성한다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "숙성 후 색을 보아 오미자엑기스를 더하고 그릇에 담는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_c5b096a578"
+  ]
+ },
+ {
+  "combo_id": "F3167",
+  "base_version": 1,
+  "base_content_sha256": "sha256:048f881daabac113950fb52d47bc9987100b9bc145a1fe8ee2c6c8bbbb93e02c",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "청홍고추 0.2g(중)은 3단계 손질 후 5단계 혼합 시 투입, 아이 용기에서 제외 가능. 허용 기준 목록에 없어 together 불가."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "감자풀은 고추 없이 만들므로 재료를 섞기 전에 나누면 아이 몫을 별도 용기에서 숙성할 수 있다.",
+  "evidence": "1단계에서 감자와 물로 풀을 만들고 3단계에서 청홍고추 0.2g을 썬다. 5~6단계에서 재료를 섞어 하루 정도 숙성한다.",
+  "target_version": 2,
+  "after_step": 3,
+  "instruction": "배와 감자풀을 두 용기에 나누고 청홍고추는 어른 용기에만 넣어 숙성해요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "감자를 삶아 물과 함께 갈아 감자풀을 만든다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "배는 나박 썰고 미나리는 짧게 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "배와 미나리, 감자풀, 설탕, 마늘, 생강을 아이 몫과 어른 몫으로 나누어 각각의 용기에 담는다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "청홍고추를 어슷 썰어 어른 용기에 넣고 고루 섞어 하루 정도 숙성한다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 용기에 담은 배와 미나리를 감자풀 양념과 고루 섞어 하루 정도 숙성한다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_c5b096a578"
+  ]
+ },
+ {
+  "combo_id": "F3168",
+  "base_version": 1,
+  "base_content_sha256": "sha256:fb80938c10dfd53ed2067cf5978380cd71bce907d082cc156dfc0d97d97c9e73",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "홍고추 1g은 5단계 마지막 투입이라 마늘·생강 혼합 후 아이 몫을 덜면 됨. 1차 common_steps는 마늘·생강 투입을 앞당겼으나 의미 유지."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "before_add",
+  "reason": "홍고추는 완성 직전에 넣으므로 아이 몫에는 참외와 양념 국물을 그대로 담을 수 있다.",
+  "evidence": "3~4단계에서 국물을 만들어 참외, 배, 양파를 섞고 5단계에서 홍고추 1g을 마늘, 생강과 함께 마지막에 넣는다.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "마늘과 생강까지 섞은 동치미를 아이 그릇에 덜고 어른 몫에만 다진 홍고추를 넣어요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "참외는 껍질과 속을 제거하고 먹기 좋은 크기로 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "배와 마늘은 편 썰고 양파와 대파는 채 썰고 생강은 다진다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "물에 식초, 설탕, 누룩소금을 섞어 국물을 만들고 참외, 배, 양파를 넣어 섞는다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "마늘과 생강을 넣어 섞은 뒤 아이 몫을 국물과 함께 덜어 둔다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "홍고추를 다져 어른 몫에 섞고 그릇에 담는다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "덜어 둔 동치미의 건더기와 국물을 아이 그릇에 함께 낸다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_d27663cb37"
+  ]
+ },
+ {
+  "combo_id": "F3169",
+  "base_version": 1,
+  "base_content_sha256": "sha256:0f89e0f2dc8ae0284392318ef25fdb84d29f8ad86d0e20f841661c206b384bad",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고춧가루 1g은 5단계 양념장에서 투입되므로 새우젓·마늘·생강·통깨 양념으로 아이 몫 버무림 가능. 1차 substitute는 유형만 다름."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "과일과 무에 양념이 닿기 전에 나누면 아이 몫을 기존 새우젓 양념으로 따로 버무릴 수 있다.",
+  "evidence": "4단계에서 새우젓, 마늘, 생강을 다지고 5단계에서 고춧가루 1g을 양념에 섞은 뒤 6단계에서 과일과 무를 버무린다.",
+  "target_version": 2,
+  "after_step": 3,
+  "instruction": "새우젓 양념을 먼저 나누고 어른 몫에만 고춧가루를 넣어 과일과 무를 버무려요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "배, 참외, 무를 1~1.5cm 크기로 깍둑 썰고 실파를 1cm 길이로 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "새우젓, 마늘, 생강을 곱게 다지고 통깨와 섞는다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "양념과 손질한 배, 참외, 무, 실파를 아이 몫과 어른 몫으로 각각 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "어른 몫 양념에 고춧가루를 섞고 배, 참외, 무, 실파를 넣어 버무린다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫 배, 참외, 무, 실파를 덜어 둔 새우젓 양념에 버무린다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "gochugaru"
+  ]
+ },
+ {
+  "combo_id": "F3170",
+  "base_version": 1,
+  "base_content_sha256": "sha256:29de7a48fe363582876a38f54328f190be7c89ee873dbde58c762b573dd60520",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고춧가루 5g은 4단계에서만 쓰이고 5~6단계 매실청·설탕·참깨로 아이 몫 완성 가능. 1차 단계 병합과 after_step 일관됨."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "고춧가루로 색을 들이기 전에 배와 부추를 나누면 아이 몫은 원문의 매실청 양념으로 완성할 수 있다.",
+  "evidence": "4단계에서 배와 부추에 고춧가루 5g을 버무리고 5~6단계에서 매실청, 설탕, 참깨로 마무리한다.",
+  "target_version": 2,
+  "after_step": 2,
+  "instruction": "썰어 둔 배와 부추를 먼저 나누고 아이 몫은 매실청과 설탕으로 버무려요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "배는 껍질을 벗겨 깍둑 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "부추를 먹기 좋은 길이로 썰고 배와 부추를 두 그릇에 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "어른 몫 배와 부추에 고춧가루를 버무려 색을 들인다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "매실청과 설탕을 넣어 버무리고 참깨를 뿌린다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫 배와 부추에 매실청과 설탕을 넣어 버무리고 참깨를 뿌린다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "gochugaru"
+  ]
+ },
+ {
+  "combo_id": "F3206",
+  "base_version": 1,
+  "base_content_sha256": "sha256:b3e3f823aecbded1f9918d6f6b1eefe1f8279c05d2708789553dc2ace31db5fe",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고운 고춧가루 2g이 밑간·찹쌀싸라기 어디에 있는지 원문에 없어 아이 몫은 맛술·마늘 밑간과 불린 찹쌀 등 레시피 재료로만 구성(안전). 배합 배정은 1차 추정이나 새 재료 없음."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "substitute",
+  "reason": "밑간과 찹쌀옷을 모두 입히기 전에 가자미를 나누면 아이 몫에 쓸 양념과 찹쌀을 따로 고를 수 있다.",
+  "evidence": "2단계에서 가자미를 재우고 3~4단계에서 찹쌀싸라기를 섞어 입힌다. 재료표에 고운 고춧가루 2g이 있고 단계에는 배합이 열거되지 않아 2단계 전에 분리한다.",
+  "target_version": 2,
+  "after_step": 2,
+  "instruction": "생선을 재우기 전에 아이 몫을 나누고, 아이 몫에는 고춧가루 없는 밑간과 찹쌀옷을 써요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "배추는 한입 크기로 썰고 대파는 6cm 길이로 잘라 길게 2등분한다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "가자미를 먹기 좋은 크기로 잘라 밑간하기 전에 두 몫으로 나누고 불린 찹쌀도 나누어 둔다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "어른 몫 가자미를 밑간해 냉장실에서 20분간 재우고 고운 고춧가루를 넣은 찹쌀싸라기를 준비한다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "가자미에 찹쌀가루와 어른 몫 찹쌀싸라기를 차례로 입힌다. 배추와 대파를 깐 찜기에 올려 12분간 찐 뒤 불을 끄고 5분간 뜸 들여 담는다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫 가자미는 맛술과 다진 마늘로 밑간해 냉장실에서 20분간 재운다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "찹쌀가루를 바르고 따로 둔 불린 찹쌀을 촘촘히 입힌다. 배추와 대파를 깐 별도 찜칸에 올려 12분간 찐 뒤 불을 끄고 5분간 뜸 들여 담는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_f3348edb1f",
+   "fs_ef7f61f28e",
+   "fs_cad4955b26",
+   "fs_6eb927a3da",
+   "fs_ebefd86b26",
+   "fs_54cad159ef",
+   "fs_68239ff0de"
+  ]
+ },
+ {
+  "combo_id": "F3216",
+  "base_version": 1,
+  "base_content_sha256": "sha256:8377dffc53e03264bca90f13c8f51d5d7b1afa94fceecec9f306a95c5c92a6f3",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "스리라차 5g(강)은 비트소스 재료로 1단계에서 갈 때 투입, 먼저 나누면 아이 몫 비트소스·단호박소스로 완성. 1차 substitute는 유형만 다름."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "스파게티를 버무리기 전에 비트소스를 나누면 아이 몫에도 비트소스와 단호박소스를 모두 쓸 수 있다.",
+  "evidence": "1단계에서 비트소스를 갈아 면에 버무리고 3단계에서 단호박, 생크림, 설탕으로 별도 소스를 만든다. 재료표의 스리라차소스는 추정 1인분당 5g이다.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "비트소스를 먼저 나누고 어른 몫에만 스리라차를 섞은 뒤 면을 각각 버무려요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "비트, 올리브유, 마늘을 믹서에 곱게 갈아 두 그릇에 나누고 삶은 스파게티도 나눈다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "미니 단호박을 잘게 잘라 끓는 물에 3분간 익혀 건진다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "익힌 단호박을 곱게 갈아 생크림으로 농도를 맞추고 설탕으로 간한다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "감자를 얇게 썰어 중간 불로 달군 팬에서 2분간 바삭하게 볶은 뒤 잘게 부순다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "어른 몫 비트소스에 스리라차소스를 고루 섞어 스파게티를 버무린다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "단호박소스를 담고 면을 올린 뒤 어린잎채소, 파르메산 치즈가루, 감자 부스러기를 얹는다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫 스파게티를 덜어 둔 비트소스에 버무린다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "단호박소스를 담고 면을 올린 뒤 어린잎채소, 파르메산 치즈가루, 감자 부스러기를 얹는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_69a0c2b12f"
+  ]
+ },
+ {
+  "combo_id": "F3217",
+  "base_version": 1,
+  "base_content_sha256": "sha256:c4ec51e96c4b07f546edbe2d3ab856d6f1229807e63dfc663ec2cb4df756af20",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "할라피뇨 10g(강)은 1~2단계에서 속재료와 섞이므로 나누기 전에 제외하면 아이 몫 속재료로 완성 가능. 오븐 단계 모두 child에 옮겨짐."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "할라피뇨는 여러 속재료 중 하나여서 버무리기 전에 나누면 아이 몫도 닭고기와 채소로 채워 구울 수 있다.",
+  "evidence": "1~2단계에서 할라피뇨 10g을 다른 속재료와 썰어 양념에 섞고 4~5단계에서 빵에 채워 굽는다.",
+  "target_version": 2,
+  "after_step": 3,
+  "instruction": "빵 속재료를 두 그릇에 나누고 어른 몫에만 다진 할라피뇨를 섞어 구워요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "방울토마토, 양파, 파프리카, 훈제 닭가슴살을 작게 깍둑 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "설탕, 소금, 레몬즙, 후춧가루를 섞고 손질한 속재료와 양념을 각각 두 몫으로 나눈다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "찰깨빵 윗부분을 1cm 도려내고 아이 몫과 어른 몫의 속을 따로 채울 수 있게 준비한다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "할라피뇨를 작게 깍둑 썰어 어른 몫 속재료와 양념에 섞고 빵에 채워 모차렐라치즈를 올린다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "180℃로 예열한 오븐에서 5분간 구운 뒤 파슬리가루를 뿌린다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫 속재료와 양념을 버무려 아이 몫 빵에 채우고 모차렐라치즈를 올린다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "180℃로 예열한 오븐에서 5분간 구운 뒤 파슬리가루를 뿌린다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_801a512f0b"
+  ]
+ },
+ {
+  "combo_id": "F3227",
+  "base_version": 1,
+  "base_content_sha256": "sha256:5add23437487961eb3d4eaf56404fe339be6ed4172216e9c2d008f0f32bcec34",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고춧가루 0.5g이 0.3g 초과라 together 불가, 고추장·고춧가루는 3단계 별도 소스에만 있음. 1차는 아이 몫에서 토마토까지 빠지나 규칙 위반은 아님."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "고추장과 고춧가루가 모두 따로 만드는 비빔소스에 들어가 면을 담은 뒤 어른 그릇에만 얹을 수 있다.",
+  "evidence": "3단계에서 소스를 별도로 갈고 5단계에서 면 위에 얹는다. 추정 1인분당 고추장은 0.5g이고 고춧가루는 0.5g으로 기준 0.3g을 넘는다.",
+  "target_version": 2,
+  "after_step": 3,
+  "instruction": "토마토 비빔소스는 어른 그릇에만 얹고 아이 면에는 양파, 바질, 달걀을 올려요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "양파와 바질은 채 썰고 삶은 달걀은 반으로 자른다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "양파는 찬물에 담갔다가 체에 밭쳐 물기를 뺀다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "끓는 물 8컵에 쌀국수를 넣어 2분간 삶고 찬물에 헹궈 체에 밭친 뒤 두 그릇에 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "토마토, 고추장, 고춧가루, 꿀을 믹서에 갈아 비빔소스를 만든다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "어른 몫 쌀국수에 비빔소스를 얹고 양파, 바질, 달걀을 차례로 올린다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫 쌀국수에 양파와 바질, 달걀을 올려 낸다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "tomato",
+   "gochujang",
+   "gochugaru",
+   "fs_0f686b5833"
+  ]
+ },
+ {
+  "combo_id": "F3242",
+  "base_version": 1,
+  "base_content_sha256": "sha256:faf4b1174cbb588cea2325269d36d5c0431877e5f2dde5beac680b6283f9d31b",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고춧가루 1g은 4단계 양념장에만 있고 양배추말이는 소스 없이 완성되어 곁들임 소스를 어른 몫에만 줌."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "양배추말이는 양념장 없이 완성되고 양념장은 먹을 때 따로 곁들인다.",
+  "evidence": "3단계에서 양배추를 말고 4~5단계에서 별도로 만든 양념장을 곁들인다. 원문 1인분당 고춧가루는 1g이다.",
+  "target_version": 2,
+  "after_step": 3,
+  "instruction": "양배추말이를 한입 크기로 썰어 나누고 고춧가루 양념장은 어른 그릇에만 곁들여요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "끓는 물 800㎖에 양배추와 시금치를 데쳐 찬물에 헹구고 체에 밭쳐 물기를 뺀다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "데친 시금치와 오이, 당근을 얇게 채 썰어 데친 양배추에 올리고 돌돌 만다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "양배추말이를 한입 크기로 썰어 두 그릇에 나누어 담는다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "고춧가루, 간장, 사과식초, 사과즙을 섞어 양념장을 만들고 어른 몫 양배추말이에 곁들인다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫 양배추말이는 그대로 낸다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "gochugaru",
+   "fs_152e3c8c93",
+   "fs_346a3daa59",
+   "fs_2d4aa1e82b"
+  ]
+ },
+ {
+  "combo_id": "F3248",
+  "base_version": 1,
+  "base_content_sha256": "sha256:25f0634a43198387c385e94b539246127d3a3576402e523523ff5ccfeb8320dc",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "홍고추 5g은 전복내장소스에만 들어가고 육전은 별도로 구워지므로 아이 몫은 육전만. 1차 finishes에 소스 재료 누락 없음."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "홍고추는 전복내장소스에만 들어가고 육전은 소스와 별도로 굽는다.",
+  "evidence": "3단계에서 다진 홍고추 5g을 쪽파, 전복내장, 초간장 재료와 섞는다. 4단계에서 육전을 굽고 5단계에서 소스를 곁들인다.",
+  "target_version": 2,
+  "after_step": 3,
+  "instruction": "구운 육전을 먼저 나누고 홍고추가 들어간 전복내장소스는 어른 몫에만 곁들여요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "부챗살을 3mm 두께로 썰어 후춧가루를 뿌려 버무린다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "밀가루에 다진 건새우를 섞고 부챗살에 건새우 밀가루와 달걀물을 차례로 입힌다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "중간 불로 달군 팬에 식용유를 두르고 부챗살을 앞뒤로 4분간 구워 두 그릇에 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "쪽파, 홍고추, 익힌 전복내장을 잘게 다지고 생강, 저염 간장, 맛술, 식초, 참기름을 섞어 전복내장소스를 만든다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "어른 몫 육전에 전복내장소스를 곁들인다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫에는 구워 둔 육전만 담아 낸다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "scallion",
+   "fs_d27663cb37",
+   "fs_f417b767fd",
+   "fs_8f6841cb52",
+   "fs_b73e18e764",
+   "fs_c827d8b0cb",
+   "fs_ef7f61f28e",
+   "sesame_oil"
+  ]
+ },
+ {
+  "combo_id": "F3267",
+  "base_version": 1,
+  "base_content_sha256": "sha256:ce8003e2c828f351174e2f9aae5b326f4717af74ffc8953897f2d44b9a58b5a1",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "카옌(강, 고춧가루 아님)이라 together 불가, 원문이 이미 반죽 둘로 나뉘어 어른 반죽에만 투입. 아이 몫 밑간은 레시피 재료만 사용(어느 재료가 어느 반죽인지는 원문에 명시 없음)."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "substitute",
+  "reason": "원문부터 돼지고기를 두 반죽으로 나누므로 카옌 페퍼를 어른 반죽에만 넣고 숙성부터 굽기까지 구분할 수 있다.",
+  "evidence": "1~2단계에서 돼지고기 300g씩을 밑간 반죽과 양념 반죽으로 각각 치대고 3단계에서 짤주머니도 나눈다. 카옌 페퍼는 원문 2인분에 0.5g이다.",
+  "target_version": 2,
+  "after_step": 1,
+  "instruction": "돼지고기를 300g씩 나누고 아이 몫은 기본 밑간으로, 어른 몫은 카옌 페퍼 양념으로 각각 반죽해요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "다진 돼지고기 600g을 300g씩 두 그릇에 나누고 각 반죽에 넣을 얼음물 ¼컵씩을 준비한다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "어른 몫 돼지고기에 훈제 파프리카파우더, 카옌 페퍼, 커민, 다진 양파, 다진 마늘과 얼음물을 넣어 고루 치댄다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "어른 몫 짤주머니에 담아 냉장실에서 30분간 숙성한다. 양면을 물에 적신 라이스페이퍼에 반죽을 짜서 돌돌 만다.",
+     "minutes": 0
+    },
+    {
+     "no": 3,
+     "text": "식용유를 두른 팬에서 돌려 가며 약한 불로 5분간 익힌 뒤 센 불로 올려 1분간 더 익힌다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫 돼지고기에 새우젓, 저염 간장, 버섯가루, 스테비아, 찹쌀가루, 후춧가루로 밑간한 뒤 얼음물을 넣어 찰기가 생길 때까지 치댄다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "아이 몫 짤주머니에 담아 냉장실에서 30분간 숙성한다. 양면을 물에 적신 라이스페이퍼에 반죽을 짜서 돌돌 만다.",
+     "minutes": 0
+    },
+    {
+     "no": 3,
+     "text": "식용유를 두른 별도 팬에서 돌려 가며 약한 불로 5분간 익힌 뒤 센 불로 올려 1분간 더 익힌다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_4eeb529a83",
+   "fs_315a19cf12",
+   "fs_e360b46311",
+   "fs_b8011ffa90",
+   "garlic"
+  ]
+ },
+ {
+  "combo_id": "F3363",
+  "base_version": 1,
+  "base_content_sha256": "sha256:dc810498d3b48a4021266f7ec76ef52b11da900706db5382a2af38d5a294edc4",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "홍고추·청양고추는 5단계 타르타르소스에만 들어가고 생선까스는 4단계에서 완성돼 1차 구조가 맞음."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "두 고추 모두 타르타르소스에만 들어가고 생선까스는 따로 완성돼요.",
+  "evidence": "4단계에서 생선을 두 번 튀긴 뒤 5단계에서 홍고추 1g과 청양고추 1g으로 소스를 만들고 6단계에서 곁들여요.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "생선까스를 먼저 나눠 담고 홍고추와 청양고추가 든 타르타르소스는 어른 몫에만 곁들여요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "명태포를 키친타월에 올려 물기를 제거한다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "명태포에 후춧가루와 밑간용 레몬즙을 뿌린다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "튀김가루, 달걀, 식용유, 물을 섞어 튀김옷을 만든다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "명태포에 튀김옷을 입혀 170℃ 기름에서 두 번 튀긴 뒤 아이 몫과 어른 몫을 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "삶은 달걀, 홍고추, 청양고추, 양파를 다져 섞고 마요네즈, 소스용 레몬즙, 후추를 넣어 타르타르소스를 만든다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "어른 생선까스에 소스를 곁들인다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 접시에 튀긴 생선까스를 담는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_d9c9a4512a",
+   "fs_d27663cb37",
+   "fs_88d9b16300",
+   "onion",
+   "fs_7fd81b7ebb",
+   "pepper"
+  ]
+ },
+ {
+  "combo_id": "F3367",
+  "base_version": 1,
+  "base_content_sha256": "sha256:5adfb96e17225c766cbfbba1921843c921877ee58e896f881f94a41c13ff0251",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고춧가루 15g은 칠리소스에만 있고 가라아게 반죽에는 없어 1차 구조가 맞음."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "가라아게 반죽에는 매운 재료가 없고 고춧가루는 따로 끓이는 칠리소스에만 들어가요.",
+  "evidence": "2~3단계에서 반죽을 빚어 튀기고, 5단계에서 고춧가루 15g을 소스에 넣어 6단계에서 곁들여요.",
+  "target_version": 2,
+  "after_step": 3,
+  "instruction": "튀긴 오징어 가라아게를 나눠 담고 칠리소스는 어른 접시에만 곁들여요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "오징어를 채 썰고 마늘과 대파를 곱게 다진다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "오징어, 대파, 마늘, 달걀노른자, 밀가루, 물 10g을 섞어 동그랗게 빚는다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "180℃ 기름에 가라아게를 튀겨 아이 몫과 어른 몫을 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "토마토의 껍질을 벗기고 잘게 다진다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "다진 토마토, 식초, 설탕, 물 50g, 고춧가루, 전분을 냄비에 넣고 끓여 어른 가라아게에 곁들인다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 접시에 튀긴 가라아게를 담는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "tomato",
+   "fs_ef7f61f28e",
+   "sugar",
+   "gochugaru",
+   "fs_7ba0bfa9a5"
+  ]
+ },
+ {
+  "combo_id": "F3459",
+  "base_version": 1,
+  "base_content_sha256": "sha256:87aa8b32e36fd15cbf3050f91285d5e59b33712bf233475a6bdccf0e66b48c8e",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "양념파우더는 4단계 소스에만 쓰여 떡을 건진 뒤 나눌 수 있음. 1차의 '떡 끓인 물 소스용 보존'은 원문에 없는 해석이나 의미 변화는 작음."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "떡을 먼저 익혀 건지므로 두부쌈 속재료에 떡볶이 양념이 닿지 않아요.",
+  "evidence": "3단계에서 익은 떡을 건진 뒤 4단계에서 양념파우더 30g으로 소스를 만들고 6단계에서 곁들여요.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "익힌 떡으로 두부쌈을 만들어 나눠 담고 떡볶이 소스는 어른 몫에만 곁들여요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "양배추, 어묵, 파프리카를 길게 썰고 부추를 한 번 데친다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "팬에 식용유를 살짝 두르고 어묵을 볶아 꺼낸 뒤 같은 팬에 소고기 양지를 굽는다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "물에 누들 떡볶이 떡을 넣어 끓이고 익으면 건진다. 떡을 끓인 물은 소스용으로 남긴다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "쌈두부에 소고기, 떡, 어묵, 파프리카, 양배추를 올려 싸고 데친 부추로 묶어 몫을 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "떡을 건진 냄비에 떡볶이양념파우더를 넣고 조려 어른 두부쌈에 곁들인다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 접시에 부추로 묶은 두부쌈을 담는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_059377d88f"
+  ]
+ },
+ {
+  "combo_id": "F3572",
+  "base_version": 1,
+  "base_content_sha256": "sha256:1f65a9229561fb81dcdc87c474164aa5ee5bdd80fb3b70c21818f354f80daebc",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "청양고추를 반죽에 섞기 전에 나누고 소스는 어른만이라 구조는 맞음. 1차의 substitute는 아이 몫에 대체 양념이 없어 before_add가 더 가까우나 outcome은 일치."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "청양고추를 섞기 전에 반죽을 나눠 아이 함박을 빚고 매운 소스도 어른 몫에만 올릴 수 있어요.",
+  "evidence": "1~2단계에서 청양고추 2g을 다른 재료와 다져 반죽하고, 4~6단계에서 고추장 10g과 고춧가루 2g으로 만든 소스를 구운 함박에 올려요.",
+  "target_version": 2,
+  "after_step": 2,
+  "instruction": "청양고추를 섞기 전에 반죽을 나누고 아이 함박은 소금으로만 밑간해 따로 구워요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "닭가슴살, 부침두부, 참나물을 잘게 다진다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "볼에 다진 재료를 넣고 소금으로 밑간한 뒤 아이용 반죽과 어른용 반죽으로 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "청양고추를 잘게 다져 어른 반죽에만 섞는다. 아이 것과 합쳐 모두 네 개가 되도록 둥글게 빚고, 올리브유를 두른 팬에 속까지 익힌다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "고추장, 고춧가루, 알룰로스, 후추, 다진 마늘, 물을 섞어 팬에서 살짝 졸인다. 어른 함박에 소스를 올리고 깨를 뿌린다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 반죽을 둥글게 빚고 청양고추가 닿지 않은 팬에 올리브유를 두르고 속까지 익힌다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "아이 함박을 접시에 담고 깨를 뿌린다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_88d9b16300",
+   "gochujang",
+   "gochugaru",
+   "fs_0ea928e8eb",
+   "pepper",
+   "garlic",
+   "water"
+  ]
+ },
+ {
+  "combo_id": "F3575",
+  "base_version": 1,
+  "base_content_sha256": "sha256:38539566e30d6720c9f36261884bcbc2f45110b5afcc57adda5b899657047e0a",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고춧가루는 2단계 양념장에만 있고 속·반죽에는 없음. 깨 18g은 양념장, 나머지는 마무리로 정확히 나눔."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "소고기는 후추로 밑간하고 고춧가루 양념장은 다 구운 김말이에 따로 올려요.",
+  "evidence": "2단계에서 고춧가루 12g으로 양념장을 만들지만 4~5단계의 속과 반죽에는 쓰지 않고 6단계에서 올려요.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "구운 김말이를 먼저 나누고 고춧가루 양념장은 어른 김말이에만 올려요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "소고기는 키친타월로 핏물을 제거한다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "튀김가루와 물 15ml를 섞어 반죽을 만든다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "소고기를 후추로 밑간해 한입 크기로 다지고 김 위에 올려 돌돌 만다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "김말이에 반죽을 묻혀 식용유를 두른 팬에서 앞뒤로 구운 뒤 몫을 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "다진 쪽파, 다진 마늘, 저염간장, 고춧가루, 깨 18g, 물 4ml를 섞어 양념장을 만든다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "어른 김말이에 양념장을 올리고 남은 깨를 나눠 뿌린다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 김말이를 접시에 담고 마무리용으로 남긴 깨를 나눠 뿌린다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_729784d5de",
+   "garlic",
+   "fs_c83861e42f",
+   "gochugaru"
+  ]
+ },
+ {
+  "combo_id": "F3576",
+  "base_version": 1,
+  "base_content_sha256": "sha256:dfc03b84526cf27d154e7c51129a30b1cd5fe4905b058315287035d56feb5acc",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "머스터드 드레싱과 고추 깐풍 소스가 모두 별도 곁들임. 1차가 어느 말이에 어느 소스를 곁들일지 짝지은 것은 원문에 없는 추정이나 사소함."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "겨자류인 홀그레인 머스터드와 두 고추는 모두 별도 소스에만 들어가요.",
+  "evidence": "1단계의 드레싱에는 머스터드 6g, 5단계의 깐풍 소스에는 청고추와 홍고추가 각각 5g 들어가며 두 소스 모두 6단계에서 곁들여요.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "아이에게는 두 가지 말이를 그대로 담고 머스터드 드레싱과 고추 깐풍 소스는 어른 접시에만 곁들여요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "양상추와 적채를 채 썰어 찬물에 담근다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "데친 느타리버섯과 만가닥버섯, 불린 건표고버섯의 물기를 제거하고 깍둑썰기한다. 예열한 팬에 볶아 진간장과 참기름 3g으로 간한다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "볶은 버섯을 라이스페이퍼에 한입 크기로 싸고 식용유 10g을 두른 팬에 굽는다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "물기를 뺀 양상추와 적채를 라이스페이퍼에 싸고 감태로 말아 한입 크기로 썬다. 두 가지 말이를 각각 아이 몫과 어른 몫으로 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "마요네즈, 홀그레인 머스터드, 파인애플청을 섞어 샐러드 드레싱을 만든다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "식용유 10g에 다진 청고추, 홍고추, 대파, 마늘을 볶는다. 굴 소스, 올리고당, 식초, 참기름 3g을 넣어 깐풍 소스를 만든다.",
+     "minutes": 0
+    },
+    {
+     "no": 3,
+     "text": "어른 감태샐러드말이에는 드레싱을, 버섯말이에는 깐풍 소스를 곁들인다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "감태샐러드말이와 구운 버섯말이를 아이 접시에 함께 담는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_7fd81b7ebb",
+   "fs_9d60a73ea9",
+   "fs_bd726b333c",
+   "fs_1cceba0f0f",
+   "fs_d27663cb37",
+   "green_onion",
+   "fs_7a83acced4",
+   "fs_ce942d1958",
+   "fs_fb9bbebbd9",
+   "fs_ef7f61f28e"
+  ]
+ },
+ {
+  "combo_id": "F3577",
+  "base_version": 1,
+  "base_content_sha256": "sha256:a659f0f9a23a8c088e3f58d0bbece0e3e1199a2740bcc2591d4deeae4f5b9a5a",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고춧가루만 빼고 같은 재료로 아이용 순한 양념을 나눠 만들 수 있고 finishes 누락 없음."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "substitute",
+  "reason": "양념을 채소와 배에 버무리기 전에 나누면 원래 재료만으로 아이용 양념을 만들 수 있어요.",
+  "evidence": "3단계에서 고춧가루 8g을 다른 양념과 섞고 5단계에서 부추, 양파, 배에 버무려요.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "고춧가루를 넣기 전에 양념을 나눠 아이 몫의 부추와 배는 순한 양념으로 따로 버무려요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "부추를 다듬어 5~6cm로 썰고 양파는 뿌리와 껍질을 제거해 얇게 채 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "배는 껍질을 벗겨 여덟 등분하고 씨를 제거해 편으로 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "다진 마늘, 멸치액젓, 저염간장, 레몬즙, 통깨 2g을 섞어 아이용과 어른용 양념으로 나눈다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "부추, 양파, 배의 물기를 제거해 아이용과 어른용 볼에 나눠 담는다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "어른용 양념에 고춧가루를 섞어 어른 몫의 부추, 양파, 배와 버무린다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "접시에 담고 마무리용 통깨를 나눠 뿌린다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫의 부추, 양파, 배에 덜어 둔 순한 양념을 넣고 버무린다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "접시에 담고 마무리용 통깨를 나눠 뿌린다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "gochugaru"
+  ]
+ },
+ {
+  "combo_id": "F3578",
+  "base_version": 1,
+  "base_content_sha256": "sha256:17ef54cb3e40b7452674d5e362546179038d5d5b1d6aa621a4de10c4b1cb154a",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고춧가루가 5단계에서 뒤늦게 더해지므로 데친 뒤 나누고 아이 몫은 어간장만 쓰면 됨. 1차의 substitute와 유형만 다르고 구조는 맞음."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "열무와 톳을 모두 데친 뒤 양념하므로 아이 몫은 원래 재료인 어간장으로 따로 버무릴 수 있어요.",
+  "evidence": "1~3단계에서 톳과 열무를 데치고 5단계에서 고춧가루 2g과 어간장을 넣어 버무려요.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "데친 열무와 톳을 나눠 아이 몫은 어간장으로 버무리고 고춧가루는 어른 몫에만 넣어요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "톳을 물에 여러 번 씻고 끓는 물에 살짝 데쳐 물기를 제거한다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "열무를 3cm로 썰어 끓는 물에 살짝 데친 뒤 물기를 제거한다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "마늘과 생강을 잘게 다진다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "열무, 톳, 마늘, 생강을 아이용과 어른용 볼에 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "어른 몫에 고춧가루와 어간장을 넣어 버무리고 접시에 담아 통깨를 뿌린다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 몫은 어간장으로 간해 버무리고 접시에 담아 통깨를 뿌린다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "gochugaru"
+  ]
+ },
+ {
+  "combo_id": "F3764",
+  "base_version": 1,
+  "base_content_sha256": "sha256:3ccd356e9424f74bca2c920fb4f724d550ae2dc757aa065405c87452402753d6",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "홍고추 5g은 육수·롤에 들어가지 않는 마무리 고명이라 어른 그릇에만 올리면 됨."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "adult_bowl",
+  "reason": "홍고추는 육수나 삼계롤에 들어가지 않고 마지막에 얹는 고명이에요.",
+  "evidence": "5단계에서 홍고추 5g을 고명으로 썰고 6단계에서 완성된 삼계롤과 육수 위에 올려요.",
+  "target_version": 2,
+  "after_step": 5,
+  "instruction": "삼계롤과 육수를 그릇에 나눠 담고 잘게 썬 홍고추 고명은 어른 그릇에만 올려요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "손질한 닭뼈를 팬에 살짝 굽고 물, 육수용 대파, 양파, 마늘, 생강과 함께 냄비에서 30분간 끓인다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "쿠스쿠스에 뜨거운 닭뼈육수를 잠길 만큼 붓고 10분간 익힌 뒤 포크로 푼다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "남은 닭뼈육수에 들깻가루를 넣고 한소끔 끓인다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "손질한 닭다리살에 소금과 후추로 간하고 랩 위에 넓게 편다. 밤, 은행, 대추를 올려 돌돌 말고 15분간 찐 뒤 식힌다.",
+    "minutes": 0
+   },
+   {
+    "no": 5,
+    "text": "삼계롤을 한입 크기로 썰고 고명용 대파를 잘게 썬다. 삼계롤과 육수를 두 그릇에 나눠 담는다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "홍고추를 잘게 썰어 어른 그릇에 쿠스쿠스, 대파와 함께 올린다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 그릇에는 쿠스쿠스와 대파를 올린다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_d27663cb37"
+  ]
+ },
+ {
+  "combo_id": "F3768",
+  "base_version": 1,
+  "base_content_sha256": "sha256:29486d9460f727c2b2c5bdb1ec61f5d3ac61ce58a74c5c0d5561c6f1ca6245df",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고추기름 반죽과 청양고추 소는 세 번째 송편에만 쓰여 나머지 두 종류로 아이 몫이 완성됨. 반죽·소 분배와 굽기 순서도 원문 의미 유지."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "before_add",
+  "reason": "세 종류 중 한 종류에만 고추기름 반죽과 청양고추 소를 함께 쓰므로 나머지 두 종류로 아이 몫을 완성할 수 있어요.",
+  "evidence": "1~3단계에서 세 반죽과 소를 나누고 고추기름 반죽에만 청양고추 소를 넣어요. 4단계에서 송편을 구우므로 순한 두 종류를 먼저 구워 덜 수 있어요.",
+  "target_version": 2,
+  "after_step": 5,
+  "instruction": "기본 송편과 치자 송편을 먼저 구워 아이 몫을 덜고 고추기름·청양고추 송편은 그 뒤에 구워요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "멥쌀가루와 소금을 체 쳐 세 볼에 나눈다. 한 볼은 그대로, 한 볼은 치자가루를 넣어 익반죽하고 세 번째 볼은 남겨 둔다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "다진 배추를 세 몫으로 나눈다. 한 몫은 콩가루와 구운 호두 10g을 넣고, 한 몫은 레몬즙을 넣어 각각 볶아 물기를 뺀다. 세 번째 몫은 남겨 둔다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "반죽을 45g씩 떼어 기본 반죽에는 콩가루·호두 소를, 치자 반죽에는 레몬즙 소를 넣어 송편을 빚는다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "별도 팬에서 올리고당과 구운 호두 5g을 조린다. 다진 양송이버섯, 마늘, 양파, 통후추, 무염 버터를 볶다가 우유와 생크림을 넣고 끓여 소스를 만든다.",
+    "minutes": 0
+   },
+   {
+    "no": 5,
+    "text": "팬에 식용유를 두르고 기본 송편과 치자 송편을 먼저 굽는다. 아이 몫을 깨끗한 그릇에 덜어 둔다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "남겨 둔 쌀가루에 고추기름을 넣어 익반죽한다. 남은 배추에 청양고추를 넣어 볶고 물기를 뺀다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "고추기름 반죽을 45g씩 떼어 청양고추 소를 넣고 빚어 식용유를 두른 팬에 굽는다.",
+     "minutes": 0
+    },
+    {
+     "no": 3,
+     "text": "어른 그릇에 생크림 소스와 세 종류의 송편을 담고 다진 대파, 통깨, 조린 호두를 올린다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "덜어 둔 기본 송편과 치자 송편에 생크림 소스를 곁들이고 다진 대파, 통깨, 조린 호두를 올린다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_7289da74e1",
+   "fs_88d9b16300"
+  ]
+ },
+ {
+  "combo_id": "F3770",
+  "base_version": 1,
+  "base_content_sha256": "sha256:d300971639ee4079fb6596bf3560416c3ce39715f9a1de60c5ad68c4f2056f27",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "청양고추·고추장은 가스파초 소스에만 있음. 아이 몫이 소스 없이 담기는 점은 아쉬우나 규칙상 문제 없음(소스에서 고추류만 뺀 아이용도 가능)."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "청양고추와 고추장은 따로 가는 소스에만 들어가고 면과 닭고기는 각각 삶아 그릇에서 합쳐요.",
+  "evidence": "2단계에서 청양고추 4g과 고추장 5g을 소스에 갈고, 4~5단계에서 따로 익힌 닭과 면에 6단계가 되어서야 소스를 뿌려요.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "삶은 쫄면과 고명을 나눠 담고 청양고추·고추장을 넣어 간 가스파초 소스는 어른 그릇에만 뿌려요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "양배추와 양파를 채 썰고 오이는 어슷하게 썬다. 닭가슴살의 기름기와 물기를 제거한다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "팬에 올리브유 10g을 두르고 빵가루를 바삭하게 볶아 꺼낸다. 같은 팬에 식용유를 두르고 양파 100g을 갈색이 나도록 볶는다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "닭가슴살에 잠길 만큼 물을 부어 센 불에서 삶고, 익으면 식혀 곱게 찢어 후춧가루와 참기름으로 간한다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "쫄면 사리를 삶아 찬물에 헹궈 식힌 뒤 아이 그릇과 어른 그릇에 나눠 담는다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "토마토, 빨간 파프리카, 청양고추를 한입 크기로 썬다. 양파 50g, 바질 4장, 다진 마늘, 올리브유 20g, 화이트와인식초, 고추장, 소금과 함께 곱게 간다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "어른 쫄면에 가스파초 소스를 뿌리고 양배추, 오이, 닭가슴살, 볶은 빵가루, 볶은 양파와 고명용 바질을 나눠 올린다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 쫄면에 양배추, 오이, 참기름으로 간한 닭가슴살, 볶은 빵가루, 볶은 양파와 고명용 바질을 나눠 올린다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "tomato",
+   "fs_5b8abfa065",
+   "fs_88d9b16300",
+   "garlic",
+   "fs_236fc22138",
+   "gochujang",
+   "salt"
+  ]
+ },
+ {
+  "combo_id": "F3771",
+  "base_version": 1,
+  "base_content_sha256": "sha256:59f9c372ea2ed12baa7afe60ac270a883d8a216c35cd2f670c0b107498ab7c98",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "쌈장은 4단계 돼지고기 속에만 있어 볶기 전에 나누면 아이 몫에 매운 재료가 없음. 쌈장 1인분 7.5g이라 together 불가 계산도 맞음."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "substitute",
+  "reason": "쌈장은 돼지고기 속에만 들어가므로 속을 볶기 전에 나누면 같은 밥과 순두부로 아이 몫을 만들 수 있어요.",
+  "evidence": "4단계에서 돼지고기와 쌈장 15g을 함께 볶고 5단계에서 속을 감싸요. 추정 2인분 기준 쌈장은 1인분에 7.5g이에요.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "돼지고기 속을 볶기 전에 나눠 아이 몫은 원래 양념에서 쌈장만 빼고 따로 볶아요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "다진 돼지고기의 핏물과 순두부의 물기를 제거하고 건곤드레나물을 물에 약 12시간 불린다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "불린 곤드레나물을 잘게 다져 참기름 15g, 다진 마늘 15g과 함께 볶아 식힌 뒤 따뜻한 현미밥과 섞는다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "감자전분, 올리브유, 레몬즙, 순두부를 믹서에 섞은 뒤 팬에 넣고 약한 불로 볶아 식힌다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "돼지고기와 속에 쓸 식용유 20g, 다진 마늘 15g, 후추 4g, 알룰로스를 아이용과 어른용으로 나눈다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "어른용 식용유에 어른 몫의 돼지고기, 마늘, 후추, 알룰로스와 쌈장을 넣고 고기가 익도록 볶아 식힌다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "고기 속을 볶은 순두부로 감싸 곤드레나물밥에 넣고 둥글게 빚는다. 밀가루, 달걀, 빵가루를 차례로 묻혀 아이 몫을 먼저 튀겨 꺼낸 뒤 180℃ 기름에서 1분간 튀긴다.",
+     "minutes": 0
+    },
+    {
+     "no": 3,
+     "text": "간장, 참기름 15g, 다진 마늘 5g, 후추 1g, 다진 대파를 끓이고 전분물로 농도를 맞춰 두 몫에 쓸 소스를 만든다. 어른 아란치니에 소스를 뿌리고 얇게 썬 참외를 올린다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "깨끗한 팬에 아이용 식용유를 두르고 아이 몫의 돼지고기, 마늘, 후추, 알룰로스를 함께 넣어 고기가 익도록 볶아 식힌다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "아이 고기 속을 볶은 순두부로 감싸 곤드레나물밥에 넣고 둥글게 빚는다. 밀가루, 달걀, 빵가루를 차례로 묻혀 180℃ 기름에서 아이 몫부터 1분간 튀겨 꺼낸다.",
+     "minutes": 0
+    },
+    {
+     "no": 3,
+     "text": "아이 아란치니에도 간장 소스를 뿌리고 얇게 썬 참외를 올린다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_4d9c45b3a6"
+  ]
+ },
+ {
+  "combo_id": "F3772",
+  "base_version": 1,
+  "base_content_sha256": "sha256:24170461bc38eacd005995a4fef5480da73667fa0d4c898a489f77c07318d9a9",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-astra",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "date": "2026-12-08",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고춧가루는 3단계 대구살 조리 뒤 4단계 가루 고명에만 들어가 익힌 대구살을 나눈 뒤 어른만 뿌리면 됨."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "adult_bowl",
+  "reason": "고춧가루는 대구를 익힌 뒤 뿌리는 가루 고명에만 들어가요.",
+  "evidence": "3단계에서 대구살을 조리한 뒤 4단계에서 고춧가루 5g, 통깨, 가다랑어포, 양파가루를 빻아 뿌려요.",
+  "target_version": 2,
+  "after_step": 3,
+  "instruction": "익힌 대구살을 먼저 나눠 고춧가루를 섞어 빻은 가루는 어른 몫의 대구살에만 뿌려요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "실온의 녹차에 건다시마를 넣는다. 콩나물과 달래를 씻어 손질하고 대구살은 한입 크기로 잘라 물기를 제거한다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "콩나물을 2분간 데쳐 물기를 빼고 현미밥, 콩나물밥 양념과 함께 팬에 볶는다. 불을 끄고 가다랑어포 5g과 잘게 자른 달래를 섞는다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "대구살 양념을 섞어 대구살을 넣고 전자레인지로 조리한 뒤 아이 몫과 어른 몫으로 나눈다. 원문 조리 시간은 700W 기준 3분이다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 1,
+     "text": "통깨, 남은 가다랑어포 5g, 양파가루, 고춧가루를 곱게 빻아 어른 대구살에 뿌린다.",
+     "minutes": 0
+    },
+    {
+     "no": 2,
+     "text": "어른 그릇에 콩나물밥, 대구살, 달걀지단을 담고 다시마를 건져 따뜻하게 데운 녹차물을 붓는다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 1,
+     "text": "아이 그릇에 콩나물밥, 따로 덜어 둔 대구살, 달걀지단을 담고 다시마를 건져 따뜻하게 데운 녹차물을 붓는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_766fcde813",
+   "fs_5718607003",
+   "gochugaru"
+  ]
  }
 ]
