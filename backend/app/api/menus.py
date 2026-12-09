@@ -41,6 +41,9 @@ MenuListStatus = Literal[
 ChildSplit = Literal["together", "split", "pending"]
 MenuRole = Literal["one_dish", "main", "soup", "side", "kimchi", "unknown"]
 Cuisine = Literal["한식", "양식", "중식", "일식", "동남아", "퓨전", "기타"]
+Course = Literal["main", "side"]
+CookMethod = Literal["국·탕", "찌개·전골", "볶음", "조림", "구이·전", "무침·나물", "찜", "기타"]
+MainIngredient = Literal["고기", "해산물", "달걀·두부", "채소", "기타"]
 ConfirmationCode = Literal["allergy_unknown", "allergy_status_unknown", "label_unconfirmed"]
 MenuID = Annotated[str, Path(pattern=r"^[a-zA-Z0-9_-]{1,64}$")]
 User = Annotated[AuthenticatedUser | None, Depends(get_authenticated_user)]
@@ -60,6 +63,11 @@ class MenuListQuery(BaseModel):
     child_split: ChildSplit | None = None
     role: MenuRole | None = None
     cuisine: Cuisine | None = None
+    # #316 메인/사이드 tab and filters; repeat a key for OR.
+    course: Course | None = None
+    cooking_method: list[CookMethod] = []
+    main_ingredient: list[MainIngredient] = []
+    keep: bool | None = None
     offset: Annotated[int, Field(ge=0, le=2**31 - 1)] = 0
     limit: Annotated[int, Field(ge=1, le=50)] = 20
 
@@ -80,8 +88,12 @@ class ReviewedMenu(BaseModel):
     time_measured: bool
     # #309: together (함께 먹기) | split (매운 양념 전 분리 안내 있음) | pending (분리 판단 대기).
     child_split: ChildSplit
-    # #316 facts (AI estimate), null until classified.
+    # #316 facts, null until classified (menu_class.py).
+    course: Course | None = None
     role: MenuRole | None = None
+    cooking_method: CookMethod | None = None
+    main_ingredient: MainIngredient | None = None
+    keep: bool | None = None
     cuisine: Cuisine | None = None
     needs_confirmation: list[ConfirmationCode]
     confirmation: ConfirmationState
@@ -265,6 +277,10 @@ def list_reviewed_menus(
                 child_split=query.child_split,
                 role=query.role,
                 cuisine=query.cuisine,
+                course=query.course,
+                cooking_methods=query.cooking_method,
+                main_ingredients=query.main_ingredient,
+                keep=query.keep,
             )
             stored = read_menu_confirmations(
                 connection, household_id, [item["menu_id"] for item in result["items"]]

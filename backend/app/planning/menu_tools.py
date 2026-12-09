@@ -14,7 +14,14 @@ from app.planning.child_split import STATUSES as CHILD_SPLIT_STATUSES
 from app.planning.child_split import child_split_status
 from app.planning.conditions import ProductFacts, _product_facts, parse
 from app.planning.measures import household_reading
-from app.planning.menu_class import CUISINES, ROLES, vegetable_forms
+from app.planning.menu_class import (
+    COOK_METHODS,
+    COURSES,
+    CUISINES,
+    MAIN_INGREDIENTS,
+    ROLES,
+    vegetable_forms,
+)
 from app.planning.planner import active_rows
 from app.planning.quantities import merge_amounts
 from app.planning.rules import _entry, check_combo, row_codes
@@ -845,6 +852,10 @@ class R3MenuTools:
         child_split=None,
         role=None,
         cuisine=None,
+        course=None,
+        cooking_methods=(),
+        main_ingredients=(),
+        keep=None,
     ):
         """Menus a parent may browse before the family confirmation (사전 확인·후보군) and
         for favorite chips and search (기획서 30·32쪽). R3 draft until the R2·R3·R6
@@ -858,6 +869,9 @@ class R3MenuTools:
         keeps only menus with that status: together | split | pending (a fact, not a
         heat level; see ``child_split.py``). ``role`` and ``cuisine`` (#316) keep only
         menus with that fact (``menu_class.py``); unclassified menus never match.
+        ``course`` (main | side) picks the 메인/사이드 tab. ``cooking_methods`` and
+        ``main_ingredients`` keep menus matching any listed value (OR inside a group,
+        AND across groups); ``keep=True`` keeps only 밑반찬.
         Order: favorites, then name
         (temporary until #240 decides the order).
 
@@ -881,6 +895,10 @@ class R3MenuTools:
                 child_split=child_split,
                 role=role,
                 cuisine=cuisine,
+                course=course,
+                cooking_methods=cooking_methods,
+                main_ingredients=main_ingredients,
+                keep=keep,
             )
         if (
             type(offset) is not int  # bool is an int subclass: reject True/False
@@ -899,6 +917,15 @@ class R3MenuTools:
             raise ValueError("unknown menu role")
         if cuisine is not None and cuisine not in CUISINES:
             raise ValueError("unknown cuisine")
+        if course is not None and course not in COURSES:
+            raise ValueError("unknown course")
+        cooking_methods, main_ingredients = set(cooking_methods), set(main_ingredients)
+        if not cooking_methods <= set(COOK_METHODS):
+            raise ValueError("unknown cooking method")
+        if not main_ingredients <= set(MAIN_INGREDIENTS):
+            raise ValueError("unknown main ingredient")
+        if keep not in (None, True, False):
+            raise ValueError("keep must be true or false")
         result = {"status": None, "total": 0, "items": [], "next_offset": None}
         cond = self._conditions({**conditions, "school_meal": None, "challenge": None}, ())
         if cond.invalid_fields:
@@ -922,9 +949,20 @@ class R3MenuTools:
             menus = [c for c in menus if MAIN_FOOD_GROUPS.get(c["main_category"]) == food_group]
         if child_split is not None:
             menus = [c for c in menus if child_split_status(c) == child_split]
-        for key, value in (("role", role), ("cuisine", cuisine)):
+        for key, value in (
+            ("role", role),
+            ("cuisine", cuisine),
+            ("course", course),
+            ("keep", keep),
+        ):
             if value is not None:
                 menus = [c for c in menus if (c.get("menu_class") or {}).get(key) == value]
+        for key, values in (
+            ("cooking_method", cooking_methods),
+            ("main_ingredient", main_ingredients),
+        ):
+            if values:
+                menus = [c for c in menus if (c.get("menu_class") or {}).get(key) in values]
         if not menus:
             return {**result, "status": "not_found"}
         favorites = set(favorite_menu_ids)
@@ -968,9 +1006,18 @@ class R3MenuTools:
                 "cooking_confirmed": combo["status"] == "verified",
                 "time_measured": (combo.get("time") or {}).get("measured") is True,
                 "child_split": child_split_status(combo),
-                # #316 facts (AI estimate); None until the menu is classified.
-                "role": (combo.get("menu_class") or {}).get("role"),
-                "cuisine": (combo.get("menu_class") or {}).get("cuisine"),
+                # #316 facts; None until the menu is classified.
+                **{
+                    key: (combo.get("menu_class") or {}).get(key)
+                    for key in (
+                        "course",
+                        "role",
+                        "cooking_method",
+                        "main_ingredient",
+                        "keep",
+                        "cuisine",
+                    )
+                },
                 "needs_confirmation": sorted({item["code"] for item in confirm}),
             },
             confirm,

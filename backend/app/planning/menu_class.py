@@ -1,32 +1,163 @@
-"""Menu facts for the list (#316): role, cuisine and how each vegetable goes in.
+"""Menu facts for the list (#316): course, role, cooking method, main ingredient.
 
-Facts, not judgments: nothing here filters or scores a recommendation (the role's
-effect on dinner candidates waits for the #316 A/B/C decision).
+Facts, not judgments: nothing here scores a recommendation.
 
-- ``role``: the source dish type (식품안전나라 RCP_PAT2) decides 일품·밥 → one_dish and
-  국&찌개 → soup. For its 반찬, an AI estimate asks whether a meal restaurant sells the
-  recipe as a menu item (main), serves it as a side (side) or as kimchi·pickle (kimchi).
-- ``cuisine``: AI estimate.
-- ``vegetables``: form (whole·cut·minced·ground) and position (separate·on_top·mixed·
-  main) with the source step; vegetables used only for stock and taken out are listed
-  in ``stock_only_ids`` instead.
+Main/side (``course``), decided by code in this order (sources on #316):
 
-Records (``reviews/menu_class.json``) are one-model AI estimates, never a person's
-review, and apply only to the exact content they read (same hash as ``ai_review``).
+1. 식품안전나라 RCP_PAT2 '일품'·'밥' (one dish) → main. 어린이급식관리지원센터 menus
+   serve 일품·국·부찬·김치 on one-dish days, so the dish takes the 주찬 place.
+2. 밑반찬 (장조림·자반·장아찌·젓갈·마른 반찬, ``keep``) → side. 만개의레시피 lists
+   밑반찬 apart from 메인반찬; meaning from 한국민족문화대백과 '밑반찬'.
+3. 김치 (김치·깍두기·동치미·겉절이·섞박지·소박이) → side: its own place in a meal.
+4. Otherwise, soups included: the main ingredient (heaviest row that is not seasoning,
+   water or stock-only) is meat, fish, seafood, egg or tofu → main, else side. 급식 주찬
+   is the protein dish and 부찬 the vegetable dish.
+
+``role`` keeps the dish kind: one_dish, soup (RCP_PAT2 국&찌개), kimchi, or main/side
+for the rest. Ingredient kinds come from ``reviews/ingredient_kind.json`` (name rules,
+then an AI estimate for the rest). When no row has a weight, an AI-picked
+``main_ingredient_id`` in the record is used instead.
+
+AI facts in ``reviews/menu_class.json``: ``cuisine``, ``vegetables`` (form·position·
+step) and ``stock_only_ids``. They are one-model estimates, never a person's review,
+and apply only to the exact content they read (same hash as ``ai_review``).
 """
 
+import json
+import re
+from functools import cache
 from typing import Any
 
 from app.planning.catalog import DATA_DIR, CatalogError
 
 MENU_CLASS = DATA_DIR / "reviews" / "menu_class.json"
+INGREDIENT_KIND = DATA_DIR / "reviews" / "ingredient_kind.json"
 ROLES = ("one_dish", "main", "soup", "side", "kimchi", "unknown")
+COURSES = ("main", "side")
+COOK_METHODS = ("국·탕", "찌개·전골", "볶음", "조림", "구이·전", "무침·나물", "찜", "기타")
+MAIN_INGREDIENTS = ("고기", "해산물", "달걀·두부", "채소", "기타")
 CUISINES = ("한식", "양식", "중식", "일식", "동남아", "퓨전", "기타")
 FORMS = ("whole", "cut", "minced", "ground")
 POSITIONS = ("separate", "on_top", "mixed", "main")
-SOURCE_ROLES = {"일품": "one_dish", "밥": "one_dish", "국&찌개": "soup"}
+SOURCE_CATEGORIES = ("반찬", "국&찌개", "일품", "밥", "후식", "기타")
 PERSON_FIELDS = frozenset({"reviewed_by", "cross_checked_by"})
-REQUIRED = ("combo_id", "version", "content_sha256", "method", "model", "date", "role", "cuisine")
+REQUIRED = (
+    "combo_id",
+    "version",
+    "content_sha256",
+    "method",
+    "model",
+    "date",
+    "source_category",
+    "cuisine",
+)
+
+# Ingredient kind → main-ingredient filter value. Protein kinds make a 주찬 (main).
+KIND_GROUPS = {
+    "육류": "고기",
+    "가공육": "고기",
+    "생선": "해산물",
+    "해산물": "해산물",
+    "어묵": "해산물",
+    "달걀": "달걀·두부",
+    "두부·콩": "달걀·두부",
+    "채소": "채소",
+    "버섯": "채소",
+    "해조류": "채소",
+}
+PROTEIN_GROUPS = frozenset({"고기", "해산물", "달걀·두부"})
+NOT_MAIN_KINDS = frozenset({"양념·기름", "물·육수"})
+KEEP = re.compile(r"장조림|자반|장아찌|젓갈|멸치.*볶음|진미채|부각|무말랭이")
+KIMCHI = re.compile(r"김치|깍두기|동치미|겉절이|섞박지|소박이")
+# Dishes cooked with kimchi (김치볶음, 김치전, 백김치조림) are not kimchi.
+NOT_KIMCHI = re.compile(r"찌개|전골|볶음|구이|조림|찜|전$|부침|말이|롤|샐러드")
+# Checked in order on the menu name; the first match wins.
+NAME_METHODS = (
+    ("찌개·전골", re.compile(r"찌개|전골")),
+    ("무침·나물", re.compile(r"무침|나물|생채|겉절이|초절임|냉채|샐러드|초회|소박이")),
+    ("조림", re.compile(r"조림")),
+    ("볶음", re.compile(r"볶음|복음|볶이|잡채|두루치기")),
+    ("찜", re.compile(r"찜")),
+    (
+        "구이·전",
+        re.compile(r"구이|부침|스테이크|떡갈비|까스|가스|커틀렛|튀김|강정|지짐|전(?:$|[\s,&과와])"),
+    ),
+)
+COOKING_TYPE_METHODS = {"구이": "구이·전", "볶음": "볶음", "찜": "찜"}
+
+
+@cache
+def ingredient_kinds() -> dict[str, str]:
+    """ingredient_id → kind from ``reviews/ingredient_kind.json`` (empty if missing)."""
+    if not INGREDIENT_KIND.exists():
+        return {}
+    return {r["ingredient_id"]: r["kind"] for r in json.loads(INGREDIENT_KIND.read_text("utf-8"))}
+
+
+def _weight(row: dict[str, Any]) -> float | None:
+    amount = row.get("amount") or {}
+    fixed = amount.get("fixed") or amount.get("per_person") or amount.get("adult")
+    if amount.get("unit") in ("g", "ml") and isinstance(fixed, dict):
+        return fixed.get("max") or fixed.get("min")
+    return None
+
+
+def main_ingredient(
+    combo: dict[str, Any], record: dict[str, Any], kinds: dict[str, str]
+) -> tuple[str | None, str]:
+    """(ingredient_id, basis): the heaviest row that is not seasoning, water or stock-only.
+
+    ``basis`` is ``weight`` or, when no such row has a weight, ``ai_estimate`` from the
+    record's ``main_ingredient_id``; (None, "none") when neither is known.
+    """
+    skip = set(record.get("stock_only_ids", []))
+    best = None
+    for row in combo["ingredients"]:
+        iid = row["ingredient_id"]
+        if iid in skip or kinds.get(iid) in NOT_MAIN_KINDS:
+            continue
+        weight = _weight(row)
+        if weight and (best is None or weight > best[0]):
+            best = (weight, iid)
+    if best:
+        return best[1], "weight"
+    if record.get("main_ingredient_id"):
+        return record["main_ingredient_id"], "ai_estimate"
+    return None, "none"
+
+
+def classify(
+    combo: dict[str, Any], record: dict[str, Any], kinds: dict[str, str]
+) -> dict[str, Any]:
+    """Course, role, cooking method, main ingredient and ``keep`` by the rules above."""
+    name = combo["name"]
+    category = record["source_category"]
+    main_id, basis = main_ingredient(combo, record, kinds)
+    group = KIND_GROUPS.get(kinds.get(main_id or ""), "기타") if main_id else "기타"
+    keep = bool(KEEP.search(name))
+    if category in ("일품", "밥"):
+        role, course = "one_dish", "main"
+    elif KIMCHI.search(name) and category != "국&찌개" and not NOT_KIMCHI.search(name):
+        role, course = "kimchi", "side"
+    else:
+        course = "side" if keep or group not in PROTEIN_GROUPS else "main"
+        role = "soup" if category == "국&찌개" else course
+    if category == "국&찌개":
+        method = "찌개·전골" if re.search(r"찌개|전골", name) else "국·탕"
+    elif category == "밥":  # 콩나물밥 is rice, not 나물
+        method = COOKING_TYPE_METHODS.get(combo.get("cooking_type"), "기타")
+    else:
+        method = next((m for m, rx in NAME_METHODS if rx.search(name)), None)
+        method = method or COOKING_TYPE_METHODS.get(combo.get("cooking_type"), "기타")
+    return {
+        "course": course,
+        "role": role,
+        "cooking_method": method,
+        "main_ingredient": group,
+        "main_ingredient_id": main_id,
+        "main_ingredient_basis": basis,
+        "keep": keep,
+    }
 
 
 def _problems(record: dict[str, Any], rows: set[str]) -> list[str]:
@@ -34,8 +165,8 @@ def _problems(record: dict[str, Any], rows: set[str]) -> list[str]:
     problems += sorted(PERSON_FIELDS & record.keys())
     if record.get("method") != "ai_estimate":
         problems.append("method")
-    if record.get("role") not in ROLES:
-        problems.append("role")
+    if record.get("source_category") not in SOURCE_CATEGORIES:
+        problems.append("source_category")
     if record.get("cuisine") not in CUISINES:
         problems.append("cuisine")
     for veg in record.get("vegetables", []):
@@ -43,6 +174,8 @@ def _problems(record: dict[str, Any], rows: set[str]) -> list[str]:
             problems.append(f"vegetable {veg.get('ingredient_id')}")
     listed = [v.get("ingredient_id") for v in record.get("vegetables", [])]
     listed += record.get("stock_only_ids", [])
+    if record.get("main_ingredient_id"):
+        listed.append(record["main_ingredient_id"])
     if not set(listed) <= rows:
         problems.append("unknown ingredient")
     return problems
@@ -52,6 +185,7 @@ def attach_menu_classes(
     combos: list[dict[str, Any]],
     records: list[dict[str, Any]],
     base_hashes: dict[tuple[str, int], str],
+    kinds: dict[str, str] | None = None,
 ) -> None:
     """Give each menu its record as ``menu_class``. A record whose hash no longer
     matches is ignored; an incomplete one or one with a person field stops loading."""
@@ -64,10 +198,11 @@ def attach_menu_classes(
             raise CatalogError(f"menu_class {record.get('combo_id')}: {problems}")
         if base_hashes.get(key) != record["content_sha256"]:
             continue
-        combo["menu_class"] = {
-            k: record.get(k, [])
-            for k in ("role", "role_evidence", "cuisine", "vegetables", "stock_only_ids")
-        } | {"basis": "ai_estimate", "model": record["model"], "date": record["date"]}
+        combo["menu_class"] = (
+            {k: record.get(k, []) for k in ("cuisine", "vegetables", "stock_only_ids")}
+            | {"basis": "ai_estimate", "model": record["model"], "date": record["date"]}
+            | classify(combo, record, ingredient_kinds() if kinds is None else kinds)
+        )
 
 
 def vegetable_forms(combo: dict[str, Any]) -> dict[str, dict[str, Any]]:
