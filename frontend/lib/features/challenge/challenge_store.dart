@@ -188,12 +188,17 @@ class ChallengeStore extends ChangeNotifier {
   // ── 목록에 없는 채소 검수 요청(#213, R6 challenge/requests) ──
   List<VegetableRequest> requests = const [];
   bool requesting = false;
+  int _reqGen = 0; // 목록 조회·요청 접수마다 증가: 접수보다 먼저 시작한 조회 결과를 버린다(PR 333 리뷰)
 
   /// 부모의 검수 요청 목록을 받는다. 실패해도 고르기 화면은 그대로 쓴다(목록만 비어 보인다).
   Future<void> loadRequests() async {
     if (!live || !isParent) return;
+    final gen = ++_reqGen;
     try {
-      requests = await api!.vegetableRequests(hid!);
+      final list = await api!.vegetableRequests(hid!);
+      // 그사이 다른 조회가 시작됐거나 새 요청이 접수됐으면, 이 목록은 그보다 오래된 것이라 덮어쓰지 않는다
+      if (gen != _reqGen || _disposed) return;
+      requests = list;
       _notify();
     } on ApiException {
       // 요청 목록은 보조 정보라 조용히 넘긴다. 다음 요청·새로고침 때 다시 받는다.
@@ -210,6 +215,7 @@ class ChallengeStore extends ChangeNotifier {
     _notify();
     try {
       final r = await api!.requestVegetable(hid!, name);
+      _reqGen++; // 접수 전에 시작한 목록 조회가 늦게 와도 방금 접수한 채소를 지우지 않게 한다
       requests = [r, for (final x in requests) if (x.vegetable != r.vegetable) x];
       return null;
     } on ApiException catch (e) {

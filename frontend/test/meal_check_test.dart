@@ -10,6 +10,7 @@ import 'package:http/testing.dart';
 import 'package:mobile/app/app_model.dart';
 import 'package:mobile/app/session.dart';
 import 'package:mobile/data/meal_record_models.dart';
+import 'package:mobile/data/models.dart';
 import 'package:mobile/features/today/meal_record_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -166,6 +167,81 @@ void main() {
     await _pump(tester, member);
     expect(find.text('기록했어요'), findsOneWidget);
     expect(find.text('기록 고치기'), findsNothing);
+  });
+
+  testWidgets('저녁 이력에서 고친 뒤 홈으로 돌아와도 홈 카드가 같은 새 작업의 질문을 보여 준다(PR 333 리뷰)', (tester) async {
+    final server = _Server();
+    final m = await _model(server);
+    addTearDown(m.dispose);
+    await tester.pump(const Duration(milliseconds: 50));
+    // 홈이 들고 있는 어제 계획(b1)과, 같은 계획을 연 저녁 이력 화면의 카드
+    m.dinner.yesterdayPlan = DinnerPlanDetail.fromJson({
+      'plan_id': 'p1',
+      'meal_date': '2026-12-01',
+      'version': 1,
+      'status': 'approved',
+      'menu': {'name': '두부 채소 카레'},
+      'meal_record_jobs': [
+        {'child_id': 'k1', 'job_id': 'b1'}
+      ],
+    });
+    const kid = KidView('k1', '하늘', 'kid');
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: AppScope(
+          model: m,
+          child: SingleChildScrollView(
+            child: Column(children: [
+              ListenableBuilder(
+                listenable: m.dinner,
+                builder: (context, _) => Column(children: [
+                  for (final (_, jobId) in m.dinner.yesterdayPlan!.mealRecordJobs)
+                    MealRecordCard(key: ValueKey('home-$jobId'), jobId: jobId, kid: kid, mealDate: '2026-12-01', planId: 'p1'),
+                ]),
+              ),
+              const MealRecordCard(key: ValueKey('history'), jobId: 'b1', kid: kid, mealDate: '2026-12-01', planId: 'p1'),
+            ]),
+          ),
+        ),
+      ),
+    ));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('기록했어요'), findsNWidgets(2));
+
+    // 이력 화면 카드에서 고친다
+    await tester.tap(find.text('기록 고치기').last);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(server.checks.length, 1);
+    expect(m.dinner.yesterdayPlan!.mealRecordJobs, [('k1', 'b2')]);
+    expect(find.text('하늘이 저녁을 먹었나요?'), findsNWidgets(2));
+    expect(find.text('기록했어요'), findsNothing);
+  });
+
+  testWidgets('다른 계획이나 이미 같은 작업이면 홈 계획을 바꾸지 않는다', (tester) async {
+    final m = await _model(_Server());
+    addTearDown(m.dispose);
+    final p = DinnerPlanDetail.fromJson({
+      'plan_id': 'p1',
+      'meal_date': '2026-12-01',
+      'version': 1,
+      'status': 'approved',
+      'menu': {'name': '두부 채소 카레'},
+      'meal_record_jobs': [
+        {'child_id': 'k1', 'job_id': 'b1'},
+        {'child_id': 'k2', 'job_id': 'c1'}
+      ],
+    });
+    m.dinner.yesterdayPlan = p;
+    m.dinner.mealJobChanged('p9', 'k1', 'b2');
+    m.dinner.mealJobChanged('p1', 'k1', 'b1');
+    expect(identical(m.dinner.yesterdayPlan, p), isTrue);
+    m.dinner.mealJobChanged('p1', 'k1', 'b2');
+    expect(m.dinner.yesterdayPlan!.mealRecordJobs, [('k1', 'b2'), ('k2', 'c1')]);
+    expect(m.dinner.yesterdayPlan!.menuName, '두부 채소 카레');
   });
 
   test('접시 달력의 taste_unknown은 식사 확인 · 맛봄 미확인으로 보인다', () {

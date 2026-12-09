@@ -274,6 +274,8 @@ class _MealRecordCardState extends State<MealRecordCard> {
         ..dispose();
       _wasFinished = null;
       _r = JobRunner(old.backend, id)..addListener(_onJob);
+      // 같은 계획을 보여 주는 다른 화면(홈 ↔ 저녁 이력)도 새 작업을 쓰게 한다(PR 333 리뷰)
+      AppScope.read(context).dinner.mealJobChanged(widget.planId!, widget.kid.id, id);
       await _r!.refresh();
     } on ApiException catch (e) {
       if (mounted) setState(() => _correctErr = e.userMessage);

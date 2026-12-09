@@ -286,6 +286,27 @@ class DinnerPlanDetail {
       mealRecordJobs: [for (final m in _list(j['meal_record_jobs'])) ('${m['child_id']}', '${m['job_id']}')],
     );
   }
+
+  /// 아이의 식후 기록 작업만 바꾼 사본. 부모 정정(meal-check)을 받으면 서버 계획 상세도 새 작업을 가리킨다(08 명세, PR 333 리뷰).
+  DinnerPlanDetail withMealJob(String childId, String jobId) => DinnerPlanDetail(
+        planId: planId,
+        mealDate: mealDate,
+        version: version,
+        status: status,
+        menuName: menuName,
+        approvedAt: approvedAt,
+        approvedBy: approvedBy,
+        checks: checks,
+        childTip: childTip,
+        challengeVegetable: challengeVegetable,
+        foodGroups: foodGroups,
+        adults: adults,
+        kids: kids,
+        ingredients: ingredients,
+        toBuy: toBuy,
+        productName: productName,
+        mealRecordJobs: [for (final (c, j) in mealRecordJobs) c == childId ? (c, jobId) : (c, j)],
+      );
 }
 
 // ── 도전 채소(#213, R6 #233) ──

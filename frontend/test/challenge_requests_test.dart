@@ -1,4 +1,5 @@
 // 목록에 없는 채소 검수 요청(#213, R6 challenge/requests): 접수·거절 사유·요청 목록.
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -99,5 +100,34 @@ void main() {
     addTearDown(member.dispose);
     await member.loadRequests();
     expect(calls, 0);
+  });
+
+  test('접수 전에 시작한 목록 조회가 늦게 와도 방금 접수한 채소를 지우지 않는다(PR 333 리뷰)', () async {
+    final gets = <Completer<http.Response>>[];
+    final api = apiWith(MockClient((req) async {
+      if (req.method == 'GET') {
+        final c = Completer<http.Response>();
+        gets.add(c);
+        return c.future;
+      }
+      return _json(_review('비트', 'pending_review'), 202);
+    }));
+    final c = ChallengeStore(demo: false, api: api, hid: 'hid');
+    addTearDown(c.dispose);
+
+    // 목록 조회가 먼저 시작되고, 접수가 먼저 끝난 뒤 접수 전 목록(빈 목록)이 늦게 도착한다
+    final stale = c.loadRequests();
+    await Future<void>.delayed(Duration.zero);
+    expect(await c.requestVegetable('비트'), isNull);
+    gets.single.complete(_json(<Object>[]));
+    await stale;
+    expect([for (final r in c.requests) (r.vegetable, r.statusText)], [('비트', '검수 대기 · 확인 후 추가돼요')]);
+
+    // 접수 뒤에 시작한 조회는 그대로 반영한다(검수 결과가 바뀌면 보인다)
+    final fresh = c.loadRequests();
+    await Future<void>.delayed(Duration.zero);
+    gets.last.complete(_json([_review('비트', 'linked')]));
+    await fresh;
+    expect([for (final r in c.requests) (r.vegetable, r.statusText)], [('비트', '목록에 추가됨')]);
   });
 }
