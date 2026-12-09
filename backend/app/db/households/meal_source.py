@@ -3,6 +3,7 @@
 from contextlib import closing
 from dataclasses import dataclass
 from unicodedata import normalize
+from uuid import UUID
 
 from pymysql.connections import Connection
 
@@ -73,7 +74,13 @@ def _source_rows(connection: Connection, household_id: str) -> dict[str, tuple]:
 
 def _profile_child_ids(connection: Connection, household_id: str) -> list[str]:
     try:
-        return read_recommendation_child_ids(connection, household_id=household_id)
+        child_ids = read_recommendation_child_ids(connection, household_id=household_id)
+        validated_ids = []
+        for child_id in child_ids:
+            if not isinstance(child_id, str):
+                raise TypeError("Stored child ID must be a string")
+            validated_ids.append(str(UUID(child_id)))
+        return validated_ids
     except (KeyError, TypeError, ValueError):
         raise MealSourceProfileInvalid from None
 

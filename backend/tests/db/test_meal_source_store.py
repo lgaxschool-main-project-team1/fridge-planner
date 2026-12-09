@@ -16,8 +16,8 @@ from app.db.households.meal_source import (
 )
 
 SOURCE = MealSource("kindergarten", "우리 유치원", "photo:우리 유치원")
-CHILD = "child-1"
-SIBLING = "child-2"
+CHILD = "00000000-0000-4000-8000-000000000001"
+SIBLING = "00000000-0000-4000-8000-000000000002"
 PROFILE = (
     json.dumps(
         {
@@ -167,3 +167,16 @@ def test_invalid_profile_stops_source_update(connection_and_cursor, profile):
     assert cursor.execute.call_count == 3
     connection.rollback.assert_called_once()
     connection.commit.assert_not_called()
+
+
+@pytest.mark.parametrize("child_id", [None, 42, "", "not-a-uuid"])
+def test_invalid_stored_child_id_stops_source_list(connection_and_cursor, child_id):
+    connection, cursor = connection_and_cursor
+    cursor.fetchone.return_value = (
+        json.dumps({"members": [{"member_id": child_id, "kind": "child"}]}),
+    )
+
+    with pytest.raises(MealSourceProfileInvalid):
+        read_child_meal_sources(connection, household_id="test-household")
+
+    cursor.execute.assert_called_once()

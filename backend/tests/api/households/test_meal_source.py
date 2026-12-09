@@ -1,3 +1,4 @@
+import json
 from contextlib import nullcontext
 from unittest.mock import Mock
 from uuid import uuid4
@@ -13,6 +14,7 @@ from app.db.households.meal_source import (
     MealSourceChildNotFound,
     MealSourceProfileInvalid,
     MealSourceVersionConflict,
+    read_child_meal_sources,
 )
 from app.tools import neis_schools
 from app.tools.neis_schools import SchoolDirectoryUnavailable
@@ -233,7 +235,6 @@ def test_elementary_selection_returns_503_for_malformed_school_metadata(api, mon
 @pytest.mark.parametrize(
     ("method", "path", "body", "reader"),
     [
-        ("GET", LIST_PATH, None, "read_child_meal_sources"),
         ("PUT", PATH, BODY, "update_child_meal_source"),
         (
             "PUT",
@@ -257,3 +258,19 @@ def test_invalid_profile_has_distinct_error_and_skips_neis(
     assert response.json()["error"]["code"] == "MEAL_SOURCE_PROFILE_INVALID"
     assert response.headers["Cache-Control"] == "no-store"
     school_lookup.assert_not_called()
+
+
+def test_list_with_invalid_stored_child_id_returns_profile_error(api, monkeypatch):
+    client, _, _ = api
+    connection = Mock()
+    connection.cursor.return_value.fetchone.return_value = (
+        json.dumps({"members": [{"kind": "child", "member_id": None}]}),
+    )
+    monkeypatch.setattr(meal_source, "open_mysql", lambda: nullcontext(connection))
+    monkeypatch.setattr(meal_source, "read_child_meal_sources", read_child_meal_sources)
+
+    response = client.get(LIST_PATH)
+
+    assert response.status_code == 500
+    assert response.json()["error"]["code"] == "MEAL_SOURCE_PROFILE_INVALID"
+    assert response.headers["Cache-Control"] == "no-store"

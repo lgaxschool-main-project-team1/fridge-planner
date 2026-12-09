@@ -9,7 +9,8 @@ from fastapi.testclient import TestClient
 from app.api import school_meals
 from app.api.auth import AuthenticatedUser, HouseholdMembership, get_authenticated_user
 from app.api.main import app
-from app.db.households.meal_source import MealSource, MealSourceProfileInvalid
+from app.db.households.meal_source import MealSource, require_meal_source_child
+from app.jobs import creation
 from app.jobs.creation import IdempotencyConflict
 
 HOUSEHOLD, OTHER, ACTOR, IMAGE, JOB, KEY, CHILD = (str(uuid4()) for _ in range(7))
@@ -94,13 +95,25 @@ def test_unavailable_photo_prevents_job_creation(api, status):
     publish.assert_not_called()
 
 
-def test_replay_skips_photo_validation_and_dispatch(api):
-    client, image_status, create, publish = api
-    create.return_value = JOB, False
+def test_replay_skips_invalid_profile_photo_validation_and_dispatch(api, monkeypatch):
+    client, image_status, _, publish = api
+    connection = Mock()
+    connection.cursor.return_value.fetchone.return_value = (
+        json.dumps({"members": [{"kind": "child", "member_id": None}]}),
+    )
+    monkeypatch.setattr(school_meals, "open_mysql", lambda: nullcontext(connection))
+    monkeypatch.setattr(school_meals, "require_meal_source_child", require_meal_source_child)
+    monkeypatch.setattr(school_meals, "create_job_once", creation.create_job_once)
+    monkeypatch.setattr(
+        creation,
+        "claim_request_key",
+        lambda _cursor, _scope, digest: (digest, json.dumps({"job_id": JOB})),
+    )
 
     response = client.post(PATH, json=BODY, headers=HEADERS)
 
     assert response.status_code == 202 and response.json()["job_id"] == JOB
+    connection.cursor.return_value.fetchone.assert_not_called()
     image_status.assert_not_called()
     publish.assert_not_called()
 
@@ -263,20 +276,27 @@ def test_new_request_key_reuses_active_import_without_publish(api):
 
 
 def test_import_needs_a_child_of_the_household(api, monkeypatch):
-    from app.db.households.meal_source import MealSourceChildNotFound
-
-    client, image_status, create, publish = api
+    client, _, _, publish = api
     body = {key: value for key, value in NEIS_BODY.items() if key != "child_id"}
     assert client.post(PATH, json=body, headers=HEADERS).status_code == 422
 
+    connection = Mock()
+    connection.cursor.return_value.fetchone.side_effect = [
+        (HOUSEHOLD,),
+        (json.dumps({"members": [{"kind": "child", "member_id": str(uuid4())}]}),),
+    ]
+    monkeypatch.setattr(school_meals, "open_mysql", lambda: nullcontext(connection))
+    monkeypatch.setattr(school_meals, "require_meal_source_child", require_meal_source_child)
+    monkeypatch.setattr(school_meals, "create_job_once", creation.create_job_once)
     monkeypatch.setattr(
-        school_meals, "require_meal_source_child", Mock(side_effect=MealSourceChildNotFound)
+        creation, "claim_request_key", lambda _cursor, _scope, digest: (digest, None)
     )
-    create.side_effect = lambda connection, **kwargs: kwargs["prepare_new_job"](connection)
     response = client.post(PATH, json=NEIS_BODY, headers=HEADERS)
 
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "CHILD_NOT_FOUND"
+    assert response.headers["Cache-Control"] == "no-store"
+    connection.rollback.assert_called_once()
     publish.assert_not_called()
 
 
@@ -303,16 +323,28 @@ def test_siblings_at_one_school_share_the_job_payload(api, monkeypatch):
 
 @pytest.mark.parametrize("body", [BODY, NEIS_BODY])
 def test_invalid_profile_stops_new_import_before_publishing(api, monkeypatch, body):
-    client, image_status, create, publish = api
+    client, image_status, _, publish = api
+    connection = Mock()
+    connection.cursor.return_value.fetchone.side_effect = [
+        (HOUSEHOLD,),
+        (json.dumps({"members": [{"kind": "child", "member_id": None}]}),),
+    ]
+    monkeypatch.setattr(school_meals, "open_mysql", lambda: nullcontext(connection))
+    monkeypatch.setattr(school_meals, "require_meal_source_child", require_meal_source_child)
+    monkeypatch.setattr(school_meals, "create_job_once", creation.create_job_once)
     monkeypatch.setattr(
-        school_meals, "require_meal_source_child", Mock(side_effect=MealSourceProfileInvalid)
+        creation, "claim_request_key", lambda _cursor, _scope, digest: (digest, None)
     )
-    create.side_effect = lambda connection, **kwargs: kwargs["prepare_new_job"](connection)
+    create_job = Mock()
+    monkeypatch.setattr(creation, "create_queued_job", create_job)
 
     response = client.post(PATH, json=body, headers=HEADERS)
 
     assert response.status_code == 500
     assert response.json()["error"]["code"] == "MEAL_SOURCE_PROFILE_INVALID"
     assert response.headers["Cache-Control"] == "no-store"
+    connection.rollback.assert_called_once()
+    connection.commit.assert_not_called()
+    create_job.assert_not_called()
     image_status.assert_not_called()
     publish.assert_not_called()
