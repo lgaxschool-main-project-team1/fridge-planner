@@ -1,0 +1,113 @@
+"""A3 planning agent: let an AI order the menus R3 already passed (#328).
+
+PM decision on #328 (2026-12-09): A3 is built now with the switch off; whether to
+turn it on is decided after the A6 comparison. Scope (R3 proposal on #328): the AI
+works only inside the ``rank_menus`` result.
+
+- R3 ``rank_menus`` still filters allergy, exclusion, lunch overlap and child-split
+  rules and picks at most ``CANDIDATE_LIMIT`` menus. The AI only reorders that
+  list: it cannot add, drop or edit a candidate, so it never relaxes a rule.
+- The call happens once, in ``propose_candidates`` (no interrupt there), so a
+  resumed job never calls it again. Fewer than two candidates: no call.
+- Any failure (switch off, timeout, 429, bad output, not a permutation) keeps the
+  R3 order. The candidate dicts are passed through unchanged, so the A4
+  ``choose_menu`` payload keeps its shape.
+- The AI sees menu names, food groups, "new menu" and "needs a check" flags,
+  today's lunch food groups, the week's food group counts and the challenge
+  vegetable name. No household or user ID, allergy text or photo is sent.
+- The AI note is logged for evaluation only, not shown on screen (R4 to confirm).
+"""
+
+import logging
+from time import perf_counter
+from typing import Any, Protocol
+
+logger = logging.getLogger(__name__)
+
+NOTE_LIMIT = 200
+
+
+class MenuPlanner(Protocol):
+    def order(self, context: dict[str, Any], menus: list[dict[str, Any]]) -> dict[str, Any]:
+        """Return {"order": [menu_ref, ...], "note": str}. Raise on any failure."""
+        ...
+
+
+def planner_menus(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """What the AI reads per candidate; ``menu_ref`` is a per-call label, not a DB ID."""
+    return [
+        {
+            "menu_ref": f"menu_{index}",
+            "name": candidate.get("name"),
+            "main_food_group": candidate.get("main_food_group"),
+            "is_new": bool(candidate.get("is_new")),
+            "needs_check_before_approval": bool(candidate.get("needs_confirmation")),
+        }
+        for index, candidate in enumerate(candidates, start=1)
+    ]
+
+
+def planner_context(conditions: dict[str, Any], state: dict[str, Any]) -> dict[str, Any]:
+    guide = state.get("lunch_food_groups") or {}
+    challenge = conditions.get("challenge") or {}
+    return {
+        "today_lunch_food_groups": list(guide.get("lunch") or []),
+        "week_food_group_counts": dict(state.get("food_group_counts") or {}),
+        "challenge_vegetable": challenge.get("vegetable"),
+    }
+
+
+def plan_order(
+    planner: MenuPlanner | None,
+    candidates: list[dict[str, Any]],
+    context: dict[str, Any],
+) -> tuple[list[dict[str, Any]], dict[str, Any] | None]:
+    """Return (candidates in the chosen order, log entry). No planner: R3 order, no log."""
+    if planner is None:
+        return candidates, None
+    menus = planner_menus(candidates)
+    refs = [menu["menu_ref"] for menu in menus]
+    rule_order = [c.get("menu_id") for c in candidates]
+    entry: dict[str, Any] = {"point": "A3", "rule_order": rule_order}
+    if len(candidates) < 2:
+        entry.update(source="rule", chosen_order=rule_order)
+        return candidates, entry
+    started = perf_counter()
+    try:
+        answer = planner.order(context, menus)
+        order = answer.get("order") if isinstance(answer, dict) else None
+        if (
+            not isinstance(order, list)
+            or sorted(order) != sorted(refs)
+            or len(set(order)) != len(refs)
+        ):
+            raise ValueError("not a permutation of the offered menus")
+        note = answer.get("note")
+    except Exception as error:  # noqa: BLE001 - every failure keeps the R3 order
+        entry.update(
+            source="rule_fallback",
+            chosen_order=rule_order,
+            error=type(error).__name__,
+            elapsed_ms=round((perf_counter() - started) * 1000),
+        )
+        logger.warning(
+            "Menu planner fallback error=%s elapsed_ms=%d", entry["error"], entry["elapsed_ms"]
+        )
+        return candidates, entry
+    by_ref = dict(zip(refs, candidates, strict=True))
+    ordered = [by_ref[ref] for ref in order]
+    chosen_order = [c.get("menu_id") for c in ordered]
+    entry.update(
+        source="ai",
+        chosen_order=chosen_order,
+        same_as_rule=chosen_order == rule_order,
+        note=note[:NOTE_LIMIT] if isinstance(note, str) else None,
+        elapsed_ms=round((perf_counter() - started) * 1000),
+    )
+    logger.info(
+        "Menu planner order same=%s first_changed=%s elapsed_ms=%d",
+        entry["same_as_rule"],
+        chosen_order[0] != rule_order[0],
+        entry["elapsed_ms"],
+    )
+    return ordered, entry
