@@ -11,6 +11,7 @@ from app.api.main import app
 from app.db.households.meal_source import (
     MealSource,
     MealSourceChildNotFound,
+    MealSourceProfileInvalid,
     MealSourceVersionConflict,
 )
 from app.tools import neis_schools
@@ -227,3 +228,32 @@ def test_elementary_selection_returns_503_for_malformed_school_metadata(api, mon
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "SCHOOL_DIRECTORY_UNAVAILABLE"
     update.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "body", "reader"),
+    [
+        ("GET", LIST_PATH, None, "read_child_meal_sources"),
+        ("PUT", PATH, BODY, "update_child_meal_source"),
+        (
+            "PUT",
+            PATH,
+            {"expected_version": 0, "kind": "elementary_school", "school_id": "neis:B10:1234567"},
+            "require_meal_source_child",
+        ),
+    ],
+)
+def test_invalid_profile_has_distinct_error_and_skips_neis(
+    api, monkeypatch, method, path, body, reader
+):
+    client, _, _ = api
+    monkeypatch.setattr(meal_source, reader, Mock(side_effect=MealSourceProfileInvalid))
+    school_lookup = Mock()
+    monkeypatch.setattr(meal_source, "get_school_name", school_lookup)
+
+    response = client.request(method, path, json=body)
+
+    assert response.status_code == 500
+    assert response.json()["error"]["code"] == "MEAL_SOURCE_PROFILE_INVALID"
+    assert response.headers["Cache-Control"] == "no-store"
+    school_lookup.assert_not_called()

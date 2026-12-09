@@ -10,7 +10,7 @@ from pymysql.err import OperationalError
 from app.api import school_meals
 from app.api.auth import AuthenticatedUser, get_authenticated_user
 from app.api.main import app
-from app.db.households.meal_source import MealSource
+from app.db.households.meal_source import MealSource, MealSourceProfileInvalid
 
 HOME = str(uuid4())
 CHILD = str(uuid4())
@@ -153,3 +153,18 @@ def test_list_guards_store_failures(api, error, status, code):
     assert response.status_code == status
     assert response.headers["Cache-Control"] == "no-store"
     assert response.json()["error"]["code"] == code
+
+
+def test_invalid_profile_returns_domain_error_before_reading_meals(api, monkeypatch):
+    client, source, reader = api
+    monkeypatch.setattr(
+        school_meals, "require_meal_source_child", Mock(side_effect=MealSourceProfileInvalid)
+    )
+
+    response = client.get(PATH, params=RANGE)
+
+    assert response.status_code == 500
+    assert response.json()["error"]["code"] == "MEAL_SOURCE_PROFILE_INVALID"
+    assert response.headers["Cache-Control"] == "no-store"
+    source.assert_not_called()
+    reader.assert_not_called()

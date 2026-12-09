@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from app.api import school_meals
 from app.api.auth import AuthenticatedUser, HouseholdMembership, get_authenticated_user
 from app.api.main import app
-from app.db.households.meal_source import MealSource
+from app.db.households.meal_source import MealSource, MealSourceProfileInvalid
 from app.jobs.creation import IdempotencyConflict
 
 HOUSEHOLD, OTHER, ACTOR, IMAGE, JOB, KEY, CHILD = (str(uuid4()) for _ in range(7))
@@ -299,3 +299,20 @@ def test_siblings_at_one_school_share_the_job_payload(api, monkeypatch):
     (first_key, first_job), (second_key, second_job) = prepared
     assert first_key != second_key  # a reused request key with another child is a conflict
     assert first_job == second_job  # same active job can be reused for the same school
+
+
+@pytest.mark.parametrize("body", [BODY, NEIS_BODY])
+def test_invalid_profile_stops_new_import_before_publishing(api, monkeypatch, body):
+    client, image_status, create, publish = api
+    monkeypatch.setattr(
+        school_meals, "require_meal_source_child", Mock(side_effect=MealSourceProfileInvalid)
+    )
+    create.side_effect = lambda connection, **kwargs: kwargs["prepare_new_job"](connection)
+
+    response = client.post(PATH, json=body, headers=HEADERS)
+
+    assert response.status_code == 500
+    assert response.json()["error"]["code"] == "MEAL_SOURCE_PROFILE_INVALID"
+    assert response.headers["Cache-Control"] == "no-store"
+    image_status.assert_not_called()
+    publish.assert_not_called()

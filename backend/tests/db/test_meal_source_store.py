@@ -8,6 +8,7 @@ from app.db.households.meal_source import (
     MealSourceChildNotFound,
     MealSourceForbidden,
     MealSourceNotFound,
+    MealSourceProfileInvalid,
     MealSourceVersionConflict,
     read_child_meal_source_ids,
     read_child_meal_sources,
@@ -153,3 +154,16 @@ def test_source_ids_cover_only_the_requested_children(connection_and_cursor):
         connection, household_id="test-household", child_ids=[SIBLING, "child-3"]
     ) == {SIBLING: SOURCE.source_id}
     assert read_child_meal_source_ids(connection, household_id="h", child_ids=[]) == {}
+
+
+@pytest.mark.parametrize("profile", ["{}", "null", '{"members": {}}', '{"members": [null]}', "{"])
+def test_invalid_profile_stops_source_update(connection_and_cursor, profile):
+    connection, cursor = connection_and_cursor
+    cursor.fetchone.side_effect = [("parent",), ("test-household",), (profile,)]
+
+    with pytest.raises(MealSourceProfileInvalid):
+        update(connection, 0)
+
+    assert cursor.execute.call_count == 3
+    connection.rollback.assert_called_once()
+    connection.commit.assert_not_called()

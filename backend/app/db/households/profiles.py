@@ -183,9 +183,10 @@ def read_recommendation_child_ids(connection: Connection, *, household_id: str) 
         row = cursor.fetchone()
     if not row or row[0] is None:
         return []
-    return [
-        member["member_id"] for member in json.loads(row[0])["members"] if member["kind"] == "child"
-    ]
+    members = json.loads(row[0])["members"]
+    if not isinstance(members, list):
+        raise ValueError("Invalid stored profile member list")
+    return [member["member_id"] for member in members if member["kind"] == "child"]
 
 
 def read_profile_menu_conditions(connection: Connection, *, household_id: str) -> dict[str, Any]:

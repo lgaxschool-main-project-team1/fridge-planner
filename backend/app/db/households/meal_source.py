@@ -21,6 +21,10 @@ class MealSourceChildNotFound(Exception):
     """The child is not registered in the household profile."""
 
 
+class MealSourceProfileInvalid(Exception):
+    """The stored household profile cannot be read to identify its children."""
+
+
 class MealSourceVersionConflict(Exception):
     """The source changed after the client read it."""
 
@@ -67,6 +71,13 @@ def _source_rows(connection: Connection, household_id: str) -> dict[str, tuple]:
         return {row[0]: row[1:] for row in cursor.fetchall()}
 
 
+def _profile_child_ids(connection: Connection, household_id: str) -> list[str]:
+    try:
+        return read_recommendation_child_ids(connection, household_id=household_id)
+    except (KeyError, TypeError, ValueError):
+        raise MealSourceProfileInvalid from None
+
+
 def read_child_meal_sources(
     connection: Connection, *, household_id: str
 ) -> list[tuple[str, int, MealSource | None]]:
@@ -74,7 +85,7 @@ def read_child_meal_sources(
 
     Rows of children removed from the profile are ignored.
     """
-    child_ids = read_recommendation_child_ids(connection, household_id=household_id)
+    child_ids = _profile_child_ids(connection, household_id)
     rows = _source_rows(connection, household_id)
     result = []
     for child_id in child_ids:
@@ -98,7 +109,7 @@ def read_child_meal_source_ids(
 
 
 def require_meal_source_child(connection: Connection, household_id: str, child_id: str) -> None:
-    if child_id not in read_recommendation_child_ids(connection, household_id=household_id):
+    if child_id not in _profile_child_ids(connection, household_id):
         raise MealSourceChildNotFound
 
 

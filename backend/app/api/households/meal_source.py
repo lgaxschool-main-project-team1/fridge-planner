@@ -17,6 +17,7 @@ from app.db.households.meal_source import (
     MealSourceChildNotFound,
     MealSourceForbidden,
     MealSourceNotFound,
+    MealSourceProfileInvalid,
     MealSourceVersionConflict,
     normalize_institution_name,
     photo_source_id,
@@ -100,6 +101,13 @@ def _store_error() -> JSONResponse:
     )
 
 
+def _profile_error() -> JSONResponse:
+    logger.error("Invalid stored household profile for meal sources")
+    return api_error(
+        500, "MEAL_SOURCE_PROFILE_INVALID", "급식 출처를 확인할 수 없습니다.", no_store=True
+    )
+
+
 def _version_conflict() -> JSONResponse:
     return api_error(409, "VERSION_CONFLICT", "급식 출처를 다시 조회해 주세요.", no_store=True)
 
@@ -111,7 +119,7 @@ def _child_not_found() -> JSONResponse:
 @router.get(
     MEAL_SOURCES_ROUTE,
     response_model=MealSourceListResponse,
-    responses=documented_errors(401, 403, 404, 503),
+    responses=documented_errors(401, 403, 404, 500, 503),
 )
 def list_meal_sources(
     hid: UUID,
@@ -123,6 +131,8 @@ def list_meal_sources(
     try:
         with open_mysql() as connection:
             rows = read_child_meal_sources(connection, household_id=str(hid))
+    except MealSourceProfileInvalid:
+        return _profile_error()
     except (MySQLError, OSError):
         return _store_error()
     response.headers["Cache-Control"] = "no-store"
@@ -138,7 +148,7 @@ def list_meal_sources(
 @router.put(
     CHILD_MEAL_SOURCE_ROUTE,
     response_model=ChildMealSourceResponse,
-    responses=documented_errors(401, 403, 404, 409, 503),
+    responses=documented_errors(401, 403, 404, 409, 500, 503),
 )
 def put_meal_source(
     hid: UUID,
@@ -161,6 +171,8 @@ def put_meal_source(
                 )
         except MealSourceChildNotFound:
             return _child_not_found()
+        except MealSourceProfileInvalid:
+            return _profile_error()
         except (MySQLError, OSError):
             return _store_error()
         if version != request.expected_version:
@@ -201,6 +213,8 @@ def put_meal_source(
         return _child_not_found()
     except MealSourceVersionConflict:
         return _version_conflict()
+    except MealSourceProfileInvalid:
+        return _profile_error()
     except (MySQLError, OSError):
         return _store_error()
     response.headers["Cache-Control"] = "no-store"

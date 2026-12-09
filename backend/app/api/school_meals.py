@@ -19,6 +19,7 @@ from app.db.connection import open_mysql
 from app.db.households.images import read_image_status
 from app.db.households.meal_source import (
     MealSourceChildNotFound,
+    MealSourceProfileInvalid,
     photo_source_id,
     read_child_meal_source,
     require_meal_source_child,
@@ -113,6 +114,13 @@ class NeisSourceRequired(Exception):
     """The child has no selected NEIS elementary-school source."""
 
 
+def _profile_error() -> JSONResponse:
+    logger.error("Invalid stored household profile for school meals")
+    return api_error(
+        500, "MEAL_SOURCE_PROFILE_INVALID", "급식 출처를 확인할 수 없습니다.", no_store=True
+    )
+
+
 def _child_not_found() -> JSONResponse:
     return api_error(404, "CHILD_NOT_FOUND", "아이를 찾을 수 없습니다.", no_store=True)
 
@@ -159,6 +167,8 @@ def list_school_meals(
         )
     except MealSourceChildNotFound:
         return _child_not_found()
+    except MealSourceProfileInvalid:
+        return _profile_error()
     except (MySQLError, OSError):
         logger.exception("School meal store unavailable")
         return api_error(
@@ -178,7 +188,7 @@ def list_school_meals(
     SCHOOL_MEAL_IMPORT_ROUTE,
     status_code=202,
     response_model=SchoolMealImportAccepted,
-    responses=documented_errors(401, 403, 404, 409, 503),
+    responses=documented_errors(401, 403, 404, 409, 500, 503),
 )
 def start_school_meal_import(
     hid: UUID,
@@ -281,6 +291,8 @@ def start_school_meal_import(
         return api_error(404, "IMAGE_NOT_FOUND", "식단표 사진을 찾을 수 없습니다.", no_store=True)
     except MealSourceChildNotFound:
         return _child_not_found()
+    except MealSourceProfileInvalid:
+        return _profile_error()
     except MealSourceMismatch:
         return api_error(
             409, "MEAL_SOURCE_MISMATCH", "설정된 급식 출처를 확인해 주세요.", no_store=True
