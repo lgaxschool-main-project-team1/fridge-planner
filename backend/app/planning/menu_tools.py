@@ -35,7 +35,6 @@ SIDE_OPTION_LIMIT = 5
 # How a side goes with the main, most important first (sources in recommend_sides).
 SIDE_MATCHES = (
     "challenge_vegetable",
-    "not_in_lunch",
     "other_main_ingredient",
     "other_cooking_method",
 )
@@ -1020,19 +1019,20 @@ class R3MenuTools:
         dish and the 부찬 a vegetable dish (#316). A place already in the basket (the main
         included, so a soup main means no soup side) is skipped, so 국 is at most one.
 
-        Candidates pass the same filters as ``menu_list`` and are side-course menus not in
-        the basket, not rejected by the parent's review, and not ``child_split: pending``
-        when the household has a child.
+        Candidates pass the same filters as ``menu_list`` plus today's confirmed school
+        lunch, the A8/A9 ``meal_overlap`` rule (#344 review: a side the recheck would
+        reject is never offered; a place with only overlapping sides stays empty). They
+        are side-course menus not in the basket, not rejected by the parent's review, and
+        not ``child_split: pending`` when the household has a child.
 
         Inside a place, the side that goes with this main comes first, by these keys in
         order (each a ``match`` code on the side):
 
         1. ``challenge_vegetable``: has today's challenge vegetable (기획서 핵심 3), only
            when the main does not have it already.
-        2. ``not_in_lunch``: is not a dish of today's confirmed school lunch (핵심 1).
-        3. ``other_main_ingredient``: main ingredient differs from the main's (학교급식법
+        2. ``other_main_ingredient``: main ingredient differs from the main's (학교급식법
            시행규칙: use various kinds of food).
-        4. ``other_cooking_method``: cooking method differs from the main's (교육부 2025
+        3. ``other_cooking_method``: cooking method differs from the main's (교육부 2025
            학교급식 기본계획: use various cooking methods).
 
         Then favorites, then name. Each side has ``place`` (soup | vegetable | kimchi) and
@@ -1053,7 +1053,12 @@ class R3MenuTools:
                 favorite_menu_ids=favorite_menu_ids,
             )
         result = {"status": None, "main_menu_id": main_menu_id, "sides": [], "options": {}}
-        cond = self._conditions({**conditions, "school_meal": None, "challenge": None}, ())
+        # The challenge is a ranking key here, not a filter (sides need not carry it).
+        # Only a confirmed lunch filters: ``meal_mapping_failed`` is a question for the
+        # parent at A8, not a reason to drop every side.
+        lunch = conditions.get("school_meal") or {}
+        lunch = lunch if lunch.get("status") in LUNCH_CONFIRMED else None
+        cond = self._conditions({**conditions, "school_meal": lunch, "challenge": None}, ())
         if cond.invalid_fields:
             return {**result, "status": "conditions_invalid"}
         if cond.unresolved_allergies or cond.unresolved_exclusions:
@@ -1073,16 +1078,6 @@ class R3MenuTools:
         skip = basket | set(rejected_menu_ids)
         favorites = set(favorite_menu_ids)
         vegetable = ((conditions.get("challenge") or {}).get("vegetable") or "").strip()
-        lunch = conditions.get("school_meal") or {}
-        lunch_names = (
-            {
-                (item.get("menu") or item.get("name") or "").strip()
-                for item in lunch.get("items") or []
-            }
-            - {""}
-            if lunch.get("status") in LUNCH_CONFIRMED
-            else set()
-        )
         facts = main["menu_class"]
         # The child meets the challenge vegetable once per dinner: if the main has it,
         # sides need not.
@@ -1097,7 +1092,6 @@ class R3MenuTools:
                     bool(vegetable)
                     and any(vegetable in row["name"] for row in combo["ingredients"]),
                 ),
-                ("not_in_lunch", combo["name"] not in lunch_names),
                 ("other_main_ingredient", side["main_ingredient"] != facts["main_ingredient"]),
                 ("other_cooking_method", side["cooking_method"] != facts["cooking_method"]),
             )

@@ -148,7 +148,6 @@ def test_a_side_like_the_main_comes_after_one_that_differs(seed_tools):
                 code not in item["match"]
                 for code in (
                     "challenge_vegetable",
-                    "not_in_lunch",
                     "other_main_ingredient",
                     "other_cooking_method",
                 )
@@ -162,20 +161,43 @@ def test_a_side_like_the_main_comes_after_one_that_differs(seed_tools):
         )
 
 
-def test_a_lunch_dish_goes_after_the_others(seed_tools):
+def _lunch_like(combos, ids):
+    items = [
+        {"main_category": c["main_category"], "cooking_type": c["cooking_type"]}
+        for c in combos
+        if c["combo_id"] in ids
+    ]
+    return {"status": "ok", "items": items}
+
+
+def test_a_side_overlapping_lunch_is_not_offered(seed_tools):
+    """#344 review (R6): the A8/A9 meal_overlap rule applies here too."""
     tools, combos = seed_tools
-    first = {s["place"]: s for s in tools.recommend_sides(cond(), "C001")["sides"]}
-    vegetable = first.get("vegetable")
-    if vegetable is None or len(tools.recommend_sides(cond(), "C001")["options"]["vegetable"]) < 2:
-        pytest.skip("seed has one eligible vegetable side")
-    lunch = {"status": "ok", "items": [{"menu": vegetable["name"]}]}
+    vegetables = [c["combo_id"] for c in eligible(combos, "side", "채소")]
+    assert vegetables, "seed needs a vegetable side"
+    lunch = _lunch_like(combos, vegetables[:1])
     after = tools.recommend_sides(cond(school_meal=lunch), "C001")
-    picked = {s["place"]: s for s in after["sides"]}
-    assert picked["vegetable"]["menu_id"] != vegetable["menu_id"]
-    lunch_item = next(
-        i for i in after["options"]["vegetable"] if i["menu_id"] == vegetable["menu_id"]
-    )
-    assert "not_in_lunch" not in lunch_item["match"]
+    offered = [i["menu_id"] for items in after["options"].values() for i in items]
+    assert vegetables[0] not in offered
+    for side in offered:
+        recheck = tools.recheck_plan(side, 1, cond(school_meal=lunch), [])
+        assert "meal_overlap" not in {i["code"] for i in recheck.get("issues") or []}, side
+
+
+def test_a_place_with_only_overlapping_sides_stays_empty(seed_tools):
+    tools, combos = seed_tools
+    vegetables = [c["combo_id"] for c in eligible(combos, "side", "채소")]
+    lunch = _lunch_like(combos, vegetables)
+    after = tools.recommend_sides(cond(school_meal=lunch), "C001")
+    assert "vegetable" not in {s["place"] for s in after["sides"]}
+    assert "vegetable" not in after["options"]
+
+
+def test_an_unmapped_lunch_does_not_drop_sides(seed_tools):
+    tools, _ = seed_tools
+    before = tools.recommend_sides(cond(), "C001")["sides"]
+    lunch = {"status": "mapping_failed", "items": []}
+    assert tools.recommend_sides(cond(school_meal=lunch), "C001")["sides"] == before
 
 
 def test_challenge_counts_only_when_the_main_lacks_it(seed_tools):
