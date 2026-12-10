@@ -35,6 +35,8 @@ logger = logging.getLogger(__name__)
 
 SHOP_OPTION_ID = "shop"
 SHOP_REF = "shop"
+# Readable name of the shopping option in ``agent_messages`` (rehearsal record).
+SHOP_LABEL = "장보기"
 PER_CALL_SECONDS = 8.0
 BUDGET_SECONDS = 20.0
 # A call needs at least this much of the budget left to be worth starting.
@@ -311,13 +313,19 @@ def _coordinate(
     alternative = got["answer"].get("alternative")
     if recommended not in ref_to_id or alternative not in ref_to_id or recommended == alternative:
         raise CoordinationFailed("recommendation not offered")
+
+    def label(ref: str) -> str:
+        return SHOP_LABEL if ref == SHOP_REF else str(by_ref[ref]["name"])
+
     run.log(
         "supervisor",
         "integrate",
-        f"{recommended}>{alternative}",
+        f"{label(recommended)} > {label(alternative)}",
         _note(got["answer"]),
         "ai",
         got["started"],
+        recommended=recommended,
+        alternative=alternative,
         same_as_rule=[ref_to_id[recommended], ref_to_id[alternative]] == ids[:2],
     )
 

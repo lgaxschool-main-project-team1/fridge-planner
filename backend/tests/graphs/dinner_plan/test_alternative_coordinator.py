@@ -424,7 +424,7 @@ def test_record_reads_as_one_flow_from_a3_to_a9():
         ("A7", "planner", "pick", "ai", "달걀 볶음밥"),
         ("A7", "shopping", "opinion", "ai", "recommend_buy"),
         ("A7", "supervisor", "review", "ai", "accept"),
-        ("A7", "supervisor", "integrate", "ai", "shop>menu_1"),
+        ("A7", "supervisor", "integrate", "ai", "장보기 > 달걀 볶음밥"),
         ("A7", "parent", "choose", "parent", "shop"),
         ("A8", "verifier", "recheck", "code", "ok"),
         ("A9", "parent", "approve", "parent", "approved"),
