@@ -156,6 +156,25 @@ def test_ai_sees_the_code_computed_challenge_flag():
     ]
 
 
+def test_planner_context_keeps_today_lunch_out_of_week_counts():
+    state = {
+        "lunch_food_groups": {"lunch": ["단백질", "채소"]},
+        "food_group_counts": {"단백질": 5, "채소": 1, "곡류": 4},
+    }
+
+    context = menu_planner.planner_context({}, state)
+
+    assert context["today_lunch_food_groups"] == ["단백질", "채소"]
+    assert context["week_food_group_counts"] == {"단백질": 4, "곡류": 4}
+    assert state["food_group_counts"] == {"단백질": 5, "채소": 1, "곡류": 4}
+
+
+def test_planner_context_without_lunch_keeps_the_week():
+    context = menu_planner.planner_context({}, {"food_group_counts": {"곡류": 2}})
+    assert context["today_lunch_food_groups"] == []
+    assert context["week_food_group_counts"] == {"곡류": 2}
+
+
 def test_plan_order_sends_the_flag_for_the_context_vegetable():
     planner = ScriptedPlanner([{"order": ["menu_2", "menu_1"], "note": ""}])
     with_broccoli = {**A, "photo_targets": [BROCCOLI], "manual_ingredients": []}

@@ -29,6 +29,7 @@ second review). Each call needs ``PER_CALL_SECONDS`` left in
 """
 
 import logging
+from collections import Counter
 from collections.abc import Callable
 from time import perf_counter
 from typing import Any, Protocol
@@ -97,11 +98,22 @@ def challenge_vegetable(conditions: dict[str, Any]) -> str | None:
     return vegetable if isinstance(vegetable, str) else None
 
 
+def week_before_today(counts: dict[str, int] | None, lunch: list[str]) -> dict[str, int]:
+    """Week counts up to yesterday: undo ``with_today_lunch`` (+1 per lunch group).
+
+    Ranking counts today's lunch once (#86). The agents get today's lunch as its own
+    field, so their ``week_food_group_counts`` ("어제까지 7일") must not count it again
+    (#358 R6 review). Groups that drop to 0 are left out.
+    """
+    return dict(Counter(counts or {}) - Counter(lunch))
+
+
 def planner_context(conditions: dict[str, Any], state: dict[str, Any]) -> dict[str, Any]:
     guide = state.get("lunch_food_groups") or {}
+    lunch = list(guide.get("lunch") or [])
     return {
-        "today_lunch_food_groups": list(guide.get("lunch") or []),
-        "week_food_group_counts": dict(state.get("food_group_counts") or {}),
+        "today_lunch_food_groups": lunch,
+        "week_food_group_counts": week_before_today(state.get("food_group_counts"), lunch),
         "challenge_vegetable": challenge_vegetable(conditions),
     }
 
