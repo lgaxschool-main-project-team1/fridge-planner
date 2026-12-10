@@ -1112,12 +1112,15 @@ class MoreChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     height: height,
-    padding: const EdgeInsets.symmetric(horizontal: 9),
-    alignment: Alignment.center,
+    padding: const EdgeInsets.symmetric(horizontal: 12),
     decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
-    child: Text(
-      text,
-      style: T.s(13, 18, w: FontWeight.w600, c: fg),
+    // 폭은 글자만큼만: Wrap 안에서 한 줄을 다 차지하지 않고 옆으로 이어 붙는다
+    child: Align(
+      widthFactor: 1,
+      child: Text(
+        text,
+        style: T.s(13, 18, w: FontWeight.w600, c: fg),
+      ),
     ),
   );
 }

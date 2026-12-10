@@ -138,6 +138,9 @@ void main() {
     expect(find.text('닭고기 채소볶음 · 시금치나물'), findsOneWidget);
     expect(find.text('사진으로 확인할 재료'), findsOneWidget);
     expect(find.text('양념 한 번에 확인'), findsOneWidget);
+    // 재료 칩은 글자 폭만큼이라 한 줄에 이어 붙는다(한 칩이 한 줄을 다 차지하지 않는다)
+    expect(tester.getTopLeft(find.text('브로콜리')).dy, tester.getTopLeft(find.text('닭고기')).dy);
+    expect(tester.getSize(find.ancestor(of: find.text('닭고기'), matching: find.byType(MoreChip))).width, lessThan(150));
     await _tap(tester, find.text('요리 시작하기'));
 
     expect(find.text('메인 · 볶음 · 1/2'), findsOneWidget);
