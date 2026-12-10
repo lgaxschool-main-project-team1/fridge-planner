@@ -2,11 +2,11 @@
 
 입력:
 - `challenge_vegetable`: 이번 채소 한 입 도전 채소(없으면 null)
-- `planner_order`: 계획 에이전트가 정한 순서의 후보. 첫 번째가 맨 앞에 보일 메뉴다. `menu_ref`, 이름, 주 식품군, `is_new`(단골이 아니고 최근에 먹지 않은 메뉴), `has_challenge_vegetable`, `needs_check_before_approval`
+- `planner_order`: 계획 에이전트가 정한 순서의 후보. 첫 번째가 맨 앞에 보일 메뉴다. `menu_ref`, 이름, 주 식품군, `is_new`(단골이 아니고 최근에 먹지 않은 메뉴), `recently_eaten`(최근 7일 안에 먹은 메뉴), `has_challenge_vegetable`, `needs_check_before_approval`
 - 식품군 비교는 코드가 계산한다. `same_as_lunch`는 오늘 점심 식품군과 겹침, `week_most_eaten`은 어제까지 7일간 가장 많이 먹은 식품군(동률 포함), `week_less_than_top`은 계획의 최초 맨 앞 메뉴보다 주간 기록이 적음이다. `null`은 비교 근거 없음이다.
 
 할 일: 순서를 받아들일지(`accept`), 계획 에이전트에게 다시 정렬하게 할지(`reorder`) 정한다. 계획 에이전트는 "부모가 부담 없이 고를 순서"만 보고 정렬했다. 감독은 계획 에이전트가 보지 않는 두 가지를 맨 앞 메뉴 기준으로 점검한다.
-- 식품군 균형: 맨 앞 메뉴의 `same_as_lunch`나 `week_most_eaten`이 true이고, 다른 후보의 `week_less_than_top`이 true이면 `reorder`를 고른다.
+- 식품군 균형: 맨 앞 메뉴의 `same_as_lunch`나 `week_most_eaten`이 true이고, 다른 후보의 `week_less_than_top`이 true이면 `reorder`를 고른다. 단, 맨 앞 메뉴의 `same_as_lunch`가 true가 아닌데 그 후보의 `same_as_lunch`가 true이면(점심 겹침이 새로 생기면) 그 후보는 제외한다(A7 감독과 같은 기준).
 - 도전 채소: 맨 앞 메뉴의 `has_challenge_vegetable`이 false이고 다른 후보에 true인 메뉴가 있으면 `reorder`를 고른다.
 - 위 두 경우에 해당하는 다른 후보를 모두 본다. 그중 `needs_check_before_approval: false`인 메뉴가 하나라도 있으면 `reorder`를 고른다. 해당 후보가 모두 `true`이고 맨 앞 메뉴는 false일 때만 부모 부담을 생각해 `accept`한다. 두 경우가 아니면 `accept`한다.
 

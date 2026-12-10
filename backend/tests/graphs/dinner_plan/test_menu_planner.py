@@ -165,6 +165,23 @@ def test_planner_context_keeps_today_lunch_out_of_week_counts():
     assert state["food_group_counts"] == {"단백질": 5, "채소": 1, "곡류": 4}
 
 
+def test_recent_menus_reach_the_ai_as_a_flag_only():
+    planner = ScriptedPlanner([{"order": ["menu_1", "menu_2"], "note": ""}])
+    recent = [B["menu_id"]]
+
+    menu_planner.plan_order(planner, [A, B], {"recent_menu_ids": recent})
+
+    context, menus = planner.calls[0]
+    assert [m["recently_eaten"] for m in menus] == [False, True]
+    assert "recent_menu_ids" not in context
+    assert B["menu_id"] not in json.dumps([context, menus], ensure_ascii=False)
+
+
+def test_planner_context_carries_recent_menus_for_the_code():
+    context = menu_planner.planner_context({}, {"recent_menu_ids": ["C002"]})
+    assert context["recent_menu_ids"] == ["C002"]
+
+
 def test_planner_context_without_lunch_keeps_the_week():
     context = menu_planner.planner_context({}, {"food_group_counts": {"곡류": 2}})
     assert context["today_lunch_food_groups"] == []

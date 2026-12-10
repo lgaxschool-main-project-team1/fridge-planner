@@ -65,15 +65,24 @@ def has_challenge_vegetable(candidate: dict[str, Any], vegetable: str | None) ->
 
 
 def planner_menus(
-    candidates: list[dict[str, Any]], vegetable: str | None = None
+    candidates: list[dict[str, Any]],
+    vegetable: str | None = None,
+    recent_menu_ids: list[str] | tuple[str, ...] = (),
 ) -> list[dict[str, Any]]:
-    """What the AI reads per candidate; ``menu_ref`` is a per-call label, not a DB ID."""
+    """What the AI reads per candidate; ``menu_ref`` is a per-call label, not a DB ID.
+
+    ``recently_eaten`` splits R3's ``is_new: false`` (favorite or eaten in the last
+    7 days): R3 ranks recent menus last (#287), so the planner must not lead with
+    one (#359 R3 review). Only the flag is sent, never the menu ID.
+    """
+    recent = set(recent_menu_ids)
     return [
         {
             "menu_ref": f"menu_{index}",
             "name": candidate.get("name"),
             "main_food_group": candidate.get("main_food_group"),
             "is_new": bool(candidate.get("is_new")),
+            "recently_eaten": candidate.get("menu_id") in recent,
             "has_challenge_vegetable": has_challenge_vegetable(candidate, vegetable),
             "needs_check_before_approval": bool(candidate.get("needs_confirmation")),
         }
@@ -115,6 +124,8 @@ def planner_context(conditions: dict[str, Any], state: dict[str, Any]) -> dict[s
         "today_lunch_food_groups": lunch,
         "week_food_group_counts": week_before_today(state.get("food_group_counts"), lunch),
         "challenge_vegetable": challenge_vegetable(conditions),
+        # Code-only: turned into ``recently_eaten`` and dropped before the AI call.
+        "recent_menu_ids": list(state.get("recent_menu_ids") or []),
     }
 
 
@@ -156,7 +167,9 @@ def plan_order(
     """
     if planner is None:
         return candidates, None
-    menus = planner_menus(candidates, context.get("challenge_vegetable"))
+    menus = planner_menus(
+        candidates, context.get("challenge_vegetable"), context.get("recent_menu_ids") or ()
+    )
     counts = context.get("week_food_group_counts") or {}
     week = _week_counts(menus, counts)
     most_eaten = max(counts.values(), default=0)
@@ -169,7 +182,7 @@ def plan_order(
     agent_context = {
         key: value
         for key, value in context.items()
-        if key not in ("week_food_group_counts", "today_lunch_food_groups")
+        if key not in ("week_food_group_counts", "today_lunch_food_groups", "recent_menu_ids")
     }
     refs = [menu["menu_ref"] for menu in menus]
     names = {menu["menu_ref"]: str(menu["name"]) for menu in menus}
