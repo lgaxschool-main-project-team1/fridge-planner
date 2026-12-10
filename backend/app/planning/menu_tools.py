@@ -20,6 +20,7 @@ from app.planning.menu_class import (
     CUISINES,
     MAIN_INGREDIENTS,
     ROLES,
+    is_staple_soup,
     vegetable_forms,
 )
 from app.planning.planner import active_rows
@@ -1634,6 +1635,8 @@ def _not_ready(item, menus):
 def _side_place(combo):
     """soup | vegetable | kimchi | None: the meal place a classified menu takes."""
     facts = combo.get("menu_class") or {}
+    if is_staple_soup(combo):
+        return "soup"  # 면상: 떡국·국수 replace rice and 국 (menu_class.py rule 1)
     if facts.get("role") in ("soup", "kimchi"):
         return facts["role"]
     if facts.get("role") == "side" and facts.get("main_ingredient") == "채소":

@@ -6,6 +6,11 @@ Main/side (``course``), decided by code in this order (sources on #316):
 
 1. 식품안전나라 RCP_PAT2 '일품'·'밥' (one dish) → main. 어린이급식관리지원센터 menus
    serve 일품·국·부찬·김치 on one-dish days, so the dish takes the 주찬 place.
+   A 국-type recipe named …떡국·수제비·칼국수·국밥·만둣국 is a staple (one dish), not a 국,
+   whatever its RCP_PAT2 category. 식약처 식품영양성분 DB (K-FIND) files 떡국·수제비·
+   칼국수 under 면 및 만두류 and 국밥 under 밥류 (갈비탕·곰탕·삼계탕·설렁탕 stay 국 및
+   탕류); 한국민족문화대백과 '면상' serves 국수·떡국·만둣국 instead of rice with no 국
+   beside them, and '향토음식' lists 떡국·수제비·칼국수·국밥 as 주식류. It also fills the 국 place.
 2. 밑반찬 (장조림·자반·장아찌·젓갈·마른 반찬, ``keep``) → side. 만개의레시피 lists
    밑반찬 apart from 메인반찬; meaning from 한국민족문화대백과 '밑반찬'.
 3. 김치 (김치·깍두기·동치미·겉절이·섞박지·소박이) → side: its own place in a meal.
@@ -83,6 +88,14 @@ KIND_GROUPS = {
 PROTEIN_GROUPS = frozenset({"고기", "해산물", "달걀·두부"})
 NOT_MAIN_KINDS = frozenset({"양념·기름", "물·육수"})
 KEEP = re.compile(r"장조림|자반|장아찌|젓갈|멸치.*볶음|진미채|부각|무말랭이")
+STAPLE_SOUP = re.compile(r"(떡국|수제비|칼국수|국밥|만둣국|만두국)$")
+
+
+def is_staple_soup(combo: dict[str, Any]) -> bool:
+    """Rule 1 staple: a 국-type recipe whose name ends in 떡국·수제비 etc. (not 찜)."""
+    return combo.get("cooking_type") == "국" and bool(STAPLE_SOUP.search(combo["name"]))
+
+
 KIMCHI = re.compile(r"김치|깍두기|동치미|겉절이|섞박지|소박이")
 # Dishes cooked with kimchi (김치볶음, 김치전, 백김치조림) are not kimchi.
 NOT_KIMCHI = re.compile(r"찌개|전골|볶음|구이|조림|찜|전$|부침|말이|롤|샐러드")
@@ -154,7 +167,7 @@ def classify(
     main_id, basis = main_ingredient(combo, record, kinds)
     group = KIND_GROUPS.get(kinds.get(main_id or ""), "기타") if main_id else "기타"
     keep = bool(KEEP.search(name))
-    if category in ("일품", "밥"):
+    if category in ("일품", "밥") or is_staple_soup(combo):
         role, course = "one_dish", "main"
     elif KIMCHI.search(name) and category != "국&찌개" and not NOT_KIMCHI.search(name):
         role, course = "kimchi", "side"
@@ -163,7 +176,7 @@ def classify(
     else:
         course = "side" if keep or group not in PROTEIN_GROUPS else "main"
         role = "soup" if category == "국&찌개" else course
-    if category == "국&찌개":
+    if category == "국&찌개" or is_staple_soup(combo):
         method = "찌개·전골" if re.search(r"찌개|전골", name) else "국·탕"
     elif category == "밥":  # 콩나물밥 is rice, not 나물
         method = COOKING_TYPE_METHODS.get(combo.get("cooking_type"), "기타")

@@ -139,6 +139,8 @@ KINDS = {"cod": "생선", "radish": "채소", "beef": "육류", "water": "물·�
             "국·탕",
         ),
         ("소고기 무국", "국&찌개", [("beef", 60), ("radish", 100)], "side", "soup", "국·탕"),
+        # A name with 수제비 inside, not at the end, is not a staple.
+        ("바지락수제비볶음", "반찬", [("radish", 100)], "side", "side", "볶음"),
         # Rule 5: main ingredient; water and seasoning never count.
         (
             "대구조림",
@@ -155,6 +157,18 @@ def test_course_rules(name, category, rows, course, role, method):
     combo, record = _combo(name, category, rows)
     got = menu_class.classify(combo, record, KINDS)
     assert (got["course"], got["role"], got["cooking_method"]) == (course, role, method)
+
+
+def test_only_a_soup_type_staple_is_a_main():
+    """떡국·수제비 are 주식 (K-FIND 면 및 만두류, 한국민족문화대백과 '면상'), not 국."""
+    combo, record = _combo("미역 조랭이 떡국", "국&찌개", [("radish", 100)])
+    got = menu_class.classify(combo | {"cooking_type": "국"}, record, KINDS)
+    assert (got["course"], got["role"], got["cooking_method"]) == ("main", "one_dish", "국·탕")
+    combo, record = _combo("알록달록 시금치 당근 수제비", "반찬", [("radish", 100)])
+    got = menu_class.classify(combo | {"cooking_type": "국"}, record, KINDS)
+    assert (got["course"], got["cooking_method"]) == ("main", "국·탕")
+    steamed = combo | {"name": "소고기찜과 검은콩수제비", "cooking_type": "찜"}
+    assert menu_class.classify(steamed, record, KINDS)["course"] == "side"
 
 
 def test_unweighed_menu_uses_the_ai_main_ingredient():
