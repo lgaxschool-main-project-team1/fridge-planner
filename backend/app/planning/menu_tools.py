@@ -1315,11 +1315,16 @@ def _not_ready(item, menus):
 
 def _child_tip(combo):
     """One line for the child's portion: the split instruction, or the tip of a no-split
-    menu. None while the split is pending (#309): the common tip would be wrong there."""
+    menu. None while the split is pending (#309): the common tip would be wrong there.
+    A person-confirmed line (#341: choking prep, salt timing) replaces either."""
+    if child_split_status(combo) == "pending":
+        return None
+    if combo.get("child_note"):
+        return combo["child_note"]["child_tip"]
     split = combo.get("split")
     if split:
         return split["instruction"]
-    return None if child_split_status(combo) == "pending" else combo.get("child_tip")
+    return combo.get("child_tip")
 
 
 def _legacy_order(recent: Counter, counts: dict[str, int]):
