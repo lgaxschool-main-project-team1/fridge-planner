@@ -1,11 +1,12 @@
 """Private CLI probes; no public HTTP endpoint and no credentials in output."""
 
 import argparse
+import os
 import socket
 import ssl
 import sys
 
-from app.worker.config import QUEUE, TASK
+from app.worker.config import JOB_TASK, QUEUE, TASK
 
 
 def health(app):
@@ -51,15 +52,54 @@ def reject_untrusted(app):
     print("Untrusted Redis certificate rejected.")
 
 
+def beta_dinner(app):
+    """Check production graph registration, dinner catalog and database access."""
+    from app.db.checkpointer import open_mysql_checkpointer
+    from app.db.connection import check as check_mysql
+    from app.planning.catalog import is_data_reviewed, load_catalog
+
+    production_factory = "app.worker.tools_factory:tools_for_job"
+    factory = os.environ.get("ONEEAT_DINNER_TOOLS_FACTORY")
+    task_registered = JOB_TASK in app.tasks
+    factory_available = factory == production_factory and task_registered
+    print(f"{'PASS' if factory_available else 'FAIL'} production dinner task registration")
+
+    verified = [
+        menu
+        for menu in load_catalog().published(("verified",))
+        if (menu.get("menu_class") or {}).get("dinner") is not False
+    ]
+    reviewed = sum(is_data_reviewed(menu) for menu in verified)
+    catalog_ready = len(verified) > 0 and reviewed == len(verified)
+    print(
+        f"{'PASS' if catalog_ready else 'FAIL'} "
+        f"verified dinner menus with data review: {reviewed}/{len(verified)}"
+    )
+
+    check_mysql()
+    with open_mysql_checkpointer() as saver:
+        saver.get_tuple({"configurable": {"thread_id": "beta-dinner-readiness"}})
+    print("PASS MySQL and checkpoint access")
+
+    if not factory_available or not catalog_ready:
+        raise RuntimeError("Dinner deployment prerequisites are missing")
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=["health", "smoke", "reject-untrusted"])
+    checks = {
+        "health": health,
+        "smoke": smoke,
+        "reject-untrusted": reject_untrusted,
+        "beta-dinner": beta_dinner,
+    }
+    parser.add_argument("mode", choices=checks)
     args = parser.parse_args()
     try:
         from app.worker.celery_app import app
 
         try:
-            {"health": health, "smoke": smoke, "reject-untrusted": reject_untrusted}[args.mode](app)
+            checks[args.mode](app)
         finally:
             app.close()
     except Exception as error:

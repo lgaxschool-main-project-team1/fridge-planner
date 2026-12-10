@@ -27,6 +27,14 @@ WHERE id = %s AND household_id = %s AND status = 'running' AND version = %s
 """
 
 
+def service_consent_hold() -> dict[str, Any]:
+    return {
+        "status": "done",
+        "result_status": "held",
+        "result": {"status": "held", "reason": "service_consent_required"},
+    }
+
+
 def save_job_outcome(
     connection: Connection,
     job: ClaimedJob,

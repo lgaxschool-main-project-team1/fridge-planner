@@ -1,9 +1,13 @@
+from contextlib import nullcontext
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
 
-from app.worker.check import health, smoke
-from app.worker.config import TASK, create_app
+from app.db import checkpointer, connection
+from app.planning import catalog
+from app.worker.check import beta_dinner, health, smoke
+from app.worker.config import JOB_TASK, TASK, create_app
 
 
 @pytest.fixture
@@ -65,3 +69,38 @@ def test_missing_ca_rejected(tmp_path):
                 "REDIS_CA_FILE": str(tmp_path / "missing.crt"),
             }
         )
+
+
+@pytest.mark.parametrize(
+    ("factory", "registered", "reviewed", "ready"),
+    [
+        ("app.worker.tools_factory:tools_for_job", True, [True], True),
+        ("app.worker.demo_tools_factory:tools_for_job", True, [True], False),
+        ("app.worker.tools_factory:tools_for_job", False, [True], False),
+        ("app.worker.tools_factory:tools_for_job", True, [], False),
+        ("app.worker.tools_factory:tools_for_job", True, [True, False], False),
+    ],
+)
+def test_beta_dinner_checks_factory_catalog_and_database(
+    monkeypatch, factory, registered, reviewed, ready
+):
+    monkeypatch.setenv("ONEEAT_DINNER_TOOLS_FACTORY", factory)
+    app = SimpleNamespace(tasks={JOB_TASK} if registered else set())
+    latest = [{"reviewed": item} for item in reviewed]
+    published = Mock(return_value=latest + [{"menu_class": {"dinner": False}}])
+    monkeypatch.setattr(catalog, "load_catalog", lambda: SimpleNamespace(published=published))
+    monkeypatch.setattr(catalog, "is_data_reviewed", lambda menu: menu["reviewed"])
+    db = Mock()
+    saver = Mock()
+    monkeypatch.setattr(connection, "check", db)
+    monkeypatch.setattr(checkpointer, "open_mysql_checkpointer", lambda: nullcontext(saver))
+
+    if ready:
+        beta_dinner(app)
+    else:
+        with pytest.raises(RuntimeError, match="prerequisites"):
+            beta_dinner(app)
+
+    published.assert_called_once_with(("verified",))
+    db.assert_called_once_with()
+    saver.get_tuple.assert_called_once()

@@ -139,6 +139,8 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 
 - **대기 정보 변환 — 제안(R6 확인 필요):** 원장 형식은 R2, API 형식은 R6가 관리하고, 변환은 `backend/app/jobs/status.py`의 `job_to_api_summary` 한 곳에서만 한다. 원장 `pending["kind"]`는 API `pending_input.type`이 되고 나머지 필드는 그대로 넘긴다. `pending_input`은 원장 `waiting`일 때만 채운다(`resuming`은 원장에 대기 정보가 남아 있어도 API에서는 `running`이라 응답할 수 없으므로 `null`). `result`는 원장 값을 그대로 반환한다. 08의 `stage`는 원장에 없어 아직 반환하지 않는다(확인 필요).
 
+그래프 A는 현재 가구의 서비스 이용 동의를 새 작업 생성·새 응답 수락·Worker 실행·최종 승인 저장에 확인한다. 동의 없는 새 요청은 `403 SERVICE_CONSENT_REQUIRED`로 거절한다. 먼저 처리된 요청의 멱등성 응답은 그대로 읽을 수 있다. 이미 발행된 작업의 Worker가 미동의 상태를 확인하면 작업을 `done/held`와 `reason: service_consent_required`로 기록한다. 최종 저장은 동의 갱신과 같은 가구 행을 잠그고, 철회가 먼저 반영된 경우 계획과 후속 작업을 만들지 않는다.
+
 ## 6. 확인 종류 — 제안 (2026-11-26 기획서 그래프 A\~C 반영)
 
 이름은 08 초안의 `pending_input.type`을 따른다. 역할은 제안값이며 서버가 다시 검사한다(R6). 역할 이름은 `parent`(부모)·`member`(가족 공간 구성원)를 제안한다.

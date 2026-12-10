@@ -46,6 +46,7 @@ class ApiException implements Exception {
       case 'IDEMPOTENCY_CONFLICT':
         return '같은 요청이 이미 다른 내용으로 처리됐어요. 화면을 새로 불러올게요.';
       case 'SERVICE_CONSENT_REQUIRED':
+        if (status == 403) return '저녁 계획을 이용하려면 서비스 이용에 동의해 주세요.';
         return '서비스 이용 동의가 있어야 다른 항목에 동의할 수 있어요.';
       case 'ALLERGY_CONSENT_REQUIRED':
         return '민감정보(알레르기) 동의가 있어야 알레르기를 저장할 수 있어요.';
