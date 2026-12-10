@@ -17,6 +17,8 @@ Pipeline (Tools compute, the model only reads the video):
 5. ``apply_events`` computes a proposal. Only clear events (known item, known direction,
    counted or label-printed quantity in the stock unit, no over-removal, stock not emptied,
    whole counts up to 12, no duplicate, no printed weight on removal) are ready to apply.
+   A matched removal and return contributes only its net change, with a count or scale
+   reading for both movements. An uncertain return generates a single review request.
    Nothing is applied without the parent. The CLI saves the previewed reports with
    ``--save-proposal`` and ``--apply-proposal`` applies exactly those events later,
    without calling the model again. Held events stay stored per video hash.
@@ -78,7 +80,8 @@ Direction = Literal["in", "out", "uncertain"]
 # drop: a frame with a detected face is withheld (team default for external calls).
 # mask: only the face box is pixelated (experiment option; needs a team decision).
 FacePolicy = Literal["drop", "mask"]
-QuantitySource = Literal["counted", "label_printed", "unknown"]
+QuantitySource = Literal["counted", "label_printed", "scale_reading", "unknown"]
+ReturnMatch = Literal["tracked_units", "same_opened_package", "visible_transfer"]
 
 PROMPT = """너는 냉장고 앞 고정 카메라 영상에서 냉장고에 넣거나 뺀 식품을 기록한다.
 영상 좌상단의 t=초 표시가 원본 영상 시각이다. 검은 BLOCKED 화면과 모자이크 처리된
@@ -99,10 +102,25 @@ PROMPT = """너는 냉장고 앞 고정 카메라 영상에서 냉장고에 넣�
 - quantity_source:
   counted = 영상에서 낱개·팩을 직접 셀 수 있음 (unit은 개·팩·봉),
   label_printed = 포장에 인쇄된 중량·용량을 영상에서 읽음 (unit은 g·ml),
+  scale_reading = 그 식재료만 잰 순중량을 저울 표시에서 직접 읽음 (unit은 g). 용기 무게가
+  포함됐는지 모르거나 숫자가 흐리면 unknown,
   unknown = 셀 수도 읽을 수도 없음 (quantity와 unit은 null).
-  인쇄 문구가 없는 무게는 추정하지 않는다. 일부만 보이면 보이는 개수가 아니라 unknown으로 둔다.
+  눈대중으로 g을 적지 않는다. 일부만 보이면 보이는 개수가 아니라 unknown으로 둔다.
 - all_units_visible: counted일 때 옮긴 낱개·팩 전부가 한 장면 이상에서 가려짐 없이 보여
   빠짐없이 셌으면 true다. 판·상자처럼 일부가 화면 밖이나 가려져 있으면 false다.
+- 앞서 꺼낸 재료가 돌아오는 장면에서도 out, in을 각각 기록한다. 돌아오는 in에만
+  return_match를 적는다. 달걀 같은 온전한 낱개가 앞에서 꺼낸 것의 일부 또는 전부임을
+  영상에서 추적했으면 tracked_units, 같은 개봉 포장임을 구별되는 특징으로 확인했으면
+  same_opened_package다. 원래 재료에서 새 그릇으로 옮겨 담는 장면을 확인한 경우
+  visible_transfer다. 품목·상품·포장 디자인이 같거나 시간상 가까운 것만으로는
+  동일한 물건으로 표시하지 않는다. 같은 재료의 남은 양이 처음의 반 정도로 확인되면
+  remaining_hint에 half를 적을 수 있다. 이를 그램 수로 환산하지 않는다.
+- 그릇이 들어오는 방향은 보이지만 가려져 내용물을 식별할 수 없으면
+  contents_unidentified=true, direction=in을 적는다. 재료명·수량·return_match는 모름으로
+  남긴다. 빈 그릇을 넣는 것이 명확하거나 다른 품목이 보인 경우 이 표시를 쓰지 않는다.
+- 자르거나 씻었어도 조리에 아직 쓰지 않은 재료만 추적한다. 조리 완료된 음식, 반찬,
+  먹다 남은 요리는 재료로 세지 않는다. 완성된 요리임이 보이는 관측은 is_prepared_dish=true로
+  표시하고, 보이지 않는 그릇 속을 짐작해서 이 표시를 쓰지 않는다.
 - ingredient_id는 아래 재고 목록의 id 중 같은 품목일 때만 쓴다. 목록에 없으면
   ingredient_id를 null로 두고 new_item_name에 보이는 품목명을 한국어로 적는다.
   new_item_name은 포장 문구·사진·모양으로 알 수 있는 가장 구체적인 일반 품목명
@@ -147,6 +165,10 @@ class VideoEvent(BaseModel):
     quantity_source: QuantitySource
     all_units_visible: bool
     evidence: str = Field(max_length=200)
+    return_match: ReturnMatch | None = None
+    remaining_hint: Literal["half"] | None = None
+    contents_unidentified: bool = False
+    is_prepared_dish: bool = False
 
 
 class _EventsResponse(BaseModel):
@@ -176,9 +198,21 @@ def event_schema(ingredient_ids: list[str]) -> dict:
             "is_food": {"type": "boolean"},
             "quantity": _nullable({"type": "number"}),
             "unit": _nullable({"type": "string", "enum": ["개", "팩", "봉", "g", "ml"]}),
-            "quantity_source": {"type": "string", "enum": ["counted", "label_printed", "unknown"]},
+            "quantity_source": {
+                "type": "string",
+                "enum": ["counted", "label_printed", "scale_reading", "unknown"],
+            },
             "all_units_visible": {"type": "boolean"},
             "evidence": {"type": "string"},
+            "return_match": _nullable(
+                {
+                    "type": "string",
+                    "enum": ["tracked_units", "same_opened_package", "visible_transfer"],
+                }
+            ),
+            "remaining_hint": _nullable({"type": "string", "enum": ["half"]}),
+            "contents_unidentified": {"type": "boolean"},
+            "is_prepared_dish": {"type": "boolean"},
         },
         "required": [
             "time_seconds",
@@ -501,6 +535,113 @@ def _normalize(text: str) -> str:
     return re.sub(r"\s+", "", text).lower()
 
 
+def _combine_return(out: dict, returned: dict) -> dict:
+    match = returned["return_match"]
+    reasons = [*out["review_reasons"], *returned["review_reasons"]]
+    if match is None:
+        reasons.append("return_match_unconfirmed")
+
+    # Counts are for intact, individually tracked units. A package count and the
+    # pack's printed weight give no information about the amount left after use.
+    units_counted = match == "tracked_units" and all(
+        row["quantity_source"] == "counted" and row["unit"] == "개" for row in (out, returned)
+    )
+    contents_tracked = match in {"same_opened_package", "visible_transfer"}
+    amounts_weighed = contents_tracked and all(
+        row["quantity_source"] == "scale_reading" and row["unit"] == "g" for row in (out, returned)
+    )
+    removed = out["quantity"]
+    remaining = returned["quantity"]
+    used = None
+    if not reasons and (units_counted or amounts_weighed):
+        if remaining > removed:
+            reasons.append("return_exceeds_removal")
+        else:
+            used = round(removed - remaining, 3)
+    elif match is not None:
+        reasons.append("return_quantity_unconfirmed")
+
+    hint = returned["remaining_hint"] if contents_tracked else None
+    return {
+        **returned,
+        "direction": "out",
+        "quantity": used,
+        "quantity_source": returned["quantity_source"] if used is not None else "unknown",
+        "unit": returned["unit"] if used is not None else None,
+        "review_reasons": reasons,
+        "return_observations": {"removed": out, "returned": returned},
+        "remaining_hint": hint,
+    }
+
+
+def _combine_returns(events: list[dict]) -> list[dict]:
+    grouped: dict[tuple[str | None, str], list[dict]] = {}
+    for row in events:
+        if row["contents_unidentified"]:
+            continue
+        ingredient_id = row["ingredient_id"]
+        key = (ingredient_id, "" if ingredient_id else _normalize(row["new_item_name"] or ""))
+        grouped.setdefault(key, []).append(row)
+
+    observations = [row for row in events if row["contents_unidentified"]]
+    for rows in grouped.values():
+        if len(rows) == 2:
+            out, returned = rows
+            if (
+                out["ingredient_id"] is not None
+                and out["is_food"]
+                and returned["is_food"]
+                and out["direction"] == "out"
+                and returned["direction"] == "in"
+                and out["time_seconds"] < returned["time_seconds"]
+            ):
+                observations.append(_combine_return(out, returned))
+                continue
+        has_conflict = {"in", "out"} <= {row["direction"] for row in rows}
+        for row in rows:
+            if has_conflict:
+                row["review_reasons"].append("conflicting_directions")
+            if row["return_match"] is not None or row["remaining_hint"] is not None:
+                row["review_reasons"].append("return_without_match")
+            if row["quantity_source"] == "scale_reading":
+                row["review_reasons"].append("scale_reading_requires_pair")
+            observations.append(row)
+    return sorted(observations, key=lambda row: row["time_seconds"])
+
+
+def _hold_possible_container_returns(events: list[dict]) -> list[dict]:
+    """An obscured incoming container can account for an earlier removal."""
+    removals = [
+        (index, row, row.get("return_observations", {}).get("removed", row))
+        for index, row in enumerate(events)
+        if row["direction"] == "out" and row["ingredient_id"] and row["is_food"]
+    ]
+    held = set()
+    for row in events:
+        if (
+            not row["contents_unidentified"]
+            or row["direction"] != "in"
+            or "time_out_of_range" in row["review_reasons"]
+            or "possible_duplicate" in row["review_reasons"]
+        ):
+            continue
+        candidates = []
+        for index, movement, removed in removals:
+            if removed["time_seconds"] < row["time_seconds"]:
+                held.add(index)
+                candidates.append(movement)
+        if candidates:
+            row["possible_removals"] = list(reversed(candidates))
+            row["candidate_ingredient_ids"] = list(
+                dict.fromkeys(movement["ingredient_id"] for movement in reversed(candidates))
+            )
+    return [
+        row
+        for index, row in enumerate(events)
+        if index not in held and (not row["contents_unidentified"] or row.get("possible_removals"))
+    ]
+
+
 def parse_events(
     raw: str,
     inventory: Inventory,
@@ -522,6 +663,8 @@ def parse_events(
     }
     events = []
     for event in sorted(parsed.events, key=lambda e: e.time_seconds):
+        if event.is_prepared_dish:
+            continue
         row = event.model_dump()
         reasons: list[str] = []
         if row["ingredient_id"] is None and row["new_item_name"]:
@@ -546,6 +689,24 @@ def parse_events(
             reasons.append("weight_not_countable")
         if source == "label_printed" and unit not in {"g", "ml", None}:
             reasons.append("label_unit_not_weight")
+        if source == "scale_reading" and unit != "g":
+            reasons.append("scale_unit_not_grams")
+        if row["direction"] != "in" and (
+            row["return_match"] is not None or row["remaining_hint"] is not None
+        ):
+            reasons.append("invalid_return_direction")
+        if row["remaining_hint"] is not None and row["return_match"] not in {
+            "same_opened_package",
+            "visible_transfer",
+        }:
+            reasons.append("invalid_remaining_hint")
+        if row["contents_unidentified"]:
+            reasons.append("container_contents_unidentified")
+            if row["direction"] != "in" or any(
+                row[field] is not None
+                for field in ("ingredient_id", "new_item_name", "quantity", "unit", "return_match")
+            ):
+                reasons.append("invalid_container_observation")
         if source == "counted" and not row["all_units_visible"]:
             reasons.append("partial_count")
         if source == "counted" and quantity is not None and quantity != int(quantity):
@@ -570,17 +731,7 @@ def parse_events(
         if previous is not None and row["time_seconds"] - previous <= DUPLICATE_WINDOW_SECONDS:
             row["review_reasons"].append("possible_duplicate")
         last_seen[key] = row["time_seconds"]
-    # One clip with the same item both going in and coming out usually means the model
-    # read a camera-view exit as removal (e.g. a tray lowered before it is put in).
-    directions: dict[str, set[str]] = {}
-    for row in events:
-        key = row["ingredient_id"] or _normalize(row["new_item_name"] or "")
-        directions.setdefault(key, set()).add(row["direction"])
-    for row in events:
-        key = row["ingredient_id"] or _normalize(row["new_item_name"] or "")
-        if {"in", "out"} <= directions[key]:
-            row["review_reasons"].append("conflicting_directions")
-    return events
+    return _hold_possible_container_returns(_combine_returns(events))
 
 
 # ---------------------------------------------------------------------------
@@ -606,7 +757,7 @@ def apply_events(inventory: Inventory, events: list[dict], video_sha256: str) ->
         item = stock.get(event["ingredient_id"]) if event["ingredient_id"] else None
         if event["direction"] == "uncertain":
             reasons.append("direction_uncertain")
-        if not event["is_food"]:
+        if not event["is_food"] and not event.get("contents_unidentified"):
             reasons.append("not_food")
         if item is None:
             reasons.append("new_item" if event["new_item_name"] else "item_unidentified")
@@ -615,13 +766,23 @@ def apply_events(inventory: Inventory, events: list[dict], video_sha256: str) ->
         elif item is not None and event["unit"] != item.unit:
             reasons.append("unit_mismatch")
         if not reasons and event["direction"] == "out":
-            if event["quantity"] > item.quantity:
+            removed = event.get("return_observations", {}).get("removed", event)
+            if removed["quantity"] > item.quantity:
                 reasons.append("exceeds_stock")
             elif event["quantity"] == item.quantity:
                 # Leaving zero is "없음"; that needs a parent tap (partial use, put back).
                 reasons.append("would_empty_stock")
         entry = {**event, "review_reasons": sorted(set(reasons))}
         if entry["review_reasons"]:
+            if event.get("contents_unidentified"):
+                entry["review_prompt"] = "다시 넣은 그릇에 어떤 재료가 얼마나 남았나요?"
+            elif "return_observations" in event:
+                if "possible_recipe_use_or_return" in reasons:
+                    entry["review_prompt"] = "조리 사용량은 이미 기록했어요. 남은 양이 맞나요?"
+                elif event["remaining_hint"] == "half":
+                    entry["review_prompt"] = "다시 넣은 재료가 반 정도 남았나요?"
+                else:
+                    entry["review_prompt"] = "아까 꺼낸 재료인가요? 남은 양을 확인해 주세요."
             review.append(entry)
             continue
         delta = event["quantity"] if event["direction"] == "in" else -event["quantity"]
@@ -761,7 +922,14 @@ def apply_saved_proposal(inventory: Inventory, reports: list[dict]) -> tuple[Inv
 
 def _ready_key(ready: list[dict]) -> list[tuple]:
     return [
-        (e["time_seconds"], e["ingredient_id"], e["direction"], e["quantity"], e["stock_after"])
+        (
+            e["time_seconds"],
+            e["ingredient_id"],
+            e["direction"],
+            e["quantity"],
+            e["stock_before"],
+            e["stock_after"],
+        )
         for e in ready
     ]
 

@@ -4,7 +4,7 @@
 결과는 개발 영상 9개에서 나온 것으로, 고정 시험셋 정확도로 집계하지 않는다.
 
 - 코드: [`backend/app/tools/fridge_video_inventory_agent.py`](../../backend/app/tools/fridge_video_inventory_agent.py)
-- 테스트: [`backend/tests/tools/test_fridge_video_inventory_agent.py`](../../backend/tests/tools/test_fridge_video_inventory_agent.py) (25개)
+- 테스트: [`backend/tests/tools/test_fridge_video_inventory_agent.py`](../../backend/tests/tools/test_fridge_video_inventory_agent.py)
 - 관련 설계: [상단 고정 카메라 실험](../planning-review/fixed-camera-video-experiment.md), [프레임 기반 실험](fridge-video-experiment.md)
 
 ## 1. 목적과 흐름
@@ -32,16 +32,22 @@ LLM은 영상만 읽고, 계산·검증·반영 판단은 Tool이 한다.
 | `direction` | `in` / `out` / `uncertain` |
 | `ingredient_id` 또는 `new_item_name` | 재고 목록 id, 없으면 가장 구체적인 일반 품목명(상표명 제외) |
 | `quantity`, `unit` | 개·팩·봉(직접 셈) 또는 g·ml(라벨 인쇄) |
-| `quantity_source` | `counted` / `label_printed` / `unknown` — 인쇄 문구 없는 무게는 추정하지 않음 |
+| `quantity_source` | `counted` / `label_printed` / `scale_reading` / `unknown` — 무게는 인쇄 표기와 저울 순중량을 구분하며 눈대중으로 추정하지 않음 |
 | `all_units_visible` | 옮긴 낱개를 빠짐없이 보고 셌는지 |
 | `is_food`, `evidence` | 식품 여부, 판단 근거 한 문장 |
+| `return_match`, `remaining_hint` | 재반입의 동일 재료 근거(`tracked_units` / `same_opened_package` / `visible_transfer`)와 선택적 반 모 추정(`half`) |
+| `contents_unidentified` | 들어오는 그릇 속을 볼 수 없어 내용물을 모름 |
+| `is_prepared_dish` | 이미 조리한 음식은 개별 식재료 재고에서 제외 |
 
 ### 부모 확인으로 넘기는 규칙
 
 | 사유 | 조건 |
 | --- | --- |
 | `direction_uncertain` | 방향 불확실 |
-| `conflicting_directions` | 한 영상에서 같은 품목이 넣음·뺌 모두 나옴(화면 이탈을 뺌으로 읽은 경우) |
+| `conflicting_directions` | 양방향 이동을 하나의 반출→재반입으로 연결할 수 없음 |
+| `return_match_unconfirmed`, `return_quantity_unconfirmed` | 같은 품목의 반출→재반입은 보였으나 동일 물건 근거 또는 양이 불확실함 |
+| `return_exceeds_removal`, `scale_reading_requires_pair` | 돌아온 양이 꺼낸 양을 넘거나, 두 이동의 순중량이 함께 확인되지 않음 |
+| `container_contents_unidentified` | 그릇 속을 확인하지 못함. 그릇 반입 이전에 꺼낸 등록 재료를 최신순 후보로 묶음 |
 | `possible_duplicate` | 같은 품목·방향이 1초 안에 다시 나옴(첫 건만 반영 후보) |
 | `quantity_unknown`, `partial_count`, `non_integer_count`, `large_count` | 수량 모름, 일부만 보고 셈, 소수 개수, 12개 초과 |
 | `label_amount_on_removal` | 뺌인데 라벨 용량 — 포장 전체 용량이지 꺼낸 양이 아님 |
@@ -54,6 +60,10 @@ LLM은 영상만 읽고, 계산·검증·반영 판단은 Tool이 한다.
 ### 달걀 낱개와 조리 중에 꺼냈다 다시 넣은 재료
 
 - 달걀판 전체 크기가 아니라 냉장고 경계를 실제로 넘은 낱개를 센다. 영상에서 1~2개가 모두 보일 때만 그 개수를 사용한다. 일부가 가려졌으면 수량을 확인 대상으로 남긴다. 달걀 반출 실영상 정확도는 아직 측정하지 않았다.
+- 한 영상에서 등록된 품목의 반출과 뒤이은 재반입이 한 번씩 관측되면 두 기록을 묶는다. 동일한 낱개를 추적하고 양쪽 개수를 전부 셌거나, 같은 포장 또는 옮겨 담는 장면을 확인하고 양쪽 순중량을 저울로 읽었을 때만 차이를 계산한다. 예를 들어 달걀 6개에서 2개를 꺼내 1개를 돌려놓으면 잔량 5개를 제안한다. 꺼낸 양이 기록 재고보다 크거나 돌아온 양이 꺼낸 양보다 크면 보류한다.
+- 두부 반 모처럼 겉보기만으로는 그램을 알 수 없거나, 같은 재료인지 모르면 기존 양을 유지하고 한 개의 확인 문구를 `needs_parent_review`에 담는다. 뚜껑이나 가림으로 그릇 속을 볼 수 없으면 앞서 반출한 재료를 최신순 후보로 제시하고 대응하는 반출도 함께 보류한다. 같은 브랜드 포장이나 라벨 중량만으로 동일성·잔량을 판단하지 않는다.
+- 손질 후 남은 미사용 재료는 추적 대상에 포함한다. 조리를 마친 음식과 먹다 남긴 요리는 재고 질문이나 수량에 반영하지 않는다. 앞서 꺼낸 재료 후보가 없는 불투명 그릇도 확인 질문을 만들지 않는다.
+- **서버 연동 후속:** 장시간에 걸친 반출·재반입은 영상 사이에 가구별 대기 사건을 저장해 연결한다. 정해진 시간 동안 재반입이 없고 촬영이 연속적으로 정상인 경우에 한해, 확실한 반출 수량을 추정 차감 후보로 올리는 방안을 검증한다. 촬영 공백 또는 수량·품목 불명은 확인 대상으로 유지하고, 카메라 결과만으로 부모가 확인한 '없음'을 만들지 않는다. 시간 기준과 앱 알림은 이 로컬 실험이 정하지 않는다.
 - 같은 조리 영상 1개를 분석할 때 `--recipe-use-receipt <JSON>`에 앱의 재고 조리 확인 응답을 연결할 수 있다. Tool은 해당 재료의 반입·반출을 확인 대상으로 남겨 이미 차감한 재료가 다시 차감되거나 입고로 더해지지 않게 한다. 실험자가 같은 조리의 영수증과 영상을 선택한다. CLI는 앱 DB를 읽거나 쓰지 않는다.
 
 ## 2. 모델 선택
