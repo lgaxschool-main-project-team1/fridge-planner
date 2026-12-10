@@ -337,6 +337,10 @@ def load_catalog(
         base_hashes = {(c["combo_id"], c["version"]): content_hash(c) for c in combos}
         if AI_REVIEWS.exists():
             attach_reviews(combos, json.loads(AI_REVIEWS.read_text("utf-8")))
+        from app.planning import child_notes
+
+        # Before the splits, so a split version copies its base's confirmed note.
+        child_notes.apply_child_notes(combos, child_notes.load_records(), base_hashes)
         if child_split.CHILD_SPLIT_REVIEWS.exists():
             records = json.loads(child_split.CHILD_SPLIT_REVIEWS.read_text("utf-8"))
             child_split.apply_child_splits(combos, records, base_hashes)

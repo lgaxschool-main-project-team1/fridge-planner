@@ -8,7 +8,7 @@ from datetime import date, timedelta
 from fractions import Fraction
 from typing import Any
 
-from app.planning import allergens
+from app.planning import allergens, child_notes
 from app.planning.catalog import PANTRY, Catalog, is_data_reviewed, load_catalog
 from app.planning.child_split import STATUSES as CHILD_SPLIT_STATUSES
 from app.planning.child_split import child_split_status
@@ -1315,11 +1315,17 @@ def _not_ready(item, menus):
 
 def _child_tip(combo):
     """One line for the child's portion: the split instruction, or the tip of a no-split
-    menu. None while the split is pending (#309): the common tip would be wrong there."""
+    menu. None while the split is pending (#309): the common tip would be wrong there.
+    A person-confirmed line (#341: choking prep, salt timing) replaces either, only
+    while the split state is the one its reviewers saw (#347)."""
+    if child_split_status(combo) == "pending":
+        return None
+    if child_notes.note_applies(combo):
+        return combo["child_note"]["child_tip"]
     split = combo.get("split")
     if split:
         return split["instruction"]
-    return None if child_split_status(combo) == "pending" else combo.get("child_tip")
+    return combo.get("child_tip")
 
 
 def _legacy_order(recent: Counter, counts: dict[str, int]):
