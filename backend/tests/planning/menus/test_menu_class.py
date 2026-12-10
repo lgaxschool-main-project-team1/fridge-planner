@@ -224,14 +224,45 @@ def test_a_confirmed_check_overrides_the_rule(kind, field, value):
     facts = menu_class.classify(combo, record, KINDS)
     got = menu_class.apply_check(facts, _check(kind))
     assert got[field] == value and got["role_check"]["cross_checked_by"] == "R5"
+    assert got["role_check"]["status"] == "confirmed"
 
 
-def test_a_candidate_check_changes_nothing():
-    combo, record = _combo("인삼갈비탕", "국&찌개", [("beef", 300)])
-    draft = _check(
-        "one_bowl", "candidate", reviewed_by=None, cross_checked_by=None, reviewed_on=None
-    )
+@pytest.mark.parametrize("kind", ["one_bowl", "side_use"])
+def test_a_candidate_course_check_changes_nothing(kind):
+    draft = _check(kind, "candidate", reviewed_by=None, cross_checked_by=None, reviewed_on=None)
     assert menu_class.confirmed_checks([draft]) == {}
+
+
+def test_a_candidate_not_dinner_holds_the_matching_menu(seed):
+    combo = reviewed(seed.combos[:1])[0]
+    record = _record(combo)
+    key = (record["combo_id"], record["version"])
+    draft = _check(
+        "not_dinner",
+        "candidate",
+        combo_id=key[0],
+        version=key[1],
+        content_sha256=record["content_sha256"],
+        evidence=[{"source": "레시피 원문", "text": "간식 전용"}],
+        reviewed_by=None,
+        cross_checked_by=None,
+        reviewed_on=None,
+    )
+    attach_menu_classes([combo], [record], {key: record["content_sha256"]}, checks=[draft])
+    assert combo["menu_class"]["dinner"] is False
+    assert combo["menu_class"]["role_check"] == {
+        "kind": "not_dinner",
+        "evidence": draft["evidence"],
+        "status": "candidate",
+    }
+
+
+def test_a_candidate_and_confirmed_check_cannot_share_a_menu_version():
+    draft = _check(
+        "side_use", "candidate", reviewed_by=None, cross_checked_by=None, reviewed_on=None
+    )
+    with pytest.raises(CatalogError, match="two checks"):
+        menu_class.confirmed_checks([draft, _check("not_dinner")])
 
 
 @pytest.mark.parametrize(
@@ -255,9 +286,10 @@ def test_shipped_soups_are_sides_until_a_person_confirms():
     catalog = catalog_module.load_catalog(include_imported=True)
     for combo in (c for c in catalog.combos if c.get("menu_class")):
         facts = combo["menu_class"]
-        if facts["role"] == "soup" and not facts.get("role_check"):
+        kind = facts.get("role_check", {}).get("kind")
+        if facts["role"] == "soup" and kind in (None, "not_dinner"):
             assert facts["course"] == "side", combo["combo_id"]
-        assert facts["dinner"] is True  # no confirmed not_dinner check yet
+        assert facts["dinner"] is (kind != "not_dinner")
 
 
 def test_every_shipped_menu_has_a_course_and_known_kinds():
