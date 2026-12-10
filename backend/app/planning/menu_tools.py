@@ -31,6 +31,14 @@ VEGETABLE_NAME = re.compile(r"[가-힣A-Za-z ]{1,20}")
 CANDIDATE_LIMIT = 3
 # Meal places a side fills, in the order recommend_sides offers them (#316 basis).
 SIDE_PLACES = ("soup", "vegetable", "kimchi")
+SIDE_OPTION_LIMIT = 5
+# How a side goes with the main, most important first (sources in recommend_sides).
+SIDE_MATCHES = (
+    "challenge_vegetable",
+    "not_in_lunch",
+    "other_main_ingredient",
+    "other_cooking_method",
+)
 # Same shape as a rules.py issue, so rejected-menu consumers need no change.
 CHILD_SPLIT_PENDING = {
     "code": "child_split_pending",
@@ -1014,9 +1022,23 @@ class R3MenuTools:
 
         Candidates pass the same filters as ``menu_list`` and are side-course menus not in
         the basket, not rejected by the parent's review, and not ``child_split: pending``
-        when the household has a child. Inside a place: favorites first, then name (the
-        ``menu_list`` order). Each side has ``place`` (soup | vegetable | kimchi) for the
-        fixed reason line; the planning Agent may reword it (#328).
+        when the household has a child.
+
+        Inside a place, the side that goes with this main comes first, by these keys in
+        order (each a ``match`` code on the side):
+
+        1. ``challenge_vegetable``: has today's challenge vegetable (기획서 핵심 3).
+        2. ``not_in_lunch``: is not a dish of today's confirmed school lunch (핵심 1).
+        3. ``other_main_ingredient``: main ingredient differs from the main's (학교급식법
+           시행규칙: use various kinds of food).
+        4. ``other_cooking_method``: cooking method differs from the main's (교육부 2025
+           학교급식 기본계획: use various cooking methods).
+
+        Then favorites, then name. Each side has ``place`` (soup | vegetable | kimchi) and
+        ``match`` for the reason line. ``options`` keeps, per place, the first
+        ``SIDE_OPTION_LIMIT`` sides in the same order, so the planning Agent may pick
+        another one that suits the main and reword the reason (#328); ``sides`` is the
+        fallback when it does not.
 
         ``status``: ok | no_side | main_not_found | allergy_status_missing |
         allergy_unresolved | conditions_invalid.
@@ -1029,7 +1051,7 @@ class R3MenuTools:
                 rejected_menu_ids=rejected_menu_ids,
                 favorite_menu_ids=favorite_menu_ids,
             )
-        result = {"status": None, "main_menu_id": main_menu_id, "sides": []}
+        result = {"status": None, "main_menu_id": main_menu_id, "sides": [], "options": {}}
         cond = self._conditions({**conditions, "school_meal": None, "challenge": None}, ())
         if cond.invalid_fields:
             return {**result, "status": "conditions_invalid"}
@@ -1049,6 +1071,33 @@ class R3MenuTools:
         filled = {_side_place(menus[m]) for m in basket if m in menus}
         skip = basket | set(rejected_menu_ids)
         favorites = set(favorite_menu_ids)
+        vegetable = ((conditions.get("challenge") or {}).get("vegetable") or "").strip()
+        lunch = conditions.get("school_meal") or {}
+        lunch_names = (
+            {
+                (item.get("menu") or item.get("name") or "").strip()
+                for item in lunch.get("items") or []
+            }
+            - {""}
+            if lunch.get("status") in LUNCH_CONFIRMED
+            else set()
+        )
+        facts = main["menu_class"]
+
+        def match(combo):
+            side = combo["menu_class"]
+            checks = (
+                (
+                    "challenge_vegetable",
+                    bool(vegetable)
+                    and any(vegetable in row["name"] for row in combo["ingredients"]),
+                ),
+                ("not_in_lunch", combo["name"] not in lunch_names),
+                ("other_main_ingredient", side["main_ingredient"] != facts["main_ingredient"]),
+                ("other_cooking_method", side["cooking_method"] != facts["cooking_method"]),
+            )
+            return [code for code, ok in checks if ok]
+
         by_place = {place: [] for place in SIDE_PLACES}
         for combo in menus.values():
             place = _side_place(combo)
@@ -1063,15 +1112,27 @@ class R3MenuTools:
             listed = self._listable_menu(combo, cond)
             if listed is not None:
                 item = listed[0]
-                by_place[place].append({**item, "favorite": item["menu_id"] in favorites})
+                by_place[place].append(
+                    {**item, "favorite": item["menu_id"] in favorites, "match": match(combo)}
+                )
         sides = []
         for place in SIDE_PLACES:
             items = sorted(
                 by_place[place],
-                key=lambda item: (not item["favorite"], item["name"], item["menu_id"]),
+                key=lambda item: (
+                    *(code not in item["match"] for code in SIDE_MATCHES),
+                    not item["favorite"],
+                    item["name"],
+                    item["menu_id"],
+                ),
             )
+            # Two recipes with one name (가지볶음 F0xxx·F0yyy) read as one dish to a parent.
+            items = [
+                i for n, i in enumerate(items) if i["name"] not in {j["name"] for j in items[:n]}
+            ]
             if items:
                 sides.append({**items[0], "place": place})
+                result["options"][place] = items[:SIDE_OPTION_LIMIT]
         return {**result, "status": "ok" if sides else "no_side", "sides": sides}
 
     def _listable_menu(self, combo, cond):
