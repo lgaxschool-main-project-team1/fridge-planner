@@ -153,13 +153,13 @@ def build_case(tools, catalog, scenario) -> dict[str, Any]:
         shown_menu_ids=(),
     )
     # The parent's pick: the named menu, as the A4 choice (it must have passed A2~A3).
+    # Not on the first screen: the parent refreshed, with the same recent menus and
+    # week counts as the first call (#361 R3 review), and the note says so.
     pool = {c["menu_id"]: c for c in ranked["candidates"]}
     selected = pool.get(menu_id)
     if selected is None:
-        full = tools.rank_menus(conditions, recent_menu_ids=recent, food_group_counts=counts)
-        selected = next((c for c in full["candidates"] if c["menu_id"] == menu_id), None)
-    if selected is None:
-        selected = _any_passing(tools, conditions, menu_id)
+        selected = _after_refresh(tools, conditions, menu_id, recent, counts, ranked)
+        note = f"{note} (새로고침 후 선택)"
     required, _ = _required_from(selected)
     ids = {item["ingredient_id"] for item in required}
     unknown = set(missing) - ids
@@ -199,17 +199,22 @@ def build_case(tools, catalog, scenario) -> dict[str, Any]:
     }
 
 
-def _any_passing(tools, conditions, menu_id):
-    # rank_menus returns at most three; walk the rest by marking the shown ones.
-    shown: list[str] = []
+def _after_refresh(tools, conditions, menu_id, recent, counts, first):
+    # rank_menus returns at most three; each refresh marks the menus already shown.
+    shown = [c["menu_id"] for c in first["candidates"]]
     for _ in range(10):
-        result = tools.rank_menus(conditions, shown_menu_ids=shown)
+        result = tools.rank_menus(
+            conditions,
+            recent_menu_ids=recent,
+            food_group_counts=counts,
+            shown_menu_ids=shown,
+        )
         for candidate in result["candidates"]:
             if candidate["menu_id"] == menu_id:
                 return candidate
-        shown += [c["menu_id"] for c in result["candidates"]]
         if not result["candidates"]:
             break
+        shown += [c["menu_id"] for c in result["candidates"]]
     raise ValueError(f"{menu_id} does not pass A2~A3 under these conditions")
 
 
