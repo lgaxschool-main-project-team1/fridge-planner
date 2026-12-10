@@ -29,6 +29,8 @@ from app.planning.rules import _entry, check_combo, row_codes
 PHOTO_LIMIT = 6
 VEGETABLE_NAME = re.compile(r"[가-힣A-Za-z ]{1,20}")
 CANDIDATE_LIMIT = 3
+# Meal places a side fills, in the order recommend_sides offers them (#316 basis).
+SIDE_PLACES = ("soup", "vegetable", "kimchi")
 # Same shape as a rules.py issue, so rejected-menu consumers need no change.
 CHILD_SPLIT_PENDING = {
     "code": "child_split_pending",
@@ -993,6 +995,85 @@ class R3MenuTools:
             "next_offset": end if end < len(items) else None,
         }
 
+    def recommend_sides(
+        self,
+        conditions,
+        main_menu_id,
+        *,
+        basket_menu_ids=(),
+        rejected_menu_ids=(),
+        favorite_menu_ids=(),
+    ):
+        """Sides that go with a main just put in the basket (menu-basket S5), at most 3.
+
+        One side per meal place the basket still lacks, in this order: 국 (``role: soup``),
+        채소 부찬 (``role: side`` whose main ingredient is 채소), 김치 (``role: kimchi``).
+        Basis: 어린이급식관리지원센터 meals are 밥·국·주찬·부찬·김치, with the 주찬 a protein
+        dish and the 부찬 a vegetable dish (#316). A place already in the basket (the main
+        included, so a soup main means no soup side) is skipped, so 국 is at most one.
+
+        Candidates pass the same filters as ``menu_list`` and are side-course menus not in
+        the basket, not rejected by the parent's review, and not ``child_split: pending``
+        when the household has a child. Inside a place: favorites first, then name (the
+        ``menu_list`` order). Each side has ``place`` (soup | vegetable | kimchi) for the
+        fixed reason line; the planning Agent may reword it (#328).
+
+        ``status``: ok | no_side | main_not_found | allergy_status_missing |
+        allergy_unresolved | conditions_invalid.
+        """
+        if self.list_catalog is not None and self.list_catalog is not self.catalog:
+            return R3MenuTools(self.list_catalog).recommend_sides(
+                conditions,
+                main_menu_id,
+                basket_menu_ids=basket_menu_ids,
+                rejected_menu_ids=rejected_menu_ids,
+                favorite_menu_ids=favorite_menu_ids,
+            )
+        result = {"status": None, "main_menu_id": main_menu_id, "sides": []}
+        cond = self._conditions({**conditions, "school_meal": None, "challenge": None}, ())
+        if cond.invalid_fields:
+            return {**result, "status": "conditions_invalid"}
+        if cond.unresolved_allergies or cond.unresolved_exclusions:
+            return {**result, "status": "allergy_unresolved"}
+        if cond.allergy_status == "missing":
+            return {**result, "status": "allergy_status_missing"}
+        menus = {
+            c["combo_id"]: c
+            for c in self.catalog.published(("candidate", "testing", "verified"))
+            if is_data_reviewed(c) and c.get("menu_class")
+        }
+        main = menus.get(main_menu_id)
+        if main is None or main["menu_class"]["course"] != "main":
+            return {**result, "status": "main_not_found"}
+        basket = {main_menu_id, *basket_menu_ids}
+        filled = {_side_place(menus[m]) for m in basket if m in menus}
+        skip = basket | set(rejected_menu_ids)
+        favorites = set(favorite_menu_ids)
+        by_place = {place: [] for place in SIDE_PLACES}
+        for combo in menus.values():
+            place = _side_place(combo)
+            if (
+                place not in by_place
+                or place in filled
+                or combo["menu_class"]["course"] != "side"
+                or combo["combo_id"] in skip
+                or (cond.servings["children"] and child_split_status(combo) == "pending")
+            ):
+                continue
+            listed = self._listable_menu(combo, cond)
+            if listed is not None:
+                item = listed[0]
+                by_place[place].append({**item, "favorite": item["menu_id"] in favorites})
+        sides = []
+        for place in SIDE_PLACES:
+            items = sorted(
+                by_place[place],
+                key=lambda item: (not item["favorite"], item["name"], item["menu_id"]),
+            )
+            if items:
+                sides.append({**items[0], "place": place})
+        return {**result, "status": "ok" if sides else "no_side", "sides": sides}
+
     def _listable_menu(self, combo, cond):
         issues, confirm = check_combo(combo, cond, self.catalog)
         if issues or any(item["code"] not in A8_CONFIRMATIONS for item in confirm):
@@ -1309,6 +1390,16 @@ def _not_ready(item, menus):
         return "allergy_unreviewed"
     if not menus.get(item["name"]):
         return "menu_pending"
+    return None
+
+
+def _side_place(combo):
+    """soup | vegetable | kimchi | None: the meal place a classified menu takes."""
+    facts = combo.get("menu_class") or {}
+    if facts.get("role") in ("soup", "kimchi"):
+        return facts["role"]
+    if facts.get("role") == "side" and facts.get("main_ingredient") == "채소":
+        return "vegetable"
     return None
 
 

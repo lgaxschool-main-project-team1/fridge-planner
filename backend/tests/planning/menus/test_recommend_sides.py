@@ -1,0 +1,122 @@
+"""Sides that go with a main (menu-basket S5): one per missing meal place."""
+
+import pytest
+from conftest import base_conditions, make_catalog
+from test_menu_list import reviewed
+
+from app.planning.child_split import child_split_status
+from app.planning.menu_tools import R3MenuTools
+
+# combo_id → (course, role, main_ingredient); the seed menus get these places for the test.
+CLASSES = {
+    "C001": ("main", "main", "고기"),
+    "C002": ("main", "soup", "고기"),
+    "C003": ("side", "soup", "채소"),
+    "C004": ("side", "soup", "채소"),
+    "C005": ("side", "side", "채소"),
+    "C006": ("side", "side", "채소"),
+    "C007": ("side", "kimchi", "채소"),
+    "C008": ("side", "side", "고기"),  # 밑반찬-like: a side but not a 채소 부찬
+}
+
+
+def cond(**over):
+    return base_conditions(challenge=None, **over)
+
+
+@pytest.fixture
+def seed_tools(tmp_path, seed):
+    combos = reviewed(seed.combos)
+    for combo in combos:
+        if combo["combo_id"] in CLASSES:
+            course, role, main = CLASSES[combo["combo_id"]]
+            combo["menu_class"] = {"course": course, "role": role, "main_ingredient": main}
+    return R3MenuTools(make_catalog(tmp_path, combos)), combos
+
+
+def eligible(combos, role, main=None):
+    """Seed menus of a place that a household with a child can get, by name."""
+    rows = [
+        c
+        for c in combos
+        if c["combo_id"] in CLASSES
+        and CLASSES[c["combo_id"]][0] == "side"
+        and CLASSES[c["combo_id"]][1] == role
+        and (main is None or CLASSES[c["combo_id"]][2] == main)
+        and child_split_status(c) != "pending"
+    ]
+    return sorted(rows, key=lambda c: (c["name"], c["combo_id"]))
+
+
+def test_one_side_per_place_in_meal_order(seed_tools):
+    tools, combos = seed_tools
+    result = tools.recommend_sides(cond(), "C001")
+    assert result["status"] == "ok"
+    places = [s["place"] for s in result["sides"]]
+    assert places == [p for p in ("soup", "vegetable", "kimchi") if p in places]
+    assert len(places) == len(set(places)) <= 3
+    picked = {s["place"]: s["menu_id"] for s in result["sides"]}
+    for place, role, main in (("soup", "soup", None), ("vegetable", "side", "채소")):
+        rows = eligible(combos, role, main)
+        if rows:
+            assert picked[place] == rows[0]["combo_id"]  # name order inside a place
+    assert "C008" not in picked.values()  # a non-vegetable side fills no place
+
+
+def test_a_soup_main_gets_no_soup_side(seed_tools):
+    tools, _ = seed_tools
+    result = tools.recommend_sides(cond(), "C002")
+    assert "soup" not in [s["place"] for s in result["sides"]]
+
+
+def test_places_already_in_the_basket_are_skipped(seed_tools):
+    tools, combos = seed_tools
+    soup = eligible(combos, "soup")[0]["combo_id"]
+    result = tools.recommend_sides(cond(), "C001", basket_menu_ids=[soup])
+    ids = [s["menu_id"] for s in result["sides"]]
+    assert soup not in ids
+    assert "soup" not in [s["place"] for s in result["sides"]]
+
+
+def test_rejected_menus_fall_back_to_the_next_in_the_place(seed_tools):
+    tools, combos = seed_tools
+    vegetables = eligible(combos, "side", "채소")
+    if len(vegetables) < 2:
+        pytest.skip("seed has one eligible vegetable side")
+    first, second = vegetables[0]["combo_id"], vegetables[1]["combo_id"]
+    result = tools.recommend_sides(cond(), "C001", rejected_menu_ids=[first])
+    picked = {s["place"]: s["menu_id"] for s in result["sides"]}
+    assert picked["vegetable"] == second
+
+
+def test_favorites_come_first_inside_a_place(seed_tools):
+    tools, combos = seed_tools
+    vegetables = eligible(combos, "side", "채소")
+    if len(vegetables) < 2:
+        pytest.skip("seed has one eligible vegetable side")
+    last = vegetables[-1]["combo_id"]
+    result = tools.recommend_sides(cond(), "C001", favorite_menu_ids=[last])
+    picked = {s["place"]: s for s in result["sides"]}
+    assert picked["vegetable"]["menu_id"] == last and picked["vegetable"]["favorite"]
+
+
+def test_pending_child_split_is_never_offered_to_a_household_with_a_child(seed_tools):
+    tools, combos = seed_tools
+    pending = {c["combo_id"] for c in combos if child_split_status(c) == "pending"}
+    result = tools.recommend_sides(cond(), "C001")
+    assert not pending & {s["menu_id"] for s in result["sides"]}
+
+
+def test_allergy_filters_apply(seed_tools):
+    tools, _ = seed_tools
+    plain = {s["menu_id"] for s in tools.recommend_sides(cond(), "C001")["sides"]}
+    allergic = tools.recommend_sides(cond(allergies=["대두"]), "C001")
+    listed = {i["menu_id"] for i in tools.menu_list(cond(allergies=["대두"]))["items"]}
+    assert {s["menu_id"] for s in allergic["sides"]} <= listed
+    assert plain  # the seed gives at least one side without allergies
+
+
+@pytest.mark.parametrize("main", ["C003", "C999"])
+def test_a_side_or_unknown_menu_is_not_a_main(seed_tools, main):
+    tools, _ = seed_tools
+    assert tools.recommend_sides(cond(), main)["status"] == "main_not_found"
