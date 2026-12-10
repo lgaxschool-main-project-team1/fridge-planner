@@ -44,6 +44,7 @@ STEPS = {
     "reorder": "다시 정렬",
     "integrate": "의견 통합",
     "skip": "생략",
+    "menu_first": "대체 메뉴 먼저",
     "fallback": "규칙으로 복귀",
     "recheck": "재검사",
     "approve": "승인",

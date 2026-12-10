@@ -30,9 +30,12 @@ def test_options_stay_the_same_in_every_mode(evaluation):
             assert sorted(row["shown_order"]) == sorted(row["rule_order"])
 
 
-def test_shopping_goes_first_only_when_the_shopping_agent_says_buy(evaluation):
+def test_shopping_never_leads_while_a_menu_is_offered(evaluation):
     rows = _rows(_run(evaluation, "shop"))
-    assert rows["E01_one_cheap_item"]["shown_names"][0] == "장보기"
+    # The stub recommends shopping when the shopping agent says buy; the code keeps a
+    # replacement menu first (PM, #328) and shopping becomes the alternative.
+    assert rows["E01_one_cheap_item"]["shown_names"][0] != "장보기"
+    assert rows["E01_one_cheap_item"]["shown_names"][1] == "장보기"
     # Three items to buy: the shopping agent says no, so the planner's pick leads.
     assert rows["E02_many_items"]["shown_names"][0] != "장보기"
 

@@ -393,6 +393,18 @@ def _coordinate(
         alternative=alternative,
         same_as_rule=[ref_to_id[recommended], ref_to_id[alternative]] == ids[:2],
     )
+    if recommended == SHOP_REF:
+        # PM (#328, 2026-12-10): a replacement menu comes first by default. Shopping goes
+        # first only when the parent said to keep the original menu, which A7 does not
+        # ask yet. ``alternative`` is then a menu: only one shopping option exists.
+        recommended, alternative = alternative, recommended
+        run.log(
+            "code",
+            "menu_first",
+            f"{label(recommended)} > {label(alternative)}",
+            "대체 메뉴 먼저(PM 기본값)",
+            "code",
+        )
 
     # (6) Code only moves the two to the front; every option stays.
     front = [ref_to_id[recommended], ref_to_id[alternative]]
