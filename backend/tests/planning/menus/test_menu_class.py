@@ -81,6 +81,16 @@ def test_changed_content_ignores_the_record(seed):
     assert "menu_class" not in combos[0]
 
 
+def test_new_version_ignores_the_old_record_without_failing(seed):
+    """#336 R6: re-review raised the version and dropped the record's vegetable."""
+    old = reviewed(seed.combos[:1])[0]
+    record = _record(old)
+    new = copy.deepcopy(old) | {"version": 2}
+    new["ingredients"] = [r for r in new["ingredients"] if r["ingredient_id"] != "zucchini"]
+    attach_menu_classes([new], [record], {("C001", 2): content_hash(new)})
+    assert "menu_class" not in new
+
+
 @pytest.mark.parametrize(
     "broken",
     [

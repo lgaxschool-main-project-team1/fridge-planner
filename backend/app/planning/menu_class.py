@@ -160,7 +160,8 @@ def classify(
     }
 
 
-def _problems(record: dict[str, Any], rows: set[str]) -> list[str]:
+def _problems(record: dict[str, Any]) -> list[str]:
+    """Format problems, checked for every record whether or not its menu still matches."""
     problems = [key for key in REQUIRED if not record.get(key)]
     problems += sorted(PERSON_FIELDS & record.keys())
     if record.get("method") != "ai_estimate":
@@ -172,13 +173,15 @@ def _problems(record: dict[str, Any], rows: set[str]) -> list[str]:
     for veg in record.get("vegetables", []):
         if veg.get("form") not in FORMS or veg.get("position") not in POSITIONS:
             problems.append(f"vegetable {veg.get('ingredient_id')}")
+    return problems
+
+
+def _listed_ids(record: dict[str, Any]) -> set[str]:
     listed = [v.get("ingredient_id") for v in record.get("vegetables", [])]
     listed += record.get("stock_only_ids", [])
     if record.get("main_ingredient_id"):
         listed.append(record["main_ingredient_id"])
-    if not set(listed) <= rows:
-        problems.append("unknown ingredient")
-    return problems
+    return set(listed)
 
 
 def attach_menu_classes(
@@ -188,16 +191,19 @@ def attach_menu_classes(
     kinds: dict[str, str] | None = None,
 ) -> None:
     """Give each menu its record as ``menu_class``. A record whose hash no longer
-    matches is ignored; an incomplete one or one with a person field stops loading."""
+    matches (changed content or version, or no such menu) is ignored before its
+    ingredient IDs are read; an incomplete one, one with a person field, or a matching
+    one naming an ingredient the menu lacks stops loading."""
     by_key = {(c["combo_id"], c["version"]): c for c in combos}
     for record in records:
         key = (record.get("combo_id"), record.get("version"))
         combo = by_key.get(key)
-        rows = {r["ingredient_id"] for r in combo["ingredients"]} if combo else set()
-        if problems := _problems(record, rows):
+        if problems := _problems(record):
             raise CatalogError(f"menu_class {record.get('combo_id')}: {problems}")
-        if base_hashes.get(key) != record["content_sha256"]:
+        if combo is None or base_hashes.get(key) != record["content_sha256"]:
             continue
+        if not _listed_ids(record) <= {r["ingredient_id"] for r in combo["ingredients"]}:
+            raise CatalogError(f"menu_class {record['combo_id']}: ['unknown ingredient']")
         combo["menu_class"] = (
             {k: record.get(k, []) for k in ("cuisine", "vegetables", "stock_only_ids")}
             | {"basis": "ai_estimate", "model": record["model"], "date": record["date"]}
