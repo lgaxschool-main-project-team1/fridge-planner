@@ -245,7 +245,9 @@ class R3MenuTools:
         apply to them as before. When none can be made, ``almost`` lists up to
         ``CANDIDATE_LIMIT`` menus short by 1~``ALMOST_GAP`` ingredients (fewest
         first) so the parent can buy or confirm them; otherwise ``almost`` is
-        empty. An ingredient not listed is unknown, never missing: it keeps a menu
+        empty. With no row confirmed true or false the stock is ignored and the
+        result is the one without ``stock``. An ingredient not listed is unknown,
+        never missing: it keeps a menu
         out of the candidates only because it is not confirmed.
         """
         if score_version is not None and score_version != SCORE_VERSION:
@@ -253,6 +255,8 @@ class R3MenuTools:
         scored = score_version is not None
         cond = self._conditions(conditions, excluded_ingredient_ids)
         fridge = None if stock is None else _stock_index(stock)
+        if fridge is not None and not any(v is not None for v in fridge.values()):
+            fridge = None  # nothing confirmed either way: keep today's order (#351 R5)
         recent_list = list(recent_menu_ids)
         favorites, recent, tried, shown = (
             set(favorite_menu_ids),

@@ -71,9 +71,12 @@ def test_none_makeable_lists_near_misses_fewest_short_first(two_menus):
     assert c001["stock"]["missing"] == ["zucchini"]
 
 
+def test_nothing_confirmed_keeps_the_old_order(two_menus):
+    for stock in ([], fridge("egg", "onion", present=None)):
+        assert rank(two_menus, stock) == rank(two_menus)
+
+
 def test_unknown_is_not_missing_but_not_confirmed_either(two_menus):
-    result = rank(two_menus, [])
-    assert result["candidates"] == [] and result["almost"] == []  # 4 short each
     assert ids(rank(two_menus, fridge(*C007_ROWS[:3]))["almost"]) == ["C007"]
 
 
