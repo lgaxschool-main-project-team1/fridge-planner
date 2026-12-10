@@ -107,8 +107,8 @@ class Session extends ChangeNotifier {
       kakao = await kakaoTalkFirst(nonce: nonce);
     } on KakaoLoginCancelled {
       rethrow;
-    } catch (_) {
-      throw ApiException(0, message: '카카오 로그인을 마치지 못했어요. 다시 시도해 주세요.');
+    } catch (e) {
+      throw ApiException(0, message: kakaoLoginFailureMessage(e));
     }
     final idToken = kakao.idToken;
     if (idToken == null) {

@@ -86,6 +86,16 @@ class JobRunner extends ChangeNotifier {
     } on ApiException catch (e) {
       sending = false;
       error = e;
+      if (e.isTimeoutOrNetwork) {
+        // 서버는 받았는데 응답만 늦었을 수 있다. 바로 한 번 조회해 단계가 넘어갔는지 본다(#210).
+        // 넘어갔으면 보낸 것으로 보고, 그대로면 '응답을 받지 못했어요' 안내를 두고 같은 키로 다시 보내게 한다.
+        _notify();
+        await refresh();
+        if ((snap?.version ?? s.version) > s.version) return true;
+        error = e;
+        _notify();
+        return false;
+      }
       switch (e.code) {
         case 'VERSION_CONFLICT':
         case 'IDEMPOTENCY_CONFLICT':

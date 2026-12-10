@@ -939,7 +939,7 @@ class _Calendar extends StatelessWidget {
     final label = p == null ? '' : plateDayText(p, veg.name).$1;
     return Tap(
       label: '${day.month}월 ${day.day}일 $label',
-      onTap: p == null ? null : () => _plateSheet(context, store, kid, veg, p),
+      onTap: p == null ? null : () => _plateSheet(context, store, kid, veg, p, onPhotoGone: () => m.mealViews?.refresh()),
       child: Center(
         child: Container(
           width: 42,
@@ -1061,9 +1061,12 @@ void _requestVegetableSheet(BuildContext context, ChallengeStore c, String initi
 }
 
 /// 실연동 그날 기록 시트(읽기 전용). 사진은 열 때만 서명 URL을 받아 보여 주고 기기에 저장하지 않는다.
-void _plateSheet(BuildContext context, ChallengeStore c, KidView kid, Veg v, PlateDay d) {
+/// 부모에게만 사진 삭제를 보여 준다(#209). 지워지면 [onPhotoGone]으로 달력을 새로 받는다.
+void _plateSheet(BuildContext context, ChallengeStore c, KidView kid, Veg v, PlateDay d, {required VoidCallback onPhotoGone}) {
   final (title, body) = plateDayText(d, v.name);
   final photo = d.imageId == null ? null : c.api!.imageUrl(c.hid!, d.imageId!);
+  // 시트가 그려지기 전에 조회가 실패해도 처리되지 않은 오류로 올라가지 않게 한다. 오류는 아래 FutureBuilder가 그대로 받는다.
+  photo?.ignore();
   final day = DateTime.parse(d.date);
   Widget photoError() => Center(child: Text('사진을 불러오지 못했어요', style: T.s(12.5, 18, c: C.sub)));
   showAppSheet(context, builder: (ctx) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1092,12 +1095,70 @@ void _plateSheet(BuildContext context, ChallengeStore c, KidView kid, Veg v, Pla
               ),
             ),
           ),
+          if (c.isParent) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: _PlatePhotoDelete(store: c, imageId: d.imageId!, sheetContext: ctx, onGone: onPhotoGone),
+            ),
+          ],
         ],
         const SizedBox(height: 12),
         Text('부모님이 식후 기록에서 확인한 내용이에요', style: T.s(11.5, 16, c: C.sub)),
         const SizedBox(height: 12),
         Btn('닫기', sec: true, height: 50, fontSize: 15, onTap: () => Navigator.pop(ctx)),
       ]));
+}
+
+/// 접시 사진 삭제 버튼(부모만). 확인을 받은 뒤 지우고, 지워졌으면 그날 기록 시트를 닫는다.
+class _PlatePhotoDelete extends StatefulWidget {
+  const _PlatePhotoDelete({required this.store, required this.imageId, required this.sheetContext, required this.onGone});
+  final ChallengeStore store;
+  final String imageId;
+  final BuildContext sheetContext;
+  final VoidCallback onGone;
+
+  @override
+  State<_PlatePhotoDelete> createState() => _PlatePhotoDeleteState();
+}
+
+class _PlatePhotoDeleteState extends State<_PlatePhotoDelete> {
+  bool _busy = false;
+
+  Future<void> _delete() async {
+    final ok = await showAppSheet<bool>(context, builder: (c) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('접시 사진을 삭제할까요?', style: T.t22),
+              const SizedBox(height: 6),
+              Text('사진만 지워지고, 먹었는지·맛봤는지 기록은 그대로 남아요.', style: T.c13m),
+              const SizedBox(height: 16),
+              Row(children: [
+                Expanded(child: OptBtn('취소', onTap: () => Navigator.pop(c, false))),
+                const SizedBox(width: 8),
+                Expanded(child: OptBtn('삭제하기', selected: true, onTap: () => Navigator.pop(c, true))),
+              ]),
+            ])) ??
+        false;
+    if (!ok || !mounted) return;
+    setState(() => _busy = true);
+    final r = await widget.store.deletePlatePhoto(widget.imageId);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    showToast(r.message);
+    if (r.gone) {
+      widget.onGone();
+      if (widget.sheetContext.mounted) Navigator.pop(widget.sheetContext);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Tap(
+        label: '접시 사진 삭제',
+        onTap: _busy ? null : _delete,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+          child: Text(_busy ? '삭제하는 중…' : '사진 삭제', style: T.s(12.5, 18, w: FontWeight.w600, c: C.sub)),
+        ),
+      );
 }
 
 /// 그날의 한 입 기록 시트(HTML sheet-day). 시연 모드에서만 기기 안에 저장한다.

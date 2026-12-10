@@ -111,6 +111,7 @@ def test_changed_content_drops_the_review(full):
     record = RECORDS[0]
     combo = copy.deepcopy(full.get(record["combo_id"], record["version"]))
     del combo["data_review"], combo["recipe_servings"], combo["recipe_servings_source"]
+    combo.pop("menu_class", None)  # #316 facts are attached after hashing
     combo["servings_basis"] = {"adults": 2, "children": 1}  # as the importer wrote it
     assert content_hash(combo) == record["content_sha256"]
     changed = copy.deepcopy(combo)

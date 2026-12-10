@@ -8,12 +8,20 @@ from datetime import date, timedelta
 from fractions import Fraction
 from typing import Any
 
-from app.planning import allergens
+from app.planning import allergens, child_notes
 from app.planning.catalog import PANTRY, Catalog, is_data_reviewed, load_catalog
 from app.planning.child_split import STATUSES as CHILD_SPLIT_STATUSES
 from app.planning.child_split import child_split_status
 from app.planning.conditions import ProductFacts, _product_facts, parse
 from app.planning.measures import household_reading
+from app.planning.menu_class import (
+    COOK_METHODS,
+    COURSES,
+    CUISINES,
+    MAIN_INGREDIENTS,
+    ROLES,
+    vegetable_forms,
+)
 from app.planning.planner import active_rows
 from app.planning.quantities import merge_amounts
 from app.planning.rules import _entry, check_combo, row_codes
@@ -21,6 +29,15 @@ from app.planning.rules import _entry, check_combo, row_codes
 PHOTO_LIMIT = 6
 VEGETABLE_NAME = re.compile(r"[가-힣A-Za-z ]{1,20}")
 CANDIDATE_LIMIT = 3
+# Meal places a side fills, in the order recommend_sides offers them (#316 basis).
+SIDE_PLACES = ("soup", "vegetable", "kimchi")
+SIDE_OPTION_LIMIT = 5
+# How a side goes with the main, most important first (sources in recommend_sides).
+SIDE_MATCHES = (
+    "challenge_vegetable",
+    "other_main_ingredient",
+    "other_cooking_method",
+)
 # Same shape as a rules.py issue, so rejected-menu consumers need no change.
 CHILD_SPLIT_PENDING = {
     "code": "child_split_pending",
@@ -114,6 +131,54 @@ def _presence_index(rows):
     return present
 
 
+ALMOST_GAP = 2  # #348: "재료 1~2개만 사거나 확인하면 되는 메뉴"
+# #351 R5: "bonus" (P2, default) reorders the same candidates by confirmed stock;
+# "ready_only" keeps only menus whose ingredients are all confirmed (comparison arm).
+STOCK_MODES = ("bonus", "ready_only")
+
+
+def _stock_index(rows):
+    """ingredient_id → True (in the fridge) / False (not there) / None (unknown)."""
+    stock = {}
+    for row in rows:
+        ingredient_id, value = row["ingredient_id"], row.get("present")
+        if ingredient_id in stock:
+            raise ValueError("duplicate ingredient stock")
+        if value is not None and type(value) is not bool:
+            raise ValueError("present must be true, false or null")
+        stock[ingredient_id] = value
+    return stock
+
+
+def _stock_split(combo, cond, fridge):
+    """Seasoning and optional garnish rows are left out; the challenge row counts."""
+    split = {"have": [], "missing": [], "unknown": []}
+    for row in active_rows(combo, cond):
+        if row["ingredient_id"] in PANTRY or (
+            row.get("optional") and row["name"] != cond.challenge_vegetable
+        ):
+            continue
+        value = fridge.get(row["ingredient_id"])
+        split["unknown" if value is None else "have" if value else "missing"].append(
+            row["ingredient_id"]
+        )
+    return split
+
+
+def _stock_share(item):
+    """P2: the share of the menu's counted ingredients the parent confirmed in the
+    fridge. Missing and unknown rows add nothing and take nothing away."""
+    stock = item["stock"]
+    total = len(stock["have"]) + len(stock["missing"]) + len(stock["unknown"])
+    # Nothing to count (seasoning only) is ready, so it ranks as fully stocked (#351 R6).
+    return Fraction(len(stock["have"]), total) if total else Fraction(1)
+
+
+def _stock_gap(item):
+    """Ingredients not confirmed in the fridge: missing ones plus unknown ones."""
+    return len(item["stock"]["missing"]) + len(item["stock"]["unknown"])
+
+
 class R3MenuTools:
     def __init__(self, catalog: Catalog | None = None, *, list_catalog: Catalog | None = None):
         self.catalog = catalog if catalog is not None else load_catalog()
@@ -184,6 +249,8 @@ class R3MenuTools:
         require_resolved_labels: bool = False,
         shown_menu_ids: Iterable[str] = (),
         score_version: str | None = None,
+        stock: Iterable[Mapping[str, Any]] | None = None,
+        stock_mode: str = "bonus",
     ) -> dict[str, Any]:
         """Return latest reviewed menu candidates before asking for photos.
 
@@ -197,11 +264,35 @@ class R3MenuTools:
         ``recent_menu_ids`` is ordered most recent dinner first. ``shown_menu_ids``
         are menus already shown in this job (parent refresh); ``exhausted`` is true
         when menus pass the filters but every one of them was already shown.
+
+        ``stock`` (#348·#351, off until the graph passes it) is the fridge as the
+        parent confirmed it: rows ``{ingredient_id, present}`` with ``present`` true,
+        false or null. The caller drops stale confirmations. When given, each
+        candidate gets ``stock`` (``have``/``missing``/``unknown`` ingredient IDs;
+        seasoning and optional garnish excluded, the challenge vegetable included)
+        and ``stock_ready`` (every counted ingredient confirmed: "필요 재료 확인됨").
+        ``stock_mode`` (``STOCK_MODES``):
+
+        - ``bonus`` (P2, default): the same candidates as without ``stock``, the menus
+          using a larger share of confirmed ingredients first; the order above breaks
+          ties. Missing or unknown rows never lower a menu or drop it.
+        - ``ready_only`` (comparison arm): only ``stock_ready`` menus are candidates;
+          when none is, ``almost`` lists up to ``CANDIDATE_LIMIT`` menus short by
+          1~``ALMOST_GAP`` ingredients, fewest first.
+
+        In both modes the filters, the favorite/new-menu slots and the limit stay.
+        With no row confirmed true or false the stock is ignored and the result is
+        the one without ``stock``. An ingredient not listed is unknown, never missing.
         """
         if score_version is not None and score_version != SCORE_VERSION:
             raise ValueError(f"unsupported score_version {score_version!r}")
+        if stock_mode not in STOCK_MODES:
+            raise ValueError(f"unknown stock_mode {stock_mode!r}")
         scored = score_version is not None
         cond = self._conditions(conditions, excluded_ingredient_ids)
+        fridge = None if stock is None else _stock_index(stock)
+        if fridge is not None and not any(v is not None for v in fridge.values()):
+            fridge = None  # nothing confirmed either way: keep today's order (#351 R5)
         recent_list = list(recent_menu_ids)
         favorites, recent, tried, shown = (
             set(favorite_menu_ids),
@@ -239,6 +330,9 @@ class R3MenuTools:
                 "main_food_group": MAIN_FOOD_GROUPS.get(combo["main_category"]),
                 **self._condition_fields(combo, cond, confirm),
             }
+            if fridge is not None:
+                item["stock"] = _stock_split(combo, cond, fridge)
+                item["stock_ready"] = not _stock_gap(item)
             if scored:
                 item["score"] = self._score(
                     combo, cond, confirm, favorites, recent_list, counts, last
@@ -254,11 +348,23 @@ class R3MenuTools:
                     ("food_group_counts", counts),
                     ("school_meal", cond.school_meal.get("status") in LUNCH_CONFIRMED),
                     ("challenge", cond.challenge_vegetable),
+                    ("stock", fridge),
                 )
                 if present
             )
         else:
             eligible.sort(key=_legacy_order(Counter(recent_list), counts))
+        any_eligible = bool(eligible)
+        almost = []
+        if fridge is not None and stock_mode == "bonus":
+            eligible.sort(key=lambda item: -_stock_share(item))  # stable: ties keep order
+        elif fridge is not None:
+            # Comparison arm: unconfirmed rows keep a menu out of the candidates.
+            almost = sorted(
+                (item for item in eligible if 0 < _stock_gap(item) <= ALMOST_GAP),
+                key=_stock_gap,
+            )
+            eligible = [item for item in eligible if not _stock_gap(item)]
         not_recent = [item for item in eligible if item["menu_id"] not in recent]
         repeats = [item for item in eligible if item["menu_id"] in recent]
         favorites_not_recent = [item for item in not_recent if not item["is_new"]]
@@ -272,12 +378,15 @@ class R3MenuTools:
         else:
             selected = not_recent
         selected += repeats
-        return {
+        result = {
             "candidates": selected[:CANDIDATE_LIMIT],
             "rejected": rejected,
-            "exhausted": passed > 0 and not eligible,
+            "exhausted": passed > 0 and not any_eligible,
             "scoring": scoring,
         }
+        if fridge is not None and stock_mode == "ready_only":
+            result["almost"] = [] if selected else almost[:CANDIDATE_LIMIT]
+        return result
 
     def _condition_fields(self, combo, cond, confirm):
         """Candidate fields that depend on today's conditions (challenge, servings, rest
@@ -910,6 +1019,12 @@ class R3MenuTools:
         favorite_only=False,
         sort_by="favorites_first",
         child_split=None,
+        role=None,
+        cuisine=None,
+        course=None,
+        cooking_methods=(),
+        main_ingredients=(),
+        keep=None,
     ):
         """Menus a parent may browse before the family confirmation (사전 확인·후보군) and
         for favorite chips and search (기획서 30·32쪽). R3 draft until the R2·R3·R6
@@ -921,7 +1036,12 @@ class R3MenuTools:
         ``rank_menus`` (only A8 confirmations may remain, given in ``needs_confirmation``).
         Today's school lunch and challenge do not filter it. ``child_split`` (#309)
         keeps only menus with that status: together | split | pending (a fact, not a
-        heat level; see ``child_split.py``). Order: favorites, then name
+        heat level; see ``child_split.py``). ``role`` and ``cuisine`` (#316) keep only
+        menus with that fact (``menu_class.py``); unclassified menus never match.
+        ``course`` (main | side) picks the 메인/사이드 tab. ``cooking_methods`` and
+        ``main_ingredients`` keep menus matching any listed value (OR inside a group,
+        AND across groups); ``keep=True`` keeps only 밑반찬.
+        Order: favorites, then name
         (temporary until #240 decides the order).
 
         Team data review is required (#254 option 1, replacing the 2026-12-03 decision):
@@ -942,6 +1062,12 @@ class R3MenuTools:
                 favorite_only=favorite_only,
                 sort_by=sort_by,
                 child_split=child_split,
+                role=role,
+                cuisine=cuisine,
+                course=course,
+                cooking_methods=cooking_methods,
+                main_ingredients=main_ingredients,
+                keep=keep,
             )
         if (
             type(offset) is not int  # bool is an int subclass: reject True/False
@@ -956,6 +1082,19 @@ class R3MenuTools:
             raise ValueError("unknown menu list sort")
         if child_split is not None and child_split not in CHILD_SPLIT_STATUSES:
             raise ValueError("unknown child split status")
+        if role is not None and role not in ROLES:
+            raise ValueError("unknown menu role")
+        if cuisine is not None and cuisine not in CUISINES:
+            raise ValueError("unknown cuisine")
+        if course is not None and course not in COURSES:
+            raise ValueError("unknown course")
+        cooking_methods, main_ingredients = set(cooking_methods), set(main_ingredients)
+        if not cooking_methods <= set(COOK_METHODS):
+            raise ValueError("unknown cooking method")
+        if not main_ingredients <= set(MAIN_INGREDIENTS):
+            raise ValueError("unknown main ingredient")
+        if keep not in (None, True, False):
+            raise ValueError("keep must be true or false")
         result = {"status": None, "total": 0, "items": [], "next_offset": None}
         cond = self._conditions({**conditions, "school_meal": None, "challenge": None}, ())
         if cond.invalid_fields:
@@ -979,6 +1118,20 @@ class R3MenuTools:
             menus = [c for c in menus if MAIN_FOOD_GROUPS.get(c["main_category"]) == food_group]
         if child_split is not None:
             menus = [c for c in menus if child_split_status(c) == child_split]
+        for key, value in (
+            ("role", role),
+            ("cuisine", cuisine),
+            ("course", course),
+            ("keep", keep),
+        ):
+            if value is not None:
+                menus = [c for c in menus if (c.get("menu_class") or {}).get(key) == value]
+        for key, values in (
+            ("cooking_method", cooking_methods),
+            ("main_ingredient", main_ingredients),
+        ):
+            if values:
+                menus = [c for c in menus if (c.get("menu_class") or {}).get(key) in values]
         if not menus:
             return {**result, "status": "not_found"}
         favorites = set(favorite_menu_ids)
@@ -1009,6 +1162,138 @@ class R3MenuTools:
             "next_offset": end if end < len(items) else None,
         }
 
+    def recommend_sides(
+        self,
+        conditions,
+        main_menu_id,
+        *,
+        basket_menu_ids=(),
+        rejected_menu_ids=(),
+        favorite_menu_ids=(),
+    ):
+        """Sides that go with a main just put in the basket (menu-basket S5), at most 3.
+
+        One side per meal place the basket still lacks, in this order: 국 (``role: soup``),
+        채소 부찬 (``role: side`` whose main ingredient is 채소), 김치 (``role: kimchi``).
+        Basis: 어린이급식관리지원센터 meals are 밥·국·주찬·부찬·김치, with the 주찬 a protein
+        dish and the 부찬 a vegetable dish (#316). A place already in the basket (the main
+        included, so a soup main means no soup side) is skipped, so 국 is at most one.
+
+        Candidates pass the same filters as ``menu_list`` plus today's confirmed school
+        lunch, the A8/A9 ``meal_overlap`` rule (#344 review: a side the recheck would
+        reject is never offered; a place with only overlapping sides stays empty). They
+        are side-course menus not in the basket, not rejected by the parent's review, and
+        not ``child_split: pending`` when the household has a child.
+
+        Inside a place, the side that goes with this main comes first, by these keys in
+        order (each a ``match`` code on the side):
+
+        1. ``challenge_vegetable``: has today's challenge vegetable (기획서 핵심 3), only
+           when the main does not have it already.
+        2. ``other_main_ingredient``: main ingredient differs from the main's (학교급식법
+           시행규칙: use various kinds of food).
+        3. ``other_cooking_method``: cooking method differs from the main's (교육부 2025
+           학교급식 기본계획: use various cooking methods).
+
+        Then favorites, then name. Each side has ``place`` (soup | vegetable | kimchi) and
+        ``match`` for the reason line. ``options`` keeps, per place, the first
+        ``SIDE_OPTION_LIMIT`` sides in the same order, so the planning Agent may pick
+        another one that suits the main and reword the reason (#328); ``sides`` is the
+        fallback when it does not.
+
+        ``status``: ok | no_side | main_not_found | allergy_status_missing |
+        allergy_unresolved | conditions_invalid.
+        """
+        if self.list_catalog is not None and self.list_catalog is not self.catalog:
+            return R3MenuTools(self.list_catalog).recommend_sides(
+                conditions,
+                main_menu_id,
+                basket_menu_ids=basket_menu_ids,
+                rejected_menu_ids=rejected_menu_ids,
+                favorite_menu_ids=favorite_menu_ids,
+            )
+        result = {"status": None, "main_menu_id": main_menu_id, "sides": [], "options": {}}
+        # The challenge is a ranking key here, not a filter (sides need not carry it).
+        # Only a confirmed lunch filters: ``meal_mapping_failed`` is a question for the
+        # parent at A8, not a reason to drop every side.
+        lunch = conditions.get("school_meal") or {}
+        lunch = lunch if lunch.get("status") in LUNCH_CONFIRMED else None
+        cond = self._conditions({**conditions, "school_meal": lunch, "challenge": None}, ())
+        if cond.invalid_fields:
+            return {**result, "status": "conditions_invalid"}
+        if cond.unresolved_allergies or cond.unresolved_exclusions:
+            return {**result, "status": "allergy_unresolved"}
+        if cond.allergy_status == "missing":
+            return {**result, "status": "allergy_status_missing"}
+        menus = {
+            c["combo_id"]: c
+            for c in self.catalog.published(("candidate", "testing", "verified"))
+            if is_data_reviewed(c) and c.get("menu_class")
+        }
+        main = menus.get(main_menu_id)
+        if main is None or main["menu_class"]["course"] != "main":
+            return {**result, "status": "main_not_found"}
+        basket = {main_menu_id, *basket_menu_ids}
+        filled = {_side_place(menus[m]) for m in basket if m in menus}
+        skip = basket | set(rejected_menu_ids)
+        favorites = set(favorite_menu_ids)
+        vegetable = ((conditions.get("challenge") or {}).get("vegetable") or "").strip()
+        facts = main["menu_class"]
+        # The child meets the challenge vegetable once per dinner: if the main has it,
+        # sides need not.
+        if vegetable and any(vegetable in row["name"] for row in main["ingredients"]):
+            vegetable = ""
+
+        def match(combo):
+            side = combo["menu_class"]
+            checks = (
+                (
+                    "challenge_vegetable",
+                    bool(vegetable)
+                    and any(vegetable in row["name"] for row in combo["ingredients"]),
+                ),
+                ("other_main_ingredient", side["main_ingredient"] != facts["main_ingredient"]),
+                ("other_cooking_method", side["cooking_method"] != facts["cooking_method"]),
+            )
+            return [code for code, ok in checks if ok]
+
+        by_place = {place: [] for place in SIDE_PLACES}
+        for combo in menus.values():
+            place = _side_place(combo)
+            if (
+                place not in by_place
+                or place in filled
+                or combo["menu_class"]["course"] != "side"
+                or combo["combo_id"] in skip
+                or (cond.servings["children"] and child_split_status(combo) == "pending")
+            ):
+                continue
+            listed = self._listable_menu(combo, cond)
+            if listed is not None:
+                item = listed[0]
+                by_place[place].append(
+                    {**item, "favorite": item["menu_id"] in favorites, "match": match(combo)}
+                )
+        sides = []
+        for place in SIDE_PLACES:
+            items = sorted(
+                by_place[place],
+                key=lambda item: (
+                    *(code not in item["match"] for code in SIDE_MATCHES),
+                    not item["favorite"],
+                    item["name"],
+                    item["menu_id"],
+                ),
+            )
+            # Two recipes with one name (가지볶음 F0xxx·F0yyy) read as one dish to a parent.
+            items = [
+                i for n, i in enumerate(items) if i["name"] not in {j["name"] for j in items[:n]}
+            ]
+            if items:
+                sides.append({**items[0], "place": place})
+                result["options"][place] = items[:SIDE_OPTION_LIMIT]
+        return {**result, "status": "ok" if sides else "no_side", "sides": sides}
+
     def _listable_menu(self, combo, cond):
         issues, confirm = check_combo(combo, cond, self.catalog)
         if issues or any(item["code"] not in A8_CONFIRMATIONS for item in confirm):
@@ -1022,6 +1307,18 @@ class R3MenuTools:
                 "cooking_confirmed": combo["status"] == "verified",
                 "time_measured": (combo.get("time") or {}).get("measured") is True,
                 "child_split": child_split_status(combo),
+                # #316 facts; None until the menu is classified.
+                **{
+                    key: (combo.get("menu_class") or {}).get(key)
+                    for key in (
+                        "course",
+                        "role",
+                        "cooking_method",
+                        "main_ingredient",
+                        "keep",
+                        "cuisine",
+                    )
+                },
                 "needs_confirmation": sorted({item["code"] for item in confirm}),
             },
             confirm,
@@ -1055,6 +1352,7 @@ class R3MenuTools:
             codes_by_ingredient.setdefault(row["ingredient_id"], set()).update(
                 row_codes(self.catalog, cond, row)
             )
+        forms = vegetable_forms(combo)
         ingredients = []
         for row in merge_amounts(rows, cond.servings, combo.get("recipe_servings")):
             ingredient_id = row["ingredient_id"]
@@ -1079,6 +1377,8 @@ class R3MenuTools:
                         else sorted(allergens.ALLERGENS[code] for code in codes)
                     ),
                     "check_allergens": label_checks.get(ingredient_id, []),
+                    # #316: how a vegetable goes in (form, position, step), or stock only.
+                    "vegetable_form": forms.get(ingredient_id),
                 }
             )
         split = combo.get("split")
@@ -1326,13 +1626,29 @@ def _not_ready(item, menus):
     return None
 
 
+def _side_place(combo):
+    """soup | vegetable | kimchi | None: the meal place a classified menu takes."""
+    facts = combo.get("menu_class") or {}
+    if facts.get("role") in ("soup", "kimchi"):
+        return facts["role"]
+    if facts.get("role") == "side" and facts.get("main_ingredient") == "채소":
+        return "vegetable"
+    return None
+
+
 def _child_tip(combo):
     """One line for the child's portion: the split instruction, or the tip of a no-split
-    menu. None while the split is pending (#309): the common tip would be wrong there."""
+    menu. None while the split is pending (#309): the common tip would be wrong there.
+    A person-confirmed line (#341: choking prep, salt timing) replaces either, only
+    while the split state is the one its reviewers saw (#347)."""
+    if child_split_status(combo) == "pending":
+        return None
+    if child_notes.note_applies(combo):
+        return combo["child_note"]["child_tip"]
     split = combo.get("split")
     if split:
         return split["instruction"]
-    return None if child_split_status(combo) == "pending" else combo.get("child_tip")
+    return combo.get("child_tip")
 
 
 def _legacy_order(recent: Counter, counts: dict[str, int]):

@@ -1,0 +1,285 @@
+"""Menu facts (#316): role, cuisine and vegetable form, as list fields and filters."""
+
+import copy
+import json
+
+import pytest
+from conftest import base_conditions, make_catalog
+from test_menu_list import reviewed
+
+from app.planning import catalog as catalog_module
+from app.planning import menu_class
+from app.planning.catalog import CatalogError, content_hash
+from app.planning.menu_class import attach_menu_classes
+from app.planning.menu_tools import R3MenuTools
+
+
+def _record(combo, **over):
+    return {
+        "combo_id": combo["combo_id"],
+        "version": combo["version"],
+        "content_sha256": content_hash(combo),
+        "method": "ai_estimate",
+        "model": "model",
+        "date": "2026-12-08",
+        "source_category": "반찬",
+        "cuisine": "한식",
+        "vegetables": [
+            {"ingredient_id": "zucchini", "form": "cut", "position": "mixed", "step": 1}
+        ],
+        "stock_only_ids": ["onion"],
+        **over,
+    }
+
+
+def _classified(seed, **over):
+    combos = reviewed(seed.combos[:2])
+    records = [_record(combos[0], **over)]
+    attach_menu_classes(combos, records, {("C001", 1): content_hash(combos[0])})
+    return combos
+
+
+def test_list_shows_and_filters_the_facts(tmp_path, seed):
+    tools = R3MenuTools(make_catalog(tmp_path, _classified(seed)))
+    conditions = base_conditions(challenge=None)
+
+    items = {i["menu_id"]: i for i in tools.menu_list(conditions)["items"]}
+    c001 = items["C001"]
+    # Chicken is the heaviest non-seasoning row: protein → 메인; name says 볶음.
+    assert (c001["course"], c001["role"], c001["cooking_method"]) == ("main", "main", "볶음")
+    assert (c001["main_ingredient"], c001["keep"], c001["cuisine"]) == ("고기", False, "한식")
+    assert items["C002"]["course"] is None  # not classified
+    assert [i["menu_id"] for i in tools.menu_list(conditions, course="main")["items"]] == ["C001"]
+    assert tools.menu_list(conditions, course="side")["status"] == "not_found"
+    assert tools.menu_list(conditions, cooking_methods=["조림", "볶음"])["total"] == 1
+    assert tools.menu_list(conditions, cooking_methods=["조림"])["status"] == "not_found"
+    assert tools.menu_list(conditions, main_ingredients=["고기"], keep=False)["total"] == 1
+    assert tools.menu_list(conditions, cuisine="한식")["total"] == 1
+    for bad in (
+        {"role": "dessert"},
+        {"cuisine": "멕시코"},
+        {"course": "dessert"},
+        {"cooking_methods": ["튀김"]},
+        {"main_ingredients": ["곡류"]},
+    ):
+        with pytest.raises(ValueError):
+            tools.menu_list(conditions, **bad)
+
+
+def test_detail_shows_how_each_vegetable_goes_in(tmp_path, seed):
+    tools = R3MenuTools(make_catalog(tmp_path, _classified(seed)))
+    detail = tools.reviewed_menu_detail(base_conditions(challenge=None), "C001")
+    forms = {i["ingredient_id"]: i["vegetable_form"] for i in detail["ingredients"]}
+    assert forms["zucchini"] == {"form": "cut", "position": "mixed", "step": 1}
+    assert forms["onion"] == {"stock_only": True}
+    assert forms["chicken_thigh"] is None
+
+
+def test_changed_content_ignores_the_record(seed):
+    combos = reviewed(seed.combos[:1])
+    attach_menu_classes(combos, [_record(combos[0])], {("C001", 1): "sha256:other"})
+    assert "menu_class" not in combos[0]
+
+
+def test_new_version_ignores_the_old_record_without_failing(seed):
+    """#336 R6: re-review raised the version and dropped the record's vegetable."""
+    old = reviewed(seed.combos[:1])[0]
+    record = _record(old)
+    new = copy.deepcopy(old) | {"version": 2}
+    new["ingredients"] = [r for r in new["ingredients"] if r["ingredient_id"] != "zucchini"]
+    attach_menu_classes([new], [record], {("C001", 2): content_hash(new)})
+    assert "menu_class" not in new
+
+
+@pytest.mark.parametrize(
+    "broken",
+    [
+        {"reviewed_by": "R3"},
+        {"method": "ai_dual_review"},
+        {"source_category": "디저트"},
+        {"cuisine": None},
+        {"main_ingredient_id": "tomato"},
+        {"vegetables": [{"ingredient_id": "zucchini", "form": "sliced", "position": "mixed"}]},
+        {"stock_only_ids": ["tomato"]},
+    ],
+)
+def test_incomplete_or_person_records_stop_loading(seed, broken):
+    combo = copy.deepcopy(seed.combos[0])
+    with pytest.raises(CatalogError, match="menu_class"):
+        attach_menu_classes([combo], [_record(combo, **broken)], {("C001", 1): content_hash(combo)})
+
+
+def _combo(name, category, rows):
+    ingredients = [
+        {"ingredient_id": iid, "name": iid, "amount": {"unit": "g", "fixed": {"min": g, "max": g}}}
+        for iid, g in rows
+    ]
+    return {"name": name, "ingredients": ingredients}, {"source_category": category}
+
+
+KINDS = {"cod": "생선", "radish": "채소", "beef": "육류", "water": "물·육수", "soy": "양념·기름"}
+
+
+@pytest.mark.parametrize(
+    ("name", "category", "rows", "course", "role", "method"),
+    [
+        # Rule 1: one dish → main, whatever its ingredients.
+        ("콩나물밥", "밥", [("radish", 200)], "main", "one_dish", "기타"),
+        # Rule 2: 밑반찬 → side even with meat.
+        ("소고기장조림", "반찬", [("beef", 300)], "side", "side", "조림"),
+        # Rule 3: kimchi → side.
+        ("깍두기", "반찬", [("radish", 500)], "side", "kimchi", "기타"),
+        # Rule 4: 국&찌개 → side even with protein (#339 option A); main needs a check.
+        (
+            "대구지리탕",
+            "국&찌개",
+            [("cod", 150), ("radish", 100), ("water", 800)],
+            "side",
+            "soup",
+            "국·탕",
+        ),
+        ("소고기 무국", "국&찌개", [("beef", 60), ("radish", 100)], "side", "soup", "국·탕"),
+        # Rule 5: main ingredient; water and seasoning never count.
+        (
+            "대구조림",
+            "반찬",
+            [("cod", 150), ("radish", 100), ("water", 800)],
+            "main",
+            "main",
+            "조림",
+        ),
+        ("무조림", "반찬", [("radish", 200), ("soy", 300)], "side", "side", "조림"),
+    ],
+)
+def test_course_rules(name, category, rows, course, role, method):
+    combo, record = _combo(name, category, rows)
+    got = menu_class.classify(combo, record, KINDS)
+    assert (got["course"], got["role"], got["cooking_method"]) == (course, role, method)
+
+
+def test_unweighed_menu_uses_the_ai_main_ingredient():
+    combo, record = _combo("코다리 양념구이", "반찬", [])
+    combo["ingredients"] = [
+        {"ingredient_id": "cod", "name": "코다리", "amount": {"unit": "적당량"}}
+    ]
+    got = menu_class.classify(combo, record | {"main_ingredient_id": "cod"}, KINDS)
+    assert (got["course"], got["main_ingredient_basis"]) == ("main", "ai_estimate")
+
+
+def test_a_counted_protein_row_defers_to_the_ai_main_ingredient():
+    """대하 4마리 has no weight; spinach 50g must not win the comparison by default."""
+    combo, record = _combo("대하조림", "반찬", [("radish", 50)])
+    combo["ingredients"].append(
+        {
+            "ingredient_id": "cod",
+            "name": "대하",
+            "amount": {"unit": "마리", "fixed": {"min": 4, "max": 4}},
+        }
+    )
+    got = menu_class.classify(combo, record | {"main_ingredient_id": "cod"}, KINDS)
+    assert (got["course"], got["main_ingredient_basis"]) == ("main", "ai_estimate")
+
+
+def test_shipped_menus_with_an_unweighed_protein_use_the_ai_pick():
+    kinds = menu_class.ingredient_kinds()
+    catalog = catalog_module.load_catalog(include_imported=True)
+    for combo in (c for c in catalog.combos if c.get("menu_class")):
+        facts = combo["menu_class"]
+        unweighed = any(
+            menu_class.KIND_GROUPS.get(kinds.get(r["ingredient_id"])) in menu_class.PROTEIN_GROUPS
+            and not menu_class._weight(r)
+            and r["ingredient_id"] not in facts["stock_only_ids"]
+            for r in combo["ingredients"]
+        )
+        if unweighed:
+            assert facts["main_ingredient_basis"] == "ai_estimate", combo["combo_id"]
+
+
+def _check(check_kind, status="confirmed", **over):
+    check = {
+        "combo_id": "F9001",
+        "version": 1,
+        "content_sha256": "sha256:x",
+        "kind": check_kind,
+        "status": status,
+        "evidence": [{"source": "레시피 원문", "text": "소갈비 300g"}],
+        "reviewed_by": "R3",
+        "cross_checked_by": "R5",
+        "reviewed_on": "2026-12-10",
+    }
+    check.update(over)
+    return {k: v for k, v in check.items() if v is not None}
+
+
+@pytest.mark.parametrize(
+    "kind, field, value",
+    [
+        ("one_bowl", "course", "main"),
+        ("side_use", "course", "side"),
+        ("not_dinner", "dinner", False),
+    ],
+)
+def test_a_confirmed_check_overrides_the_rule(kind, field, value):
+    combo, record = _combo("인삼갈비탕", "국&찌개", [("beef", 300), ("radish", 50)])
+    facts = menu_class.classify(combo, record, KINDS)
+    got = menu_class.apply_check(facts, _check(kind))
+    assert got[field] == value and got["role_check"]["cross_checked_by"] == "R5"
+
+
+def test_a_candidate_check_changes_nothing():
+    combo, record = _combo("인삼갈비탕", "국&찌개", [("beef", 300)])
+    draft = _check(
+        "one_bowl", "candidate", reviewed_by=None, cross_checked_by=None, reviewed_on=None
+    )
+    assert menu_class.confirmed_checks([draft]) == {}
+
+
+@pytest.mark.parametrize(
+    "over, problem",
+    [
+        ({"status": "candidate"}, "reviewed_by"),
+        ({"cross_checked_by": "R3"}, "cross_checked_by"),
+        ({"cross_checked_by": "R1"}, "cross_checked_by"),
+        ({"reviewed_on": "2999-01-01"}, "reviewed_on_future"),
+        ({"kind": "main"}, "kind"),
+        ({"evidence": [{"source": "x"}]}, "evidence"),
+    ],
+)
+def test_a_malformed_check_stops_loading(over, problem):
+    combo, _ = _combo("인삼갈비탕", "국&찌개", [("beef", 300)])
+    with pytest.raises(CatalogError, match=problem):
+        menu_class.confirmed_checks([_check("one_bowl", **over)])
+
+
+def test_shipped_soups_are_sides_until_a_person_confirms():
+    catalog = catalog_module.load_catalog(include_imported=True)
+    for combo in (c for c in catalog.combos if c.get("menu_class")):
+        facts = combo["menu_class"]
+        if facts["role"] == "soup" and not facts.get("role_check"):
+            assert facts["course"] == "side", combo["combo_id"]
+        assert facts["dinner"] is True  # no confirmed not_dinner check yet
+
+
+def test_every_shipped_menu_has_a_course_and_known_kinds():
+    """No 미분류: every classified menu lands in a tab with a known main ingredient."""
+    kinds = menu_class.ingredient_kinds()
+    catalog = catalog_module.load_catalog(include_imported=True)
+    classified = [c for c in catalog.combos if c.get("menu_class")]
+    assert classified
+    for combo in classified:
+        facts = combo["menu_class"]
+        assert facts["course"] in menu_class.COURSES, combo["combo_id"]
+        assert facts["cooking_method"] in menu_class.COOK_METHODS
+        assert facts["main_ingredient_basis"] != "none", combo["combo_id"]
+        assert all(r["ingredient_id"] in kinds for r in combo["ingredients"]), combo["combo_id"]
+
+
+def test_shipped_records_match_the_menus_they_read():
+    """A stale record would be ignored silently: fail here instead."""
+    records = json.loads(menu_class.MENU_CLASS.read_text("utf-8"))
+    raw = json.loads(catalog_module.IMPORTED[0].read_text("utf-8"))
+    hashes = {(c["combo_id"], c["version"]): content_hash(c) for c in raw}
+    for record in records:
+        key = (record["combo_id"], record["version"])
+        assert hashes.get(key) == record["content_sha256"], key
+    catalog_module.load_catalog(include_imported=True)

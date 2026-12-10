@@ -97,6 +97,24 @@ class ChallengeStore extends ChangeNotifier {
           ),
       ];
 
+  /// 실연동 접시 사진 삭제(부모만, #209). [gone]이면 사진이 서버에서 지워졌거나 이미 없으니 달력을 새로 받는다.
+  /// 처리 중(`409 IMAGE_PROCESSING`)·저장소 장애(`503`)는 지우지 못한 것이라 [gone]이 false이고, 잠시 뒤 다시 누르게 안내한다.
+  /// 식후 기록·맛봄 기록은 그대로 두고 사진만 지운다.
+  Future<({bool gone, String message})> deletePlatePhoto(String imageId) async {
+    if (!live || !isParent) return (gone: false, message: '사진 삭제는 부모만 할 수 있어요.');
+    try {
+      await api!.deleteImage(hid!, imageId);
+      return (gone: true, message: '접시 사진을 삭제했어요. 식후 기록은 그대로예요');
+    } on ApiException catch (e) {
+      return switch (e.code) {
+        'IMAGE_NOT_FOUND' => (gone: true, message: '이미 지워진 사진이에요'),
+        'IMAGE_PROCESSING' => (gone: false, message: '사진을 아직 정리하고 있어요. 잠시 뒤 다시 삭제해 주세요'),
+        'IMAGE_STORE_UNAVAILABLE' => (gone: false, message: '사진 저장소가 잠시 응답하지 않아요. 잠시 뒤 다시 삭제해 주세요'),
+        _ => (gone: false, message: e.userMessage),
+      };
+    }
+  }
+
   /// 도전 설정과 고르기 목록을 불러온다. [more]면 다음 쪽을 이어 붙인다.
   Future<void> load({bool more = false}) async {
     if (!live || !isParent) return;
