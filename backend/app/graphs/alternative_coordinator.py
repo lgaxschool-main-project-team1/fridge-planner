@@ -29,7 +29,7 @@ from time import perf_counter
 from typing import Any, Protocol
 
 from app.graphs import agent_log
-from app.graphs.menu_planner import challenge_vegetable
+from app.graphs.menu_planner import challenge_vegetable, has_challenge_vegetable
 
 logger = logging.getLogger(__name__)
 
@@ -95,7 +95,9 @@ class CoordinationFailed(Exception):
     """An agent answer was outside what the code offered."""
 
 
-def menu_views(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def menu_views(
+    candidates: list[dict[str, Any]], vegetable: str | None = None
+) -> list[dict[str, Any]]:
     """What the agents read per replacement; ``menu_ref`` is a per-call label."""
     return [
         {
@@ -103,6 +105,7 @@ def menu_views(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
             "name": candidate.get("name"),
             "main_food_group": candidate.get("main_food_group"),
             "is_new": bool(candidate.get("is_new")),
+            "has_challenge_vegetable": has_challenge_vegetable(candidate, vegetable),
             "questions_before_cooking": len(candidate.get("pending_presence") or []),
         }
         for index, candidate in enumerate(candidates, start=1)
@@ -132,8 +135,10 @@ def coordination_context(state: dict[str, Any]) -> dict[str, Any]:
         if presence.get(item["ingredient_id"]) is False or item["ingredient_id"] in without
     ]
     guide = state.get("lunch_food_groups") or {}
+    selected = state.get("selected_menu") or {}
     return {
-        "original_menu": (state.get("selected_menu") or {}).get("name"),
+        "original_menu": selected.get("name"),
+        "original_menu_food_group": selected.get("main_food_group"),
         "missing_ingredients": missing,
         "today_lunch_food_groups": list(guide.get("lunch") or []),
         "week_food_group_counts": dict(state.get("food_group_counts") or {}),
@@ -244,7 +249,7 @@ def _coordinate(
     names: dict[str, str],
     ids: list[str],
 ) -> list[str]:
-    menus = menu_views(candidates)
+    menus = menu_views(candidates, context.get("challenge_vegetable"))
     by_ref = {menu["menu_ref"]: menu for menu in menus}
     ref_to_id = {menu["menu_ref"]: ids[i] for i, menu in enumerate(menus)}
     if shopping:

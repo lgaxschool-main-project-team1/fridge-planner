@@ -33,7 +33,21 @@ class MenuPlanner(Protocol):
         ...
 
 
-def planner_menus(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def has_challenge_vegetable(candidate: dict[str, Any], vegetable: str | None) -> bool:
+    """True when R3 put the challenge vegetable in this menu's ingredients.
+
+    Code decides this from the Tool result so the AI does not guess which menu can
+    take the vegetable; R3 adds the challenge row only when the menu serves it.
+    """
+    if not vegetable:
+        return False
+    rows = [*(candidate.get("photo_targets") or []), *(candidate.get("manual_ingredients") or [])]
+    return any(isinstance(row, dict) and row.get("name") == vegetable for row in rows)
+
+
+def planner_menus(
+    candidates: list[dict[str, Any]], vegetable: str | None = None
+) -> list[dict[str, Any]]:
     """What the AI reads per candidate; ``menu_ref`` is a per-call label, not a DB ID."""
     return [
         {
@@ -41,6 +55,7 @@ def planner_menus(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
             "name": candidate.get("name"),
             "main_food_group": candidate.get("main_food_group"),
             "is_new": bool(candidate.get("is_new")),
+            "has_challenge_vegetable": has_challenge_vegetable(candidate, vegetable),
             "needs_check_before_approval": bool(candidate.get("needs_confirmation")),
         }
         for index, candidate in enumerate(candidates, start=1)
@@ -81,7 +96,7 @@ def plan_order(
     """Return (candidates in the chosen order, log entry). No planner: R3 order, no log."""
     if planner is None:
         return candidates, None
-    menus = planner_menus(candidates)
+    menus = planner_menus(candidates, context.get("challenge_vegetable"))
     refs = [menu["menu_ref"] for menu in menus]
     rule_order = [c.get("menu_id") for c in candidates]
     entry: dict[str, Any] = {"point": "A3", "rule_order": rule_order}

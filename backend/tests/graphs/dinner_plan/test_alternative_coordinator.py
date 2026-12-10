@@ -159,6 +159,39 @@ def test_agents_see_names_not_ids():
     assert "C002" not in repr(agents.calls)
 
 
+def test_challenge_flag_is_computed_from_r3_ingredients():
+    agents = ScriptedAgents()
+    alternatives = {
+        **TWO_MENUS_AND_SHOP,
+        "candidates": [
+            candidate("C002", "달걀 볶음밥"),
+            {
+                **candidate("C003", "애호박전", "vegetable"),
+                "manual_ingredients": [{"ingredient_id": "zucchini", "name": "애호박"}],
+            },
+        ],
+    }
+
+    a7.coordinate(agents, alternatives, {**CONTEXT, "challenge_vegetable": "애호박"}, NAMES)
+
+    menus = dict(agents.calls)["plan_pick"]["menus"]
+    assert [m["has_challenge_vegetable"] for m in menus] == [False, True]
+
+
+def test_context_carries_the_original_menu_food_group():
+    state = {
+        "selected_menu": {"name": "두부 조림", "main_food_group": "protein", "menu_id": "C001"},
+        "conditions": {"challenge": {"vegetable": "애호박"}, "servings": {"children": 1}},
+    }
+
+    context = a7.coordination_context(state)
+
+    assert context["original_menu"] == "두부 조림"
+    assert context["original_menu_food_group"] == "protein"
+    assert context["challenge_vegetable"] == "애호박"
+    assert "C001" not in repr(context)
+
+
 def test_plan_only_route_skips_the_shopping_agent():
     agents = ScriptedAgents(
         supervisor_route={"route": "plan_only", "note": ""},
