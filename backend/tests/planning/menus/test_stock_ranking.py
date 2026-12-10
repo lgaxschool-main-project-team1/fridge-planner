@@ -1,4 +1,5 @@
-"""#348 proposal P1: menus with more of their ingredients in the fridge come first."""
+"""#348: the fridge decides. Only menus whose ingredients are all confirmed in the
+fridge are candidates; when none can be made, near misses are listed apart."""
 
 import copy
 
@@ -6,11 +7,11 @@ import pytest
 from conftest import VERIFIED_EVIDENCE, make_catalog
 from planning_helpers import confirmed_conditions
 
-from app.planning.menu_tools import R3MenuTools
+from app.planning.menu_tools import SCORE_VERSION, R3MenuTools
 
-# Non-seasoning rows with 당근 as the challenge:
-# C001 chicken_thigh·onion·zucchini·carrot, C007 noodle_wheat·anchovy_stock·egg·carrot.
-C007_ROWS = ("noodle_wheat", "anchovy_stock", "egg")
+# Counted rows with 당근 as the challenge (seasoning and optional garnish left out):
+C001_ROWS = ("chicken_thigh", "onion", "zucchini", "carrot")
+C007_ROWS = ("noodle_wheat", "anchovy_stock", "egg", "carrot")
 
 
 @pytest.fixture
@@ -29,61 +30,74 @@ def rank(catalog, stock=None, **kw):
     return R3MenuTools(catalog).rank_menus(conditions, stock=stock, **kw)
 
 
-def ids(result):
-    return [c["menu_id"] for c in result["candidates"]]
+def ids(items):
+    return [c["menu_id"] for c in items]
 
 
-def have(*iids, present=True):
+def fridge(*iids, present=True):
     return [{"ingredient_id": iid, "present": present} for iid in iids]
 
 
 def test_without_stock_nothing_changes(two_menus):
     result = rank(two_menus)
-    assert ids(result) == ["C001", "C007"]
+    assert ids(result["candidates"]) == ["C001", "C007"]
+    assert "almost" not in result
     assert all("stock" not in c for c in result["candidates"])
 
 
-def test_the_menu_with_more_in_the_fridge_comes_first(two_menus):
-    result = rank(two_menus, have(*C007_ROWS))
-    assert ids(result) == ["C007", "C001"]
-    c007 = result["candidates"][0]["stock"]
-    assert sorted(c007["have"]) == sorted(C007_ROWS)
-    assert c007 == {"have": c007["have"], "missing": [], "unknown": ["carrot"]}
+def test_only_menus_the_fridge_can_make_are_candidates(two_menus):
+    result = rank(two_menus, fridge(*C007_ROWS))
+    assert ids(result["candidates"]) == ["C007"]
+    assert result["almost"] == []
+    stock = result["candidates"][0]["stock"]
+    assert sorted(stock["have"]) == sorted(C007_ROWS)
+    assert stock["missing"] == stock["unknown"] == []
 
 
-def test_unknown_is_not_missing(two_menus):
-    # Nothing listed: every row is unknown and the old order stays.
+def test_when_both_can_be_made_the_old_order_stays(two_menus):
+    result = rank(two_menus, fridge(*set(C001_ROWS + C007_ROWS)))
+    assert ids(result["candidates"]) == ["C001", "C007"]
+
+
+def test_none_makeable_lists_near_misses_fewest_short_first(two_menus):
+    stock = fridge("noodle_wheat", "anchovy_stock", "egg", "chicken_thigh", "onion")
+    stock += fridge("zucchini", present=False)
+    result = rank(two_menus, stock)
+    assert result["candidates"] == []
+    assert result["exhausted"] is False  # menus passed the filters; the fridge is short
+    assert ids(result["almost"]) == ["C007", "C001"]
+    c007, c001 = result["almost"]
+    assert c007["stock"]["unknown"] == ["carrot"] and c007["stock"]["missing"] == []
+    assert c001["stock"]["missing"] == ["zucchini"]
+
+
+def test_unknown_is_not_missing_but_not_confirmed_either(two_menus):
     result = rank(two_menus, [])
-    assert ids(result) == ["C001", "C007"]
-    assert result["candidates"][0]["stock"]["missing"] == []
-    # A row known to be missing sends that menu after one with only unknowns.
-    assert ids(rank(two_menus, have("chicken_thigh", present=False))) == ["C007", "C001"]
-    assert ids(rank(two_menus, have("chicken_thigh", present=None))) == ["C001", "C007"]
+    assert result["candidates"] == [] and result["almost"] == []  # 4 short each
+    assert ids(rank(two_menus, fridge(*C007_ROWS[:3]))["almost"]) == ["C007"]
 
 
-def test_seasoning_is_left_out(two_menus):
-    result = rank(two_menus, have("soy_sauce", "sugar", "garlic", "oil"))
-    assert ids(result) == ["C001", "C007"]
-    assert all(not c["stock"]["have"] for c in result["candidates"])
+def test_seasoning_alone_makes_nothing(two_menus):
+    result = rank(two_menus, fridge("soy_sauce", "sugar", "garlic", "oil"))
+    assert result["candidates"] == []
 
 
 def test_stock_never_brings_back_a_filtered_menu(two_menus):
-    result = rank(two_menus, have(*C007_ROWS), excluded_ingredient_ids=["egg"])
-    assert ids(result) == ["C001"]
+    result = rank(two_menus, fridge(*set(C001_ROWS + C007_ROWS)), excluded_ingredient_ids=["egg"])
+    assert ids(result["candidates"]) == ["C001"]
+    assert result["almost"] == []
 
 
-def test_scored_order_also_puts_stock_first(two_menus):
-    from app.planning.menu_tools import SCORE_VERSION
-
-    result = rank(two_menus, have(*C007_ROWS), score_version=SCORE_VERSION)
-    assert ids(result) == ["C007", "C001"]
+def test_scored_order_uses_the_same_fridge_rule(two_menus):
+    result = rank(two_menus, fridge(*C007_ROWS), score_version=SCORE_VERSION)
+    assert ids(result["candidates"]) == ["C007"]
     assert "stock" in result["scoring"]["inputs"]
 
 
 @pytest.mark.parametrize(
     "rows",
     [
-        have("egg") + have("egg", present=False),
+        fridge("egg") + fridge("egg", present=False),
         [{"ingredient_id": "egg", "present": "yes"}],
     ],
 )

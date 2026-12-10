@@ -114,6 +114,9 @@ def _presence_index(rows):
     return present
 
 
+ALMOST_GAP = 2  # #348: "재료 1~2개만 사거나 확인하면 되는 메뉴"
+
+
 def _stock_index(rows):
     """ingredient_id → True (in the fridge) / False (not there) / None (unknown)."""
     stock = {}
@@ -142,12 +145,9 @@ def _stock_split(combo, cond, fridge):
     return split
 
 
-def _stock_order(item):
-    """#348 P1: more of the menu's own ingredients in the fridge first, then fewer
-    known to be missing. Unknown never counts as missing."""
-    have, missing = item["stock"]["have"], item["stock"]["missing"]
-    total = len(have) + len(missing) + len(item["stock"]["unknown"])
-    return (-Fraction(len(have), total) if total else 0, len(missing))
+def _stock_gap(item):
+    """Ingredients not confirmed in the fridge: missing ones plus unknown ones."""
+    return len(item["stock"]["missing"]) + len(item["stock"]["unknown"])
 
 
 class R3MenuTools:
@@ -240,9 +240,13 @@ class R3MenuTools:
         null. The caller drops stale confirmations. When given, each candidate gets
         ``stock`` (``have``/``missing``/``unknown`` ingredient IDs; seasoning and
         optional garnish excluded, the challenge vegetable included)
-        and the menus with more of their ingredients in the fridge come first; the
-        filters, the favorite/new-menu slots and the limit stay as they are. An
-        ingredient not listed is unknown, never missing.
+        and only menus whose every counted ingredient is confirmed in the fridge
+        stay candidates; the filters, the favorite/new-menu slots and the limit
+        apply to them as before. When none can be made, ``almost`` lists up to
+        ``CANDIDATE_LIMIT`` menus short by 1~``ALMOST_GAP`` ingredients (fewest
+        first) so the parent can buy or confirm them; otherwise ``almost`` is
+        empty. An ingredient not listed is unknown, never missing: it keeps a menu
+        out of the candidates only because it is not confirmed.
         """
         if score_version is not None and score_version != SCORE_VERSION:
             raise ValueError(f"unsupported score_version {score_version!r}")
@@ -309,8 +313,16 @@ class R3MenuTools:
             )
         else:
             eligible.sort(key=_legacy_order(Counter(recent_list), counts))
+        any_eligible = bool(eligible)
+        almost = []
         if fridge is not None:
-            eligible.sort(key=_stock_order)  # stable: the order above breaks ties
+            # #348: the fridge decides. Unconfirmed rows keep a menu out of the
+            # candidates; the order above breaks ties among the near misses.
+            almost = sorted(
+                (item for item in eligible if 0 < _stock_gap(item) <= ALMOST_GAP),
+                key=_stock_gap,
+            )
+            eligible = [item for item in eligible if not _stock_gap(item)]
         not_recent = [item for item in eligible if item["menu_id"] not in recent]
         repeats = [item for item in eligible if item["menu_id"] in recent]
         favorites_not_recent = [item for item in not_recent if not item["is_new"]]
@@ -324,12 +336,15 @@ class R3MenuTools:
         else:
             selected = not_recent
         selected += repeats
-        return {
+        result = {
             "candidates": selected[:CANDIDATE_LIMIT],
             "rejected": rejected,
-            "exhausted": passed > 0 and not eligible,
+            "exhausted": passed > 0 and not any_eligible,
             "scoring": scoring,
         }
+        if fridge is not None:
+            result["almost"] = [] if selected else almost[:CANDIDATE_LIMIT]
+        return result
 
     def _condition_fields(self, combo, cond, confirm):
         """Candidate fields that depend on today's conditions (challenge, servings, rest
