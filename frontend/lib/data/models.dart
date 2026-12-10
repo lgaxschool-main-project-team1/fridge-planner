@@ -235,6 +235,8 @@ class DinnerPlanDetail {
     required this.approvedAt,
     this.approvedBy,
     this.checks = const [],
+    this.sideDishes = const [],
+    this.stockRecipeUseSupported = false,
     required this.childTip,
     required this.challengeVegetable,
     required this.foodGroups,
@@ -254,6 +256,8 @@ class DinnerPlanDetail {
   final String? approvedBy;
   /// 재료 확인 결과: (재료 ID, present, without)
   final List<(String, bool?, bool)> checks;
+  final List<Json> sideDishes;
+  final bool stockRecipeUseSupported;
   final String? childTip;
   final String? challengeVegetable;
   final List<String> foodGroups;
@@ -275,6 +279,8 @@ class DinnerPlanDetail {
       approvedAt: DateTime.tryParse('${j['approved_at']}'),
       approvedBy: _s(j['approved_by']),
       checks: [for (final c in _list(j['ingredient_checks'])) ('${c['ingredient_id']}', c['present'] as bool?, c['without'] == true)],
+      sideDishes: _list(j['side_dishes']),
+      stockRecipeUseSupported: j['stock_recipe_use_supported'] == true,
       childTip: _s(j['child_tip']),
       challengeVegetable: _s(j['challenge_vegetable']),
       foodGroups: [for (final x in (j['food_groups'] as List? ?? const [])) '$x'],
@@ -297,6 +303,8 @@ class DinnerPlanDetail {
         approvedAt: approvedAt,
         approvedBy: approvedBy,
         checks: checks,
+        sideDishes: sideDishes,
+        stockRecipeUseSupported: stockRecipeUseSupported,
         childTip: childTip,
         challengeVegetable: challengeVegetable,
         foodGroups: foodGroups,

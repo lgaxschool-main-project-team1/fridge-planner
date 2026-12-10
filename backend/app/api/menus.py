@@ -115,7 +115,25 @@ class ProductCheck(BaseModel):
     allowed: list[Literal["declare", "exclude", "unresolved"]]
 
 
+class RecipeStep(BaseModel):
+    no: int
+    text: str
+
+
+class RecipeSplit(BaseModel):
+    after_step: int
+    instruction: str
+
+
+class RecipeSteps(BaseModel):
+    common: list[RecipeStep]
+    adult: list[RecipeStep]
+    child: list[RecipeStep]
+    split: RecipeSplit | None
+
+
 class ReviewedMenuDetail(ReviewedMenu):
+    steps: RecipeSteps
     profile_version: int
     ingredients: list[MenuIngredient]
     product_checks: list[ProductCheck]

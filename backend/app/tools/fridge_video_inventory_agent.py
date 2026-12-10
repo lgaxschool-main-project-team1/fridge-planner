@@ -93,7 +93,9 @@ PROMPT = """너는 냉장고 앞 고정 카메라 영상에서 냉장고에 넣�
   물건이 냉장고 안쪽에서 나오는 장면이 있어야 한다. 영상 시작·끝에 잘려 보이는
   움직임만으로 사건을 만들지 않는다.
 - 같은 물건을 한 번 옮긴 것은 사건 1개다. 같은 품목 여러 개를 한 번에 옮기면
-  사건 1개에 quantity로 개수를 적는다.
+  사건 1개에 quantity로 개수를 적는다. 달걀판에서 낱개를 꺼낼 때는 실제로 경계를 넘은
+  달걀만 센다. 한 손에 든 1~2개가 모두 보이면 그 개수를 사용한다. 판의 용량이나
+  빈 칸 수로 꺼낸 개수를 추정하지 않는다.
 - quantity_source:
   counted = 영상에서 낱개·팩을 직접 셀 수 있음 (unit은 개·팩·봉),
   label_printed = 포장에 인쇄된 중량·용량을 영상에서 읽음 (unit은 g·ml),
@@ -450,11 +452,20 @@ def _gemini_json(
     return text, {**usage, "modelVersion": body.get("modelVersion")}
 
 
-def build_payload(clip: bytes, inventory: Inventory, fps: float) -> dict:
+def build_payload(
+    clip: bytes, inventory: Inventory, fps: float, *, recipe_used_ids: frozenset[str] = frozenset()
+) -> dict:
     stock = [
         {"id": item.ingredient_id, "name": item.name, "aliases": item.aliases, "unit": item.unit}
         for item in inventory.items
     ]
+    prompt = PROMPT + "\n재고 목록: " + json.dumps(stock, ensure_ascii=False)
+    if recipe_used_ids:
+        prompt += (
+            "\n이 조리로 이미 사용량이 기록된 품목: "
+            + json.dumps(sorted(recipe_used_ids), ensure_ascii=False)
+            + "\n돌아온 포장이 새 포장인지 모르면 단정하지 말고, 보이는 사실만 기록한다."
+        )
     return {
         "contents": [
             {
@@ -467,7 +478,7 @@ def build_payload(clip: bytes, inventory: Inventory, fps: float) -> dict:
                         },
                         "videoMetadata": {"fps": round(fps, 2)},
                     },
-                    {"text": PROMPT + "\n재고 목록: " + json.dumps(stock, ensure_ascii=False)},
+                    {"text": prompt},
                 ],
             }
         ],
@@ -490,7 +501,13 @@ def _normalize(text: str) -> str:
     return re.sub(r"\s+", "", text).lower()
 
 
-def parse_events(raw: str, inventory: Inventory, duration: float) -> list[dict]:
+def parse_events(
+    raw: str,
+    inventory: Inventory,
+    duration: float,
+    *,
+    recipe_used_ids: frozenset[str] = frozenset(),
+) -> list[dict]:
     """Validate the response shape; demote rule violations to review reasons per event."""
     try:
         parsed = _EventsResponse.model_validate_json(raw)
@@ -539,6 +556,10 @@ def parse_events(raw: str, inventory: Inventory, duration: float) -> list[dict]:
         if source == "counted" and quantity is not None and quantity > MAX_AUTO_COUNT:
             # Models tend to report a tray's nominal size (30) instead of the eggs present.
             reasons.append("large_count")
+        if row["ingredient_id"] in recipe_used_ids:
+            # Video and the cooking receipt can describe the same use/return.
+            # Keep the observation, but don't subtract or add it a second time.
+            reasons.append("possible_recipe_use_or_return")
         row["review_reasons"] = reasons
         events.append(row)
     # The same item moving the same way twice within a second is one movement reported twice.
@@ -632,6 +653,7 @@ def analyze_video(
     fps: int = SAMPLE_FPS,
     detector: FaceDetector = detect_faces,
     face_policy: FacePolicy = "drop",
+    recipe_used_ids: frozenset[str] = frozenset(),
     send: Callable[..., tuple[str, dict]] = _gemini_json,
 ) -> dict:
     start = perf_counter()
@@ -689,13 +711,17 @@ def analyze_video(
     try:
         clip = encode_clip(samples, rate)
         report["sent_clip_bytes"] = len(clip)
-        raw, usage = send(build_payload(clip, inventory, rate), model=model, api_key=api_key)
+        raw, usage = send(
+            build_payload(clip, inventory, rate, recipe_used_ids=recipe_used_ids),
+            model=model,
+            api_key=api_key,
+        )
         report["model_version"] = usage.get("modelVersion")
         report["usage"] = {
             key: usage.get(key)
             for key in ("promptTokenCount", "candidatesTokenCount", "thoughtsTokenCount")
         }
-        report["events"] = parse_events(raw, inventory, duration)
+        report["events"] = parse_events(raw, inventory, duration, recipe_used_ids=recipe_used_ids)
     except InvalidVisionResponse as error:
         report["error"] = str(error)
         return done("vision_invalid_response")
@@ -754,6 +780,11 @@ def main() -> None:
         help="drop: withhold face frames (team rule); mask: local inspection only, no call",
     )
     parser.add_argument(
+        "--recipe-use-receipt",
+        type=Path,
+        help="stock recipe-use JSON receipt for the same cooking clip",
+    )
+    parser.add_argument(
         "--save-proposal", type=Path, help="save the previewed reports for the parent to confirm"
     )
     parser.add_argument(
@@ -765,8 +796,8 @@ def main() -> None:
 
     inventory = Inventory.model_validate_json(args.inventory.read_text(encoding="utf-8"))
     if args.apply_proposal:
-        if args.videos:
-            parser.error("--apply-proposal takes no videos; it applies the saved preview")
+        if args.videos or args.recipe_use_receipt:
+            parser.error("--apply-proposal takes only the saved preview and inventory")
         reports = json.loads(args.apply_proposal.read_text(encoding="utf-8"))
         inventory, results = apply_saved_proposal(inventory, reports)
         print(json.dumps(results, ensure_ascii=False, indent=2))
@@ -780,6 +811,21 @@ def main() -> None:
     if args.face_policy == "mask" and args.key_file:
         parser.error("--face-policy mask is local only; it cannot be used with --key-file")
     api_key = _read_gemini_key(args.key_file) if args.key_file else None
+    recipe_used_ids = frozenset()
+    if args.recipe_use_receipt:
+        if len(args.videos) != 1:
+            parser.error("--recipe-use-receipt must be matched to one video")
+        try:
+            receipt = json.loads(args.recipe_use_receipt.read_text(encoding="utf-8"))
+            recipe_used_ids = frozenset(
+                row["ingredient_id"]
+                for row in receipt["deductions"]
+                if row["used"] > 0 and row["unit"] in ("g", "개")
+            )
+            if any(not isinstance(ingredient_id, str) for ingredient_id in recipe_used_ids):
+                raise ValueError("invalid ingredient id")
+        except (KeyError, OSError, TypeError, ValueError):
+            parser.error("--recipe-use-receipt must be a recipe-use API receipt")
     reports = []
     for path in args.videos:
         try:
@@ -790,6 +836,7 @@ def main() -> None:
                 api_key=api_key,
                 fps=args.fps,
                 face_policy=args.face_policy,
+                recipe_used_ids=recipe_used_ids,
             )
         except ValueError as error:
             report = {"input": path.name, "status": "invalid_video", "error": str(error)}

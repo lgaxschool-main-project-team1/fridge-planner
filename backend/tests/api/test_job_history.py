@@ -124,3 +124,21 @@ def test_lookup_uses_role_in_requested_household(monkeypatch):
                 assert details["needs_confirmation"] == []
                 assert "soybean" not in response.text
                 assert "대두" not in response.text
+
+
+def test_parent_only_stock_hints_in_a5_pending_snapshot():
+    pending = {
+        "type": "confirm_ingredients",
+        "stock_status": "ok",
+        "known": [{"ingredient_id": "egg", "stock": {"state": "recent"}}],
+        "items": [{"ingredient_id": "tofu", "stock": {"state": "stale"}}],
+        "photo_option": True,
+    }
+    snapshot = {"pending_input": pending, "result": None}
+
+    assert public_job_snapshot(snapshot, is_parent=True)["pending_input"] == pending
+    assert public_job_snapshot(snapshot, is_parent=False)["pending_input"] == {
+        "type": "confirm_ingredients",
+        "items": [{"ingredient_id": "tofu"}],
+        "photo_option": True,
+    }

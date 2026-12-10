@@ -11,7 +11,7 @@ import 'models.dart';
 
 /// 재료 한 개의 등록 근거. 앱은 서버가 정한 [state]를 그대로 쓰고 유효 시간을 계산하지 않는다(R6 #329).
 class StockInfo {
-  const StockInfo({required this.state, this.origin, this.checkedAt, this.present});
+  const StockInfo({required this.state, this.origin, this.checkedAt, this.present, this.quantityText});
 
   /// recent | stale | observed (서버 판정)
   final String state;
@@ -22,6 +22,7 @@ class StockInfo {
 
   /// 등록값(있음/없음). 서버가 주지 않으면 null
   final bool? present;
+  final String? quantityText;
 
   bool get observed => state == 'observed' || origin == 'vision';
 
@@ -34,6 +35,7 @@ class StockInfo {
       origin: j['origin'] is String ? j['origin'] as String : null,
       checkedAt: DateTime.tryParse('${j['checked_at']}'),
       present: j['present'] is bool ? j['present'] as bool : null,
+      quantityText: stockQuantityText(j['quantity'], j['quantity_unit']),
     );
   }
 }
@@ -72,6 +74,12 @@ String stockWhen(DateTime? at, DateTime now) {
   return '$days일 전';
 }
 
+String? stockQuantityText(Object? quantity, Object? unit) {
+  if (quantity is! num || (unit != 'g' && unit != '개')) return null;
+  final value = quantity == quantity.roundToDouble() ? quantity.toInt() : quantity;
+  return '$value$unit';
+}
+
 /// 표시만 하는 등록 재료(known) 줄
 String stockKnownText(StockInfo? s, DateTime now) {
   final when = stockWhen(s?.checkedAt, now);
@@ -82,6 +90,9 @@ String stockKnownText(StockInfo? s, DateTime now) {
 /// 예: "3일 전 확인했어요 · 지금도 있나요?", "오늘 · 사진에서 본 적 있어요 · 지금도 있나요?", "어제 '없어요'로 등록했어요 · 지금은 있나요?"
 String stockAskText(StockInfo s, DateTime now) {
   final when = stockWhen(s.checkedAt, now);
+  if (s.state == 'estimated' && s.quantityText != null) {
+    return '예상 잔량 ${s.quantityText} · 지금도 있나요?';
+  }
   if (s.observed) return [if (when.isNotEmpty) when, '사진에서 본 적 있어요', '지금도 있나요?'].join(' · ');
   final basis = s.present == false ? "'없어요'로 등록했어요" : '확인했어요';
   return '${when.isEmpty ? basis : '$when $basis'} · ${s.present == false ? '지금은 있나요?' : '지금도 있나요?'}';

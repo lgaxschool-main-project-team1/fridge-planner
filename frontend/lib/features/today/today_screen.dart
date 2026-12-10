@@ -15,6 +15,7 @@ import '../dinner/plan_screen.dart';
 import '../lunch/lunch_screen.dart';
 import '../family/onboarding_screen.dart';
 import '../jobs/job_runner.dart' show ymd;
+import '../recipes/recipe_search_screen.dart';
 import 'home_lunch.dart';
 import 'meal_record_card.dart';
 
@@ -29,6 +30,7 @@ class TodayScreen extends StatelessWidget {
     final d = m.dinner;
     final today = m.today;
     final plan = d.plan;
+    final hid = m.session.householdId;
     return Column(children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
@@ -102,6 +104,12 @@ class TodayScreen extends StatelessWidget {
                 if (d.snap?.pendingType == 'choose_menu') ...[const SizedBox(height: 16), const _Top3()],
               ],
               const SizedBox(height: 16),
+              if (!m.isDemo && m.session.isParent && hid != null) ...[
+                Btn('반찬·레시피 찾기',
+                    sec: true, height: 48, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => RecipeSearchScreen(api: m.session.api, householdId: hid)))),
+                const SizedBox(height: 16),
+              ],
               _QuickMenu(plan: plan),
               const SizedBox(height: 16),
               SectionHead('한 입 도전', size: 17, trailing: m.challenge.vegId == null ? null : _vegTag(m.challenge)),
@@ -373,11 +381,14 @@ class _Hero extends StatelessWidget {
           Pill(lunchOk ? '오늘 점심 반영 · 알레르기 확인' : '알레르기 확인 · 급식 정보 없음', kind: ChipKind.white, height: 24, fontSize: 11),
         ],
         stepper: true,
-        cta: '이 메뉴로 준비하기',
+        cta: s.pending!['side_selection'] == true ? '이 메뉴 고르고 반찬 담기' : '이 메뉴로 준비하기',
         busy: d.runner!.sending,
         onCta: () async {
           d.rememberMenu(name, o['child_tip'] as String?);
-          final ok = await d.runner!.respond('choose_menu', {'candidate_id': selId});
+          final ok = await d.runner!.respond('choose_menu', {
+            'candidate_id': selId,
+            if (s.pending!['side_selection'] == true) 'include_sides': true,
+          });
           if (ok && context.mounted) openFlow(context);
         },
         error: d.runner?.error?.userMessage,
@@ -436,6 +447,7 @@ class _Hero extends StatelessWidget {
 
   String _stageTitle(JobSnapshot s) => switch (s.pendingType) {
         'submit_fridge_image' || 'confirm_ingredients' => '재료를 확인해 주세요',
+        'choose_sides' => '곁들일 반찬을 담아 보세요',
         'choose_alternative' => '없는 재료를 어떻게 할까요?',
         'resolve_ingredients' => '성분 확인이 남았어요',
         'approve_plan' => '승인만 남았어요',

@@ -96,6 +96,39 @@ void main() {
     );
   });
 
+  testWidgets('해시가 일치하는 Mock 성분표만 남으면 한 번 눌러 함께 보낸다', (tester) async {
+    final (backend, _) = await _open(tester, [
+      _item('간장', 'mock:p', 'h1'),
+      _item('국간장', 'mock:p', 'h1'),
+      _item('된장', 'mock:q', 'h2'),
+    ]);
+
+    await tester.tap(find.text('시연용 성분표 모두 확인하고 보내기'));
+    await tester.pump();
+    final sent = (backend.sent!['items'] as List).cast<Json>();
+    expect(sent.map((item) => item['label_hash']), ['h1', 'h1', 'h2']);
+    expect(
+      sent.map((item) => item['resolution']),
+      everyElement('label_checked_ok'),
+    );
+    expect(sent.map((item) => item['proof_id']), [
+      'mock-proof:간장',
+      'mock-proof:국간장',
+      'mock-proof:된장',
+    ]);
+  });
+
+  testWidgets('같은 제품의 해시가 다르면 한 번에 확인해서 보낼 수 없다', (tester) async {
+    final (backend, _) = await _open(tester, [
+      _item('간장', 'mock:p', 'h1'),
+      _item('국간장', 'mock:p', 'h2'),
+    ]);
+
+    expect(find.text('시연용 성분표 모두 확인하고 보내기'), findsNothing);
+    expect(find.text('위 시연용 성분표를 모두 확인했어요'), findsNothing);
+    expect(backend.sent, isNull);
+  });
+
   testWidgets('일괄 확인은 Mock 표시만 남은 재료에 적용하며 별도 선택을 보존한다', (tester) async {
     final (backend, _) = await _open(tester, [
       _item('간장', 'mock:p', 'h1'),
@@ -107,6 +140,7 @@ void main() {
       _item('드레싱', 'mock:t', 'h5', otherCheck: 'allergen_hit'),
     ]);
 
+    expect(find.text('시연용 성분표 모두 확인하고 보내기'), findsNothing);
     Finder card(String name) =>
         find.ancestor(of: find.text(name), matching: find.byType(CardBox));
     Finder action(String name, String text) =>

@@ -64,6 +64,8 @@ from app.graphs.menu_choice import (
     add_menu_choice_nodes,
     dinner_conditions,
 )
+from app.planning.menu_tools import PHOTO_LIMIT
+from app.planning.quantities import combine_dinner_ingredients
 
 # Neither R3 nor the chosen candidate named the menu (graph B needs it, R6 #121).
 MENU_NAME_MISSING = {"code": "menu_name_missing", "rule": "integrity", "target": {}}
@@ -85,6 +87,8 @@ RESOLUTION_KEYS = ("ingredient_id", "resolution", "basis", "product_id", "proof_
 # Fields of an A8 plan shown on the A9 screen (R4, proposal).
 PLAN_INGREDIENT_FIELDS = ("ingredient_id", "name", "unit", "need_min", "need_max", "to_buy")
 SHOP_OPTION_ID = "shop"
+MAIN_ONLY_OPTION_ID = "main_only"
+SIDE_FIELDS = ("menu_id", "version", "name", "place")
 # Fields of a replacement menu shown on the A7 screen (R4, proposal).
 ALTERNATIVE_FIELDS = ("menu_id", "name", "is_new", "child_tip", "main_food_group")
 
@@ -178,6 +182,8 @@ class GraphAState(MenuChoiceState, FridgeCheckState, total=False):
     recheck_count: int
     ingredient_resolutions: list[dict[str, Any]]
     substitute_product: dict[str, Any]
+    side_options: list[dict[str, Any]]
+    selected_sides: list[dict[str, Any]]
 
 
 def required_ids(state: GraphAState) -> list[str]:
@@ -305,8 +311,45 @@ def build_graph_a(tools: GraphATools, checkpointer):
     if checkpointer is None:
         raise ValueError("graph A requires a checkpointer")
 
+    def propose_sides(state: GraphAState) -> dict:
+        choose = getattr(tools, "side_menu_choices", None)
+        if not state.get("include_sides") or not callable(choose):
+            return {"side_options": []}
+        return {
+            "side_options": choose(
+                state["conditions"],
+                state["selected_menu"]["menu_id"],
+                favorite_menu_ids=state.get("favorite_menu_ids") or [],
+            )
+        }
+
+    def choose_sides(state: GraphAState) -> dict:
+        options = state["side_options"]
+        answer = interrupt(
+            {
+                "kind": "choose_sides",
+                "menu_name": state["selected_menu"]["name"],
+                "options": [{key: option[key] for key in SIDE_FIELDS} for option in options],
+            }
+        )
+        selected = set(answer["menu_ids"])
+        return {"selected_sides": [side for side in options if side["menu_id"] in selected]}
+
     def prepare_fridge_check(state: GraphAState) -> dict:
         required, manual = _required_from(state["selected_menu"])
+        ingredient_ids = {item["ingredient_id"] for item in required}
+        photo_count = len(ingredient_ids - set(manual))
+        for side in state.get("selected_sides") or []:
+            for item in side["ingredients"]:
+                ingredient_id = item["ingredient_id"]
+                if ingredient_id in ingredient_ids:
+                    continue
+                ingredient_ids.add(ingredient_id)
+                required.append(item)
+                if item["pantry"] or photo_count >= PHOTO_LIMIT:
+                    manual.append(ingredient_id)
+                else:
+                    photo_count += 1
         return {
             "stage": "prepare_fridge_check",
             "required_ingredients": required,
@@ -369,7 +412,7 @@ def build_graph_a(tools: GraphATools, checkpointer):
             confirmation_budget_exhausted=budget_used,
         )
         update: dict = {"stage": "suggest_alternatives", "alternatives": result}
-        if result.get("held_reason") == "no_safe_menu":
+        if result.get("held_reason") == "no_safe_menu" and not state.get("selected_sides"):
             update["hold_reason"] = "no_safe_menu"
         return update
 
@@ -381,15 +424,41 @@ def build_graph_a(tools: GraphATools, checkpointer):
                 "type": "menu",
                 **{key: c.get(key) for key in ALTERNATIVE_FIELDS},
                 "ask_count": len(c.get("pending_presence") or []),
+                **({"drops_sides": True} if state.get("selected_sides") else {}),
             }
             for c in result.get("candidates") or []
         ]
-        if result.get("shopping_ingredients"):
+        shopping = result.get("shopping_ingredients") or []
+        if state.get("selected_sides"):
+            # Failures at A8 cannot be repaired by buying ingredients. Avoid
+            # offering a purchase loop when a side has failed a safety check.
+            shopping = []
+            if (
+                not state.get("plan")
+                and not unresolved_ingredient_ids(state)
+                and not set(required_ids(state)).intersection(
+                    state.get("without_ingredient_ids") or []
+                )
+            ):
+                shopping = [
+                    item
+                    for item in state["required_ingredients"]
+                    if state["presence"].get(item["ingredient_id"]) is False
+                ]
+        if shopping:
             options.append(
                 {
                     "id": SHOP_OPTION_ID,
                     "type": "shopping",
-                    "items": list(result["shopping_ingredients"]),
+                    "items": list(shopping),
+                }
+            )
+        if state.get("selected_sides"):
+            options.append(
+                {
+                    "id": MAIN_ONLY_OPTION_ID,
+                    "type": "main_only",
+                    "name": "반찬을 빼고 메인만 준비할게요",
                 }
             )
         answer = interrupt({"kind": "choose_alternative", "options": options})
@@ -399,13 +468,19 @@ def build_graph_a(tools: GraphATools, checkpointer):
         if option_id == SHOP_OPTION_ID:
             # Missing ingredients stay false; A8 computes what to buy.
             return {"stage": "choose_alternative", "shopping_chosen": True, "next_step": "A8"}
-        menu_id = option_id.removeprefix("menu:")
-        chosen = next(c for c in result["candidates"] if c["menu_id"] == menu_id)
+        if option_id == MAIN_ONLY_OPTION_ID:
+            chosen = state["selected_menu"]
+        else:
+            menu_id = option_id.removeprefix("menu:")
+            chosen = next(c for c in result["candidates"] if c["menu_id"] == menu_id)
         required, manual = _required_from(chosen)
-        tried = [*(state.get("tried_menu_ids") or []), state["selected_menu"]["menu_id"]]
+        tried = list(state.get("tried_menu_ids") or [])
+        if option_id != MAIN_ONLY_OPTION_ID:
+            tried.append(state["selected_menu"]["menu_id"])
         return {
             "stage": "choose_alternative",
             "selected_menu": chosen,
+            "selected_sides": [],
             "tried_menu_ids": tried,
             "required_ingredients": required,
             "manual_ingredient_ids": manual,
@@ -441,14 +516,67 @@ def build_graph_a(tools: GraphATools, checkpointer):
 
     def _recheck(state: GraphAState, conditions: dict[str, Any]) -> dict[str, Any]:
         menu = state["selected_menu"]
-        return tools.recheck_plan(
+        presence = to_r3_presence_rows(state)
+        excluded = list(state.get("excluded_ingredient_ids") or [])
+        count = state.get("recheck_count", 0)
+        main = tools.recheck_plan(
             menu["menu_id"],
             menu["version"],
             conditions,
-            to_r3_presence_rows(state),
-            excluded_ingredient_ids=list(state.get("excluded_ingredient_ids") or []),
-            recheck_count=state.get("recheck_count", 0),
+            presence,
+            excluded_ingredient_ids=excluded,
+            recheck_count=count,
         )
+        sides = state.get("selected_sides") or []
+        if not sides:
+            return main
+
+        # The challenge belongs to the main. Every side still passes current family,
+        # lunch, appliance, allergy and label checks on its own recipe version.
+        side_conditions = {key: value for key, value in conditions.items() if key != "challenge"}
+        results = [main]
+        served_sides = []
+        for side in sides:
+            checked = tools.recheck_plan(
+                side["menu_id"],
+                side["version"],
+                side_conditions,
+                presence,
+                excluded_ingredient_ids=excluded,
+                recheck_count=count,
+            )
+            results.append(checked)
+            served_sides.append(
+                {
+                    **{key: side[key] for key in SIDE_FIELDS},
+                    "child_tip": checked.get("child_tip"),
+                }
+            )
+        issues = [issue for result in results for issue in result.get("issues") or []]
+        needs = []
+        for result in results:
+            for item in result.get("needs_confirmation") or []:
+                if item not in needs:
+                    needs.append(item)
+        rows, conflicting_ids = combine_dinner_ingredients(
+            row for result in results for row in result.get("ingredients") or []
+        )
+        issues.extend(
+            {
+                "code": "ingredient_units_conflict",
+                "message": "같은 재료의 계량 단위가 달라 분량을 합칠 수 없어요.",
+                "target": {"ingredient_id": ingredient_id},
+            }
+            for ingredient_id in conflicting_ids
+        )
+        return {
+            **main,
+            "ok": not issues and not needs and all(result.get("ok") for result in results),
+            "issues": issues,
+            "needs_confirmation": needs,
+            "ingredients": rows,
+            "side_dishes": served_sides,
+        }
 
     def recheck(state: GraphAState) -> dict:
         conditions, _ = _with_products(
@@ -456,11 +584,16 @@ def build_graph_a(tools: GraphATools, checkpointer):
         )
         plan = _recheck(state, conditions)
         codes = _issue_codes(plan)
-        if "presence_not_ready" in codes:
+        if "presence_not_ready" in codes and not state.get("selected_sides"):
             # route_after_fridge only sends fully settled menus here.
             raise RuntimeError("A8 reached with unsettled ingredients")
         update: dict = {"stage": "recheck", "plan": plan, "next_step": None}
-        if codes - MENU_ISSUES:
+        if state.get("selected_sides") and codes & {
+            "presence_not_ready",
+            "ingredient_units_conflict",
+        }:
+            update["next_step"] = "A7"
+        elif codes - MENU_ISSUES:
             update["hold_reason"] = "validation_failed"
         elif codes:
             update["next_step"] = "A7"
@@ -574,6 +707,7 @@ def build_graph_a(tools: GraphATools, checkpointer):
                     "name": menu.get("name"),
                     "child_tip": plan.get("child_tip", menu.get("child_tip")),
                 },
+                **({"side_dishes": plan["side_dishes"]} if plan.get("side_dishes") else {}),
                 "ingredients": [
                     {k: row.get(k) for k in PLAN_INGREDIENT_FIELDS}
                     for row in plan.get("ingredients") or []
@@ -641,7 +775,13 @@ def build_graph_a(tools: GraphATools, checkpointer):
                     "ingredient_resolutions": resolutions,
                 },
             }
-        if final.get("basis_servings") != plan.get("basis_servings"):
+        if final.get("basis_servings") != plan.get("basis_servings") or (
+            final.get("side_dishes")
+            and (
+                final.get("ingredients") != plan.get("ingredients")
+                or final.get("side_dishes") != plan.get("side_dishes")
+            )
+        ):
             return {"stage": "approve_plan", "plan": final, "servings_changed": True}
 
         rows = final.get("ingredients") or []
@@ -651,6 +791,7 @@ def build_graph_a(tools: GraphATools, checkpointer):
                 "status": "approved",
                 # Graph B start input (#87, R3 #91): what this final recheck serves.
                 **served,
+                **({"side_dishes": final["side_dishes"]} if final.get("side_dishes") else {}),
                 "ingredients": rows,
                 "basis_servings": final.get("basis_servings"),
                 "child_tip": final.get("child_tip", menu.get("child_tip")),
@@ -750,10 +891,12 @@ def build_graph_a(tools: GraphATools, checkpointer):
     add_menu_choice_nodes(
         builder,
         tools,
-        exit_cook="prepare_fridge_check",
+        exit_cook="propose_sides",
         exit_cannot_cook="cannot_cook",
         exit_hold="hold",
     )
+    builder.add_node("propose_sides", propose_sides)
+    builder.add_node("choose_sides", choose_sides)
     builder.add_node("prepare_fridge_check", prepare_fridge_check)
     add_fridge_check_nodes(builder, tools, exit_to="route_after_fridge")
     builder.add_node("route_after_fridge", route_after_fridge)
@@ -769,6 +912,12 @@ def build_graph_a(tools: GraphATools, checkpointer):
     builder.add_node("hold", hold)
 
     builder.add_edge(START, "load_menu_context")
+    builder.add_conditional_edges(
+        "propose_sides",
+        lambda state: "choose_sides" if state.get("side_options") else "prepare_fridge_check",
+        ["choose_sides", "prepare_fridge_check"],
+    )
+    builder.add_edge("choose_sides", "prepare_fridge_check")
     builder.add_edge("prepare_fridge_check", "fridge_start")
     builder.add_conditional_edges(
         "route_after_fridge", route_after_route, ["suggest_alternatives", "recheck"]

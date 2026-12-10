@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from contextlib import closing
+from datetime import UTC, datetime
 from functools import lru_cache
 from typing import Any
 from uuid import UUID
@@ -9,6 +10,7 @@ from uuid import UUID
 from pymysql.err import MySQLError
 
 from app.db.connection import open_mysql
+from app.db.households.stock import read_stock
 from app.db.meal_records import enqueue_meal_photo_cleanup, refresh_dinner_balance, save_meal_record
 from app.db.school_meals import enqueue_schedule_photo_cleanup, save_school_meals
 from app.jobs.worker_claim import ClaimedJob
@@ -68,6 +70,34 @@ class DinnerPlanTools(R3MenuTools):
         if household_id != self.household_id:
             raise ValueError("Tool household does not match the claimed job")
 
+    def load_household_stock(self, ingredient_ids: list[str]) -> dict[str, Any]:
+        """Supply registered stock hints to A5 for the claimed household."""
+        requested = set(ingredient_ids)
+        try:
+            with open_mysql() as connection:
+                entries = read_stock(connection, self.household_id)
+        except (MySQLError, OSError, KeyError, ValueError):
+            return {"stock_status": "unavailable", "items": {}}
+        now = datetime.now(UTC)
+        return {
+            "stock_status": "ok" if entries else "empty",
+            "items": {
+                entry.ingredient_id: {
+                    "state": entry.state_at(now),
+                    "present": entry.present,
+                    "checked_at": entry.checked_at.isoformat(),
+                    "origin": entry.origin,
+                    **(
+                        {"quantity": float(entry.quantity), "quantity_unit": entry.quantity_unit}
+                        if entry.quantity is not None
+                        else {}
+                    ),
+                }
+                for entry in entries
+                if entry.ingredient_id in requested
+            },
+        }
+
     def load_menu_context(self, household_id: str, meal_date: str) -> dict[str, Any]:
         self._require_household(household_id)
         context = build_menu_context(
@@ -81,6 +111,56 @@ class DinnerPlanTools(R3MenuTools):
         return context
 
     build_school_meal = staticmethod(build_school_meal)
+
+    def can_offer_sides(self) -> bool:
+        if not callable(getattr(self, "recommend_sides", None)):
+            return False
+        courses = {
+            (combo.get("menu_class") or {}).get("course")
+            for combo in self.catalog.published(("verified",))
+        }
+        return {"main", "side"} <= courses
+
+    def side_menu_choices(
+        self, conditions: dict[str, Any], main_id: str, *, favorite_menu_ids: list[str]
+    ) -> list[dict[str, Any]]:
+        """Offer only versions the existing approval Tool can verify."""
+        recommend = getattr(self, "recommend_sides", None)
+        if not callable(recommend):
+            return []
+        result = recommend(
+            conditions,
+            main_id,
+            favorite_menu_ids=favorite_menu_ids,
+            rejected_menu_ids=[
+                combo["combo_id"] for combo in self.catalog.published(("candidate", "testing"))
+            ],
+        )
+        choices = []
+        seen = {main_id}
+        for place in ("soup", "vegetable", "kimchi"):
+            for item in result["options"].get(place, ()):
+                menu_id, version = item["menu_id"], item["version"]
+                if menu_id in seen or self._current_combo(menu_id, version) is None:
+                    continue
+                detail = self.reviewed_menu_detail(conditions, menu_id)
+                if detail is None or detail["version"] != version:
+                    continue
+                ingredients = [
+                    {key: row[key] for key in ("ingredient_id", "name", "pantry")}
+                    for row in detail["ingredients"]
+                ]
+                choices.append(
+                    {
+                        "menu_id": menu_id,
+                        "version": version,
+                        "name": detail["name"],
+                        "place": place,
+                        "ingredients": ingredients,
+                    }
+                )
+                seen.add(menu_id)
+        return choices
 
     def check_photo_quality(self, image_id: str) -> dict[str, Any]:
         return self.fridge_photos.check_photo_quality(image_id)

@@ -82,9 +82,16 @@ def _public_value(value: Any, *, is_parent: bool, in_details: bool = False) -> A
 
 
 def public_job_snapshot(snapshot: JobSummary, *, is_parent: bool) -> JobSummary:
+    pending = _public_value(snapshot["pending_input"], is_parent=is_parent)
+    if not is_parent and isinstance(pending, dict) and pending.get("type") == "confirm_ingredients":
+        pending.pop("known", None)
+        pending.pop("stock_status", None)
+        for item in pending.get("items") or []:
+            if isinstance(item, dict):
+                item.pop("stock", None)
     return {
         **snapshot,
-        "pending_input": _public_value(snapshot["pending_input"], is_parent=is_parent),
+        "pending_input": pending,
         "result": _public_value(snapshot["result"], is_parent=is_parent),
     }
 

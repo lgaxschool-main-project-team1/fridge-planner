@@ -66,6 +66,38 @@ def test_in_and_out_events_update_stock_with_tool_math():
     assert INVENTORY.items[0].quantity == 4  # the input inventory is not mutated
 
 
+@pytest.mark.parametrize("removed", [1, 2])
+def test_counts_one_or_two_visible_eggs_leaving_the_fridge(removed):
+    proposal = agent.apply_events(
+        INVENTORY, parsed(event(direction="out", quantity=removed)), f"eggs-out-{removed}"
+    )
+    assert proposal["ready"][0]["stock_after"] == 4 - removed
+
+
+def test_video_linked_to_recipe_receipt_does_not_count_a_return_or_a_second_use():
+    events = agent.parse_events(
+        json.dumps(
+            {
+                "events": [
+                    event(direction="out", quantity=1),
+                    event(direction="in", quantity=1, time_seconds=2.5),
+                ]
+            }
+        ),
+        INVENTORY,
+        duration=3.0,
+        recipe_used_ids=frozenset({"egg"}),
+    )
+    proposal = agent.apply_events(INVENTORY, events, "recipe-return")
+    assert proposal["ready"] == []
+    assert proposal["proposed_inventory"]["items"][0]["quantity"] == 4
+    assert len(proposal["needs_parent_review"]) == 2
+    assert all(
+        "possible_recipe_use_or_return" in row["review_reasons"]
+        for row in proposal["needs_parent_review"]
+    )
+
+
 @pytest.mark.parametrize(
     ("overrides", "reason"),
     [

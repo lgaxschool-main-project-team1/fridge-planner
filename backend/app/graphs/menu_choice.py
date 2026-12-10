@@ -187,6 +187,7 @@ class MenuChoiceTools(Protocol):
 
 
 class MenuChoiceState(CommonState, total=False):
+    include_sides: bool
     # Input: the dinner date as ISO text (kept as text so the checkpoint stays plain).
     meal_date: str
     conditions: dict[str, Any]
@@ -347,6 +348,11 @@ def add_menu_choice_nodes(
                 ),
                 "options": [{key: c.get(key) for key in CHOICE_FIELDS} for c in candidates],
                 "cannot_cook_option": True,
+                **(
+                    {"side_selection": True}
+                    if getattr(tools, "can_offer_sides", lambda: False)()
+                    else {}
+                ),
                 # Jobs that reached A4 before this field existed resume without it.
                 "lunch_food_groups": state.get("lunch_food_groups") or lunch_food_groups(None),
             }
@@ -355,7 +361,12 @@ def add_menu_choice_nodes(
             return {"stage": "choose_menu", "cannot_cook": True, "selected_menu": None}
         # The runner already rejected ids that were not offered.
         chosen = next(c for c in candidates if c["candidate_id"] == answer["candidate_id"])
-        return {"stage": "choose_menu", "cannot_cook": False, "selected_menu": chosen}
+        return {
+            "stage": "choose_menu",
+            "cannot_cook": False,
+            "selected_menu": chosen,
+            "include_sides": answer.get("include_sides") is True,
+        }
 
     def route_after_propose(state: MenuChoiceState) -> str:
         return exit_hold if state.get("hold_reason") else "choose_menu"

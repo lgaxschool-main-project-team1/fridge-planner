@@ -1,0 +1,309 @@
+import 'package:flutter/material.dart';
+
+import '../../core/api.dart';
+import '../../core/theme.dart';
+import '../../core/widgets.dart';
+import '../../data/models.dart';
+import '../../data/oneeat_api.dart';
+import '../../data/stock_check.dart';
+
+class StockScreen extends StatefulWidget {
+  const StockScreen({super.key, required this.api, required this.householdId});
+
+  final OneEatApi api;
+  final String householdId;
+
+  @override
+  State<StockScreen> createState() => _StockScreenState();
+}
+
+class _StockScreenState extends State<StockScreen> {
+  final _query = TextEditingController();
+  late Future<List<Json>> _stock;
+  Future<List<Json>>? _search;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _stock = widget.api.stock(widget.householdId);
+  }
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  void _reload() {
+    final stock = widget.api.stock(widget.householdId);
+    setState(() {
+      _stock = stock;
+    });
+  }
+
+  void _findIngredients() {
+    final query = _query.text.trim();
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _search = query.isEmpty
+          ? null
+          : widget.api.stockIngredients(widget.householdId, query);
+    });
+  }
+
+  Future<void> _mark(Json ingredient, bool present, {Json? quantity}) async {
+    if (_saving) return;
+    final id = ingredient['ingredient_id'] as String;
+    final name = ingredient['name'] as String;
+    setState(() => _saving = true);
+    try {
+      await widget.api.putStock(
+        widget.householdId,
+        id,
+        present,
+        ingredient['version'] as int? ?? 0,
+        quantity: quantity,
+      );
+      if (!mounted) return;
+      _query.clear();
+      setState(() => _search = null);
+      _reload();
+      _notify('$name 재고를 저장했어요.');
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      if (error.code == 'VERSION_CONFLICT') {
+        _reload();
+        _notify('다른 곳에서 먼저 바뀌었어요. 다시 확인해 주세요.');
+      } else {
+        _notify(error.userMessage);
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _editQuantity(Json ingredient) async {
+    final quantity = await showDialog<Json>(
+      context: context,
+      builder: (_) => _QuantityDialog(ingredient: ingredient),
+    );
+    if (mounted && quantity != null) {
+      await _mark(ingredient, true, quantity: quantity);
+    }
+  }
+
+  Widget _actions(Json ingredient) {
+    final name = ingredient['name'] as String;
+    return Wrap(
+      spacing: 8,
+      children: [
+        for (final (present, label) in [(true, '있어요'), (false, '없어요')])
+          Tooltip(
+            message: '$name $label',
+            child: ChoiceChip(
+              label: Text(label),
+              selected: ingredient['present'] == present,
+              onSelected: _saving ? null : (_) => _mark(ingredient, present),
+            ),
+          ),
+        TextButton(
+          onPressed: _saving ? null : () => _editQuantity(ingredient),
+          child: const Text('양 기록'),
+        ),
+      ],
+    );
+  }
+
+  void _notify(String message) {
+    ScaffoldMessenger.of(context)
+      ..removeCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('냉장고 재고')),
+    body: FutureBuilder<List<Json>>(
+      future: _stock,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError) {
+          return ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              NoticeCard(
+                title: '등록 재고를 불러오지 못했어요',
+                action: '다시 시도',
+                onAction: _reload,
+              ),
+            ],
+          );
+        }
+        final items = snapshot.requireData;
+        final registered = {
+          for (final item in items) item['ingredient_id'] as String: item,
+        };
+        return ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            TextField(
+              controller: _query,
+              maxLength: 100,
+              enabled: !_saving,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => _findIngredients(),
+              decoration: InputDecoration(
+                labelText: '등록할 재료 이름',
+                counterText: '',
+                suffixIcon: IconButton(
+                  tooltip: '재료 검색',
+                  onPressed: _saving ? null : _findIngredients,
+                  icon: const Icon(Icons.search),
+                ),
+              ),
+            ),
+            if (_search != null)
+              FutureBuilder<List<Json>>(
+                future: _search,
+                builder: (context, matches) {
+                  if (matches.connectionState != ConnectionState.done) {
+                    return const LinearProgressIndicator();
+                  }
+                  if (matches.hasError) {
+                    return NoticeCard(
+                      title: '재료를 찾지 못했어요',
+                      action: '다시 시도',
+                      onAction: _findIngredients,
+                    );
+                  }
+                  if (matches.requireData.isEmpty) {
+                    return const ListTile(title: Text('일치하는 재료가 없어요'));
+                  }
+                  return Column(
+                    children: [
+                      for (final ingredient in matches.requireData)
+                        ListTile(
+                          title: Text(ingredient['name'] as String),
+                          subtitle: _actions(
+                            registered[ingredient['ingredient_id']] ??
+                                ingredient,
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            const SizedBox(height: 20),
+            const SectionHead('등록한 재료'),
+            if (_saving) const LinearProgressIndicator(),
+            if (items.isEmpty) const ListTile(title: Text('등록한 재료가 없어요')),
+            for (final item in items)
+              ListTile(
+                title: Text(item['name'] as String),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      [
+                        if (StockInfo.from(item)?.checkedAt
+                            case final checkedAt?)
+                          '${stockWhen(checkedAt, DateTime.now())} 확인',
+                        if (item['state'] == 'stale') '다시 확인 필요',
+                      ].join(' · '),
+                      style: T.c13m,
+                    ),
+                    if (stockQuantityText(
+                          item['quantity'],
+                          item['quantity_unit'],
+                        )
+                        case final amount?)
+                      Text(
+                        item['state'] == 'estimated'
+                            ? '예상 잔량 $amount'
+                            : '등록 수량 $amount',
+                        style: T.c13m,
+                      ),
+                    _actions(item),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+class _QuantityDialog extends StatefulWidget {
+  const _QuantityDialog({required this.ingredient});
+  final Json ingredient;
+
+  @override
+  State<_QuantityDialog> createState() => _QuantityDialogState();
+}
+
+class _QuantityDialogState extends State<_QuantityDialog> {
+  final _input = TextEditingController();
+  late String _unit;
+
+  @override
+  void initState() {
+    super.initState();
+    _unit = widget.ingredient['quantity_unit'] == '개' ? '개' : 'g';
+  }
+
+  @override
+  void dispose() {
+    _input.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final raw = _input.text.trim();
+    final value = num.tryParse(raw);
+    final pattern = _unit == '개'
+        ? r'^[0-9]{1,10}$'
+        : r'^[0-9]{1,10}(\.[0-9]{1,2})?$';
+    final valid = value != null && value > 0 && RegExp(pattern).hasMatch(raw);
+    return AlertDialog(
+      title: Text('${widget.ingredient['name']} 남은 양'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _input,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: (_) => setState(() {}),
+            decoration: const InputDecoration(labelText: '직접 확인한 양'),
+          ),
+          const SizedBox(height: 12),
+          SegmentedButton<String>(
+            segments: const [
+              ButtonSegment(value: 'g', label: Text('그램')),
+              ButtonSegment(value: '개', label: Text('개수')),
+            ],
+            selected: {_unit},
+            onSelectionChanged: (selection) =>
+                setState(() => _unit = selection.single),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('취소'),
+        ),
+        FilledButton(
+          onPressed: valid
+              ? () => Navigator.pop(context, {'unit': _unit, 'value': value})
+              : null,
+          child: const Text('남은 양 저장'),
+        ),
+      ],
+    );
+  }
+}
