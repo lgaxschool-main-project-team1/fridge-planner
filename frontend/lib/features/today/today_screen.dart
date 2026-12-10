@@ -506,6 +506,9 @@ int visibleCandidateIndex(List<Json> opts, String? selected) {
   return i < 0 ? 0 : i;
 }
 
+/// 아이 몫 안내(child_tip)가 있는지. 분리 판단 대기 메뉴·아이 없는 가구는 null로 온다(#309).
+bool _hasTip(Object? tip) => tip != null && '$tip'.trim().isNotEmpty;
+
 void openFlow(BuildContext context) => Navigator.of(context)
     .push(MaterialPageRoute(builder: (_) => AppScope(model: AppScope.read(context), child: const DinnerFlowScreen())));
 
@@ -687,8 +690,11 @@ class _Top3 extends StatelessWidget {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('${opts[i]['name']}', style: T.s(17, 25, w: FontWeight.w600)),
-                    Text('${opts[i]['child_tip'] ?? '${opts[i]['main_food_group'] ?? ''} 식품군'}',
-                        maxLines: 1, overflow: TextOverflow.ellipsis, style: T.c13m),
+                    // 아이 몫 안내는 덜어 낼 시점을 알려 주는 문장이라 자르지 않는다(승인 화면과 같은 문장, #309 R2 확인).
+                    // 안내가 없을 때의 식품군 표시만 한 줄로 둔다.
+                    _hasTip(opts[i]['child_tip'])
+                        ? Text('${opts[i]['child_tip']}', style: T.c13m)
+                        : Text('${opts[i]['main_food_group'] ?? ''} 식품군', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.c13m),
                   ]),
                 ),
                 const SizedBox(width: 8),
@@ -747,13 +753,14 @@ class _PlanSummary extends StatelessWidget {
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
+              // 휴대전화 너비(412)에서 문구와 출처 배지가 한 줄을 넘으면 배지를 다음 줄로 보낸다(승인 화면과 같은 배치)
+              Wrap(spacing: 6, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 Text('오늘 저녁으로 정했어요', style: T.c13m),
-                const SizedBox(width: 6),
                 SourceBadge(m.backend.isMock ? SourceKind.mock : SourceKind.live),
               ]),
               Text(plan.menuName, style: T.t22),
-              if (plan.childTip != null) Text('아이 몫 · ${plan.childTip}', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.c12m),
+              // 승인 후 요약에서도 아이 몫 안내를 끝까지 보여 준다(#309)
+              if (_hasTip(plan.childTip)) Text('아이 몫 · ${plan.childTip}', style: T.c12m),
             ]),
           ),
           const Ic('chev', size: 18, color: C.disabled),
