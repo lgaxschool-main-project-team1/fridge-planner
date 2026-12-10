@@ -331,7 +331,7 @@ def add_menu_choice_nodes(
             if entry is not None:
                 update["planner_decisions"] = [*(state.get("planner_decisions") or []), entry]
         update["agent_messages"] = agent_log.appended(
-            state, agent_log.a3_message(candidates, entry)
+            state, *agent_log.a3_messages(candidates, entry)
         )
         update["candidates"] = candidates
         update["rejected_menus"] = ranked.get("rejected", [])

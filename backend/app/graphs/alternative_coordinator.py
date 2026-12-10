@@ -264,12 +264,14 @@ def coordinate(
     ids = option_ids(alternatives)
     run = _Run(clock, budget)
     if len(ids) < 2:
-        run.log("supervisor", "skip", None, "one option or fewer", "rule")
+        # Code decides this, not the supervisor: nothing to coordinate.
+        run.log("code", "skip", None, "one option or fewer", "rule")
         return None, run.messages
     try:
         order = _coordinate(run, agents, candidates, shopping, context, names, ids)
     except Exception as error:  # noqa: BLE001 - every failure keeps the R3 order
-        run.log("supervisor", "fallback", None, None, "rule_fallback", error=type(error).__name__)
+        # The safety net is code: a failed agent cannot decide what happens next.
+        run.log("code", "fallback", None, None, "rule_fallback", error=type(error).__name__)
         logger.warning("A7 coordination fallback error=%s", type(error).__name__)
         return None, run.messages
     return order, run.messages

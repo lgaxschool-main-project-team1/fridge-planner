@@ -64,6 +64,42 @@ def a3_message(candidates: list[dict[str, Any]], entry: dict[str, Any] | None) -
     )
 
 
+def a3_messages(candidates: list[dict[str, Any]], entry: dict[str, Any] | None) -> list[dict]:
+    """A3 rows: one per agent call (order, review, reorder), then a fallback row
+    when the chain fell back to the R3 order. No calls: the single order row."""
+    steps = (entry or {}).get("steps") or []
+    if not steps:
+        return [a3_message(candidates, entry)]
+    rows = [
+        message(
+            "A3",
+            step["agent"],
+            step["step"],
+            step.get("choice"),
+            reason=step.get("reason"),
+            source=step["source"],
+            elapsed_ms=step.get("elapsed_ms", 0),
+            **({"error": step["error"]} if "error" in step else {}),
+        )
+        for step in steps
+    ]
+    if entry.get("source") == "rule_fallback":
+        # The safety net is code, not the supervisor: a failed agent cannot decide.
+        order = " > ".join(str(c.get("name")) for c in candidates)
+        rows.append(
+            message(
+                "A3",
+                "code",
+                "fallback",
+                order,
+                source="rule_fallback",
+                elapsed_ms=entry.get("elapsed_ms", 0),
+                error=entry.get("error"),
+            )
+        )
+    return rows
+
+
 def a6_message(action: str, entry: dict[str, Any] | None, rounds_used: int) -> dict:
     """A6 move (``retake:<zone>/<region>``, ``ask``, ``ask_final`` or ``done``)."""
     if entry is None:

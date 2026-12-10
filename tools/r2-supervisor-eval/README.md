@@ -65,3 +65,32 @@ python tools/r2-supervisor-eval/run_eval_a7.py --ai live --format markdown
 - `--ai live`는 스위치·모델·키 중 하나라도 없으면 종료 코드 2로 멈춥니다.
 - 표에는 ID 대신 메뉴 이름이 나옵니다.
 - `cases_a7.jsonl`은 **합성 개발 사례** 8개입니다(E07·E08은 계획과 감독의 기준이 부딪히는 사례). 고정 시험셋이 아닙니다.
+
+# R2 A3 계획·감독 순서 비교 (`run_eval_a3.py`)
+
+같은 R3 `rank_menus` 결과(사전 검증을 통과한 후보, R3 순서)를 실제 A3 코드(`menu_planner.plan_order`)에 넣습니다. **스위치를 끈 R3 순서**와 **계획 정렬 → 감독 검토 → (필요 시) 1회 다시 정렬한 순서**를 비교합니다. 켤지 여부는 12/19 리허설에서 정하기로 했습니다(#328, 예정).
+
+| 지표 | 뜻 |
+| --- | --- |
+| 맨 앞 메뉴 변경 | 부모가 처음 보는 메뉴가 R3 순서와 달라진 사례 수와, R3 순서 그대로인 사례 수 |
+| 다시 정렬 | 감독이 계획에게 이유를 주고 다시 정렬하게 한 사례 수와, 그런데도 맨 앞 메뉴가 그대로인 사례 수(감독 의견이 반영되지 않음) |
+| A3 전체 시간 | 부모가 TOP 3를 보기까지 기다리는 계획·감독 단계 합계의 중앙값·최대(ms), 상한 20초 |
+| 맨 앞 확인 필요 | 맨 앞 메뉴가 승인 전 확인이 필요한 사례 수 |
+| R3 순서로 돌아간 횟수 | 실패·시간 초과·순열이 아닌 답으로 R3 순서를 쓴 횟수와 사유 |
+| 지연 | 에이전트 단계별 중앙값·최대(ms) |
+| 위반 | 메뉴가 더해지거나 빠짐·후보 수정, 실패했는데 순서가 바뀜. 1건이라도 있으면 종료 코드 1 |
+
+R3 `_score`도 점심·주간 식품군·채소를 이미 반영하므로 "R3 순서 그대로"가 많아도 정상 결과일 수 있습니다. 부모 선택 후 재개할 때 AI를 다시 부르지 않는지는 그래프 테스트(`test_menu_planner.py`)에서 확인합니다.
+
+```sh
+# 네트워크 없이: 가상 계획·감독 / 감독 단계 실패
+python tools/r2-supervisor-eval/run_eval_a3.py --ai stub --format markdown
+python tools/r2-supervisor-eval/run_eval_a3.py --ai stub-fail --format markdown
+
+# 실제 호출: 스위치·모델·키 파일이 있는 곳에서
+ONEEAT_PLANNER_AI=on ONEEAT_PLANNER_AI_MODEL=gpt-6-luna \
+ONEEAT_FRIDGE_VISION_KEY_FILE=/run/secrets/openai_api_key \
+python tools/r2-supervisor-eval/run_eval_a3.py --ai live --format markdown
+```
+
+- `cases_a3.jsonl`은 **합성 개발 사례** 8개입니다. 후보는 R3 후보 형식(`photo_targets`·`manual_ingredients`·`needs_confirmation`, 식품군 곡류·단백질·채소)을 따릅니다. 고정 시험셋이 아닙니다.

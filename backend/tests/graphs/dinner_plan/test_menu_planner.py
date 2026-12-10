@@ -168,6 +168,172 @@ def test_plan_order_without_planner_returns_input():
     assert menu_planner.plan_order(None, [A, B], {}) == ([A, B], None)
 
 
+# --- Supervisor review (#328): planner order -> review -> one reorder ---
+
+
+@dataclass
+class ReviewedPlanner(ScriptedPlanner):
+    reviews: list = field(default_factory=list)
+    review_calls: list = field(default_factory=list)
+
+    def review(self, context, menus):
+        self.review_calls.append((context, menus))
+        answer = self.reviews[min(len(self.review_calls) - 1, len(self.reviews) - 1)]
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+
+def steps_of(entry):
+    return [(row["agent"], row["step"], row["source"]) for row in entry["steps"]]
+
+
+def test_review_accept_keeps_the_planner_order():
+    planner = ReviewedPlanner(
+        answers=[{"order": ["menu_2", "menu_1", "menu_3"], "note": "익숙한 메뉴 먼저"}],
+        reviews=[{"decision": "accept", "note": "괜찮아요"}],
+    )
+    ordered, entry = menu_planner.plan_order(planner, [A, B, C], {})
+    assert [c["candidate_id"] for c in ordered] == ["C002", "C001", "C003"]
+    assert entry["source"] == "ai" and entry["note"] == "익숙한 메뉴 먼저"
+    assert steps_of(entry) == [("planner", "order", "ai"), ("supervisor", "review", "ai")]
+    assert len(planner.calls) == 1
+    _, reviewed = planner.review_calls[0]
+    assert [m["menu_ref"] for m in reviewed] == ["menu_2", "menu_1", "menu_3"]
+
+
+def test_review_reorder_sends_the_reason_back_once():
+    planner = ReviewedPlanner(
+        answers=[
+            {"order": ["menu_1", "menu_2", "menu_3"], "note": "첫 순서"},
+            {"order": ["menu_3", "menu_1", "menu_2"], "note": "생선 먼저"},
+        ],
+        reviews=[{"decision": "reorder", "note": "이번 주 생선이 적어요"}],
+    )
+    ordered, entry = menu_planner.plan_order(planner, [A, B, C], {"challenge_vegetable": None})
+    assert [c["candidate_id"] for c in ordered] == ["C003", "C001", "C002"]
+    assert entry["note"] == "생선 먼저"
+    assert len(planner.calls) == 2 and len(planner.review_calls) == 1
+    first_context, first_menus = planner.calls[0]
+    second_context, second_menus = planner.calls[1]
+    assert "supervisor_feedback" not in first_context
+    assert second_context["supervisor_feedback"] == "이번 주 생선이 적어요"
+    assert second_menus == first_menus  # same list, R3 order labels
+    assert steps_of(entry)[-1] == ("planner", "reorder", "ai")
+
+
+@pytest.mark.parametrize(
+    "reviews, answers",
+    [
+        ([VisionUnavailable("timeout")], None),
+        ([{"decision": "drop", "note": ""}], None),
+        (["accept"], None),
+        (
+            [{"decision": "reorder", "note": ""}],
+            [{"order": ["menu_2", "menu_1"], "note": ""}, {"order": ["menu_1"], "note": ""}],
+        ),
+        (
+            [{"decision": "reorder", "note": ""}],
+            [{"order": ["menu_2", "menu_1"], "note": ""}, ValueError("incomplete")],
+        ),
+    ],
+)
+def test_any_failure_in_the_chain_keeps_the_r3_order(reviews, answers):
+    planner = ReviewedPlanner(
+        answers=answers or [{"order": ["menu_2", "menu_1"], "note": ""}], reviews=reviews
+    )
+    ordered, entry = menu_planner.plan_order(planner, [A, B], {})
+    assert ordered == [A, B]
+    assert entry["source"] == "rule_fallback"
+    assert entry["chosen_order"] == entry["rule_order"]
+
+
+def test_failed_call_is_logged_as_a_step():
+    planner = ReviewedPlanner(
+        answers=[{"order": ["menu_2", "menu_1"], "note": ""}],
+        reviews=[VisionUnavailable("timeout")],
+    )
+    _, entry = menu_planner.plan_order(planner, [A, B], {})
+    assert steps_of(entry) == [("planner", "order", "ai"), ("supervisor", "review", "failed")]
+    assert entry["steps"][-1]["error"] == "VisionUnavailable"
+
+
+class StepClock:
+    """Each reading moves time on by ``step`` seconds."""
+
+    def __init__(self, step):
+        self.now, self.step = 0.0, step
+
+    def __call__(self):
+        self.now += self.step
+        return self.now
+
+
+def test_budget_stops_the_chain_before_a_late_call():
+    planner = ReviewedPlanner(
+        answers=[{"order": ["menu_2", "menu_1"], "note": ""}],
+        reviews=[{"decision": "reorder", "note": "다시"}],
+    )
+    # Every clock reading adds 3s: order and review fit in 20s, the reorder would not.
+    ordered, entry = menu_planner.plan_order(planner, [A, B], {}, clock=StepClock(3.0))
+    assert ordered == [A, B]
+    assert entry["source"] == "rule_fallback" and entry["error"] == "TimeoutError"
+    assert len(planner.calls) == 1 and len(planner.review_calls) == 1
+    assert steps_of(entry) == [("planner", "order", "ai"), ("supervisor", "review", "ai")]
+
+
+def test_budget_zero_makes_no_call():
+    planner = ReviewedPlanner(answers=[{"order": ["menu_2", "menu_1"], "note": ""}])
+    ordered, entry = menu_planner.plan_order(planner, [A, B], {}, budget=0)
+    assert ordered == [A, B] and planner.calls == []
+    assert entry["error"] == "TimeoutError" and entry["steps"] == []
+
+
+def test_review_rows_reach_agent_messages():
+    planner = ReviewedPlanner(
+        answers=[
+            {"order": ["menu_1", "menu_2"], "note": ""},
+            {"order": ["menu_2", "menu_1"], "note": "닭고기 먼저"},
+        ],
+        reviews=[{"decision": "reorder", "note": "점심과 겹쳐요"}],
+    )
+    runner, job = start(PlannedTools(planner, candidates=[A, B]))
+    assert offered(job) == ["C002", "C001"]
+    rows = [m for m in graph_state(runner, job)["agent_messages"] if m["point"] == "A3"]
+    assert [(m["agent"], m["step"]) for m in rows] == [
+        ("planner", "order"),
+        ("supervisor", "review"),
+        ("planner", "reorder"),
+    ]
+    assert rows[1]["choice"] == "reorder" and rows[1]["reason"] == "점심과 겹쳐요"
+
+
+def test_fallback_row_follows_the_failed_step():
+    planner = ReviewedPlanner(
+        answers=[{"order": ["menu_2", "menu_1"], "note": ""}],
+        reviews=[VisionUnavailable("timeout")],
+    )
+    runner, job = start(PlannedTools(planner, candidates=[A, B]))
+    assert offered(job) == ["C001", "C002"]
+    rows = [m for m in graph_state(runner, job)["agent_messages"] if m["point"] == "A3"]
+    assert [(m["agent"], m["step"], m["source"]) for m in rows] == [
+        ("planner", "order", "ai"),
+        ("supervisor", "review", "failed"),
+        ("code", "fallback", "rule_fallback"),
+    ]
+
+
+def test_resume_at_a4_makes_no_more_calls():
+    planner = ReviewedPlanner(
+        answers=[{"order": ["menu_2", "menu_1"], "note": ""}],
+        reviews=[{"decision": "accept", "note": ""}],
+    )
+    runner, job = start(PlannedTools(planner, candidates=[A, B]))
+    runner.resume(job.job_id, "house-1", "parent", job.version, {"candidate_id": "C002"})
+    assert len(planner.calls) == 1 and len(planner.review_calls) == 1
+    assert graph_state(runner, job)["selected_menu"] == B
+
+
 # --- OpenAI client: switch and request shape (no network) ---
 
 
@@ -201,6 +367,28 @@ def test_request_has_the_agreed_limits(monkeypatch):
     schema = payload["text"]["format"]
     assert schema["strict"] is True and schema["name"] == "menu_planner_order"
     assert schema["schema"]["properties"]["order"]["items"]["enum"] == ["menu_1", "menu_2"]
+
+
+def test_review_request_uses_its_own_prompt_and_schema(monkeypatch):
+    sent = {}
+
+    def fake_response_text(payload, api_key, *, timeout):
+        sent.update(payload=payload, timeout=timeout)
+        return json.dumps({"decision": "accept", "note": ""})
+
+    monkeypatch.setattr(menu_planner_ai, "response_text", fake_response_text)
+    client = OpenAIMenuPlanner("gpt-6-luna", "sk-test")
+    menus = [{"menu_ref": "menu_2"}, {"menu_ref": "menu_1"}]
+    assert client.review({"challenge_vegetable": None}, menus)["decision"] == "accept"
+    payload = sent["payload"]
+    assert sent["timeout"] == 8 and payload["store"] is False
+    schema = payload["text"]["format"]
+    assert schema["name"] == "menu_supervisor_review" and schema["strict"] is True
+    assert schema["schema"]["properties"]["decision"]["enum"] == ["accept", "reorder"]
+    assert payload["instructions"] != client.payload({}, menus)["instructions"]
+    data = json.loads(payload["input"])
+    assert data["task"] == "review"
+    assert [m["menu_ref"] for m in data["planner_order"]] == ["menu_2", "menu_1"]
 
 
 # --- R3 review on #334: the vegetable R3 ranks with ---
