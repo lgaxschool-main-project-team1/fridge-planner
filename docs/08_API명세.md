@@ -127,6 +127,8 @@ A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `approve_substi
 
 - 사전 검증(급식 겹침·알레르기)을 통과한 후보만 `choose_menu`에 담는다. 반려 후보는 내보내지 않는다.
 - `confirm_ingredients`는 사진에서 미확인인 재료와 사진 없이 확인할 양념·한도 초과 재료의 있어요/없어요 응답이다. 질문 항목은 `source: photo|manual`과 `pantry`를 포함한다. Flutter는 `pantry: true`만 묶고 나머지는 개별 확인한다(기획서 13·20쪽).
+  - 작업 조회에서 `pending_input.type: confirm_ingredients`이고 `final: true`일 때, 사진 확인 장애의 안내가 필요한 경우에만 선택 필드 `pending_input.reason`을 보낸다. `vision_unavailable`이면 Vision을 사용할 수 없어 재촬영 없이 최종 질문을 보낸다. `photo_unavailable`은 현재 가구의 저장 완료 사진을 불러올 수 없다는 뜻이며, 재촬영·사진 질문을 아직 사용하지 않았다면 전체 재촬영을 한 번 요청하고, 합산 횟수를 한 번이라도 사용했다면 최종 질문의 사유로 보낸다.
+  - 일반 재료 질문이나 위 두 사유 없이 상한에 도달한 최종 질문에는 `reason`이 없다. 이 값은 화면 안내용이며 부모가 재료 유무를 제출하는 요청 본문에는 넣지 않는다(#245, [상태 계약](contracts/state.md) 6절).
 - 확정 계획 조회는 활성 가구 구성원에게 허용한다. 가구 밖 사용자와 없는 계획은 동일하게 `404 DINNER_PLAN_NOT_FOUND`를 반환한다. 응답에는 `Cache-Control: no-store`를 설정한다.
 - 목록의 날짜 범위는 양 끝을 포함한다. 식사일·계획 ID 내림차순으로 정렬한다. 같은 식사일의 순서는 승인 시각과 무관하다. `limit`의 기본값은 20, 최대 100이다. 다음 페이지에는 같은 날짜 범위와 반환된 `next_cursor`를 사용한다. 마지막 페이지는 `next_cursor: null`이다.
 - 상세 조회에는 확정 메뉴, 승인자·UTC 시각, 아이 몫 팁, 재료·구매 목록 및 아이별 식후 기록 작업 ID가 포함된다. 이전에 팁을 저장하지 않은 계획은 `child_tip: null`이다. 대체 상품은 `status: substitute`와 `product`를 반환하며, 재료·구매 목록은 `null`이다. 확인 증빙 ID와 내부 기록은 응답에 포함하지 않는다.
@@ -218,24 +220,29 @@ B는 저녁 승인과 함께 아이별 작업을 생성하고, 저녁 계획 응
 | 메서드 · 경로 | 기능 | 주요 입력 → 응답 |
 | --- | --- | --- |
 | GET /schools | 초등학교 후보 검색 · 로그인 | `q`(2~100자)·`office_code`(선택)·`page`(기본 1) → `items[].{school_id,name,office_code,region}`·`next_page`. NEIS 조회 불가 시 `503 SCHOOL_DIRECTORY_UNAVAILABLE`, 프록시 요청 제한 시 `429` |
-| GET /households/{hid}/meal-source | 급식 출처 조회 · 부모 | 가구의 급식 출처와 현재 버전 |
-| PUT /households/{hid}/meal-source | 급식 출처 설정 · 부모 | 기관 유형·`expected_version` 공통. 초등학교는 `school_id`, 유치원·어린이집은 `institution_name` 필수 → 설정. 학교 없음은 `404 SCHOOL_NOT_FOUND`, NEIS 조회 불가는 `503 SCHOOL_DIRECTORY_UNAVAILABLE` |
-| POST /households/{hid}/school-meals/imports | NEIS 또는 식단표 사진 급식 등록 · 부모 | NEIS는 날짜 범위, 사진은 기관명·식단표 사진 ID → `202`, 작업 ID와 `queued` |
-| GET /households/{hid}/school-meals | 날짜별 급식 조회 · 활성 구성원 | `start`·`end`·`meal`(선택) → `{source_id, items}`. 날짜·끼니·메뉴·알레르기 번호·확인 상태 |
+| GET /households/{hid}/meal-sources | 아이별 급식 출처 조회 · 부모 | 프로필의 아이 순서대로 `items[].{child_id, version, source}` |
+| PUT /households/{hid}/meal-sources/{child_id} | 아이 한 명의 급식 출처 설정 · 부모 | 기관 유형·`expected_version` 공통. 초등학교는 `school_id`, 유치원·어린이집은 `institution_name` 필수 → 설정. 가구 아이가 아니면 `404 CHILD_NOT_FOUND`, 학교 없음은 `404 SCHOOL_NOT_FOUND`, NEIS 조회 불가는 `503 SCHOOL_DIRECTORY_UNAVAILABLE` |
+| POST /households/{hid}/school-meals/imports | NEIS 또는 식단표 사진 급식 등록 · 부모 | `child_id` 공통. NEIS는 날짜 범위, 사진은 기관명·식단표 사진 ID → `202`, 작업 ID와 `queued` |
+| GET /households/{hid}/school-meals | 아이의 날짜별 급식 조회 · 활성 구성원 | `child_id`·`start`·`end`·`meal`(선택) → `{child_id, source_id, items}`. 날짜·끼니·메뉴·알레르기 번호·확인 상태 |
+
+급식 출처는 **아이마다 하나**다(2026-12-08 R4 제안, 형제가 다른 초등학교·유치원·어린이집에 다니는 경우). 급식 행은 기존처럼 가구·출처·날짜·끼니로 저장하므로 같은 기관에 다니는 형제는 같은 급식을 본다. 주간 균형은 그 아이의 출처를 쓴다. 저녁 계획(그래프 A)은 모든 아이의 오늘 확인된 점심을 합쳐 **어느 아이의 점심과도 겹치지 않게** 거르고, A4 점심 식품군 안내도 합친 점심 기준이다. 출처를 정하지 않은 아이의 점심은 자료 없음으로 보므로, '급식 없음' 확인은 모든 아이가 확인했을 때만 가구 전체에 적용된다. 지난 7일 식품군 집계는 기존처럼 첫째 아이와 그 아이의 출처를 쓴다. 그래프 A 문맥 형식은 [state.md](contracts/state.md) 6절 '아이별 급식 출처와 A1 급식 문맥'을 따른다.
 
 C는 NEIS·식단표 사진 모두 `confirm_schedule_cells`로 기관·기간·날짜·끼니·메뉴 수정과 부모 확인을 받은 뒤 확정 저장한다. NEIS 조회 실패 시 **부모 확인 이력이 있고 학교·날짜·끼니가 모두 일치하는 저장 데이터만** 재사용하며, 사용 여부를 표시한다. 확인 이력이 없거나 미확인인 기존 저장값은 재사용하지 않는다. 적합한 값이 없으면 급식 정보 없음 상태로 저녁 계획을 계속한다. 부모 확인 전 초안은 추천·집계에 사용하지 않고, 알레르기 번호 누락은 확인 후에도 미확인(null)으로 유지한다. NEIS 영양값·알레르기 번호 응답 형식은 R6 확인 후 확정한다. API 키와 외부 응답 원문은 서버에서 관리한다.
 
 식단표 원문의 점심·중식은 `lunch`, 저녁·석식은 `dinner`, 시간대가 적혀 있지 않은 간식은 `snack`, 오전·오후 간식은 각각 `am_snack`·`pm_snack`으로 확인·저장한다. 알 수 없는 끼니는 부모 확인 대기에서 미확인으로 남긴다. 저녁 추천에서 참조하는 기관 급식은 확인된 `lunch`다.
 
-NEIS로 시작할 때는 먼저 가구에 초등학교 급식 출처를 설정한다. 같은 등록 경로에 UUID `Idempotency-Key` 헤더와 `{"source_type":"neis","start":"2026-12-01","end":"2026-12-31"}`을 보낸다. 날짜는 `YYYY-MM-DD` 형식이고 시작·종료일 포함 1~366일을 허용한다. 작업 생성 시 선택된 학교 ID를 저장한다. 초등학교 출처가 없으면 `409 NEIS_MEAL_SOURCE_REQUIRED`다. 날짜 범위를 바꿔 새 작업을 만들려면 새 요청 키를 사용한다.
+NEIS로 시작할 때는 먼저 그 아이에게 초등학교 급식 출처를 설정한다. 같은 등록 경로에 UUID `Idempotency-Key` 헤더와 `{"source_type":"neis","child_id":"<아이 member_id>","start":"2026-12-01","end":"2026-12-31"}`을 보낸다. 날짜는 `YYYY-MM-DD` 형식이고 시작·종료일 포함 1~366일을 허용한다. 작업 생성 시 그 아이에게 선택된 학교 ID를 저장한다. 아이의 초등학교 출처가 없으면 `409 NEIS_MEAL_SOURCE_REQUIRED`, 가구 아이가 아니면 `404 CHILD_NOT_FOUND`다. 날짜 범위를 바꿔 새 작업을 만들려면 새 요청 키를 사용한다. 요청 키는 `child_id`까지 비교하고, 작업 입력에는 `child_id` 없이 출처만 남긴다. 그래서 같은 학교·같은 기간을 형제가 각각 요청하면 진행 중인 작업 하나를 함께 쓴다.
 
 Worker에서 NEIS의 점심을 조회하고 행이 있으면 부모의 `confirm_schedule_cells` 응답을 기다린다. 결과 없음(`no_data`), 조회 불가(`unavailable`), 부모 확인 저장값 대체(`cached`)는 작업 결과의 `lookup_status`에 표시하고 새 급식을 저장하지 않는다. NEIS 메뉴 끝의 `(5.6.16)` 및 `5.6.16.` 표기에서 표준 번호 1~19를 읽는다. 번호가 없거나 모호하면 미확인(`null`)으로 남긴다.
 
-사진으로 시작할 때는 먼저 `POST /v1/households/{hid}/images`에 유형 `meal_schedule`로 업로드한다. 등록 요청에는 별도의 UUID `Idempotency-Key` 헤더와 `{"source_type":"photo","institution_name":"우리 유치원","image_id":"<업로드 결과의 image_id>"}`를 보낸다. 가구의 활성 부모만 요청할 수 있고, 처음 요청은 같은 가구의 저장 완료 식단표 사진만 사용한다. 사용할 수 없는 사진은 `404 IMAGE_NOT_FOUND`다.
+사진으로 시작할 때는 먼저 `POST /v1/households/{hid}/images`에 유형 `meal_schedule`로 업로드한다. 등록 요청에는 별도의 UUID `Idempotency-Key` 헤더와 `{"source_type":"photo","child_id":"<아이 member_id>","institution_name":"우리 유치원","image_id":"<업로드 결과의 image_id>"}`를 보낸다. 아이에게 출처가 있으면 기관명이 그 출처와 같아야 하며 다르면 `409 MEAL_SOURCE_MISMATCH`다. 가구의 활성 부모만 요청할 수 있고, 처음 요청은 같은 가구의 저장 완료 식단표 사진만 사용한다. 사용할 수 없는 사진은 `404 IMAGE_NOT_FOUND`다.
 
-부모는 `GET /v1/households/{hid}/meal-source`로 설정을 읽는다. 초기값은 `version: 0, source: null`이다. `PUT`은 `{"expected_version":0,"kind":"kindergarten","institution_name":"우리 유치원"}`처럼 제출한다. `kind`는 `kindergarten`·`daycare`·`elementary_school`이며, 초등학교만 `school_id`에 `neis:<교육청코드>:<학교코드>`를 포함한다. 초등학교 공식 기관명은 학교 ID로 서버가 NEIS에서 조회하며, 앱은 기관명을 생략할 수 있다. 목록에서 찾을 수 없는 학교는 `404 SCHOOL_NOT_FOUND`다. 학교 검색 결과가 없으면 빈 목록을 반환하고, NEIS 연결 실패나 서버 인증키 미설정은 `503 SCHOOL_DIRECTORY_UNAVAILABLE`이다. 응답은 가구 ID·버전·`source: {kind, institution_name, source_id}`다. 버전 충돌은 `409 VERSION_CONFLICT`이며 변경 전 다시 조회한다. 초등학교 설정은 NEIS 조회 전에 요청 버전을 확인하고, 저장 트랜잭션 안에서도 다시 확인한다.
+부모는 `GET /v1/households/{hid}/meal-sources`로 아이별 설정을 읽는다. 응답은 가구 ID와 프로필의 아이 순서대로 `items[].{child_id, version, source}`이며, 출처가 없는 아이는 `version: 0, source: null`이다. 프로필에서 빠진 아이의 출처는 목록에 나오지 않는다. 설정은 `PUT /v1/households/{hid}/meal-sources/{child_id}`에 `{"expected_version":0,"kind":"kindergarten","institution_name":"우리 유치원"}`처럼 제출한다. 버전은 아이마다 따로 센다. `kind`는 `kindergarten`·`daycare`·`elementary_school`이며, 초등학교만 `school_id`에 `neis:<교육청코드>:<학교코드>`를 포함한다. 초등학교 공식 기관명은 학교 ID로 서버가 NEIS에서 조회하며, 앱은 기관명을 생략할 수 있다. 목록에서 찾을 수 없는 학교는 `404 SCHOOL_NOT_FOUND`다. 학교 검색 결과가 없으면 빈 목록을 반환하고, NEIS 연결 실패나 서버 인증키 미설정은 `503 SCHOOL_DIRECTORY_UNAVAILABLE`이다. 응답은 가구 ID·`child_id`·버전·`source: {kind, institution_name, source_id}`다. 가구 아이가 아니면 NEIS 조회 전에 `404 CHILD_NOT_FOUND`다. 버전 충돌은 `409 VERSION_CONFLICT`이며 변경 전 다시 조회한다. 초등학교 설정은 NEIS 조회 전에 요청 버전을 확인하고, 저장 트랜잭션 안에서도 다시 확인한다.
 
-급식 조회는 `GET /v1/households/{hid}/school-meals?start=2026-12-01&end=2026-12-31`로 요청한다. 날짜는 `YYYY-MM-DD` 형식이며 양끝을 포함해 1~366일이다. `meal` 생략 시 모든 끼니를 조회하고 지정 시 위 다섯 종류 중 하나로 제한한다. 가구의 활성 구성원이 현재 설정된 출처의 부모 확인 기록을 날짜 오름차순으로 읽는다. 같은 날짜의 끼니는 오전간식(`am_snack`) → 점심(`lunch`) → 오후간식(`pm_snack`) → 시간 미지정 간식(`snack`) → 석식(`dinner`) 순이다. 출처 미설정은 `{"source_id":null,"items":[]}`, 기간에 기록이 없으면 선택된 출처와 빈 `items`를 반환한다. 기록이 없는 날은 목록에 없고, 급식이 없다고 확인한 날은 해당 끼니의 `confirmed_empty: true`와 빈 `items`로 표시한다. 메뉴별 알레르기 번호 누락은 `null`이다. 가구 밖은 `404`, 저장 데이터 오류는 `500 SCHOOL_MEAL_DATA_INVALID`, 저장소 장애는 `503 SCHOOL_MEAL_STORE_UNAVAILABLE`이다.
+
+아이별 급식 출처 조회·설정과 급식 조회·등록은 저장된 프로필의 구성원 목록을 읽을 수 없거나 아이 ID가 누락됐거나 UUID 형식이 아니면 `500 MEAL_SOURCE_PROFILE_INVALID`를 반환한다. 프로필이 없거나 해당 아이가 등록되어 있지 않으면 기존 빈 목록 또는 `404 CHILD_NOT_FOUND` 규칙을 따른다. 기존 등록 작업을 같은 요청 키로 재조회하는 경우에는 최초 수락 결과를 재사용한다.
+
+급식 조회는 `GET /v1/households/{hid}/school-meals?child_id=<아이 member_id>&start=2026-12-01&end=2026-12-31`로 요청한다. 날짜는 `YYYY-MM-DD` 형식이며 양끝을 포함해 1~366일이다. `meal` 생략 시 모든 끼니를 조회하고 지정 시 위 다섯 종류 중 하나로 제한한다. 가구의 활성 구성원이 그 아이에게 현재 설정된 출처의 부모 확인 기록을 날짜 오름차순으로 읽는다. 같은 날짜의 끼니는 오전간식(`am_snack`) → 점심(`lunch`) → 오후간식(`pm_snack`) → 시간 미지정 간식(`snack`) → 석식(`dinner`) 순이다. 출처 미설정은 `{"child_id":"…","source_id":null,"items":[]}`, 기간에 기록이 없으면 선택된 출처와 빈 `items`를 반환한다. 기록이 없는 날은 목록에 없고, 급식이 없다고 확인한 날은 해당 끼니의 `confirmed_empty: true`와 빈 `items`로 표시한다. 메뉴별 알레르기 번호 누락은 `null`이다. 가구 밖은 `404`, 가구 아이가 아니면 `404 CHILD_NOT_FOUND`, 저장 데이터 오류는 `500 SCHOOL_MEAL_DATA_INVALID`, 저장소 장애는 `503 SCHOOL_MEAL_STORE_UNAVAILABLE`이다.
 
 공개 HTTPS에서 학교 검색은 IP당 분당 20건(버스트 5), 전체 분당 120건(버스트 20)으로 제한한다. `429`에는 공통 JSON 본문이 없을 수 있으므로 앱은 잠시 후 재시도를 안내한다.
 
@@ -244,6 +251,8 @@ Worker에서 NEIS의 점심을 조회하고 행이 있으면 부모의 `confirm_
 새 작업은 MySQL 커밋 뒤 Worker에 발행한다. 같은 키와 같은 입력을 다시 보낼 때는 출처가 바뀌거나 사진이 이미 정리됐어도 동일한 `202` 작업 ID를 반환한다. 같은 키의 다른 입력은 `409 IDEMPOTENCY_CONFLICT`다. 작업 상태와 재촬영·칸 확인은 기존 작업 조회 및 응답 API를 사용한다.
 
 급식 등록은 새 요청 키로 제출하더라도 같은 가구·출처의 같은 `image_id` 또는 완전히 같은 NEIS 조회 기간의 진행 중인 작업이 있으면 해당 작업 ID를 반환한다. 이후 같은 키로 다시 보내면 당시 수락한 작업 ID를 반환한다. 등록 응답의 `status: queued`는 접수 응답이다. 재사용한 작업의 현재 상태와 대기 질문은 반환된 `job_id`로 작업 조회에서 확인한다.
+
+식단표 사진 정리는 작업 상세의 `result.cleanup_status`에서 확인한다. `queued`는 삭제 예약, `deferred`는 예약 지연, `completed`는 대상 원본 정리 완료다. 완료 시 `cleanup_pending_image_ids`는 빈 배열이다. 정리 상태 갱신은 급식 반영 결과와 작업 버전을 바꾸지 않는다.
 
 ## D. 월간 리포트(구독 옵션)
 
@@ -264,3 +273,11 @@ Worker에서 NEIS의 점심을 조회하고 행이 있으면 부모의 `confirm_
 3. B·C의 사진과 결과 스키마를 R1·R3·R4와 합의한다. 기록 중복 방지, 미확인 끼니 집계 제외, 식단표 원본 삭제까지 검증한다.
 4. D는 가상 30일 데이터 형식을 R3·R5와 정하고 집계 범위를 검증한다.
 5. 가상 오븐은 R6의 지원·토큰 확인 후 실제 호출 또는 Mock으로 확정한다. 앱 기능별 요청·응답 스키마는 계약 확정 후 OpenAPI로 동기화한다.
+
+## 후속 PM 정책: 레시피 역할과 검색 상세 (2026-12-08, API 미변경)
+
+기획서 35~36쪽 및 [레시피 역할 정책](planning-review/recipe-role-policy.md)은 상단 메인 추천 최대 3개와 하단 이름 검색·상세 팝업의 목표 흐름이다. 기존 A절의 `q` 검색·메뉴 상세·부모 권한·가구/메뉴/프로필 버전·가족별 확인을 재사용하는 방향으로 검토하되 현재 엔드포인트에 새 필드나 동작이 추가된 것은 아니다.
+
+R3·R6는 음식 역할과 메인 추천 자격을 독립 표현할 필드·enum, 미분류·복수 역할, 분류 근거·버전·출처, 조회/추천 적격 집합과 필터 순서를 합의한다. 분류에 관계없는 검색은 현행 검수·가구 조회 자격 안에서만 가능하고, 상단은 적격 주찬·국류를 합쳐 최대 3개다. 미검수 원천 레시피 조회나 알레르기 필터 우회를 허용하지 않는다.
+
+R4 팝업은 목록 결과의 메뉴 ID·버전으로 상세를 다시 조회하며 재료·양념·분량·단계와 확인 상태를 표시한다. 이름 검색/조회/닫기가 그래프 작업을 생성하거나 기존 TOP 3·A4 대기를 변경하지 않도록 한다. 검색 상세에서 조리 시작을 제공할 경우 A절의 #110·#254 후속 작업 종료/새 작업 계약을 먼저 확정하고 A5~A9를 유지한다. 이 문서는 정책 연결이며 DB 마이그레이션·공개 API 계약 확정·구현 완료가 아니다.

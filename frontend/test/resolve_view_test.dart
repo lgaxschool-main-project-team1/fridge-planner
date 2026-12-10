@@ -1,0 +1,157 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/core/widgets.dart';
+import 'package:mobile/data/job_backend.dart';
+import 'package:mobile/data/models.dart';
+import 'package:mobile/features/dinner/dinner_flow_screen.dart';
+import 'package:mobile/features/jobs/job_runner.dart';
+
+Json _item(String id, String? product, String? hash, {String? otherCheck}) => {
+  'ingredient_id': id,
+  'name': id,
+  'allowed': ['label_checked_ok', 'exclude', 'unresolved'],
+  'checks': [
+    {'type': 'label_unchecked', 'product_id': product, 'label_hash': hash},
+    if (otherCheck != null) {'type': otherCheck},
+  ],
+};
+
+class _Backend implements JobBackend {
+  _Backend(List<Json> items)
+    : snap = JobSnapshot(
+        jobId: 'j',
+        graph: 'dinner_plan',
+        status: 'needs_input',
+        version: 4,
+        pending: {'type': 'resolve_ingredients', 'items': items},
+        resultStatus: null,
+        result: null,
+      );
+
+  JobSnapshot snap;
+  Json? sent;
+
+  @override
+  Future<JobSnapshot> job(String jobId) async => snap;
+
+  @override
+  Future<JobSnapshot> respond(JobSnapshot job, String type, Json data) async {
+    sent = data;
+    return snap = JobSnapshot(
+      jobId: job.jobId,
+      graph: job.graph,
+      status: 'completed',
+      version: job.version + 1,
+      pending: null,
+      resultStatus: null,
+      result: null,
+    );
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+Future<(_Backend, JobRunner)> _open(
+  WidgetTester tester,
+  List<Json> items,
+) async {
+  tester.view.physicalSize = const Size(480, 2100);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final backend = _Backend(items);
+  final runner = JobRunner(backend, 'j');
+  addTearDown(runner.dispose);
+  await runner.refresh();
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(body: ResolveView(runner: runner)),
+    ),
+  );
+  return (backend, runner);
+}
+
+void main() {
+  testWidgets('같은 제품과 해시만 묶고 해시가 없거나 다르면 별도 카드를 유지한다', (tester) async {
+    await _open(tester, [
+      _item('간장', 'mock:p', 'h1'),
+      _item('국간장', 'mock:p', 'h1'),
+      _item('진간장', 'mock:p', 'h2'),
+      _item('양조간장', 'mock:p', null),
+    ]);
+
+    expect(find.byType(CardBox), findsNWidgets(3));
+    expect(find.text('제품 mock:p'), findsNWidgets(3));
+    final grouped = find.ancestor(
+      of: find.text('간장'),
+      matching: find.byType(CardBox),
+    );
+    expect(
+      find.descendant(of: grouped, matching: find.text('국간장')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: grouped, matching: find.text('진간장')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('일괄 확인은 Mock 표시만 남은 재료에 적용하며 별도 선택을 보존한다', (tester) async {
+    final (backend, _) = await _open(tester, [
+      _item('간장', 'mock:p', 'h1'),
+      _item('국간장', 'mock:p', 'h1'),
+      _item('된장', 'mock:q', 'h2'),
+      _item('고추장', 'mock:r', 'h3', otherCheck: 'allergy_unknown'),
+      _item('식초', null, null),
+      _item('기름', 'actual', 'h4'),
+      _item('드레싱', 'mock:t', 'h5', otherCheck: 'allergen_hit'),
+    ]);
+
+    Finder card(String name) =>
+        find.ancestor(of: find.text(name), matching: find.byType(CardBox));
+    Finder action(String name, String text) =>
+        find.descendant(of: card(name), matching: find.text(text));
+    await tester.tap(action('된장', '이 재료 빼기'));
+    await tester.pump();
+    final bulk = find.text('위 시연용 성분표를 모두 확인했어요');
+    await tester.ensureVisible(bulk);
+    await tester.tap(bulk);
+    await tester.pump();
+
+    for (final unsafe in ['고추장', '식초', '기름', '드레싱']) {
+      expect(action(unsafe, '표시 확인했어요 · 괜찮아요'), findsNothing);
+      final choice = action(unsafe, '모르겠어요');
+      await tester.ensureVisible(choice);
+      await tester.tap(choice);
+      await tester.pump();
+    }
+    expect(backend.sent, isNull);
+
+    await tester.tap(find.text('확인 보내기'));
+    await tester.pump();
+    final sent = (backend.sent!['items'] as List).cast<Json>();
+    expect(sent.take(2), [
+      {
+        'ingredient_id': '간장',
+        'resolution': 'label_checked_ok',
+        'basis': 'product_label',
+        'product_id': 'mock:p',
+        'label_hash': 'h1',
+        'proof_id': 'mock-proof:간장',
+      },
+      {
+        'ingredient_id': '국간장',
+        'resolution': 'label_checked_ok',
+        'basis': 'product_label',
+        'product_id': 'mock:p',
+        'label_hash': 'h1',
+        'proof_id': 'mock-proof:국간장',
+      },
+    ]);
+    expect(sent[2], {'ingredient_id': '된장', 'resolution': 'exclude'});
+    expect(
+      sent.skip(3).map((item) => item['resolution']),
+      everyElement('unresolved'),
+    );
+  });
+}

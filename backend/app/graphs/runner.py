@@ -314,12 +314,11 @@ class GraphRunner:
         Called by R6's expiry job (#101). This method and the in-memory ledger do
         not look at the clock: the ledger's conditional UPDATE must check
         ``deadline_at <= now`` (UTC) in the same transaction as the record write.
-        Pass R6 ``finalize_plate_image`` as ``cleanup_plate_image``.
+        Production expiry uses ``expire_waiting_meal`` to queue cleanup in MySQL.
         Other waits are not handled here (they use ``ledger.expire``), and None
         means nothing changed: an answer was claimed first or the job moved on.
-        ``cleanup_plate_image`` runs after the commit for a photo that passed
-        B3 (R6 deletes the original, keeps the calendar crop); its failure is
-        logged and left to R6's retrying cleanup job.
+        The optional ``cleanup_plate_image`` callback runs after commit for
+        callers of this helper. Its failure is logged.
         """
         if self._graph_name != "meal_record":
             raise ValueError(f"{self._graph_name} has no deadline record")

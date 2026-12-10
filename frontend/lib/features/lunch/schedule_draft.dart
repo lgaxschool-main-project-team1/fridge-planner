@@ -186,9 +186,11 @@ String scheduleImageIssueText(String code) => switch (code) {
       _ => '확인이 필요한 부분이 있어요',
     };
 
-/// 식단표 사진 원본 삭제가 끝났는지. 서버는 삭제하지 못한 사진 ID를 `cleanup_pending_image_ids`에 남긴다(state.md C 결과).
-/// 빈 목록일 때만 삭제 완료로 보고, 정리 대기가 있거나 필드가 없으면 완료로 말하지 않는다(PR 269 리뷰).
+/// 이전 서버 결과는 `cleanup_pending_image_ids`로, 새 결과는 `cleanup_status`로 구분한다.
+/// 정리가 완료됐거나 이전 응답의 대기 목록이 비었을 때 삭제 완료로 본다.
 bool? scheduleImagesDeleted(Json result) {
+  if (result['cleanup_status'] == 'completed') return true;
+  if (result['cleanup_status'] == 'queued' || result['cleanup_status'] == 'deferred') return false;
   final pending = result['cleanup_pending_image_ids'];
   if (pending is! List) return null;
   return pending.isEmpty;
@@ -202,12 +204,17 @@ const _cleanupPendingText = '사진 삭제는 아직 끝나지 않았어요. 사
   if (s.status == 'expired') return ('확인 기한이 지났어요', '이번 등록은 저장하지 않았어요. 다시 가져와 주세요.');
   if (s.status == 'failed') return ('급식을 등록하지 못했어요', '잠시 후 다시 시도해 주세요. 급식 정보가 없어도 저녁 추천은 계속돼요.');
   final deleted = scheduleImagesDeleted(r);
+  final cleanupText = switch (r['cleanup_status']) {
+    'queued' => '사진은 삭제 대기 중이에요. 처리되면 원본이 지워져요.',
+    'deferred' => '지금은 사진을 삭제하지 못했어요. 원본은 비공개로 보관돼요.',
+    _ => deleted == false ? _cleanupPendingText : '',
+  };
   if (r['status'] == 'held') {
     return switch (r['reason']) {
       'schedule_unreadable' => (
           '식단표를 읽지 못했어요',
           '세 번 찍어도 읽기 어려웠어요. 저장하지 않았어요. '
-              '${deleted == true ? '사진은 지웠어요.' : deleted == false ? _cleanupPendingText : ''}'
+              '${deleted == true ? '사진은 지웠어요.' : cleanupText}'
                   .trimRight()
         ),
       'needs_confirmation' => ('확인하지 않은 칸이 있어 저장하지 않았어요', '모든 칸과 잘린 부분을 확인해야 저장돼요. 다시 가져와 주세요.'),
@@ -223,7 +230,7 @@ const _cleanupPendingText = '사진 삭제는 아직 끝나지 않았어요. 사
       return ('전에 확인한 급식을 그대로 써요', 'NEIS 조회가 어려워 부모가 확인했던 같은 학교·날짜 급식만 사용해요.');
   }
   final n = (r['saved_count'] as num?)?.toInt();
-  final cleanup = deleted == false ? ' $_cleanupPendingText' : '';
+  final cleanup = cleanupText.isEmpty ? '' : ' $cleanupText';
   // 0이어도 approved다. 같은 급식을 이미 더 최신 확인으로 저장해 둔 경우(state.md C 결과)
   if (n == 0) return ('급식을 확인했어요', '이번 요청으로 변경된 급식이 없어요. 저녁 추천은 확인된 점심을 참고해요.$cleanup');
   return ('급식을 저장했어요', '${n == null ? '' : '확인한 급식 $n끼를 저장했어요. '}저녁 추천은 확인된 점심을 참고해요.$cleanup');

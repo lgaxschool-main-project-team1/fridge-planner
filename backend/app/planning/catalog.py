@@ -340,6 +340,10 @@ def load_catalog(
         if menu_class.MENU_CLASS.exists():
             records = json.loads(menu_class.MENU_CLASS.read_text("utf-8"))
             menu_class.attach_menu_classes(combos, records, base_hashes)
+        from app.planning import child_notes
+
+        # Before the splits, so a split version copies its base's confirmed note.
+        child_notes.apply_child_notes(combos, child_notes.load_records(), base_hashes)
         if child_split.CHILD_SPLIT_REVIEWS.exists():
             records = json.loads(child_split.CHILD_SPLIT_REVIEWS.read_text("utf-8"))
             child_split.apply_child_splits(combos, records, base_hashes)

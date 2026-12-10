@@ -104,7 +104,8 @@ def test_profile_ingredient_excludes_reviewed_menu(monkeypatch, verified_catalog
         json.dumps([{"member_id": CHILD, "status": "present", "ingredients": ["양파"]}]),
     )
     monkeypatch.setattr(menu_context, "open_mysql", lambda: nullcontext(connection))
-    monkeypatch.setattr(menu_context, "read_meal_source", lambda *_args, **_kwargs: (0, None))
+    monkeypatch.setattr(menu_context, "read_recommendation_child_ids", lambda *_a, **_k: [CHILD])
+    monkeypatch.setattr(menu_context, "read_child_meal_source_ids", lambda *_a, **_k: {})
     context = menu_context.build_menu_context(
         HOUSEHOLD,
         TODAY,
@@ -131,8 +132,9 @@ def test_menu_context_uses_the_saved_photo_source(monkeypatch):
         menu_context, "read_profile_menu_conditions", lambda *_args, **_kwargs: {"allergies": []}
     )
     source = MealSource("daycare", "우리집 어린이집", "photo:우리집 어린이집")
-    read_source = Mock(return_value=(1, source))
-    monkeypatch.setattr(menu_context, "read_meal_source", read_source)
+    monkeypatch.setattr(menu_context, "read_recommendation_child_ids", Mock(return_value=[CHILD]))
+    read_source = Mock(return_value={CHILD: source.source_id})
+    monkeypatch.setattr(menu_context, "read_child_meal_source_ids", read_source)
     lunch = {"source_id": source.source_id, "date": TODAY, "meal": "lunch", "confirmed": True}
     read_lunch = Mock(return_value=[lunch])
     monkeypatch.setattr(menu_context, "read_confirmed_school_meals", read_lunch)
@@ -147,11 +149,81 @@ def test_menu_context_uses_the_saved_photo_source(monkeypatch):
         conditions={},
     )
 
-    read_source.assert_called_once_with(connection, household_id=HOUSEHOLD)
+    read_source.assert_called_once_with(connection, household_id=HOUSEHOLD, child_ids=[CHILD])
+    read_lunch.assert_called_once()
     assert read_lunch.call_args.kwargs["source_id"] == source.source_id
     assert read_lunch.call_args.kwargs["household_id"] == HOUSEHOLD
     assert context["school_source_id"] == source.source_id
     assert context["school_schedules"] == [lunch]
+    assert context["school_sources"] == [
+        {"child_id": CHILD, "source_id": source.source_id, "schedules": [lunch]}
+    ]
+
+
+def test_menu_context_loads_every_childs_lunch_for_today(monkeypatch):
+    connection = object()
+    monkeypatch.setattr(menu_context, "open_mysql", lambda: nullcontext(connection))
+    monkeypatch.setattr(
+        menu_context, "read_profile_menu_conditions", lambda *_args, **_kwargs: {"allergies": []}
+    )
+    school, daycare = "neis:B10:1234567", "photo:우리 어린이집"
+    sibling, cousin = "child-2", "child-3"
+    monkeypatch.setattr(
+        menu_context,
+        "read_recommendation_child_ids",
+        Mock(return_value=[CHILD, sibling, cousin, "child-4"]),
+    )
+    # child-4 has no source; child-3 shares the first child's school.
+    monkeypatch.setattr(
+        menu_context,
+        "read_child_meal_source_ids",
+        Mock(return_value={CHILD: school, sibling: daycare, cousin: school}),
+    )
+
+    def lunch(source_id, day):
+        return {
+            "source_id": source_id,
+            "date": day,
+            "meal": "lunch",
+            "confirmed": True,
+            "items": [{"menu": "현미밥", "allergy_numbers": None}],
+        }
+
+    def read(_connection, *, household_id, source_id, start, end):
+        rows = {school: [lunch(school, "2026-11-30"), lunch(school, TODAY)]}
+        return rows.get(source_id, [lunch(source_id, TODAY)])
+
+    read_lunch = Mock(side_effect=read)
+    monkeypatch.setattr(menu_context, "read_confirmed_school_meals", read_lunch)
+
+    context = menu_context.build_menu_context(
+        HOUSEHOLD, TODAY, dinners=[], favorite_menu_ids=[], recent_menu_ids=[], conditions={}
+    )
+
+    # The weekly counts follow the first child; other schools are read for today only.
+    assert [call.kwargs for call in read_lunch.call_args_list] == [
+        {
+            "household_id": HOUSEHOLD,
+            "source_id": school,
+            "start": date(2026, 11, 24),
+            "end": date(2026, 12, 1),
+        },
+        {
+            "household_id": HOUSEHOLD,
+            "source_id": daycare,
+            "start": date(2026, 12, 1),
+            "end": date(2026, 12, 1),
+        },
+    ]
+    assert context["school_source_id"] == school
+    assert context["school_schedules"] == [lunch(school, TODAY)]
+    assert context["school_sources"] == [
+        {"child_id": CHILD, "source_id": school, "schedules": [lunch(school, TODAY)]},
+        {"child_id": sibling, "source_id": daycare, "schedules": [lunch(daycare, TODAY)]},
+        {"child_id": cousin, "source_id": school, "schedules": [lunch(school, TODAY)]},
+        # No source yet: kept so graph A does not read the household lunch as complete.
+        {"child_id": "child-4", "source_id": None, "schedules": []},
+    ]
 
 
 def test_menu_context_loads_saved_favorites_when_adapter_has_no_override(monkeypatch):
@@ -162,7 +234,8 @@ def test_menu_context_loads_saved_favorites_when_adapter_has_no_override(monkeyp
         "read_profile_menu_conditions",
         Mock(return_value={"allergy_status": "unknown", "allergies": []}),
     )
-    monkeypatch.setattr(menu_context, "read_meal_source", Mock(return_value=(0, None)))
+    monkeypatch.setattr(menu_context, "read_recommendation_child_ids", Mock(return_value=[CHILD]))
+    monkeypatch.setattr(menu_context, "read_child_meal_source_ids", Mock(return_value={}))
     read = Mock(return_value=(2, ["F3065", "F0673"]))
     monkeypatch.setattr(menu_context, "read_favorite_menus", read)
 
@@ -178,7 +251,7 @@ def test_menu_context_reads_registered_child_history(monkeypatch):
     monkeypatch.setattr(menu_context, "open_mysql", lambda: nullcontext(connection))
     monkeypatch.setattr(menu_context, "read_profile_menu_conditions", Mock(return_value={}))
     monkeypatch.setattr(menu_context, "read_favorite_menus", Mock(return_value=(0, [])))
-    monkeypatch.setattr(menu_context, "read_meal_source", Mock(return_value=(0, None)))
+    monkeypatch.setattr(menu_context, "read_child_meal_source_ids", Mock(return_value={}))
     children = Mock(return_value=[CHILD, "child-2"])
     monkeypatch.setattr(menu_context, "read_recommendation_child_ids", children)
     dinner = {
@@ -213,7 +286,7 @@ def test_menu_context_does_not_read_dinners_without_a_registered_child(monkeypat
     monkeypatch.setattr(menu_context, "open_mysql", lambda: nullcontext(object()))
     monkeypatch.setattr(menu_context, "read_profile_menu_conditions", Mock(return_value={}))
     monkeypatch.setattr(menu_context, "read_favorite_menus", Mock(return_value=(0, [])))
-    monkeypatch.setattr(menu_context, "read_meal_source", Mock(return_value=(0, None)))
+    monkeypatch.setattr(menu_context, "read_child_meal_source_ids", Mock(return_value={}))
     monkeypatch.setattr(menu_context, "read_recommendation_child_ids", Mock(return_value=[]))
     read = Mock()
     monkeypatch.setattr(menu_context, "read_meal_records", read)

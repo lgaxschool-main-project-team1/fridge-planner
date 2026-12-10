@@ -286,13 +286,35 @@ class DinnerPlanDetail {
       mealRecordJobs: [for (final m in _list(j['meal_record_jobs'])) ('${m['child_id']}', '${m['job_id']}')],
     );
   }
+
+  /// 아이의 식후 기록 작업만 바꾼 사본. 부모 정정(meal-check)을 받으면 서버 계획 상세도 새 작업을 가리킨다(08 명세, PR 333 리뷰).
+  DinnerPlanDetail withMealJob(String childId, String jobId) => DinnerPlanDetail(
+        planId: planId,
+        mealDate: mealDate,
+        version: version,
+        status: status,
+        menuName: menuName,
+        approvedAt: approvedAt,
+        approvedBy: approvedBy,
+        checks: checks,
+        childTip: childTip,
+        challengeVegetable: challengeVegetable,
+        foodGroups: foodGroups,
+        adults: adults,
+        kids: kids,
+        ingredients: ingredients,
+        toBuy: toBuy,
+        productName: productName,
+        mealRecordJobs: [for (final (c, j) in mealRecordJobs) c == childId ? (c, jobId) : (c, j)],
+      );
 }
 
 // ── 도전 채소(#213, R6 #233) ──
 
 /// 저장된 2주 도전 설정. 시작일은 서버가 확정 시점의 KST 날짜로 정한다.
 class ChallengeSettings {
-  ChallengeSettings(this.vegetable, this.startDate, this.previous, this.version);
+  ChallengeSettings(this.vegetable, this.startDate, this.previous, this.version, {this.challengeId});
+  final String? challengeId;
   final String vegetable;
   final DateTime? startDate;
   final List<String> previous;
@@ -302,6 +324,24 @@ class ChallengeSettings {
         DateTime.tryParse('${j['start_date']}'),
         [for (final x in (j['previous_vegetables'] as List? ?? const [])) '$x'],
         _i(j['version']),
+        challengeId: _s(j['challenge_id']),
+      );
+}
+
+class ChallengeShareCard {
+  const ChallengeShareCard(this.title, this.vegetable, this.tastedDays);
+
+  final String title;
+  final String vegetable;
+  final int tastedDays;
+
+  String get progress => '$vegetable · 한 입 맛본 날 $tastedDays일';
+  String get message => '$title\n$progress';
+
+  factory ChallengeShareCard.fromJson(Json j) => ChallengeShareCard(
+        j['title'] as String,
+        j['vegetable'] as String,
+        j['tasted_days'] as int,
       );
 }
 
@@ -315,6 +355,37 @@ class ChallengeOption {
   factory ChallengeOption.fromJson(Json j) =>
       ChallengeOption('${j['ingredient_id']}', '${j['vegetable']}', j['selectable'] == true, _s(j['reason']));
 }
+
+/// 목록에 없는 채소의 검수 요청(#213, R6 challenge/requests). 접수만 되고 바로 고를 수 있는 채소가 되지는 않는다.
+/// status: pending_review(검수 대기)·linked(목록에 추가됨)·rejected(추가하지 않음)
+class VegetableRequest {
+  const VegetableRequest(this.vegetable, this.status, this.ingredientId, this.rejectionReason);
+  final String vegetable;
+  final String status;
+  final String? ingredientId;
+  final String? rejectionReason;
+
+  String get statusText => switch (status) {
+        'pending_review' => '검수 대기 · 확인 후 추가돼요',
+        'linked' => '목록에 추가됨',
+        'rejected' => '이번엔 추가하지 않았어요',
+        _ => '확인 중',
+      };
+
+  factory VegetableRequest.fromJson(Json j) =>
+      VegetableRequest('${j['vegetable']}', '${j['status']}', _s(j['ingredient_id']), _s(j['rejection_reason']));
+}
+
+/// 검수 요청 거절(422 CHALLENGE_REQUEST_UNAVAILABLE)의 error.fields[].type → 안내(R3 check_custom_vegetable).
+String vegetableRequestRejectText(String? type) => switch (type) {
+      'invalid_name' => '채소 이름만 적어 주세요(한글·영문, 숫자나 기호 없이).',
+      'not_vegetable' => '도전 채소로 고를 수 없는 재료예요.',
+      'blocked' => '가족 알레르기·제외 재료에 해당해서 요청할 수 없어요.',
+      'allergy_unresolved' || 'allergy_unconfirmed' => '가족 알레르기를 먼저 확인해 주세요.',
+      'conditions_invalid' => '가족 정보를 다시 확인한 뒤 요청해 주세요.',
+      'ok' || 'not_ready' => '이미 목록에 있는 채소예요. 목록에서 찾아 골라 주세요.',
+      _ => '이 이름으로는 검수를 요청할 수 없어요.',
+    };
 
 /// GET /households/{hid}/challenge 응답.
 /// challengeStatus: keep·current_invalid·suggest·no_current·no_option·allergy_unconfirmed·no_child·invalid_start

@@ -112,12 +112,11 @@ def test_school_meal_adapter_can_run_parent_confirmation_and_pass_through_zero(m
         tools.save_school_meals(SOURCE, [], str(uuid4()))
 
 
-def test_school_photo_path_does_not_claim_cleanup_success():
+def test_unconfigured_school_photo_tool_does_not_recognize():
     tools = tools_factory.tools_for_job(claimed_job("school_meal"))
     assert tools.check_schedule_quality("photo")["ok"] is False
     with pytest.raises(ValueError, match="Vision"):
         tools.recognize_schedule("photo")
-    assert tools.delete_schedule_image("photo") == {"deleted": False}
 
 
 def test_dinner_adapter_holds_when_no_reviewed_menu_is_available(monkeypatch):
