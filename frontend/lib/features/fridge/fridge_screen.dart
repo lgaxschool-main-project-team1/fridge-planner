@@ -9,10 +9,29 @@ import 'stock_screen.dart';
 
 /// HTML fridge() — 냉장고 탭. 오늘 메뉴의 재료 확인 단계면 같은 확인 화면을 탭 안에 보여 준다.
 /// 소비기한·신선도는 표시하지 않는다(제외 범위, #199-5). 부모는 등록 재고 화면에서 재료의 유무를 확인할 수 있다.
+/// 시연 재료 목록에는 넣은 날과 포장에 표시된 소비기한(부모 입력 예시)을 날짜로만 보여 준다. 앱이 기한을 계산·판정하지 않는다.
 class FridgeScreen extends StatelessWidget {
   const FridgeScreen({super.key});
 
-  static const _inventory = [('두부', '1모'), ('애호박', '1개'), ('고등어', '2토막'), ('브로콜리', '1송이'), ('달걀', '8개'), ('양파', '2개'), ('당근', '2개'), ('대파', '1단')];
+  // (이름, 양, 넣은 날: 오늘 기준 며칠 전, 포장 표시 소비기한: 오늘 기준 며칠 뒤 · 표시 없는 재료는 null)
+  static const _inventory = [
+    ('두부', '1모', 2, 3),
+    ('애호박', '1개', 1, null),
+    ('고등어', '2토막', 1, 1),
+    ('브로콜리', '1송이', 3, null),
+    ('달걀', '8개', 7, 14),
+    ('양파', '2개', 7, null),
+    ('당근', '2개', 4, null),
+    ('대파', '1단', 2, null),
+  ];
+
+  static String _md(DateTime d) => '${d.month}/${d.day}';
+
+  /// 재료 이름 밑 한 줄: '넣은 날 11/29 · 소비기한 12/4 (D-3)'
+  static String _dates(DateTime today, int addedAgo, int? expiresIn) => [
+        '넣은 날 ${_md(today.subtract(Duration(days: addedAgo)))}',
+        if (expiresIn != null) '소비기한 ${_md(today.add(Duration(days: expiresIn)))} (${expiresIn == 0 ? 'D-day' : 'D-$expiresIn'})',
+      ].join(' · ');
 
   @override
   Widget build(BuildContext context) {
@@ -93,7 +112,7 @@ class FridgeScreen extends StatelessWidget {
                     const SourceBadge(SourceKind.mock, text: '확장 예시'),
                   ]),
                 ),
-                for (final (n, q) in _inventory)
+                for (final (n, q, addedAgo, expiresIn) in _inventory)
                   Container(
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
@@ -104,13 +123,19 @@ class FridgeScreen extends StatelessWidget {
                             width: 40, height: 40, decoration: BoxDecoration(color: fb, borderRadius: BorderRadius.circular(12)), child: Center(child: Ic(ingredientIconFor(n), color: fc)));
                       }),
                       const SizedBox(width: 10),
-                      Expanded(child: Text(n, style: T.s(17, 25.5, w: FontWeight.w600))),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(n, style: T.s(17, 25.5, w: FontWeight.w600)),
+                          // 이름(17)보다 4px 작게: 넣은 날과 포장 표시 소비기한
+                          Text(_dates(m.today, addedAgo, expiresIn), style: T.s(13, 19.5, c: C.mute)),
+                        ]),
+                      ),
                       Text(q, style: T.c13m),
                     ]),
                   ),
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Text('재고 관리는 확장안이에요. 소비기한·신선도는 사진으로 판단하지 않아요.', style: T.c12m),
+                  child: Text('재고 관리는 확장안이에요. 소비기한·신선도는 사진으로 판단하지 않아요.\n소비기한은 포장에 적힌 날짜를 부모가 입력한 예시예요. 포장이 없는 재료는 넣은 날만 보여 줘요.', style: T.c12m),
                 ),
               ]),
             ),
