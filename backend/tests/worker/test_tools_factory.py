@@ -183,3 +183,61 @@ def test_dinner_context_passes_saved_challenge_and_job_skip(monkeypatch):
         "household_challenge": saved,
         "preferences": {"skip_challenge_today": True},
     }
+
+
+def stock_entry(ingredient_id, present, hours_ago, origin="parent"):
+    from datetime import UTC, datetime, timedelta
+
+    from app.db.households.stock import StockEntry
+
+    return StockEntry(
+        ingredient_id,
+        present,
+        datetime.now(UTC) - timedelta(hours=hours_ago),
+        1,
+        origin,
+    )
+
+
+def test_ranking_stock_is_off_unless_switched_on(monkeypatch):
+    monkeypatch.delenv("ONEEAT_STOCK_RANKING", raising=False)
+    read = Mock()
+    monkeypatch.setattr(tools_factory, "read_stock", read)
+    tools = tools_factory.tools_for_job(claimed_job("dinner_plan"))
+
+    assert tools.load_ranking_stock() is None
+    read.assert_not_called()
+
+
+def test_ranking_stock_keeps_only_recent_parent_rows(monkeypatch):
+    from contextlib import nullcontext
+
+    monkeypatch.setenv("ONEEAT_STOCK_RANKING", "on")
+    job = claimed_job("dinner_plan")
+    entries = [
+        stock_entry("tofu", True, 1),
+        stock_entry("carrot", False, 2),
+        stock_entry("onion", True, 30),
+    ]
+    read = Mock(return_value=entries)
+    monkeypatch.setattr(tools_factory, "open_mysql", lambda: nullcontext("conn"))
+    monkeypatch.setattr(tools_factory, "read_stock", read)
+    tools = tools_factory.tools_for_job(job)
+
+    assert tools.load_ranking_stock() == [
+        {"ingredient_id": "tofu", "present": True},
+        {"ingredient_id": "carrot", "present": False},
+    ]
+    read.assert_called_once_with("conn", job.household_id)
+
+
+def test_ranking_stock_read_failure_keeps_todays_order(monkeypatch):
+    monkeypatch.setenv("ONEEAT_STOCK_RANKING", "on")
+
+    def down():
+        raise OSError("no db")
+
+    monkeypatch.setattr(tools_factory, "open_mysql", down)
+    tools = tools_factory.tools_for_job(claimed_job("dinner_plan"))
+
+    assert tools.load_ranking_stock() is None

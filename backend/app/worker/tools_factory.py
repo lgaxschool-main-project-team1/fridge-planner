@@ -102,6 +102,27 @@ class DinnerPlanTools(R3MenuTools):
             },
         }
 
+    def load_ranking_stock(self) -> list[dict[str, Any]] | None:
+        """Parent-confirmed stock for the menu ranking (#351 P2), off by default.
+
+        On only with ``ONEEAT_STOCK_RANKING=on``. Same freshness as A5's ``known``
+        (``state == "recent"``, origin ``parent``); stale rows are left out. A read
+        failure returns ``None`` and graph A keeps today's order.
+        """
+        if os.getenv("ONEEAT_STOCK_RANKING", "off").strip().lower() != "on":
+            return None
+        try:
+            with open_mysql() as connection:
+                entries = read_stock(connection, self.household_id)
+        except (MySQLError, OSError, KeyError, ValueError):
+            return None
+        now = datetime.now(UTC)
+        return [
+            {"ingredient_id": entry.ingredient_id, "present": entry.present}
+            for entry in entries
+            if entry.origin == "parent" and entry.state_at(now) == "recent"
+        ]
+
     def load_menu_context(self, household_id: str, meal_date: str) -> dict[str, Any]:
         self._require_household(household_id)
         context = build_menu_context(

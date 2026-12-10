@@ -211,6 +211,34 @@ class MenuChoiceState(CommonState, total=False):
     cannot_cook: bool
 
 
+STOCK_REASON = "부모가 확인한 등록 재고를 추천 순서에 반영"
+
+
+def ranking_stock(tools: Any) -> list[dict[str, Any]] | None:
+    """Registered stock for the ranking (#351 P2 bonus), or ``None`` for today's order.
+
+    Off unless R6's tools offer ``load_ranking_stock`` and it returns rows
+    (``ONEEAT_STOCK_RANKING=on`` in the Worker). Rows are ``{ingredient_id, present}``
+    the parent confirmed; R3 only moves menus using confirmed ingredients forward and
+    never drops one. Any failure keeps today's order: the stock is a hint, not a filter,
+    and A5 still asks or reuses stock as before.
+    """
+    load = getattr(tools, "load_ranking_stock", None)
+    if not callable(load):
+        return None
+    try:
+        rows = load()
+    except Exception:  # noqa: BLE001 - a stock read never blocks the dinner job
+        return None
+    if not rows:
+        return None
+    return [
+        {"ingredient_id": row["ingredient_id"], "present": row.get("present")}
+        for row in rows
+        if isinstance(row, dict) and isinstance(row.get("ingredient_id"), str)
+    ] or None
+
+
 def dinner_conditions(ctx: dict, meal_date: str, tools: MenuChoiceTools) -> tuple[dict, dict]:
     """Resolve R6's household_challenge before ranking or final approval.
 
@@ -312,15 +340,22 @@ def add_menu_choice_nodes(
         }
 
     def propose_candidates(state: MenuChoiceState) -> dict:
+        stock = ranking_stock(tools)
         ranked = tools.rank_menus(
             state["conditions"],
             favorite_menu_ids=state["favorite_menu_ids"],
             recent_menu_ids=state["recent_menu_ids"],
             food_group_counts=state["food_group_counts"],
             tried_menu_ids=state.get("tried_menu_ids", []),
+            **({"stock": stock} if stock is not None else {}),
         )
         candidates = ranked["candidates"]
         update: dict = {"stage": "propose_candidates"}
+        stock_rows = (
+            [agent_log.message("A3", "code", "stock", f"{len(stock)}개", reason=STOCK_REASON)]
+            if stock is not None
+            else []
+        )
         planner = getattr(tools, "menu_planner", None)
         entry = None
         if planner is not None and candidates:
@@ -332,7 +367,7 @@ def add_menu_choice_nodes(
             if entry is not None:
                 update["planner_decisions"] = [*(state.get("planner_decisions") or []), entry]
         update["agent_messages"] = agent_log.appended(
-            state, *agent_log.a3_messages(candidates, entry)
+            state, *stock_rows, *agent_log.a3_messages(candidates, entry)
         )
         update["candidates"] = candidates
         update["rejected_menus"] = ranked.get("rejected", [])

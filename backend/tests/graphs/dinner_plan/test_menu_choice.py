@@ -595,3 +595,92 @@ def test_children_without_any_source_continue_without_lunch_info():
 
     assert "build_school_meal" not in dict(tools.calls)
     assert dict(tools.calls)["rank_menus"]["conditions"]["school_meal"]["status"] == "none"
+
+
+# Registered stock in the ranking (#351 P2, off by default): only a hint for R3's order.
+
+
+def graph_values(runner, job):
+    return runner._graph.get_state({"configurable": {"thread_id": job.job_id}}).values
+
+
+def test_ranking_gets_no_stock_when_the_tools_offer_none():
+    tools = FakeTools()
+    start(tools)
+
+    rank = next(kw for name, kw in tools.calls if name == "rank_menus")
+    assert "stock" not in rank
+
+
+@pytest.mark.parametrize("loaded", [None, []])
+def test_switch_off_or_empty_stock_keeps_todays_order(loaded):
+    tools = FakeTools()
+    tools.load_ranking_stock = lambda: loaded
+    runner, job = start(tools)
+
+    rank = next(kw for name, kw in tools.calls if name == "rank_menus")
+    assert "stock" not in rank
+    steps = [m["step"] for m in graph_values(runner, job)["agent_messages"]]
+    assert "stock" not in steps
+
+
+def test_confirmed_stock_reaches_the_ranking_and_the_log():
+    tools = FakeTools()
+    tools.load_ranking_stock = lambda: [
+        {"ingredient_id": "tofu", "present": True, "checked_at": "ignored"},
+        {"ingredient_id": "carrot", "present": False},
+        {"present": True},
+    ]
+    runner, job = start(tools)
+
+    rank = next(kw for name, kw in tools.calls if name == "rank_menus")
+    assert rank["stock"] == [
+        {"ingredient_id": "tofu", "present": True},
+        {"ingredient_id": "carrot", "present": False},
+    ]
+    messages = graph_values(runner, job)["agent_messages"]
+    assert messages[0]["point"] == "A3"
+    assert (messages[0]["agent"], messages[0]["step"], messages[0]["choice"]) == (
+        "code",
+        "stock",
+        "2개",
+    )
+    assert job.status == "waiting"
+
+
+def test_a_failed_stock_read_never_blocks_the_dinner_job():
+    tools = FakeTools()
+
+    def broken():
+        raise RuntimeError("db down")
+
+    tools.load_ranking_stock = broken
+    _, job = start(tools)
+
+    rank = next(kw for name, kw in tools.calls if name == "rank_menus")
+    assert "stock" not in rank
+    assert job.status == "waiting"
+
+
+def test_real_r3_ranking_reads_the_stock_rows(verified_catalog):
+    # The order itself is R3's (tests/planning/menus/test_stock_ranking.py); here the
+    # graph's rows must fit R3's real signature and come back as candidate evidence.
+    conditions = base_conditions(product_labels=all_labels(verified_catalog))
+    plain = R3Tools(verified_catalog, conditions)
+    runner, job = start(plain)
+    first = runner._graph.get_state({"configurable": {"thread_id": "job-1"}}).values
+    target = first["candidates"][0]
+    stocked = [t["ingredient_id"] for t in target["photo_targets"]]
+    assert stocked
+    assert "stock" not in target
+
+    tools = R3Tools(verified_catalog, conditions)
+    tools.load_ranking_stock = lambda: [{"ingredient_id": i, "present": True} for i in stocked]
+    runner, job = start(tools)
+
+    state = runner._graph.get_state({"configurable": {"thread_id": "job-1"}}).values
+    assert [c["candidate_id"] for c in state["candidates"]] == [
+        c["candidate_id"] for c in first["candidates"]
+    ]
+    assert set(stocked) <= set(state["candidates"][0]["stock"]["have"])
+    assert job.pending["kind"] == "choose_menu"
