@@ -210,6 +210,60 @@ def test_context_carries_the_original_menu_food_group():
     assert "C001" not in repr(context)
 
 
+def test_context_keeps_today_lunch_out_of_week_counts():
+    state = {
+        "lunch_food_groups": {"lunch": ["단백질", "채소"]},
+        "food_group_counts": {"단백질": 5, "채소": 1, "곡류": 4},
+    }
+
+    context = a7.coordination_context(state)
+
+    assert context["today_lunch_food_groups"] == ["단백질", "채소"]
+    assert context["week_food_group_counts"] == {"단백질": 4, "곡류": 4}
+    assert state["food_group_counts"] == {"단백질": 5, "채소": 1, "곡류": 4}
+
+
+@pytest.mark.parametrize(
+    ("counts", "lunch", "expected_picked", "expected_others"),
+    [
+        ({"단백질": 3, "곡류": 3}, ["단백질"], (True, True), [(False, 2), (True, 1)]),
+        ({}, [], (None, None), [(None, 2), (None, 1)]),
+        ({"채소": 3}, ["곡류"], (False, False), [(False, 2), (False, 1)]),
+    ],
+)
+def test_supervisor_receives_computed_group_and_question_comparisons(
+    counts, lunch, expected_picked, expected_others
+):
+    agents = ScriptedAgents()
+    alternatives = {
+        **TWO_MENUS_AND_SHOP,
+        "candidates": [
+            candidate("C002", "달걀 볶음밥", "단백질", asks=1),
+            candidate("C003", "주먹밥", "곡류", asks=3),
+            candidate("C004", "애호박전", "채소", asks=2),
+        ],
+    }
+    context = {**CONTEXT, "week_food_group_counts": counts, "today_lunch_food_groups": lunch}
+
+    order, _ = a7.coordinate(agents, alternatives, context, NAMES)
+
+    assert order == ["shop", "menu:C002", "menu:C003", "menu:C004"]
+    calls = dict(agents.calls)
+    review = calls["supervisor_review"]
+    assert (
+        review["picked"]["week_most_eaten"],
+        review["picked"]["same_as_lunch"],
+    ) == expected_picked
+    assert [
+        (menu["week_less_than_picked"], menu["questions_more_than_picked"])
+        for menu in review["others"]
+    ] == expected_others
+    assert all("questions_more_than_picked" not in view for view in calls["plan_pick"]["menus"])
+    assert all(
+        "week_less_than_picked" not in view for view in calls["supervisor_integrate"]["options"]
+    )
+
+
 def test_plan_only_route_skips_the_shopping_agent():
     agents = ScriptedAgents(
         supervisor_route={"route": "plan_only", "note": ""},
@@ -312,6 +366,10 @@ def test_openai_integration_request_includes_final_opinions_after_repick(monkeyp
     order, _ = run(agents)
 
     assert order == ["menu:C003", "shop", "menu:C002"]
+    review_request = captured_requests[alternative_agents_ai.SCHEMA_REVIEW]
+    assert review_request["picked"]["week_most_eaten"] is None
+    assert review_request["picked"]["same_as_lunch"] is None
+    assert review_request["other_menus"][0]["questions_more_than_picked"] == 0
     request = captured_requests[alternative_agents_ai.SCHEMA_INTEGRATE]
     assert request["task"] == "integrate"
     assert request["opinions"] == [
