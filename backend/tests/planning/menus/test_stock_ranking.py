@@ -85,6 +85,13 @@ def test_bonus_with_the_score_order(two_menus):
     assert "stock" in result["scoring"]["inputs"]
 
 
+def test_bonus_ranks_a_menu_with_nothing_to_count_as_ready():
+    from app.planning.menu_tools import _stock_share
+
+    item = {"stock": {"have": [], "missing": [], "unknown": []}}
+    assert _stock_share(item) == 1
+
+
 # --- ready_only (comparison arm) ---
 
 

@@ -153,7 +153,8 @@ def _stock_share(item):
     fridge. Missing and unknown rows add nothing and take nothing away."""
     stock = item["stock"]
     total = len(stock["have"]) + len(stock["missing"]) + len(stock["unknown"])
-    return Fraction(len(stock["have"]), total) if total else Fraction(0)
+    # Nothing to count (seasoning only) is ready, so it ranks as fully stocked (#351 R6).
+    return Fraction(len(stock["have"]), total) if total else Fraction(1)
 
 
 def _stock_gap(item):
