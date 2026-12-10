@@ -399,3 +399,23 @@ def test_every_shipped_liquid_name_is_listed():
         - solids
     )
     assert not missing, f"add to menu_class.LIQUIDS or the solids here: {sorted(missing)}"
+
+
+def test_a_whole_bean_salad_is_a_side_but_tofu_salad_stays_main():
+    """완두콩·병아리콩 샐러드 goes beside a 주찬 (주덕초, KAIST menus); 두부 salad is rule 5."""
+    kinds = KINDS | {"chickpea": "두부·콩", "tofu": "두부·콩", "tangerine": "과일"}
+    combo, record = _combo("감귤콩샐러드", "반찬", [("chickpea", 28), ("tangerine", 20)])
+    combo["ingredients"][0]["name"] = "병아리콩"
+    assert menu_class.classify(combo, record, kinds)["course"] == "side"
+    combo, record = _combo("두부채소샐러드", "반찬", [("tofu", 100), ("radish", 50)])
+    combo["ingredients"][0]["name"] = "두부"
+    assert menu_class.classify(combo, record, kinds)["course"] == "main"
+    combo, record = _combo("서리태두부 샐러드", "반찬", [("tofu", 60), ("radish", 50)])
+    combo["ingredients"][0]["name"] = "두부(서리태)"
+    assert menu_class.classify(combo, record, kinds)["course"] == "main"
+    combo, record = _combo("유부샐러드", "반찬", [("tofu", 60), ("radish", 50)])
+    combo["ingredients"][0]["name"] = "유부"
+    assert menu_class.classify(combo, record, kinds)["course"] == "main"
+    combo, record = _combo("물파래콩전", "반찬", [("chickpea", 50)])
+    combo["ingredients"][0]["name"] = "노란콩"
+    assert menu_class.classify(combo, record, kinds)["course"] == "main"
