@@ -149,8 +149,20 @@ void main() {
   });
 
 
+  testWidgets('제출 시연 기본값에서는 부모 홈에 반찬 찾기 버튼을 숨긴다', (tester) async {
+    expect(showRecipeSearch, isFalse);
+    final m = AppModel(await _session(savedJob: 'a1'));
+    addTearDown(m.dispose);
+    await _pumpPhone(tester, m);
+
+    expect(find.text('추천 메뉴 TOP 3'), findsOneWidget);
+    expect(find.text('+ 반찬 찾기'), findsNothing);
+  });
+
   for (final outcome in ['detail', 'empty', 'error']) {
     testWidgets('레시피 검색 $outcome 후에도 A4 후보 순서와 선택을 유지한다', (tester) async {
+      showRecipeSearch = true;
+      addTearDown(() => showRecipeSearch = false);
       var submissions = 0;
       final session = await _session(
         savedJob: 'a1',

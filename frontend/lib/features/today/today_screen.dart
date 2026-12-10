@@ -22,6 +22,11 @@ import 'meal_record_card.dart';
 
 const _wd = ['', '월', '화', '수', '목', '금', '토', '일'];
 
+/// 부모 홈의 '+ 반찬 찾기'(읽기 전용 레시피 검색) 노출 여부.
+/// 12/14 제출 시연에서는 숨기고(#354·#339 PM 결정), 제출 이후 격리 확인 뒤
+/// `--dart-define=ONEEAT_RECIPE_SEARCH=true`로 켠다. 테스트는 이 값을 바꿔 확인한다.
+bool showRecipeSearch = const bool.fromEnvironment('ONEEAT_RECIPE_SEARCH');
+
 class TodayScreen extends StatelessWidget {
   const TodayScreen({super.key});
 
@@ -105,7 +110,7 @@ class TodayScreen extends StatelessWidget {
                 if (d.snap?.pendingType == 'choose_menu') ...[const SizedBox(height: 16), const _Top3()],
               ],
               const SizedBox(height: 16),
-              if (!m.isDemo && m.session.isParent && hid != null) ...[
+              if (showRecipeSearch && !m.isDemo && m.session.isParent && hid != null) ...[
                 Btn('+ 반찬 찾기',
                     sec: true, height: 48, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                         builder: (_) => RecipeSearchScreen(api: m.session.api, householdId: hid)))),
