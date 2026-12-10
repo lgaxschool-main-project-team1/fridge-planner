@@ -11,15 +11,23 @@ changes nothing. ``status: confirmed`` needs ``reviewed_by`` (R1~R6),
 menu's one-line ``child_tip``, on split versions of that base too, so the line must
 already say what the split instruction says. ``evidence`` is ``{source, text}``: the
 recipe step as written, or a summary of the official guidance. A record whose hash
-no longer matches
-is ignored (changed content needs a new check).
+no longer matches is ignored (changed content needs a new check).
+
+A confirmed record also keeps ``split_seen``: the child-split state the reviewers saw
+(``status`` split/together/pending and ``instruction_sha256``, null when there was no
+split instruction). The line shows only where the menu's current split state is that
+same one; when a split review is added or changed later, the existing rule shows
+again until a person checks the line against the new split (#347 R6·R5 review).
 """
 
 import datetime as dt
+import hashlib
 import json
 from typing import Any
 
 from app.planning.catalog import CROSS_CHECKER_IDS, DATA_DIR, REVIEWER_IDS, CatalogError
+from app.planning.child_split import STATUSES as SPLIT_STATUSES
+from app.planning.child_split import child_split_status
 
 CHILD_NOTES = DATA_DIR / "reviews" / "child_notes.json"
 KINDS = ("choking", "salt_before")
@@ -27,6 +35,22 @@ STATUSES = ("candidate", "confirmed")
 PERSON_FIELDS = ("reviewed_by", "cross_checked_by", "reviewed_on")
 REQUIRED = ("combo_id", "base_version", "base_content_sha256", "kind", "child_tip", "evidence")
 TIP_LIMIT = 80
+
+
+def split_state(combo: dict[str, Any]) -> dict[str, Any]:
+    """The child-split state a reviewer sees: status and the split instruction's hash."""
+    instruction = (combo.get("split") or {}).get("instruction")
+    return {
+        "status": child_split_status(combo),
+        "instruction_sha256": "sha256:" + hashlib.sha256(instruction.encode()).hexdigest()
+        if instruction
+        else None,
+    }
+
+
+def note_applies(combo: dict[str, Any]) -> bool:
+    note = combo.get("child_note")
+    return bool(note) and note["split_seen"] == split_state(combo)
 
 
 def _problems(record: dict[str, Any], today: dt.date) -> list[str]:
@@ -44,6 +68,14 @@ def _problems(record: dict[str, Any], today: dt.date) -> list[str]:
         # A draft never carries a person's name: it would read as a person's check.
         problems += [key for key in PERSON_FIELDS if key in record]
     elif record.get("status") == "confirmed":
+        seen = record.get("split_seen")
+        if not (
+            isinstance(seen, dict)
+            and seen.keys() == {"status", "instruction_sha256"}
+            and seen["status"] in SPLIT_STATUSES
+            and (seen["instruction_sha256"] is None) == (seen["status"] != "split")
+        ):
+            problems.append("split_seen")
         author, checker = record.get("reviewed_by"), record.get("cross_checked_by")
         if author not in REVIEWER_IDS:
             problems.append("reviewed_by")
@@ -83,7 +115,8 @@ def apply_child_notes(
         ):
             continue
         combo["child_note"] = {
-            key: record[key] for key in ("kind", "child_tip", "evidence", *PERSON_FIELDS)
+            key: record[key]
+            for key in ("kind", "child_tip", "evidence", "split_seen", *PERSON_FIELDS)
         }
 
 

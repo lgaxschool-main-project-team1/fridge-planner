@@ -38,6 +38,7 @@ def _record(combo, **over):
         "reviewed_by": "R3",
         "cross_checked_by": "R5",
         "reviewed_on": "2026-12-10",
+        "split_seen": {"status": "together", "instruction_sha256": None},
     }
     record.update(over)
     return {k: v for k, v in record.items() if v is not None}
@@ -80,6 +81,9 @@ def test_a_changed_menu_ignores_the_old_note():
         ({"kind": "alcohol"}, "kind"),  # 술 재료 is a separate agenda
         ({"child_tip": "가" * 81}, "child_tip"),
         ({"evidence": [{"source": "레시피"}]}, "evidence"),
+        ({"split_seen": None}, "split_seen"),  # confirmed without the split it saw
+        ({"split_seen": {"status": "split", "instruction_sha256": None}}, "split_seen"),
+        ({"split_seen": {"status": "together", "instruction_sha256": "sha256:x"}}, "split_seen"),
     ],
 )
 def test_a_malformed_record_stops_loading(over, problem):
@@ -93,10 +97,22 @@ def test_a_pending_split_still_has_no_tip(monkeypatch):
     assert _child_tip(combo) is None
 
 
-def test_a_split_version_keeps_its_base_note():
+def _split_version(combo, instruction="고추는 어른만"):
+    return copy.deepcopy(combo) | {"version": 2, "split": {"instruction": instruction}}
+
+
+def test_a_split_added_after_the_check_shows_the_split_again():
+    # Reviewed with no split; a split review came later: the old line must not hide it.
     combo = _apply(_menu(), _record(_menu()))
-    split = copy.deepcopy(combo) | {"version": 2, "split": {"instruction": "고추는 어른만"}}
-    assert _child_tip(split) == "간하기 전에 아이 몫을 먼저 덜어 주세요."
+    assert _child_tip(_split_version(combo)) == "고추는 어른만"
+    assert _child_tip(combo) == "간하기 전에 아이 몫을 먼저 덜어 주세요."
+
+
+def test_a_note_checked_with_the_split_carries_to_that_split_only():
+    seen = child_notes.split_state({"split": {"instruction": "고추는 어른만"}})
+    combo = _apply(_menu(), _record(_menu(), split_seen=seen))
+    assert _child_tip(_split_version(combo)) == "간하기 전에 아이 몫을 먼저 덜어 주세요."
+    assert _child_tip(_split_version(combo, "바뀐 분리 안내")) == "바뀐 분리 안내"
 
 
 def test_shipped_records_are_drafts_that_match_their_menus():
