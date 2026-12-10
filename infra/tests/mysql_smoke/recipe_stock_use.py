@@ -17,7 +17,8 @@ from app.db.households.stock import (
 )
 
 household, parent = str(uuid4()), str(uuid4())
-today = datetime.now(ZoneInfo("Asia/Seoul")).date()
+seoul = ZoneInfo("Asia/Seoul")
+plan_dates = {}
 with open_mysql() as connection, closing(connection.cursor()) as cursor:
     cursor.execute("INSERT INTO app_user (id) VALUES (%s)", (parent,))
     cursor.execute(
@@ -40,19 +41,23 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
             amount=amount,
         )
 
-    def plan(rows, *, approved_at=None):
+    def plan(rows, *, approval_age=timedelta()):
         plan_id = str(uuid4())
+        cursor.execute("SELECT UTC_TIMESTAMP(6)")
+        (reference_time,) = cursor.fetchone()
+        plan_date = reference_time.replace(tzinfo=UTC).astimezone(seoul).date()
+        plan_dates[plan_id] = plan_date
         cursor.execute(
             "INSERT INTO dinner_plan "
             "(id, source_job_id, household_id, meal_date, version, approved_by, approved_at, result) "
-            "VALUES (%s, %s, %s, %s, 1, %s, COALESCE(%s, UTC_TIMESTAMP(6)), %s)",
+            "VALUES (%s, %s, %s, %s, 1, %s, %s, %s)",
             (
                 plan_id,
                 str(uuid4()),
                 household,
-                today,
+                plan_date,
                 parent,
-                approved_at,
+                reference_time - approval_age,
                 json.dumps({"status": "approved", "ingredients": rows}),
             ),
         )
@@ -64,7 +69,7 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
             household_id=household,
             user_id=parent,
             plan_id=plan_id,
-            today=today,
+            today=plan_dates[plan_id],
         )
 
     def amount(ingredient, unit, value, *, bought=False):
@@ -98,8 +103,7 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     assert use(empty) == read_recipe_stock_use(connection, household, empty)
     assert use(empty)["deductions"] == []
 
-    approved_yesterday = datetime.now(UTC) - timedelta(days=1)
-    stale = plan([amount("egg", "개", 2)], approved_at=approved_yesterday)
+    stale = plan([amount("egg", "개", 2)], approval_age=timedelta(days=1))
     try:
         use(stale)
     except RecipeStockUseUnavailable:

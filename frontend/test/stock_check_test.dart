@@ -126,7 +126,7 @@ void main() {
     await tester.ensureVisible(no);
     await tester.tap(no);
     await tester.pump();
-    expect(find.text('무 없이 계속하기'), findsOneWidget, reason: '제출 전에 없다고 답한 재료를 보여 준다');
+    expect(find.text('무 부족 확인하고 계속하기'), findsOneWidget, reason: '제출 전에 없다고 답한 재료를 보여 준다');
     await tester.ensureVisible(find.byType(Btn).last);
     await tester.tap(find.byType(Btn).last);
     await tester.pump();

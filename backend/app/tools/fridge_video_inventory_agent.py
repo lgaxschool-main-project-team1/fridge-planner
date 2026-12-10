@@ -638,7 +638,12 @@ def _hold_possible_container_returns(events: list[dict]) -> list[dict]:
     return [
         row
         for index, row in enumerate(events)
-        if index not in held and (not row["contents_unidentified"] or row.get("possible_removals"))
+        if index not in held
+        and (
+            not row["contents_unidentified"]
+            or row.get("possible_removals")
+            or "possible_duplicate" in row["review_reasons"]
+        )
     ]
 
 

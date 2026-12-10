@@ -273,6 +273,7 @@ void main() {
       }
       return _json({
         'version': 2,
+        'name': '새 두부 조림',
         'child_split': 'pending',
         'ingredients': [],
         'product_checks': [],
@@ -286,6 +287,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(listReads, 2);
     expect(detailVersions, ['1', null]);
+    expect(find.text('새 두부 조림'), findsOneWidget);
     expect(find.text('아이 몫을 나누는 방법은 아직 확인 중이에요'), findsOneWidget);
   });
 

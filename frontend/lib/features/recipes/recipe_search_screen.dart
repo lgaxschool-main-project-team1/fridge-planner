@@ -256,7 +256,13 @@ class _RecipeDetailScreenState extends State<_RecipeDetailScreen> {
     appBar: PreferredSize(
       preferredSize: const Size.fromHeight(56),
       child: SafeArea(
-        child: SubTop(widget.title, onBack: () => Navigator.of(context).pop()),
+        child: FutureBuilder<Json>(
+          future: _recipe,
+          builder: (context, snapshot) => SubTop(
+            (snapshot.data?['name'] as String?) ?? widget.title,
+            onBack: () => Navigator.of(context).pop(),
+          ),
+        ),
       ),
     ),
     body: FutureBuilder<Json>(

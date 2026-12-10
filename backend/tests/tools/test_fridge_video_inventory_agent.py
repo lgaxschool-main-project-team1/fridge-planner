@@ -281,6 +281,30 @@ def test_prepared_food_and_unmatched_opaque_containers_do_not_create_stock_revie
     assert events == []
 
 
+def test_duplicate_opaque_container_remains_in_review():
+    container = event(
+        time_seconds=2,
+        ingredient_id=None,
+        quantity=None,
+        unit=None,
+        quantity_source="unknown",
+        is_food=False,
+        all_units_visible=False,
+        contents_unidentified=True,
+    )
+    events = parsed(
+        event(direction="out", time_seconds=0.2),
+        container,
+        {**container, "time_seconds": 2.4},
+    )
+    proposal = agent.apply_events(INVENTORY, events, "duplicate-opaque-return")
+    assert proposal["ready"] == []
+    first, duplicate = proposal["needs_parent_review"]
+    assert first["candidate_ingredient_ids"] == ["egg"]
+    assert "possible_duplicate" in duplicate["review_reasons"]
+    assert "candidate_ingredient_ids" not in duplicate
+
+
 def test_added_same_ingredient_cannot_bypass_an_ambiguous_return():
     events = parsed(
         event(direction="out", time_seconds=0.1),

@@ -189,10 +189,21 @@ class _CheckViewState extends State<CheckView> {
     final reasonNote = asking ? confirmReasonText(s.pending!['reason']) : null;
     final ready = asking && asked.isNotEmpty &&
         asked.every((a) => const {'y', 'n', 'w'}.contains(_ans['${a['ingredient_id']}']));
+    final missingNames = [
+      for (final item in asked)
+        if (_ans['${item['ingredient_id']}'] == 'n') '${item['name']}',
+    ];
     final omittedNames = [
       for (final item in asked)
-        if (const {'n', 'w'}.contains(_ans['${item['ingredient_id']}'])) '${item['name']}',
+        if (_ans['${item['ingredient_id']}'] == 'w') '${item['name']}',
     ];
+    final continueLabel = switch ((ready, missingNames.isNotEmpty, omittedNames.isNotEmpty)) {
+      (false, _, _) => '확인이 필요한 재료가 남았어요',
+      (true, true, true) => '부족·제외 재료 확인하고 계속하기',
+      (true, true, false) => '${missingNames.join('·')} 부족 확인하고 계속하기',
+      (true, false, true) => '${omittedNames.join('·')} 없이 계속하기',
+      (true, false, false) => '확인한 재료로 계속하기',
+    };
 
     return Column(children: [
       Expanded(
@@ -318,9 +329,7 @@ class _CheckViewState extends State<CheckView> {
         padding: EdgeInsets.fromLTRB(20, 12, 20, 12 + (widget.asTab ? 0 : MediaQuery.paddingOf(context).bottom)),
         child: asking
             ? Btn(
-                !ready ? '확인이 필요한 재료가 남았어요'
-                    : omittedNames.isEmpty ? '확인한 재료로 계속하기'
-                    : '${omittedNames.join('·')} 없이 계속하기',
+                continueLabel,
                 busy: widget.runner.sending,
                 onTap: ready ? _submit : null,
               )
