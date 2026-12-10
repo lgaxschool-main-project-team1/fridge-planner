@@ -473,6 +473,17 @@ class R3MenuTools:
                     }
                 )
                 continue
+            if (combo.get("menu_class") or {}).get("dinner") is False:
+                # #339 hold, same as rank_menus: a check may arrive after the first list.
+                dropped.append(
+                    {
+                        "menu_id": menu_id,
+                        "reason": "not_dinner",
+                        "issues": [],
+                        "needs_confirmation": [],
+                    }
+                )
+                continue
             kept.append({**saved, **self._condition_fields(combo, cond, confirm)})
         return {"candidates": kept, "dropped": dropped}
 
