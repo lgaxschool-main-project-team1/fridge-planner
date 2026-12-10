@@ -56,7 +56,7 @@ PRESENCE_REASONS = {
         "label_unreadable",
         "ambiguous_item",
     },
-    True: {None, "parent_yes", "label_readable", "appearance_distinct"},
+    True: {None, "parent_yes", "label_readable", "appearance_distinct", "stock_recent"},
     False: {None, "parent_no"},
 }
 LABEL_RESOLUTIONS = ["label_checked_ok", "exclude", "unresolved"]
@@ -1399,7 +1399,20 @@ class R3MenuTools:
                     "vegetable_form": forms.get(ingredient_id),
                 }
             )
-        return {**item, "ingredients": ingredients, "product_check_ids": sorted(label_ids)}
+        split = combo.get("split")
+        finishes = combo.get("finishes") or {}
+        steps = {
+            "common": combo.get("common_steps") or [],
+            "adult": finishes.get("adult") or [],
+            "child": finishes.get("child") or [],
+            "split": split,
+        }
+        return {
+            **item,
+            "ingredients": ingredients,
+            "product_check_ids": sorted(label_ids),
+            "steps": steps,
+        }
 
     def _challenge_passes(self, combo, cond, vegetable):
         # A choice is not an approval: unchecked labels are asked at A8, anything else skips.

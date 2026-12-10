@@ -18,6 +18,7 @@ INVENTORY = agent.Inventory.model_validate(
                 "unit": "개",
             },
             {"ingredient_id": "milk", "name": "우유", "quantity": 900, "unit": "ml"},
+            {"ingredient_id": "tofu", "name": "두부", "quantity": 300, "unit": "g"},
         ]
     }
 )
@@ -66,6 +67,43 @@ def test_in_and_out_events_update_stock_with_tool_math():
     assert INVENTORY.items[0].quantity == 4  # the input inventory is not mutated
 
 
+@pytest.mark.parametrize("removed", [1, 2])
+def test_counts_one_or_two_visible_eggs_leaving_the_fridge(removed):
+    proposal = agent.apply_events(
+        INVENTORY, parsed(event(direction="out", quantity=removed)), f"eggs-out-{removed}"
+    )
+    assert proposal["ready"][0]["stock_after"] == 4 - removed
+
+
+def test_video_linked_to_recipe_receipt_does_not_count_a_return_or_a_second_use():
+    events = agent.parse_events(
+        json.dumps(
+            {
+                "events": [
+                    event(direction="out", quantity=1),
+                    event(
+                        direction="in",
+                        quantity=1,
+                        time_seconds=2.5,
+                        return_match="tracked_units",
+                    ),
+                ]
+            }
+        ),
+        INVENTORY,
+        duration=3.0,
+        recipe_used_ids=frozenset({"egg"}),
+    )
+    proposal = agent.apply_events(INVENTORY, events, "recipe-return")
+    assert proposal["ready"] == []
+    assert proposal["proposed_inventory"]["items"][0]["quantity"] == 4
+    assert len(proposal["needs_parent_review"]) == 1
+    assert all(
+        "possible_recipe_use_or_return" in row["review_reasons"]
+        for row in proposal["needs_parent_review"]
+    )
+
+
 @pytest.mark.parametrize(
     ("overrides", "reason"),
     [
@@ -100,13 +138,201 @@ def test_unclear_events_go_to_parent_review_without_changing_stock(overrides, re
     assert proposal["proposed_inventory"]["items"][0]["quantity"] == 4
 
 
-def test_same_item_in_and_out_in_one_clip_is_a_conflict():
+def test_same_ingredient_without_identity_evidence_asks_once():
     proposal = agent.apply_events(
         INVENTORY,
         parsed(event(time_seconds=0.5, direction="out", quantity=1), event(time_seconds=2.0)),
         "hash-3",
     )
 
+    assert proposal["ready"] == []
+    (review,) = proposal["needs_parent_review"]
+    assert "return_match_unconfirmed" in review["review_reasons"]
+    assert review["review_prompt"]
+    assert proposal["proposed_inventory"]["items"][0]["quantity"] == 4
+
+
+def test_tracked_eggs_return_uses_net_count_and_is_applied_once():
+    events = parsed(
+        event(direction="out", time_seconds=0.5, quantity=2),
+        event(time_seconds=2.0, quantity=1, return_match="tracked_units"),
+    )
+    proposal = agent.apply_events(INVENTORY, events, "egg-return")
+    (change,) = proposal["ready"]
+    assert (change["stock_before"], change["quantity"], change["stock_after"]) == (4, 1, 3)
+    assert change["return_observations"]["returned"]["quantity"] == 1
+    assert proposal["needs_parent_review"] == []
+    report = {"status": "ok", "events": events, "video_sha256": "egg-return", "proposal": proposal}
+    stored, results = agent.apply_saved_proposal(INVENTORY, [report, report])
+    assert [result["status"] for result in results] == ["proposal", "already_applied"]
+    assert stored.items[0].quantity == 3
+
+
+@pytest.mark.parametrize(
+    ("removed", "returned", "reason"),
+    [(2, 3, "return_exceeds_removal"), (5, 4, "exceeds_stock")],
+)
+def test_return_does_not_hide_an_invalid_gross_movement(removed, returned, reason):
+    events = parsed(
+        event(direction="out", time_seconds=0.5, quantity=removed),
+        event(time_seconds=2.0, quantity=returned, return_match="tracked_units"),
+    )
+    proposal = agent.apply_events(INVENTORY, events, "invalid-return")
+    (review,) = proposal["needs_parent_review"]
+    assert reason in review["review_reasons"]
+    assert proposal["ready"] == []
+
+
+def test_partial_tofu_from_printed_label_stays_unmeasured():
+    events = parsed(
+        event(
+            ingredient_id="tofu",
+            direction="out",
+            time_seconds=0.5,
+            quantity=300,
+            unit="g",
+            quantity_source="label_printed",
+        ),
+        event(
+            ingredient_id="tofu",
+            time_seconds=2.0,
+            quantity=None,
+            unit=None,
+            quantity_source="unknown",
+            return_match="same_opened_package",
+            remaining_hint="half",
+        ),
+    )
+    proposal = agent.apply_events(INVENTORY, events, "tofu-half")
+    (review,) = proposal["needs_parent_review"]
+    assert review["remaining_hint"] == "half"
+    assert review["quantity"] is None
+    assert "반 정도" in review["review_prompt"]
+    assert proposal["ready"] == []
+    assert proposal["proposed_inventory"]["items"][2]["quantity"] == 300
+
+
+@pytest.mark.parametrize("match", ["same_opened_package", "visible_transfer"])
+def test_tofu_can_use_two_scale_readings_after_matching_the_contents(match):
+    before = event(
+        ingredient_id="tofu",
+        direction="out",
+        quantity=300,
+        unit="g",
+        quantity_source="scale_reading",
+    )
+    returned = {
+        **before,
+        "direction": "in",
+        "time_seconds": 2.5,
+        "quantity": 150,
+        "return_match": match,
+    }
+    proposal = agent.apply_events(INVENTORY, parsed(before, returned), "measured-tofu")
+    (change,) = proposal["ready"]
+    assert (change["quantity"], change["stock_after"]) == (150, 150)
+    single = agent.apply_events(INVENTORY, parsed(returned), "single-measurement")
+    assert single["ready"] == []
+    assert "scale_reading_requires_pair" in single["needs_parent_review"][0]["review_reasons"]
+
+
+def test_unidentified_container_holds_prior_removals_with_recent_candidates_first():
+    container = event(
+        time_seconds=2,
+        ingredient_id=None,
+        quantity=None,
+        unit=None,
+        quantity_source="unknown",
+        is_food=False,
+        all_units_visible=False,
+        contents_unidentified=True,
+    )
+    events = parsed(
+        event(direction="out", time_seconds=0.2),
+        event(direction="out", time_seconds=1.0, ingredient_id="tofu", quantity=1, unit="팩"),
+        container,
+        event(direction="out", time_seconds=2.5, quantity=1),
+    )
+    proposal = agent.apply_events(INVENTORY, events, "opaque-return")
+    (review,) = proposal["needs_parent_review"]
+    assert [row["ingredient_id"] for row in review["possible_removals"]] == ["tofu", "egg"]
+    assert review["candidate_ingredient_ids"] == ["tofu", "egg"]
+    assert "container_contents_unidentified" in review["review_reasons"]
+    assert review["review_prompt"] == "다시 넣은 그릇에 어떤 재료가 얼마나 남았나요?"
+    (ready,) = proposal["ready"]
+    assert ready["time_seconds"] == 2.5
+    assert ready["stock_before"] == 4
+
+
+def test_prepared_food_and_unmatched_opaque_containers_do_not_create_stock_reviews():
+    events = parsed(
+        event(direction="out", ingredient_id="tofu", is_prepared_dish=True),
+        event(ingredient_id="tofu", is_prepared_dish=True),
+        event(
+            time_seconds=2.5,
+            ingredient_id=None,
+            quantity=None,
+            unit=None,
+            quantity_source="unknown",
+            is_food=False,
+            contents_unidentified=True,
+        ),
+    )
+    assert events == []
+
+
+@pytest.mark.parametrize("later_removal", [False, True])
+def test_duplicate_opaque_container_needs_an_earlier_removal(later_removal):
+    container = event(
+        time_seconds=2,
+        ingredient_id=None,
+        quantity=None,
+        unit=None,
+        quantity_source="unknown",
+        is_food=False,
+        all_units_visible=False,
+        contents_unidentified=True,
+    )
+    observations = [container, {**container, "time_seconds": 2.4}]
+    if later_removal:
+        observations.append(event(direction="out", time_seconds=3))
+
+    proposal = agent.apply_events(INVENTORY, parsed(*observations), "unmatched-opaque-return")
+    assert proposal["needs_parent_review"] == []
+    assert len(proposal["ready"]) == int(later_removal)
+
+
+def test_duplicate_opaque_container_remains_in_review():
+    container = event(
+        time_seconds=2,
+        ingredient_id=None,
+        quantity=None,
+        unit=None,
+        quantity_source="unknown",
+        is_food=False,
+        all_units_visible=False,
+        contents_unidentified=True,
+    )
+    events = parsed(
+        event(direction="out", time_seconds=0.2),
+        container,
+        {**container, "time_seconds": 2.4},
+    )
+    proposal = agent.apply_events(INVENTORY, events, "duplicate-opaque-return")
+    assert proposal["ready"] == []
+    first, duplicate = proposal["needs_parent_review"]
+    assert first["candidate_ingredient_ids"] == ["egg"]
+    assert "possible_duplicate" in duplicate["review_reasons"]
+    assert "candidate_ingredient_ids" not in duplicate
+
+
+def test_added_same_ingredient_cannot_bypass_an_ambiguous_return():
+    events = parsed(
+        event(direction="out", time_seconds=0.1),
+        event(time_seconds=1.3, quantity=1, return_match="tracked_units"),
+        event(time_seconds=2.6, quantity=1),
+    )
+    proposal = agent.apply_events(INVENTORY, events, "multiple-movements")
     assert proposal["ready"] == []
     assert all(
         "conflicting_directions" in row["review_reasons"] for row in proposal["needs_parent_review"]

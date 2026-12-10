@@ -113,14 +113,20 @@ void main() {
     expect(find.text('사진 확인 전'), findsNothing);
     expect(find.text('냉장고 사진을 먼저 확인해 주세요'), findsNothing, reason: '사진 없이 바로 진행');
 
-    final yes = find.descendant(of: find.byType(Seg3), matching: find.text('있어요'));
+    final yes = find.byType(CheckboxListTile);
     expect(yes, findsNWidgets(4));
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < 3; i++) {
       await tester.ensureVisible(yes.at(i));
       await tester.tap(yes.at(i));
       await tester.pump();
     }
-    expect(find.text('이 재료로 계속하기'), findsOneWidget, reason: '묻는 4개를 다 답하면 진행 가능');
+    expect(backend.sent, isEmpty);
+    expect(tester.widget<Btn>(find.byType(Btn).last).onTap, isNull);
+    final no = find.text('없어요').last;
+    await tester.ensureVisible(no);
+    await tester.tap(no);
+    await tester.pump();
+    expect(find.text('무 부족 확인하고 계속하기'), findsOneWidget, reason: '제출 전에 없다고 답한 재료를 보여 준다');
     await tester.ensureVisible(find.byType(Btn).last);
     await tester.tap(find.byType(Btn).last);
     await tester.pump();
@@ -128,7 +134,7 @@ void main() {
     expect(backend.sent, hasLength(1));
     final items = (backend.sent.single['items'] as List).cast<Map>();
     expect(items.map((e) => e['ingredient_id']), ['tofu', 'spinach', 'carrot', 'radish']);
-    expect(items.every((e) => e['present'] == true), isTrue);
+    expect(items.map((e) => e['present']), [true, true, true, false]);
     expect(backend.sent.single.containsKey('use_photo'), isFalse);
     runner.dispose();
     flow.dispose();
@@ -137,12 +143,14 @@ void main() {
   testWidgets('사진 확인은 보조 선택지이고 use_photo만 보낸다(R2 #330)', (tester) async {
     final (backend, runner, flow) = await _pump(tester, _stockPending());
     // 하나 답해 둬도 사진 선택 응답에는 섞지 않는다
-    final yes = find.descendant(of: find.byType(Seg3), matching: find.text('있어요'));
+    final yes = find.byType(CheckboxListTile);
     await tester.ensureVisible(yes.first);
     await tester.tap(yes.first);
     await tester.pump();
 
-    await tester.ensureVisible(find.text('냉장고 사진으로 확인하기'));
+    await tester.scrollUntilVisible(
+      find.text('냉장고 사진으로 확인하기').hitTestable(), 180, scrollable: find.byType(Scrollable),
+    );
     await tester.tap(find.text('냉장고 사진으로 확인하기'));
     await tester.pump();
 

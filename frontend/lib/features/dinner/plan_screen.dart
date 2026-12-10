@@ -6,7 +6,10 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../data/demo/demo_data.dart';
 import '../../data/models.dart';
+import '../jobs/job_runner.dart' show ymd;
+import 'recipe_stock_use_card.dart';
 import '../today/meal_record_card.dart';
+import 'side_basket.dart';
 
 /// HTML 확정 화면(flow==='done'). 서버 계획 상세(GET dinner-plans/{id}, #211)를 보여 준다.
 class PlanScreen extends StatelessWidget {
@@ -17,12 +20,16 @@ class PlanScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = AppScope.of(context);
+    final householdId = m.session.householdId;
     final ings = plan.ingredients ?? const <PlanIngredient>[];
     // 대체 상품처럼 구매 목록이 적용되지 않으면(null) '재료 모두 있어요'를 말하지 않는다
     final toBuyApplies = plan.toBuy != null;
     final toBuy = plan.toBuy ?? const <String>[];
     final steps = m.isDemo ? demoSteps[_menuId(plan.menuName)] : null;
     final serv = plan.adults == null ? '' : '어른 ${plan.adults} · 아이 ${plan.kids}명 기준 · ';
+    final approvedAt = plan.approvedAt;
+    final approvedToday = approvedAt != null &&
+        ymd(approvedAt.toUtc().add(const Duration(hours: 9))) == ymd(m.today);
     return Scaffold(
       backgroundColor: C.bg,
       body: SafeArea(
@@ -49,6 +56,7 @@ class PlanScreen extends StatelessWidget {
                       ]),
                     ),
                   ]),
+                  ...sideDishLabels(plan.sideDishes),
                   if (ings.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     Wrap(spacing: 6, runSpacing: 6, children: [
@@ -76,6 +84,17 @@ class PlanScreen extends StatelessWidget {
                   ],
                 ]),
               ),
+              if (!m.isDemo && m.session.isParent && plan.stockRecipeUseSupported &&
+                  plan.status == 'approved' && plan.mealDate == ymd(m.today) && approvedToday &&
+                  householdId != null) ...[
+                const SizedBox(height: 12),
+                RecipeStockUseCard(
+                  key: ValueKey(plan.planId),
+                  api: m.session.api,
+                  householdId: householdId,
+                  plan: plan,
+                ),
+              ],
               if (plan.checks.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 CardBox(

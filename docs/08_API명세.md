@@ -108,7 +108,7 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 | 메서드 · 경로 | 기능 | 주요 입력 → 응답 |
 | --- | --- | --- |
 | GET /households/{hid}/menus | 가족별 검수 메뉴 검색 · 부모 (#110 1차) | 검색·식품군·단골 필터·페이지 → 검수 메뉴 목록 |
-| GET /households/{hid}/menus/{menu_id} | 메뉴 상세 · 부모 (#110) | 메뉴 버전 → 전체 재료·제품별 확인 항목 |
+| GET /households/{hid}/menus/{menu_id} | 메뉴 상세 · 부모 (#110) | 메뉴 버전 생략 시 최신 검수 버전 → 전체 재료·제품별 확인 항목 |
 | PUT /households/{hid}/menus/{menu_id}/confirmation | 가족별 메뉴 확인 · 부모 (#110) | 메뉴·프로필·확인 버전, 재료별 제품 답변, 요청 키 → 메뉴 한 건의 확인 기록 |
 | GET /households/{hid}/favorite-menus | 단골 메뉴 조회 · 활성 구성원 | 가구 ID → `menu_ids`·`version` |
 | PUT /households/{hid}/favorite-menus | 단골 메뉴 설정 · 부모 | `menu_ids` 최대 20개·`expected_version` → 갱신 결과 |
@@ -126,7 +126,8 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `approve_substitute`, `submit_fridge_image`, `confirm_ingredients`, `choose_alternative`, `resolve_ingredients`, `approve_plan`이다(입력 형식은 `contracts/state.md` 6절). A10 장보기 연결·A11 오븐 예열은 대기 종류가 아니라 승인 후 별도 API다(확정: 2026-11-30 R2 결정·2안, R6 동의 #143).
 
 - 사전 검증(급식 겹침·알레르기)을 통과한 후보만 `choose_menu`에 담는다. 반려 후보는 내보내지 않는다.
-- `confirm_ingredients`는 사진에서 미확인인 재료와 사진 없이 확인할 양념·한도 초과 재료의 있어요/없어요 응답이다. 질문 항목은 `source: photo|manual`과 `pantry`를 포함한다. Flutter는 `pantry: true`만 묶고 나머지는 개별 확인한다(기획서 13·20쪽).
+- `confirm_ingredients`는 사진에서 미확인인 재료와 사진 없이 확인할 양념·한도 초과 재료의 있어요/없어요 응답이다. 질문 항목은 `source: photo|manual`과 `pantry`를 포함한다. Flutter에서는 있는 재료를 항목별로 체크하고 없거나 이번에 빼고 싶은 재료를 따로 골라 한 요청으로 제출한다. 기본 양념(`pantry: true`)에만 ‘모두 있어요’를 제공한다(기획서 13·20쪽).
+- A8에서는 제품 ID·라벨 해시가 확정되고 서버가 `label_checked_ok`를 허용한 시연용 성분표만 묶어 보낼 수 있다. 제품이 불명확하거나 해시가 충돌하는 항목과 알레르기 미확인은 따로 처리한다. A8을 제출해도 A9 부모 승인 및 서버 재검사를 거친다.
   - 작업 조회에서 `pending_input.type: confirm_ingredients`이고 `final: true`일 때, 사진 확인 장애의 안내가 필요한 경우에만 선택 필드 `pending_input.reason`을 보낸다. `vision_unavailable`이면 Vision을 사용할 수 없어 재촬영 없이 최종 질문을 보낸다. `photo_unavailable`은 현재 가구의 저장 완료 사진을 불러올 수 없다는 뜻이며, 재촬영·사진 질문을 아직 사용하지 않았다면 전체 재촬영을 한 번 요청하고, 합산 횟수를 한 번이라도 사용했다면 최종 질문의 사유로 보낸다.
   - 일반 재료 질문이나 위 두 사유 없이 상한에 도달한 최종 질문에는 `reason`이 없다. 이 값은 화면 안내용이며 부모가 재료 유무를 제출하는 요청 본문에는 넣지 않는다(#245, [상태 계약](contracts/state.md) 6절).
 - 확정 계획 조회는 활성 가구 구성원에게 허용한다. 가구 밖 사용자와 없는 계획은 동일하게 `404 DINNER_PLAN_NOT_FOUND`를 반환한다. 응답에는 `Cache-Control: no-store`를 설정한다.
@@ -137,6 +138,14 @@ A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `approve_substi
 - 부모는 최신 작업 조회의 `version`을 `expected_version`으로 넣어 승인 응답을 제출한다. 제출이 수락되면 `202`를 반환하며, 작업 버전이 다르면 `409 VERSION_CONFLICT`를 반환한다. Worker는 승인 확정 전에 최신 알레르기·성분을 재검사한다. 미확인 성분이나 알레르기 모름으로 확정할 수 없으면 작업 조회에서 `status: completed`, `result_status: held`, `result.reason: needs_confirmation`을 반환한다. 별도의 검증 문제가 있으면 `result.reason: validation_failed`로 보류될 수 있다. 승인 여부는 작업 조회 결과를 기준으로 판단한다.
 - 장보기 연결은 부모 요청 시 부족 재료 1개부터다. 제휴 표시를 끈 가구에는 제휴 연결·대체 상품을 노출하지 않는다.
 - 가상 오븐 예열은 승인된 계획에서 부모가 예열을 요청한 경우에만 서버가 호출한다(그래프 밖 별도 API, 아래 A 표 `oven-preheat`). 응답 `source`(`thinq_virtual`·`team_mock`)로 실제 호출과 팀 Mock을 구분한다. ThinQ 토큰은 서버에만 두고 응답·로그에 넣지 않는다. 현재 `GET /appliances`는 활성 구성원에게 `oven.preheat_supported: true`, `oven.source: team_mock`을 반환한다. 예열 Mock은 부모가 요청한 같은 가구의 직접 조리 승인 계획에서만 `200`과 `status: simulated`, `preheat_id`, `plan_id`, `source: team_mock`을 반환한다. 같은 요청 키로 같은 계획을 요청하면 기존 응답을 반환한다. 다른 계획에 같은 키를 쓰거나 계획의 결과 상태가 `approved`가 아니면 `409`다. 실제 예열 또는 ThinQ 호출은 이 응답에서 일어나지 않는다. 앱은 오븐을 사용하는 메뉴로 확인된 계획에서만 예열 버튼을 표시한다.
+
+### 반찬 담기
+
+- A4 `choose_menu`에 `side_selection: true`가 있을 때만 부모가 `{candidate_id, include_sides: true}`로 반찬 선택을 요청할 수 있다. R3 추천 Tool과 승인 가능한 검수 버전이 있어야 선택지가 나온다. 기존 응답과 대체 상품 경로는 기존대로 진행한다.
+- `choose_sides`에는 메인 이름과 `options[]: {menu_id, version, name, place}`가 온다. 부모는 `data: {"menu_ids": [...]}`로 제안된 국·채소 반찬·김치 자리당 하나를 담을 수 있다. 빈 배열은 메인만 선택한다. 중복, 같은 자리 두 개, 제안되지 않은 ID는 422다. 기존 작업 응답의 권한·버전·멱등성 규칙이 적용된다.
+- A5는 공통 재료를 한 번 묻고 사진 대상은 최대 6개다. A8·A9는 모든 선택 메뉴의 버전과 조건을 다시 검사한다. 제안할 수 없는 반찬, 단위 충돌이나 미확인 성분은 승인으로 넘기지 않는다. A7에서 메인만 계속할 수 있으며 메인을 대체하면 앞서 담은 반찬을 함께 빼고 그 사실을 화면에 표시한다.
+- Worker의 `ONEEAT_SIDE_BASKET` 기본값은 `off`다. 꺼져 있으면 반찬 담기를 제안하지 않고 메뉴 선택 뒤 재료 확인으로 진행한다. 읽기 전용 `+ 반찬 찾기`는 별도다.
+- 승인 대기와 승인된 저녁 계획 상세의 선택 필드 `side_dishes[]: {menu_id, version, name, place, child_tip}`에 반찬을 표시한다. 장보기 분량은 단위가 같은 공통 재료를 합친다. 도전 채소는 메인 기준을 유지하며, 식품군은 검수된 메인·반찬 값을 한 끼에서 중복 없이 집계한다.
 
 ### A.1 메뉴 목록·가족별 확인 (#110 계약 초안)
 
@@ -163,6 +172,9 @@ A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `approve_substi
 
 - `GET /households/{hid}/menus/{menu_id}?version=…`은 목록 카드 버전을 받아 현재 표시 가능한지 다시 검사한다. 반환 항목은 목록 카드 정보와 `profile_version`, `can_confirm`, `ingredients[]: {ingredient_id, name, amount, unit, amount_basis, display_amount, pantry, allergen_ingredients, check_allergens}`, `product_checks[]: {ingredient_id, product_id, label_hash, requested_codes, allowed}`다. `requested_codes`는 부모에게 제품 표시를 묻는 코드 목록이다. 전체 재료와 양념 원재료를 포함한다. 분량 또는 원재료 정보가 미확인이면 `null`로 표현한다. `product_checks`에 포함된 재료는 `allergen_ingredients: null`로 제공하고 “성분표 확인 필요”로 표시한다. 이때 `check_allergens`(예: 국간장 `["밀"]`)가 있으면 “제품에 따라 밀이 들어 있을 수 있어요”처럼 함께 안내한다. 다른 재료는 빈 목록이다. 가족 인원 기준의 추정 분량은 `amount_basis: household_estimate`로 표시한다. `display_amount`는 g 분량을 부엌에서 재기 쉬운 말로 바꾼 표시용 문구다(예: `약 2½작은술 (12g)`, 소금 `한 꼬집 (0.3g)`, 물 `300ml`). 해당 없으면 `null`이고 `amount`·`unit`을 그대로 보여 준다.
 - 제품 정보는 서버에서 정한다. 화면에서 읽은 `product_id`와 `label_hash`를 같이 제출하고, 부모는 재료마다 실제 사용 제품 표시에 해당 항목이 있는지를 답한다. 운영 제품 근거(#74)를 연결한 뒤에는 제품과 표시를 특정한 항목에 `declare`(표시 있음·없음 응답)를 제공할 예정이다. 제품·표시를 특정할 수 없을 때는 `exclude`·`unresolved`만 제공하며, 두 선택은 해당 메뉴를 확인 완료로 저장할 수 없는 상태를 뜻한다. 확인할 제품이 없는 메뉴도 부모가 상세에서 명시적으로 확인한다. 포괄 동의나 단골 선택은 제품 표시 확인을 대신하지 않는다.
+
+- 상세의 `steps`는 검수된 최신 레시피 버전의 조리 단계다. `common`, `adult`, `child`는 각각 `{no, text}` 목록이고, 분리 안내가 있으면 `split: {after_step, instruction}`을 준다. 단계가 없는 구간은 빈 목록이다. 공통 단계 뒤의 어른·아이 마무리는 각 대상별로 표시한다. 실제 조리 확인 여부는 기존 `cooking_confirmed`로 구분한다. 상세 조회는 A4 후보·대기를 변경하지 않는다.
+- 읽기 전용 상세 조회에서 `version`을 생략하면 같은 가구 조건을 통과하는 최신 검수 버전을 반환한다. 앱은 목록 카드 버전이 바뀐 경우 목록을 갱신하고 해당 메뉴 상세를 최신 버전으로 다시 조회한다. 가족 확인 저장에는 계속 명시적인 버전이 필요하다.
 
 #### 가족별 확인 저장
 
@@ -214,6 +226,26 @@ B는 저녁 승인과 함께 아이별 작업을 생성하고, 저녁 계획 응
 ### 직접 입력한 도전 채소
 
 부모는 `POST /households/{hid}/challenge/requests`에 목록에 없는 채소 이름을 보낸다. R3 검사가 허용하면 `202`로 검수 대기 상태를 반환하며 `GET`으로 접수 결과를 확인할 수 있다. 검수에서 카탈로그 재료가 연결되어도 기존 도전 선택 API의 알레르기·검수 메뉴 조건을 충족해야 하고, 부모가 선택을 확정한다. `422 CHALLENGE_REQUEST_UNAVAILABLE`은 `error.fields`의 `["body","name"]`에 검수 접수 거절 사유 코드(`invalid_name`, `blocked`, `not_vegetable` 등)를 반환한다. 영문 대소문자만 다른 이름은 같은 접수로 처리한다. `linked`는 카탈로그 연결 완료이며 앱은 “목록에 추가됨”으로 표시할 수 있다. 선택 가능 여부와 “메뉴 준비 중” 표시는 도전 목록의 `selectable`·`reason`을 따른다.
+
+### 등록 재고 조회·관리 (#329)
+
+- `GET /households/{hid}/stock`은 `{stock_status, items}`를 반환한다. `stock_status`는 등록 행이 있으면 `ok`, 없으면 `empty`다. 각 항목은 `ingredient_id`, `name`, `present`, `checked_at`(UTC), `version`, `origin: parent`, `state: recent | stale | estimated`다. 양을 기록하면 `quantity`, `quantity_unit`, `quantity_checked_at`도 제공한다.
+- `GET /households/{hid}/stock/ingredients?q=…&limit=20`은 등록할 카탈로그 재료의 `{ingredient_id, name}` 목록을 반환한다. `limit`은 1~50이다.
+- `PUT /households/{hid}/stock/{ingredient_id}`는 `{present, expected_version}`을 받고 저장한 항목을 반환한다. 최초 버전은 0이다. 부모가 재확인하면 서버가 확인 시각과 버전을 갱신한다. 이전 버전은 `409 VERSION_CONFLICT`, 카탈로그 밖 ID는 `404 INGREDIENT_NOT_FOUND`다. 세 경로 모두 부모 전용이며 가구 밖은 404, 저장소 장애는 503, 응답은 `no-store`다.
+- 서버 UTC 기준 24시간 미만의 부모 확인만 `recent`다. A5용 Worker 어댑터 `load_household_stock(ingredient_ids)`는 요청한 재료의 상태만 반환한다. 가구 재고가 없으면 `empty`, 조회 장애는 `unavailable`이고 항목은 비어 있다. 최근 부모 등록 `present: true`만 질문 생략 후보이며, 최근 등록 '없음'·오래된 기록·미등록은 이번 끼니 기준으로 다시 확인한다. A5 응답은 가구 재고에 자동 저장되지 않는다. Graph A가 이 어댑터를 A5에서 한 번 호출한다. Flutter 냉장고 탭에서 부모가 재료를 검색하고, 목록의 ‘있어요’ 또는 ‘없어요’를 눌러 등록·재확인한다. A5 화면에서 등록 근거를 표시하는 계약은 #331을 따른다.
+- 재고 우선 `pending_input.type: confirm_ingredients`의 부모용 대기 데이터에는 선택적 `stock_status: ok | empty | unavailable`, 표시용 `known[]`, 질문 항목의 `items[].stock`, `photo_option`이 추가된다. `stock`에는 `state`, `present`, `checked_at`, `origin`이 있다. 답변은 `items`에 나온 재료만 다룬다. `photo_option: true`인 대기에서만 `data: {"use_photo": true}` 단독 제출을 받아 `submit_fridge_image`로 이어간다. 부모가 아닌 구성원의 작업 조회에는 재고 근거를 담지 않는다.
+- 배포 전 마이그레이션 031~033을 적용한다.
+- 부모는 `PUT /households/{hid}/stock/{ingredient_id}`에서 `present: true`와 함께 `quantity: {value, unit}`을 보낼 수 있다. 단위는 `g`·`개`만 받고 `개`는 정수다. 양 없이 ‘있어요’를 눌러도 기록한 숫자는 보존한다. ‘없어요’는 양을 지운다.
+- 조리 차감 뒤 ‘있어요’를 다시 누르면 유무만 최근 부모 확인으로 갱신한다. 기존 추정 잔량은 `quantity_estimated: true`로 표시하며, 수량을 직접 다시 기록하면 이 표시를 지운다.
+- 부모가 오늘 승인한 오늘 저녁 계획을 레시피 분량대로 사용했다고 확인하면 `PUT /households/{hid}/stock/recipe-use/{plan_id}`는 `{confirmed: true}`를 받고 승인 저장본의 고정 분량을 추정 차감한다. 두 날짜는 한국 시간 기준이다. `to_buy: true`인 재료와 저장된 수량이 없거나 승인 후 새로 잰 양은 차감하지 않는다. 단위 불일치·범위·차감할 양 부족도 건너뛴다. 양이 0으로 계산되어도 부모의 ‘없음’ 확인으로 바꾸지 않는다. 차감이 없는 확인도 빈 영수증으로 한 번만 기록한다. `GET`은 저장된 영수증 또는 미확인 상태인 `null`을 반환한다.
+- 냉장고를 거치지 않고 산 재료를 사용해도 저녁 계획은 기존의 재료 확인과 장보기 경로로 진행한다. 다 썼으면 재고 등록이 필요 없고, 남았다면 부모가 남은 양만 등록할 수 있다.
+
+#### 추정 재고와 확인 후속안 (#97·#329, 자동 추정 API 미확정)
+
+- 부모가 저장한 유무·확인 시각과 영상·장보기·조리에서 얻은 추정 사건을 따로 기록한다. 장보기 체크와 저녁 승인만으로 반입·사용을 확정하지 않는다. 조리 완료를 확인하고 수량·단위 근거가 일치할 때만 사용 추정을 만든다. 같은 신호를 재전송해도 사건은 한 번만 반영한다.
+- 영상에서 품목이나 방향을 구분하지 못한 사건은 불확실로 남긴다. 부모는 한 번에 최대 3건을 확인하고, 모르겠다고 답할 수 있다. 참고 프레임은 품질·얼굴 검사를 통과한 경우에만 비공개로 표시한다. 사진으로 한 번에 확인하기는 변경안을 먼저 보여 주고 부모가 저장할 때 반영한다. 사진에 안 보인 재료는 그대로 둔다.
+- A5의 추정 ‘있음’은 부모가 직접 승인한 묶음만 이 작업에서 확인된 것으로 쓴다. 일부가 없다면 개별로 답할 수 있다. 재고에도 저장할 경우 별도 동의를 받는 흐름을 제안한다. 사진 대상 최대 6개, 재촬영·사진 질문 합산 최대 2회와 마지막 묶음 질문 1회는 유지한다.
+- ‘주 5회 이하’는 검증 가설이다. 같은 조건에서 주당 질문 수, 추정 있음의 실제 일치율과 놓친 재료, A5 사진 촬영 횟수를 비교한다.
 
 ## C. 급식 등록
 

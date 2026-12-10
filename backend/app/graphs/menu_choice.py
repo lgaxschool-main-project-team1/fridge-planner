@@ -188,6 +188,7 @@ class MenuChoiceTools(Protocol):
 
 
 class MenuChoiceState(CommonState, total=False):
+    include_sides: bool
     # Input: the dinner date as ISO text (kept as text so the checkpoint stays plain).
     meal_date: str
     conditions: dict[str, Any]
@@ -354,6 +355,11 @@ def add_menu_choice_nodes(
                 ),
                 "options": [{key: c.get(key) for key in CHOICE_FIELDS} for c in candidates],
                 "cannot_cook_option": True,
+                **(
+                    {"side_selection": True}
+                    if getattr(tools, "can_offer_sides", lambda: False)()
+                    else {}
+                ),
                 # Jobs that reached A4 before this field existed resume without it.
                 "lunch_food_groups": state.get("lunch_food_groups") or lunch_food_groups(None),
             }
@@ -374,6 +380,7 @@ def add_menu_choice_nodes(
             "stage": "choose_menu",
             "cannot_cook": False,
             "selected_menu": chosen,
+            "include_sides": answer.get("include_sides") is True,
             "agent_messages": agent_log.appended(
                 state,
                 agent_log.message("A4", "parent", "choose", chosen.get("name"), source="parent"),

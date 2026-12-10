@@ -47,6 +47,7 @@ EXPIRABLE: frozenset[str] = frozenset({"waiting", "resuming"})
 # changes and the taste record stay parent-only.
 ALLOWED_ROLES: dict[str, frozenset[str]] = {
     "choose_menu": frozenset({"parent"}),
+    "choose_sides": frozenset({"parent"}),
     "choose_substitute": frozenset({"parent"}),
     "approve_substitute": frozenset({"parent"}),
     "submit_fridge_image": frozenset({"parent"}),
@@ -62,6 +63,7 @@ ALLOWED_ROLES: dict[str, frozenset[str]] = {
 }
 
 REQUIRED_ANSWER_KEYS: dict[str, str] = {
+    "choose_sides": "menu_ids",
     "choose_substitute": "accepted",
     "approve_substitute": "approved",
     "submit_fridge_image": "image_id",
@@ -430,6 +432,12 @@ def _check_menu_choice(answer: dict[str, Any], pending: dict[str, Any]) -> None:
     has_cannot_cook = "cannot_cook" in answer
     if has_candidate == has_cannot_cook:
         raise InvalidAnswer("choose_menu needs exactly one of candidate_id or cannot_cook")
+    if "include_sides" in answer and (
+        not has_candidate
+        or pending.get("side_selection") is not True
+        or not isinstance(answer["include_sides"], bool)
+    ):
+        raise InvalidAnswer("side selection must be offered with a candidate")
     if has_cannot_cook:
         if answer["cannot_cook"] is not True:
             raise InvalidAnswer("cannot_cook must be true")
@@ -493,6 +501,14 @@ def _check_answer(kind: str, answer: dict[str, Any], pending: dict[str, Any]) ->
             raise InvalidAnswer("confirmed_by/confirmed_at are set by the server")
         _check_menu_choice(answer, pending)
         return
+    if kind == "confirm_ingredients" and isinstance(answer, dict) and "use_photo" in answer:
+        if (
+            answer.keys() != {"use_photo"}
+            or answer["use_photo"] is not True
+            or pending.get("photo_option") is not True
+        ):
+            raise InvalidAnswer("use_photo must be true, offered, and submitted by itself")
+        return
     key = REQUIRED_ANSWER_KEYS[kind]
     if not isinstance(answer, dict) or key not in answer:
         raise InvalidAnswer(f"{kind} answer requires {key}")
@@ -508,6 +524,15 @@ def _check_answer(kind: str, answer: dict[str, Any], pending: dict[str, Any]) ->
         option_id = answer["option_id"]
         if option_id is not None and (not _is_text(option_id) or option_id not in offered):
             raise InvalidAnswer("option_id must be an offered option id or null")
+    if kind == "choose_sides":
+        menu_ids = answer[key]
+        if answer.keys() != {key} or not isinstance(menu_ids, list) or len(menu_ids) > 3:
+            raise InvalidAnswer("choose_sides accepts up to three offered menu ids")
+        places = {option["menu_id"]: option["place"] for option in pending["options"]}
+        if any(not _is_text(menu_id) or menu_id not in places for menu_id in menu_ids):
+            raise InvalidAnswer("side menu must be offered")
+        if len({places[menu_id] for menu_id in menu_ids}) != len(menu_ids):
+            raise InvalidAnswer("choose only one side per place")
     if kind == "approve_plan" and not isinstance(answer["approved"], bool):
         raise InvalidAnswer("approved must be a boolean")
     if kind in ("choose_substitute", "approve_substitute"):

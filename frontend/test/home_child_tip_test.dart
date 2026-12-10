@@ -26,7 +26,11 @@ String _kstToday() {
 }
 
 /// 부모 실연동 세션. [savedJob]이 있으면 오늘 저녁 작업으로 복원하고, [plan]이 있으면 오늘 승인된 계획으로 보여 준다.
-Future<Session> _session({String? savedJob, Map<String, Object?>? plan}) async {
+Future<Session> _session({
+  String? savedJob,
+  Map<String, Object?>? plan,
+  http.Response? Function(http.Request)? handleExtraRequest,
+}) async {
   final exp = DateTime.now().add(const Duration(minutes: 10)).millisecondsSinceEpoch;
   SharedPreferences.setMockInitialValues({
     'mode': 'live',
@@ -36,6 +40,8 @@ Future<Session> _session({String? savedJob, Map<String, Object?>? plan}) async {
   return Session.create(
     client: MockClient((req) async {
       final path = req.url.path;
+      final extraResponse = handleExtraRequest?.call(req);
+      if (extraResponse != null) return extraResponse;
       if (path.endsWith('/v1/me')) {
         return _json({
           'user_id': 'u',
@@ -141,6 +147,81 @@ void main() {
       expect(p.size.height, greaterThan(fallback.size.height), reason: '$tip: 412 너비에서 두 줄 이상');
     }
   });
+
+
+  for (final outcome in ['detail', 'empty', 'error']) {
+    testWidgets('레시피 검색 $outcome 후에도 A4 후보 순서와 선택을 유지한다', (tester) async {
+      var submissions = 0;
+      final session = await _session(
+        savedJob: 'a1',
+        handleExtraRequest: (request) {
+          final path = request.url.path;
+          if (request.method == 'POST' && path.contains('/jobs/a1')) {
+            submissions++;
+            return _json({}, 500);
+          }
+          if (path.endsWith('/menus')) {
+            if (outcome == 'error') {
+              return _json({'error': {'code': 'SERVICE_UNAVAILABLE', 'message': '다시 시도해 주세요.'}}, 503);
+            }
+            return _json({
+              'status': 'ok',
+              'next_offset': null,
+              'items': [
+                if (outcome == 'detail') ...[
+                  {'menu_id': 'C091', 'name': '장조림', 'version': 1, 'course': 'side'},
+                  {'menu_id': 'C092', 'name': '버섯볶음', 'version': 1, 'course': 'main'},
+                  {'menu_id': 'C093', 'name': '양배추찜', 'version': 1},
+                ],
+              ],
+            });
+          }
+          if (path.endsWith('/menus/C091')) {
+            return _json({'name': '장조림', 'ingredients': [], 'product_checks': []});
+          }
+          return null;
+        },
+      );
+      final model = AppModel(session);
+      addTearDown(model.dispose);
+      await _pumpPhone(tester, model);
+      await tester.tap(find.text('소고기 채소 꼬치구이'));
+      await tester.pump();
+      List<Object?> candidateIds() =>
+          (model.dinner.snap!.pending!['options'] as List)
+              .map((option) => option['candidate_id'] as Object?)
+              .toList();
+      expect(model.dinner.selectedCandidate, 'c2');
+      expect(candidateIds(), ['c1', 'c2', 'c3']);
+
+      await tester.tap(find.text('+ 반찬 찾기'));
+      await tester.pumpAndSettle();
+      if (outcome == 'detail') {
+        final title = find.text('장조림');
+        final tile = find.ancestor(of: title, matching: find.byType(ListTile));
+        expect(find.descendant(of: tile, matching: find.text('사이드')), findsOneWidget);
+        final mainTile = find.ancestor(of: find.text('버섯볶음'), matching: find.byType(ListTile));
+        expect(find.descendant(of: mainTile, matching: find.text('메인')), findsOneWidget);
+        expect(find.text('분류 확인 중'), findsOneWidget);
+        await tester.tap(title);
+        await tester.pumpAndSettle();
+        expect(find.text('등록된 조리 단계가 없어요'), findsOneWidget);
+        await tester.tap(find.bySemanticsLabel('뒤로').last);
+        await tester.pumpAndSettle();
+      } else if (outcome == 'empty') {
+        expect(find.text('조건에 맞는 메뉴가 없어요.'), findsOneWidget);
+      } else {
+        expect(find.text('메뉴를 불러오지 못했어요'), findsOneWidget);
+      }
+      await tester.tap(find.bySemanticsLabel('뒤로').last);
+      await tester.pumpAndSettle();
+      expect(model.dinner.snap?.pendingType, 'choose_menu');
+      expect(model.dinner.selectedCandidate, 'c2');
+      expect(candidateIds(), ['c1', 'c2', 'c3']);
+      expect(find.text('추천 2순위'), findsOneWidget);
+      expect(submissions, 0);
+    });
+  }
 
   testWidgets('승인 후 홈 요약 카드도 아이 몫 안내를 끝까지 보여 주고, 안내가 없으면 그 줄을 숨긴다', (tester) async {
     final m = AppModel(await _session(plan: _plan(_c009)));
