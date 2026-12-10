@@ -122,11 +122,7 @@ def test_ai_sees_no_ids_or_allergy_text():
     text = json.dumps([context, menus], ensure_ascii=False)
     assert "C001" not in text and "house-1" not in text and "우유" not in text
     assert [m["menu_ref"] for m in menus] == ["menu_1", "menu_2"]
-    assert set(context) == {
-        "today_lunch_food_groups",
-        "week_food_group_counts",
-        "challenge_vegetable",
-    }
+    assert set(context) == {"challenge_vegetable"}
 
 
 BROCCOLI = {"ingredient_id": "broccoli", "name": "브로콜리", "pantry": False}
@@ -237,7 +233,7 @@ def test_review_reorder_sends_the_reason_back_once():
     second_context, second_menus = planner.calls[1]
     assert "supervisor_feedback" not in first_context
     assert second_context["supervisor_feedback"] == "이번 주 생선이 적어요"
-    assert second_menus == first_menus  # same list, R3 order labels
+    assert second_menus == [{**menu, "week_less_than_top": None} for menu in first_menus]
     assert steps_of(entry)[-1] == ("planner", "reorder", "ai")
 
 
@@ -340,6 +336,47 @@ def test_fallback_row_follows_the_failed_step():
         ("supervisor", "review", "failed"),
         ("code", "fallback", "rule_fallback"),
     ]
+
+
+@pytest.mark.parametrize(
+    ("week", "lunch", "expected"),
+    [
+        (
+            {"곡류": 12, "단백질": 4, "채소": 12},
+            ["단백질"],
+            [(False, True, False), (True, False, False), (True, False, False), (None, None, None)],
+        ),
+        (
+            {"곡류": 12, "단백질": 4, "채소": 12},
+            ["곡류"],
+            [(True, True, False), (False, False, True), (True, False, False), (None, None, None)],
+        ),
+        ({}, [], [(None, None, None)] * 4),
+    ],
+)
+def test_supervisor_receives_computed_food_group_comparisons(week, lunch, expected):
+    groups = (
+        ["단백질", "곡류", "채소", None]
+        if lunch == ["단백질"]
+        else ["곡류", "단백질", "채소", None]
+    )
+    candidates = [{**A, "main_food_group": group} for group in groups]
+    order = ["menu_1", "menu_2", "menu_3", "menu_4"]
+    planner = ReviewedPlanner(
+        answers=[{"order": order}, {"order": order}],
+        reviews=[{"decision": "reorder", "note": "식품군 확인"}],
+    )
+    shown, _ = menu_planner.plan_order(
+        planner, candidates, {"week_food_group_counts": week, "today_lunch_food_groups": lunch}
+    )
+    assert shown == candidates
+    for context, menus in [planner.review_calls[0], planner.calls[1]]:
+        assert "week_food_group_counts" not in context and "today_lunch_food_groups" not in context
+        assert [
+            (menu["week_most_eaten"], menu["same_as_lunch"], menu["week_less_than_top"])
+            for menu in menus
+        ] == expected
+    assert all("week_most_eaten" not in candidate for candidate in shown)
 
 
 def test_invalid_first_order_logs_code_fallback():
