@@ -150,32 +150,34 @@ def test_schema_has_no_constructs_gemini_rejected():
     assert "maxItems" not in schema and "$defs" not in schema and "title" not in schema
 
 
-def test_face_that_survives_masking_withholds_frames_and_stops_the_call(clip):
-    calls = []
-
-    def send(*args, **kwargs):
-        calls.append(1)
-        return json.dumps({"events": []}), {}
-
-    report = agent.analyze_video(
-        clip,
-        INVENTORY,
-        api_key="key",
-        detector=lambda _: [(10, 10, 50, 50)],
-        face_policy="mask",
-        send=send,
+def test_face_that_survives_masking_is_withheld(clip):
+    samples, _, _ = agent.sample_video(
+        clip, detector=lambda _: [(10, 10, 50, 50)], face_policy="mask"
     )
 
-    assert report["status"] == "insufficient_frames"
-    assert set(report["frame_status_counts"]) == {"FACE_BLOCKED"}
+    assert {status for _, _, status in samples} == {"FACE_BLOCKED"}
+    assert all(jpeg is None for _, jpeg, _ in samples)
+
+
+def test_mask_policy_never_calls_the_model(clip):
+    calls = []
+
+    with pytest.raises(ValueError, match="local only"):
+        agent.analyze_video(
+            clip,
+            INVENTORY,
+            api_key="key",
+            detector=lambda _: [],
+            face_policy="mask",
+            send=lambda *a, **k: calls.append(1),
+        )
     assert calls == []
 
 
-def test_only_the_face_box_is_masked_and_neighbour_frames_are_kept(clip):
+def test_face_frame_is_not_sent_and_the_rest_reaches_the_model(clip):
     seen = {"count": 0}
 
     def detector(frame):
-        # A face in the first sampled frame only; after masking the detector finds nothing.
         seen["count"] += 1
         return [(100, 100, 80, 80)] if seen["count"] == 1 else []
 
@@ -185,18 +187,108 @@ def test_only_the_face_box_is_masked_and_neighbour_frames_are_kept(clip):
         sent["payload"] = payload
         return json.dumps({"events": [event()]}), {"promptTokenCount": 10}
 
-    report = agent.analyze_video(
-        clip, INVENTORY, api_key="key", detector=detector, face_policy="mask", send=send
-    )
+    report = agent.analyze_video(clip, INVENTORY, api_key="key", detector=detector, send=send)
 
     assert report["status"] == "ok"
     assert report["sample_fps"] == 24
-    assert report["frame_status_counts"]["FACE_MASKED"] == 1
-    assert "FACE_BLOCKED" not in report["frame_status_counts"]
+    assert report["frame_status_counts"]["FACE_DETECTED"] == 1
     part = sent["payload"]["contents"][0]["parts"][0]
     assert part["inlineData"]["mimeType"] == "video/mp4"
     assert part["videoMetadata"] == {"fps": 24}
     assert report["proposal"]["ready"][0]["stock_after"] == 6
+
+
+@pytest.mark.parametrize("value", ["NaN", "Infinity", "-Infinity"])
+def test_non_finite_quantity_holds_only_that_event(value):
+    good = json.dumps(
+        event(
+            time_seconds=0.5,
+            ingredient_id="milk",
+            quantity=200,
+            unit="ml",
+            quantity_source="label_printed",
+        )
+    )
+    bad = json.dumps(event()).replace('"quantity": 2', f'"quantity": {value}')
+    rows = agent.parse_events(f'{{"events": [{good}, {bad}]}}', INVENTORY, 3.0)
+
+    assert rows[0]["review_reasons"] == []
+    assert rows[1]["quantity"] is None
+    assert "quantity_missing_or_invalid" in rows[1]["review_reasons"]
+    json.dumps(rows, allow_nan=False)
+
+
+def test_held_events_are_shown_again_after_the_video_is_applied():
+    first = agent.apply_events(
+        INVENTORY, parsed(event(), event(time_seconds=2.5, direction="uncertain")), "mixed"
+    )
+    stored = agent.Inventory.model_validate(first["proposed_inventory"])
+    again = agent.apply_events(stored, parsed(event()), "mixed")
+
+    assert [row["direction"] for row in first["needs_parent_review"]] == ["uncertain"]
+    assert again["status"] == "already_applied"
+    assert again["ready"] == []
+    assert again["needs_parent_review"] == first["needs_parent_review"]
+    assert again["proposed_inventory"]["items"][0]["quantity"] == 6  # ready applied once
+
+
+def test_applied_video_is_not_sent_again(clip):
+    calls = []
+
+    def send(payload, **kwargs):
+        calls.append(1)
+        return json.dumps({"events": [event()]}), {}
+
+    first = agent.analyze_video(clip, INVENTORY, api_key="key", detector=lambda _: [], send=send)
+    stored = agent.Inventory.model_validate(first["proposal"]["proposed_inventory"])
+    again = agent.analyze_video(clip, stored, api_key="key", detector=lambda _: [], send=send)
+
+    assert again["status"] == "already_applied"
+    assert calls == [1]
+
+
+def test_oversized_video_is_rejected_before_hashing(tmp_path, monkeypatch):
+    path = tmp_path / "big.mp4"
+    path.write_bytes(b"0" * 16)
+    monkeypatch.setattr(agent, "MAX_FILE_BYTES", 8)
+    monkeypatch.setattr(agent.hashlib, "sha256", lambda: pytest.fail("hashed before size check"))
+
+    with pytest.raises(ValueError, match="50 MiB"):
+        agent.analyze_video(path, INVENTORY, detector=lambda _: [])
+
+
+def test_saved_preview_is_applied_without_a_model_call(clip):
+    report = agent.analyze_video(
+        clip,
+        INVENTORY,
+        api_key="key",
+        detector=lambda _: [],
+        send=lambda *a, **k: (json.dumps({"events": [event()]}), {}),
+    )
+    saved = json.loads(json.dumps([report]))
+
+    applied, results = agent.apply_saved_proposal(INVENTORY, saved)
+
+    assert results[0]["ready"][0]["stock_after"] == 6
+    assert applied.items[0].quantity == 6
+    assert applied.applied_video_hashes == [report["video_sha256"]]
+
+
+def test_saved_preview_is_refused_when_stock_changed(clip):
+    report = agent.analyze_video(
+        clip,
+        INVENTORY,
+        api_key="key",
+        detector=lambda _: [],
+        send=lambda *a, **k: (json.dumps({"events": [event(direction="out", quantity=1)]}), {}),
+    )
+    changed = INVENTORY.model_copy(deep=True)
+    changed.items[0].quantity = 1  # someone used eggs after the preview
+
+    applied, results = agent.apply_saved_proposal(changed, [report])
+
+    assert results == [{"input": "clip.mp4", "status": "preview_outdated"}]
+    assert applied.items[0].quantity == 1 and applied.applied_video_hashes == []
 
 
 def test_mask_changes_only_the_padded_face_box():

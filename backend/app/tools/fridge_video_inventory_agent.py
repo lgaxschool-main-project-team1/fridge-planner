@@ -4,9 +4,11 @@ Expansion-scope (재고 관리) experiment. It is not connected to the app, Work
 
 Pipeline (Tools compute, the model only reads the video):
 1. OpenCV samples the clip at up to 24 fps (Gemini's maximum) at source resolution. Each
-   frame gets the OpenCV quality step (too dark/bright: withheld; blurry: sent and counted)
-   and then the YuNet face check. ``drop`` (default) withholds a face frame; ``mask``
-   pixelates only the face box. The clip is not sent when too few frames remain.
+   frame gets the OpenCV quality step (too dark/bright: withheld; blurry: kept, because an
+   item in motion is always blurred, and counted) and then the YuNet face check. A frame
+   with a detected face is never sent: ``drop`` (default) withholds it. ``mask`` pixelates
+   the face box for local inspection only and refuses the external call. The clip is not
+   sent when too few frames remain.
 2. The frames are re-encoded locally into a silent MP4 with the source time burned in.
    Audio and container metadata (e.g. GPS) never leave the machine.
 3. Gemini reads the MP4 natively and returns events through a JSON schema.
@@ -15,7 +17,9 @@ Pipeline (Tools compute, the model only reads the video):
 5. ``apply_events`` computes a proposal. Only clear events (known item, known direction,
    counted or label-printed quantity in the stock unit, no over-removal, stock not emptied,
    whole counts up to 12, no duplicate, no printed weight on removal) are ready to apply.
-   Nothing is applied without the parent (``--apply`` on the CLI).
+   Nothing is applied without the parent. The CLI saves the previewed reports with
+   ``--save-proposal`` and ``--apply-proposal`` applies exactly those events later,
+   without calling the model again. Held events stay stored per video hash.
 """
 
 import argparse
@@ -124,6 +128,8 @@ class Inventory(BaseModel):
 
     items: list[InventoryItem] = Field(default_factory=list, max_length=200)
     applied_video_hashes: list[str] = Field(default_factory=list)
+    # Events held for parent review, per applied video hash, so a re-run can show them again.
+    pending_reviews: dict[str, list[dict]] = Field(default_factory=dict)
 
 
 class VideoEvent(BaseModel):
@@ -250,9 +256,11 @@ def sample_video(
 ) -> tuple[list[Sample], float, float]:
     """Return ``[(time, jpeg or None, status)]``, duration and the effective send rate.
 
-    Frames keep their source resolution. A frame with a detected face is sent with only
-    the face box pixelated (``FACE_MASKED``); if the detector still finds a face after
-    masking, the frame is withheld (``FACE_BLOCKED``). Detector failure withholds the frame.
+    Frames keep their source resolution. ``drop`` withholds a frame with a detected face
+    (``FACE_DETECTED``). ``mask`` (local only) pixelates the face box (``FACE_MASKED``) or
+    withholds the frame if a face is still found (``FACE_BLOCKED``). Detector failure
+    withholds the frame. The burned-in time is the sample target time, not the exact
+    source frame time, so variable-rate video can be off by up to half a source frame.
     """
     if path.stat().st_size > MAX_FILE_BYTES:
         raise ValueError("Video exceeds 50 MiB")
@@ -309,7 +317,7 @@ def _quality(frame: np.ndarray) -> str:
 def _screen(
     frame: np.ndarray, detector: FaceDetector, face_policy: FacePolicy
 ) -> tuple[bytes | None, str]:
-    """Quality first, then faces. Only 'ok' and 'IMAGE_BLURRY' frames are sent.
+    """Quality first, then faces. Only face-free 'ok' and 'IMAGE_BLURRY' frames are sent.
 
     Motion blur is expected while an item moves, so blurry frames are still sent (after the
     face check) and counted in the report. Too dark or too bright frames are withheld.
@@ -508,10 +516,15 @@ def parse_events(raw: str, inventory: Inventory, duration: float) -> list[dict]:
         if not 0 <= row["time_seconds"] <= duration + 0.5:
             reasons.append("time_out_of_range")
         quantity, unit, source = row["quantity"], row["unit"], row["quantity_source"]
+        if quantity is not None and not isfinite(quantity):
+            # NaN/Infinity would crash the integer check and cannot be written as JSON.
+            reasons.append("quantity_missing_or_invalid")
+            row["quantity"] = quantity = None
         if source == "unknown" and (quantity is not None or unit is not None):
             reasons.append("quantity_without_source")
         if source != "unknown" and (quantity is None or unit is None or quantity <= 0):
-            reasons.append("quantity_missing_or_invalid")
+            if "quantity_missing_or_invalid" not in reasons:
+                reasons.append("quantity_missing_or_invalid")
         if source == "counted" and unit in {"g", "ml"}:
             reasons.append("weight_not_countable")
         if source == "label_printed" and unit not in {"g", "ml", None}:
@@ -557,10 +570,11 @@ def parse_events(raw: str, inventory: Inventory, duration: float) -> list[dict]:
 def apply_events(inventory: Inventory, events: list[dict], video_sha256: str) -> dict:
     """Return a proposal. ``ready`` events change ``proposed_inventory``; others need review."""
     if video_sha256 in inventory.applied_video_hashes:
+        # Ready events were applied once; held events are shown again, never applied here.
         return {
             "status": "already_applied",
             "ready": [],
-            "needs_parent_review": [],
+            "needs_parent_review": inventory.pending_reviews.get(video_sha256, []),
             "proposed_inventory": inventory.model_dump(),
         }
     proposed = deepcopy(inventory)
@@ -594,6 +608,8 @@ def apply_events(inventory: Inventory, events: list[dict], video_sha256: str) ->
         item.quantity = round(before + delta, 3)
         ready.append({**entry, "stock_before": before, "stock_after": item.quantity})
     proposed.applied_video_hashes.append(video_sha256)
+    if review:
+        proposed.pending_reviews[video_sha256] = review
     return {
         "status": "proposal",
         "ready": ready,
@@ -619,7 +635,26 @@ def analyze_video(
     send: Callable[..., tuple[str, dict]] = _gemini_json,
 ) -> dict:
     start = perf_counter()
-    video_sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
+    if face_policy == "mask" and api_key is not None:
+        # Team rule: a face-detected frame is never sent out, masked or not.
+        raise ValueError("face_policy 'mask' is local only; use 'drop' for the Gemini call")
+    if path.stat().st_size > MAX_FILE_BYTES:
+        raise ValueError("Video exceeds 50 MiB")
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    video_sha256 = digest.hexdigest()
+    if video_sha256 in inventory.applied_video_hashes:
+        # Applied before: no second model call; show the held events again.
+        return {
+            "input": path.name,
+            "video_sha256": video_sha256,
+            "proposal": apply_events(inventory, [], video_sha256),
+            "needs_parent_confirmation": True,
+            "status": "already_applied",
+            "elapsed_seconds": round(perf_counter() - start, 2),
+        }
     samples, duration, rate = sample_video(
         path, fps=fps, detector=detector, face_policy=face_policy
     )
@@ -679,9 +714,35 @@ def _read_gemini_key(path: Path) -> str:
     return key
 
 
+def apply_saved_proposal(inventory: Inventory, reports: list[dict]) -> tuple[Inventory, list]:
+    """Apply the events the parent previewed. The model is not called again."""
+    results = []
+    for report in reports:
+        if report.get("status") != "ok":
+            continue
+        proposal = apply_events(inventory, report["events"], report["video_sha256"])
+        previewed = (report.get("proposal") or {}).get("ready", [])
+        if proposal["status"] == "proposal" and _ready_key(proposal["ready"]) != _ready_key(
+            previewed
+        ):
+            # Stock changed since the preview: do not apply something the parent did not see.
+            results.append({"input": report.get("input"), "status": "preview_outdated"})
+            continue
+        results.append({"input": report.get("input"), **proposal})
+        inventory = Inventory.model_validate(proposal["proposed_inventory"])
+    return inventory, results
+
+
+def _ready_key(ready: list[dict]) -> list[tuple]:
+    return [
+        (e["time_seconds"], e["ingredient_id"], e["direction"], e["quantity"], e["stock_after"])
+        for e in ready
+    ]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("videos", nargs="+", type=Path)
+    parser.add_argument("videos", nargs="*", type=Path)
     parser.add_argument("--inventory", type=Path, required=True, help="inventory JSON file")
     parser.add_argument("--key-file", type=Path, help=f"Gemini key file, e.g. {DEFAULT_KEY_FILE}")
     parser.add_argument("--model", default=DEFAULT_MODEL)
@@ -690,35 +751,57 @@ def main() -> None:
         "--face-policy",
         choices=["drop", "mask"],
         default="drop",
-        help="drop: withhold face frames (team rule); mask: pixelate face boxes only",
+        help="drop: withhold face frames (team rule); mask: local inspection only, no call",
     )
     parser.add_argument(
-        "--apply",
-        action="store_true",
-        help="parent confirms: write only 'ready' changes back to the inventory file",
+        "--save-proposal", type=Path, help="save the previewed reports for the parent to confirm"
+    )
+    parser.add_argument(
+        "--apply-proposal",
+        type=Path,
+        help="parent confirmed: apply the saved reports' ready events to the inventory file",
     )
     args = parser.parse_args()
 
     inventory = Inventory.model_validate_json(args.inventory.read_text(encoding="utf-8"))
-    api_key = _read_gemini_key(args.key_file) if args.key_file else None
-    for path in args.videos:
-        report = analyze_video(
-            path,
-            inventory,
-            model=args.model,
-            api_key=api_key,
-            fps=args.fps,
-            face_policy=args.face_policy,
-        )
-        print(json.dumps(report, ensure_ascii=False, indent=2))
-        proposal = report["proposal"]
-        if proposal and proposal["status"] == "proposal":
-            # Later clips build on earlier ready changes, as one day's log would.
-            inventory = Inventory.model_validate(proposal["proposed_inventory"])
-    if args.apply:
+    if args.apply_proposal:
+        if args.videos:
+            parser.error("--apply-proposal takes no videos; it applies the saved preview")
+        reports = json.loads(args.apply_proposal.read_text(encoding="utf-8"))
+        inventory, results = apply_saved_proposal(inventory, reports)
+        print(json.dumps(results, ensure_ascii=False, indent=2))
         args.inventory.write_text(
             json.dumps(inventory.model_dump(), ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
+        )
+        return
+    if not args.videos:
+        parser.error("give videos to preview, or --apply-proposal")
+    if args.face_policy == "mask" and args.key_file:
+        parser.error("--face-policy mask is local only; it cannot be used with --key-file")
+    api_key = _read_gemini_key(args.key_file) if args.key_file else None
+    reports = []
+    for path in args.videos:
+        try:
+            report = analyze_video(
+                path,
+                inventory,
+                model=args.model,
+                api_key=api_key,
+                fps=args.fps,
+                face_policy=args.face_policy,
+            )
+        except ValueError as error:
+            report = {"input": path.name, "status": "invalid_video", "error": str(error)}
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        reports.append(report)
+        proposal = report.get("proposal")
+        if proposal and proposal["status"] == "proposal":
+            # Later clips build on earlier ready changes, as one day's log would.
+            inventory = Inventory.model_validate(proposal["proposed_inventory"])
+    if args.save_proposal:
+        args.save_proposal.write_text(
+            json.dumps(reports, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
 
 
