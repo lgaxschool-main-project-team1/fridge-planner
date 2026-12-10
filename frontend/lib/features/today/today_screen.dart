@@ -15,6 +15,7 @@ import '../dinner/plan_screen.dart';
 import '../lunch/lunch_screen.dart';
 import '../family/onboarding_screen.dart';
 import '../jobs/job_runner.dart' show ymd;
+import '../menu_more/menu_more_screen.dart';
 import 'home_lunch.dart';
 import 'meal_record_card.dart';
 
@@ -239,14 +240,18 @@ class _LunchCarouselState extends State<_LunchCarousel> {
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Text.rich(TextSpan(children: [
                                 TextSpan(text: k.name, style: T.s(15, 21, w: FontWeight.w700)),
+                                // 이름과 유치원 사이: 기존 두 칸에 2px을 더 띄운다
+                                const WidgetSpan(child: SizedBox(width: 2)),
+                                // 이름 옆에는 유치원만 보인다(식품군 요약은 빼고). 실연동 알레르기 번호 미확인 표시는 안전 안내라 남긴다.
                                 TextSpan(
-                                    text: '  ${k.place ?? ''}${l != null ? ' · ${l.groups}' : (live?.allergyUnknown ?? false) ? ' · 알레르기 번호 미확인' : ''}',
+                                    text: '  ${k.place ?? ''}${l == null && (live?.allergyUnknown ?? false) ? ' · 알레르기 번호 미확인' : ''}',
                                     style: T.s(12, 17, c: C.disabled)),
                               ]), maxLines: 1, overflow: TextOverflow.ellipsis),
                               if (l != null)
                                 Text.rich(
                                   TextSpan(children: [
-                                    TextSpan(text: l.items[l.main], style: T.s(13, 19, w: FontWeight.w700)),
+                                    // 대표 메뉴도 굵게 하지 않는다(색만 진하게)
+                                    TextSpan(text: l.items[l.main], style: T.s(13, 19)),
                                     TextSpan(
                                         text: ' · ${[for (var j = 0; j < l.items.length; j++) if (j != l.main) l.items[j]].join(' · ')}',
                                         style: T.s(13, 19, c: C.mute)),
@@ -661,15 +666,47 @@ class _Top3 extends StatelessWidget {
     final opts = [for (final o in (s.pending!['options'] as List? ?? const [])) Json.from(o as Map)];
     final sel = opts.isEmpty ? null : '${opts[visibleCandidateIndex(opts, d.selectedCandidate)]['candidate_id']}';
     final challenge = s.pending!['challenge_status'] as Map?;
+    // 시연 모드: 새 화면 디자인 v12의 '추천 메뉴 더 보기'(메뉴 담기 흐름). 배지는 도전 안내 줄 오른쪽으로 옮긴다.
+    final more = m.backend.isMock;
     return CardBox(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+      padding: EdgeInsets.fromLTRB(20, more ? 11 : 20, 20, 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Text(opts.length >= 3 ? '추천 메뉴 TOP 3' : '추천 메뉴 ${opts.length}개', style: T.s(17, 25.5, w: FontWeight.w700)),
-          const Spacer(),
-          SourceBadge(m.backend.isMock ? SourceKind.mock : SourceKind.live),
-        ]),
-        if (challenge != null) ...[const SizedBox(height: 4), Text(_challengeLine(challenge), style: T.c12m)],
+        if (more) ...[
+          Row(children: [
+            // Flexible+Spacer는 남는 폭을 반씩 나눠 제목이 잘린다: 제목이 남는 폭을 모두 쓰게 Expanded로 둔다.
+            Expanded(
+              child: Text(opts.length >= 3 ? '추천 메뉴 TOP 3' : '추천 메뉴 ${opts.length}개',
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: T.s(17, 25.5, w: FontWeight.w700)),
+            ),
+            Tap(
+              label: '추천 메뉴 더 보기',
+              excludeChild: true,
+              onTap: () => openMenuMore(context),
+              child: SizedBox(
+                height: 44,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text('추천 메뉴 더 보기', style: T.s(13, 18, w: FontWeight.w600, c: C.mute)),
+                  const Ic('chev', size: 16, color: C.mute, stroke: 1.8),
+                ]),
+              ),
+            ),
+          ]),
+          Row(children: [
+            Expanded(
+              child: Text(challenge != null ? _challengeLine(challenge) : '',
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: T.c12m),
+            ),
+            const SizedBox(width: 6),
+            const SourceBadge(SourceKind.mock),
+          ]),
+        ] else ...[
+          Row(children: [
+            Text(opts.length >= 3 ? '추천 메뉴 TOP 3' : '추천 메뉴 ${opts.length}개', style: T.s(17, 25.5, w: FontWeight.w700)),
+            const Spacer(),
+            SourceBadge(m.backend.isMock ? SourceKind.mock : SourceKind.live),
+          ]),
+          if (challenge != null) ...[const SizedBox(height: 4), Text(_challengeLine(challenge), style: T.c12m)],
+        ],
         const SizedBox(height: 8),
         for (var i = 0; i < opts.length; i++)
           Tap(
