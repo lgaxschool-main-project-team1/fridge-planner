@@ -138,6 +138,24 @@ def test_a_side_or_unknown_menu_is_not_a_main(seed_tools, main):
     assert tools.recommend_sides(cond(), main)["status"] == "main_not_found"
 
 
+def test_a_held_side_is_not_offered(seed_tools):
+    tools, _ = seed_tools
+    held = tools.recommend_sides(cond(), "C001")["sides"][0]["menu_id"]
+    side = next(c for c in tools.catalog.combos if c["combo_id"] == held)
+    side["menu_class"]["dinner"] = False
+
+    result = tools.recommend_sides(cond(), "C001")
+    assert held not in {s["menu_id"] for s in result["sides"]}
+    assert all(held != s["menu_id"] for rows in result["options"].values() for s in rows)
+
+
+def test_a_held_main_is_not_found(seed_tools):
+    tools, _ = seed_tools
+    main = next(c for c in tools.catalog.combos if c["combo_id"] == "C001")
+    main["menu_class"]["dinner"] = False
+    assert tools.recommend_sides(cond(), "C001")["status"] == "main_not_found"
+
+
 def test_a_side_like_the_main_comes_after_one_that_differs(seed_tools):
     """학교급식법 시행규칙·교육부 기본계획: different main ingredient and cooking method first."""
     tools, _ = seed_tools

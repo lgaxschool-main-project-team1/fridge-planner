@@ -123,3 +123,17 @@ def test_recheck_never_ranks_again(tools, monkeypatch):
 
     monkeypatch.setattr(tools, "rank_menus", fail)
     assert ids(tools.recheck_candidates(cond(tools), saved)["candidates"]) == ids(saved)
+
+
+def test_a_menu_held_after_the_first_list_is_dropped(tools):
+    saved = saved_first_list(tools)
+    combo = next(c for c in tools.catalog.combos if c["combo_id"] == saved[0]["menu_id"])
+    combo["menu_class"] = {"dinner": False}
+    result = tools.recheck_candidates(cond(tools), saved)
+    assert saved[0]["menu_id"] not in ids(result["candidates"])
+    assert {
+        "menu_id": saved[0]["menu_id"],
+        "reason": "not_dinner",
+        "issues": [],
+        "needs_confirmation": [],
+    } in result["dropped"]
