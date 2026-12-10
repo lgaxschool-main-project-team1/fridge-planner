@@ -1,5 +1,8 @@
-"""#348: the fridge decides. Only menus whose ingredients are all confirmed in the
-fridge are candidates; when none can be made, near misses are listed apart."""
+"""#348·#351: confirmed fridge stock in recommendations.
+
+Default ``bonus`` (P2): the same candidates, menus using more confirmed ingredients
+first. ``ready_only`` (comparison arm): only menus whose ingredients are all confirmed.
+"""
 
 import copy
 
@@ -12,6 +15,7 @@ from app.planning.menu_tools import SCORE_VERSION, R3MenuTools
 # Counted rows with 당근 as the challenge (seasoning and optional garnish left out):
 C001_ROWS = ("chicken_thigh", "onion", "zucchini", "carrot")
 C007_ROWS = ("noodle_wheat", "anchovy_stock", "egg", "carrot")
+BOTH = tuple(sorted(set(C001_ROWS + C007_ROWS)))
 
 
 @pytest.fixture
@@ -42,27 +46,63 @@ def test_without_stock_nothing_changes(two_menus):
     result = rank(two_menus)
     assert ids(result["candidates"]) == ["C001", "C007"]
     assert "almost" not in result
-    assert all("stock" not in c for c in result["candidates"])
+    assert all("stock" not in c and "stock_ready" not in c for c in result["candidates"])
 
 
-def test_only_menus_the_fridge_can_make_are_candidates(two_menus):
+@pytest.mark.parametrize("mode", ["bonus", "ready_only"])
+def test_nothing_confirmed_keeps_the_old_order(two_menus, mode):
+    for stock in ([], fridge("egg", "onion", present=None)):
+        assert rank(two_menus, stock, stock_mode=mode) == rank(two_menus)
+
+
+# --- bonus (P2, default) ---
+
+
+def test_bonus_keeps_the_candidates_and_puts_confirmed_stock_first(two_menus):
+    result = rank(two_menus, fridge(*C007_ROWS[:2]))  # C007 half confirmed
+    assert ids(result["candidates"]) == ["C007", "C001"]
+    assert "almost" not in result
+    c007, c001 = result["candidates"]
+    assert c007["stock_ready"] is False and c007["stock"]["unknown"] == ["egg", "carrot"]
+    assert c001["stock"]["have"] == []
+
+
+def test_bonus_marks_menus_with_everything_confirmed(two_menus):
     result = rank(two_menus, fridge(*C007_ROWS))
+    assert [c["stock_ready"] for c in result["candidates"]] == [True, False]
+
+
+def test_bonus_never_lowers_a_menu_for_missing_or_unknown(two_menus):
+    # C001 known to lack two rows, C007 all unknown: neither has confirmed stock.
+    result = rank(two_menus, fridge("chicken_thigh", "onion", present=False))
+    assert ids(result["candidates"]) == ["C001", "C007"]
+    assert result["candidates"][0]["stock"]["missing"] == ["chicken_thigh", "onion"]
+
+
+def test_bonus_with_the_score_order(two_menus):
+    result = rank(two_menus, fridge(*C007_ROWS), score_version=SCORE_VERSION)
+    assert ids(result["candidates"])[0] == "C007"
+    assert "stock" in result["scoring"]["inputs"]
+
+
+# --- ready_only (comparison arm) ---
+
+
+def test_ready_only_keeps_menus_the_fridge_can_make(two_menus):
+    result = rank(two_menus, fridge(*C007_ROWS), stock_mode="ready_only")
     assert ids(result["candidates"]) == ["C007"]
     assert result["almost"] == []
-    stock = result["candidates"][0]["stock"]
-    assert sorted(stock["have"]) == sorted(C007_ROWS)
-    assert stock["missing"] == stock["unknown"] == []
 
 
-def test_when_both_can_be_made_the_old_order_stays(two_menus):
-    result = rank(two_menus, fridge(*set(C001_ROWS + C007_ROWS)))
+def test_ready_only_with_both_makeable_keeps_the_old_order(two_menus):
+    result = rank(two_menus, fridge(*BOTH), stock_mode="ready_only")
     assert ids(result["candidates"]) == ["C001", "C007"]
 
 
-def test_none_makeable_lists_near_misses_fewest_short_first(two_menus):
+def test_ready_only_lists_near_misses_when_none_is_makeable(two_menus):
     stock = fridge("noodle_wheat", "anchovy_stock", "egg", "chicken_thigh", "onion")
     stock += fridge("zucchini", present=False)
-    result = rank(two_menus, stock)
+    result = rank(two_menus, stock, stock_mode="ready_only")
     assert result["candidates"] == []
     assert result["exhausted"] is False  # menus passed the filters; the fridge is short
     assert ids(result["almost"]) == ["C007", "C001"]
@@ -71,39 +111,29 @@ def test_none_makeable_lists_near_misses_fewest_short_first(two_menus):
     assert c001["stock"]["missing"] == ["zucchini"]
 
 
-def test_nothing_confirmed_keeps_the_old_order(two_menus):
-    for stock in ([], fridge("egg", "onion", present=None)):
-        assert rank(two_menus, stock) == rank(two_menus)
+# --- both ---
 
 
-def test_unknown_is_not_missing_but_not_confirmed_either(two_menus):
-    assert ids(rank(two_menus, fridge(*C007_ROWS[:3]))["almost"]) == ["C007"]
+@pytest.mark.parametrize("mode", ["bonus", "ready_only"])
+def test_seasoning_is_left_out(two_menus, mode):
+    result = rank(two_menus, fridge("soy_sauce", "sugar", "garlic", "oil"), stock_mode=mode)
+    assert all(not c["stock"]["have"] for c in result["candidates"])
 
 
-def test_seasoning_alone_makes_nothing(two_menus):
-    result = rank(two_menus, fridge("soy_sauce", "sugar", "garlic", "oil"))
-    assert result["candidates"] == []
-
-
-def test_stock_never_brings_back_a_filtered_menu(two_menus):
-    result = rank(two_menus, fridge(*set(C001_ROWS + C007_ROWS)), excluded_ingredient_ids=["egg"])
+@pytest.mark.parametrize("mode", ["bonus", "ready_only"])
+def test_stock_never_brings_back_a_filtered_menu(two_menus, mode):
+    result = rank(two_menus, fridge(*BOTH), excluded_ingredient_ids=["egg"], stock_mode=mode)
     assert ids(result["candidates"]) == ["C001"]
-    assert result["almost"] == []
-
-
-def test_scored_order_uses_the_same_fridge_rule(two_menus):
-    result = rank(two_menus, fridge(*C007_ROWS), score_version=SCORE_VERSION)
-    assert ids(result["candidates"]) == ["C007"]
-    assert "stock" in result["scoring"]["inputs"]
 
 
 @pytest.mark.parametrize(
-    "rows",
+    "rows, mode",
     [
-        fridge("egg") + fridge("egg", present=False),
-        [{"ingredient_id": "egg", "present": "yes"}],
+        (fridge("egg") + fridge("egg", present=False), "bonus"),
+        ([{"ingredient_id": "egg", "present": "yes"}], "bonus"),
+        (fridge("egg"), "filter"),
     ],
 )
-def test_bad_stock_rows_are_refused(two_menus, rows):
+def test_bad_input_is_refused(two_menus, rows, mode):
     with pytest.raises(ValueError):
-        rank(two_menus, rows)
+        rank(two_menus, rows, stock_mode=mode)

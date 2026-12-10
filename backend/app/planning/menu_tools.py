@@ -115,6 +115,9 @@ def _presence_index(rows):
 
 
 ALMOST_GAP = 2  # #348: "재료 1~2개만 사거나 확인하면 되는 메뉴"
+# #351 R5: "bonus" (P2, default) reorders the same candidates by confirmed stock;
+# "ready_only" keeps only menus whose ingredients are all confirmed (comparison arm).
+STOCK_MODES = ("bonus", "ready_only")
 
 
 def _stock_index(rows):
@@ -143,6 +146,14 @@ def _stock_split(combo, cond, fridge):
             row["ingredient_id"]
         )
     return split
+
+
+def _stock_share(item):
+    """P2: the share of the menu's counted ingredients the parent confirmed in the
+    fridge. Missing and unknown rows add nothing and take nothing away."""
+    stock = item["stock"]
+    total = len(stock["have"]) + len(stock["missing"]) + len(stock["unknown"])
+    return Fraction(len(stock["have"]), total) if total else Fraction(0)
 
 
 def _stock_gap(item):
@@ -221,6 +232,7 @@ class R3MenuTools:
         shown_menu_ids: Iterable[str] = (),
         score_version: str | None = None,
         stock: Iterable[Mapping[str, Any]] | None = None,
+        stock_mode: str = "bonus",
     ) -> dict[str, Any]:
         """Return latest reviewed menu candidates before asking for photos.
 
@@ -235,23 +247,29 @@ class R3MenuTools:
         are menus already shown in this job (parent refresh); ``exhausted`` is true
         when menus pass the filters but every one of them was already shown.
 
-        ``stock`` (#348 proposal, R5 decision pending) is the fridge as the parent
-        confirmed it: rows ``{ingredient_id, present}`` with ``present`` true, false or
-        null. The caller drops stale confirmations. When given, each candidate gets
-        ``stock`` (``have``/``missing``/``unknown`` ingredient IDs; seasoning and
-        optional garnish excluded, the challenge vegetable included)
-        and only menus whose every counted ingredient is confirmed in the fridge
-        stay candidates; the filters, the favorite/new-menu slots and the limit
-        apply to them as before. When none can be made, ``almost`` lists up to
-        ``CANDIDATE_LIMIT`` menus short by 1~``ALMOST_GAP`` ingredients (fewest
-        first) so the parent can buy or confirm them; otherwise ``almost`` is
-        empty. With no row confirmed true or false the stock is ignored and the
-        result is the one without ``stock``. An ingredient not listed is unknown,
-        never missing: it keeps a menu
-        out of the candidates only because it is not confirmed.
+        ``stock`` (#348·#351, off until the graph passes it) is the fridge as the
+        parent confirmed it: rows ``{ingredient_id, present}`` with ``present`` true,
+        false or null. The caller drops stale confirmations. When given, each
+        candidate gets ``stock`` (``have``/``missing``/``unknown`` ingredient IDs;
+        seasoning and optional garnish excluded, the challenge vegetable included)
+        and ``stock_ready`` (every counted ingredient confirmed: "필요 재료 확인됨").
+        ``stock_mode`` (``STOCK_MODES``):
+
+        - ``bonus`` (P2, default): the same candidates as without ``stock``, the menus
+          using a larger share of confirmed ingredients first; the order above breaks
+          ties. Missing or unknown rows never lower a menu or drop it.
+        - ``ready_only`` (comparison arm): only ``stock_ready`` menus are candidates;
+          when none is, ``almost`` lists up to ``CANDIDATE_LIMIT`` menus short by
+          1~``ALMOST_GAP`` ingredients, fewest first.
+
+        In both modes the filters, the favorite/new-menu slots and the limit stay.
+        With no row confirmed true or false the stock is ignored and the result is
+        the one without ``stock``. An ingredient not listed is unknown, never missing.
         """
         if score_version is not None and score_version != SCORE_VERSION:
             raise ValueError(f"unsupported score_version {score_version!r}")
+        if stock_mode not in STOCK_MODES:
+            raise ValueError(f"unknown stock_mode {stock_mode!r}")
         scored = score_version is not None
         cond = self._conditions(conditions, excluded_ingredient_ids)
         fridge = None if stock is None else _stock_index(stock)
@@ -296,6 +314,7 @@ class R3MenuTools:
             }
             if fridge is not None:
                 item["stock"] = _stock_split(combo, cond, fridge)
+                item["stock_ready"] = not _stock_gap(item)
             if scored:
                 item["score"] = self._score(
                     combo, cond, confirm, favorites, recent_list, counts, last
@@ -319,9 +338,10 @@ class R3MenuTools:
             eligible.sort(key=_legacy_order(Counter(recent_list), counts))
         any_eligible = bool(eligible)
         almost = []
-        if fridge is not None:
-            # #348: the fridge decides. Unconfirmed rows keep a menu out of the
-            # candidates; the order above breaks ties among the near misses.
+        if fridge is not None and stock_mode == "bonus":
+            eligible.sort(key=lambda item: -_stock_share(item))  # stable: ties keep order
+        elif fridge is not None:
+            # Comparison arm: unconfirmed rows keep a menu out of the candidates.
             almost = sorted(
                 (item for item in eligible if 0 < _stock_gap(item) <= ALMOST_GAP),
                 key=_stock_gap,
@@ -346,7 +366,7 @@ class R3MenuTools:
             "exhausted": passed > 0 and not any_eligible,
             "scoring": scoring,
         }
-        if fridge is not None:
+        if fridge is not None and stock_mode == "ready_only":
             result["almost"] = [] if selected else almost[:CANDIDATE_LIMIT]
         return result
 
