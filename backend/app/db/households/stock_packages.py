@@ -1,0 +1,100 @@
+"""Store each package's parent-confirmed label without changing stock quantities."""
+
+from contextlib import closing
+from datetime import UTC, date
+
+from pymysql.connections import Connection
+
+from app.db.households.stock import StockVersionConflict, lock_parent_household
+
+
+class StockIngredientNotFound(Exception):
+    """No registered stock entry exists for this ingredient."""
+
+
+_SELECT = """
+SELECT package_id, barcode, report_number, label_kind, label_date, version, updated_at
+FROM household_stock_package
+WHERE household_id = %s AND ingredient_id = %s
+"""
+
+
+def _package(row: tuple) -> dict:
+    package, barcode, report, kind, day, version, updated_at = row
+    return {
+        "package_id": package,
+        "barcode": barcode,
+        "report_number": report,
+        "label": {"kind": kind, "date": day} if kind is not None else None,
+        "version": version,
+        "updated_at": updated_at.replace(tzinfo=UTC),
+    }
+
+
+def _require_stock(cursor, household_id: str, ingredient_id: str) -> None:
+    cursor.execute(
+        "SELECT 1 FROM household_ingredient_stock WHERE household_id=%s AND ingredient_id=%s",
+        (household_id, ingredient_id),
+    )
+    if cursor.fetchone() is None:
+        raise StockIngredientNotFound
+
+
+def read_stock_packages(
+    connection: Connection, household_id: str, ingredient_id: str
+) -> list[dict]:
+    with closing(connection.cursor()) as cursor:
+        _require_stock(cursor, household_id, ingredient_id)
+        cursor.execute(_SELECT + " ORDER BY package_id", (household_id, ingredient_id))
+        return [_package(row) for row in cursor.fetchall()]
+
+
+def write_stock_package(
+    connection: Connection,
+    *,
+    household_id: str,
+    user_id: str,
+    ingredient_id: str,
+    package_id: str,
+    expected_version: int,
+    barcode: str | None,
+    report_number: str | None,
+    label_kind: str | None,
+    label_date: date | None,
+) -> dict:
+    scope = household_id, ingredient_id, package_id
+    fields = barcode, report_number, label_kind, label_date
+    connection.begin()
+    try:
+        with closing(connection.cursor()) as cursor:
+            lock_parent_household(cursor, household_id, user_id)
+            _require_stock(cursor, household_id, ingredient_id)
+            read_package = _SELECT + " AND package_id=%s"
+            cursor.execute(read_package, scope)
+            row = cursor.fetchone()
+            version = row[5] if row else 0
+            if expected_version != version and not (
+                row and expected_version == version - 1 and row[1:5] == fields
+            ):
+                raise StockVersionConflict
+            if not row or row[1:5] != fields:
+                cursor.execute(
+                    """
+                    INSERT INTO household_stock_package (
+                        household_id, ingredient_id, package_id, barcode, report_number,
+                        label_kind, label_date, version, updated_at
+                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, UTC_TIMESTAMP(6)) AS new
+                    ON DUPLICATE KEY UPDATE barcode=new.barcode, report_number=new.report_number,
+                        label_kind=new.label_kind, label_date=new.label_date,
+                        version=new.version, updated_at=new.updated_at
+                    """,
+                    (*scope, *fields, version + 1),
+                )
+                cursor.execute(read_package, scope)
+                row = cursor.fetchone()
+            package = _package(row)
+        connection.commit()
+        return package
+    except Exception:
+        connection.rollback()
+        raise

@@ -9,6 +9,7 @@ services:
     environment:
       AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-ap-northeast-2}
       ONEEAT_NEIS_API_KEY: ${ONEEAT_NEIS_API_KEY:-}
+      ONEEAT_FOODSAFETY_API_KEY: ${ONEEAT_FOODSAFETY_API_KEY:-}
       ONEEAT_PHOTO_BUCKET: ${ONEEAT_PHOTO_BUCKET:-}
       ONEEAT_JWT_KEY_FILE: /run/secrets/oneeat_jwt_key
       ONEEAT_INVITATION_KEY_FILE: /run/secrets/oneeat_invitation_key

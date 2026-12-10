@@ -240,6 +240,13 @@ B는 저녁 승인과 함께 아이별 작업을 생성하고, 저녁 계획 응
 - 부모가 오늘 승인한 오늘 저녁 계획을 레시피 분량대로 사용했다고 확인하면 `PUT /households/{hid}/stock/recipe-use/{plan_id}`는 `{confirmed: true}`를 받고 승인 저장본의 고정 분량을 추정 차감한다. 두 날짜는 한국 시간 기준이다. `to_buy: true`인 재료와 저장된 수량이 없거나 승인 후 새로 잰 양은 차감하지 않는다. 단위 불일치·범위·차감할 양 부족도 건너뛴다. 양이 0으로 계산되어도 부모의 ‘없음’ 확인으로 바꾸지 않는다. 차감이 없는 확인도 빈 영수증으로 한 번만 기록한다. `GET`은 저장된 영수증 또는 미확인 상태인 `null`을 반환한다.
 - 냉장고를 거치지 않고 산 재료를 사용해도 저녁 계획은 기존의 재료 확인과 장보기 경로로 진행한다. 다 썼으면 재고 등록이 필요 없고, 남았다면 부모가 남은 양만 등록할 수 있다.
 
+#### 포장 식품 표시 날짜 기록 (#366)
+
+- 부모 전용 `GET /households/{hid}/stock/product-lookup?barcode=…` 또는 `?report_number=…`은 식품안전나라 C005(유통바코드) 또는 I1250(품목제조보고번호)을 정확 일치로 조회한다. 둘 중 하나만 보낸다. 문자열의 앞 0은 유지한다. 응답은 `{source: "food_safety_korea", items, truncated}`이고 각 항목에 `report_number`, `barcode`(품목번호 경로는 `null`), `product_name`, `manufacturer`, `reference_period_text`가 있다. 미매칭은 빈 배열, 키 미설정·제공처 장애는 `503 PRODUCT_LOOKUP_UNAVAILABLE`이다.
+- `GET /households/{hid}/stock/{ingredient_id}/packages`는 등록 재고에 연결된 포장 목록을 반환한다. `PUT /households/{hid}/stock/{ingredient_id}/packages/{package_id}`는 포장별 UUID와 `{expected_version, barcode?, report_number?, label}`을 받는다. 새 포장의 `expected_version`은 0, 수정할 때는 직전에 받은 버전이다. 직전 저장의 같은 입력을 재시도하면 같은 버전을 반환한다. 충돌은 409, 등록 재고가 없으면 `404 STOCK_INGREDIENT_NOT_FOUND`다.
+- 부모가 확인한 `label: {"kind":"use_by","date":"2026-12-30"}` 또는 `sell_by`만 저장한다. 날짜를 확인하지 않았거나 지우려면 `label: null`을 보낸다. 저장 응답은 `{package_id, barcode, report_number, label, version, updated_at}`이다. 동일 식품의 포장마다 새 UUID를 사용한다. 이 API는 날짜 메모를 기록하며 수량·재고 유무에 따라 날짜를 자동 변경하거나 복사하지 않는다.
+- 품목 기준 기간은 조회 참고용 원문이다. API 조회가 실패해도 표시 날짜를 직접 입력할 수 있다. 날짜 자동 추정, OCR 후보 자동 저장, 제조일 저장과 섭취 안전 판정은 하지 않는다. 응답은 `no-store`다.
+
 #### 추정 재고와 확인 후속안 (#97·#329, 자동 추정 API 미확정)
 
 - 부모가 저장한 유무·확인 시각과 영상·장보기·조리에서 얻은 추정 사건을 따로 기록한다. 장보기 체크와 저녁 승인만으로 반입·사용을 확정하지 않는다. 조리 완료를 확인하고 수량·단위 근거가 일치할 때만 사용 추정을 만든다. 같은 신호를 재전송해도 사건은 한 번만 반영한다.

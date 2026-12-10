@@ -69,7 +69,7 @@ def _entry(row: tuple) -> StockEntry:
     )
 
 
-def _lock_parent_household(cursor, household_id: str, user_id: str) -> None:
+def lock_parent_household(cursor, household_id: str, user_id: str) -> None:
     cursor.execute(
         "SELECT role FROM household_membership "
         "WHERE household_id = %s AND user_id = %s AND revoked_at IS NULL FOR SHARE",
@@ -107,7 +107,7 @@ def write_stock(
     connection.begin()
     try:
         with closing(connection.cursor()) as cursor:
-            _lock_parent_household(cursor, household_id, user_id)
+            lock_parent_household(cursor, household_id, user_id)
             cursor.execute(
                 "SELECT version FROM household_ingredient_stock "
                 "WHERE household_id = %s AND ingredient_id = %s",
@@ -178,7 +178,7 @@ def apply_recipe_stock_use(
     connection.begin()
     try:
         with closing(connection.cursor()) as cursor:
-            _lock_parent_household(cursor, household_id, user_id)
+            lock_parent_household(cursor, household_id, user_id)
             previous = read_recipe_stock_use(connection, household_id, plan_id)
             if previous is not None:
                 result = previous
