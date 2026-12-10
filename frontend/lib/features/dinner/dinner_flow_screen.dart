@@ -688,6 +688,21 @@ class _ResolveViewState extends State<ResolveView> {
       return hash != null && hashesByProduct[product]?.length == 1 &&
           _canConfirmMock(item) && !_res.containsKey(item['ingredient_id']);
     }).toList();
+    final unanswered = items.where((item) => !_res.containsKey(item['ingredient_id']));
+    final bulkChoices = [
+      for (final (value, label) in const [
+        ('exclude', '남은 재료 모두 빼기'),
+        ('unresolved', '남은 재료 모두 모르겠어요'),
+      ])
+        (
+          value,
+          label,
+          unanswered
+              .where((item) => (item['allowed'] as List? ?? const []).contains(value))
+              .map((item) => item['ingredient_id'] as String)
+              .toList(),
+        ),
+    ].where((choice) => choice.$3.length > 1).toList();
     final ready = items.isNotEmpty && items.every((item) => _res.containsKey(item['ingredient_id']));
     final canSendBulk = bulk.isNotEmpty &&
         _res.values.every((value) => value == 'label_checked_ok') &&
@@ -699,6 +714,25 @@ class _ResolveViewState extends State<ResolveView> {
           const SizedBox(height: 6),
           Text('제품 포장의 표시를 직접 보고 골라 주세요. 등록된 알레르기 재료는 여기서 해제할 수 없어요.', style: T.c13m),
           const SizedBox(height: 16),
+          if (bulkChoices.isNotEmpty) ...[
+            Text('아직 고르지 않은 재료에만 적용해요.', style: T.c13m),
+            const SizedBox(height: 8),
+            for (final (value, label, ids) in bulkChoices) ...[
+              Btn(
+                '$label (${ids.length}개)',
+                sec: true,
+                fontSize: 15,
+                onTap: widget.runner.sending
+                    ? null
+                    : () => setState(() {
+                          for (final id in ids) {
+                            _res.putIfAbsent(id, () => value);
+                          }
+                        }),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ],
           for (final group in groups.values) ...[_productCard(group), const SizedBox(height: 12)],
           if (bulk.isNotEmpty && !canSendBulk) ...[
             Text(
