@@ -42,6 +42,7 @@ from typing import Any, Literal, Protocol, TypedDict
 from langgraph.graph import StateGraph
 from langgraph.types import interrupt
 
+from app.graphs import agent_log
 from app.tools.errors import VisionUnavailable
 
 # Proposal (fridge_vision.md section 5): retakes + questions before the final one.
@@ -99,6 +100,8 @@ class FridgeCheckState(TypedDict, total=False):
     fridge_decision: dict[str, Any] | None
     # Supervisor agent log (#328): source, rule vs chosen action, latency. Never shown on screen.
     supervisor_decisions: list[dict[str, Any]]
+    # Every agent, parent and code step of the job (``app.graphs.agent_log``, #328).
+    agent_messages: list[dict[str, Any]]
 
 
 def pending_ingredients(state: FridgeCheckState) -> list[dict[str, str]]:
@@ -325,6 +328,7 @@ def add_fridge_check_nodes(builder: StateGraph, tools: FridgeCheckTools, exit_to
         decision = decide(photo, vision, quality_reason, rounds, manual=manual)
         update: dict[str, Any] = {"stage": "decide_fridge"}
         supervisor = getattr(tools, "fridge_supervisor", None)
+        entry = None
         if supervisor is not None:
             options = fridge_supervisor.fridge_options(
                 photo, vision, quality_reason, rounds, manual=manual
@@ -336,6 +340,10 @@ def add_fridge_check_nodes(builder: StateGraph, tools: FridgeCheckTools, exit_to
                     *(state.get("supervisor_decisions") or []),
                     {**entry, "round": rounds},
                 ]
+        update["agent_messages"] = agent_log.appended(
+            state,
+            agent_log.a6_message(fridge_supervisor.action_label(decision), entry, rounds),
+        )
         # The budget is counted from the chosen move, the same way for rules and AI.
         counted = decision["action"] == "retake" or (
             decision["action"] == "ask" and not decision["final"] and decision.get("counted", True)

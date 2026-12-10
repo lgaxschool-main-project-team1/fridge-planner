@@ -15,6 +15,7 @@ from app.jobs.worker_claim import ClaimedJob
 from app.planning.catalog import Catalog, load_catalog
 from app.planning.menu_tools import R3MenuTools
 from app.planning.school_meal import build_school_meal
+from app.tools.alternative_agents_ai import OpenAIAlternativeAgents
 from app.tools.errors import PlateCleanupNotQueued
 from app.tools.fridge_supervisor_ai import OpenAIFridgeSupervisor
 from app.tools.images.fridge import FridgePhotoTools
@@ -63,6 +64,8 @@ class DinnerPlanTools(R3MenuTools):
         self.fridge_supervisor = OpenAIFridgeSupervisor.from_env()
         # A3 planning agent (#328): on only with ONEEAT_PLANNER_AI=on.
         self.menu_planner = OpenAIMenuPlanner.from_env()
+        # A7 supervisor/planning/shopping agents (#328): on only with ONEEAT_A7_AI=on.
+        self.alternative_agents = OpenAIAlternativeAgents.from_env()
 
     def _require_household(self, household_id: str) -> None:
         if household_id != self.household_id:

@@ -129,6 +129,41 @@ def test_ai_sees_no_ids_or_allergy_text():
     }
 
 
+BROCCOLI = {"ingredient_id": "broccoli", "name": "브로콜리", "pantry": False}
+
+
+@pytest.mark.parametrize(
+    ("candidate", "vegetable", "expected"),
+    [
+        ({"photo_targets": [BROCCOLI], "manual_ingredients": []}, "브로콜리", True),
+        ({"photo_targets": [], "manual_ingredients": [BROCCOLI]}, "브로콜리", True),
+        ({"photo_targets": [BROCCOLI], "manual_ingredients": []}, "당근", False),
+        ({"photo_targets": [BROCCOLI], "manual_ingredients": []}, None, False),
+        ({}, "브로콜리", False),
+    ],
+)
+def test_challenge_flag_comes_from_r3_ingredients(candidate, vegetable, expected):
+    assert menu_planner.has_challenge_vegetable(candidate, vegetable) is expected
+
+
+def test_ai_sees_the_code_computed_challenge_flag():
+    with_broccoli = {**A, "photo_targets": [BROCCOLI], "manual_ingredients": []}
+    without = {**B, "photo_targets": [], "manual_ingredients": []}
+    menus = menu_planner.planner_menus([with_broccoli, without], "브로콜리")
+    assert [m["has_challenge_vegetable"] for m in menus] == [True, False]
+    assert [m["has_challenge_vegetable"] for m in menu_planner.planner_menus([with_broccoli])] == [
+        False
+    ]
+
+
+def test_plan_order_sends_the_flag_for_the_context_vegetable():
+    planner = ScriptedPlanner([{"order": ["menu_2", "menu_1"], "note": ""}])
+    with_broccoli = {**A, "photo_targets": [BROCCOLI], "manual_ingredients": []}
+    menu_planner.plan_order(planner, [with_broccoli, B], {"challenge_vegetable": "브로콜리"})
+    _, menus = planner.calls[0]
+    assert menus[0]["has_challenge_vegetable"] is True
+
+
 def test_plan_order_without_planner_returns_input():
     assert menu_planner.plan_order(None, [A, B], {}) == ([A, B], None)
 
