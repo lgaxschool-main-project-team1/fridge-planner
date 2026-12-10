@@ -177,7 +177,7 @@ def test_a7_coordinates_visible_options_and_keeps_parent_side_choices(choice):
     )
 
     assert job.pending["kind"] == "choose_alternative"
-    assert [row["id"] for row in job.pending["options"]] == ["shop", "menu:C002", "main_only"]
+    assert [row["id"] for row in job.pending["options"]] == ["menu:C002", "shop", "main_only"]
     (shopping,) = (option for option in agents.options[0] if option["type"] == "shopping")
     assert [item["name"] for item in shopping["items"]] == ["달걀"]
     assert len(tools.a7_calls) == agents.route_calls == 1

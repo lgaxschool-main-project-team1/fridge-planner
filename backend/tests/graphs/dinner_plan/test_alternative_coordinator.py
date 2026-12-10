@@ -122,12 +122,37 @@ def test_one_option_skips_every_call():
     assert [(m["agent"], m["step"], m["source"]) for m in messages] == [("code", "skip", "rule")]
 
 
+def test_menu_recommendation_is_kept_as_is():
+    agents = ScriptedAgents(
+        supervisor_integrate={"recommended": "menu_2", "alternative": "shop", "note": ""}
+    )
+
+    order, messages = run(agents)
+
+    assert order == ["menu:C003", "shop", "menu:C002"]
+    assert "menu_first" not in [m["step"] for m in messages]
+
+
+def test_shopping_recommendation_is_moved_behind_the_menu():
+    agents = ScriptedAgents(
+        supervisor_integrate={"recommended": "shop", "alternative": "menu_2", "note": ""}
+    )
+
+    order, messages = run(agents)
+
+    assert order == ["menu:C003", "shop", "menu:C002"]
+    guard = messages[-1]
+    assert (guard["agent"], guard["step"], guard["source"]) == ("code", "menu_first", "code")
+    assert guard["choice"] == "애호박전 > 장보기"
+
+
 def test_full_coordination_moves_recommendation_and_alternative_to_front():
     agents = ScriptedAgents()
 
     order, messages = run(agents)
 
-    assert order == ["shop", "menu:C002", "menu:C003"]
+    # The supervisor recommended shopping; the code still shows the menu first (PM).
+    assert order == ["menu:C002", "shop", "menu:C003"]
     assert sorted(agents.names()) == sorted(
         [
             "supervisor_route",
@@ -144,9 +169,10 @@ def test_full_coordination_moves_recommendation_and_alternative_to_front():
         ("shopping", "opinion", "ai"),
         ("supervisor", "review", "ai"),
         ("supervisor", "integrate", "ai"),
+        ("code", "menu_first", "code"),
     ]
-    assert messages[-1]["same_as_rule"] is False
-    assert messages[-1]["reason"] == "원래 메뉴를 살릴 수 있어요"
+    assert messages[-2]["same_as_rule"] is False
+    assert messages[-2]["reason"] == "원래 메뉴를 살릴 수 있어요"
     assert dict(agents.calls)["supervisor_integrate"]["opinions"] == [
         {"agent": "planner", "option_ref": "menu_1", "note": "확인 질문이 적어요"},
         {
@@ -247,7 +273,7 @@ def test_supervisor_receives_computed_group_and_question_comparisons(
 
     order, _ = a7.coordinate(agents, alternatives, context, NAMES)
 
-    assert order == ["shop", "menu:C002", "menu:C003", "menu:C004"]
+    assert order == ["menu:C002", "shop", "menu:C003", "menu:C004"]
     calls = dict(agents.calls)
     review = calls["supervisor_review"]
     assert (
@@ -506,14 +532,14 @@ def test_switch_on_reorders_the_same_options_only():
     off_ids = [option["id"] for option in off.pending["options"]]
     on_ids = [option["id"] for option in on.pending["options"]]
     assert off_ids == ["menu:C002", "menu:C003", "shop"]
-    assert on_ids == ["shop", "menu:C002", "menu:C003"]
+    assert on_ids == ["menu:C002", "shop", "menu:C003"]
     # Same option payloads, only the order differs; no new fields.
     assert sorted(off.pending["options"], key=lambda o: o["id"]) == sorted(
         on.pending["options"], key=lambda o: o["id"]
     )
     assert on.pending.keys() == {"kind", "options"}
     messages = graph_state(runner, on)["agent_messages"]
-    assert messages[-1]["step"] == "integrate"
+    assert [m["step"] for m in messages[-2:]] == ["integrate", "menu_first"]
 
 
 def test_failure_shows_the_r3_order():
@@ -564,7 +590,7 @@ def test_single_option_round_is_logged_but_not_asked():
 
     # One menu plus shopping is two options: coordinated without a planning call.
     assert "plan_pick" not in agents.names()
-    assert [o["id"] for o in job.pending["options"]][0] == "shop"
+    assert [o["id"] for o in job.pending["options"]] == ["menu:C002", "shop"]
     picks = [m for m in graph_state(runner, job)["agent_messages"] if m["step"] == "pick"]
     assert picks[0]["source"] == "rule"
 
@@ -612,6 +638,7 @@ def test_record_reads_as_one_flow_from_a3_to_a9():
         ("A7", "shopping", "opinion", "ai", "recommend_buy"),
         ("A7", "supervisor", "review", "ai", "accept"),
         ("A7", "supervisor", "integrate", "ai", "장보기 > 달걀 볶음밥"),
+        ("A7", "code", "menu_first", "code", "달걀 볶음밥 > 장보기"),
         ("A7", "parent", "choose", "parent", "shop"),
         ("A8", "verifier", "recheck", "code", "ok"),
         ("A9", "parent", "approve", "parent", "approved"),
