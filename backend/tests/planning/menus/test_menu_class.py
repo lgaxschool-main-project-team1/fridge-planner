@@ -171,6 +171,34 @@ def test_only_a_soup_type_staple_is_a_main():
     assert menu_class.classify(steamed, record, KINDS)["course"] == "side"
 
 
+def test_one_protein_kind_split_over_rows_counts_together():
+    """떡갈비찜: 돼지고기 50 + 쇠고기 30 (육류 80) outweigh 가래떡 60; vegetables never add up."""
+    kinds = KINDS | {"pork": "육류", "rice_cake": "곡류·면·떡", "onion": "채소"}
+    combo, record = _combo("떡갈비찜", "반찬", [("pork", 50), ("beef", 30), ("rice_cake", 60)])
+    got = menu_class.classify(combo, record, kinds)
+    assert (got["course"], got["main_ingredient_id"]) == ("main", "pork")
+    combo, record = _combo("소고기채소볶음", "반찬", [("beef", 60), ("radish", 50), ("onion", 50)])
+    assert menu_class.classify(combo, record, kinds)["main_ingredient_id"] == "beef"
+
+
+def test_a_cooking_liquid_is_not_the_main_ingredient():
+    """오렌지주스 200 g marinates 닭가슴살 150 g; it counts only when nothing else is weighed."""
+    kinds = KINDS | {"juice": "과일"}
+    combo, record = _combo("닭가슴살스테이크", "반찬", [("beef", 150), ("juice", 200)])
+    combo["ingredients"][1]["name"] = "오렌지주스"
+    assert menu_class.classify(combo, record, kinds)["course"] == "main"
+    combo["ingredients"] = combo["ingredients"][1:]
+    assert menu_class.classify(combo, record, kinds)["main_ingredient_id"] == "juice"
+
+
+def test_keep_reads_only_the_dish_after_a_side_part():
+    combo, record = _combo("매실장아찌와 과메기구이", "반찬", [("cod", 60)])
+    got = menu_class.classify(combo, record, KINDS)
+    assert (got["keep"], got["course"]) == (False, "main")
+    combo, record = _combo("과메기를 곁들인 무장아찌", "반찬", [("cod", 60)])
+    assert menu_class.classify(combo, record, KINDS)["keep"] is True
+
+
 def test_unweighed_menu_uses_the_ai_main_ingredient():
     combo, record = _combo("코다리 양념구이", "반찬", [])
     combo["ingredients"] = [
@@ -329,3 +357,23 @@ def test_shipped_records_match_the_menus_they_read():
         key = (record["combo_id"], record["version"])
         assert hashes.get(key) == record["content_sha256"], key
     catalog_module.load_catalog(include_imported=True)
+
+
+def test_a_protein_kind_total_wins_a_tie_with_a_later_heavier_row():
+    """육류 50 + 30 = 80 ties 가래떡 80 listed after: the earlier (protein) row wins."""
+    kinds = KINDS | {"pork": "육류", "rice_cake": "곡류·면·떡"}
+    combo, record = _combo("떡갈비찜", "반찬", [("pork", 50), ("beef", 30), ("rice_cake", 80)])
+    got = menu_class.classify(combo, record, kinds)
+    assert (got["course"], got["main_ingredient_id"]) == ("main", "pork")
+
+
+def test_only_a_weighed_liquid_keeps_the_weight_basis():
+    """주스 is the only weighed row: weight, not the AI pick; an unweighed 두유 asks nothing."""
+    kinds = KINDS | {"juice": "과일", "soymilk": "두부·콩"}
+    combo, record = _combo("감자냉채", "반찬", [("juice", 2)])
+    combo["ingredients"][0]["name"] = "파인애플주스"
+    combo["ingredients"].append(
+        {"ingredient_id": "soymilk", "name": "두유", "amount": {"unit": "컵"}}
+    )
+    got = menu_class.classify(combo, record | {"main_ingredient_id": "radish"}, kinds)
+    assert (got["main_ingredient_id"], got["main_ingredient_basis"]) == ("juice", "weight")
