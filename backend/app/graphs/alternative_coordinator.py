@@ -141,6 +141,10 @@ def _review_views(
             "questions_more_than_picked": (
                 menu["questions_before_cooking"] - picked["questions_before_cooking"]
             ),
+            # A repick for lunch overlap should not land on another lunch-group menu (#358 R6).
+            "same_as_lunch": (
+                menu["main_food_group"] in lunch if lunch and menu["main_food_group"] else None
+            ),
         }
         for menu in others
     ]
