@@ -1,4 +1,4 @@
-// '추천 메뉴 더 보기'(새 화면 디자인 v12): 시연 모드 홈 링크와 메뉴 담기 → 바구니 → 재료 준비 → 레시피 흐름.
+// '추천 메뉴 더 보기'(새 화면 디자인 v12): 시연 모드 홈 링크와 메뉴 담기 → 바구니 → 레시피 흐름.
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,11 +10,11 @@ import 'package:mobile/features/menu_more/menu_more_screen.dart';
 import 'package:mobile/features/today/today_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-Future<MenuMoreStore> _pump(WidgetTester tester) async {
+Future<MenuMoreStore> _pump(WidgetTester tester, {bool sideSheet = false}) async {
   tester.view.physicalSize = const Size(1236, 7800);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-  final store = MenuMoreStore();
+  final store = MenuMoreStore(null, sideSheet);
   addTearDown(store.dispose);
   await tester.pumpWidget(
     MaterialApp(
@@ -90,8 +90,18 @@ void main() {
     await tester.pump(const Duration(seconds: 3)); // 토스트 타이머 정리
   });
 
-  testWidgets('메인을 담으면 어울리는 사이드 시트가 열리고, 담은 수가 바구니에 반영된다', (tester) async {
+  testWidgets('기본(12/14 제출): 메인을 담아도 사이드 시트가 열리지 않는다', (tester) async {
     final s = await _pump(tester);
+    await _tap(tester, _cardBtn('고등어구이', '담기'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(find.text('고등어구이와 어울리는 사이드'), findsNothing, reason: '반찬 담기는 제출 뒤 후속(#339)');
+    expect(s.basket, ['M01']);
+    await tester.pump(const Duration(seconds: 3)); // 토스트 타이머 정리
+  });
+
+  testWidgets('사이드 시트를 켜면 메인을 담을 때 어울리는 사이드 시트가 열리고, 담은 수가 바구니에 반영된다', (tester) async {
+    final s = await _pump(tester, sideSheet: true);
     await _tap(tester, _cardBtn('고등어구이', '담기'));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
@@ -124,7 +134,7 @@ void main() {
     await tester.pump(const Duration(seconds: 3)); // 토스트 타이머 정리
   });
 
-  testWidgets('바구니 → 재료 확인 준비 → 레시피를 차례로 보고 마치면 처음 화면으로 돌아간다', (tester) async {
+  testWidgets('바구니 → 레시피(필요한 재료·조리 순서)를 차례로 보고 마치면 처음 화면으로 돌아간다', (tester) async {
     final s = await _pump(tester);
     s.add(s.byId('M02'));
     s.add(s.byId('S01'));
@@ -133,17 +143,17 @@ void main() {
     await _tap(tester, find.byWidgetPredicate((w) => w is Tap && w.label == '레시피 바구니, 2개 담김'));
     expect(find.text('메인 1'), findsOneWidget);
     expect(find.text('사이드 1'), findsOneWidget);
-    await _tap(tester, find.text('2개 메뉴로 다음 단계'));
+    await _tap(tester, find.text('2개 메뉴로 요리 시작하기'));
 
-    expect(find.text('닭고기 채소볶음 · 시금치나물'), findsOneWidget);
-    expect(find.text('사진으로 확인할 재료'), findsOneWidget);
-    expect(find.text('양념 한 번에 확인'), findsOneWidget);
+    // 재료 확인 준비 화면 없이 바로 레시피: 필요한 재료 → 조리 순서
+    expect(find.text('재료 확인 준비'), findsNothing);
+    expect(find.text('메인 · 볶음 · 1/2'), findsOneWidget);
+    expect(find.text('필요한 재료'), findsOneWidget);
+    expect(find.text('조리 순서'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('필요한 재료')).dy, lessThan(tester.getTopLeft(find.text('조리 순서')).dy));
     // 재료 칩은 글자 폭만큼이라 한 줄에 이어 붙는다(한 칩이 한 줄을 다 차지하지 않는다)
     expect(tester.getTopLeft(find.text('브로콜리')).dy, tester.getTopLeft(find.text('닭고기')).dy);
     expect(tester.getSize(find.ancestor(of: find.text('닭고기'), matching: find.byType(MoreChip))).width, lessThan(150));
-    await _tap(tester, find.text('요리 시작하기'));
-
-    expect(find.text('메인 · 볶음 · 1/2'), findsOneWidget);
     expect(find.textContaining('어른 몫에만 고춧가루를 넣어요', findRichText: true), findsOneWidget);
     await _tap(tester, find.text('다음 레시피 · 시금치나물'));
     expect(find.text('사이드 · 나물·무침 · 2/2'), findsOneWidget);

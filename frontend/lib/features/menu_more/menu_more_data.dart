@@ -176,13 +176,17 @@ class MoreReview {
 
 /// 메뉴 담기 흐름의 상태: 탭·검색·필터·바구니·검수 기록
 class MenuMoreStore extends ChangeNotifier {
-  MenuMoreStore([List<MoreMenu>? menus]) : menus = menus ?? demoMoreMenus() {
+  MenuMoreStore([List<MoreMenu>? menus, this.sideSheet = false]) : menus = menus ?? demoMoreMenus() {
     for (final x in this.menus) {
       if (x.reviewedAt != null) reviews[x.id] = MoreReview(x.reviewedAt!);
     }
   }
 
   final List<MoreMenu> menus;
+
+  /// 메인을 담을 때 '어울리는 사이드' 시트를 자동으로 열지. 기본은 끔:
+  /// 12/14 제출 시연에서 반찬 담기는 후속으로 둔다(#339 R5 결정 3번). 제출 뒤 #349 흐름에 맞춰 다시 켠다.
+  final bool sideSheet;
   final Map<String, MoreReview> reviews = {};
   final List<String> basket = [];
   String tab = 'main';

@@ -1,4 +1,4 @@
-// '추천 메뉴 더 보기' 흐름(새 화면 디자인 v12 HTML): 메뉴 담기 → 검수·사이드 시트 → 레시피 바구니 → 재료 확인 준비 → 레시피.
+// '추천 메뉴 더 보기' 흐름(새 화면 디자인 v12 HTML): 메뉴 담기 → 검수(사이드 시트는 기본 끔) → 레시피 바구니 → 레시피(필요한 재료·조리 순서).
 // 시연 모드 전용이다. 가상 데이터로 화면만 보여 주며 저녁 계획 작업(A4~A9)에 응답하지 않는다.
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -586,7 +586,7 @@ class _MenuMoreScreenState extends State<MenuMoreScreen> {
     }
     if (!s.add(x)) return;
     showToast('${x.name}${moreEul(x.name)} 바구니에 담았어요');
-    if (x.isMain) {
+    if (x.isMain && s.sideSheet) {
       s.resetSides();
       Future.delayed(const Duration(milliseconds: 250), () {
         if (mounted) _openSides(x);
@@ -980,10 +980,11 @@ class MoreBasketScreen extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
                 child: Btn(
-                  '${items.length}개 메뉴로 다음 단계',
+                  '${items.length}개 메뉴로 요리 시작하기',
+                  // 재료 확인 준비 화면 없이 바로 레시피로: 메뉴마다 필요한 재료와 조리 순서를 보여 준다
                   onTap: items.isEmpty
                       ? null
-                      : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MorePrepScreen(store: store))),
+                      : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MoreCookScreen(store: store))),
                 ),
               ),
             ],
@@ -1022,81 +1023,6 @@ class MoreBasketScreen extends StatelessWidget {
               ],
             ),
           ),
-      ],
-    ),
-  );
-}
-
-// ───────────────── 재료 확인 준비 ─────────────────
-
-class MorePrepScreen extends StatelessWidget {
-  const MorePrepScreen({super.key, required this.store});
-  final MenuMoreStore store;
-
-  @override
-  Widget build(BuildContext context) {
-    final items = store.basketItems;
-    final seen = <String>{};
-    final food = <String>[];
-    final pantry = <String>[];
-    for (final x in items) {
-      for (final i in x.ingredients) {
-        if (!seen.add(i.name)) continue;
-        (i.pantry ? pantry : food).add(i.name);
-      }
-    }
-    return Scaffold(
-      backgroundColor: C.bg,
-      body: SafeArea(
-        child: Column(
-          children: [
-            const SubTop('재료 확인 준비'),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-                children: [
-                  Text('담은 메뉴 ${items.length}개', style: T.c13m),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4, bottom: 16),
-                    child: Text(items.map((x) => x.name).join(' · '), style: T.s(20, 29, w: FontWeight.w700)),
-                  ),
-                  if (food.isNotEmpty) _box('사진으로 확인할 재료', '묶음 전체에서 최대 6개', food.take(6).toList(), C.infoChipBg, C.infoChipInk),
-                  if (food.length > 6) _box('있어요/없어요로 물어볼 재료', '사진 없이 한 탭으로 확인해요', food.skip(6).toList(), C.subtle, C.ink),
-                  if (pantry.isNotEmpty) _box('양념 한 번에 확인', '기본 양념은 묶어서 한 번만 물어봐요', pantry, C.beige, C.mute),
-                  Text('겹치는 재료는 한 번만 확인해요. 승인 전에 바구니 전체의 알레르기와 분량을 다시 검사해요.', style: T.c12m),
-                  const SizedBox(height: 6),
-                  const Align(alignment: Alignment.centerLeft, child: SourceBadge(SourceKind.mock)),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-              child: Btn(
-                '요리 시작하기',
-                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MoreCookScreen(store: store))),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _box(String title, String sub, List<String> names, Color bg, Color fg) => Container(
-    margin: const EdgeInsets.only(bottom: 12),
-    padding: const EdgeInsets.all(20),
-    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: T.s(17, 25.5, w: FontWeight.w700)),
-        Text(sub, style: T.c12m),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [for (final n in names) MoreChip(n, bg: bg, fg: fg, height: 30)],
-        ),
       ],
     ),
   );
@@ -1244,7 +1170,7 @@ class _MoreCookScreenState extends State<MoreCookScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('재료', style: T.s(15, 22, w: FontWeight.w700)),
+                          Text('필요한 재료', style: T.s(15, 22, w: FontWeight.w700)),
                           const SizedBox(height: 8),
                           Wrap(spacing: 6, runSpacing: 6, children: [for (final g in ings) MoreChip(g.name)]),
                           if (pantry.isNotEmpty) ...[
