@@ -83,6 +83,14 @@ def test_a_soup_main_gets_no_soup_side(seed_tools):
     assert "soup" not in [s["place"] for s in result["sides"]]
 
 
+def test_a_staple_soup_main_gets_no_soup_side(seed_tools):
+    """면상: 떡국·국수 replace rice and 국, so no 국 is offered beside them."""
+    tools, _ = seed_tools
+    main = next(c for c in tools.catalog.combos if c["combo_id"] == "C001")
+    main["name"], main["cooking_type"] = "미역 떡국", "국"
+    assert "soup" not in [s["place"] for s in tools.recommend_sides(cond(), "C001")["sides"]]
+
+
 def test_places_already_in_the_basket_are_skipped(seed_tools):
     tools, combos = seed_tools
     soup = eligible(combos, "soup")[0]["combo_id"]
