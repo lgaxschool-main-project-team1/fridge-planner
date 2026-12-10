@@ -145,6 +145,15 @@ def test_full_coordination_moves_recommendation_and_alternative_to_front():
     ]
     assert messages[-1]["same_as_rule"] is False
     assert messages[-1]["reason"] == "원래 메뉴를 살릴 수 있어요"
+    assert dict(agents.calls)["supervisor_integrate"]["opinions"] == [
+        {"agent": "planner", "option_ref": "menu_1", "note": "확인 질문이 적어요"},
+        {
+            "agent": "shopping",
+            "option_ref": "shop",
+            "opinion": "recommend_buy",
+            "note": "한 가지만 사면 돼요",
+        },
+    ]
 
 
 def test_agents_see_names_not_ids():
@@ -202,6 +211,9 @@ def test_plan_only_route_skips_the_shopping_agent():
     order, _ = run(agents)
 
     assert "shop_opinion" not in agents.names()
+    assert dict(agents.calls)["supervisor_integrate"]["opinions"] == [
+        {"agent": "planner", "option_ref": "menu_1", "note": "확인 질문이 적어요"}
+    ]
     assert order == ["menu:C003", "menu:C002", "shop"]
 
 
@@ -223,7 +235,7 @@ def test_repick_happens_once_from_the_remaining_menus():
     agents = ScriptedAgents(
         supervisor_review={"decision": "repick", "note": "이번 주 곡류가 많아요"},
         plan_pick=[
-            {"menu_ref": "menu_1", "note": ""},
+            {"menu_ref": "menu_1", "note": "확인 질문이 적어요"},
             {"menu_ref": "menu_2", "note": "채소를 채워요"},
         ],
         supervisor_integrate={"recommended": "menu_2", "alternative": "shop", "note": ""},
@@ -240,6 +252,11 @@ def test_repick_happens_once_from_the_remaining_menus():
     first_pick = [args for name, args in agents.calls if name == "plan_pick"][0]
     assert first_pick["feedback"] is None
     assert second_pick["feedback"] == "이번 주 곡류가 많아요"
+    assert dict(agents.calls)["supervisor_integrate"]["opinions"][0] == {
+        "agent": "planner",
+        "option_ref": "menu_2",
+        "note": "채소를 채워요",
+    }
     assert ("planner", "repick", "애호박전") in [
         (m["agent"], m["step"], m["choice"]) for m in messages
     ]

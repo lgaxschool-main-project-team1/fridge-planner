@@ -272,7 +272,8 @@ def _coordinate(
         run.log("supervisor", "route", route, "only replacement menus offered", "rule")
 
     # (2) planning and (3) shopping, in parallel when both are asked.
-    pick_ref, opinion = _plan_and_shop(run, agents, context, menus, items, route)
+    plan, shop = _plan_and_shop(run, agents, context, menus, items, route)
+    pick_ref = plan["menu_ref"] if plan is not None else None
 
     # (4) Accept the pick or ask once for another one from the same list.
     others = [menu for menu in menus if menu["menu_ref"] != pick_ref]
@@ -292,13 +293,12 @@ def _coordinate(
             got = run.call(
                 "planner", "repick", lambda d: agents.plan_pick(feedback, others, deadline=d)
             )
-            ref = got["answer"].get("menu_ref")
+            plan = got["answer"]
+            ref = plan.get("menu_ref")
             if ref not in {menu["menu_ref"] for menu in others}:
                 raise CoordinationFailed("repick outside the remaining menus")
             pick_ref = ref
-            run.log(
-                "planner", "repick", by_ref[ref]["name"], _note(got["answer"]), "ai", got["started"]
-            )
+            run.log("planner", "repick", by_ref[ref]["name"], _note(plan), "ai", got["started"])
 
     # (5) Merge the opinions into one recommendation and one alternative.
     options = [{"option_ref": menu["menu_ref"], "type": "menu", **menu} for menu in menus]
@@ -307,10 +307,17 @@ def _coordinate(
     for option in options:
         option.pop("menu_ref", None)
     opinions: list[dict[str, Any]] = []
-    if pick_ref is not None:
-        opinions.append({"agent": "planner", "option_ref": pick_ref})
-    if opinion is not None:
-        opinions.append({"agent": "shopping", "option_ref": SHOP_REF, "opinion": opinion})
+    if plan is not None:
+        opinions.append({"agent": "planner", "option_ref": pick_ref, "note": _note(plan)})
+    if shop is not None:
+        opinions.append(
+            {
+                "agent": "shopping",
+                "option_ref": SHOP_REF,
+                "opinion": shop["opinion"],
+                "note": _note(shop),
+            }
+        )
     got = run.call(
         "supervisor",
         "integrate",
@@ -348,7 +355,7 @@ def _plan_and_shop(
     menus: list[dict[str, Any]],
     items: list[dict[str, Any]],
     route: str,
-) -> tuple[str | None, str | None]:
+) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
     by_ref = {menu["menu_ref"]: menu for menu in menus}
     ask_plan = len(menus) >= 2
     ask_shop = route == "plan_and_shop"
@@ -376,20 +383,20 @@ def _plan_and_shop(
         if failure is not None:
             raise failure
 
-    pick_ref: str | None = None
-    if ask_plan:
-        pick_ref = answers["plan"].get("menu_ref")
+    plan = answers.get("plan")
+    if plan is not None:
+        pick_ref = plan.get("menu_ref")
         if pick_ref not in by_ref:
             raise CoordinationFailed("pick outside the offered menus")
-        run.log("planner", "pick", by_ref[pick_ref]["name"], _note(answers["plan"]), "ai", started)
+        run.log("planner", "pick", by_ref[pick_ref]["name"], _note(plan), "ai", started)
     elif menus:
-        pick_ref = menus[0]["menu_ref"]
+        plan = {"menu_ref": menus[0]["menu_ref"]}
         run.log("planner", "pick", menus[0]["name"], "only one replacement menu", "rule")
 
-    opinion: str | None = None
-    if ask_shop:
-        opinion = answers["shop"].get("opinion")
+    shop = answers.get("shop")
+    if shop is not None:
+        opinion = shop.get("opinion")
         if opinion not in SHOP_OPINIONS:
             raise CoordinationFailed("shopping opinion not offered")
-        run.log("shopping", "opinion", opinion, _note(answers["shop"]), "ai", started)
-    return pick_ref, opinion
+        run.log("shopping", "opinion", opinion, _note(shop), "ai", started)
+    return plan, shop
