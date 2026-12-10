@@ -69,6 +69,15 @@ def test_detail_exposes_only_public_fields(history, monkeypatch, status):
     row["ingredient_resolutions"] = [{"proof_id": "hidden-proof"}]
     if status == "approved":
         row["child_tip"] = "아이 몫을 먼저 덜어 주세요."
+        row["side_dishes"] = [
+            {
+                "menu_id": "S01",
+                "version": 4,
+                "name": "두부국",
+                "place": "soup",
+                "internal": "hidden",
+            }
+        ]
         row["ingredient_checks"] = [
             {"ingredient_id": "onion", "present": True, "confirmed_by": "hidden"}
         ]
@@ -101,6 +110,9 @@ def test_detail_exposes_only_public_fields(history, monkeypatch, status):
     assert response.json()["approved_at"].endswith("Z")
     if status == "approved":
         assert response.json()["child_tip"] == row["child_tip"]
+        assert response.json()["side_dishes"] == [
+            {"menu_id": "S01", "version": 4, "name": "두부국", "place": "soup", "child_tip": None}
+        ]
         assert response.json()["ingredient_checks"][0]["present"] is True
         ingredient = response.json()["ingredients"][0]
         assert ingredient["need_min"] is None and ingredient["need_max"] is None

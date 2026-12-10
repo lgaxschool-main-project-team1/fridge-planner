@@ -67,8 +67,9 @@ def a3_message(candidates: list[dict[str, Any]], entry: dict[str, Any] | None) -
 def a3_messages(candidates: list[dict[str, Any]], entry: dict[str, Any] | None) -> list[dict]:
     """A3 rows: one per agent call (order, review, reorder), then a fallback row
     when the chain fell back to the R3 order. No calls: the single order row."""
-    steps = (entry or {}).get("steps") or []
-    if not steps:
+    entry = entry or {}
+    steps = entry.get("steps") or []
+    if not steps and entry.get("source") != "rule_fallback":
         return [a3_message(candidates, entry)]
     rows = [
         message(

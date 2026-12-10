@@ -143,7 +143,25 @@ class ProductCheck(BaseModel):
     allowed: list[Literal["declare", "exclude", "unresolved"]]
 
 
+class RecipeStep(BaseModel):
+    no: int
+    text: str
+
+
+class RecipeSplit(BaseModel):
+    after_step: int
+    instruction: str
+
+
+class RecipeSteps(BaseModel):
+    common: list[RecipeStep]
+    adult: list[RecipeStep]
+    child: list[RecipeStep]
+    split: RecipeSplit | None
+
+
 class ReviewedMenuDetail(ReviewedMenu):
+    steps: RecipeSteps
     profile_version: int
     ingredients: list[MenuIngredient]
     product_checks: list[ProductCheck]
@@ -240,12 +258,12 @@ def _can_include_imported(conditions: dict) -> bool:
     return not conditions.get("required_exclusions")
 
 
-def _current_detail(conditions: dict, menu_id: str, menu_version: int) -> dict:
+def _current_detail(conditions: dict, menu_id: str, menu_version: int | None) -> dict:
     tools = _list_tools(include_imported=_can_include_imported(conditions))
     detail = tools.reviewed_menu_detail(conditions, menu_id)
     if detail is None:
         raise MenuNotFound
-    if detail["version"] != menu_version:
+    if menu_version is not None and detail["version"] != menu_version:
         raise MenuConfirmationVersionConflict
     return detail
 
@@ -316,7 +334,7 @@ def get_reviewed_menu(
     menu_id: MenuID,
     response: Response,
     user: User,
-    version: Annotated[int, Query(ge=1, le=2**63 - 1)],
+    version: Annotated[int | None, Query(ge=1, le=2**63 - 1)] = None,
 ) -> ReviewedMenuDetail | JSONResponse:
     household_id = str(hid)
     if error := _access_error(household_id, user):
@@ -338,7 +356,7 @@ def get_reviewed_menu(
                 "profile_version": profile_version,
                 "favorite": menu_id in favorite_menu_ids,
                 "confirmation": menu_confirmation_state(
-                    stored, version, profile_version, blocked=blocked
+                    stored, detail["version"], profile_version, blocked=blocked
                 ),
                 "product_checks": [
                     ProductCheck(ingredient_id=ingredient_id, allowed=["exclude", "unresolved"])

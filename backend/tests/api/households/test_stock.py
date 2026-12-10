@@ -1,0 +1,200 @@
+from contextlib import nullcontext
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+from unittest.mock import Mock
+from uuid import uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+from pymysql.err import OperationalError
+
+from app.api.auth import AuthenticatedUser, get_authenticated_user
+from app.api.households import stock
+from app.api.main import app
+from app.auth.membership_reader import HouseholdMembership
+from app.db.households.stock import StockEntry, StockVersionConflict, write_stock
+from app.planning.quantities import exact_recipe_stock_amounts
+
+HOUSEHOLD, ACTOR = str(uuid4()), str(uuid4())
+PATH = f"/v1/households/{HOUSEHOLD}/stock"
+
+
+@pytest.fixture
+def api(monkeypatch):
+    user = AuthenticatedUser(
+        ACTOR, frozenset({HOUSEHOLD}), (HouseholdMembership(HOUSEHOLD, "parent"),)
+    )
+    monkeypatch.setitem(app.dependency_overrides, get_authenticated_user, lambda: user)
+    monkeypatch.setattr(stock, "_ingredient_names", lambda: {"egg": "달걀", "onion": "양파"})
+    monkeypatch.setattr(stock, "open_mysql", lambda: nullcontext(Mock()))
+    read = Mock(return_value=[])
+    write = Mock(return_value=StockEntry("egg", False, datetime.now(UTC), 1))
+    monkeypatch.setattr(stock, "read_stock", read)
+    monkeypatch.setattr(stock, "write_stock", write)
+    with TestClient(app) as client:
+        yield client, read, write
+
+
+def test_stock_keeps_absence_separate_from_missing_and_old_entries(api):
+    client, read, _ = api
+    assert client.get(PATH).json() == {"stock_status": "empty", "items": []}
+    now = datetime.now(UTC)
+    read.return_value = [
+        StockEntry("egg", False, now, 1),
+        StockEntry("onion", True, now - timedelta(hours=25), 2),
+    ]
+
+    response = client.get(PATH)
+
+    assert response.headers["Cache-Control"] == "no-store"
+    assert response.json()["stock_status"] == "ok"
+    egg, onion = response.json()["items"]
+    assert (egg["present"], egg["state"], egg["origin"]) == (False, "recent", "parent")
+    assert (onion["present"], onion["state"]) == (True, "stale")
+    read.side_effect = OperationalError(2003, "unavailable")
+    response = client.get(PATH)
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "STOCK_STORE_UNAVAILABLE"
+
+
+def test_parent_search_and_versioned_save(api):
+    client, _, write = api
+    assert client.get(f"{PATH}/ingredients", params={"q": " 달 걀 "}).json() == [
+        {"ingredient_id": "egg", "name": "달걀"}
+    ]
+    body = {"present": False, "expected_version": 0}
+    response = client.put(f"{PATH}/egg", json=body)
+    assert response.status_code == 200
+    assert response.json()["version"] == 1
+    assert write.call_args.kwargs == {
+        "household_id": HOUSEHOLD,
+        "user_id": ACTOR,
+        "ingredient_id": "egg",
+        **body,
+    }
+    assert client.put(f"{PATH}/unknown", json=body).status_code == 404
+    write.side_effect = StockVersionConflict
+    response = client.put(f"{PATH}/egg", json=body)
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "VERSION_CONFLICT"
+
+
+def test_stock_search_places_exact_names_before_limited_substring_matches(api, monkeypatch):
+    client, _, _ = api
+    monkeypatch.setattr(stock, "_ingredient_names", lambda: {"leek": "대파", "onion": "파"})
+    assert client.get(f"{PATH}/ingredients", params={"q": "파", "limit": 1}).json() == [
+        {"ingredient_id": "onion", "name": "파"}
+    ]
+
+
+@pytest.mark.parametrize(
+    ("households", "status"),
+    [((), 404), ((HouseholdMembership(HOUSEHOLD, "member"),), 403)],
+)
+def test_unprivileged_users_cannot_read_or_write_stock(api, monkeypatch, households, status):
+    client, read, write = api
+    user = AuthenticatedUser(ACTOR, frozenset(h.household_id for h in households), households)
+    monkeypatch.setitem(app.dependency_overrides, get_authenticated_user, lambda: user)
+
+    assert client.get(PATH).status_code == status
+    assert (
+        client.put(f"{PATH}/egg", json={"present": True, "expected_version": 0}).status_code
+        == status
+    )
+    read.assert_not_called()
+    write.assert_not_called()
+
+
+def test_stock_store_does_not_write_after_concurrent_change():
+    connection = Mock()
+    cursor = connection.cursor.return_value
+    cursor.fetchone.side_effect = [("parent",), (HOUSEHOLD,), (2,)]
+
+    with pytest.raises(StockVersionConflict):
+        write_stock(
+            connection,
+            household_id=HOUSEHOLD,
+            user_id=ACTOR,
+            ingredient_id="egg",
+            present=True,
+            expected_version=1,
+        )
+
+    assert cursor.execute.call_count == 3
+    connection.rollback.assert_called_once()
+    connection.commit.assert_not_called()
+
+
+def test_stock_accepts_whole_egg_counts_and_keeps_estimates_out_of_recent_stock(api):
+    client, _, write = api
+    now = datetime.now(UTC)
+    write.return_value = StockEntry(
+        "egg",
+        True,
+        now,
+        2,
+        quantity=Decimal("6"),
+        quantity_unit="개",
+        quantity_checked_at=now,
+        quantity_estimated=True,
+    )
+    body = {"present": True, "expected_version": 1, "quantity": {"value": 8, "unit": "개"}}
+    response = client.put(f"{PATH}/egg", json=body)
+    assert response.status_code == 200
+    assert response.json()["quantity"] == 6
+    assert response.json()["state"] == "estimated"
+    assert response.json()["quantity_estimated"] is True
+    assert write.call_args.kwargs["amount"] == (Decimal("8"), "개")
+    body["quantity"]["value"] = 1.5
+    assert client.put(f"{PATH}/egg", json=body).status_code == 422
+    body["present"] = False
+    body["quantity"]["value"] = 8
+    assert client.put(f"{PATH}/egg", json=body).status_code == 422
+
+
+def test_recipe_use_uses_saved_plan_and_no_client_amount(api, monkeypatch):
+    client, _, _ = api
+    plan_id = str(uuid4())
+    apply = Mock(
+        return_value={
+            "plan_id": plan_id,
+            "deductions": [{"ingredient_id": "egg", "unit": "개", "used": 2, "remaining": 6}],
+        }
+    )
+    monkeypatch.setattr(stock, "apply_recipe_stock_use", apply)
+    assert client.put(f"{PATH}/recipe-use/{plan_id}", json={"confirmed": False}).status_code == 422
+    assert (
+        client.put(
+            f"{PATH}/recipe-use/{plan_id}", json={"confirmed": True, "used": 100}
+        ).status_code
+        == 422
+    )
+    apply.assert_not_called()
+    response = client.put(f"{PATH}/recipe-use/{plan_id}", json={"confirmed": True})
+    assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-store"
+    assert response.json() == apply.return_value
+    assert apply.call_args.kwargs | {"today": None} == {
+        "household_id": HOUSEHOLD,
+        "user_id": ACTOR,
+        "plan_id": plan_id,
+        "today": None,
+    }
+
+
+def test_only_exact_grams_and_whole_counts_are_eligible_for_deduction():
+    def row(id_, unit, low, high):
+        return {"ingredient_id": id_, "unit": unit, "need_min": low, "need_max": high}
+
+    assert exact_recipe_stock_amounts(
+        [
+            row("tofu", "g", 150, 150),
+            row("egg", "개", 2, 2),
+            {**row("bought", "개", 2, 2), "to_buy": True},
+            row("scallion", "g", 20, 25),
+            row("oil", "ml", 10, 10),
+            row("half", "개", 0.5, 0.5),
+            row("duplicate", "g", 2, 2),
+            row("duplicate", "개", 1, 1),
+        ]
+    ) == {"tofu": (Decimal("150"), "g"), "egg": (Decimal("2"), "개")}

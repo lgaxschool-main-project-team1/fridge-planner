@@ -31,6 +31,7 @@ from app.api.households import invitation_acceptance as invitation_acceptance_ap
 from app.api.households import invitations as household_invitations_api
 from app.api.households import meal_source as household_meal_source_api
 from app.api.households import profiles as household_profiles_api
+from app.api.households import stock as household_stock_api
 from app.api.request_context import RequestIDMiddleware
 
 app = FastAPI(title="Fridge Planner API")
@@ -48,6 +49,7 @@ for router in (
     invitation_acceptance_api.router,
     household_images_api.router,
     household_meal_source_api.router,
+    household_stock_api.router,
     jobs_api.router,
     dinner_plans_api.router,
     meal_records_api.router,

@@ -96,6 +96,39 @@ void main() {
     );
   });
 
+  testWidgets('해시가 일치하는 Mock 성분표만 남으면 한 번 눌러 함께 보낸다', (tester) async {
+    final (backend, _) = await _open(tester, [
+      _item('간장', 'mock:p', 'h1'),
+      _item('국간장', 'mock:p', 'h1'),
+      _item('된장', 'mock:q', 'h2'),
+    ]);
+
+    await tester.tap(find.text('시연용 성분표 모두 확인하고 보내기'));
+    await tester.pump();
+    final sent = (backend.sent!['items'] as List).cast<Json>();
+    expect(sent.map((item) => item['label_hash']), ['h1', 'h1', 'h2']);
+    expect(
+      sent.map((item) => item['resolution']),
+      everyElement('label_checked_ok'),
+    );
+    expect(sent.map((item) => item['proof_id']), [
+      'mock-proof:간장',
+      'mock-proof:국간장',
+      'mock-proof:된장',
+    ]);
+  });
+
+  testWidgets('같은 제품의 해시가 다르면 한 번에 확인해서 보낼 수 없다', (tester) async {
+    final (backend, _) = await _open(tester, [
+      _item('간장', 'mock:p', 'h1'),
+      _item('국간장', 'mock:p', 'h2'),
+    ]);
+
+    expect(find.text('시연용 성분표 모두 확인하고 보내기'), findsNothing);
+    expect(find.text('위 시연용 성분표를 모두 확인했어요'), findsNothing);
+    expect(backend.sent, isNull);
+  });
+
   testWidgets('일괄 확인은 Mock 표시만 남은 재료에 적용하며 별도 선택을 보존한다', (tester) async {
     final (backend, _) = await _open(tester, [
       _item('간장', 'mock:p', 'h1'),
@@ -107,6 +140,7 @@ void main() {
       _item('드레싱', 'mock:t', 'h5', otherCheck: 'allergen_hit'),
     ]);
 
+    expect(find.text('시연용 성분표 모두 확인하고 보내기'), findsNothing);
     Finder card(String name) =>
         find.ancestor(of: find.text(name), matching: find.byType(CardBox));
     Finder action(String name, String text) =>
@@ -114,17 +148,18 @@ void main() {
     await tester.tap(action('된장', '이 재료 빼기'));
     await tester.pump();
     final bulk = find.text('위 시연용 성분표를 모두 확인했어요');
-    await tester.ensureVisible(bulk);
+    final scrollable = find.byType(Scrollable);
+    await tester.scrollUntilVisible(bulk, 250, scrollable: scrollable);
     await tester.tap(bulk);
     await tester.pump();
 
     for (final unsafe in ['고추장', '식초', '기름', '드레싱']) {
       expect(action(unsafe, '표시 확인했어요 · 괜찮아요'), findsNothing);
-      final choice = action(unsafe, '모르겠어요');
-      await tester.ensureVisible(choice);
-      await tester.tap(choice);
-      await tester.pump();
     }
+    final unresolved = find.text('남은 재료 모두 모르겠어요 (4개)');
+    await tester.scrollUntilVisible(unresolved, -250, scrollable: scrollable);
+    await tester.tap(unresolved);
+    await tester.pump();
     expect(backend.sent, isNull);
 
     await tester.tap(find.text('확인 보내기'));
@@ -153,5 +188,39 @@ void main() {
       sent.skip(3).map((item) => item['resolution']),
       everyElement('unresolved'),
     );
+  });
+
+  testWidgets('일괄 빼기는 서버가 허용한 미응답 항목만 선택한다', (tester) async {
+    final (backend, _) = await _open(tester, [
+      _item('간장', 'mock:p', 'h1'),
+      _item('국간장', null, null),
+      _item('된장', null, null),
+      {..._item('고추장', null, null), 'allowed': ['unresolved']},
+    ]);
+    Finder card(String name) =>
+        find.ancestor(of: find.text(name), matching: find.byType(CardBox));
+    Finder action(String name, String text) =>
+        find.descendant(of: card(name), matching: find.text(text));
+
+    await tester.tap(action('간장', '표시 확인했어요 · 괜찮아요'));
+    await tester.pump();
+    await tester.tap(find.text('남은 재료 모두 빼기 (2개)'));
+    await tester.pump();
+    expect(backend.sent, isNull);
+    expect(find.text('확인 보내기'), findsNothing);
+
+    await tester.tap(action('고추장', '모르겠어요'));
+    await tester.pump();
+    await tester.tap(find.text('확인 보내기'));
+    await tester.pump();
+
+    final sent = (backend.sent!['items'] as List).cast<Json>();
+    expect(sent.map((item) => item['resolution']), [
+      'label_checked_ok',
+      'exclude',
+      'exclude',
+      'unresolved',
+    ]);
+    expect(sent.first['label_hash'], 'h1');
   });
 }

@@ -162,6 +162,7 @@ def test_detail_shows_recipe_and_keeps_unverified_product_checks_blocked(menu_ap
     )
     assert data["confirmation"]["status"] == "not_confirmed"
     assert client.get(path, params={"version": 2}).status_code == 409
+    assert client.get(path).json() == data
     assert client.get(path.replace("F3065", "C001"), params={"version": 1}).status_code == 404
 
 
@@ -237,3 +238,18 @@ def test_child_split_query_and_fields_reach_the_api(menu_api):
     assert client.get(path, params={"child_split": "mild"}).status_code == 422
     detail = client.get(f"{path}/F3065", params={"version": 1}).json()
     assert detail["child_split"] in ("together", "split", "pending")
+
+
+def test_reviewed_menu_detail_includes_versioned_recipe_steps(menu_api):
+    client, household_id, _ = menu_api
+    path = f"/v1/households/{household_id}/menus"
+    menu = client.get(path).json()["items"][0]
+    result = client.get(f"{path}/{menu['menu_id']}", params={"version": menu["version"]})
+
+    assert result.status_code == 200
+    detail = result.json()
+    assert set(detail["steps"]) == {"common", "adult", "child", "split"}
+    steps = detail["steps"]["common"] + detail["steps"]["adult"] + detail["steps"]["child"]
+    assert steps
+    assert all(set(step) == {"no", "text"} and step["text"] for step in steps)
+    assert detail["cooking_confirmed"] == menu["cooking_confirmed"]

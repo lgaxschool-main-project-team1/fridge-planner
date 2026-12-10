@@ -342,6 +342,17 @@ def test_fallback_row_follows_the_failed_step():
     ]
 
 
+def test_invalid_first_order_logs_code_fallback():
+    planner = ReviewedPlanner(answers=[{"order": ["menu_2", "outside"]}], reviews=[])
+    runner, job = start(PlannedTools(planner, candidates=[A, B]))
+
+    assert offered(job) == ["C001", "C002"]
+    rows = [m for m in graph_state(runner, job)["agent_messages"] if m["point"] == "A3"]
+    assert [(m["agent"], m["step"], m["source"], m["error"]) for m in rows] == [
+        ("code", "fallback", "rule_fallback", "ValueError")
+    ]
+
+
 def test_resume_at_a4_makes_no_more_calls():
     planner = ReviewedPlanner(
         answers=[{"order": ["menu_2", "menu_1"], "note": ""}],

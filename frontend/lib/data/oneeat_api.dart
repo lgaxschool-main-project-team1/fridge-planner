@@ -51,6 +51,38 @@ class OneEatApi {
   Future<Profile> patchProfile(String hid, Json body) async =>
       Profile.fromJson(await c.patch('/v1/households/$hid/profile', body: body));
 
+  Future<List<Json>> stock(String hid) async {
+    final json = await c.get('/v1/households/$hid/stock') as Json;
+    return (json['items'] as List).cast<Json>();
+  }
+
+  Future<List<Json>> stockIngredients(String hid, String query) async {
+    final json = await c.get('/v1/households/$hid/stock/ingredients', query: {'q': query});
+    return (json as List).cast<Json>();
+  }
+
+  Future<void> putStock(String hid, String ingredientId, bool present, int expectedVersion, {Json? quantity}) async {
+    await c.put('/v1/households/$hid/stock/$ingredientId',
+        body: {'present': present, 'expected_version': expectedVersion, 'quantity': ?quantity});
+  }
+
+  Future<Json?> recipeStockUse(String hid, String planId) async =>
+      await c.get('/v1/households/$hid/stock/recipe-use/$planId') as Json?;
+
+  Future<Json> confirmRecipeStockUse(String hid, String planId) async =>
+      await c.put('/v1/households/$hid/stock/recipe-use/$planId', body: {'confirmed': true}) as Json;
+
+  Future<Json> menus(String hid, {required String query, required int offset, String? course}) async =>
+      await c.get('/v1/households/$hid/menus', query: {
+        'q': query,
+        'offset': '$offset',
+        'course': course,
+      }) as Json;
+
+  Future<Json> menuRecipe(String hid, String menuId, [int? version]) async =>
+      await c.get('/v1/households/$hid/menus/$menuId',
+          query: {if (version != null) 'version': '$version'}) as Json;
+
   // ── 사진(#209) ──
   Future<String> uploadImage(String hid, {required String type, required File file, required String action}) async {
     final lower = file.path.toLowerCase();
