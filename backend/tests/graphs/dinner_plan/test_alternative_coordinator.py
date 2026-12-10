@@ -5,6 +5,7 @@ switch off keeps graph A exactly as before and that the switch on only reorders
 the same ``choose_alternative`` options and never calls the agents on resume.
 """
 
+import json
 import time
 
 import pytest
@@ -25,6 +26,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from app.graphs import alternative_coordinator as a7
 from app.graphs.graph_a import build_graph_a
 from app.graphs.runner import InvalidAnswer
+from app.tools import alternative_agents_ai
 
 
 def candidate(menu_id, name, group="grain", is_new=False, asks=0):
@@ -153,6 +155,12 @@ def test_full_coordination_moves_recommendation_and_alternative_to_front():
             "opinion": "recommend_buy",
             "note": "한 가지만 사면 돼요",
         },
+        {
+            "agent": "supervisor_review",
+            "option_ref": "menu_1",
+            "decision": "accept",
+            "note": "식품군이 고르게 맞아요",
+        },
     ]
 
 
@@ -212,7 +220,13 @@ def test_plan_only_route_skips_the_shopping_agent():
 
     assert "shop_opinion" not in agents.names()
     assert dict(agents.calls)["supervisor_integrate"]["opinions"] == [
-        {"agent": "planner", "option_ref": "menu_1", "note": "확인 질문이 적어요"}
+        {"agent": "planner", "option_ref": "menu_1", "note": "확인 질문이 적어요"},
+        {
+            "agent": "supervisor_review",
+            "option_ref": "menu_1",
+            "decision": "accept",
+            "note": "식품군이 고르게 맞아요",
+        },
     ]
     assert order == ["menu:C003", "menu:C002", "shop"]
 
@@ -261,6 +275,60 @@ def test_repick_happens_once_from_the_remaining_menus():
         (m["agent"], m["step"], m["choice"]) for m in messages
     ]
     assert order == ["menu:C003", "shop", "menu:C002"]
+
+
+def test_openai_integration_request_includes_final_opinions_after_repick(monkeypatch):
+    captured_requests = {}
+    answers = {
+        alternative_agents_ai.SCHEMA_ROUTE: {"route": "plan_and_shop", "note": ""},
+        alternative_agents_ai.SCHEMA_SHOP: {
+            "opinion": "not_recommended",
+            "note": "새 재료를 사야 해요",
+        },
+        alternative_agents_ai.SCHEMA_REVIEW: {
+            "decision": "repick",
+            "note": "이번 주 곡류가 많아요",
+        },
+        alternative_agents_ai.SCHEMA_INTEGRATE: {
+            "recommended": "menu_2",
+            "alternative": "shop",
+            "note": "이번 주 부족했던 채소를 먼저 제안해요",
+        },
+    }
+
+    def fake_response(payload, api_key, *, timeout):
+        schema = payload["text"]["format"]["name"]
+        data = json.loads(payload["input"])
+        captured_requests[schema] = data
+        if schema == alternative_agents_ai.SCHEMA_PICK:
+            if data.get("supervisor_feedback"):
+                return json.dumps({"menu_ref": "menu_2", "note": "채소를 채워요"})
+            return json.dumps({"menu_ref": "menu_1", "note": "확인 질문이 적어요"})
+        return json.dumps(answers[schema])
+
+    monkeypatch.setattr(alternative_agents_ai, "response_text", fake_response)
+    agents = alternative_agents_ai.OpenAIAlternativeAgents("test-model", "unused-key")
+
+    order, _ = run(agents)
+
+    assert order == ["menu:C003", "shop", "menu:C002"]
+    request = captured_requests[alternative_agents_ai.SCHEMA_INTEGRATE]
+    assert request["task"] == "integrate"
+    assert request["opinions"] == [
+        {"agent": "planner", "option_ref": "menu_2", "note": "채소를 채워요"},
+        {
+            "agent": "shopping",
+            "option_ref": "shop",
+            "opinion": "not_recommended",
+            "note": "새 재료를 사야 해요",
+        },
+        {
+            "agent": "supervisor_review",
+            "option_ref": "menu_1",
+            "decision": "repick",
+            "note": "이번 주 곡류가 많아요",
+        },
+    ]
 
 
 @pytest.mark.parametrize(

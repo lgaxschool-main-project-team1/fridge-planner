@@ -276,6 +276,7 @@ def _coordinate(
     pick_ref = plan["menu_ref"] if plan is not None else None
 
     # (4) Accept the pick or ask once for another one from the same list.
+    review_opinion = None
     others = [menu for menu in menus if menu["menu_ref"] != pick_ref]
     if pick_ref is not None and others:
         got = run.call(
@@ -286,10 +287,17 @@ def _coordinate(
         decision = got["answer"].get("decision")
         if decision not in REVIEWS:
             raise CoordinationFailed("review decision not offered")
-        run.log("supervisor", "review", decision, _note(got["answer"]), "ai", got["started"])
+        review_note = _note(got["answer"])
+        review_opinion = {
+            "agent": "supervisor_review",
+            "option_ref": pick_ref,
+            "decision": decision,
+            "note": review_note,
+        }
+        run.log("supervisor", "review", decision, review_note, "ai", got["started"])
         if decision == "repick":
             # The planner hears why it was sent back; the menus are still only the rest.
-            feedback = {**context, "supervisor_feedback": _note(got["answer"])}
+            feedback = {**context, "supervisor_feedback": review_note}
             got = run.call(
                 "planner", "repick", lambda d: agents.plan_pick(feedback, others, deadline=d)
             )
@@ -318,6 +326,8 @@ def _coordinate(
                 "note": _note(shop),
             }
         )
+    if review_opinion is not None:
+        opinions.append(review_opinion)
     got = run.call(
         "supervisor",
         "integrate",
