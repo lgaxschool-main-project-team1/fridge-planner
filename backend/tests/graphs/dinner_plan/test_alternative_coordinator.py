@@ -119,7 +119,7 @@ def test_one_option_skips_every_call():
 
     assert order is None
     assert agents.calls == []
-    assert [(m["step"], m["source"]) for m in messages] == [("skip", "rule")]
+    assert [(m["agent"], m["step"], m["source"]) for m in messages] == [("code", "skip", "rule")]
 
 
 def test_full_coordination_moves_recommendation_and_alternative_to_front():
@@ -431,7 +431,13 @@ def test_budget_used_up_stops_before_the_next_call():
     order, messages = run(agents, clock=lambda: next(ticks))
 
     assert order is None
-    assert messages[-1] == {**messages[-1], "source": "rule_fallback", "error": "TimeoutError"}
+    assert messages[-1] == {
+        **messages[-1],
+        "agent": "code",
+        "step": "fallback",
+        "source": "rule_fallback",
+        "error": "TimeoutError",
+    }
     assert "supervisor_integrate" not in agents.names()
 
 

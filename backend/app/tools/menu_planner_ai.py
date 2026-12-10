@@ -2,8 +2,10 @@
 
 It runs only when ``ONEEAT_PLANNER_AI=on``, ``ONEEAT_PLANNER_AI_MODEL`` is set and
 the existing Vision key file can be read. Limits follow the A6 supervisor
-(#328): one call, no retry, an 8-second deadline for the whole call, 512 output
+(#328): no retry, an 8-second deadline per call, 512 output
 tokens, low reasoning, ``store`` off. Only the context from ``app.graphs.menu_planner`` is sent.
+The same client also answers the supervisor review (``review``) with its own prompt;
+``app.graphs.menu_planner.plan_order`` caps the whole chain at 20 seconds.
 """
 
 import json
@@ -22,8 +24,19 @@ from app.tools.vision_response import read_vision_key, response_text
 SWITCH_ENV = "ONEEAT_PLANNER_AI"
 MODEL_ENV = "ONEEAT_PLANNER_AI_MODEL"
 SCHEMA_NAME = "menu_planner_order"
+REVIEW_SCHEMA_NAME = "menu_supervisor_review"
+REVIEW_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "decision": {"type": "string", "enum": ["accept", "reorder"]},
+        "note": {"type": "string"},
+    },
+    "required": ["decision", "note"],
+    "additionalProperties": False,
+}
 
 _PROMPT = (Path(__file__).with_name("menu_planner_prompt.md")).read_text(encoding="utf-8")
+_REVIEW_PROMPT = (Path(__file__).with_name("menu_supervisor_prompt.md")).read_text(encoding="utf-8")
 
 
 def _schema(refs: list[str]) -> dict[str, Any]:
@@ -56,26 +69,32 @@ class OpenAIMenuPlanner:
             return None
         return cls(model, api_key)
 
-    def payload(self, context: dict[str, Any], menus: list[dict[str, Any]]) -> dict[str, Any]:
+    def _payload(
+        self, prompt: str, name: str, schema: dict[str, Any], data: dict[str, Any]
+    ) -> dict[str, Any]:
         return {
             "model": self.model,
             "store": False,
             "reasoning": {"effort": "low"},
             "max_output_tokens": MAX_OUTPUT_TOKENS,
-            "instructions": _PROMPT,
-            "input": json.dumps({**context, "menus": menus}, ensure_ascii=False),
+            "instructions": prompt,
+            "input": json.dumps(data, ensure_ascii=False),
             "text": {
-                "format": {
-                    "type": "json_schema",
-                    "name": SCHEMA_NAME,
-                    "strict": True,
-                    "schema": _schema([menu["menu_ref"] for menu in menus]),
-                }
+                "format": {"type": "json_schema", "name": name, "strict": True, "schema": schema}
             },
         }
 
-    def order(self, context: dict[str, Any], menus: list[dict[str, Any]]) -> dict[str, Any]:
-        payload = self.payload(context, menus)
+    def payload(self, context: dict[str, Any], menus: list[dict[str, Any]]) -> dict[str, Any]:
+        refs = [menu["menu_ref"] for menu in menus]
+        return self._payload(_PROMPT, SCHEMA_NAME, _schema(refs), {**context, "menus": menus})
+
+    def review_payload(
+        self, context: dict[str, Any], menus: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        data = {**context, "task": "review", "planner_order": menus}
+        return self._payload(_REVIEW_PROMPT, REVIEW_SCHEMA_NAME, REVIEW_SCHEMA, data)
+
+    def _ask(self, payload: dict[str, Any]) -> dict[str, Any]:
         raw = call_with_deadline(
             lambda: response_text(payload, self.api_key, timeout=self.timeout), self.timeout
         )
@@ -83,3 +102,10 @@ class OpenAIMenuPlanner:
         if not isinstance(answer, dict):
             raise ValueError("Planner answer is not an object")
         return answer
+
+    def order(self, context: dict[str, Any], menus: list[dict[str, Any]]) -> dict[str, Any]:
+        return self._ask(self.payload(context, menus))
+
+    def review(self, context: dict[str, Any], menus: list[dict[str, Any]]) -> dict[str, Any]:
+        """Supervisor check of the planner's order (menus listed in that order)."""
+        return self._ask(self.review_payload(context, menus))

@@ -23,14 +23,17 @@ PM decision on #328 (2026-12-09): built with the switch off, a candidate for the
 """
 
 import logging
-from collections import Counter
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from time import perf_counter
 from typing import Any, Protocol
 
 from app.graphs import agent_log
-from app.graphs.menu_planner import challenge_vegetable, has_challenge_vegetable
+from app.graphs.menu_planner import (
+    challenge_vegetable,
+    has_challenge_vegetable,
+    week_before_today,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -169,14 +172,14 @@ def coordination_context(state: dict[str, Any]) -> dict[str, Any]:
     guide = state.get("lunch_food_groups") or {}
     lunch = list(guide.get("lunch") or [])
     # MenuChoice counts today's lunch once for ranking. Keep it separate from A7's week.
-    week = Counter(state.get("food_group_counts") or {}) - Counter(lunch)
+    week = week_before_today(state.get("food_group_counts"), lunch)
     selected = state.get("selected_menu") or {}
     return {
         "original_menu": selected.get("name"),
         "original_menu_food_group": selected.get("main_food_group"),
         "missing_ingredients": missing,
         "today_lunch_food_groups": lunch,
-        "week_food_group_counts": dict(week),
+        "week_food_group_counts": week,
         "challenge_vegetable": challenge_vegetable(state.get("conditions") or {}),
     }
 
@@ -264,12 +267,14 @@ def coordinate(
     ids = option_ids(alternatives)
     run = _Run(clock, budget)
     if len(ids) < 2:
-        run.log("supervisor", "skip", None, "one option or fewer", "rule")
+        # Code decides this, not the supervisor: nothing to coordinate.
+        run.log("code", "skip", None, "one option or fewer", "rule")
         return None, run.messages
     try:
         order = _coordinate(run, agents, candidates, shopping, context, names, ids)
     except Exception as error:  # noqa: BLE001 - every failure keeps the R3 order
-        run.log("supervisor", "fallback", None, None, "rule_fallback", error=type(error).__name__)
+        # The safety net is code: a failed agent cannot decide what happens next.
+        run.log("code", "fallback", None, None, "rule_fallback", error=type(error).__name__)
         logger.warning("A7 coordination fallback error=%s", type(error).__name__)
         return None, run.messages
     return order, run.messages

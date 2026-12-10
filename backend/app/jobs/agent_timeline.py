@@ -30,6 +30,7 @@ AGENTS = {
     "shopping": "장보기",
     "verifier": "검증",
     "parent": "부모",
+    "code": "코드",
 }
 STEPS = {
     "order": "후보 순서",
@@ -40,6 +41,7 @@ STEPS = {
     "repick": "다시 고르기",
     "opinion": "장보기 의견",
     "review": "계획안 검토",
+    "reorder": "다시 정렬",
     "integrate": "의견 통합",
     "skip": "생략",
     "fallback": "규칙으로 복귀",
@@ -62,6 +64,7 @@ CHOICES = {
     "not_recommended": "사지 않는 편이 나음",
     "accept": "받아들임",
     "repick": "다시 고르게 함",
+    "reorder": "다시 정렬하게 함",
     "shop": "장보기",
     "declined": "거절",
     "ok": "통과",
