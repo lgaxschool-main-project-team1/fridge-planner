@@ -21,7 +21,7 @@ CLASSES = {
 
 
 def cond(**over):
-    return base_conditions(challenge=None, **over)
+    return base_conditions(**{"challenge": None, **over})
 
 
 @pytest.fixture
@@ -176,3 +176,12 @@ def test_a_lunch_dish_goes_after_the_others(seed_tools):
         i for i in after["options"]["vegetable"] if i["menu_id"] == vegetable["menu_id"]
     )
     assert "not_in_lunch" not in lunch_item["match"]
+
+
+def test_challenge_counts_only_when_the_main_lacks_it(seed_tools):
+    tools, combos = seed_tools
+    main = next(c for c in combos if c["combo_id"] == "C001")
+    in_main = main["ingredients"][0]["name"]
+    result = tools.recommend_sides(cond(challenge={"vegetable": in_main}), "C001")
+    for options in result["options"].values():
+        assert all("challenge_vegetable" not in item["match"] for item in options)

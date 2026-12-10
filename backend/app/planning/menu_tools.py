@@ -1027,7 +1027,8 @@ class R3MenuTools:
         Inside a place, the side that goes with this main comes first, by these keys in
         order (each a ``match`` code on the side):
 
-        1. ``challenge_vegetable``: has today's challenge vegetable (기획서 핵심 3).
+        1. ``challenge_vegetable``: has today's challenge vegetable (기획서 핵심 3), only
+           when the main does not have it already.
         2. ``not_in_lunch``: is not a dish of today's confirmed school lunch (핵심 1).
         3. ``other_main_ingredient``: main ingredient differs from the main's (학교급식법
            시행규칙: use various kinds of food).
@@ -1083,6 +1084,10 @@ class R3MenuTools:
             else set()
         )
         facts = main["menu_class"]
+        # The child meets the challenge vegetable once per dinner: if the main has it,
+        # sides need not.
+        if vegetable and any(vegetable in row["name"] for row in main["ingredients"]):
+            vegetable = ""
 
         def match(combo):
             side = combo["menu_class"]
