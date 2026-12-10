@@ -2832,7 +2832,10 @@
   "alcohol_ids": [
    "fs_649ed865b6"
   ],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_bc80ff8b12",
+  "main_ingredient_evidence": "대하 4마리가 조림의 중심",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0257",
@@ -5726,7 +5729,10 @@
   "alcohol_ids": [],
   "choking_ids": [
    "fs_1195b7f6e7"
-  ]
+  ],
+  "main_ingredient_id": "fs_cbfd7a1086",
+  "main_ingredient_evidence": "연어 60g이 롤을 이루는 주재료",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0317",
@@ -7625,7 +7631,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "egg",
+  "main_ingredient_evidence": "달걀 4개가 프리타타의 바탕",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0379",
@@ -12416,7 +12425,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_cbfd7a1086",
+  "main_ingredient_evidence": "연어 100g이 새우 3마리보다 많을 듯함",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0557",
@@ -12494,7 +12506,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_8ca534dba1",
+  "main_ingredient_evidence": "쌀 200g이 각 고기 120g보다 많음",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0560",
@@ -12694,7 +12709,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_ef11bc657e",
+  "main_ingredient_evidence": "닭가슴살 120g이 치킨의 중심",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0567",
@@ -12733,7 +12751,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_26cfa6b52c",
+  "main_ingredient_evidence": "닭 한 마리가 찹쌀 100g보다 많음",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0569",
@@ -12928,7 +12949,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_bb59b3a988",
+  "main_ingredient_evidence": "소고기 120g이 닭가슴살 100g보다 많음",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0577",
@@ -12997,7 +13021,10 @@
    "green_onion"
   ],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_1be4dfeedb",
+  "main_ingredient_evidence": "닭다리 2개가 탕의 주된 건더기",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0580",
@@ -13075,7 +13102,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_1283cbaee7",
+  "main_ingredient_evidence": "오징어와 각 100g이고 밥이 아란치니의 바탕",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0583",
@@ -13135,7 +13165,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_781c98a9aa",
+  "main_ingredient_evidence": "홍두깨살 150g이 육회의 중심",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0585",
@@ -13168,7 +13201,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_26cfa6b52c",
+  "main_ingredient_evidence": "닭 한 마리가 찹쌀 50g보다 많음",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0590",
@@ -13242,7 +13278,10 @@
   "alcohol_ids": [],
   "choking_ids": [
    "fs_8ff73d5552"
-  ]
+  ],
+  "main_ingredient_id": "fs_26cfa6b52c",
+  "main_ingredient_evidence": "닭 한 마리로 스테이크를 만듦",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0595",
@@ -13332,7 +13371,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_9b0af6e51f",
+  "main_ingredient_evidence": "배춧잎 6장이 관자 2개보다 무거울 듯함",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0601",
@@ -13383,7 +13425,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_d94c93a281",
+  "main_ingredient_evidence": "관자 2개가 구이의 중심",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0604",
@@ -13508,7 +13553,10 @@
   "alcohol_ids": [],
   "choking_ids": [
    "fs_9f0c4b1707"
-  ]
+  ],
+  "main_ingredient_id": "fs_98736b42b5",
+  "main_ingredient_evidence": "소갈비 300g이 탕의 주된 건더기",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0612",
@@ -13598,7 +13646,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "potato",
+  "main_ingredient_evidence": "감자 200g이 닭고기 120g보다 많음",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0615",
@@ -14094,7 +14145,10 @@
    "fs_5d7e124165"
   ],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_68e53dd432",
+  "main_ingredient_evidence": "돼지고기 100g이 쌀 90g보다 많음",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0655",
@@ -14163,7 +14217,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_95aff2e2e2",
+  "main_ingredient_evidence": "고등어 한 마리가 묵은지 200g에 견줄 양",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0656",
@@ -14305,7 +14362,10 @@
   "alcohol_ids": [
    "fs_94864cdfcc"
   ],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_95aff2e2e2",
+  "main_ingredient_evidence": "고등어 반 마리가 스테이크의 중심",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0664",
@@ -14346,7 +14406,10 @@
   "alcohol_ids": [
    "fs_d2f2130615"
   ],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_10646e8f5b",
+  "main_ingredient_evidence": "광어 한 마리가 곁들임 채소보다 많음",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0665",
@@ -14424,7 +14487,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_8ca534dba1",
+  "main_ingredient_evidence": "쌀 200g이 쌈밥의 바탕",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0673",
@@ -16985,7 +17051,10 @@
   "alcohol_ids": [],
   "choking_ids": [
    "fs_9e84337bc2"
-  ]
+  ],
+  "main_ingredient_id": "fs_1283cbaee7",
+  "main_ingredient_evidence": "밥 100g이 주먹밥의 바탕",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0775",
@@ -17099,7 +17168,10 @@
    "fs_7a83acced4"
   ],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_ededdf5537",
+  "main_ingredient_evidence": "양지는 갈비와 같은 50g의 살코기",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0781",
@@ -17433,7 +17505,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_1283cbaee7",
+  "main_ingredient_evidence": "각종 쌈잎에 공통으로 넣는 속은 밥",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0792",
@@ -17830,7 +17905,10 @@
   "alcohol_ids": [
    "fs_4f48154fcd"
   ],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_b8f7120511",
+  "main_ingredient_evidence": "채 썬 고추가 고추잡채의 중심",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0811",
@@ -18439,7 +18517,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "tofu",
+  "main_ingredient_evidence": "달걀과 함께 부치는 전의 바탕은 두부",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0835",
@@ -18631,7 +18712,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_ef11bc657e",
+  "main_ingredient_evidence": "바비큐로 굽는 고기는 닭가슴살",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0851",
@@ -18647,7 +18731,10 @@
   "alcohol_ids": [
    "fs_4f48154fcd"
   ],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_26cfa6b52c",
+  "main_ingredient_evidence": "닭고기를 익혀 편육으로 썸",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0852",
@@ -18698,7 +18785,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_68e53dd432",
+  "main_ingredient_evidence": "찹쌀옷을 입혀 부치는 재료는 돼지고기",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0853",
@@ -18721,7 +18811,10 @@
   "alcohol_ids": [
    "fs_ab7c6d23e1"
   ],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_42d27230e7",
+  "main_ingredient_evidence": "배와 함께 굽는 등심이 중심",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0855",
@@ -18807,7 +18900,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "potato",
+  "main_ingredient_evidence": "다진 소고기를 곁들인 찜의 바탕은 감자",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0863",
@@ -18840,7 +18936,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_68e53dd432",
+  "main_ingredient_evidence": "폭찹의 주재료는 돼지고기",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0867",
@@ -18883,7 +18982,10 @@
    "fs_8f6841cb52"
   ],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_68e53dd432",
+  "main_ingredient_evidence": "수육으로 삶는 돼지고기가 중심",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0871",
@@ -18924,7 +19026,10 @@
   "alcohol_ids": [
    "fs_649ed865b6"
   ],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_f69b4183ca",
+  "main_ingredient_evidence": "스테이크로 굽는 도미가 중심",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0872",
@@ -18976,7 +19081,10 @@
   "choking_ids": [
    "squid",
    "fs_381c950690"
-  ]
+  ],
+  "main_ingredient_id": "squid",
+  "main_ingredient_evidence": "해산물 중 몸통 살이 많은 오징어로 추정",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0873",
@@ -19044,7 +19152,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_1f16c8d994",
+  "main_ingredient_evidence": "채소와 함께 무치는 골뱅이가 중심",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0875",
@@ -19221,7 +19332,10 @@
    "fs_d2f2130615",
    "fs_c827d8b0cb"
   ],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_b7f9a59cae",
+  "main_ingredient_evidence": "양념을 발라 굽는 생선은 꽁치",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0879",
@@ -19327,7 +19441,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_bc03c104ee",
+  "main_ingredient_evidence": "낙지가 냉채의 중심이고 잣은 소스용",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0882",
@@ -19354,7 +19471,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "tofu",
+  "main_ingredient_evidence": "해산물과 번갈아 꽂는 두부가 중심으로 추정",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0883",
@@ -19408,7 +19528,10 @@
   "alcohol_ids": [
    "fs_c827d8b0cb"
   ],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_8e00ac6817",
+  "main_ingredient_evidence": "찹쌀옷을 입혀 튀기는 재료는 멸치",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0885",
@@ -19447,7 +19570,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_a570915e54",
+  "main_ingredient_evidence": "초회의 바탕이 되는 연두부로 추정",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0888",
@@ -19480,7 +19606,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_cbfd7a1086",
+  "main_ingredient_evidence": "채소와 함께 내는 연어가 냉채의 중심",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0889",
@@ -19525,7 +19654,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "squid",
+  "main_ingredient_evidence": "채소를 감싸는 오징어가 말이의 중심",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0890",
@@ -19576,7 +19708,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "squid",
+  "main_ingredient_evidence": "쌈에 넣는 오징어가 보쌈의 중심",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0891",
@@ -19617,7 +19752,10 @@
   "alcohol_ids": [
    "fs_d2f2130615"
   ],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_7d680dc67a",
+  "main_ingredient_evidence": "칠리소스에 버무리는 새우가 중심",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F0907",
@@ -22281,7 +22419,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "egg",
+  "main_ingredient_evidence": "달걀 1개가 쌀·곤약미 각 30g보다 무거움",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F1067",
@@ -22439,7 +22580,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_2ce5ba70a6",
+  "main_ingredient_evidence": "묵은지와 각 100g이고 소고기가 롤의 중심",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F1073",
@@ -22489,7 +22633,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_da2438fa56",
+  "main_ingredient_evidence": "현미밥 210g이 고구마 100g보다 많음",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F1076",
@@ -22543,7 +22690,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_8ca534dba1",
+  "main_ingredient_evidence": "쌀 100g이 달걀 1개보다 많음",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F1080",
@@ -22559,7 +22709,10 @@
   "alcohol_ids": [
    "fs_d2f2130615"
   ],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_1a0ebc2643",
+  "main_ingredient_evidence": "쌀국수 150g이 새우 100g보다 많음",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F1081",
@@ -26641,7 +26794,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "tomato",
+  "main_ingredient_evidence": "토마토 200g이 쌀국수 100g의 두 배",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F3234",
@@ -27275,7 +27431,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_496fc1a506",
+  "main_ingredient_evidence": "닭다릿살 400g이 꽈리고추의 네 배",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F3280",
@@ -27430,7 +27589,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_7b9e8f7298",
+  "main_ingredient_evidence": "미역 줄기 300g이 맛살 135g보다 많음",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F3298",
@@ -27517,7 +27679,10 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_98c8715b09",
+  "main_ingredient_evidence": "명태포 40g이 생선까스의 중심",
+  "main_ingredient_date": "2026-12-10"
  },
  {
   "combo_id": "F3364",

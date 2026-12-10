@@ -157,6 +157,35 @@ def test_unweighed_menu_uses_the_ai_main_ingredient():
     assert (got["course"], got["main_ingredient_basis"]) == ("main", "ai_estimate")
 
 
+def test_a_counted_protein_row_defers_to_the_ai_main_ingredient():
+    """대하 4마리 has no weight; spinach 50g must not win the comparison by default."""
+    combo, record = _combo("대하조림", "반찬", [("radish", 50)])
+    combo["ingredients"].append(
+        {
+            "ingredient_id": "cod",
+            "name": "대하",
+            "amount": {"unit": "마리", "fixed": {"min": 4, "max": 4}},
+        }
+    )
+    got = menu_class.classify(combo, record | {"main_ingredient_id": "cod"}, KINDS)
+    assert (got["course"], got["main_ingredient_basis"]) == ("main", "ai_estimate")
+
+
+def test_shipped_menus_with_an_unweighed_protein_use_the_ai_pick():
+    kinds = menu_class.ingredient_kinds()
+    catalog = catalog_module.load_catalog(include_imported=True)
+    for combo in (c for c in catalog.combos if c.get("menu_class")):
+        facts = combo["menu_class"]
+        unweighed = any(
+            menu_class.KIND_GROUPS.get(kinds.get(r["ingredient_id"])) in menu_class.PROTEIN_GROUPS
+            and not menu_class._weight(r)
+            and r["ingredient_id"] not in facts["stock_only_ids"]
+            for r in combo["ingredients"]
+        )
+        if unweighed:
+            assert facts["main_ingredient_basis"] == "ai_estimate", combo["combo_id"]
+
+
 def test_every_shipped_menu_has_a_course_and_known_kinds():
     """No 미분류: every classified menu lands in a tab with a known main ingredient."""
     kinds = menu_class.ingredient_kinds()

@@ -107,22 +107,26 @@ def main_ingredient(
 ) -> tuple[str | None, str]:
     """(ingredient_id, basis): the heaviest row that is not seasoning, water or stock-only.
 
-    ``basis`` is ``weight`` or, when no such row has a weight, ``ai_estimate`` from the
-    record's ``main_ingredient_id``; (None, "none") when neither is known.
+    ``basis`` is ``weight``, or ``ai_estimate`` from the record's ``main_ingredient_id``
+    when weights cannot decide: no such row has a g·ml weight, or a protein row is
+    counted (개·마리) or 적당량, so it would drop out of the comparison (대하 4마리).
+    (None, "none") when neither is known.
     """
     skip = set(record.get("stock_only_ids", []))
-    best = None
+    best, unweighed_protein = None, False
     for row in combo["ingredients"]:
         iid = row["ingredient_id"]
         if iid in skip or kinds.get(iid) in NOT_MAIN_KINDS:
             continue
         weight = _weight(row)
+        if not weight and KIND_GROUPS.get(kinds.get(iid)) in PROTEIN_GROUPS:
+            unweighed_protein = True
         if weight and (best is None or weight > best[0]):
             best = (weight, iid)
+    if (unweighed_protein or not best) and record.get("main_ingredient_id"):
+        return record["main_ingredient_id"], "ai_estimate"
     if best:
         return best[1], "weight"
-    if record.get("main_ingredient_id"):
-        return record["main_ingredient_id"], "ai_estimate"
     return None, "none"
 
 
