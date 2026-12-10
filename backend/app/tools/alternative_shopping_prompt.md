@@ -7,8 +7,8 @@
 - `today_lunch_food_groups`, `week_food_group_counts`, `challenge_vegetable`: 참고 정보
 
 판단 기준:
-1. 살 재료가 적고 흔한 재료면 `recommend_buy`를 고른다.
-2. 살 재료가 여러 개이거나 구하기 번거로우면 `not_recommended`를 고른다.
+1. 살 재료가 적으면 `recommend_buy`를 고른다.
+2. 살 재료가 여러 개면 `not_recommended`를 고른다. 재료가 흔하거나 구하기 쉽다는 판단은 하지 않는다.
 3. 분량 숫자는 도구가 계산한 값이다. 바꾸거나 새로 계산하지 않는다.
 4. 가격, 신선도, 소비기한을 판단하지 않는다.
 
