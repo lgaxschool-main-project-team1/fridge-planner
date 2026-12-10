@@ -318,6 +318,8 @@ class R3MenuTools:
                     {"menu_id": menu_id, "issues": issues, "needs_confirmation": confirm}
                 )
                 continue
+            if (combo.get("menu_class") or {}).get("dinner") is False:
+                continue  # #339 snack·baby-food hold, after allergy checks so rejections stay
             passed += 1
             if menu_id in shown:
                 continue
@@ -468,6 +470,17 @@ class R3MenuTools:
                         "reason": "not_eligible",
                         "issues": issues,
                         "needs_confirmation": confirm,
+                    }
+                )
+                continue
+            if (combo.get("menu_class") or {}).get("dinner") is False:
+                # #339 hold, same as rank_menus: a check may arrive after the first list.
+                dropped.append(
+                    {
+                        "menu_id": menu_id,
+                        "reason": "not_dinner",
+                        "issues": [],
+                        "needs_confirmation": [],
                     }
                 )
                 continue
@@ -1231,7 +1244,11 @@ class R3MenuTools:
             if is_data_reviewed(c) and c.get("menu_class")
         }
         main = menus.get(main_menu_id)
-        if main is None or main["menu_class"]["course"] != "main":
+        if (
+            main is None
+            or main["menu_class"]["course"] != "main"
+            or main["menu_class"].get("dinner") is False
+        ):
             return {**result, "status": "main_not_found"}
         basket = {main_menu_id, *basket_menu_ids}
         filled = {_side_place(menus[m]) for m in basket if m in menus}
@@ -1264,6 +1281,7 @@ class R3MenuTools:
                 place not in by_place
                 or place in filled
                 or combo["menu_class"]["course"] != "side"
+                or combo["menu_class"].get("dinner") is False
                 or combo["combo_id"] in skip
                 or (cond.servings["children"] and child_split_status(combo) == "pending")
             ):

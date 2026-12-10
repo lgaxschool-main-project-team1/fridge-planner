@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:mobile/app/app.dart';
 import 'package:mobile/app/session.dart';
 import 'package:mobile/core/api.dart';
+import 'package:mobile/core/widgets.dart';
 import 'package:mobile/data/oneeat_api.dart';
 import 'package:mobile/data/models.dart';
 import 'package:mobile/features/dinner/recipe_stock_use_card.dart';
@@ -353,7 +354,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('사이드'));
+    await tester.tap(find.descendant(
+      of: find.byType(Seg),
+      matching: find.text('사이드'),
+    ));
     await tester.pumpAndSettle();
     expect(courses, [null, 'side']);
   });

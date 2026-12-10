@@ -43,6 +43,7 @@ from typing import Any, Protocol
 from langgraph.graph import StateGraph
 from langgraph.types import interrupt
 
+from app.graphs import agent_log
 from app.graphs.state import CommonState
 
 # Fields shown on the A4 screen. Photo targets stay in state for A5; the parent
@@ -201,6 +202,8 @@ class MenuChoiceState(CommonState, total=False):
     candidates: list[dict[str, Any]]
     # A3 planning agent log (#328, off by default). Never shown on screen.
     planner_decisions: list[dict[str, Any]]
+    # Every agent, parent and code step of the job (``app.graphs.agent_log``, #328).
+    agent_messages: list[dict[str, Any]]
     rejected_menus: list[dict[str, Any]]
     tried_menu_ids: list[str]
     # Output of A4: the chosen candidate as ranked (not as sent by the client).
@@ -319,6 +322,7 @@ def add_menu_choice_nodes(
         candidates = ranked["candidates"]
         update: dict = {"stage": "propose_candidates"}
         planner = getattr(tools, "menu_planner", None)
+        entry = None
         if planner is not None and candidates:
             from app.graphs import menu_planner
 
@@ -327,6 +331,9 @@ def add_menu_choice_nodes(
             candidates, entry = menu_planner.plan_order(planner, candidates, context)
             if entry is not None:
                 update["planner_decisions"] = [*(state.get("planner_decisions") or []), entry]
+        update["agent_messages"] = agent_log.appended(
+            state, agent_log.a3_message(candidates, entry)
+        )
         update["candidates"] = candidates
         update["rejected_menus"] = ranked.get("rejected", [])
         # R2/R3: one call only. The R3 candidate list is deterministic for the same
@@ -358,7 +365,15 @@ def add_menu_choice_nodes(
             }
         )
         if answer.get("cannot_cook") is True:
-            return {"stage": "choose_menu", "cannot_cook": True, "selected_menu": None}
+            return {
+                "stage": "choose_menu",
+                "cannot_cook": True,
+                "selected_menu": None,
+                "agent_messages": agent_log.appended(
+                    state,
+                    agent_log.message("A4", "parent", "choose", "cannot_cook", source="parent"),
+                ),
+            }
         # The runner already rejected ids that were not offered.
         chosen = next(c for c in candidates if c["candidate_id"] == answer["candidate_id"])
         return {
@@ -366,6 +381,10 @@ def add_menu_choice_nodes(
             "cannot_cook": False,
             "selected_menu": chosen,
             "include_sides": answer.get("include_sides") is True,
+            "agent_messages": agent_log.appended(
+                state,
+                agent_log.message("A4", "parent", "choose", chosen.get("name"), source="parent"),
+            ),
         }
 
     def route_after_propose(state: MenuChoiceState) -> str:

@@ -169,7 +169,27 @@ class _RecipeSearchScreenState extends State<RecipeSearchScreen> {
         for (final menu in _items)
           ListTile(
             title: Text(menu['name'] as String),
-            subtitle: Text(_confirmation(menu)),
+            subtitle: Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Pill(
+                    switch (menu['course']) {
+                      'main' => '메인',
+                      'side' => '사이드',
+                      _ => '분류 확인 중',
+                    },
+                    kind: ChipKind.plain,
+                    height: 24,
+                    fontSize: 11,
+                  ),
+                  Text(_confirmation(menu)),
+                ],
+              ),
+            ),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _open(menu),
           ),

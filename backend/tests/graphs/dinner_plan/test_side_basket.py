@@ -1,5 +1,15 @@
 import pytest
-from graph_a_fakes import EGG, HOUSEHOLD, TOFU, Tools, menu, plan_ok, plan_with, reply
+from graph_a_fakes import (
+    EGG,
+    HOUSEHOLD,
+    TOFU,
+    WITH_EGG_MENU_AND_SHOP,
+    Tools,
+    menu,
+    plan_ok,
+    plan_with,
+    reply,
+)
 from langgraph.checkpoint.memory import InMemorySaver
 
 from app.graphs.graph_a import build_graph_a
@@ -7,10 +17,13 @@ from app.graphs.runner import GraphRunner, InMemoryJobLedger, InvalidAnswer, Job
 
 
 class SideTools(Tools):
-    def __init__(self):
-        super().__init__(menu([], [TOFU]))
+    def __init__(self, *, agents=None, alternatives=None):
+        super().__init__(menu([], [TOFU]), alternatives=alternatives)
+        self.alternative_agents = agents
         self.reject_side = False
+        self.side_unavailable = False
         self.recommended = 0
+        self.rechecked = []
 
     def can_offer_sides(self):
         return True
@@ -34,12 +47,15 @@ class SideTools(Tools):
         ]
 
     def recheck_plan(self, menu_id, version, conditions, presence, **kwargs):
+        self.rechecked.append(menu_id)
         if menu_id == "C001":
             return {**plan_ok(), "food_groups": ["단백질"]}
         assert version == 4
         assert "challenge" not in conditions
         if self.reject_side:
             return plan_with(issues=[{"code": "allergen_hit", "message": "알레르기 충돌"}])
+        if self.side_unavailable:
+            return plan_with(issues=[{"code": "menu_unavailable"}])
         result = plan_ok()
         result["food_groups"] = ["채소", "단백질"]
         result["child_tip"] = "아이 몫을 덜어 주세요."
@@ -127,3 +143,96 @@ def test_parent_can_drop_sides_before_approval_when_ingredient_is_missing():
     assert job.pending["kind"] == "approve_plan"
     assert "side_dishes" not in job.pending
     assert job.pending["ingredients"][0]["need_min"] == 150
+
+
+class SideBasketAgents:
+    def __init__(self):
+        self.options = []
+        self.route_calls = 0
+
+    def supervisor_route(self, context, routes, *, deadline):
+        self.route_calls += 1
+        return {"route": "plan_only", "note": ""}
+
+    def supervisor_integrate(self, context, options, opinions, *, deadline):
+        self.options.append(options)
+        return {"recommended": "shop", "alternative": "menu_1", "note": ""}
+
+
+@pytest.mark.parametrize("choice", ["main_only", "shop"])
+def test_a7_coordinates_visible_options_and_keeps_parent_side_choices(choice):
+    agents = SideBasketAgents()
+    tools = SideTools(agents=agents, alternatives=[WITH_EGG_MENU_AND_SHOP])
+    runner, job = _start(tools)
+    job = reply(runner, job, {"menu_ids": ["S01"]})
+    job = reply(
+        runner,
+        job,
+        {
+            "items": [
+                {"ingredient_id": "tofu", "present": True},
+                {"ingredient_id": "egg", "present": False},
+            ]
+        },
+    )
+
+    assert job.pending["kind"] == "choose_alternative"
+    assert [row["id"] for row in job.pending["options"]] == ["shop", "menu:C002", "main_only"]
+    (shopping,) = (option for option in agents.options[0] if option["type"] == "shopping")
+    assert [item["name"] for item in shopping["items"]] == ["달걀"]
+    assert len(tools.a7_calls) == agents.route_calls == 1
+
+    job = reply(runner, job, {"option_id": choice})
+    assert job.pending["kind"] == "approve_plan"
+    assert len(agents.options) == 1
+    if choice == "shop":
+        assert [side["menu_id"] for side in job.pending["side_dishes"]] == ["S01"]
+        expected_rechecks = ["C001", "S01"]
+    else:
+        assert "side_dishes" not in job.pending
+        expected_rechecks = ["C001"]
+    assert tools.rechecked == expected_rechecks
+    job = reply(runner, job, {"approved": True})
+    assert job.result["status"] == "approved"
+    assert tools.rechecked == expected_rechecks * 2
+    assert len(tools.a7_calls) == len(agents.options) == 1
+    values = runner._graph.get_state({"configurable": {"thread_id": job.job_id}}).values
+    assert any(
+        row["point"] == "A7" and row["agent"] == "parent" and row["choice"] == choice
+        for row in values["agent_messages"]
+    )
+
+
+def test_a7_leaves_parent_only_options_alone_when_there_is_nothing_to_rank():
+    agents = SideBasketAgents()
+    tools = SideTools(agents=agents)
+    runner, job = _start(tools)
+    job = reply(runner, job, {"menu_ids": ["S01"]})
+    job = reply(
+        runner,
+        job,
+        {
+            "items": [
+                {"ingredient_id": "tofu", "present": True},
+                {"ingredient_id": "egg", "present": False},
+            ]
+        },
+    )
+    assert [row["id"] for row in job.pending["options"]] == ["shop", "main_only"]
+    assert agents.options == []
+    assert agents.route_calls == 0
+
+
+def test_a8_recheck_does_not_offer_shopping_for_a_side_that_is_unavailable():
+    agents = SideBasketAgents()
+    tools = SideTools(agents=agents, alternatives=[WITH_EGG_MENU_AND_SHOP])
+    tools.side_unavailable = True
+    runner, job = _start(tools)
+
+    job = reply(runner, job, {"menu_ids": ["S01"]})
+    job = _check_ingredients(runner, job)
+
+    assert job.pending["kind"] == "choose_alternative"
+    assert [row["id"] for row in job.pending["options"]] == ["menu:C002", "main_only"]
+    assert agents.options == []
+    assert agents.route_calls == 0

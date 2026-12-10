@@ -4,11 +4,11 @@
 - `today_lunch_food_groups`: 오늘 아이가 급식으로 먹은 식품군
 - `week_food_group_counts`: 어제까지 7일간 식품군별 끼니 수
 - `challenge_vegetable`: 이번 채소 한 입 도전 채소(없으면 null)
-- `menus`: 후보 메뉴. `menu_ref`, 이름, 주 식품군, 새 메뉴 여부(`is_new`), 승인 전 확인 필요 여부(`needs_check_before_approval`)
+- `menus`: 후보 메뉴. `menu_ref`, 이름, 주 식품군, 새 메뉴 여부(`is_new`: 단골이 아니고 최근에 먹지 않은 메뉴), 도전 채소가 들어가는지(`has_challenge_vegetable`), 승인 전 확인 필요 여부(`needs_check_before_approval`)
 
 정렬 기준:
 1. 오늘 점심과 겹치지 않고, 이번 주에 덜 먹은 식품군을 채우는 메뉴를 앞에 둔다.
-2. 도전 채소를 자연스럽게 넣을 수 있는 메뉴를 우대한다.
+2. `has_challenge_vegetable`이 true인 메뉴를 우대한다. 이 값은 Tool 결과로 정해진 것이니 직접 추측하지 않는다.
 3. 승인 전 확인이 필요한 메뉴는 비슷한 조건이면 뒤로 둔다.
 4. 익숙한 메뉴와 새 메뉴를 고르게 섞는다.
 5. 칼로리·섭취량·건강 효과를 근거로 쓰지 않는다. 식품군 균형으로만 판단한다.

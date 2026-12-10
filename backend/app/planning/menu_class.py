@@ -19,11 +19,11 @@ Main/side (``course``), decided by code in this order (sources on #316):
 ``role`` keeps the dish kind: one_dish, soup (RCP_PAT2 국&찌개), kimchi, or main/side
 for the rest.
 
-Person checks in ``reviews/menu_role_checks.json`` (#339) override the rule for one menu
-version: ``one_bowl`` → main, ``side_use`` → side, ``not_dinner`` (snack or baby food)
-→ ``dinner: false``. Only ``status: confirmed`` records apply (``reviewed_by`` R1~R6 and
-``cross_checked_by`` R2·R5, not the same, plus ``reviewed_on``); ``candidate`` records
-are AI-drafted review lists with no person field and change nothing.
+Role checks in ``reviews/menu_role_checks.json`` (#339) apply to one menu version.
+``not_dinner`` (snack or baby food) sets ``dinner: false`` for both AI-drafted
+``candidate`` and person-checked ``confirmed`` records. ``one_bowl`` → main and
+``side_use`` → side require ``confirmed`` (``reviewed_by`` R1~R6, a different
+``cross_checked_by`` R2·R5, and ``reviewed_on``).
 
 Ingredient kinds come from ``reviews/ingredient_kind.json`` (name rules,
 then an AI estimate for the rest). When no row has a weight, an AI-picked
@@ -237,7 +237,7 @@ def _check_problems(check: dict[str, Any], today: dt.date) -> list[str]:
 def confirmed_checks(
     checks: list[dict[str, Any]], today: dt.date | None = None
 ) -> dict[tuple[str, int, str], dict[str, Any]]:
-    """(combo_id, version, content hash) → the confirmed check; a malformed one stops."""
+    """Index confirmed checks and candidate dinner holds; reject malformed or duplicate checks."""
     found = {}
     for check in checks:
         if problems := _check_problems(check, today or dt.date.today()):
@@ -245,15 +245,21 @@ def confirmed_checks(
         key = (check["combo_id"], check["version"], check["content_sha256"])
         if key in found:
             raise CatalogError(f"menu_role_checks {check['combo_id']}: two checks")
-        if check["status"] == "confirmed":
-            found[key] = check
-    return found
+        found[key] = check
+    return {
+        key: check
+        for key, check in found.items()
+        if check["status"] == "confirmed" or check["kind"] == "not_dinner"
+    }
 
 
 def apply_check(facts: dict[str, Any], check: dict[str, Any] | None) -> dict[str, Any]:
-    """The rule's facts with one confirmed person check applied."""
+    """The rule's facts with a confirmed check or candidate dinner hold applied."""
     facts = {**facts, "dinner": True}
     if check is None:
+        return facts
+    confirmed = check["status"] == "confirmed"
+    if not confirmed and check["kind"] != "not_dinner":
         return facts
     if check["kind"] == "one_bowl":
         facts["course"] = "main"
@@ -261,7 +267,10 @@ def apply_check(facts: dict[str, Any], check: dict[str, Any] | None) -> dict[str
         facts["course"] = "side"
     else:
         facts["dinner"] = False
-    facts["role_check"] = {k: check[k] for k in ("kind", "evidence", *CHECK_PERSON_FIELDS)}
+    fields = ("kind", "evidence", "status")
+    if confirmed:
+        fields += CHECK_PERSON_FIELDS
+    facts["role_check"] = {k: check[k] for k in fields}
     return facts
 
 
@@ -272,15 +281,15 @@ def attach_menu_classes(
     kinds: dict[str, str] | None = None,
     checks: list[dict[str, Any]] | None = None,
 ) -> None:
-    """Give each menu its record as ``menu_class``, with a matching confirmed person check
-    from ``menu_role_checks.json`` applied. A record whose hash no longer
+    """Give each menu its ``menu_class`` with a matching confirmed check or dinner hold.
+    A record from ``menu_class.json`` whose hash no longer
     matches (changed content or version, or no such menu) is ignored before its
     ingredient IDs are read; an incomplete one, one with a person field, or a matching
     one naming an ingredient the menu lacks stops loading."""
     by_key = {(c["combo_id"], c["version"]): c for c in combos}
     if checks is None:
         checks = json.loads(ROLE_CHECKS.read_text("utf-8")) if ROLE_CHECKS.exists() else []
-    confirmed = confirmed_checks(checks)
+    applicable = confirmed_checks(checks)
     for record in records:
         key = (record.get("combo_id"), record.get("version"))
         combo = by_key.get(key)
@@ -295,7 +304,7 @@ def attach_menu_classes(
             | {"basis": "ai_estimate", "model": record["model"], "date": record["date"]}
             | apply_check(
                 classify(combo, record, ingredient_kinds() if kinds is None else kinds),
-                confirmed.get((*key, record["content_sha256"])),
+                applicable.get((*key, record["content_sha256"])),
             )
         )
 

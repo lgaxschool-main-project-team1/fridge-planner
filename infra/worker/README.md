@@ -33,6 +33,10 @@ A6 감독 AI(#328)는 기본값이 꺼져 있다. 켜려면 같은 `worker.env`�
 
 A3 계획 AI(#328)도 기본값이 꺼져 있다. 켜려면 `ONEEAT_PLANNER_AI=on`과 `ONEEAT_PLANNER_AI_MODEL`을 넣는다. 키 파일은 같고, 로그는 `Menu planner order same=…`와 `schema=menu_planner_order` 줄이다.
 
+A7 조율 AI(#328)도 기본값이 꺼져 있고 A3와 따로 켠다. 켜려면 `ONEEAT_A7_AI=on`과 `ONEEAT_A7_AI_MODEL`을 넣는다. 키 파일은 같다. 단계마다 `A7 agent=… step=… source=… choice=… elapsed_ms=…` 줄이 남고, 규칙 복귀는 `A7 coordination fallback error=…` 줄이다. 요청 schema 이름은 `a7_supervisor_route`, `a7_planner_pick`, `a7_shopping_opinion`, `a7_supervisor_review`, `a7_supervisor_integrate`다.
+
+작업 하나의 판단 흐름(`agent_messages`, A3~A9)은 Worker 호스트에서 `python -m app.jobs.agent_timeline <job_id> --demo`로 시간순으로 본다. 체크포인트는 읽기만 한다. `--demo`는 리허설용 화면으로, 내부 ID를 빼고 한국어 라벨과 메뉴 이름만 보여 준다. 이유 문구는 80자로 자르고, 신선도·칼로리 같은 표현이 있으면 숨긴다. `--demo` 없이 실행하면 모든 필드를 보여 준다. `--file <json>`으로 내보낸 기록 파일도 읽는다.
+
 Worker는 작업 가구의 저장된 냉장고 사진만 읽고 OpenCV 품질과 YuNet 얼굴 검사를 거친 JPEG만 전송한다. 전송 직전에 사진 상태와 최신 동의를 다시 확인한다. F01 실습에서 사용한 R1 한국어 프롬프트를 이미지에 포함하며 응답 필드와 상태 코드는 냉장고 Vision 계약을 따른다. 응답 검증 실패는 한 번 재호출하고 그래프가 재촬영 또는 수동 확인을 결정한다.
 
 ### 접시 Vision 설정

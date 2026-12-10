@@ -32,6 +32,8 @@ services:
       ONEEAT_PLANNER_AI: ${ONEEAT_PLANNER_AI:-off}
       ONEEAT_SIDE_BASKET: ${ONEEAT_SIDE_BASKET:-off}
       ONEEAT_PLANNER_AI_MODEL: ${ONEEAT_PLANNER_AI_MODEL:-}
+      ONEEAT_A7_AI: ${ONEEAT_A7_AI:-off}
+      ONEEAT_A7_AI_MODEL: ${ONEEAT_A7_AI_MODEL:-}
       # Dotted path to the dinner Tools factory (R2/R3). Empty: oneeat.run_job is not registered.
       ONEEAT_DINNER_TOOLS_FACTORY: ${ONEEAT_DINNER_TOOLS_FACTORY:-}
     secrets:
