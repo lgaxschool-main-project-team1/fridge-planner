@@ -114,6 +114,42 @@ def _presence_index(rows):
     return present
 
 
+def _stock_index(rows):
+    """ingredient_id → True (in the fridge) / False (not there) / None (unknown)."""
+    stock = {}
+    for row in rows:
+        ingredient_id, value = row["ingredient_id"], row.get("present")
+        if ingredient_id in stock:
+            raise ValueError("duplicate ingredient stock")
+        if value is not None and type(value) is not bool:
+            raise ValueError("present must be true, false or null")
+        stock[ingredient_id] = value
+    return stock
+
+
+def _stock_split(combo, cond, fridge):
+    """Seasoning and optional garnish rows are left out; the challenge row counts."""
+    split = {"have": [], "missing": [], "unknown": []}
+    for row in active_rows(combo, cond):
+        if row["ingredient_id"] in PANTRY or (
+            row.get("optional") and row["name"] != cond.challenge_vegetable
+        ):
+            continue
+        value = fridge.get(row["ingredient_id"])
+        split["unknown" if value is None else "have" if value else "missing"].append(
+            row["ingredient_id"]
+        )
+    return split
+
+
+def _stock_order(item):
+    """#348 P1: more of the menu's own ingredients in the fridge first, then fewer
+    known to be missing. Unknown never counts as missing."""
+    have, missing = item["stock"]["have"], item["stock"]["missing"]
+    total = len(have) + len(missing) + len(item["stock"]["unknown"])
+    return (-Fraction(len(have), total) if total else 0, len(missing))
+
+
 class R3MenuTools:
     def __init__(self, catalog: Catalog | None = None, *, list_catalog: Catalog | None = None):
         self.catalog = catalog if catalog is not None else load_catalog()
@@ -184,6 +220,7 @@ class R3MenuTools:
         require_resolved_labels: bool = False,
         shown_menu_ids: Iterable[str] = (),
         score_version: str | None = None,
+        stock: Iterable[Mapping[str, Any]] | None = None,
     ) -> dict[str, Any]:
         """Return latest reviewed menu candidates before asking for photos.
 
@@ -197,11 +234,21 @@ class R3MenuTools:
         ``recent_menu_ids`` is ordered most recent dinner first. ``shown_menu_ids``
         are menus already shown in this job (parent refresh); ``exhausted`` is true
         when menus pass the filters but every one of them was already shown.
+
+        ``stock`` (#348 proposal, R5 decision pending) is the fridge as the parent
+        confirmed it: rows ``{ingredient_id, present}`` with ``present`` true, false or
+        null. The caller drops stale confirmations. When given, each candidate gets
+        ``stock`` (``have``/``missing``/``unknown`` ingredient IDs; seasoning and
+        optional garnish excluded, the challenge vegetable included)
+        and the menus with more of their ingredients in the fridge come first; the
+        filters, the favorite/new-menu slots and the limit stay as they are. An
+        ingredient not listed is unknown, never missing.
         """
         if score_version is not None and score_version != SCORE_VERSION:
             raise ValueError(f"unsupported score_version {score_version!r}")
         scored = score_version is not None
         cond = self._conditions(conditions, excluded_ingredient_ids)
+        fridge = None if stock is None else _stock_index(stock)
         recent_list = list(recent_menu_ids)
         favorites, recent, tried, shown = (
             set(favorite_menu_ids),
@@ -239,6 +286,8 @@ class R3MenuTools:
                 "main_food_group": MAIN_FOOD_GROUPS.get(combo["main_category"]),
                 **self._condition_fields(combo, cond, confirm),
             }
+            if fridge is not None:
+                item["stock"] = _stock_split(combo, cond, fridge)
             if scored:
                 item["score"] = self._score(
                     combo, cond, confirm, favorites, recent_list, counts, last
@@ -254,11 +303,14 @@ class R3MenuTools:
                     ("food_group_counts", counts),
                     ("school_meal", cond.school_meal.get("status") in LUNCH_CONFIRMED),
                     ("challenge", cond.challenge_vegetable),
+                    ("stock", fridge),
                 )
                 if present
             )
         else:
             eligible.sort(key=_legacy_order(Counter(recent_list), counts))
+        if fridge is not None:
+            eligible.sort(key=_stock_order)  # stable: the order above breaks ties
         not_recent = [item for item in eligible if item["menu_id"] not in recent]
         repeats = [item for item in eligible if item["menu_id"] in recent]
         favorites_not_recent = [item for item in not_recent if not item["is_new"]]
