@@ -6,6 +6,8 @@ import '../../core/widgets.dart';
 import '../../data/models.dart';
 import '../../data/oneeat_api.dart';
 import '../../data/stock_check.dart';
+import '../dinner/photo_picker.dart';
+import 'stock_scan.dart';
 
 class StockScreen extends StatefulWidget {
   const StockScreen({super.key, required this.api, required this.householdId});
@@ -22,6 +24,7 @@ class _StockScreenState extends State<StockScreen> {
   late Future<List<Json>> _stock;
   Future<List<Json>>? _search;
   bool _saving = false;
+  bool _scanning = false;
 
   @override
   void initState() {
@@ -115,6 +118,44 @@ class _StockScreenState extends State<StockScreen> {
     );
   }
 
+  /// 냉장고 사진 1장 → 재료 제안 → 부모가 고른 재료만 등록(#329).
+  Future<void> _scan(Map<String, Json> registered) async {
+    if (_saving || _scanning) return;
+    final file = await pickPhoto(
+      context,
+      note: '냉장고 안이 잘 보이게 찍어 주세요. 사람 얼굴은 나오지 않게 해 주세요.',
+    );
+    if (file == null || !mounted) return;
+    setState(() => _scanning = true);
+    Json result;
+    try {
+      result = await scanFridgePhoto(widget.api, widget.householdId, file);
+    } on ApiException catch (error) {
+      if (mounted) {
+        setState(() => _scanning = false);
+        _notify(error.userMessage);
+      }
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _scanning = false);
+    if (result['status'] != 'ok') {
+      _notify(stockScanProblem(result));
+      return;
+    }
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => StockScanReviewScreen(
+          api: widget.api,
+          householdId: widget.householdId,
+          result: result,
+          registered: registered,
+        ),
+      ),
+    );
+    if (mounted && saved == true) _reload();
+  }
+
   void _notify(String message) {
     ScaffoldMessenger.of(context)
       ..removeCurrentSnackBar()
@@ -149,6 +190,20 @@ class _StockScreenState extends State<StockScreen> {
         return ListView(
           padding: const EdgeInsets.all(20),
           children: [
+            OutlinedButton.icon(
+              onPressed: _saving || _scanning ? null : () => _scan(registered),
+              icon: _scanning
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.photo_camera_outlined),
+              label: Text(_scanning ? '사진에서 재료를 찾고 있어요' : '냉장고 사진으로 등록'),
+            ),
+            const SizedBox(height: 4),
+            Text('사진에서 보인 재료를 골라 등록해요. 고른 재료만 저장돼요.', style: T.c12m),
+            const SizedBox(height: 12),
             TextField(
               controller: _query,
               maxLength: 100,

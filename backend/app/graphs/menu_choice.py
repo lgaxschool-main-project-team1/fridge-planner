@@ -183,12 +183,18 @@ class MenuChoiceTools(Protocol):
         recent_menu_ids: list[str],
         food_group_counts: dict[str, int],
         tried_menu_ids: list[str],
+        stock: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
-        """R3 ``R3MenuTools.rank_menus``: {"candidates": [...], "rejected": [...]}."""
+        """R3 ``R3MenuTools.rank_menus``: {"candidates": [...], "rejected": [...]}.
+
+        ``stock`` (#351, optional): parent-confirmed ``[{ingredient_id, present}]``;
+        P2 reorders the same passed candidates, nothing is added or removed."""
 
 
 class MenuChoiceState(CommonState, total=False):
     include_sides: bool
+    # #329·#351: how many recent stock rows reordered the candidates (None: not used).
+    ranking_stock_count: int | None
     # Input: the dinner date as ISO text (kept as text so the checkpoint stays plain).
     meal_date: str
     conditions: dict[str, Any]
@@ -312,15 +318,23 @@ def add_menu_choice_nodes(
         }
 
     def propose_candidates(state: MenuChoiceState) -> dict:
+        # Registered stock (#329, ONEEAT_STOCK_RANKING, default off): still one
+        # rank_menus call; stock only reorders the candidates that passed the filters.
+        load_stock = getattr(tools, "load_ranking_stock", None)
+        stock = load_stock() if load_stock is not None else None
         ranked = tools.rank_menus(
             state["conditions"],
             favorite_menu_ids=state["favorite_menu_ids"],
             recent_menu_ids=state["recent_menu_ids"],
             food_group_counts=state["food_group_counts"],
             tried_menu_ids=state.get("tried_menu_ids", []),
+            **({"stock": stock} if stock else {}),
         )
         candidates = ranked["candidates"]
-        update: dict = {"stage": "propose_candidates"}
+        update: dict = {
+            "stage": "propose_candidates",
+            "ranking_stock_count": len(stock) if stock else None,
+        }
         planner = getattr(tools, "menu_planner", None)
         entry = None
         if planner is not None and candidates:

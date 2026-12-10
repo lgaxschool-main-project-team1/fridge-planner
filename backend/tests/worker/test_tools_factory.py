@@ -183,3 +183,49 @@ def test_dinner_context_passes_saved_challenge_and_job_skip(monkeypatch):
         "household_challenge": saved,
         "preferences": {"skip_challenge_today": True},
     }
+
+
+def test_ranking_stock_is_off_by_default_and_uses_only_recent_rows(monkeypatch):
+    from contextlib import nullcontext
+    from datetime import UTC, datetime, timedelta
+
+    from app.db.households.stock import StockEntry
+
+    job = claimed_job("dinner_plan")
+    tools = tools_factory.DinnerPlanTools(job, tools_factory._dinner_catalog())
+    now = datetime.now(UTC)
+    read = Mock(
+        return_value=[
+            StockEntry("tofu", True, now - timedelta(hours=1), 1),
+            StockEntry("egg", False, now - timedelta(hours=2), 1),
+            StockEntry("onion", True, now - timedelta(hours=30), 1),
+        ]
+    )
+    monkeypatch.setattr(tools_factory, "open_mysql", lambda: nullcontext(Mock()))
+    monkeypatch.setattr(tools_factory, "read_stock", read)
+
+    monkeypatch.delenv("ONEEAT_STOCK_RANKING", raising=False)
+    assert tools.load_ranking_stock() is None
+    read.assert_not_called()
+
+    monkeypatch.setenv("ONEEAT_STOCK_RANKING", "on")
+    assert tools.load_ranking_stock() == [
+        {"ingredient_id": "tofu", "present": True},
+        {"ingredient_id": "egg", "present": False},
+    ]
+    read.side_effect = OSError("down")
+    assert tools.load_ranking_stock() is None
+
+
+def test_stock_scan_adapter_maps_vision_names_with_stock_api_names(monkeypatch):
+    job = ClaimedJob(str(uuid4()), str(uuid4()), "stock_scan", 1, {"image_id": str(uuid4())})
+    tools = tools_factory.tools_for_job(job)
+    assert isinstance(tools, tools_factory.StockScanTools)
+    monkeypatch.setattr(
+        tools_factory, "_stock_names", lambda: ({"onion": "양파"}, frozenset({"onion"}))
+    )
+    assert tools.map_scanned_items([{"name": "양파", "status": "confirmed"}])["recognized"] == [
+        {"ingredient_id": "onion", "name": "양파", "seen_as": "양파", "status": "confirmed"}
+    ]
+    with pytest.raises(ValueError):
+        tools_factory.StockScanTools(ClaimedJob(str(uuid4()), str(uuid4()), "stock_scan", 1, {}))
