@@ -134,9 +134,15 @@ def test_parent_only_stock_hints_in_a5_pending_snapshot():
         "items": [{"ingredient_id": "tofu", "stock": {"state": "stale"}}],
         "photo_option": True,
     }
-    snapshot = {"pending_input": pending, "result": None}
+    rows = [{"presence_reason": "stock_recent"}, {"presence_reason": "parent_confirmed"}]
+    snapshot = {"pending_input": pending, "result": {"ingredients": rows}}
 
     assert public_job_snapshot(snapshot, is_parent=True)["pending_input"] == pending
+    assert public_job_snapshot(snapshot, is_parent=True)["result"]["ingredients"] == rows
+    assert public_job_snapshot(snapshot, is_parent=False)["result"]["ingredients"] == [
+        {},
+        {"presence_reason": "parent_confirmed"},
+    ]
     assert public_job_snapshot(snapshot, is_parent=False)["pending_input"] == {
         "type": "confirm_ingredients",
         "items": [{"ingredient_id": "tofu"}],

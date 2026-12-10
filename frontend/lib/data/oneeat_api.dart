@@ -79,8 +79,9 @@ class OneEatApi {
         'course': course,
       }) as Json;
 
-  Future<Json> menuRecipe(String hid, String menuId, int version) async =>
-      await c.get('/v1/households/$hid/menus/$menuId', query: {'version': '$version'}) as Json;
+  Future<Json> menuRecipe(String hid, String menuId, [int? version]) async =>
+      await c.get('/v1/households/$hid/menus/$menuId',
+          query: {if (version != null) 'version': '$version'}) as Json;
 
   // ── 사진(#209) ──
   Future<String> uploadImage(String hid, {required String type, required File file, required String action}) async {

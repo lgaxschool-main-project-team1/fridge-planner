@@ -105,7 +105,7 @@ class TodayScreen extends StatelessWidget {
               ],
               const SizedBox(height: 16),
               if (!m.isDemo && m.session.isParent && hid != null) ...[
-                Btn('반찬·레시피 찾기',
+                Btn('+ 반찬 찾기',
                     sec: true, height: 48, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                         builder: (_) => RecipeSearchScreen(api: m.session.api, householdId: hid)))),
                 const SizedBox(height: 16),

@@ -79,6 +79,7 @@ class StockItem(IngredientOption):
     quantity: float | None = None
     quantity_unit: Unit | None = None
     quantity_checked_at: datetime | None = None
+    quantity_estimated: bool = False
 
 
 class StockDeduction(BaseModel):
@@ -159,6 +160,7 @@ def _item(entry: StockEntry, names: dict[str, str], now: datetime) -> StockItem:
         quantity=float(entry.quantity) if entry.quantity is not None else None,
         quantity_unit=entry.quantity_unit,
         quantity_checked_at=entry.quantity_checked_at,
+        quantity_estimated=entry.quantity_estimated,
     )
 
 
@@ -199,7 +201,9 @@ def search_stock_ingredients(
         for ingredient_id, name in _ingredient_names().items()
         if query and query in _name_key(name)
     ]
-    matched.sort(key=lambda option: (option.name, option.ingredient_id))
+    matched.sort(
+        key=lambda option: (_name_key(option.name) != query, option.name, option.ingredient_id)
+    )
     response.headers["Cache-Control"] = "no-store"
     return matched[:limit]
 

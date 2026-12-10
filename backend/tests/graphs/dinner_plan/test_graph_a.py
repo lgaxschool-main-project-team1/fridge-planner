@@ -376,6 +376,7 @@ def test_a5_photo_selection_keeps_known_stock_and_does_not_reload_on_resume():
     assert job.pending["photo_option"] is True
     assert [item["ingredient_id"] for item in job.pending["known"]] == ["tofu"]
     assert [item["stock"]["present"] for item in job.pending["items"]] == [True, False]
+    assert [item["source"] for item in job.pending["items"]] == ["photo", "manual"]
 
     with pytest.raises(InvalidAnswer):
         reply(runner, job, {"use_photo": True, "items": []})

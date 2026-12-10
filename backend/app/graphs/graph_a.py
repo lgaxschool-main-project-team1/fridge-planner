@@ -575,6 +575,14 @@ def build_graph_a(tools: GraphATools, checkpointer):
             "issues": issues,
             "needs_confirmation": needs,
             "ingredients": rows,
+            "food_groups": list(
+                dict.fromkeys(
+                    group
+                    for result in results
+                    for group in result.get("food_groups") or []
+                    if _text(group)
+                )
+            ),
             "side_dishes": served_sides,
         }
 

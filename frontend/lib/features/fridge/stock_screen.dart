@@ -221,7 +221,7 @@ class _StockScreenState extends State<StockScreen> {
                         )
                         case final amount?)
                       Text(
-                        item['state'] == 'estimated'
+                        item['quantity_estimated'] == true || item['state'] == 'estimated'
                             ? '예상 잔량 $amount'
                             : '등록 수량 $amount',
                         style: T.c13m,

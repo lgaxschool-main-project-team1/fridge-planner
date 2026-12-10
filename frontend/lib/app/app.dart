@@ -62,16 +62,21 @@ class OneEatApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SessionScope(
         session: session,
-        child: MaterialApp(
-          title: '원잇',
-          debugShowCheckedModeBanner: false,
-          theme: buildTheme(),
-          builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-            value: SystemUiOverlayStyle.dark.copyWith(statusBarColor: Colors.transparent),
-            child: ToastHost(child: child!),
-          ),
-          home: const RootGate(),
-        ),
+        child: Builder(builder: (context) {
+          final current = SessionScope.of(context);
+          return MaterialApp(
+            // Drop protected routes and any dialogs when this session ends.
+            key: ValueKey((current.mode, current.householdId)),
+            title: '원잇',
+            debugShowCheckedModeBanner: false,
+            theme: buildTheme(),
+            builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+              value: SystemUiOverlayStyle.dark.copyWith(statusBarColor: Colors.transparent),
+              child: ToastHost(child: child!),
+            ),
+            home: const RootGate(),
+          );
+        }),
       );
 }
 

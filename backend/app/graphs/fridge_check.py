@@ -412,7 +412,6 @@ def add_fridge_check_nodes(builder: StateGraph, tools: FridgeCheckTools, exit_to
         stock = state.get("fridge_stock")
         if stock is not None:
             for item in items:
-                item["source"] = "manual"
                 if evidence := stock["items"].get(item["ingredient_id"]):
                     item["stock"] = evidence
             question.update(

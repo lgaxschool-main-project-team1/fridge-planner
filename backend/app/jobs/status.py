@@ -64,6 +64,8 @@ def _public_value(value: Any, *, is_parent: bool, in_details: bool = False) -> A
             not is_parent and key in {"allergen", "allergens", "member_alias"}
         ):
             continue
+        if not is_parent and key == "presence_reason" and item == "stock_recent":
+            continue
         if in_details and key == "issues":
             result[key] = _public_issues(item, is_parent=is_parent)
         elif not is_parent and key in {"needs_confirmation", "checks"} and isinstance(item, list):

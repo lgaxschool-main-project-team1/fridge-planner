@@ -110,6 +110,7 @@ def exact_recipe_stock_amounts(
         if (
             not ingredient_id
             or counts[ingredient_id] != 1
+            or row.get("to_buy")
             or unit not in {"g", "개"}
             or type(lo) not in (int, float)
             or not isfinite(lo)

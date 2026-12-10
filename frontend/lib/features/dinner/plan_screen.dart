@@ -27,6 +27,9 @@ class PlanScreen extends StatelessWidget {
     final toBuy = plan.toBuy ?? const <String>[];
     final steps = m.isDemo ? demoSteps[_menuId(plan.menuName)] : null;
     final serv = plan.adults == null ? '' : '어른 ${plan.adults} · 아이 ${plan.kids}명 기준 · ';
+    final approvedAt = plan.approvedAt;
+    final approvedToday = approvedAt != null &&
+        ymd(approvedAt.toUtc().add(const Duration(hours: 9))) == ymd(m.today);
     return Scaffold(
       backgroundColor: C.bg,
       body: SafeArea(
@@ -82,7 +85,7 @@ class PlanScreen extends StatelessWidget {
                 ]),
               ),
               if (!m.isDemo && m.session.isParent && plan.stockRecipeUseSupported &&
-                  plan.status == 'approved' && plan.mealDate == ymd(m.today) &&
+                  plan.status == 'approved' && plan.mealDate == ymd(m.today) && approvedToday &&
                   householdId != null) ...[
                 const SizedBox(height: 12),
                 RecipeStockUseCard(

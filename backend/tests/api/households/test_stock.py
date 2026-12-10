@@ -79,6 +79,14 @@ def test_parent_search_and_versioned_save(api):
     assert response.json()["error"]["code"] == "VERSION_CONFLICT"
 
 
+def test_stock_search_places_exact_names_before_limited_substring_matches(api, monkeypatch):
+    client, _, _ = api
+    monkeypatch.setattr(stock, "_ingredient_names", lambda: {"leek": "대파", "onion": "파"})
+    assert client.get(f"{PATH}/ingredients", params={"q": "파", "limit": 1}).json() == [
+        {"ingredient_id": "onion", "name": "파"}
+    ]
+
+
 @pytest.mark.parametrize(
     ("households", "status"),
     [((), 404), ((HouseholdMembership(HOUSEHOLD, "member"),), 403)],
@@ -135,6 +143,7 @@ def test_stock_accepts_whole_egg_counts_and_keeps_estimates_out_of_recent_stock(
     assert response.status_code == 200
     assert response.json()["quantity"] == 6
     assert response.json()["state"] == "estimated"
+    assert response.json()["quantity_estimated"] is True
     assert write.call_args.kwargs["amount"] == (Decimal("8"), "개")
     body["quantity"]["value"] = 1.5
     assert client.put(f"{PATH}/egg", json=body).status_code == 422
@@ -181,6 +190,7 @@ def test_only_exact_grams_and_whole_counts_are_eligible_for_deduction():
         [
             row("tofu", "g", 150, 150),
             row("egg", "개", 2, 2),
+            {**row("bought", "개", 2, 2), "to_buy": True},
             row("scallion", "g", 20, 25),
             row("oil", "ml", 10, 10),
             row("half", "개", 0.5, 0.5),

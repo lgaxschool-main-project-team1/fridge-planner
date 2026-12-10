@@ -108,7 +108,7 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 | 메서드 · 경로 | 기능 | 주요 입력 → 응답 |
 | --- | --- | --- |
 | GET /households/{hid}/menus | 가족별 검수 메뉴 검색 · 부모 (#110 1차) | 검색·식품군·단골 필터·페이지 → 검수 메뉴 목록 |
-| GET /households/{hid}/menus/{menu_id} | 메뉴 상세 · 부모 (#110) | 메뉴 버전 → 전체 재료·제품별 확인 항목 |
+| GET /households/{hid}/menus/{menu_id} | 메뉴 상세 · 부모 (#110) | 메뉴 버전 생략 시 최신 검수 버전 → 전체 재료·제품별 확인 항목 |
 | PUT /households/{hid}/menus/{menu_id}/confirmation | 가족별 메뉴 확인 · 부모 (#110) | 메뉴·프로필·확인 버전, 재료별 제품 답변, 요청 키 → 메뉴 한 건의 확인 기록 |
 | GET /households/{hid}/favorite-menus | 단골 메뉴 조회 · 활성 구성원 | 가구 ID → `menu_ids`·`version` |
 | PUT /households/{hid}/favorite-menus | 단골 메뉴 설정 · 부모 | `menu_ids` 최대 20개·`expected_version` → 갱신 결과 |
@@ -144,7 +144,8 @@ A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `approve_substi
 - A4 `choose_menu`에 `side_selection: true`가 있을 때만 부모가 `{candidate_id, include_sides: true}`로 반찬 선택을 요청할 수 있다. R3 추천 Tool과 승인 가능한 검수 버전이 있어야 선택지가 나온다. 기존 응답과 대체 상품 경로는 기존대로 진행한다.
 - `choose_sides`에는 메인 이름과 `options[]: {menu_id, version, name, place}`가 온다. 부모는 `data: {"menu_ids": [...]}`로 제안된 국·채소 반찬·김치 자리당 하나를 담을 수 있다. 빈 배열은 메인만 선택한다. 중복, 같은 자리 두 개, 제안되지 않은 ID는 422다. 기존 작업 응답의 권한·버전·멱등성 규칙이 적용된다.
 - A5는 공통 재료를 한 번 묻고 사진 대상은 최대 6개다. A8·A9는 모든 선택 메뉴의 버전과 조건을 다시 검사한다. 제안할 수 없는 반찬, 단위 충돌이나 미확인 성분은 승인으로 넘기지 않는다. A7에서 메인만 계속할 수 있으며 메인을 대체하면 앞서 담은 반찬을 함께 빼고 그 사실을 화면에 표시한다.
-- 승인 대기와 승인된 저녁 계획 상세의 선택 필드 `side_dishes[]: {menu_id, version, name, place, child_tip}`에 반찬을 표시한다. 장보기 분량은 단위가 같은 공통 재료를 합치며, 식후 도전·집계는 기존 메인 기준을 유지한다.
+- Worker의 `ONEEAT_SIDE_BASKET` 기본값은 `off`다. 꺼져 있으면 반찬 담기를 제안하지 않고 메뉴 선택 뒤 재료 확인으로 진행한다. 읽기 전용 `+ 반찬 찾기`는 별도다.
+- 승인 대기와 승인된 저녁 계획 상세의 선택 필드 `side_dishes[]: {menu_id, version, name, place, child_tip}`에 반찬을 표시한다. 장보기 분량은 단위가 같은 공통 재료를 합친다. 도전 채소는 메인 기준을 유지하며, 식품군은 검수된 메인·반찬 값을 한 끼에서 중복 없이 집계한다.
 
 ### A.1 메뉴 목록·가족별 확인 (#110 계약 초안)
 
@@ -173,6 +174,7 @@ A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `approve_substi
 - 제품 정보는 서버에서 정한다. 화면에서 읽은 `product_id`와 `label_hash`를 같이 제출하고, 부모는 재료마다 실제 사용 제품 표시에 해당 항목이 있는지를 답한다. 운영 제품 근거(#74)를 연결한 뒤에는 제품과 표시를 특정한 항목에 `declare`(표시 있음·없음 응답)를 제공할 예정이다. 제품·표시를 특정할 수 없을 때는 `exclude`·`unresolved`만 제공하며, 두 선택은 해당 메뉴를 확인 완료로 저장할 수 없는 상태를 뜻한다. 확인할 제품이 없는 메뉴도 부모가 상세에서 명시적으로 확인한다. 포괄 동의나 단골 선택은 제품 표시 확인을 대신하지 않는다.
 
 - 상세의 `steps`는 검수된 최신 레시피 버전의 조리 단계다. `common`, `adult`, `child`는 각각 `{no, text}` 목록이고, 분리 안내가 있으면 `split: {after_step, instruction}`을 준다. 단계가 없는 구간은 빈 목록이다. 공통 단계 뒤의 어른·아이 마무리는 각 대상별로 표시한다. 실제 조리 확인 여부는 기존 `cooking_confirmed`로 구분한다. 상세 조회는 A4 후보·대기를 변경하지 않는다.
+- 읽기 전용 상세 조회에서 `version`을 생략하면 같은 가구 조건을 통과하는 최신 검수 버전을 반환한다. 앱은 목록 카드 버전이 바뀐 경우 목록을 갱신하고 해당 메뉴 상세를 최신 버전으로 다시 조회한다. 가족 확인 저장에는 계속 명시적인 버전이 필요하다.
 
 #### 가족별 확인 저장
 
@@ -232,9 +234,10 @@ B는 저녁 승인과 함께 아이별 작업을 생성하고, 저녁 계획 응
 - `PUT /households/{hid}/stock/{ingredient_id}`는 `{present, expected_version}`을 받고 저장한 항목을 반환한다. 최초 버전은 0이다. 부모가 재확인하면 서버가 확인 시각과 버전을 갱신한다. 이전 버전은 `409 VERSION_CONFLICT`, 카탈로그 밖 ID는 `404 INGREDIENT_NOT_FOUND`다. 세 경로 모두 부모 전용이며 가구 밖은 404, 저장소 장애는 503, 응답은 `no-store`다.
 - 서버 UTC 기준 24시간 미만의 부모 확인만 `recent`다. A5용 Worker 어댑터 `load_household_stock(ingredient_ids)`는 요청한 재료의 상태만 반환한다. 가구 재고가 없으면 `empty`, 조회 장애는 `unavailable`이고 항목은 비어 있다. 최근 부모 등록 `present: true`만 질문 생략 후보이며, 최근 등록 '없음'·오래된 기록·미등록은 이번 끼니 기준으로 다시 확인한다. A5 응답은 가구 재고에 자동 저장되지 않는다. Graph A가 이 어댑터를 A5에서 한 번 호출한다. Flutter 냉장고 탭에서 부모가 재료를 검색하고, 목록의 ‘있어요’ 또는 ‘없어요’를 눌러 등록·재확인한다. A5 화면에서 등록 근거를 표시하는 계약은 #331을 따른다.
 - 재고 우선 `pending_input.type: confirm_ingredients`의 부모용 대기 데이터에는 선택적 `stock_status: ok | empty | unavailable`, 표시용 `known[]`, 질문 항목의 `items[].stock`, `photo_option`이 추가된다. `stock`에는 `state`, `present`, `checked_at`, `origin`이 있다. 답변은 `items`에 나온 재료만 다룬다. `photo_option: true`인 대기에서만 `data: {"use_photo": true}` 단독 제출을 받아 `submit_fridge_image`로 이어간다. 부모가 아닌 구성원의 작업 조회에는 재고 근거를 담지 않는다.
-- 배포 전 마이그레이션 031·032를 적용한다.
+- 배포 전 마이그레이션 031~033을 적용한다.
 - 부모는 `PUT /households/{hid}/stock/{ingredient_id}`에서 `present: true`와 함께 `quantity: {value, unit}`을 보낼 수 있다. 단위는 `g`·`개`만 받고 `개`는 정수다. 양 없이 ‘있어요’를 눌러도 기록한 숫자는 보존한다. ‘없어요’는 양을 지운다.
-- 부모가 오늘 승인된 조리 계획을 레시피 분량대로 사용했다고 확인하면 `PUT /households/{hid}/stock/recipe-use/{plan_id}`는 `{confirmed: true}`를 받고 승인 저장본의 고정 분량을 추정 차감한다. 새로 산 재료를 바로 사용한 경우, 저장된 수량이 없거나 승인 후 새로 잰 양은 차감하지 않는다. 단위 불일치·범위·차감할 양 부족도 건너뛴다. 양이 0으로 계산되어도 부모의 ‘없음’ 확인으로 바꾸지 않는다. 계획별 차감은 한 번이고 `GET`은 저장된 영수증 또는 `null`을 반환한다. A5에서 추정 잔량은 참고로 표시하고 유무를 다시 묻는다.
+- 조리 차감 뒤 ‘있어요’를 다시 누르면 유무만 최근 부모 확인으로 갱신한다. 기존 추정 잔량은 `quantity_estimated: true`로 표시하며, 수량을 직접 다시 기록하면 이 표시를 지운다.
+- 부모가 오늘 승인한 오늘 저녁 계획을 레시피 분량대로 사용했다고 확인하면 `PUT /households/{hid}/stock/recipe-use/{plan_id}`는 `{confirmed: true}`를 받고 승인 저장본의 고정 분량을 추정 차감한다. 두 날짜는 한국 시간 기준이다. `to_buy: true`인 재료와 저장된 수량이 없거나 승인 후 새로 잰 양은 차감하지 않는다. 단위 불일치·범위·차감할 양 부족도 건너뛴다. 양이 0으로 계산되어도 부모의 ‘없음’ 확인으로 바꾸지 않는다. 차감이 없는 확인도 빈 영수증으로 한 번만 기록한다. `GET`은 저장된 영수증 또는 미확인 상태인 `null`을 반환한다.
 - 냉장고를 거치지 않고 산 재료를 사용해도 저녁 계획은 기존의 재료 확인과 장보기 경로로 진행한다. 다 썼으면 재고 등록이 필요 없고, 남았다면 부모가 남은 양만 등록할 수 있다.
 
 #### 추정 재고와 확인 후속안 (#97·#329, 자동 추정 API 미확정)

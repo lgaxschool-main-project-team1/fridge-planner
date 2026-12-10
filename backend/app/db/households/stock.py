@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Literal
+from zoneinfo import ZoneInfo
 
 from pymysql.connections import Connection
 
@@ -14,9 +15,10 @@ from app.db.households.profiles import ProfileForbidden, ProfileNotFound
 from app.planning.quantities import exact_recipe_stock_amounts
 
 RECENT_FOR = timedelta(hours=24)
+_SEOUL = ZoneInfo("Asia/Seoul")
 _STOCK_COLUMNS = (
     "ingredient_id, present, checked_at, version, "
-    "quantity_value, quantity_unit, quantity_checked_at, quantity_estimated"
+    "quantity_value, quantity_unit, quantity_checked_at, quantity_estimated, quantity_estimated_at"
 )
 
 
@@ -31,9 +33,12 @@ class StockEntry:
     quantity_unit: str | None = None
     quantity_checked_at: datetime | None = None
     quantity_estimated: bool = False
+    quantity_estimated_at: datetime | None = None
 
     def state_at(self, now: datetime) -> Literal["recent", "stale", "estimated"]:
-        if self.quantity_estimated:
+        if self.quantity_estimated and (
+            self.quantity_estimated_at is None or self.checked_at <= self.quantity_estimated_at
+        ):
             return "estimated"
         age = now - self.checked_at
         return "recent" if timedelta(0) <= age < RECENT_FOR else "stale"
@@ -44,11 +49,13 @@ class StockVersionConflict(Exception):
 
 
 class RecipeStockUseUnavailable(Exception):
-    """Only an approved recipe for the current meal date can be applied."""
+    """Only a recipe approved for today's meal on the same date can be applied."""
 
 
 def _entry(row: tuple) -> StockEntry:
-    ingredient_id, present, checked_at, version, amount, unit, measured, estimated = row
+    ingredient_id, present, checked_at, version, amount, unit, measured, estimated, estimated_at = (
+        row
+    )
     return StockEntry(
         ingredient_id,
         bool(present),
@@ -58,6 +65,7 @@ def _entry(row: tuple) -> StockEntry:
         quantity_unit=unit,
         quantity_checked_at=measured.replace(tzinfo=UTC) if measured else None,
         quantity_estimated=bool(estimated),
+        quantity_estimated_at=estimated_at.replace(tzinfo=UTC) if estimated_at else None,
     )
 
 
@@ -127,6 +135,9 @@ def write_stock(
                                        updated.quantity_unit),
                     quantity_estimated = IF(updated.present AND updated.quantity_checked_at IS NULL,
                                             household_ingredient_stock.quantity_estimated, FALSE),
+                    quantity_estimated_at = IF(
+                        updated.present AND updated.quantity_checked_at IS NULL,
+                        household_ingredient_stock.quantity_estimated_at, NULL),
                     quantity_checked_at = IF(
                         updated.present AND updated.quantity_checked_at IS NULL,
                         household_ingredient_stock.quantity_checked_at, updated.quantity_checked_at)
@@ -175,7 +186,11 @@ def apply_recipe_stock_use(
                 plan = read_dinner_plan(connection, household_id, plan_id)
                 if plan is None:
                     raise ProfileNotFound
-                if plan.get("status") != "approved" or plan["meal_date"] != today:
+                if (
+                    plan.get("status") != "approved"
+                    or plan["meal_date"] != today
+                    or plan["approved_at"].astimezone(_SEOUL).date() != today
+                ):
                     raise RecipeStockUseUnavailable
                 amounts = exact_recipe_stock_amounts(plan.get("ingredients") or [])
                 entries = {
@@ -197,7 +212,8 @@ def apply_recipe_stock_use(
                     remaining = entry.quantity - used
                     cursor.execute(
                         "UPDATE household_ingredient_stock SET quantity_value = %s, "
-                        "quantity_estimated = TRUE, version = version + 1 "
+                        "quantity_estimated = TRUE, quantity_estimated_at = UTC_TIMESTAMP(6), "
+                        "version = version + 1 "
                         "WHERE household_id = %s AND ingredient_id = %s",
                         (remaining, household_id, ingredient_id),
                     )
@@ -210,11 +226,10 @@ def apply_recipe_stock_use(
                         }
                     )
                 result = {"plan_id": plan_id, "deductions": deductions}
-                if deductions:
-                    cursor.execute(
-                        "INSERT INTO household_recipe_stock_use (plan_id, receipt) VALUES (%s, %s)",
-                        (plan_id, json.dumps(result, allow_nan=False)),
-                    )
+                cursor.execute(
+                    "INSERT INTO household_recipe_stock_use (plan_id, receipt) VALUES (%s, %s)",
+                    (plan_id, json.dumps(result, allow_nan=False)),
+                )
         connection.commit()
     except Exception:
         connection.rollback()

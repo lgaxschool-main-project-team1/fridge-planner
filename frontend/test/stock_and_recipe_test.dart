@@ -1,9 +1,12 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:mobile/app/app.dart';
+import 'package:mobile/app/session.dart';
 import 'package:mobile/core/api.dart';
 import 'package:mobile/data/oneeat_api.dart';
 import 'package:mobile/data/models.dart';
@@ -246,9 +249,81 @@ void main() {
     expect(find.text('1. 두부를 썰어요.'), findsOneWidget);
     expect(find.text('성분표 확인 필요'), findsOneWidget);
     expect(find.text('1작은술'), findsOneWidget);
-    await tester.tap(find.byType(CloseButton));
+    await tester.tap(find.bySemanticsLabel('뒤로').last);
     await tester.pumpAndSettle();
     expect(find.text('두부 조림'), findsOneWidget);
+  });
+
+  testWidgets('레시피 버전 충돌은 최신 상세로 복구하고 아이 몫 대기를 표시한다', (tester) async {
+    int listReads = 0;
+    final detailVersions = <String?>[];
+    final api = await _api(MockClient((request) async {
+      if (request.url.path == '$_household/menus') {
+        listReads += 1;
+        return _json({
+          'status': 'ok',
+          'next_offset': null,
+          'items': [{'menu_id': 'C001', 'name': '두부 조림', 'version': listReads}],
+        });
+      }
+      final version = request.url.queryParameters['version'];
+      detailVersions.add(version);
+      if (version == '1') {
+        return _json({'error': {'code': 'VERSION_CONFLICT', 'message': '버전 변경'}}, 409);
+      }
+      return _json({
+        'version': 2,
+        'child_split': 'pending',
+        'ingredients': [],
+        'product_checks': [],
+      });
+    }));
+    await tester.pumpWidget(MaterialApp(
+      home: RecipeSearchScreen(api: api, householdId: 'home'),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('두부 조림'));
+    await tester.pumpAndSettle();
+    expect(listReads, 2);
+    expect(detailVersions, ['1', null]);
+    expect(find.text('아이 몫을 나누는 방법은 아직 확인 중이에요'), findsOneWidget);
+  });
+
+  testWidgets('401 이후 재고 화면과 그 위의 수량 대화상자를 닫는다', (tester) async {
+    SharedPreferences.setMockInitialValues({'mode': 'live'});
+    final expiry = DateTime.now().add(const Duration(minutes: 10)).millisecondsSinceEpoch;
+    FlutterSecureStorage.setMockInitialValues({
+      'oneeat_access_token': 'test-token',
+      'oneeat_access_token_exp': '$expiry',
+    });
+    final session = await Session.create(client: MockClient((request) async {
+      final path = request.url.path;
+      if (path.endsWith('/v1/me')) {
+        return _json({'user_id': 'u', 'households': []});
+      }
+      if (path.endsWith('/stock')) {
+        return _json({
+          'stock_status': 'ok',
+          'items': [{'ingredient_id': 'tofu', 'name': '두부', 'present': true, 'version': 1}],
+        });
+      }
+      return _json({'error': {'code': 'UNAUTHENTICATED', 'message': '세션 만료'}}, 401);
+    }));
+    await tester.pumpWidget(OneEatApp(session: session));
+    await tester.pumpAndSettle();
+    tester.state<NavigatorState>(find.byType(Navigator).first).push(
+      MaterialPageRoute<void>(builder: (_) => StockScreen(api: session.api, householdId: 'home')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('두부'), findsOneWidget);
+    await tester.tap(find.text('양 기록'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await expectLater(session.api.stockIngredients('home', '두부'), throwsA(isA<ApiException>()));
+    await tester.pumpAndSettle();
+    expect(find.byType(StockScreen), findsNothing);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(StartScreen), findsOneWidget);
   });
 
   testWidgets('분류를 지원하는 메뉴 API에 사이드 필터를 보낸다', (tester) async {

@@ -126,7 +126,7 @@ void main() {
     await tester.ensureVisible(no);
     await tester.tap(no);
     await tester.pump();
-    expect(find.text('확인한 재료로 계속하기'), findsOneWidget, reason: '묻는 4개를 다 답하면 진행 가능');
+    expect(find.text('무 없이 계속하기'), findsOneWidget, reason: '제출 전에 없다고 답한 재료를 보여 준다');
     await tester.ensureVisible(find.byType(Btn).last);
     await tester.tap(find.byType(Btn).last);
     await tester.pump();

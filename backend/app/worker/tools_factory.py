@@ -1,5 +1,6 @@
 """Worker adapters for dinner planning and NEIS school meal registration."""
 
+import os
 from collections.abc import Callable
 from contextlib import closing
 from datetime import UTC, datetime
@@ -113,7 +114,9 @@ class DinnerPlanTools(R3MenuTools):
     build_school_meal = staticmethod(build_school_meal)
 
     def can_offer_sides(self) -> bool:
-        if not callable(getattr(self, "recommend_sides", None)):
+        if os.getenv("ONEEAT_SIDE_BASKET", "off") != "on" or not callable(
+            getattr(self, "recommend_sides", None)
+        ):
             return False
         courses = {
             (combo.get("menu_class") or {}).get("course")
@@ -126,7 +129,7 @@ class DinnerPlanTools(R3MenuTools):
     ) -> list[dict[str, Any]]:
         """Offer only versions the existing approval Tool can verify."""
         recommend = getattr(self, "recommend_sides", None)
-        if not callable(recommend):
+        if os.getenv("ONEEAT_SIDE_BASKET", "off") != "on" or not callable(recommend):
             return []
         result = recommend(
             conditions,

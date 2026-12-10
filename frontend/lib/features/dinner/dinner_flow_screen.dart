@@ -189,6 +189,10 @@ class _CheckViewState extends State<CheckView> {
     final reasonNote = asking ? confirmReasonText(s.pending!['reason']) : null;
     final ready = asking && asked.isNotEmpty &&
         asked.every((a) => const {'y', 'n', 'w'}.contains(_ans['${a['ingredient_id']}']));
+    final omittedNames = [
+      for (final item in asked)
+        if (const {'n', 'w'}.contains(_ans['${item['ingredient_id']}'])) '${item['name']}',
+    ];
 
     return Column(children: [
       Expanded(
@@ -314,7 +318,9 @@ class _CheckViewState extends State<CheckView> {
         padding: EdgeInsets.fromLTRB(20, 12, 20, 12 + (widget.asTab ? 0 : MediaQuery.paddingOf(context).bottom)),
         child: asking
             ? Btn(
-                ready ? '확인한 재료로 계속하기' : '확인이 필요한 재료가 남았어요',
+                !ready ? '확인이 필요한 재료가 남았어요'
+                    : omittedNames.isEmpty ? '확인한 재료로 계속하기'
+                    : '${omittedNames.join('·')} 없이 계속하기',
                 busy: widget.runner.sending,
                 onTap: ready ? _submit : null,
               )
@@ -449,8 +455,20 @@ class _CheckViewState extends State<CheckView> {
                   key: ValueKey('ingredient-present:$id'),
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,
-                  title: Text(name, style: T.s(compact ? 15 : 17, 24, w: FontWeight.w600)),
-                  subtitle: compact ? null : Text(status, style: T.c13m),
+                  title: Row(children: [
+                    if (!compact) ...[
+                      Ic(ingredientIconFor(name), color: fc, size: 20),
+                      const SizedBox(width: 8),
+                    ],
+                    Expanded(child: Text(name, style: T.s(compact ? 15 : 17, 24, w: FontWeight.w600))),
+                  ]),
+                  subtitle: !compact || ans == null || ans == 'u'
+                      ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          if (ans == null || ans == 'u')
+                            Text('확인 필요', style: T.s(13, 19.5, c: C.redDeep)),
+                          if (!compact) Text(status, style: T.c13m),
+                        ])
+                      : null,
                   value: ans == 'y',
                   onChanged: widget.runner.sending
                       ? null

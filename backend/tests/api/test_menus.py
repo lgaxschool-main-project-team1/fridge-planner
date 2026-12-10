@@ -162,6 +162,7 @@ def test_detail_shows_recipe_and_keeps_unverified_product_checks_blocked(menu_ap
     )
     assert data["confirmation"]["status"] == "not_confirmed"
     assert client.get(path, params={"version": 2}).status_code == 409
+    assert client.get(path).json() == data
     assert client.get(path.replace("F3065", "C001"), params={"version": 1}).status_code == 404
 
 

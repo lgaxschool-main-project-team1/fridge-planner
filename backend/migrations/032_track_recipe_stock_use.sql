@@ -1,3 +1,6 @@
+-- The CHECK expression contains a Korean unit and must survive a Latin-1 SQL client.
+SET NAMES utf8mb4;
+
 ALTER TABLE household_ingredient_stock
     ADD COLUMN quantity_value DECIMAL(12, 2) NULL,
     ADD COLUMN quantity_unit VARCHAR(4) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL,

@@ -35,12 +35,13 @@ class SideTools(Tools):
 
     def recheck_plan(self, menu_id, version, conditions, presence, **kwargs):
         if menu_id == "C001":
-            return plan_ok()
+            return {**plan_ok(), "food_groups": ["단백질"]}
         assert version == 4
         assert "challenge" not in conditions
         if self.reject_side:
             return plan_with(issues=[{"code": "allergen_hit", "message": "알레르기 충돌"}])
         result = plan_ok()
+        result["food_groups"] = ["채소", "단백질"]
         result["child_tip"] = "아이 몫을 덜어 주세요."
         return result
 
@@ -82,6 +83,7 @@ def test_basket_is_explicit_parent_only_and_approves_one_combined_plan():
     assert job.result["status"] == "approved"
     assert job.result["menu"]["menu_id"] == "C001"
     assert job.result["ingredients"][0]["need_max"] == 600
+    assert job.result["food_groups"] == ["단백질", "채소"]
     assert job.result["side_dishes"][0]["child_tip"] == "아이 몫을 덜어 주세요."
 
 

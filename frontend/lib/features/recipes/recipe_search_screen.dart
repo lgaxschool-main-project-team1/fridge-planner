@@ -93,6 +93,8 @@ class _RecipeSearchScreenState extends State<RecipeSearchScreen> {
   }
 
   void _open(Json menu) {
+    final menuId = menu['menu_id'] as String;
+    int? version = menu['version'] as int;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -102,11 +104,18 @@ class _RecipeSearchScreenState extends State<RecipeSearchScreen> {
         heightFactor: 0.92,
         child: _RecipeDetailScreen(
           title: menu['name'] as String,
-          load: () => widget.api.menuRecipe(
-            widget.householdId,
-            menu['menu_id'] as String,
-            menu['version'] as int,
-          ),
+          load: () async {
+            try {
+              return await widget.api.menuRecipe(widget.householdId, menuId, version);
+            } on ApiException catch (error) {
+              if (error.code != 'VERSION_CONFLICT' || !mounted) rethrow;
+              version = null;
+              await _load();
+              final latest = await widget.api.menuRecipe(widget.householdId, menuId);
+              version = latest['version'] as int;
+              return latest;
+            }
+          },
         ),
       ),
     );
@@ -121,7 +130,12 @@ class _RecipeSearchScreenState extends State<RecipeSearchScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('반찬·레시피 찾기')),
+    appBar: PreferredSize(
+      preferredSize: const Size.fromHeight(56),
+      child: SafeArea(
+        child: SubTop('반찬 찾기', onBack: () => Navigator.of(context).pop()),
+      ),
+    ),
     body: ListView(
       padding: const EdgeInsets.all(20),
       children: [
@@ -131,7 +145,7 @@ class _RecipeSearchScreenState extends State<RecipeSearchScreen> {
           textInputAction: TextInputAction.search,
           onSubmitted: (_) => _submit(),
           decoration: InputDecoration(
-            labelText: '메뉴 이름',
+            hintText: '장조림, 달걀말이처럼 이름으로 찾아요',
             counterText: '',
             suffixIcon: IconButton(
               tooltip: '메뉴 검색',
@@ -239,9 +253,11 @@ class _RecipeDetailScreenState extends State<_RecipeDetailScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(widget.title),
-      leading: CloseButton(onPressed: () => Navigator.of(context).pop()),
+    appBar: PreferredSize(
+      preferredSize: const Size.fromHeight(56),
+      child: SafeArea(
+        child: SubTop(widget.title, onBack: () => Navigator.of(context).pop()),
+      ),
     ),
     body: FutureBuilder<Json>(
       future: _recipe,
@@ -289,6 +305,8 @@ class _RecipeDetailScreenState extends State<_RecipeDetailScreen> {
               Text('가족 알레르기 정보를 확인해 주세요.', style: T.c13m),
             if (recipe['cooking_confirmed'] != true)
               Text('실제 조리 미확인', style: T.c13m),
+            if (recipe['child_split'] == 'pending')
+              const NoticeCard(title: '아이 몫을 나누는 방법은 아직 확인 중이에요'),
             const SizedBox(height: 12),
             const SectionHead('재료'),
             for (final ingredient
