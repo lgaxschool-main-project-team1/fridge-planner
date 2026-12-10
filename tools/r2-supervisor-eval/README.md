@@ -64,7 +64,22 @@ python tools/r2-supervisor-eval/run_eval_a7.py --ai live --format markdown
 
 - `--ai live`는 스위치·모델·키 중 하나라도 없으면 종료 코드 2로 멈춥니다.
 - 표에는 ID 대신 메뉴 이름이 나옵니다.
-- `cases_a7.jsonl`은 **합성 개발 사례** 8개입니다(E07·E08은 계획과 감독의 기준이 부딪히는 사례). 고정 시험셋이 아닙니다.
+- `cases_a7.jsonl`은 **합성 개발 사례** 11개입니다(E07·E08은 계획과 감독의 기준이 부딪히는 사례, E09~E11은 다시 고를 후보가 오늘 점심과 겹치는 사례). 고정 시험셋이 아닙니다.
+
+## A7 고정 시험셋 (`cases_a7_test.jsonl`)
+
+개발 사례와 달리 손으로 쓰지 않았습니다. `build_cases_a7_test.py`가 그래프 A와 같은 순서로 저장소의 R3 Tool을 부릅니다(`rank_menus` → `suggest_alternatives`). 에이전트 입력도 그래프의 `coordination_context`로 만듭니다. 사례마다 정하는 것은 가정 상황뿐입니다: 고른 메뉴, 없는 재료, 도전 채소, 점심(R3가 아는 급식 메뉴 이름), 주간 식품군 횟수, 최근 메뉴.
+
+- 시드 카탈로그에는 아직 `verified` 메뉴가 없습니다. 그래서 R3 테스트처럼 시드 메뉴 10개를 **시험용으로만** `verified`로 올립니다. 실제 검수 결과가 아닙니다.
+- 16개 사례 가운데 2개(T02·T10)는 없는 재료가 다른 메뉴에도 들어가 있어서 장보기만 남습니다. 이 2개는 A7을 부르지 않는 경로를 확인하는 사례입니다.
+- 시드 메뉴 10개 중 9개가 단백질이라, 식품군 균형 기준이 가를 수 있는 사례가 적습니다. 결과를 볼 때 이 한계를 함께 적습니다.
+- 모델 비교와 프롬프트 개선 전후 비교는 이 파일로 하고, 같은 사례를 모델별로 3회 이상 돌립니다.
+
+```sh
+python tools/r2-supervisor-eval/build_cases_a7_test.py           # 다시 만들기
+python tools/r2-supervisor-eval/build_cases_a7_test.py --check   # R3가 바뀌어 파일이 낡았는지 확인
+python tools/r2-supervisor-eval/run_eval_a7.py --ai live --cases tools/r2-supervisor-eval/cases_a7_test.jsonl --format markdown
+```
 
 # R2 A3 계획·감독 순서 비교 (`run_eval_a3.py`)
 
