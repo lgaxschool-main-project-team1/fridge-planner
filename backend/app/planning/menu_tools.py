@@ -29,6 +29,15 @@ from app.planning.rules import _entry, check_combo, row_codes
 PHOTO_LIMIT = 6
 VEGETABLE_NAME = re.compile(r"[가-힣A-Za-z ]{1,20}")
 CANDIDATE_LIMIT = 3
+# Meal places a side fills, in the order recommend_sides offers them (#316 basis).
+SIDE_PLACES = ("soup", "vegetable", "kimchi")
+SIDE_OPTION_LIMIT = 5
+# How a side goes with the main, most important first (sources in recommend_sides).
+SIDE_MATCHES = (
+    "challenge_vegetable",
+    "other_main_ingredient",
+    "other_cooking_method",
+)
 # Same shape as a rules.py issue, so rejected-menu consumers need no change.
 CHILD_SPLIT_PENDING = {
     "code": "child_split_pending",
@@ -1061,6 +1070,138 @@ class R3MenuTools:
             "next_offset": end if end < len(items) else None,
         }
 
+    def recommend_sides(
+        self,
+        conditions,
+        main_menu_id,
+        *,
+        basket_menu_ids=(),
+        rejected_menu_ids=(),
+        favorite_menu_ids=(),
+    ):
+        """Sides that go with a main just put in the basket (menu-basket S5), at most 3.
+
+        One side per meal place the basket still lacks, in this order: 국 (``role: soup``),
+        채소 부찬 (``role: side`` whose main ingredient is 채소), 김치 (``role: kimchi``).
+        Basis: 어린이급식관리지원센터 meals are 밥·국·주찬·부찬·김치, with the 주찬 a protein
+        dish and the 부찬 a vegetable dish (#316). A place already in the basket (the main
+        included, so a soup main means no soup side) is skipped, so 국 is at most one.
+
+        Candidates pass the same filters as ``menu_list`` plus today's confirmed school
+        lunch, the A8/A9 ``meal_overlap`` rule (#344 review: a side the recheck would
+        reject is never offered; a place with only overlapping sides stays empty). They
+        are side-course menus not in the basket, not rejected by the parent's review, and
+        not ``child_split: pending`` when the household has a child.
+
+        Inside a place, the side that goes with this main comes first, by these keys in
+        order (each a ``match`` code on the side):
+
+        1. ``challenge_vegetable``: has today's challenge vegetable (기획서 핵심 3), only
+           when the main does not have it already.
+        2. ``other_main_ingredient``: main ingredient differs from the main's (학교급식법
+           시행규칙: use various kinds of food).
+        3. ``other_cooking_method``: cooking method differs from the main's (교육부 2025
+           학교급식 기본계획: use various cooking methods).
+
+        Then favorites, then name. Each side has ``place`` (soup | vegetable | kimchi) and
+        ``match`` for the reason line. ``options`` keeps, per place, the first
+        ``SIDE_OPTION_LIMIT`` sides in the same order, so the planning Agent may pick
+        another one that suits the main and reword the reason (#328); ``sides`` is the
+        fallback when it does not.
+
+        ``status``: ok | no_side | main_not_found | allergy_status_missing |
+        allergy_unresolved | conditions_invalid.
+        """
+        if self.list_catalog is not None and self.list_catalog is not self.catalog:
+            return R3MenuTools(self.list_catalog).recommend_sides(
+                conditions,
+                main_menu_id,
+                basket_menu_ids=basket_menu_ids,
+                rejected_menu_ids=rejected_menu_ids,
+                favorite_menu_ids=favorite_menu_ids,
+            )
+        result = {"status": None, "main_menu_id": main_menu_id, "sides": [], "options": {}}
+        # The challenge is a ranking key here, not a filter (sides need not carry it).
+        # Only a confirmed lunch filters: ``meal_mapping_failed`` is a question for the
+        # parent at A8, not a reason to drop every side.
+        lunch = conditions.get("school_meal") or {}
+        lunch = lunch if lunch.get("status") in LUNCH_CONFIRMED else None
+        cond = self._conditions({**conditions, "school_meal": lunch, "challenge": None}, ())
+        if cond.invalid_fields:
+            return {**result, "status": "conditions_invalid"}
+        if cond.unresolved_allergies or cond.unresolved_exclusions:
+            return {**result, "status": "allergy_unresolved"}
+        if cond.allergy_status == "missing":
+            return {**result, "status": "allergy_status_missing"}
+        menus = {
+            c["combo_id"]: c
+            for c in self.catalog.published(("candidate", "testing", "verified"))
+            if is_data_reviewed(c) and c.get("menu_class")
+        }
+        main = menus.get(main_menu_id)
+        if main is None or main["menu_class"]["course"] != "main":
+            return {**result, "status": "main_not_found"}
+        basket = {main_menu_id, *basket_menu_ids}
+        filled = {_side_place(menus[m]) for m in basket if m in menus}
+        skip = basket | set(rejected_menu_ids)
+        favorites = set(favorite_menu_ids)
+        vegetable = ((conditions.get("challenge") or {}).get("vegetable") or "").strip()
+        facts = main["menu_class"]
+        # The child meets the challenge vegetable once per dinner: if the main has it,
+        # sides need not.
+        if vegetable and any(vegetable in row["name"] for row in main["ingredients"]):
+            vegetable = ""
+
+        def match(combo):
+            side = combo["menu_class"]
+            checks = (
+                (
+                    "challenge_vegetable",
+                    bool(vegetable)
+                    and any(vegetable in row["name"] for row in combo["ingredients"]),
+                ),
+                ("other_main_ingredient", side["main_ingredient"] != facts["main_ingredient"]),
+                ("other_cooking_method", side["cooking_method"] != facts["cooking_method"]),
+            )
+            return [code for code, ok in checks if ok]
+
+        by_place = {place: [] for place in SIDE_PLACES}
+        for combo in menus.values():
+            place = _side_place(combo)
+            if (
+                place not in by_place
+                or place in filled
+                or combo["menu_class"]["course"] != "side"
+                or combo["combo_id"] in skip
+                or (cond.servings["children"] and child_split_status(combo) == "pending")
+            ):
+                continue
+            listed = self._listable_menu(combo, cond)
+            if listed is not None:
+                item = listed[0]
+                by_place[place].append(
+                    {**item, "favorite": item["menu_id"] in favorites, "match": match(combo)}
+                )
+        sides = []
+        for place in SIDE_PLACES:
+            items = sorted(
+                by_place[place],
+                key=lambda item: (
+                    *(code not in item["match"] for code in SIDE_MATCHES),
+                    not item["favorite"],
+                    item["name"],
+                    item["menu_id"],
+                ),
+            )
+            # Two recipes with one name (가지볶음 F0xxx·F0yyy) read as one dish to a parent.
+            items = [
+                i for n, i in enumerate(items) if i["name"] not in {j["name"] for j in items[:n]}
+            ]
+            if items:
+                sides.append({**items[0], "place": place})
+                result["options"][place] = items[:SIDE_OPTION_LIMIT]
+        return {**result, "status": "ok" if sides else "no_side", "sides": sides}
+
     def _listable_menu(self, combo, cond):
         issues, confirm = check_combo(combo, cond, self.catalog)
         if issues or any(item["code"] not in A8_CONFIRMATIONS for item in confirm):
@@ -1377,6 +1518,16 @@ def _not_ready(item, menus):
         return "allergy_unreviewed"
     if not menus.get(item["name"]):
         return "menu_pending"
+    return None
+
+
+def _side_place(combo):
+    """soup | vegetable | kimchi | None: the meal place a classified menu takes."""
+    facts = combo.get("menu_class") or {}
+    if facts.get("role") in ("soup", "kimchi"):
+        return facts["role"]
+    if facts.get("role") == "side" and facts.get("main_ingredient") == "채소":
+        return "vegetable"
     return None
 
 
