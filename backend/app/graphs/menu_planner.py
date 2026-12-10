@@ -13,8 +13,8 @@ works only inside the ``rank_menus`` result.
   R3 order. The candidate dicts are passed through unchanged, so the A4
   ``choose_menu`` payload keeps its shape.
 - The AI sees menu names, food groups, "new menu" and "needs a check" flags,
-  today's lunch food groups, the week's food group counts and the challenge
-  vegetable name. No household or user ID, allergy text or photo is sent.
+  comparisons derived from lunch and week history, and the challenge vegetable name.
+  No household or user ID, allergy text or photo is sent.
 - The AI note is logged for evaluation only, not shown on screen (R4 to confirm).
 
 Supervisor review (#328, same switch): the planner orders by what a parent can
@@ -65,15 +65,24 @@ def has_challenge_vegetable(candidate: dict[str, Any], vegetable: str | None) ->
 
 
 def planner_menus(
-    candidates: list[dict[str, Any]], vegetable: str | None = None
+    candidates: list[dict[str, Any]],
+    vegetable: str | None = None,
+    recent_menu_ids: list[str] | tuple[str, ...] = (),
 ) -> list[dict[str, Any]]:
-    """What the AI reads per candidate; ``menu_ref`` is a per-call label, not a DB ID."""
+    """What the AI reads per candidate; ``menu_ref`` is a per-call label, not a DB ID.
+
+    ``recently_eaten`` splits R3's ``is_new: false`` (favorite or eaten in the last
+    7 days): R3 ranks recent menus last (#287), so the planner must not lead with
+    one (#359 R3 review). Only the flag is sent, never the menu ID.
+    """
+    recent = set(recent_menu_ids)
     return [
         {
             "menu_ref": f"menu_{index}",
             "name": candidate.get("name"),
             "main_food_group": candidate.get("main_food_group"),
             "is_new": bool(candidate.get("is_new")),
+            "recently_eaten": candidate.get("menu_id") in recent,
             "has_challenge_vegetable": has_challenge_vegetable(candidate, vegetable),
             "needs_check_before_approval": bool(candidate.get("needs_confirmation")),
         }
@@ -115,6 +124,18 @@ def planner_context(conditions: dict[str, Any], state: dict[str, Any]) -> dict[s
         "today_lunch_food_groups": lunch,
         "week_food_group_counts": week_before_today(state.get("food_group_counts"), lunch),
         "challenge_vegetable": challenge_vegetable(conditions),
+        # Code-only: turned into ``recently_eaten`` and dropped before the AI call.
+        "recent_menu_ids": list(state.get("recent_menu_ids") or []),
+    }
+
+
+def _week_counts(menus: list[dict[str, Any]], counts: dict[str, int]) -> dict[str, int | None]:
+    has_week = max(counts.values(), default=0) > 0
+    return {
+        menu["menu_ref"]: counts.get(menu["main_food_group"], 0)
+        if has_week and menu["main_food_group"]
+        else None
+        for menu in menus
     }
 
 
@@ -146,7 +167,23 @@ def plan_order(
     """
     if planner is None:
         return candidates, None
-    menus = planner_menus(candidates, context.get("challenge_vegetable"))
+    menus = planner_menus(
+        candidates, context.get("challenge_vegetable"), context.get("recent_menu_ids") or ()
+    )
+    counts = context.get("week_food_group_counts") or {}
+    week = _week_counts(menus, counts)
+    most_eaten = max(counts.values(), default=0)
+    lunch = context.get("today_lunch_food_groups") or []
+    for menu in menus:
+        group = menu["main_food_group"]
+        count = week[menu["menu_ref"]]
+        menu["week_most_eaten"] = count == most_eaten if count is not None else None
+        menu["same_as_lunch"] = group in lunch if group and lunch else None
+    agent_context = {
+        key: value
+        for key, value in context.items()
+        if key not in ("week_food_group_counts", "today_lunch_food_groups", "recent_menu_ids")
+    }
     refs = [menu["menu_ref"] for menu in menus]
     names = {menu["menu_ref"]: str(menu["name"]) for menu in menus}
     rule_order = [c.get("menu_id") for c in candidates]
@@ -195,23 +232,36 @@ def plan_order(
         return " > ".join(names[ref] for ref in order)
 
     try:
-        answer, ms = call("planner", "order", lambda: planner.order(context, menus))
+        answer, ms = call("planner", "order", lambda: planner.order(agent_context, menus))
         order = _checked_order(answer, refs)
         note = _note(answer)
         logged("planner", "order", shown(order), answer, ms)
         review = getattr(planner, "review", None)
         if review is not None:
-            by_ref = {menu["menu_ref"]: menu for menu in menus}
+            top_count = week[order[0]]
+            by_ref = {}
+            for menu in menus:
+                ref = menu["menu_ref"]
+                count = week[ref]
+                by_ref[ref] = {
+                    **menu,
+                    "week_less_than_top": (
+                        count < top_count if count is not None and top_count is not None else None
+                    ),
+                }
             in_order = [by_ref[ref] for ref in order]
-            answer, ms = call("supervisor", "review", lambda: review(context, in_order))
+            answer, ms = call("supervisor", "review", lambda: review(agent_context, in_order))
             decision = answer.get("decision")
             if decision not in REVIEWS:
                 raise ValueError("review decision not offered")
             logged("supervisor", "review", decision, answer, ms)
             if decision == "reorder":
                 # The planner hears why it was sent back; the menus are the same list.
-                feedback = {**context, "supervisor_feedback": _note(answer)}
-                answer, ms = call("planner", "reorder", lambda: planner.order(feedback, menus))
+                feedback = {**agent_context, "supervisor_feedback": _note(answer)}
+                with_comparisons = [by_ref[ref] for ref in refs]
+                answer, ms = call(
+                    "planner", "reorder", lambda: planner.order(feedback, with_comparisons)
+                )
                 order = _checked_order(answer, refs)
                 note = _note(answer)
                 logged("planner", "reorder", shown(order), answer, ms)
