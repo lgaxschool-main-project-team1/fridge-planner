@@ -3,6 +3,7 @@ from unittest.mock import MagicMock, Mock
 
 import pytest
 
+from app.graphs.fridge_check import decide
 from app.tools import fridge_vision, vision_response
 from app.tools.errors import VisionUnavailable
 
@@ -147,3 +148,51 @@ def test_responses_transport_sends_strict_schema_and_jpeg_without_storing(monkey
     assert result["photo_quality"] == "ok"
     assert len(result["ingredient_results"]) == 6
     connection.close.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    ("ingredient_id", "name", "reason"),
+    [
+        ("cheese", "치즈", "appearance_distinct"),
+        ("fs_7d880b361b", "치즈", "label_readable"),
+        ("fs_09ec3a84c1", "슬라이스 치즈", "appearance_distinct"),
+    ],
+)
+def test_cheese_vision_confirmation_requires_a_parent_answer(
+    monkeypatch, ingredient_id, name, reason
+):
+    cheese = {"ingredient_id": ingredient_id, "name": name}
+    carrot = {"ingredient_id": "carrot", "name": "당근"}
+
+    def respond(payload, _):
+        result = result_for(payload)
+        first, second = result["ingredient_results"]
+        first.update(
+            status="confirmed",
+            reason=reason,
+            evidence="치즈로 보임",
+            retake_hint={"fridge_zone": "upper_shelf", "frame_region": "upper_left"},
+        )
+        second.update(status="confirmed", reason="appearance_distinct", evidence="당근 외형")
+        return json.dumps(result)
+
+    provider = Mock(side_effect=respond)
+    monkeypatch.setattr(fridge_vision, "_response_text", provider)
+    result = fridge_vision.recognize_fridge(
+        b"jpeg",
+        [cheese, carrot],
+        model="fixture-model",
+        api_key="fixture-key",
+        can_send=lambda: True,
+    )
+
+    provider.assert_called_once()
+    cheese_result, carrot_result = result["ingredient_results"]
+    assert cheese_result == {
+        "ingredient_id": ingredient_id,
+        "status": "uncertain",
+        "reason": "ambiguous_item",
+        "retake_hint": {"fridge_zone": None, "frame_region": None},
+    }
+    assert carrot_result["status"] == "confirmed"
+    assert decide([cheese], result, None, 0)["action"] == "ask"

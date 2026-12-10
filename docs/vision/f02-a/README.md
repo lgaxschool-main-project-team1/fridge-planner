@@ -13,3 +13,9 @@ SHA-256 (F02-A.jpg): 3242b771668255eb6f2b8aa77656c009c05b903aa324beac9dace4f9c38
 SHA-256 (F02-A-server.png): cc50f893b1f79c08876c22b1277195357b40fa8437b03f3d3c1e59f2c0c1b9d9
 
 Local OpenCV + YuNet: PASS. R6 upload-path verification: pending.
+
+## 포장 식품 프롬프트 반복 검증
+
+같은 개발 사진에서 품목에 연결할 시각 단서가 있어야 `uncertain`을 사용한다는 기준을 확인했다. 가림·국소 흐림·라벨 글자 판독 실패는 각각 `partially_occluded`·`region_unclear`·`label_unreadable`로 구분하고, 여러 문제가 겹치면 기존 우선순위를 적용한다.
+
+최신 프롬프트에서 F02-A 치즈는 2회 중 1회 과확정됐다. 앞선 단일 비교에서 과확정이 0건이었던 결과는 해당 실행에 한정한다. F03-A 두부의 `uncertain / ambiguous_item` 및 위치 힌트는 변경 전후 각각 3회 중 2회였고, 위치 힌트가 있으면 그래프에서 재촬영으로 이어질 수 있다. 당근은 6/6 확정, 가려진 달걀은 6/6 `not_seen`이었다. 이 결과는 반복 개발 실측이며 과확정 해결 또는 고정 시험 성능 개선을 입증하지 않는다. [실측 비교 PR #322](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/322)

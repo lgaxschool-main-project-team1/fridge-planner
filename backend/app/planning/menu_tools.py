@@ -8,7 +8,7 @@ from datetime import date, timedelta
 from fractions import Fraction
 from typing import Any
 
-from app.planning import allergens
+from app.planning import allergens, child_notes
 from app.planning.catalog import PANTRY, Catalog, is_data_reviewed, load_catalog
 from app.planning.child_split import STATUSES as CHILD_SPLIT_STATUSES
 from app.planning.child_split import child_split_status
@@ -238,11 +238,7 @@ class R3MenuTools:
             menu_id = combo["combo_id"]
             if menu_id in tried:
                 continue
-            issues, confirm = check_combo(combo, cond, self.catalog)
-            if cond.servings["children"] and child_split_status(combo) == "pending":
-                # #309: a spicy seasoning reaches the child's portion and no review says
-                # how to split it, so a household with a child does not get it.
-                issues = [*issues, CHILD_SPLIT_PENDING]
+            issues, confirm = self._eligibility(combo, cond)
             if issues or any(item["code"] not in allowed for item in confirm):
                 rejected.append(
                     {"menu_id": menu_id, "issues": issues, "needs_confirmation": confirm}
@@ -251,17 +247,6 @@ class R3MenuTools:
             passed += 1
             if menu_id in shown:
                 continue
-            targets = {}
-            for row in sorted(active_rows(combo, cond), key=lambda row: bool(row.get("optional"))):
-                ingredient_id = row["ingredient_id"]
-                # pantry: basic seasoning a parent may confirm with one "all here" tap.
-                # Non-pantry rows past PHOTO_LIMIT are asked one by one.
-                targets[ingredient_id] = {
-                    "ingredient_id": ingredient_id,
-                    "name": row["name"],
-                    "pantry": ingredient_id in PANTRY,
-                }
-            photo_targets = [row for iid, row in targets.items() if iid not in PANTRY][:PHOTO_LIMIT]
             item = {
                 "candidate_id": menu_id,
                 "menu_id": menu_id,
@@ -269,10 +254,7 @@ class R3MenuTools:
                 "name": combo["name"],
                 "is_new": menu_id not in favorites and menu_id not in recent,
                 "main_food_group": MAIN_FOOD_GROUPS.get(combo["main_category"]),
-                "child_tip": _child_tip(combo) if cond.servings["children"] else None,
-                "photo_targets": photo_targets,
-                "manual_ingredients": [row for row in targets.values() if row not in photo_targets],
-                "needs_confirmation": confirm,
+                **self._condition_fields(combo, cond, confirm),
             }
             if scored:
                 item["score"] = self._score(
@@ -313,6 +295,92 @@ class R3MenuTools:
             "exhausted": passed > 0 and not eligible,
             "scoring": scoring,
         }
+
+    def _condition_fields(self, combo, cond, confirm):
+        """Candidate fields that depend on today's conditions (challenge, servings, rest
+        day); shared by ranking and the recheck so A5·A6 ask what A8 will check."""
+        targets = {}
+        for row in sorted(active_rows(combo, cond), key=lambda row: bool(row.get("optional"))):
+            ingredient_id = row["ingredient_id"]
+            # pantry: basic seasoning a parent may confirm with one "all here" tap.
+            # Non-pantry rows past PHOTO_LIMIT are asked one by one.
+            targets[ingredient_id] = {
+                "ingredient_id": ingredient_id,
+                "name": row["name"],
+                "pantry": ingredient_id in PANTRY,
+            }
+        photo_targets = [row for iid, row in targets.items() if iid not in PANTRY][:PHOTO_LIMIT]
+        return {
+            "child_tip": _child_tip(combo) if cond.servings["children"] else None,
+            "photo_targets": photo_targets,
+            "manual_ingredients": [row for row in targets.values() if row not in photo_targets],
+            "needs_confirmation": confirm,
+        }
+
+    def _eligibility(self, combo, cond):
+        """Issues and A8 confirmations for one menu; shared by ranking and the recheck."""
+        issues, confirm = check_combo(combo, cond, self.catalog)
+        if cond.servings["children"] and child_split_status(combo) == "pending":
+            # #309: a spicy seasoning reaches the child's portion and no review says
+            # how to split it, so a household with a child does not get it.
+            issues = [*issues, CHILD_SPLIT_PENDING]
+        return issues, confirm
+
+    def recheck_candidates(
+        self,
+        conditions: dict[str, Any],
+        candidates: Iterable[Mapping[str, Any]],
+        *,
+        excluded_ingredient_ids: Iterable[str] = (),
+        require_resolved_labels: bool = False,
+    ) -> dict[str, Any]:
+        """Recheck saved candidates for "처음 목록으로" without ranking again (#247, #110).
+
+        Takes the candidates a job saved from ``rank_menus`` and keeps, in the same
+        order, those that still pass the same filters with today's conditions. A menu
+        whose saved version is no longer the latest verified one is dropped
+        (``version_changed``); a saved entry without ``menu_id`` or ``version`` is
+        dropped as ``invalid_saved_candidate``. Kept candidates keep their saved
+        identity and ``is_new``; ``child_tip``, ``photo_targets``,
+        ``manual_ingredients`` and ``needs_confirmation`` are rebuilt for today's
+        conditions, as ``rank_menus`` would. Every ``dropped`` entry has ``menu_id``,
+        ``reason``, ``issues`` and ``needs_confirmation``. Shown-menu history is not
+        touched here.
+
+        Unlike ``rank_menus`` (empty ``rejected``), ``require_resolved_labels`` with an
+        allergy status that is not known drops every candidate with
+        ``allergy_status_unknown``, so the reason stays visible.
+        """
+        cond = self._conditions(conditions, excluded_ingredient_ids)
+        allowed = () if require_resolved_labels else A8_CONFIRMATIONS
+        kept, dropped = [], []
+        for saved in candidates:
+            menu_id, version = saved.get("menu_id"), saved.get("version")
+            if menu_id is None or version is None:
+                reason, combo = "invalid_saved_candidate", None
+            else:
+                reason, combo = "version_changed", self._current_combo(menu_id, version)
+            if combo is None:
+                dropped.append(
+                    {"menu_id": menu_id, "reason": reason, "issues": [], "needs_confirmation": []}
+                )
+                continue
+            if require_resolved_labels and cond.allergy_status != "known":
+                issues, confirm = [], [{"code": "allergy_status_unknown"}]
+            else:
+                issues, confirm = self._eligibility(combo, cond)
+            if issues or any(item["code"] not in allowed for item in confirm):
+                dropped.append(
+                    {
+                        "menu_id": menu_id,
+                        "reason": "not_eligible",
+                        "issues": issues,
+                        "needs_confirmation": confirm,
+                    }
+                )
+                continue
+            kept.append({**saved, **self._condition_fields(combo, cond, confirm)})
+        return {"candidates": kept, "dropped": dropped}
 
     def _score(self, combo, cond, confirm, favorites, recent, counts, last):
         """Weighted terms for one filtered menu. Missing data scores 0, never a guess."""
@@ -1465,11 +1533,17 @@ def _side_place(combo):
 
 def _child_tip(combo):
     """One line for the child's portion: the split instruction, or the tip of a no-split
-    menu. None while the split is pending (#309): the common tip would be wrong there."""
+    menu. None while the split is pending (#309): the common tip would be wrong there.
+    A person-confirmed line (#341: choking prep, salt timing) replaces either, only
+    while the split state is the one its reviewers saw (#347)."""
+    if child_split_status(combo) == "pending":
+        return None
+    if child_notes.note_applies(combo):
+        return combo["child_note"]["child_tip"]
     split = combo.get("split")
     if split:
         return split["instruction"]
-    return None if child_split_status(combo) == "pending" else combo.get("child_tip")
+    return combo.get("child_tip")
 
 
 def _legacy_order(recent: Counter, counts: dict[str, int]):

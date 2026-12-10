@@ -31,6 +31,10 @@ Rules and numbers marked "proposal" follow the #40 drafts and may still change:
 - Every parent answer (photo or manual item) sets ``presence_reason`` to
   ``parent_yes``/``parent_no``; R3 Tools reject a reason that does not match the
   value. The earlier Vision reason is kept as ``vision_reason`` in ``ingredient_checks``.
+- Supervisor agent (#328, off by default): when ``tools.fridge_supervisor`` is set,
+  an AI picks one of the moves these rules allow (``app.graphs.fridge_supervisor``).
+  It runs only in ``decide_fridge``, which has no interrupt, so a resumed job never
+  calls it twice. Each pick is logged in ``supervisor_decisions``.
 """
 
 from typing import Any, Literal, Protocol, TypedDict
@@ -93,6 +97,8 @@ class FridgeCheckState(TypedDict, total=False):
     fridge_quality_reason: str | None
     fridge_vision: dict[str, Any] | None
     fridge_decision: dict[str, Any] | None
+    # Supervisor agent log (#328): source, rule vs chosen action, latency. Never shown on screen.
+    supervisor_decisions: list[dict[str, Any]]
 
 
 def pending_ingredients(state: FridgeCheckState) -> list[dict[str, str]]:
@@ -310,20 +316,32 @@ def add_fridge_check_nodes(builder: StateGraph, tools: FridgeCheckTools, exit_to
         }
 
     def decide_fridge(state: FridgeCheckState) -> dict:
+        from app.graphs import fridge_supervisor
+
         photo, manual = split_pending(state)
-        decision = decide(
-            photo,
-            state.get("fridge_vision"),
-            state.get("fridge_quality_reason"),
-            state.get("fridge_rounds", 0),
-            manual=manual,
-        )
+        vision = state.get("fridge_vision")
+        quality_reason = state.get("fridge_quality_reason")
         rounds = state.get("fridge_rounds", 0)
+        decision = decide(photo, vision, quality_reason, rounds, manual=manual)
+        update: dict[str, Any] = {"stage": "decide_fridge"}
+        supervisor = getattr(tools, "fridge_supervisor", None)
+        if supervisor is not None:
+            options = fridge_supervisor.fridge_options(
+                photo, vision, quality_reason, rounds, manual=manual
+            )
+            context = fridge_supervisor.supervisor_context(photo, vision, rounds) if options else {}
+            decision, entry = fridge_supervisor.supervise(supervisor, decision, options, context)
+            if entry is not None:
+                update["supervisor_decisions"] = [
+                    *(state.get("supervisor_decisions") or []),
+                    {**entry, "round": rounds},
+                ]
+        # The budget is counted from the chosen move, the same way for rules and AI.
         counted = decision["action"] == "retake" or (
             decision["action"] == "ask" and not decision["final"] and decision.get("counted", True)
         )
         return {
-            "stage": "decide_fridge",
+            **update,
             "fridge_decision": decision,
             "fridge_rounds": rounds + 1 if counted else rounds,
         }

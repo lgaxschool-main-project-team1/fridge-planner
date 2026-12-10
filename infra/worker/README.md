@@ -29,13 +29,17 @@ Agent에 키 파일(예: `/opt/fridge-planner/infra/secrets/openai_api_key`)을 
 
 같은 `worker.env`에 `ONEEAT_FRIDGE_VISION_MODEL`, `ONEEAT_PHOTO_BUCKET`, `AWS_DEFAULT_REGION`을 설정한다. API는 같은 사진 버킷을 사용하고 Agent 역할에는 해당 버킷 `images/*`의 `s3:GetObject`만 허용한다. Compose 검증은 `config --quiet`로 한다. 모델·키·버킷·동의 버전 중 하나라도 비어 있으면 사진은 Vision에 전송하지 않는다. 모델은 Responses API에서 이미지 입력, 구조화 출력, `medium` 추론을 지원해야 한다.
 
+A6 감독 AI(#328)는 기본값이 꺼져 있다. 켜려면 같은 `worker.env`에 `ONEEAT_SUPERVISOR_AI=on`과 `ONEEAT_SUPERVISOR_AI_MODEL`(Vision과 별도 설정)을 넣는다. 키는 냉장고 Vision의 읽기 전용 OpenAI 키 파일을 함께 쓴다. 모델·키 중 하나라도 없으면 규칙 분기만 쓴다. 모델은 Responses API의 구조화 출력과 `low` 추론을 지원해야 한다. 호출 결과는 Worker 로그의 `Fridge supervisor choice=… rule=… same=… elapsed_ms=…`와 `schema=fridge_supervisor_choice` 사용량 줄로 확인한다.
+
+A3 계획 AI(#328)도 기본값이 꺼져 있다. 켜려면 `ONEEAT_PLANNER_AI=on`과 `ONEEAT_PLANNER_AI_MODEL`을 넣는다. 키 파일은 같고, 로그는 `Menu planner order same=…`와 `schema=menu_planner_order` 줄이다.
+
 Worker는 작업 가구의 저장된 냉장고 사진만 읽고 OpenCV 품질과 YuNet 얼굴 검사를 거친 JPEG만 전송한다. 전송 직전에 사진 상태와 최신 동의를 다시 확인한다. F01 실습에서 사용한 R1 한국어 프롬프트를 이미지에 포함하며 응답 필드와 상태 코드는 냉장고 Vision 계약을 따른다. 응답 검증 실패는 한 번 재호출하고 그래프가 재촬영 또는 수동 확인을 결정한다.
 
 ### 접시 Vision 설정
 
 접시 사진의 외부 AI 전송을 고지한 동의 문구가 준비되면 Agent의 `ONEEAT_PLATE_VISION_POLICY_VERSION`을 API의 `ONEEAT_CONSENT_POLICY_VERSION`과 같은 값으로 설정한다. 비워 두면 외부 접시 판독은 꺼지고, 버킷이 연결된 경우 사진 검사와 부모 확인·원본 정리는 진행한다. 모델, 키 파일, 버킷은 냉장고 설정과 공유한다. 전송 직전과 형식 오류 재호출 전에 사진 상태와 최신 서비스 이용 동의를 다시 확인한다.
 
-접시 처리 실행 시 Agent에 기존 사진 읽기 권한과 함께 `images/*/plate_after/*` 범위의 `s3:PutObject`·`s3:DeleteObject`를 허용한다. B3에서 품질·얼굴 검사를 통과한 JPEG만 전송한다. 거절된 사진은 즉시 삭제 전에 정리 요청을 남긴다. 요청 저장에 실패하면 체크포인트에 보관했다가 B6 또는 기한 종료에서 예약한다. B6는 식후 기록과 정리 요청을 같은 MySQL 트랜잭션으로 저장한 뒤 원본 삭제와 달력 자르기를 시도한다. 즉시 정리에 실패하면 기존 `fridge-meal-photo-cleanup.timer`가 재시도한다. 현재 앱에서 처음 제공량을 받지 않으므로 B4 남은 상태는 `indeterminate`이고, 맛봄 여부는 부모가 직접 확인한다.
+접시 처리에서 Agent는 사진을 읽는다. B3에서 품질·얼굴 검사를 통과한 JPEG만 전송한다. 거절된 사진은 정리 요청과 조회 차단(`deleting`)을 한 트랜잭션에서 반영하고, 요청 저장에 실패하면 체크포인트에 보관했다가 B6 또는 기한 종료에서 예약과 원본 조회 차단을 함께 반영한다. B6는 식후 기록과 정리 요청을 같은 MySQL 트랜잭션으로 저장한다. API 서버의 타이머가 달력용 자르기와 원본 삭제를 처리하므로 기록이 먼저 화면에 표시될 수 있다. 현재 앱에서 처음 제공량을 받지 않으므로 B4 남은 상태는 `indeterminate`이고, 맛봄 여부는 부모가 직접 확인한다.
 
 - Compose를 실행할 셸에서 `[ "${ONEEAT_NEIS_API_KEY+x}" = x ] && echo '셸의 NEIS 변수가 파일보다 우선합니다'`로 확인한다. 이 문구가 출력되면 값이 비어 있어도 파일의 설정을 덮어쓴다. 파일 설정을 사용하려면 같은 셸에서 `unset ONEEAT_NEIS_API_KEY`를 실행한 뒤 Compose 명령을 실행한다.
 
@@ -45,7 +49,7 @@ Agent의 `ONEEAT_SCHEDULE_VISION_MODEL`과 `ONEEAT_SCHEDULE_VISION_POLICY_VERSIO
 
 Worker는 작업 가구의 저장 완료 식단표에 문서형 밝기·선명도·얼굴 검사를 적용하고, 호출과 형식 오류 재호출 직전에 동의·사진 상태를 재확인한다. T-M02 개발 실측을 기준으로 공급자 연결·읽기 제한을 180초로 두고 결과를 1MiB까지 읽는다. 실제 급식 아카이브에는 부모 확인을 마친 행만 저장한다.
 
-Agent 역할은 해당 버킷의 읽기 권한과 함께 `images/*/meal_schedule/*`에 대한 `s3:DeleteObject` 권한이 필요하다. 저장 성공 또는 판독 불가로 종료한 뒤 기존 식단표 삭제 도구를 사용한다. 삭제 실패는 결과의 `cleanup_pending_image_ids`에 남는다.
+Agent 역할은 식단표 원본을 읽는다. 급식과 사진 정리 요청을 한 트랜잭션으로 저장한다. 재촬영 후에도 판독 불가로 끝나면 사진 정리만 예약한다. `cleanup_pending_image_ids`는 종료 시점의 정리 대상 ID다. API 서버의 타이머가 실제 삭제와 재시도를 처리한다.
 
 #### #125 첫 시연용 C001 카탈로그
 
@@ -210,15 +214,15 @@ sudo docker compose --env-file .env -f compose.backend.yaml exec -T api python -
 B5 체크포인트에 같은 가구의 정리 대상 접시 사진이 있으면, 종료·기록과 같은 트랜잭션에서 내부 `meal_photo_cleanup` 목록에 정리 요청을 남긴다. 실제 객체 정리는 아래 작업에서 처리한다.
 
 
-### 접시 사진 정리 작업 (API 서버)
+### 접시·식단표 사진 정리 작업 (API 서버)
 
-마이그레이션 014·016·020과 새 API 이미지를 적용하고, 운영 사진 버킷 설정 및 API 역할의 사진 객체 읽기·쓰기·삭제 권한을 확인한 뒤 실행한다. 020은 작업 하나의 거절 사진과 최종 사진을 각각 예약할 수 있도록 정리 키를 `(job_id, image_id)`로 바꾼다. 새 Worker에서 접시 Vision을 활성화하기 전에 적용한다.
+마이그레이션 014·016·020·030와 새 API 이미지를 적용하고, 운영 사진 버킷 설정 및 API 역할의 사진 객체 읽기·쓰기·삭제 권한을 확인한 뒤 실행한다. 020은 작업 하나의 거절 사진과 최종 사진을 각각 예약할 수 있도록 정리 키를 `(job_id, image_id)`로 바꾼다. 030는 기존 정리 요청을 접시 사진으로 유지하고 식단표 요청 유형을 추가한다. 030 적용 → API 교체와 타이머 확인 → Worker 교체 순으로 배포한다.
 
 ```bash
 sudo docker compose --env-file .env -f compose.backend.yaml exec -T api python -m app.jobs.cleanup_meal_photos
 ```
 
-기본 실행 한 번에 최대 50건을 시도하며 실패도 포함한다. 오류와 미완료 요청은 10분 뒤부터 재시도할 수 있다. 시도 가능한 요청은 예약 시각이 오래된 순으로 처리하므로 앞 요청이 실패해도 뒤 요청이 다음 실행에서 처리된다. 잘못된 자르기 좌표는 값 없이 경고하고 달력용 사진을 만들지 않는다. 사용자가 삭제 중인 사진의 달력용 객체 삭제는 일반 사진 삭제 복구 경로에서 처리한다(#102).
+기본 실행 한 번에 최대 50건을 시도하며 실패도 포함한다. 오류와 미완료 요청은 10분 뒤부터 재시도할 수 있다. 시도 가능한 요청은 예약 시각이 오래된 순으로 처리하므로 앞 요청이 실패해도 뒤 요청이 다음 실행에서 처리된다. 판독 불가 식단표에서 DB 예약 재시도까지 실패한 결과(`cleanup_status: deferred`)는 API 컨테이너에서 `python -m app.jobs.cleanup_meal_photos --retry-schedule-job JOB_ID`로 해당 작업의 예약을 다시 넣는다. 예약과 작업 결과의 `queued` 변경을 한 트랜잭션에서 처리한다. 예약된 원본은 다음 타이머 실행에서 삭제하고, 작업을 다시 조회하면 완료 상태를 확인할 수 있다. 잘못된 자르기 좌표는 값 없이 경고하고 달력용 사진을 만들지 않는다. 사용자가 삭제 중인 사진의 달력용 객체 삭제는 일반 사진 삭제 복구 경로에서 처리한다(#102).
 
 자동 실행이 필요한 경우 `worker/fridge-meal-photo-cleanup.service`와 `worker/fridge-meal-photo-cleanup.timer`를 API 서버의 `/etc/systemd/system/`에 설치한다. `sudo systemctl daemon-reload` 후 `sudo systemctl enable --now fridge-meal-photo-cleanup.timer`를 실행한다. 기본 주기는 이전 실행 종료 후 5분이고 서비스 실행 제한은 120초다. `sudo journalctl -u fridge-meal-photo-cleanup.service`에서 `completed`와 `pending`을 확인한다.
 
