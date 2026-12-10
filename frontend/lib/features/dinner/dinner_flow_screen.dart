@@ -7,6 +7,7 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../data/job_backend.dart';
 import '../../data/models.dart';
+import '../../data/stock_check.dart';
 import '../jobs/job_runner.dart';
 import 'photo_picker.dart';
 import 'plan_screen.dart';
@@ -156,14 +157,22 @@ class _CheckViewState extends State<CheckView> {
   Widget build(BuildContext context) {
     final f = widget.flow;
     final askedIds = {for (final a in asked) '${a['ingredient_id']}'};
-    // 전체 목록: 사진 요청 때 받은 재료 + 지금 묻는 재료(수동 양념 포함)
+    // 등록 재고 먼저(#331): 서버가 새 필드를 보내지 않으면 known·status가 비어 기존과 같다
+    final stock = asking ? StockCheck.fromPending(s.pending) : const StockCheck();
+    final known = [for (final k in stock.known) if (!askedIds.contains('${k['ingredient_id']}')) k];
+    final knownIds = {for (final k in known) '${k['ingredient_id']}'};
+    // 전체 목록: 사진 요청 때 받은 재료 + 등록 재료(표시만) + 지금 묻는 재료(수동 양념 포함)
     final all = <Json>[
       for (final r in f.fridgeRequired)
-        if (!askedIds.contains('${r['ingredient_id']}')) r,
+        if (!askedIds.contains('${r['ingredient_id']}') && !knownIds.contains('${r['ingredient_id']}')) r,
+      ...known,
       ...asked,
     ];
-    final photoConfirmed = asking ? {for (final r in f.fridgeRequired) '${r['ingredient_id']}'}.difference(askedIds) : <String>{};
-    final settled = photoConfirmed.length + asked.where((a) => const {'y', 'n', 'w'}.contains(_ans['${a['ingredient_id']}'])).length;
+    final photoConfirmed =
+        asking ? {for (final r in f.fridgeRequired) '${r['ingredient_id']}'}.difference(askedIds).difference(knownIds) : <String>{};
+    final settled =
+        photoConfirmed.length + knownIds.length + asked.where((a) => const {'y', 'n', 'w'}.contains(_ans['${a['ingredient_id']}'])).length;
+    final stockNote = stockStatusNote(stock.status);
     final total = all.length;
     final need = total - settled;
     final pantry = [for (final a in asked) if (a['pantry'] == true) a];
@@ -209,6 +218,10 @@ class _CheckViewState extends State<CheckView> {
           ),
           const SizedBox(height: 12),
           if (!asking) _photoCard(AppScope.of(context)),
+          if (stockNote != null) ...[
+            NoticeCard(title: stockNote.$1, body: stockNote.$2),
+            const SizedBox(height: 12),
+          ],
           // 사진 확인을 못 한 이유가 있으면 그 이유로 안내하고(#210), 없으면 마지막 확인 안내를 쓴다
           if (reasonNote != null) ...[
             NoticeCard(title: reasonNote.$1, body: reasonNote.$2),
@@ -229,7 +242,8 @@ class _CheckViewState extends State<CheckView> {
                 ]),
               ),
               for (final it in all)
-                if (it['pantry'] != true || !asking) _row(it, asking, photoConfirmed),
+                if (it['pantry'] != true || !asking || knownIds.contains('${it['ingredient_id']}'))
+                  _row(it, asking, photoConfirmed, known: knownIds),
             ]),
           ),
           if (pantry.isNotEmpty) ...[
@@ -258,6 +272,16 @@ class _CheckViewState extends State<CheckView> {
                 ),
                 for (final p in pantry) _row(p, true, const {}, compact: true),
               ]),
+            ),
+          ],
+          // 사진 확인은 보조 선택지(#331). 이 응답에는 items를 넣지 않는다(R2 #330)
+          if (stock.photoOption) ...[
+            const SizedBox(height: 12),
+            NoticeCard(
+              title: '사진으로 확인하고 싶다면',
+              body: '냉장고 사진을 찍으면 재료가 있는지 사진으로 확인해요.',
+              secondary: '냉장고 사진으로 확인하기',
+              onSecondary: widget.runner.sending ? null : () => widget.runner.respond('confirm_ingredients', usePhotoAnswer, onlyVersion: s.version),
             ),
           ],
           if (widget.runner.error != null && !widget.runner.error!.isTimeoutOrNetwork) ...[
@@ -365,17 +389,22 @@ class _CheckViewState extends State<CheckView> {
     await widget.runner.respond('confirm_ingredients', {'items': items});
   }
 
-  Widget _row(Json it, bool asking, Set<String> photoConfirmed, {bool compact = false}) {
+  Widget _row(Json it, bool asking, Set<String> photoConfirmed, {bool compact = false, Set<String> known = const {}}) {
     final id = '${it['ingredient_id']}';
     final name = '${it['name'] ?? id}';
     final isAsked = asking && asked.any((a) => a['ingredient_id'] == id);
     final ans = _ans[id];
     final (fb, fc) = ingredientColors(name);
+    final stock = StockInfo.from(it['stock']);
     final String status;
-    if (photoConfirmed.contains(id)) {
+    if (known.contains(id)) {
+      status = stockKnownText(stock, DateTime.now());
+    } else if (photoConfirmed.contains(id)) {
       status = '사진에서 확인했어요';
     } else if (!asking) {
       status = '사진 확인 전';
+    } else if (stock != null) {
+      status = stockAskText(stock, DateTime.now());
     } else if (it['source'] == 'manual') {
       status = it['pantry'] == true ? '기본 양념' : '사진 없이 확인해요';
     } else {
@@ -403,7 +432,7 @@ class _CheckViewState extends State<CheckView> {
                     style: T.s(13, 18, w: isAsked && ans == null ? FontWeight.w600 : FontWeight.w400, c: isAsked && ans == null ? C.redDeep : C.mute)),
             ]),
           ),
-          if (photoConfirmed.contains(id))
+          if (photoConfirmed.contains(id) || known.contains(id))
             const Pill('있어요', kind: ChipKind.good)
           else if (isAsked)
             Seg3(
