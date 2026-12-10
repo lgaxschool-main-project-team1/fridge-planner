@@ -281,6 +281,27 @@ def test_prepared_food_and_unmatched_opaque_containers_do_not_create_stock_revie
     assert events == []
 
 
+@pytest.mark.parametrize("later_removal", [False, True])
+def test_duplicate_opaque_container_needs_an_earlier_removal(later_removal):
+    container = event(
+        time_seconds=2,
+        ingredient_id=None,
+        quantity=None,
+        unit=None,
+        quantity_source="unknown",
+        is_food=False,
+        all_units_visible=False,
+        contents_unidentified=True,
+    )
+    observations = [container, {**container, "time_seconds": 2.4}]
+    if later_removal:
+        observations.append(event(direction="out", time_seconds=3))
+
+    proposal = agent.apply_events(INVENTORY, parsed(*observations), "unmatched-opaque-return")
+    assert proposal["needs_parent_review"] == []
+    assert len(proposal["ready"]) == int(later_removal)
+
+
 def test_duplicate_opaque_container_remains_in_review():
     container = event(
         time_seconds=2,

@@ -642,7 +642,12 @@ def _hold_possible_container_returns(events: list[dict]) -> list[dict]:
         and (
             not row["contents_unidentified"]
             or row.get("possible_removals")
-            or "possible_duplicate" in row["review_reasons"]
+            or (
+                "possible_duplicate" in row["review_reasons"]
+                and row["direction"] == "in"
+                and "time_out_of_range" not in row["review_reasons"]
+                and any(removed["time_seconds"] < row["time_seconds"] for _, _, removed in removals)
+            )
         )
     ]
 
