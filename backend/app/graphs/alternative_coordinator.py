@@ -23,6 +23,7 @@ PM decision on #328 (2026-12-09): built with the switch off, a candidate for the
 """
 
 import logging
+from collections import Counter
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from time import perf_counter
@@ -112,6 +113,37 @@ def menu_views(
     ]
 
 
+def _review_views(
+    picked: dict[str, Any], others: list[dict[str, Any]], context: dict[str, Any]
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Compute review facts from recorded groups and the Tool's question counts."""
+    counts = context.get("week_food_group_counts") or {}
+    most_eaten_count = max(counts.values(), default=0)
+    lunch = context.get("today_lunch_food_groups") or []
+    group = picked["main_food_group"]
+    picked_count = counts.get(group, 0) if most_eaten_count > 0 and group else None
+    picked_view = {
+        **picked,
+        "week_most_eaten": picked_count == most_eaten_count if picked_count is not None else None,
+        "same_as_lunch": group in lunch if lunch and group else None,
+    }
+    alternative_views = [
+        {
+            **menu,
+            "week_less_than_picked": (
+                counts.get(menu["main_food_group"], 0) < picked_count
+                if picked_count is not None and menu["main_food_group"]
+                else None
+            ),
+            "questions_more_than_picked": (
+                menu["questions_before_cooking"] - picked["questions_before_cooking"]
+            ),
+        }
+        for menu in others
+    ]
+    return picked_view, alternative_views
+
+
 def shopping_items(rows: list[dict[str, Any]], names: dict[str, str]) -> list[dict[str, Any]]:
     """Tool-computed purchases with names instead of IDs."""
     return [
@@ -135,13 +167,16 @@ def coordination_context(state: dict[str, Any]) -> dict[str, Any]:
         if presence.get(item["ingredient_id"]) is False or item["ingredient_id"] in without
     ]
     guide = state.get("lunch_food_groups") or {}
+    lunch = list(guide.get("lunch") or [])
+    # MenuChoice counts today's lunch once for ranking. Keep it separate from A7's week.
+    week = Counter(state.get("food_group_counts") or {}) - Counter(lunch)
     selected = state.get("selected_menu") or {}
     return {
         "original_menu": selected.get("name"),
         "original_menu_food_group": selected.get("main_food_group"),
         "missing_ingredients": missing,
-        "today_lunch_food_groups": list(guide.get("lunch") or []),
-        "week_food_group_counts": dict(state.get("food_group_counts") or {}),
+        "today_lunch_food_groups": lunch,
+        "week_food_group_counts": dict(week),
         "challenge_vegetable": challenge_vegetable(state.get("conditions") or {}),
     }
 
@@ -279,10 +314,11 @@ def _coordinate(
     review_opinion = None
     others = [menu for menu in menus if menu["menu_ref"] != pick_ref]
     if pick_ref is not None and others:
+        picked_view, alternative_views = _review_views(by_ref[pick_ref], others, context)
         got = run.call(
             "supervisor",
             "review",
-            lambda d: agents.supervisor_review(context, by_ref[pick_ref], others, deadline=d),
+            lambda d: agents.supervisor_review(context, picked_view, alternative_views, deadline=d),
         )
         decision = got["answer"].get("decision")
         if decision not in REVIEWS:
