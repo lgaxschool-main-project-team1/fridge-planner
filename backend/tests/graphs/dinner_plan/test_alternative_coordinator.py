@@ -82,7 +82,8 @@ class ScriptedAgents:
         return self._answer("supervisor_route", routes=routes, deadline=deadline)
 
     def plan_pick(self, context, menus, *, deadline):
-        return self._answer("plan_pick", menus=menus, deadline=deadline)
+        feedback = context.get("supervisor_feedback")
+        return self._answer("plan_pick", menus=menus, deadline=deadline, feedback=feedback)
 
     def shop_opinion(self, context, items, *, deadline):
         return self._answer("shop_opinion", items=items, deadline=deadline)
@@ -235,6 +236,10 @@ def test_repick_happens_once_from_the_remaining_menus():
     # The second pick saw only the remaining menu; R3 was not asked again.
     second_pick = [args for name, args in agents.calls if name == "plan_pick"][1]
     assert [m["menu_ref"] for m in second_pick["menus"]] == ["menu_2"]
+    # The planner hears why the supervisor sent it back; the first pick did not.
+    first_pick = [args for name, args in agents.calls if name == "plan_pick"][0]
+    assert first_pick["feedback"] is None
+    assert second_pick["feedback"] == "이번 주 곡류가 많아요"
     assert ("planner", "repick", "애호박전") in [
         (m["agent"], m["step"], m["choice"]) for m in messages
     ]

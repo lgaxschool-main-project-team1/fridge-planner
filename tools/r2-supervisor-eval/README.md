@@ -64,4 +64,4 @@ python tools/r2-supervisor-eval/run_eval_a7.py --ai live --format markdown
 
 - `--ai live`는 스위치·모델·키 중 하나라도 없으면 종료 코드 2로 멈춥니다.
 - 표에는 ID 대신 메뉴 이름이 나옵니다.
-- `cases_a7.jsonl`은 **합성 개발 사례** 6개입니다. 고정 시험셋이 아닙니다.
+- `cases_a7.jsonl`은 **합성 개발 사례** 8개입니다(E07·E08은 계획과 감독의 기준이 부딪히는 사례). 고정 시험셋이 아닙니다.

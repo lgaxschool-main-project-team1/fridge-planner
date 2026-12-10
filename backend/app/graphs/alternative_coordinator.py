@@ -287,8 +287,10 @@ def _coordinate(
             raise CoordinationFailed("review decision not offered")
         run.log("supervisor", "review", decision, _note(got["answer"]), "ai", got["started"])
         if decision == "repick":
+            # The planner hears why it was sent back; the menus are still only the rest.
+            feedback = {**context, "supervisor_feedback": _note(got["answer"])}
             got = run.call(
-                "planner", "repick", lambda d: agents.plan_pick(context, others, deadline=d)
+                "planner", "repick", lambda d: agents.plan_pick(feedback, others, deadline=d)
             )
             ref = got["answer"].get("menu_ref")
             if ref not in {menu["menu_ref"] for menu in others}:
