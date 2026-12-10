@@ -57,9 +57,54 @@ def test_a_changed_version_is_dropped(tools):
     stale = [{**saved[0], "version": saved[0]["version"] + 1}, *saved[1:]]
     result = tools.recheck_candidates(cond(tools), stale)
     assert result["dropped"] == [
-        {"menu_id": saved[0]["menu_id"], "reason": "version_changed", "issues": []}
+        {
+            "menu_id": saved[0]["menu_id"],
+            "reason": "version_changed",
+            "issues": [],
+            "needs_confirmation": [],
+        }
     ]
     assert ids(result["candidates"]) == ids(saved[1:])
+
+
+def test_a_broken_saved_entry_is_not_a_version_change(tools):
+    saved = saved_first_list(tools)
+    broken = [{k: v for k, v in saved[0].items() if k != "version"}, *saved[1:]]
+    result = tools.recheck_candidates(cond(tools), broken)
+    assert [d["reason"] for d in result["dropped"]] == ["invalid_saved_candidate"]
+    assert ids(result["candidates"]) == ids(saved[1:])
+
+
+@pytest.mark.parametrize(
+    "over",
+    [
+        {"challenge": {"vegetable": "브로콜리"}},  # challenge added after the save
+        {"servings": {"adults": 2, "children": 0}},  # household changed
+    ],
+)
+def test_kept_candidates_ask_for_todays_ingredients(tools, over):
+    """A5·A6 must ask what A8 checks: rebuild the condition fields like rank_menus."""
+    saved = saved_first_list(tools)
+    today = cond(tools, **over)
+    ranked = {item["menu_id"]: item for item in tools.rank_menus(today)["candidates"]}
+    result = tools.recheck_candidates(today, saved)
+    assert result["candidates"]
+    fields = ("child_tip", "photo_targets", "manual_ingredients", "needs_confirmation")
+    for item in result["candidates"]:
+        saved_item = next(s for s in saved if s["menu_id"] == item["menu_id"])
+        assert item["is_new"] == saved_item["is_new"]  # identity stays as saved
+        if item["menu_id"] in ranked:
+            assert {k: item[k] for k in fields} == {k: ranked[item["menu_id"]][k] for k in fields}
+
+
+def test_challenge_vegetable_is_asked_after_recheck(tools):
+    saved = saved_first_list(tools)
+    c001 = next(item for item in saved if item["menu_id"] == "C001")
+    assert "broccoli" not in {r["ingredient_id"] for r in c001["photo_targets"]}
+    result = tools.recheck_candidates(cond(tools, challenge={"vegetable": "브로콜리"}), saved)
+    kept = next(item for item in result["candidates"] if item["menu_id"] == "C001")
+    asked = kept["photo_targets"] + kept["manual_ingredients"]
+    assert "broccoli" in {r["ingredient_id"] for r in asked}
 
 
 def test_unknown_allergy_status_drops_all_when_labels_must_be_resolved(tools):

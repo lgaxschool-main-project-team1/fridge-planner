@@ -230,17 +230,6 @@ class R3MenuTools:
             passed += 1
             if menu_id in shown:
                 continue
-            targets = {}
-            for row in sorted(active_rows(combo, cond), key=lambda row: bool(row.get("optional"))):
-                ingredient_id = row["ingredient_id"]
-                # pantry: basic seasoning a parent may confirm with one "all here" tap.
-                # Non-pantry rows past PHOTO_LIMIT are asked one by one.
-                targets[ingredient_id] = {
-                    "ingredient_id": ingredient_id,
-                    "name": row["name"],
-                    "pantry": ingredient_id in PANTRY,
-                }
-            photo_targets = [row for iid, row in targets.items() if iid not in PANTRY][:PHOTO_LIMIT]
             item = {
                 "candidate_id": menu_id,
                 "menu_id": menu_id,
@@ -248,10 +237,7 @@ class R3MenuTools:
                 "name": combo["name"],
                 "is_new": menu_id not in favorites and menu_id not in recent,
                 "main_food_group": MAIN_FOOD_GROUPS.get(combo["main_category"]),
-                "child_tip": _child_tip(combo) if cond.servings["children"] else None,
-                "photo_targets": photo_targets,
-                "manual_ingredients": [row for row in targets.values() if row not in photo_targets],
-                "needs_confirmation": confirm,
+                **self._condition_fields(combo, cond, confirm),
             }
             if scored:
                 item["score"] = self._score(
@@ -293,6 +279,27 @@ class R3MenuTools:
             "scoring": scoring,
         }
 
+    def _condition_fields(self, combo, cond, confirm):
+        """Candidate fields that depend on today's conditions (challenge, servings, rest
+        day); shared by ranking and the recheck so A5·A6 ask what A8 will check."""
+        targets = {}
+        for row in sorted(active_rows(combo, cond), key=lambda row: bool(row.get("optional"))):
+            ingredient_id = row["ingredient_id"]
+            # pantry: basic seasoning a parent may confirm with one "all here" tap.
+            # Non-pantry rows past PHOTO_LIMIT are asked one by one.
+            targets[ingredient_id] = {
+                "ingredient_id": ingredient_id,
+                "name": row["name"],
+                "pantry": ingredient_id in PANTRY,
+            }
+        photo_targets = [row for iid, row in targets.items() if iid not in PANTRY][:PHOTO_LIMIT]
+        return {
+            "child_tip": _child_tip(combo) if cond.servings["children"] else None,
+            "photo_targets": photo_targets,
+            "manual_ingredients": [row for row in targets.values() if row not in photo_targets],
+            "needs_confirmation": confirm,
+        }
+
     def _eligibility(self, combo, cond):
         """Issues and A8 confirmations for one menu; shared by ranking and the recheck."""
         issues, confirm = check_combo(combo, cond, self.catalog)
@@ -315,17 +322,31 @@ class R3MenuTools:
         Takes the candidates a job saved from ``rank_menus`` and keeps, in the same
         order, those that still pass the same filters with today's conditions. A menu
         whose saved version is no longer the latest verified one is dropped
-        (``version_changed``). Kept candidates are returned as saved, with
-        ``needs_confirmation`` refreshed. Shown-menu history is not touched here.
+        (``version_changed``); a saved entry without ``menu_id`` or ``version`` is
+        dropped as ``invalid_saved_candidate``. Kept candidates keep their saved
+        identity and ``is_new``; ``child_tip``, ``photo_targets``,
+        ``manual_ingredients`` and ``needs_confirmation`` are rebuilt for today's
+        conditions, as ``rank_menus`` would. Every ``dropped`` entry has ``menu_id``,
+        ``reason``, ``issues`` and ``needs_confirmation``. Shown-menu history is not
+        touched here.
+
+        Unlike ``rank_menus`` (empty ``rejected``), ``require_resolved_labels`` with an
+        allergy status that is not known drops every candidate with
+        ``allergy_status_unknown``, so the reason stays visible.
         """
         cond = self._conditions(conditions, excluded_ingredient_ids)
         allowed = () if require_resolved_labels else A8_CONFIRMATIONS
         kept, dropped = [], []
         for saved in candidates:
             menu_id, version = saved.get("menu_id"), saved.get("version")
-            combo = self._current_combo(menu_id, version)
+            if menu_id is None or version is None:
+                reason, combo = "invalid_saved_candidate", None
+            else:
+                reason, combo = "version_changed", self._current_combo(menu_id, version)
             if combo is None:
-                dropped.append({"menu_id": menu_id, "reason": "version_changed", "issues": []})
+                dropped.append(
+                    {"menu_id": menu_id, "reason": reason, "issues": [], "needs_confirmation": []}
+                )
                 continue
             if require_resolved_labels and cond.allergy_status != "known":
                 issues, confirm = [], [{"code": "allergy_status_unknown"}]
@@ -341,7 +362,7 @@ class R3MenuTools:
                     }
                 )
                 continue
-            kept.append({**saved, "needs_confirmation": confirm})
+            kept.append({**saved, **self._condition_fields(combo, cond, confirm)})
         return {"candidates": kept, "dropped": dropped}
 
     def _score(self, combo, cond, confirm, favorites, recent, counts, last):
