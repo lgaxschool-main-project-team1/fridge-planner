@@ -129,16 +129,25 @@ KINDS = {"cod": "생선", "radish": "채소", "beef": "육류", "water": "물·�
         ("소고기장조림", "반찬", [("beef", 300)], "side", "side", "조림"),
         # Rule 3: kimchi → side.
         ("깍두기", "반찬", [("radish", 500)], "side", "kimchi", "기타"),
-        # Rule 4: soups by main ingredient; water and seasoning never count.
+        # Rule 4: 국&찌개 → side even with protein (#339 option A); main needs a check.
         (
             "대구지리탕",
             "국&찌개",
             [("cod", 150), ("radish", 100), ("water", 800)],
-            "main",
+            "side",
             "soup",
             "국·탕",
         ),
         ("소고기 무국", "국&찌개", [("beef", 60), ("radish", 100)], "side", "soup", "국·탕"),
+        # Rule 5: main ingredient; water and seasoning never count.
+        (
+            "대구조림",
+            "반찬",
+            [("cod", 150), ("radish", 100), ("water", 800)],
+            "main",
+            "main",
+            "조림",
+        ),
         ("무조림", "반찬", [("radish", 200), ("soy", 300)], "side", "side", "조림"),
     ],
 )
@@ -184,6 +193,71 @@ def test_shipped_menus_with_an_unweighed_protein_use_the_ai_pick():
         )
         if unweighed:
             assert facts["main_ingredient_basis"] == "ai_estimate", combo["combo_id"]
+
+
+def _check(check_kind, status="confirmed", **over):
+    check = {
+        "combo_id": "F9001",
+        "version": 1,
+        "content_sha256": "sha256:x",
+        "kind": check_kind,
+        "status": status,
+        "evidence": [{"source": "레시피 원문", "text": "소갈비 300g"}],
+        "reviewed_by": "R3",
+        "cross_checked_by": "R5",
+        "reviewed_on": "2026-12-10",
+    }
+    check.update(over)
+    return {k: v for k, v in check.items() if v is not None}
+
+
+@pytest.mark.parametrize(
+    "kind, field, value",
+    [
+        ("one_bowl", "course", "main"),
+        ("side_use", "course", "side"),
+        ("not_dinner", "dinner", False),
+    ],
+)
+def test_a_confirmed_check_overrides_the_rule(kind, field, value):
+    combo, record = _combo("인삼갈비탕", "국&찌개", [("beef", 300), ("radish", 50)])
+    facts = menu_class.classify(combo, record, KINDS)
+    got = menu_class.apply_check(facts, _check(kind))
+    assert got[field] == value and got["role_check"]["cross_checked_by"] == "R5"
+
+
+def test_a_candidate_check_changes_nothing():
+    combo, record = _combo("인삼갈비탕", "국&찌개", [("beef", 300)])
+    draft = _check(
+        "one_bowl", "candidate", reviewed_by=None, cross_checked_by=None, reviewed_on=None
+    )
+    assert menu_class.confirmed_checks([draft]) == {}
+
+
+@pytest.mark.parametrize(
+    "over, problem",
+    [
+        ({"status": "candidate"}, "reviewed_by"),
+        ({"cross_checked_by": "R3"}, "cross_checked_by"),
+        ({"cross_checked_by": "R1"}, "cross_checked_by"),
+        ({"reviewed_on": "2999-01-01"}, "reviewed_on_future"),
+        ({"kind": "main"}, "kind"),
+        ({"evidence": [{"source": "x"}]}, "evidence"),
+    ],
+)
+def test_a_malformed_check_stops_loading(over, problem):
+    combo, _ = _combo("인삼갈비탕", "국&찌개", [("beef", 300)])
+    with pytest.raises(CatalogError, match=problem):
+        menu_class.confirmed_checks([_check("one_bowl", **over)])
+
+
+def test_shipped_soups_are_sides_until_a_person_confirms():
+    catalog = catalog_module.load_catalog(include_imported=True)
+    for combo in (c for c in catalog.combos if c.get("menu_class")):
+        facts = combo["menu_class"]
+        if facts["role"] == "soup" and not facts.get("role_check"):
+            assert facts["course"] == "side", combo["combo_id"]
+        assert facts["dinner"] is True  # no confirmed not_dinner check yet
 
 
 def test_every_shipped_menu_has_a_course_and_known_kinds():

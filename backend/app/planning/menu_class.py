@@ -9,12 +9,23 @@ Main/side (``course``), decided by code in this order (sources on #316):
 2. 밑반찬 (장조림·자반·장아찌·젓갈·마른 반찬, ``keep``) → side. 만개의레시피 lists
    밑반찬 apart from 메인반찬; meaning from 한국민족문화대백과 '밑반찬'.
 3. 김치 (김치·깍두기·동치미·겉절이·섞박지·소박이) → side: its own place in a meal.
-4. Otherwise, soups included: the main ingredient (heaviest row that is not seasoning,
+4. RCP_PAT2 국&찌개 → side (#339 PM decision, option A): 어린이급식관리지원센터 meals are
+   밥·국·주찬·부찬·김치, so 국 has its own place apart from 주찬. A soup served as a whole
+   meal (갈비탕·닭곰탕) becomes main only through a person-confirmed ``one_bowl`` check.
+5. Otherwise: the main ingredient (heaviest row that is not seasoning,
    water or stock-only) is meat, fish, seafood, egg or tofu → main, else side. 급식 주찬
    is the protein dish and 부찬 the vegetable dish.
 
 ``role`` keeps the dish kind: one_dish, soup (RCP_PAT2 국&찌개), kimchi, or main/side
-for the rest. Ingredient kinds come from ``reviews/ingredient_kind.json`` (name rules,
+for the rest.
+
+Person checks in ``reviews/menu_role_checks.json`` (#339) override the rule for one menu
+version: ``one_bowl`` → main, ``side_use`` → side, ``not_dinner`` (snack or baby food)
+→ ``dinner: false``. Only ``status: confirmed`` records apply (``reviewed_by`` R1~R6 and
+``cross_checked_by`` R2·R5, not the same, plus ``reviewed_on``); ``candidate`` records
+are AI-drafted review lists with no person field and change nothing.
+
+Ingredient kinds come from ``reviews/ingredient_kind.json`` (name rules,
 then an AI estimate for the rest). When no row has a weight, an AI-picked
 ``main_ingredient_id`` in the record is used instead.
 
@@ -23,14 +34,18 @@ step) and ``stock_only_ids``. They are one-model estimates, never a person's rev
 and apply only to the exact content they read (same hash as ``ai_review``).
 """
 
+import datetime as dt
 import json
 import re
 from functools import cache
 from typing import Any
 
-from app.planning.catalog import DATA_DIR, CatalogError
+from app.planning.catalog import CROSS_CHECKER_IDS, DATA_DIR, REVIEWER_IDS, CatalogError
 
 MENU_CLASS = DATA_DIR / "reviews" / "menu_class.json"
+ROLE_CHECKS = DATA_DIR / "reviews" / "menu_role_checks.json"
+CHECK_KINDS = ("one_bowl", "side_use", "not_dinner")
+CHECK_PERSON_FIELDS = ("reviewed_by", "cross_checked_by", "reviewed_on")
 INGREDIENT_KIND = DATA_DIR / "reviews" / "ingredient_kind.json"
 ROLES = ("one_dish", "main", "soup", "side", "kimchi", "unknown")
 COURSES = ("main", "side")
@@ -143,6 +158,8 @@ def classify(
         role, course = "one_dish", "main"
     elif KIMCHI.search(name) and category != "국&찌개" and not NOT_KIMCHI.search(name):
         role, course = "kimchi", "side"
+    elif category == "국&찌개":
+        role, course = "soup", "side"
     else:
         course = "side" if keep or group not in PROTEIN_GROUPS else "main"
         role = "soup" if category == "국&찌개" else course
@@ -188,17 +205,82 @@ def _listed_ids(record: dict[str, Any]) -> set[str]:
     return set(listed)
 
 
+def _check_problems(check: dict[str, Any], today: dt.date) -> list[str]:
+    keys = ("combo_id", "version", "content_sha256", "kind", "status", "evidence")
+    problems = [key for key in keys if not check.get(key)]
+    if check.get("kind") not in CHECK_KINDS:
+        problems.append("kind")
+    if not all(
+        isinstance(e, dict) and e.get("source") and e.get("text")
+        for e in check.get("evidence") or []
+    ):
+        problems.append("evidence")
+    if check.get("status") == "candidate":
+        # A draft never carries a person's name: it would read as a person's check.
+        problems += [key for key in CHECK_PERSON_FIELDS if key in check]
+    elif check.get("status") == "confirmed":
+        author, checker = check.get("reviewed_by"), check.get("cross_checked_by")
+        if author not in REVIEWER_IDS:
+            problems.append("reviewed_by")
+        if checker not in CROSS_CHECKER_IDS or checker == author:
+            problems.append("cross_checked_by")
+        try:
+            if dt.date.fromisoformat(check.get("reviewed_on")) > today:
+                problems.append("reviewed_on_future")
+        except (TypeError, ValueError):
+            problems.append("reviewed_on")
+    else:
+        problems.append("status")
+    return problems
+
+
+def confirmed_checks(
+    checks: list[dict[str, Any]], today: dt.date | None = None
+) -> dict[tuple[str, int, str], dict[str, Any]]:
+    """(combo_id, version, content hash) → the confirmed check; a malformed one stops."""
+    found = {}
+    for check in checks:
+        if problems := _check_problems(check, today or dt.date.today()):
+            raise CatalogError(f"menu_role_checks {check.get('combo_id')}: {problems}")
+        key = (check["combo_id"], check["version"], check["content_sha256"])
+        if key in found:
+            raise CatalogError(f"menu_role_checks {check['combo_id']}: two checks")
+        if check["status"] == "confirmed":
+            found[key] = check
+    return found
+
+
+def apply_check(facts: dict[str, Any], check: dict[str, Any] | None) -> dict[str, Any]:
+    """The rule's facts with one confirmed person check applied."""
+    facts = {**facts, "dinner": True}
+    if check is None:
+        return facts
+    if check["kind"] == "one_bowl":
+        facts["course"] = "main"
+    elif check["kind"] == "side_use":
+        facts["course"] = "side"
+    else:
+        facts["dinner"] = False
+    facts["role_check"] = {k: check[k] for k in ("kind", "evidence", *CHECK_PERSON_FIELDS)}
+    return facts
+
+
 def attach_menu_classes(
     combos: list[dict[str, Any]],
     records: list[dict[str, Any]],
     base_hashes: dict[tuple[str, int], str],
     kinds: dict[str, str] | None = None,
+    checks: list[dict[str, Any]] | None = None,
 ) -> None:
-    """Give each menu its record as ``menu_class``. A record whose hash no longer
+    """Give each menu its record as ``menu_class``, with a matching confirmed person check
+    from ``menu_role_checks.json`` applied. A record whose hash no longer
     matches (changed content or version, or no such menu) is ignored before its
     ingredient IDs are read; an incomplete one, one with a person field, or a matching
     one naming an ingredient the menu lacks stops loading."""
     by_key = {(c["combo_id"], c["version"]): c for c in combos}
+    if checks is None:
+        checks = json.loads(ROLE_CHECKS.read_text("utf-8")) if ROLE_CHECKS.exists() else []
+    confirmed = confirmed_checks(checks)
     for record in records:
         key = (record.get("combo_id"), record.get("version"))
         combo = by_key.get(key)
@@ -211,7 +293,10 @@ def attach_menu_classes(
         combo["menu_class"] = (
             {k: record.get(k, []) for k in ("cuisine", "vegetables", "stock_only_ids")}
             | {"basis": "ai_estimate", "model": record["model"], "date": record["date"]}
-            | classify(combo, record, ingredient_kinds() if kinds is None else kinds)
+            | apply_check(
+                classify(combo, record, ingredient_kinds() if kinds is None else kinds),
+                confirmed.get((*key, record["content_sha256"])),
+            )
         )
 
 
