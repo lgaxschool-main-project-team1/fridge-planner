@@ -93,7 +93,7 @@ KEEP = re.compile(r"장조림|자반|장아찌|젓갈|멸치.*볶음|진미채|�
 # 매실장아찌와 과메기구이 is 과메기구이: KEEP reads only the dish after "와 "·"곁들인 ".
 SIDE_PART = re.compile(r"와 |곁들인 ")
 # Cooking liquids, like 물·육수: 오렌지주스 200 g is not the main of 닭가슴살 스테이크.
-# shortcut: exact names from the 12/10 catalog, add a name when a new liquid appears.
+# shortcut: exact names; test_every_shipped_liquid_name_is_listed fails on a new one.
 LIQUIDS = frozenset(
     "우유|저지방우유|두유|무가당 두유|검은콩 두유|검은콩두유|생크림|크림|휘핑크림|화이트크림|"
     "코코넛 밀크|코코넛밀크|오렌지주스|오렌지 주스|사과주스|사과쥬스|당근주스|포도주스|"

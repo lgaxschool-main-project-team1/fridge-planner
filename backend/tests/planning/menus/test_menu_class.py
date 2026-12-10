@@ -2,6 +2,7 @@
 
 import copy
 import json
+import re
 
 import pytest
 from conftest import base_conditions, make_catalog
@@ -377,3 +378,24 @@ def test_only_a_weighed_liquid_keeps_the_weight_basis():
     )
     got = menu_class.classify(combo, record | {"main_ingredient_id": "radish"}, kinds)
     assert (got["main_ingredient_id"], got["main_ingredient_basis"]) == ("juice", "weight")
+
+
+def test_every_shipped_liquid_name_is_listed():
+    """A new 딸기우유·아몬드 밀크 must join LIQUIDS (or this list of solids) before it ships."""
+    solids = {"사워크림", "크림치즈"}  # spooned, not poured
+    looks_liquid = re.compile(r"우유|두유|주스|쥬스|즙|크림|밀크")
+    kinds = menu_class.ingredient_kinds()
+    catalog = catalog_module.load_catalog(include_imported=True)
+    missing = (
+        {
+            row["name"]
+            for combo in catalog.combos
+            if combo.get("menu_class")
+            for row in combo["ingredients"]
+            if looks_liquid.search(row["name"])
+            and kinds.get(row["ingredient_id"]) not in menu_class.NOT_MAIN_KINDS
+        }
+        - menu_class.LIQUIDS
+        - solids
+    )
+    assert not missing, f"add to menu_class.LIQUIDS or the solids here: {sorted(missing)}"
