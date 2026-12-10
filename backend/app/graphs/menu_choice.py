@@ -214,6 +214,14 @@ class MenuChoiceState(CommonState, total=False):
 STOCK_REASON = "부모가 확인한 등록 재고를 추천 순서에 반영"
 
 
+def choice_option(candidate: dict[str, Any]) -> dict[str, Any]:
+    """A4 screen fields. ``stock_ready`` ("필요 재료 확인됨") only when R3 got stock."""
+    option = {key: candidate.get(key) for key in CHOICE_FIELDS}
+    if "stock_ready" in candidate:
+        option["stock_ready"] = candidate["stock_ready"] is True
+    return option
+
+
 def ranking_stock(tools: Any) -> list[dict[str, Any]] | None:
     """Registered stock for the ranking (#351 P2 bonus), or ``None`` for today's order.
 
@@ -388,7 +396,7 @@ def add_menu_choice_nodes(
                     if state.get("challenge_status")
                     else {}
                 ),
-                "options": [{key: c.get(key) for key in CHOICE_FIELDS} for c in candidates],
+                "options": [choice_option(c) for c in candidates],
                 "cannot_cook_option": True,
                 **(
                     {"side_selection": True}

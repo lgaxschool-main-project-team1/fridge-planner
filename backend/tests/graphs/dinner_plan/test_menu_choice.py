@@ -606,10 +606,11 @@ def graph_values(runner, job):
 
 def test_ranking_gets_no_stock_when_the_tools_offer_none():
     tools = FakeTools()
-    start(tools)
+    _, job = start(tools)
 
     rank = next(kw for name, kw in tools.calls if name == "rank_menus")
     assert "stock" not in rank
+    assert "stock_ready" not in job.pending["options"][0]
 
 
 @pytest.mark.parametrize("loaded", [None, []])
@@ -684,3 +685,7 @@ def test_real_r3_ranking_reads_the_stock_rows(verified_catalog):
     ]
     assert set(stocked) <= set(state["candidates"][0]["stock"]["have"])
     assert job.pending["kind"] == "choose_menu"
+    # The screen gets only the yes/no mark, never the ingredient lists.
+    option = job.pending["options"][0]
+    assert option["stock_ready"] is state["candidates"][0]["stock_ready"]
+    assert "stock" not in option
