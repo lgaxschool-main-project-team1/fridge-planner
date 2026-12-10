@@ -110,4 +110,32 @@ void main() {
       expect(text.contains('상했') || text.contains('신선'), isFalse);
     }
   });
+
+  test('오래 걸린 인식 작업은 버리지 않고 같은 작업으로 다시 확인한다', () async {
+    var running = true;
+    final reads = <String>[];
+    final api = await _api(
+      MockClient((request) async {
+        reads.add(request.url.path);
+        return _json({
+          'job_id': 'job-1',
+          'graph': 'stock_scan',
+          'status': running ? 'running' : 'completed',
+          'version': 1,
+          'pending_input': null,
+          'result_status': running ? null : 'ok',
+          'result': running ? null : _result,
+        });
+      }),
+    );
+
+    final first = await waitStockScan(api, 'home', 'job-1', interval: Duration.zero, maxPolls: 2);
+    expect(first, {'status': 'pending', 'job_id': 'job-1'});
+    expect(stockScanProblem(first), contains('사진 결과 다시 보기'));
+
+    running = false;
+    final later = await waitStockScan(api, 'home', 'job-1', interval: Duration.zero);
+    expect(later['status'], 'ok');
+    expect(reads.toSet(), {'/v1/households/home/jobs/job-1'});
+  });
 }

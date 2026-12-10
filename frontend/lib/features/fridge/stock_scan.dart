@@ -27,6 +27,18 @@ Future<Json> scanFridgePhoto(
     action: 'stock-scan-photo:$householdId:${file.path}:$size',
   );
   final jobId = await api.startStockScan(householdId, imageId);
+  return waitStockScan(api, householdId, jobId, interval: interval, maxPolls: maxPolls);
+}
+
+/// 제안 작업 결과를 기다린다. 제한 시간 안에 끝나지 않으면 작업을 버리지 않고
+/// `{status: pending, job_id}`를 돌려줘, 같은 작업의 결과를 나중에 다시 볼 수 있게 한다.
+Future<Json> waitStockScan(
+  OneEatApi api,
+  String householdId,
+  String jobId, {
+  Duration interval = const Duration(seconds: 2),
+  int maxPolls = 60,
+}) async {
   for (var i = 0; i < maxPolls; i++) {
     final job = await api.job(householdId, jobId);
     if (job.finished) {
@@ -38,12 +50,15 @@ Future<Json> scanFridgePhoto(
     }
     await Future<void>.delayed(interval);
   }
-  return {'status': 'unavailable', 'reason': 'timeout'};
+  return {'status': 'pending', 'job_id': jobId};
 }
 
 /// 제안 작업이 재료 목록을 주지 못했을 때의 안내.
 String stockScanProblem(Json result) {
   final reason = result['reason'];
+  if (result['status'] == 'pending') {
+    return '사진 확인이 오래 걸리고 있어요. 잠시 뒤 ‘사진 결과 다시 보기’를 눌러 주세요.';
+  }
   if (result['status'] == 'retake') {
     return switch (reason) {
       'face_detected' => '얼굴이 나오지 않게 냉장고 안만 다시 찍어 주세요.',
