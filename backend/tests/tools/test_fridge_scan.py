@@ -137,3 +137,13 @@ def test_worker_names_come_from_the_seed_dictionary_only():
     assert names
     assert not any(ingredient_id.startswith("fs_") for ingredient_id in names)
     assert set(names) == set(load_catalog().ingredients)
+
+
+def test_prompt_states_the_r1_judgement_boundaries():
+    # R1 review on #370: confirmed is preselected, so the boundary must be explicit.
+    from app.tools import fridge_scan
+
+    prompt = fridge_scan._PROMPT
+    for phrase in ("`confirmed`:", "`uncertain`:", "적지 않음:", "불투명 용기", "일부만 흐리거나"):
+        assert phrase in prompt
+    assert "신선도" in prompt and "소비기한" in prompt
