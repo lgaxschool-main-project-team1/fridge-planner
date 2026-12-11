@@ -2,6 +2,7 @@
 
 import logging
 import os
+from contextlib import closing
 from datetime import date, datetime
 from typing import Annotated, Literal
 from uuid import UUID
@@ -15,6 +16,7 @@ from app.api.auth import AuthenticatedUser, get_authenticated_user
 from app.api.errors import ErrorResponse, api_error, documented_errors
 from app.api.job_models import JobGraph, JobHistoryPage, JobSnapshot, JobStatus
 from app.db.connection import open_mysql
+from app.db.households.consents import ServiceConsentRequired, require_service_consent
 from app.graphs.runner import InMemoryJobLedger
 from app.jobs.creation import IdempotencyConflict, create_job_once
 from app.jobs.dispatch import publish_job
@@ -166,7 +168,10 @@ def read_job(
     response_model=DinnerPlanAccepted,
     responses={
         401: {"model": ErrorResponse, "description": "로그인 필요"},
-        403: {"model": ErrorResponse, "description": "당일 도전 쉬기는 부모만 요청 가능"},
+        403: {
+            "model": ErrorResponse,
+            "description": "서비스 이용 동의 필요 또는 당일 도전 쉬기 권한 없음",
+        },
         404: {"model": ErrorResponse, "description": "가구 없음 또는 접근 권한 없음"},
         409: {"model": ErrorResponse, "description": "멱등성 키 충돌"},
         503: {"model": ErrorResponse, "description": "작업 저장소 사용 불가"},
@@ -195,6 +200,17 @@ def start_dinner_plan(
     if os.environ.get("ONEEAT_JOB_READER") != "mysql":
         return api_error(503, "JOB_STORE_UNAVAILABLE", "작업 저장소를 사용할 수 없습니다.")
 
+    payload = request.model_dump(
+        mode="json",
+        exclude_none=True,
+        exclude=set() if request.skip_challenge_today else {"skip_challenge_today"},
+    )
+
+    def prepare_new_job(connection):
+        with closing(connection.cursor()) as cursor:
+            require_service_consent(cursor, hid, lock=True)
+        return payload
+
     try:
         with open_mysql() as connection:
             job_id, created = create_job_once(
@@ -204,12 +220,13 @@ def start_dinner_plan(
                 request_path=DINNER_PLAN_ROUTE,
                 idempotency_key=request_key,
                 graph="dinner_plan",
-                request_payload=request.model_dump(
-                    mode="json",
-                    exclude_none=True,
-                    exclude=set() if request.skip_challenge_today else {"skip_challenge_today"},
-                ),
+                request_payload=payload,
+                prepare_new_job=prepare_new_job,
             )
+    except ServiceConsentRequired:
+        return api_error(
+            403, "SERVICE_CONSENT_REQUIRED", "서비스 이용 동의가 필요합니다.", no_store=True
+        )
     except IdempotencyConflict:
         return api_error(
             409,

@@ -74,6 +74,19 @@ def row(job_id):
         return cursor.fetchone()
 
 
+# Final dinner approval now rechecks service consent under a household lock (#362).
+with open_mysql() as connection, closing(connection.cursor()) as cursor:
+    cursor.execute("INSERT INTO app_user (id) VALUES ('ci-parent')")
+    cursor.execute("INSERT INTO household (id, display_name) VALUES ('ci-household', 'Job smoke')")
+    cursor.execute(
+        """
+        INSERT INTO household_consent_history
+            (household_id, version, service_use, allergy_sensitive_data, product_improvement,
+             partner_display, changed_by, changed_at, policy_version)
+        VALUES ('ci-household', 1, 1, 0, 0, 0, 'ci-parent', UTC_TIMESTAMP(6), 'ci')
+        """
+    )
+
 key = uuid4()
 request = {
     "household_id": "ci-household",
