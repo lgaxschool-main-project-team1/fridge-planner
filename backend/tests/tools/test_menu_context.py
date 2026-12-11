@@ -18,6 +18,7 @@ TODAY = "2026-12-01"
 def service_consent(monkeypatch):
     guard = Mock()
     monkeypatch.setattr(menu_context, "require_service_consent", guard)
+    monkeypatch.setattr(menu_context, "read_confirmed_menus", Mock(return_value={"C001": 3}))
     return guard
 
 
@@ -111,7 +112,7 @@ def test_menu_context_refreshes_allergies_and_excludes_today_from_history(monkey
         start=date(2026, 11, 24),
         end=date(2026, 12, 1),
     )
-    assert result["conditions"] == profile.return_value
+    assert result["conditions"] == {**profile.return_value, "confirmed_menus": {"C001": 3}}
     assert result["school_schedules"] == [today_lunch]
     assert result["food_group_counts"] == {"곡류": 1, "채소": 1}
     assert result["favorite_menu_ids"] == ["favorite-1"]

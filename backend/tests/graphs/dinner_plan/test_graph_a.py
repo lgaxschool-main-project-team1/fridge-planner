@@ -179,6 +179,7 @@ def test_alternative_screen_offers_menus_and_shopping():
                 "child_tip": None,
                 "main_food_group": "grain",
                 "cooking_confirmed": True,
+                "family_confirmed": False,
                 "ask_count": 1,
             },
             # The name comes from the original menu's ingredients (#328 V1: "garlic를").
