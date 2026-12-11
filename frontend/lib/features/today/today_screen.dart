@@ -395,6 +395,7 @@ class _Hero extends StatelessWidget {
         chips: [
           if (o['main_food_group'] != null) Pill('${o['main_food_group']} 중심', kind: ChipKind.fresh, height: 24, fontSize: 11),
           Pill(o['is_new'] == true ? '새 메뉴' : '익숙한 메뉴', kind: ChipKind.white, height: 24, fontSize: 11),
+          if (cookingUnconfirmed(o)) const Pill('조리 확인 전', kind: ChipKind.pend, height: 24, fontSize: 11),
           // 급식 비교는 확인된 점심이 있을 때만 말한다(실제·미확인 구분)
           Pill(lunchOk ? '오늘 점심 반영 · 알레르기 확인' : '알레르기 확인 · 급식 정보 없음', kind: ChipKind.white, height: 24, fontSize: 11),
         ],
@@ -538,6 +539,21 @@ int visibleCandidateIndex(List<Json> opts, String? selected) {
 
 /// 아이 몫 안내(child_tip)가 있는지. 분리 판단 대기 메뉴·아이 없는 가구는 null로 온다(#309).
 bool _hasTip(Object? tip) => tip != null && '$tip'.trim().isNotEmpty;
+
+/// 팀 데이터 검수만 마치고 실제 조리 확인은 아직인 후보. 서버가 `cooking_confirmed: false`로 줄 때만 표시한다.
+/// 값이 없으면(배포 전부터 기다리던 작업 등) 표시하지 않는다(#375 R6·R5).
+bool cookingUnconfirmed(Map o) => o['cooking_confirmed'] == false;
+
+/// TOP 3에서 두 후보 이상이 같은 아이 몫 문장을 쓰면 그 문장들. 공통 기본 문구라 후보를 구분하지 못하므로
+/// 그 후보 줄은 식품군 한 줄로 보이고, 문장은 메뉴를 고른 뒤 계획 화면에서 보인다(#375 R3 제안).
+/// 메뉴마다 다른 분리 안내(예: 고추는 어른 그릇에만)는 겹치지 않으므로 그대로 보인다.
+Set<String> repeatedChildTips(List<Map> opts) {
+  final count = <String, int>{};
+  for (final o in opts) {
+    if (_hasTip(o['child_tip'])) count.update('${o['child_tip']}'.trim(), (n) => n + 1, ifAbsent: () => 1);
+  }
+  return {for (final e in count.entries) if (e.value >= 2) e.key};
+}
 
 void openFlow(BuildContext context) => Navigator.of(context)
     .push(MaterialPageRoute(builder: (_) => AppScope(model: AppScope.read(context), child: const DinnerFlowScreen())));
@@ -691,6 +707,7 @@ class _Top3 extends StatelessWidget {
     final opts = [for (final o in (s.pending!['options'] as List? ?? const [])) Json.from(o as Map)];
     final sel = opts.isEmpty ? null : '${opts[visibleCandidateIndex(opts, d.selectedCandidate)]['candidate_id']}';
     final challenge = s.pending!['challenge_status'] as Map?;
+    final repeated = repeatedChildTips(opts);
     // 새 화면 디자인 v12의 '추천 메뉴 더 보기'(메뉴 담기 흐름). 배지는 도전 안내 줄 오른쪽으로 옮긴다.
     // 시연은 가상 메뉴, 로그인은 서버 메뉴 API(#336, 부모만 조회 가능하므로 구성원에게는 숨긴다).
     // 로그인 부모용은 12/14 제출 시연에서 숨긴다(#360 지훈님 결정). 스위치를 켠 빌드에서만 보인다.
@@ -756,9 +773,14 @@ class _Top3 extends StatelessWidget {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('${opts[i]['name']}', style: T.s(17, 25, w: FontWeight.w600)),
+                    if (cookingUnconfirmed(opts[i]))
+                      const Padding(
+                        padding: EdgeInsets.only(top: 2, bottom: 4),
+                        child: Pill('조리 확인 전', kind: ChipKind.pend, height: 22, fontSize: 11),
+                      ),
                     // 아이 몫 안내는 덜어 낼 시점을 알려 주는 문장이라 자르지 않는다(승인 화면과 같은 문장, #309 R2 확인).
-                    // 안내가 없을 때의 식품군 표시만 한 줄로 둔다.
-                    _hasTip(opts[i]['child_tip'])
+                    // 안내가 없거나 다른 후보와 같은 문장이면 식품군을 한 줄로 둔다(#375 R3).
+                    _hasTip(opts[i]['child_tip']) && !repeated.contains('${opts[i]['child_tip']}'.trim())
                         ? Text('${opts[i]['child_tip']}', style: T.c13m)
                         : Text('${opts[i]['main_food_group'] ?? ''} 식품군', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.c13m),
                   ]),
