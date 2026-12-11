@@ -22,6 +22,7 @@ from app.planning.catalog import (
 from app.planning.child_split import STATUSES as CHILD_SPLIT_STATUSES
 from app.planning.child_split import child_split_status
 from app.planning.conditions import ProductFacts, _product_facts, parse
+from app.planning.display_fixes import DUPLICATES
 from app.planning.measures import household_reading
 from app.planning.menu_class import (
     COOK_METHODS,
@@ -1313,7 +1314,10 @@ class R3MenuTools:
             return {**result, "status": "allergy_status_missing"}
         menus = {
             c["combo_id"]: c
-            for c in self.catalog.published(("candidate", "testing", "verified"))
+            # Duplicates stay readable here: the chosen main may be a hidden one.
+            for c in self.catalog.published(
+                ("candidate", "testing", "verified"), include_duplicates=True
+            )
             if is_data_reviewed(c) and c.get("menu_class")
         }
         main = menus.get(main_menu_id)
@@ -1325,7 +1329,7 @@ class R3MenuTools:
             return {**result, "status": "main_not_found"}
         basket = {main_menu_id, *basket_menu_ids}
         filled = {_side_place(menus[m]) for m in basket if m in menus}
-        skip = basket | set(rejected_menu_ids)
+        skip = basket | set(rejected_menu_ids) | DUPLICATES.keys()
         favorites = set(favorite_menu_ids)
         vegetable = ((conditions.get("challenge") or {}).get("vegetable") or "").strip()
         facts = main["menu_class"]

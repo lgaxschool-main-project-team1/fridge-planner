@@ -50,7 +50,8 @@ def _reviewed_menu_ids() -> frozenset[str]:
     catalog = load_catalog(include_imported=True)
     return frozenset(
         menu["combo_id"]
-        for menu in catalog.published(("candidate", "testing", "verified"))
+        # A favorite saved before its duplicate was hidden must not block later saves.
+        for menu in catalog.published(("candidate", "testing", "verified"), include_duplicates=True)
         if is_data_reviewed(menu)
     )
 
