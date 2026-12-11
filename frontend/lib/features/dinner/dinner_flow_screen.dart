@@ -256,7 +256,7 @@ class _CheckViewState extends State<CheckView> {
             // 사진 판독 결과가 있는 재료가 하나도 없으면(사진 없이 확인하는 대체 메뉴 재료 등) 사진 문구를 쓰지 않는다(#328 R2 V1)
             NoticeCard(
                 title: '마지막 확인이에요',
-                body: asked.any((a) => a['source'] != 'manual' && a['status'] != null)
+                body: asked.any((a) => a['source'] == 'photo' && a['status'] != null)
                     ? '사진으로 찾지 못한 재료를 직접 골라 주세요. 모르면 "이 재료 없이"를 고를 수 있어요.'
                     : '있어요/없어요를 눌러 주세요. 모르면 "이 재료 없이"를 고를 수 있어요.'),
             const SizedBox(height: 12),
@@ -757,7 +757,7 @@ class _ResolveViewState extends State<ResolveView> {
           for (final group in groups.values) ...[_productCard(group), const SizedBox(height: 12)],
           if (bulk.isNotEmpty && !canSendBulk) ...[
             Text(
-              '묶어서 확인할 재료: ${bulk.map(ingredientLabelOf).join(' · ')}',
+              '묶어서 확인할 재료: ${bulk.map(ingredientCheckLabelOf).join(' · ')}',
               style: T.c13m,
             ),
             const SizedBox(height: 8),
@@ -823,7 +823,7 @@ class _ResolveViewState extends State<ResolveView> {
 
   Widget _ingredient(Json item) {
     final id = item['ingredient_id'] as String;
-    final name = ingredientLabelOf(item);
+    final name = ingredientCheckLabelOf(item);
     final allowed = item['allowed'] as List? ?? const [];
     final (product, _) = _labelIdentity(item);
     final (background, foreground) = ingredientColors(name);

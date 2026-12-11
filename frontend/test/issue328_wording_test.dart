@@ -81,6 +81,15 @@ void main() {
     expect(find.text('있어요/없어요를 눌러 주세요. 모르면 "이 재료 없이"를 고를 수 있어요.'), findsOneWidget);
   });
 
+  testWidgets('사진 출처가 아닌 재료는 status가 있어도 사진 문구를 쓰지 않는다(#376 리뷰)', (tester) async {
+    await _pump(tester, {
+      'type': 'confirm_ingredients',
+      'final': true,
+      'items': [_item('beef', '소고기 등심', source: 'stock', status: 'not_seen')],
+    });
+    expect(find.textContaining('사진으로 찾지 못한'), findsNothing);
+  });
+
   testWidgets('사진에서 못 찾은 재료가 있는 마지막 질문은 사진 문구를 그대로 쓴다', (tester) async {
     await _pump(tester, {
       'type': 'confirm_ingredients',
