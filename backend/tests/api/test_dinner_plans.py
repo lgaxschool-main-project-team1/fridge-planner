@@ -79,7 +79,7 @@ def test_detail_exposes_only_public_fields(history, monkeypatch, status):
             }
         ]
         row["ingredient_checks"] = [
-            {"ingredient_id": "onion", "present": True, "confirmed_by": "hidden"}
+            {"ingredient_id": "onion", "name": "양파", "present": True, "confirmed_by": "hidden"}
         ]
         row["ingredients"] = [
             {
@@ -113,7 +113,12 @@ def test_detail_exposes_only_public_fields(history, monkeypatch, status):
         assert response.json()["side_dishes"] == [
             {"menu_id": "S01", "version": 4, "name": "두부국", "place": "soup", "child_tip": None}
         ]
-        assert response.json()["ingredient_checks"][0]["present"] is True
+        assert response.json()["ingredient_checks"][0] == {
+            "ingredient_id": "onion",
+            "name": "양파",
+            "present": True,
+            "without": None,
+        }
         ingredient = response.json()["ingredients"][0]
         assert ingredient["need_min"] is None and ingredient["need_max"] is None
     else:
