@@ -83,6 +83,7 @@ SCENARIOS = [
     ("T14", "애호박", "none", {"곡류": 7, "단백질": 5, "채소": 7}, ["C010"], [], ["soft_tofu"], "known", "단골이지만 순두부 성분표 미확인"),
     ("T15", "브로콜리", "pork", {"곡류": 6, "단백질": 11, "채소": 4}, ["C001"], [], [], "known", "점심 돼지고기, 단백질 많이 먹은 주"),
     ("T16", None, "tofu_rice", {"곡류": 11, "단백질": 5, "채소": 5}, [], ["C004", "C010"], ["oil"], "known", "쉬는 날, 최근 두부 메뉴, 식용유 성분표 미확인"),
+    ("T17", "브로콜리", "none", {"곡류": 8, "단백질": 6, "채소": 5}, ["C001"], ["C001", "C006"], [], "known", "최근 먹은 단골·메뉴가 후보에 남음: 최근 아닌 메뉴는 새 메뉴 하나(#359 R3 리뷰)"),
 ]
 # fmt: on
 
@@ -158,7 +159,7 @@ def build_case(tools, catalog, scenario) -> dict[str, Any]:
         food_group_counts=counts,
         tried_menu_ids=[],
     )
-    state = {"lunch_food_groups": guide, "food_group_counts": counts}
+    state = {"lunch_food_groups": guide, "food_group_counts": counts, "recent_menu_ids": recent}
     return {
         "case_id": case_id,
         "split": "test",

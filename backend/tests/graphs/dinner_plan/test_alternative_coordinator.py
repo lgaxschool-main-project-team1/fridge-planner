@@ -252,9 +252,9 @@ def test_context_keeps_today_lunch_out_of_week_counts():
 @pytest.mark.parametrize(
     ("counts", "lunch", "expected_picked", "expected_others"),
     [
-        ({"단백질": 3, "곡류": 3}, ["단백질"], (True, True), [(False, 2), (True, 1)]),
-        ({}, [], (None, None), [(None, 2), (None, 1)]),
-        ({"채소": 3}, ["곡류"], (False, False), [(False, 2), (False, 1)]),
+        ({"단백질": 3, "곡류": 3}, ["단백질"], (True, True), [(False, 2, False), (True, 1, False)]),
+        ({}, [], (None, None), [(None, 2, None), (None, 1, None)]),
+        ({"채소": 3}, ["곡류"], (False, False), [(False, 2, True), (False, 1, False)]),
     ],
 )
 def test_supervisor_receives_computed_group_and_question_comparisons(
@@ -281,7 +281,7 @@ def test_supervisor_receives_computed_group_and_question_comparisons(
         review["picked"]["same_as_lunch"],
     ) == expected_picked
     assert [
-        (menu["week_less_than_picked"], menu["questions_more_than_picked"])
+        (menu["week_less_than_picked"], menu["questions_more_than_picked"], menu["same_as_lunch"])
         for menu in review["others"]
     ] == expected_others
     assert all("questions_more_than_picked" not in view for view in calls["plan_pick"]["menus"])

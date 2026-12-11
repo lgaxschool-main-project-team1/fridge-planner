@@ -8,9 +8,10 @@ from uuid import uuid4
 
 from pymysql.connections import Connection
 
+from app.db.households.consents import ServiceConsentRequired, require_service_consent
 from app.db.shopping import insert_plan_items
 from app.jobs.meal_checks import insert_waiting_meal_job, meal_deadline
-from app.jobs.outcome import save_job_outcome
+from app.jobs.outcome import save_job_outcome, service_consent_hold
 from app.jobs.worker_claim import ClaimedJob
 
 
@@ -44,6 +45,11 @@ def save_dinner_approval(connection: Connection, job: ClaimedJob, outcome: dict[
             return save_job_outcome(
                 connection, job, status="failed", error_code="INVALID_DINNER_APPROVAL"
             )
+
+        try:
+            require_service_consent(cursor, job.household_id, lock=True)
+        except ServiceConsentRequired:
+            return save_job_outcome(connection, job, **service_consent_hold())
 
         meal_date = date.fromisoformat(job.request_payload["meal_date"])
         plan_id = str(uuid4())

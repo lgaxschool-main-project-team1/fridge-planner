@@ -45,25 +45,16 @@ class StubPlanner:
         self.mode = mode
 
     @staticmethod
-    def _balance_key(context):
-        lunch = set(context.get("today_lunch_food_groups") or [])
-        week = context.get("week_food_group_counts") or {}
-        top = max(week.values(), default=0)
-
-        def key(menu):
-            group = menu["main_food_group"]
-            heavy = bool(week) and week.get(group, 0) == top
-            return (
-                menu["needs_check_before_approval"],
-                not menu["has_challenge_vegetable"],
-                group in lunch or heavy,
-            )
-
-        return key
+    def _balance_key(menu):
+        return (
+            menu["needs_check_before_approval"],
+            not menu["has_challenge_vegetable"],
+            bool(menu["same_as_lunch"] or menu["week_most_eaten"]),
+        )
 
     def order(self, context, menus):
         if context.get("supervisor_feedback"):
-            ranked = sorted(menus, key=self._balance_key(context))
+            ranked = sorted(menus, key=self._balance_key)
         else:
             ranked = sorted(menus, key=lambda m: (m["needs_check_before_approval"], m["is_new"]))
         return {"order": [m["menu_ref"] for m in ranked], "note": "stub"}
@@ -71,9 +62,9 @@ class StubPlanner:
     def review(self, context, menus):
         if self.mode == "fail":
             raise TimeoutError("stub failure")
-        best = sorted(menus, key=self._balance_key(context))[0]
+        best = min(menus, key=self._balance_key)
         top = menus[0]
-        if best is top or self._balance_key(context)(best) == self._balance_key(context)(top):
+        if best is top or self._balance_key(best) == self._balance_key(top):
             return {"decision": "accept", "note": "stub"}
         return {"decision": "reorder", "note": f"stub: {best['name']}"}
 
