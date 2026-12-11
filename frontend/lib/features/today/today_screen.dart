@@ -219,7 +219,7 @@ class _LunchCarouselState extends State<_LunchCarousel> {
       child: Column(children: [
         Tap(
           label: '급식 보기',
-          onTap: () => _openLunch(context, kids.isEmpty ? null : kids[cur].id),
+          onTap: () => _openLunch(context, kids.isEmpty ? null : kids[cur].id, day),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(children: [
@@ -249,7 +249,7 @@ class _LunchCarouselState extends State<_LunchCarousel> {
                     final live = hl?.day(k.id, date);
                     return Tap(
                       label: '${k.name} 급식 보기',
-                      onTap: () => _openLunch(context, k.id),
+                      onTap: () => _openLunch(context, k.id, day),
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
                         child: Row(children: [
@@ -330,9 +330,11 @@ class _LunchCarouselState extends State<_LunchCarousel> {
     );
   }
 
-  Future<void> _openLunch(BuildContext context, String? kidId) async {
+  /// 카드가 보여 준 아이·날짜 그대로 급식 탭을 연다('내일 점심'이면 내일).
+  Future<void> _openLunch(BuildContext context, String? kidId, DateTime day) async {
     final m = AppScope.read(context);
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => AppScope(model: m, child: LunchScreen(kidId: kidId))));
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => AppScope(model: m, child: LunchScreen(kidId: kidId, initialDate: day))));
     // 급식 화면에서 출처를 정하거나 급식을 확인·저장했을 수 있다
     m.homeLunch?.refresh();
   }

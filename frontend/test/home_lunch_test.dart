@@ -10,6 +10,7 @@ import 'package:http/testing.dart';
 import 'package:mobile/app/app_model.dart';
 import 'package:mobile/app/session.dart';
 import 'package:mobile/core/api.dart';
+import 'package:mobile/data/demo/demo_data.dart';
 import 'package:mobile/data/school_meal_models.dart';
 import 'package:mobile/features/lunch/lunch_screen.dart';
 import 'package:mobile/features/today/home_lunch.dart';
@@ -313,7 +314,9 @@ void main() {
     });
 
     testWidgets('홈 카드와 급식 탭이 같은 아이·날짜·점심 메뉴를 보인다', (tester) async {
-      String? today;
+      // AppModel을 만들기 전에 정한다(급식 조회가 생성자에서 시작돼도 첫 응답이 비지 않게, #382 리뷰)
+      final kst = DateTime.now().toUtc().add(const Duration(hours: 9));
+      final today = '${kst.year}-${'${kst.month}'.padLeft(2, '0')}-${'${kst.day}'.padLeft(2, '0')}';
       final s = await _liveSession(
         sources: {
           'k1': {'kind': 'elementary_school', 'institution_name': '서울초당초등학교', 'source_id': 'neis:B10:7010057'},
@@ -321,7 +324,7 @@ void main() {
         meals: (child, start) => {
           'source_id': 'neis:B10:7010057',
           'items': [
-            if (today != null && start.compareTo(today) <= 0)
+            if (start.compareTo(today) <= 0)
               _lunch(today, [
                 ('녹두밥', [5]),
                 ('물떡어묵국', [1, 5, 6]),
@@ -332,7 +335,6 @@ void main() {
       );
       final m = AppModel(s);
       addTearDown(m.dispose);
-      today = '${m.today.year}-${'${m.today.month}'.padLeft(2, '0')}-${'${m.today.day}'.padLeft(2, '0')}';
       await _pumpHome(tester, m);
 
       // 홈: 오늘 점심(저녁 확정 전)
@@ -350,6 +352,69 @@ void main() {
       expect(inTab(find.textContaining('물떡어묵국')), findsWidgets);
       expect(inTab(find.textContaining('멜론')), findsWidgets);
       expect(inTab(find.textContaining('${m.today.month}월 ${m.today.day}일')), findsWidgets, reason: '같은 날짜');
+    });
+
+    testWidgets('두 번째 아이 카드를 누르면 급식 탭도 그 아이와 그 아이 메뉴로 열린다(#382 리뷰)', (tester) async {
+      final s = await _liveSession(
+        kids: ['k1', 'k2'],
+        sources: {
+          'k1': {'kind': 'elementary_school', 'institution_name': '서울초당초등학교', 'source_id': 'neis:B10:7010057'},
+          'k2': {'kind': 'daycare', 'institution_name': '새싹어린이집', 'source_id': 'photo:새싹어린이집'},
+        },
+        meals: (child, start) => child == 'k1'
+            ? {
+                'source_id': 'neis:B10:7010057',
+                'items': [
+                  _lunch(start, [('카레라이스', [5, 6])])
+                ],
+              }
+            : {
+                'source_id': 'photo:새싹어린이집',
+                'items': [
+                  _lunch(start, [('된장국', [5])])
+                ],
+              },
+      );
+      final m = AppModel(s);
+      addTearDown(m.dispose);
+      await _pumpHome(tester, m);
+
+      await tester.drag(find.byType(PageView), const Offset(-1000, 0));
+      await tester.pumpAndSettle(const Duration(milliseconds: 50));
+      expect(find.text('2 / 2'), findsOneWidget);
+
+      await tester.tap(find.textContaining('된장국'));
+      await tester.pumpAndSettle();
+      Finder inTab(Finder f) => find.descendant(of: find.byType(LunchScreen), matching: f);
+      expect(inTab(find.text('바다의 급식')), findsOneWidget);
+      expect(inTab(find.textContaining('된장국')), findsWidgets);
+      expect(inTab(find.textContaining('카레라이스')), findsNothing);
+    });
+
+    testWidgets('저녁을 확정한 뒤 "내일 점심" 카드를 누르면 급식 탭이 내일 날짜로 열린다(#382 리뷰)', (tester) async {
+      tester.view.physicalSize = const Size(1200, 5000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      SharedPreferences.setMockInitialValues({'mode': 'demo'});
+      final m = AppModel(await Session.create());
+      addTearDown(m.dispose);
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: AppScope(model: m, child: const TodayScreen()))));
+      await tester.runAsync(m.demoAfter); // 오늘 저녁 승인된 상태
+      await tester.pumpAndSettle();
+
+      final kid = m.kids.first.id;
+      final tomorrow = DateTime(demoToday.year, demoToday.month, demoToday.day + 1);
+      final today = demoLunchOf(kid, demoToday)!.items.first;
+      final next = demoLunchOf(kid, tomorrow)!.items.first;
+      expect(next, isNot(today), reason: '오늘과 내일 메뉴가 달라야 날짜를 구분할 수 있다');
+      expect(find.text('내일 점심 급식'), findsOneWidget);
+
+      await tester.tap(find.text('내일 점심 급식'));
+      await tester.pumpAndSettle();
+      Finder inTab(Finder f) => find.descendant(of: find.byType(LunchScreen), matching: f);
+      expect(inTab(find.textContaining('${tomorrow.month}월 ${tomorrow.day}일')), findsWidgets, reason: '내일 날짜');
+      expect(inTab(find.textContaining(next)), findsWidgets);
+      expect(inTab(find.textContaining(today)), findsNothing);
     });
   });
 
