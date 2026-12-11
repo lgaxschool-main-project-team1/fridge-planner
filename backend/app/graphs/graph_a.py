@@ -220,6 +220,20 @@ def to_r3_presence_rows(state: GraphAState) -> list[dict[str, Any]]:
     ]
 
 
+def with_names(items: list[dict], ingredients: list[dict]) -> list[dict]:
+    """Add each row's ingredient name, leaving the field out when it is unknown.
+
+    R3 shopping rows carry IDs and amounts only; the screen needs the name (#328 V1).
+    """
+    names = {i["ingredient_id"]: i.get("name") for i in ingredients}
+    named = []
+    for item in items:
+        name = item.get("name") or names.get(item["ingredient_id"])
+        rest = {key: value for key, value in item.items() if key != "name"}
+        named.append({**rest, "name": name} if name else rest)
+    return named
+
+
 def _issue_codes(result: dict[str, Any]) -> set[str]:
     return {issue["code"] for issue in result.get("issues") or []}
 
@@ -495,16 +509,11 @@ def build_graph_a(tools: GraphATools, checkpointer):
         ]
         shopping = _shopping_ingredients(state)
         if shopping:
-            # R3 rows carry IDs and amounts only; the screen needs the name (#328 V1).
-            names = {i["ingredient_id"]: i.get("name") for i in state["required_ingredients"]}
             options.append(
                 {
                     "id": SHOP_OPTION_ID,
                     "type": "shopping",
-                    "items": [
-                        {**item, "name": item.get("name") or names.get(item["ingredient_id"])}
-                        for item in shopping
-                    ],
+                    "items": with_names(shopping, state["required_ingredients"]),
                 }
             )
         order = state.get("alternative_order")
