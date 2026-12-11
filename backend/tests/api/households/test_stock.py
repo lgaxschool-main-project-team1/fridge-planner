@@ -200,6 +200,29 @@ def test_only_exact_grams_and_whole_counts_are_eligible_for_deduction():
     ) == {"tofu": (Decimal("150"), "g"), "egg": (Decimal("2"), "개")}
 
 
+@pytest.mark.parametrize("present", [False, True])
+def test_absent_stock_clears_its_package_dates(present):
+    connection = Mock()
+    cursor = connection.cursor.return_value
+    row = ("egg", present, datetime.now(UTC).replace(tzinfo=None), 2, None, None, None, False, None)
+    cursor.fetchone.side_effect = [("parent",), (HOUSEHOLD,), (1,), row]
+
+    write_stock(
+        connection,
+        household_id=HOUSEHOLD,
+        user_id=ACTOR,
+        ingredient_id="egg",
+        present=present,
+        expected_version=1,
+    )
+
+    sql = [call.args[0] for call in cursor.execute.call_args_list]
+    ended = [text for text in sql if text.startswith("UPDATE household_stock_package")]
+    assert len(ended) == (0 if present else 1)
+    assert all("ended_at IS NULL" in text and "label_kind = NULL" in text for text in ended)
+    connection.commit.assert_called_once()
+
+
 SCAN_KEY = str(uuid4())
 
 
