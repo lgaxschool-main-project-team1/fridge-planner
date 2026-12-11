@@ -495,11 +495,16 @@ def build_graph_a(tools: GraphATools, checkpointer):
         ]
         shopping = _shopping_ingredients(state)
         if shopping:
+            # R3 rows carry IDs and amounts only; the screen needs the name (#328 V1).
+            names = {i["ingredient_id"]: i.get("name") for i in state["required_ingredients"]}
             options.append(
                 {
                     "id": SHOP_OPTION_ID,
                     "type": "shopping",
-                    "items": list(shopping),
+                    "items": [
+                        {**item, "name": item.get("name") or names.get(item["ingredient_id"])}
+                        for item in shopping
+                    ],
                 }
             )
         order = state.get("alternative_order")

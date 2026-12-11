@@ -180,7 +180,8 @@ def test_alternative_screen_offers_menus_and_shopping():
                 "main_food_group": "grain",
                 "ask_count": 1,
             },
-            {"id": "shop", "type": "shopping", "items": [TOFU_TO_BUY]},
+            # The name comes from the original menu's ingredients (#328 V1: "garlic를").
+            {"id": "shop", "type": "shopping", "items": [{**TOFU_TO_BUY, "name": "두부"}]},
         ],
     }
 
@@ -205,6 +206,13 @@ def test_replacement_menu_asks_only_its_new_ingredient_without_photo():
         "egg": True,
     }
     assert len(tools.a7_calls) == 1
+    # Each check keeps its name: the plan now lists only the new menu's ingredients,
+    # so the earlier menu's tofu would show as an ID (#328 V1: "garlic", "sugar").
+    checks = runner._graph.get_state({"configurable": {"thread_id": job.job_id}}).values[
+        "ingredient_checks"
+    ]
+    names = [(c["ingredient_id"], c.get("name")) for c in checks]
+    assert names == [("tofu", "두부"), ("egg", "달걀")]
 
 
 def test_replacement_menu_keeps_pantry_flag_on_recheck():

@@ -55,6 +55,7 @@ class Ingredient(PlanResponseModel):
 
 class IngredientCheck(PlanResponseModel):
     ingredient_id: str
+    name: str | None = None
     present: bool | None = None
     without: bool | None = None
 
