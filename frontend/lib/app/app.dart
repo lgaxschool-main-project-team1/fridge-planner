@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../core/api.dart';
 import '../core/art.dart';
@@ -70,6 +71,10 @@ class OneEatApp extends StatelessWidget {
             title: '원잇',
             debugShowCheckedModeBanner: false,
             theme: buildTheme(),
+            // 고객은 한국어 사용자: 기기 언어와 상관없이 복사·붙여넣기 메뉴, 날짜 선택 등 기본 문구도 한국어로 보인다.
+            locale: const Locale('ko', 'KR'),
+            supportedLocales: const [Locale('ko', 'KR')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
             builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
               value: SystemUiOverlayStyle.dark.copyWith(statusBarColor: Colors.transparent),
               child: ToastHost(child: child!),

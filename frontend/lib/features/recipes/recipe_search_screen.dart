@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/api.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../../data/ingredient_names.dart';
 import '../../data/models.dart';
 import '../../data/oneeat_api.dart';
 
@@ -338,7 +339,7 @@ class _RecipeDetailScreenState extends State<_RecipeDetailScreen> {
             for (final ingredient
                 in (recipe['ingredients'] as List).cast<Json>())
               ListTile(
-                title: Text(ingredient['name'] as String),
+                title: Text(ingredientLabelOf(ingredient)),
                 subtitle: _ingredientNotes(
                   ingredient,
                   productChecks.contains(ingredient['ingredient_id']),

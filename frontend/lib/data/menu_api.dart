@@ -1,6 +1,7 @@
 // 가족 메뉴 목록·상세·가족 확인(#336 서버 메뉴 API). 부모만 부른다(구성원은 403).
 // #349의 menus()·menuRecipe()와 겹치지 않게 OneEatApi 확장으로 둔다.
 import '../core/api.dart';
+import 'ingredient_names.dart';
 import 'models.dart';
 import 'oneeat_api.dart';
 
@@ -105,7 +106,7 @@ class LiveMenuList {
 class LiveIngredient {
   LiveIngredient.fromJson(Json j)
       : id = '${j['ingredient_id']}',
-        name = '${j['name']}',
+        name = ingredientLabel(j['ingredient_id'], j['name']),
         displayAmount = j['display_amount'] as String?,
         amount = _amount(j),
         pantry = j['pantry'] == true,

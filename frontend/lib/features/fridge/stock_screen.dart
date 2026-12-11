@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/api.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../../data/ingredient_names.dart';
 import '../../data/models.dart';
 import '../../data/oneeat_api.dart';
 import '../../data/stock_check.dart';
@@ -64,7 +65,7 @@ class _StockScreenState extends State<StockScreen> {
   Future<void> _mark(Json ingredient, bool present, {Json? quantity}) async {
     if (_saving) return;
     final id = ingredient['ingredient_id'] as String;
-    final name = ingredient['name'] as String;
+    final name = ingredientLabelOf(ingredient);
     setState(() => _saving = true);
     try {
       await widget.api.putStock(
@@ -103,7 +104,7 @@ class _StockScreenState extends State<StockScreen> {
   }
 
   Widget _actions(Json ingredient) {
-    final name = ingredient['name'] as String;
+    final name = ingredientLabelOf(ingredient);
     return Wrap(
       spacing: 8,
       children: [
@@ -269,7 +270,7 @@ class _StockScreenState extends State<StockScreen> {
                     children: [
                       for (final ingredient in matches.requireData)
                         ListTile(
-                          title: Text(ingredient['name'] as String),
+                          title: Text(ingredientLabelOf(ingredient)),
                           subtitle: _actions(
                             registered[ingredient['ingredient_id']] ??
                                 ingredient,
@@ -285,7 +286,7 @@ class _StockScreenState extends State<StockScreen> {
             if (items.isEmpty) const ListTile(title: Text('등록한 재료가 없어요')),
             for (final item in items)
               ListTile(
-                title: Text(item['name'] as String),
+                title: Text(ingredientLabelOf(item)),
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -353,7 +354,7 @@ class _QuantityDialogState extends State<_QuantityDialog> {
         : r'^[0-9]{1,10}(\.[0-9]{1,2})?$';
     final valid = value != null && value > 0 && RegExp(pattern).hasMatch(raw);
     return AlertDialog(
-      title: Text('${widget.ingredient['name']} 남은 양'),
+      title: Text('${ingredientLabelOf(widget.ingredient)} 남은 양'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

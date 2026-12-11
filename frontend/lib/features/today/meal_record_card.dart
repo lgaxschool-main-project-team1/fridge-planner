@@ -24,6 +24,19 @@ import '../jobs/job_runner.dart';
   };
 }
 
+/// 식후 기록 카드 머리말의 날짜: 계획 날짜가 오늘이면 '오늘 저녁', 어제면 '어제 저녁', 그 밖이면 'M월 d일 저녁'.
+/// 홈의 '어제 저녁 기록' 카드에 '오늘 저녁'이 보이지 않게 한다(#328 R2 V1). 날짜가 없으면 '저녁'.
+String dinnerDayLabel(String? mealDate, DateTime today) {
+  final d = mealDate == null ? null : DateTime.tryParse(mealDate);
+  if (d == null) return '저녁';
+  final t = DateTime(today.year, today.month, today.day);
+  final day = DateTime(d.year, d.month, d.day);
+  final diff = t.difference(day).inDays;
+  if (diff == 0) return '오늘 저녁';
+  if (diff == 1) return '어제 저녁';
+  return '${day.month}월 ${day.day}일 저녁';
+}
+
 class MealRecordCard extends StatefulWidget {
   const MealRecordCard({super.key, required this.jobId, required this.kid, this.vegetable, this.mealDate, this.planId});
   final String jobId;
@@ -170,7 +183,7 @@ class _MealRecordCardState extends State<MealRecordCard> {
       case 'confirm_meal':
         return CardBox(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            head('오늘 저녁 · ${(p['menu'] as Map?)?['name'] ?? ''}', '$name${josaIGa(name)} 저녁을 먹었나요?'),
+            head('${dinnerDayLabel(widget.mealDate, m.today)} · ${(p['menu'] as Map?)?['name'] ?? ''}', '$name${josaIGa(name)} 저녁을 먹었나요?'),
             const SizedBox(height: 12),
             Row(children: [
               Expanded(child: OptBtn('먹었어요', onTap: r.sending ? null : () => r.respond('confirm_meal', {'ate': true}))),

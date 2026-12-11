@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/api.dart';
 import '../../data/demo/demo_data.dart';
+import '../../data/ingredient_names.dart';
 import '../../data/models.dart';
 import '../../data/oneeat_api.dart';
 import '../jobs/job_runner.dart';
@@ -83,7 +84,7 @@ class ChallengeStore extends ChangeNotifier {
   bool get active => vegId != null && !picking;
 
   /// 서버 채소 이름. 권장 채소 8종이 아니면 ID가 곧 이름이다.
-  String serverNameOf(String id) => _serverName[id] ?? (veggies[id]?.name ?? id);
+  String serverNameOf(String id) => _serverName[id] ?? (veggies[id]?.name ?? ingredientLabel(id));
 
   /// 실연동 고르기 목록: 서버가 가족 알레르기·제외 재료를 뺀 채소만 준다. 선택 가능 여부도 서버 값을 쓴다.
   List<Veg> get liveVeggies => [
