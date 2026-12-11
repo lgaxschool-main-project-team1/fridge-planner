@@ -445,6 +445,9 @@ class R3MenuTools:
         photo_targets = [row for iid, row in targets.items() if iid not in PANTRY][:PHOTO_LIMIT]
         return {
             "child_tip": _child_tip(combo) if cond.servings["children"] else None,
+            # Team cooked this version (verified); False for data-reviewed menus the
+            # #375 switch adds, so A4·A7 can mark them "조리 확인 전".
+            "cooking_confirmed": combo["status"] == "verified",
             "photo_targets": photo_targets,
             "manual_ingredients": [row for row in targets.values() if row not in photo_targets],
             "needs_confirmation": confirm,

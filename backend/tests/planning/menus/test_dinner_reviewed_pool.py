@@ -81,6 +81,21 @@ def test_verified_menus_stay_offered_in_both_modes(verified_catalog):
         assert "C001" in ids
 
 
+def test_candidates_say_whether_the_team_cooked_the_menu(tmp_path, seed, verified_catalog):
+    # A4·A7 mark data-reviewed menus "조리 확인 전" (R4·R5 #375); verified stay True.
+    reviewed = R3MenuTools(make_catalog(tmp_path, _menus(seed)), reviewed_menus=True)
+    cooked = R3MenuTools(verified_catalog, reviewed_menus=True)
+    conditions = base_conditions(challenge=None)
+
+    new = reviewed.rank_menus(conditions)["candidates"]
+    old = cooked.rank_menus(conditions)["candidates"]
+    restored = reviewed.recheck_candidates(conditions, new)["candidates"]
+
+    assert new and {c["cooking_confirmed"] for c in new} == {False}
+    assert old and {c["cooking_confirmed"] for c in old} == {True}
+    assert {c["cooking_confirmed"] for c in restored} == {False}
+
+
 def test_switch_is_read_from_the_environment(monkeypatch, tmp_path, seed):
     catalog = make_catalog(tmp_path, _menus(seed))
 
