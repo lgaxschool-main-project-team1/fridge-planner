@@ -320,8 +320,12 @@ def add_menu_choice_nodes(
     def propose_candidates(state: MenuChoiceState) -> dict:
         # Registered stock (#329, ONEEAT_STOCK_RANKING, default off): still one
         # rank_menus call; stock only reorders the candidates that passed the filters.
+        # Stock is only an ordering hint: any failure here ranks as without stock.
         load_stock = getattr(tools, "load_ranking_stock", None)
-        stock = load_stock() if load_stock is not None else None
+        try:
+            stock = load_stock() if load_stock is not None else None
+        except Exception:  # noqa: BLE001
+            stock = None
         ranked = tools.rank_menus(
             state["conditions"],
             favorite_menu_ids=state["favorite_menu_ids"],

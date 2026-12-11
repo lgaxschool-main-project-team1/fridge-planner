@@ -346,6 +346,10 @@ def start_stock_scan(
     if error := _access_error(str(hid), user):
         return error
     assert user is not None
+    # A0 photo registration is off for the 12/14 demo (#352, #338 p.38). Off reads as
+    # "no such route" so the app hides nothing it can still reach.
+    if os.environ.get("ONEEAT_STOCK_SCAN", "").strip().lower() != "on":
+        return api_error(404, "NOT_FOUND", "요청한 경로를 찾을 수 없습니다.", no_store=True)
     try:
         request_key = UUID(idempotency_key or "")
     except ValueError:

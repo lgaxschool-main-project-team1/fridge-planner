@@ -207,6 +207,7 @@ SCAN_KEY = str(uuid4())
 def scan_api(api, monkeypatch):
     client, _, _ = api
     monkeypatch.setenv("ONEEAT_JOB_READER", "mysql")
+    monkeypatch.setenv("ONEEAT_STOCK_SCAN", "on")
     fridge_key = Mock(return_value="images/home/fridge/original")
     create = Mock(return_value=(str(uuid4()), True))
     publish = Mock()
@@ -265,4 +266,18 @@ def test_members_cannot_start_a_stock_scan(scan_api, monkeypatch):
         f"{PATH}/scans", json={"image_id": str(uuid4())}, headers={"Idempotency-Key": SCAN_KEY}
     )
     assert response.status_code == 403
+    create.assert_not_called()
+
+
+def test_stock_scan_is_off_unless_switched_on(scan_api, monkeypatch):
+    client, fridge_key, create, _ = scan_api
+    body = {"image_id": str(uuid4())}
+    for value in (None, "off", ""):
+        if value is None:
+            monkeypatch.delenv("ONEEAT_STOCK_SCAN", raising=False)
+        else:
+            monkeypatch.setenv("ONEEAT_STOCK_SCAN", value)
+        response = client.post(f"{PATH}/scans", json=body, headers={"Idempotency-Key": SCAN_KEY})
+        assert (response.status_code, response.json()["error"]["code"]) == (404, "NOT_FOUND")
+    fridge_key.assert_not_called()
     create.assert_not_called()

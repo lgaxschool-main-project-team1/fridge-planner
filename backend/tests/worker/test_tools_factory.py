@@ -199,6 +199,8 @@ def test_ranking_stock_is_off_by_default_and_uses_only_recent_rows(monkeypatch):
             StockEntry("tofu", True, now - timedelta(hours=1), 1),
             StockEntry("egg", False, now - timedelta(hours=2), 1),
             StockEntry("onion", True, now - timedelta(hours=30), 1),
+            # A future unconfirmed source (#329 "vision") never reaches ranking.
+            StockEntry("carrot", True, now - timedelta(hours=1), 1, origin="vision"),
         ]
     )
     monkeypatch.setattr(tools_factory, "open_mysql", lambda: nullcontext(Mock()))
@@ -221,9 +223,7 @@ def test_stock_scan_adapter_maps_vision_names_with_stock_api_names(monkeypatch):
     job = ClaimedJob(str(uuid4()), str(uuid4()), "stock_scan", 1, {"image_id": str(uuid4())})
     tools = tools_factory.tools_for_job(job)
     assert isinstance(tools, tools_factory.StockScanTools)
-    monkeypatch.setattr(
-        tools_factory, "_stock_names", lambda: ({"onion": "양파"}, frozenset({"onion"}))
-    )
+    monkeypatch.setattr(tools_factory, "_stock_names", lambda: {"onion": "양파"})
     assert tools.map_scanned_items([{"name": "양파", "status": "confirmed"}])["recognized"] == [
         {"ingredient_id": "onion", "name": "양파", "seen_as": "양파", "status": "confirmed"}
     ]

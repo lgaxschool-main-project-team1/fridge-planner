@@ -109,8 +109,8 @@ class DinnerPlanTools(R3MenuTools):
     def load_ranking_stock(self) -> list[dict[str, Any]] | None:
         """A2~A3 (#329·#351): recent parent-confirmed stock for ``rank_menus(stock=...)``.
 
-        Off unless ``ONEEAT_STOCK_RANKING=on``. Only ``recent`` rows count (the same
-        24-hour rule as A5); stale or estimated rows are unknown, not "없음".
+        Off unless ``ONEEAT_STOCK_RANKING=on``. Only parent-confirmed ``recent`` rows count
+        (the same 24-hour rule as A5); stale or estimated rows are unknown, not "없음".
         A store error returns ``None`` so recommendation runs as without stock.
         """
         if os.environ.get("ONEEAT_STOCK_RANKING", "").strip().lower() != "on":
@@ -124,7 +124,7 @@ class DinnerPlanTools(R3MenuTools):
         return [
             {"ingredient_id": entry.ingredient_id, "present": entry.present}
             for entry in entries
-            if entry.state_at(now) == "recent"
+            if entry.origin == "parent" and entry.state_at(now) == "recent"
         ]
 
     def load_menu_context(self, household_id: str, meal_date: str) -> dict[str, Any]:
@@ -327,13 +327,12 @@ class MonthlyReportTools(R3MenuTools):
 
 
 @lru_cache(maxsize=1)
-def _stock_names() -> tuple[dict[str, str], frozenset[str]]:
-    """Same ingredient names as the stock API; seed IDs win duplicate spellings."""
-    names = {
-        ingredient_id: item["name"]
-        for ingredient_id, item in load_catalog(include_imported=True).ingredients.items()
+def _stock_names() -> dict[str, str]:
+    """Seed dictionary only (#352, R5 2026-12-10). Imported ``fs_*`` ingredients have
+    unreviewed allergens and food groups, so a photo never maps to them yet."""
+    return {
+        ingredient_id: item["name"] for ingredient_id, item in _dinner_catalog().ingredients.items()
     }
-    return names, frozenset(_dinner_catalog().ingredients)
 
 
 class StockScanTools:
@@ -351,8 +350,7 @@ class StockScanTools:
         return self.photos.list_visible_ingredients(image_id)
 
     def map_scanned_items(self, items: list[dict]) -> dict[str, list[dict]]:
-        names, preferred = _stock_names()
-        return map_scanned_items(items, names, preferred_ids=preferred)
+        return map_scanned_items(items, _stock_names())
 
 
 def tools_for_job(job: ClaimedJob) -> Any:

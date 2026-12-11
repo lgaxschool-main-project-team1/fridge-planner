@@ -82,26 +82,58 @@ def test_mapping_uses_exact_normalized_names_and_never_guesses():
         [
             {"name": "양파", "status": "uncertain"},
             {"name": "양 파", "status": "confirmed"},
-            {"name": "다진파", "status": "confirmed"},
             {"name": "두부", "status": "confirmed"},
             {"name": "파", "status": "confirmed"},
             {"name": "케첩", "status": "uncertain"},
         ],
         NAMES,
-        preferred_ids={"minced_green_onion"},
     )
 
     assert mapped["recognized"] == [
         {"ingredient_id": "onion", "name": "양파", "seen_as": "양 파", "status": "confirmed"},
-        {
-            "ingredient_id": "minced_green_onion",
-            "name": "다진 파",
-            "seen_as": "다진파",
-            "status": "confirmed",
-        },
         {"ingredient_id": "tofu", "name": "두부", "seen_as": "두부", "status": "confirmed"},
     ]
     green, ketchup = mapped["unmatched"]
-    assert green["name"] == "파" and green["suggestions"]
+    assert green["name"] == "파" and green["reason"] == "not_in_dictionary"
+    assert green["suggestions"]
     assert {row["ingredient_id"] for row in green["suggestions"]} <= set(NAMES)
-    assert ketchup == {"name": "케첩", "status": "uncertain", "suggestions": []}
+    assert ketchup == {
+        "name": "케첩",
+        "status": "uncertain",
+        "reason": "not_in_dictionary",
+        "suggestions": [],
+    }
+
+
+def test_several_matching_ids_are_never_picked_automatically():
+    # "다진파" and "다진 파" normalize to the same key: the parent chooses (#352).
+    mapped = map_scanned_items(
+        [
+            {"name": "다진파", "status": "uncertain"},
+            {"name": "다진 파", "status": "confirmed"},
+        ],
+        NAMES,
+    )
+
+    assert mapped["recognized"] == []
+    assert mapped["unmatched"] == [
+        {
+            "name": "다진파",
+            "status": "confirmed",
+            "reason": "multiple",
+            "suggestions": [
+                {"ingredient_id": "minced_green_onion", "name": "다진 파"},
+                {"ingredient_id": "minced_green_onion_2", "name": "다진파"},
+            ],
+        }
+    ]
+
+
+def test_worker_names_come_from_the_seed_dictionary_only():
+    from app.planning.catalog import load_catalog
+    from app.worker.tools_factory import _stock_names
+
+    names = _stock_names()
+    assert names
+    assert not any(ingredient_id.startswith("fs_") for ingredient_id in names)
+    assert set(names) == set(load_catalog().ingredients)

@@ -9,6 +9,11 @@ import '../../data/stock_check.dart';
 import '../dinner/photo_picker.dart';
 import 'stock_scan.dart';
 
+/// '냉장고 사진으로 등록'(A0, #370) 노출 여부. 12/14 제출 시연에서는 끈다(#352, #338 38쪽).
+/// 격리 확인 때만 `--dart-define=ONEEAT_STOCK_SCAN=true`로 켜고 서버도 `ONEEAT_STOCK_SCAN=on`이어야 한다.
+/// 테스트에서는 이 값을 바꿔 확인한다.
+bool showStockScan = const bool.fromEnvironment('ONEEAT_STOCK_SCAN');
+
 class StockScreen extends StatefulWidget {
   const StockScreen({super.key, required this.api, required this.householdId});
 
@@ -205,26 +210,28 @@ class _StockScreenState extends State<StockScreen> {
         return ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            OutlinedButton.icon(
-              onPressed: _saving || _scanning ? null : () => _scan(registered),
-              icon: _scanning
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.photo_camera_outlined),
-              label: Text(_scanning ? '사진에서 재료를 찾고 있어요' : '냉장고 사진으로 등록'),
-            ),
-            if (_pendingScanJob != null && !_scanning)
-              TextButton.icon(
-                onPressed: _saving ? null : () => _resumeScan(registered),
-                icon: const Icon(Icons.refresh),
-                label: const Text('사진 결과 다시 보기'),
+            if (showStockScan) ...[
+              OutlinedButton.icon(
+                onPressed: _saving || _scanning ? null : () => _scan(registered),
+                icon: _scanning
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.photo_camera_outlined),
+                label: Text(_scanning ? '사진에서 재료를 찾고 있어요' : '냉장고 사진으로 등록'),
               ),
-            const SizedBox(height: 4),
-            Text('사진에서 보인 재료를 골라 등록해요. 고른 재료만 저장돼요.', style: T.c12m),
-            const SizedBox(height: 12),
+              if (_pendingScanJob != null && !_scanning)
+                TextButton.icon(
+                  onPressed: _saving ? null : () => _resumeScan(registered),
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('사진 결과 다시 보기'),
+                ),
+              const SizedBox(height: 4),
+              Text('사진에서 보인 재료를 골라 등록해요. 고른 재료만 저장돼요.', style: T.c12m),
+              const SizedBox(height: 12),
+            ],
             TextField(
               controller: _query,
               maxLength: 100,
