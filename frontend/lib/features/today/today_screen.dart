@@ -555,6 +555,18 @@ Set<String> repeatedChildTips(List<Map> opts) {
   return {for (final e in count.entries) if (e.value >= 2) e.key};
 }
 
+/// TOP 3 후보 이름 아래 한 줄: (문장, 아이 몫 안내인지). 보일 것이 없으면 null(줄을 비운다).
+/// - 다른 후보와 겹치지 않는 아이 몫 안내는 그대로 보인다.
+/// - 안내가 없거나 겹치면 '{식품군} 식품군'. 겹쳤는데 식품군이 없으면 안내를 그대로 둔다(빈 '식품군'만 보이지 않게, #385 리뷰).
+(String, bool)? top3SubLine(Map o, Set<String> repeated) {
+  final tip = o['child_tip'];
+  final group = o['main_food_group'] == null ? '' : '${o['main_food_group']}'.trim();
+  final hasTip = _hasTip(tip);
+  if (hasTip && (!repeated.contains('$tip'.trim()) || group.isEmpty)) return ('$tip', true);
+  if (group.isNotEmpty) return ('$group 식품군', false);
+  return null;
+}
+
 void openFlow(BuildContext context) => Navigator.of(context)
     .push(MaterialPageRoute(builder: (_) => AppScope(model: AppScope.read(context), child: const DinnerFlowScreen())));
 
@@ -779,10 +791,12 @@ class _Top3 extends StatelessWidget {
                         child: Pill('조리 확인 전', kind: ChipKind.pend, height: 22, fontSize: 11),
                       ),
                     // 아이 몫 안내는 덜어 낼 시점을 알려 주는 문장이라 자르지 않는다(승인 화면과 같은 문장, #309 R2 확인).
-                    // 안내가 없거나 다른 후보와 같은 문장이면 식품군을 한 줄로 둔다(#375 R3).
-                    _hasTip(opts[i]['child_tip']) && !repeated.contains('${opts[i]['child_tip']}'.trim())
-                        ? Text('${opts[i]['child_tip']}', style: T.c13m)
-                        : Text('${opts[i]['main_food_group'] ?? ''} 식품군', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.c13m),
+                    // 식품군 표시만 한 줄로 둔다. 보일 것이 없으면 줄을 비운다(#385 리뷰).
+                    ...switch (top3SubLine(opts[i], repeated)) {
+                      (final text, true) => [Text(text, style: T.c13m)],
+                      (final text, false) => [Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.c13m)],
+                      null => const <Widget>[],
+                    },
                   ]),
                 ),
                 const SizedBox(width: 8),
