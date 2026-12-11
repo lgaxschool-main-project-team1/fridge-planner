@@ -1,5 +1,7 @@
 // 운영 OpenAPI(#222·#223) 스키마를 따른 모델. 알 수 없는 필드는 무시하고 빠진 선택 필드는 null로 둔다.
 
+import 'ingredient_names.dart';
+
 typedef Json = Map<String, dynamic>;
 
 String? _s(Object? v) => v is String ? v : null;
@@ -202,7 +204,7 @@ class PlanIngredient {
   final num? needMax;
   final bool? presence;
   final bool toBuy;
-  factory PlanIngredient.fromJson(Json j) => PlanIngredient('${j['ingredient_id']}', '${j['name'] ?? j['ingredient_id']}',
+  factory PlanIngredient.fromJson(Json j) => PlanIngredient('${j['ingredient_id']}', ingredientLabel(j['ingredient_id'], j['name']),
       '${j['unit'] ?? ''}', j['need_min'] as num?, j['need_max'] as num?, j['presence'] as bool?, j['to_buy'] == true);
 
   /// 수량이 null이면('약간'·'적당량') 숫자 대신 안내 문구(#211).

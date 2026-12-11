@@ -5,6 +5,7 @@ import '../../core/api.dart';
 import '../../core/art.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../../data/ingredient_names.dart';
 import '../../data/job_backend.dart';
 import '../../data/models.dart';
 import '../../data/stock_check.dart';
@@ -191,11 +192,11 @@ class _CheckViewState extends State<CheckView> {
         asked.every((a) => const {'y', 'n', 'w'}.contains(_ans['${a['ingredient_id']}']));
     final missingNames = [
       for (final item in asked)
-        if (_ans['${item['ingredient_id']}'] == 'n') '${item['name']}',
+        if (_ans['${item['ingredient_id']}'] == 'n') ingredientLabelOf(item),
     ];
     final omittedNames = [
       for (final item in asked)
-        if (_ans['${item['ingredient_id']}'] == 'w') '${item['name']}',
+        if (_ans['${item['ingredient_id']}'] == 'w') ingredientLabelOf(item),
     ];
     final continueLabel = switch ((ready, missingNames.isNotEmpty, omittedNames.isNotEmpty)) {
       (false, _, _) => '확인이 필요한 재료가 남았어요',
@@ -252,7 +253,12 @@ class _CheckViewState extends State<CheckView> {
             NoticeCard(title: reasonNote.$1, body: reasonNote.$2),
             const SizedBox(height: 12),
           ] else if (asking && s.pending!['final'] == true) ...[
-            const NoticeCard(title: '마지막 확인이에요', body: '사진으로 찾지 못한 재료를 직접 골라 주세요. 모르면 "이 재료 없이"를 고를 수 있어요.'),
+            // 사진 판독 결과가 있는 재료가 하나도 없으면(사진 없이 확인하는 대체 메뉴 재료 등) 사진 문구를 쓰지 않는다(#328 R2 V1)
+            NoticeCard(
+                title: '마지막 확인이에요',
+                body: asked.any((a) => a['source'] != 'manual' && a['status'] != null)
+                    ? '사진으로 찾지 못한 재료를 직접 골라 주세요. 모르면 "이 재료 없이"를 고를 수 있어요.'
+                    : '있어요/없어요를 눌러 주세요. 모르면 "이 재료 없이"를 고를 수 있어요.'),
             const SizedBox(height: 12),
           ],
           CardBox(
@@ -428,13 +434,24 @@ class _CheckViewState extends State<CheckView> {
 
   Widget _row(Json it, bool asking, Set<String> photoConfirmed, {bool compact = false, Set<String> known = const {}}) {
     final id = '${it['ingredient_id']}';
-    final name = '${it['name'] ?? id}';
+    final name = ingredientLabelOf(it);
     final isAsked = asking && asked.any((a) => a['ingredient_id'] == id);
     final ans = _ans[id];
     final (fb, fc) = ingredientColors(name);
     final stock = StockInfo.from(it['stock']);
+    // 부모가 이미 고른 재료는 고른 답으로 안내한다('아직 확인하지 않았어요'가 남지 않게, #328 R2 V1)
+    final answered = isAsked
+        ? switch (ans) {
+            'y' => '있어요로 확인했어요',
+            'n' => '없어요로 답했어요',
+            'w' => '이 재료 없이 추천받아요',
+            _ => null,
+          }
+        : null;
     final String status;
-    if (known.contains(id)) {
+    if (answered != null) {
+      status = answered;
+    } else if (known.contains(id)) {
       status = stockKnownText(stock, DateTime.now());
     } else if (photoConfirmed.contains(id)) {
       status = '사진에서 확인했어요';
@@ -556,6 +573,10 @@ class _CheckViewState extends State<CheckView> {
 
 // ───────────────── A7 대체 메뉴·장보기 ─────────────────
 
+/// 장보기 선택지 설명: 마지막 재료 이름의 받침에 맞춰 '을/를'을 붙인다(#328 R2 V1, 예: '다진 마늘을 사서 원래 메뉴로').
+String alternativeBuyLine(List<String> names) =>
+    names.isEmpty ? '필요한 재료를 사서 원래 메뉴로' : '${names.join(', ')}${josaEulReul(names.last)} 사서 원래 메뉴로';
+
 class _AlternativeView extends StatefulWidget {
   const _AlternativeView({super.key, required this.flow, required this.runner});
   final DinnerFlow flow;
@@ -576,7 +597,7 @@ class _AlternativeViewState extends State<_AlternativeView> {
   Widget build(BuildContext context) {
     final s = widget.runner.snap!;
     final opts = [for (final o in (s.pending!['options'] as List)) Json.from(o as Map)];
-    final names = {for (final r in widget.flow.fridgeRequired) '${r['ingredient_id']}': '${r['name']}'};
+    final names = {for (final r in widget.flow.fridgeRequired) '${r['ingredient_id']}': ingredientLabelOf(r)};
     return Column(children: [
       Expanded(
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
@@ -611,7 +632,7 @@ class _AlternativeViewState extends State<_AlternativeView> {
                       Text(o['type'] == 'shopping' ? '사 올게요' : '${o['name']}', style: T.t16),
                       Text(
                         o['type'] == 'shopping'
-                            ? '${[for (final i in (o['items'] as List? ?? const [])) i is Map ? i['name'] ?? names[i['ingredient_id']] ?? i['ingredient_id'] : names['$i'] ?? '$i'].join(', ')}를 사서 원래 메뉴로'
+                            ? alternativeBuyLine([for (final i in (o['items'] as List? ?? const [])) i is Map ? ingredientLabel(i['ingredient_id'], i['name'] ?? names[i['ingredient_id']]) : names['$i'] ?? ingredientLabel(i)])
                             : o['drops_sides'] == true
                                 ? '메인을 바꾸면 담아 둔 반찬은 빠져요.'
                                 : '${o['child_tip'] ?? ''}',
@@ -736,7 +757,7 @@ class _ResolveViewState extends State<ResolveView> {
           for (final group in groups.values) ...[_productCard(group), const SizedBox(height: 12)],
           if (bulk.isNotEmpty && !canSendBulk) ...[
             Text(
-              '묶어서 확인할 재료: ${bulk.map((item) => item['name'] ?? item['ingredient_id']).join(' · ')}',
+              '묶어서 확인할 재료: ${bulk.map(ingredientLabelOf).join(' · ')}',
               style: T.c13m,
             ),
             const SizedBox(height: 8),
@@ -802,7 +823,7 @@ class _ResolveViewState extends State<ResolveView> {
 
   Widget _ingredient(Json item) {
     final id = item['ingredient_id'] as String;
-    final name = '${item['name'] ?? id}';
+    final name = ingredientLabelOf(item);
     final allowed = item['allowed'] as List? ?? const [];
     final (product, _) = _labelIdentity(item);
     final (background, foreground) = ingredientColors(name);

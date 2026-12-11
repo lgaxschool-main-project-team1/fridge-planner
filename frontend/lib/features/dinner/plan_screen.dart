@@ -5,6 +5,7 @@ import '../../core/art.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../data/demo/demo_data.dart';
+import '../../data/ingredient_names.dart';
 import '../../data/models.dart';
 import '../jobs/job_runner.dart' show ymd;
 import 'recipe_stock_use_card.dart';
@@ -177,7 +178,7 @@ class PlanScreen extends StatelessWidget {
   }
 
   String _name(String id) =>
-      (plan.ingredients ?? const <PlanIngredient>[]).where((i) => i.id == id).map((i) => i.name).firstOrNull ?? id;
+      (plan.ingredients ?? const <PlanIngredient>[]).where((i) => i.id == id).map((i) => i.name).firstOrNull ?? ingredientLabel(id);
 
   static String _kst(DateTime utc) {
     final k = utc.toUtc().add(const Duration(hours: 9));

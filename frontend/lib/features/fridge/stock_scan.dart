@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/api.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../../data/ingredient_names.dart';
 import '../../data/models.dart';
 import '../../data/oneeat_api.dart';
 
@@ -142,7 +143,7 @@ class _StockScanReviewScreenState extends State<StockScanReviewScreen> {
     var saved = 0;
     final skipped = <String>[];
     for (final id in _picked.toList()) {
-      final name = '${_rows[id]?['name'] ?? id}';
+      final name = ingredientLabel(id, _rows[id]?['name']);
       try {
         await widget.api.putStock(widget.householdId, id, true, widget.registered[id]?['version'] as int? ?? 0);
         saved++;
@@ -179,7 +180,7 @@ class _StockScanReviewScreenState extends State<StockScanReviewScreen> {
                           ? _picked.add(row['ingredient_id'] as String)
                           : _picked.remove(row['ingredient_id']),
                     ),
-              title: Text(row['name'] as String),
+              title: Text(ingredientLabelOf(row)),
               subtitle: row['note'] == null ? null : Text(row['note'] as String),
               controlAffinity: ListTileControlAffinity.leading,
             ),
@@ -199,7 +200,7 @@ class _StockScanReviewScreenState extends State<StockScanReviewScreen> {
                         children: [
                           for (final s in (item['suggestions'] as List).cast<Json>())
                             ActionChip(
-                              label: Text('${s['name']}'),
+                              label: Text(ingredientLabelOf(s)),
                               onPressed: _saving ? null : () => _add(s, note: '“${item['name']}”로 보였어요'),
                             ),
                         ],
@@ -235,7 +236,7 @@ class _StockScanReviewScreenState extends State<StockScanReviewScreen> {
                   children: [
                     for (final ingredient in matches.requireData)
                       ListTile(
-                        title: Text(ingredient['name'] as String),
+                        title: Text(ingredientLabelOf(ingredient)),
                         trailing: const Icon(Icons.add),
                         onTap: _saving ? null : () => _add(ingredient),
                       ),
