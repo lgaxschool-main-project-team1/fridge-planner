@@ -107,3 +107,108 @@ def test_production_catalog_pool(monkeypatch):
     assert not any(c["combo_id"].startswith("F") for c in seed_only.combos)
     assert all(c["status"] == "verified" for c in offerable_menus(seed_only, reviewed=False))
     assert len(load_catalog().combos) == len(seed_only.combos)
+
+
+# --- #375 review: same eligibility at A7·A8·A9, family exclusions, shared challenge ---
+
+
+def _real_tools(monkeypatch):
+    monkeypatch.setenv("ONEEAT_DINNER_REVIEWED_MENUS", "on")
+    catalog = catalog_module.load_dinner_catalog()
+    return catalog, R3MenuTools(catalog)
+
+
+def test_chosen_menu_passes_a7_a8_and_restore_with_the_switch_on(monkeypatch):
+    _, tools = _real_tools(monkeypatch)
+    conditions = base_conditions(challenge=None)
+    chosen = tools.rank_menus(conditions)["candidates"][0]
+    presence = [
+        {"ingredient_id": i["ingredient_id"], "present": True}
+        for i in chosen["photo_targets"] + chosen["manual_ingredients"]
+    ]
+
+    plan = tools.recheck_plan(chosen["menu_id"], chosen["version"], conditions, presence)
+    restored = tools.recheck_candidates(conditions, [chosen])
+    a7 = tools.suggest_alternatives(chosen["menu_id"], chosen["version"], conditions, presence)
+
+    codes = {item["code"] for item in plan["issues"]}
+    assert "menu_unavailable" not in codes
+    # Converted menus wait only for the parent's label check at A8.
+    assert {item["type"] for item in plan["needs_confirmation"]} <= {"label_unchecked"}
+    assert [c["menu_id"] for c in restored["candidates"]] == [chosen["menu_id"]]
+    assert a7["menu_unavailable"] is False
+
+
+def test_switch_off_still_refuses_a_data_reviewed_menu_at_recheck(monkeypatch):
+    catalog, _ = _real_tools(monkeypatch)
+    tools = R3MenuTools(catalog, reviewed_menus=False)
+
+    plan = tools.recheck_plan("F0028", 1, base_conditions(challenge=None), [])
+
+    assert [item["code"] for item in plan["issues"]] == ["menu_unavailable"]
+
+
+def test_family_exclusion_keeps_converted_menus_out(monkeypatch):
+    _, tools = _real_tools(monkeypatch)
+    plain = base_conditions(challenge=None)
+    onion = base_conditions(challenge=None, required_exclusions=["onion"])
+
+    assert "F0224" in {c["combo_id"] for c in tools._offerable(plain)}
+    # 다진 양파 is another ingredient ID, so converted menus cannot be checked (#262).
+    assert not any(c["combo_id"].startswith("F") for c in tools._offerable(onion))
+    assert not any(
+        item["menu_id"].startswith("F") for item in tools.rank_menus(onion)["candidates"]
+    )
+    # An exclusion added while waiting sends the chosen converted menu to A7.
+    plan = tools.recheck_plan("F0224", 1, onion, [])
+    assert [item["code"] for item in plan["issues"]] == ["menu_unavailable"]
+    restored = tools.recheck_candidates(onion, [{"menu_id": "F0224", "version": 1}])
+    assert restored["candidates"] == []
+
+
+def test_absent_ingredients_do_not_block_converted_alternatives(monkeypatch):
+    _, tools = _real_tools(monkeypatch)
+    conditions = base_conditions(challenge=None)
+
+    result = tools.rank_menus(conditions, excluded_ingredient_ids=["onion"])
+
+    assert any(item["menu_id"].startswith("F") for item in result["candidates"])
+
+
+def test_shared_challenge_options_give_candidates_and_reach_graph_b(monkeypatch):
+    catalog, tools = _real_tools(monkeypatch)
+    for vegetable in ("브로콜리", "당근", "파프리카", "애호박"):
+        conditions = base_conditions(challenge={"vegetable": vegetable})
+        candidates = tools.rank_menus(conditions)["candidates"]
+        assert candidates, vegetable
+        chosen = candidates[0]
+        plan = tools.recheck_plan(chosen["menu_id"], chosen["version"], conditions, [])
+        # Graph B asks the taste question only when the plan carries the vegetable.
+        assert plan["challenge_vegetable"] == vegetable
+        combo = catalog.get(chosen["menu_id"], chosen["version"])
+        option = next(o for o in combo["challenge_slot"]["options"] if o["vegetable"] == vegetable)
+        assert option["placement"] == "separate_on_plate"
+        assert option["source"] == catalog_module.SHARED_CHALLENGE_SOURCE
+    # 시금치 is a side dish in the seed, so it is not shared: no candidate, as before.
+    assert tools.rank_menus(base_conditions(challenge={"vegetable": "시금치"}))["candidates"] == []
+
+
+def test_shared_option_skips_a_vegetable_the_menu_already_uses(monkeypatch):
+    catalog, _ = _real_tools(monkeypatch)
+    menu = max((c for c in catalog.combos if c["combo_id"] == "F0124"), key=lambda c: c["version"])
+    used = {r["name"] for r in menu["ingredients"] if r["role"] != "challenge"}
+    offered = {o["vegetable"] for o in menu["challenge_slot"]["options"]}
+
+    assert not any(vegetable in name for vegetable in offered for name in used)
+    assert "당근" not in offered
+
+
+def test_switch_off_catalog_has_no_shared_options(monkeypatch):
+    monkeypatch.delenv("ONEEAT_DINNER_REVIEWED_MENUS", raising=False)
+    catalog = catalog_module.load_dinner_catalog()
+
+    assert not any(
+        o.get("source") == catalog_module.SHARED_CHALLENGE_SOURCE
+        for c in catalog.combos
+        for o in c["challenge_slot"]["options"]
+    )

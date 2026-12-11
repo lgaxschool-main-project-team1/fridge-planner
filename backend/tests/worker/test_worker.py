@@ -86,8 +86,9 @@ def test_beta_dinner_checks_factory_catalog_and_database(
 ):
     monkeypatch.setenv("ONEEAT_DINNER_TOOLS_FACTORY", factory)
     app = SimpleNamespace(tasks={JOB_TASK} if registered else set())
-    latest = [{"reviewed": item} for item in reviewed]
-    published = Mock(return_value=latest + [{"menu_class": {"dinner": False}}])
+    latest = [{"status": "verified", "reviewed": item} for item in reviewed]
+    snack = {"status": "verified", "menu_class": {"dinner": False}}
+    published = Mock(return_value=latest + [snack])
     monkeypatch.delenv("ONEEAT_DINNER_REVIEWED_MENUS", raising=False)
     monkeypatch.setattr(
         catalog, "load_dinner_catalog", lambda: SimpleNamespace(published=published)

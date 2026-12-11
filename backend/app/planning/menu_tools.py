@@ -14,8 +14,10 @@ from app.planning.catalog import (
     Catalog,
     dinner_reviewed_menus_enabled,
     is_data_reviewed,
+    is_offerable,
     load_catalog,
     offerable_menus,
+    seed_menu_ids,
 )
 from app.planning.child_split import STATUSES as CHILD_SPLIT_STATUSES
 from app.planning.child_split import child_split_status
@@ -204,9 +206,24 @@ class R3MenuTools:
             dinner_reviewed_menus_enabled() if reviewed_menus is None else reviewed_menus
         )
 
-    def _offerable(self) -> list[dict[str, Any]]:
+    def _imported_blocked(self, conditions) -> bool:
+        # Converted recipes use their own ingredient IDs (다진 양파 is not 양파), so an
+        # ID-based family exclusion cannot be checked on them: the menu list API leaves
+        # them out for the same reason (#262). Absent ingredients from A6/A7 are not
+        # family exclusions and do not block them.
+        return (
+            self.reviewed_menus
+            and isinstance(conditions, Mapping)
+            and bool(conditions.get("required_exclusions"))
+        )
+
+    def _offerable(self, conditions=None) -> list[dict[str, Any]]:
         """Menus recommendation, monthly plans and challenges may offer."""
-        return offerable_menus(self.catalog, reviewed=self.reviewed_menus)
+        menus = offerable_menus(self.catalog, reviewed=self.reviewed_menus)
+        if self._imported_blocked(conditions):
+            seed = seed_menu_ids()
+            menus = [c for c in menus if c["combo_id"] in seed]
+        return menus
 
     def _conditions(self, conditions, excluded_ingredient_ids):
         parsed = parse(conditions, self.catalog)
@@ -330,7 +347,7 @@ class R3MenuTools:
         passed = 0
         counts = dict(food_group_counts or {})
         last = self._latest(recent_list[0]) if scored and recent_list else None
-        for combo in self._offerable():
+        for combo in self._offerable(conditions):
             menu_id = combo["combo_id"]
             if menu_id in tried:
                 continue
@@ -475,7 +492,8 @@ class R3MenuTools:
             if menu_id is None or version is None:
                 reason, combo = "invalid_saved_candidate", None
             else:
-                reason, combo = "version_changed", self._current_combo(menu_id, version)
+                reason = "version_changed"
+                combo = self._current_combo(menu_id, version, conditions)
             if combo is None:
                 dropped.append(
                     {"menu_id": menu_id, "reason": reason, "issues": [], "needs_confirmation": []}
@@ -558,12 +576,19 @@ class R3MenuTools:
         version = self.catalog.latest_version(menu_id)
         return None if version is None else self.catalog.get(menu_id, version)
 
-    def _current_combo(self, menu_id, version):
+    def _current_combo(self, menu_id, version, conditions=None):
+        """The saved menu if it is still the latest version and still offerable.
+
+        Uses the same eligibility as ``rank_menus`` (``is_offerable`` and the
+        converted-menu exclusion block), so a menu the parent chose from the list is
+        not refused at A7, A8 or A9 for a stricter rule (#375 review).
+        """
         combo = self.catalog.get(menu_id, version) if type(version) is int else None
         if (
             combo
-            and combo["status"] == "verified"
+            and is_offerable(combo, reviewed=self.reviewed_menus)
             and self.catalog.latest_version(menu_id) == version
+            and not (self._imported_blocked(conditions) and menu_id not in seed_menu_ids())
         ):
             return combo
         return None
@@ -574,7 +599,7 @@ class R3MenuTools:
         ``None`` means the menu is no longer the latest verified version (the
         catalog changed during the job); the caller asks for new candidates.
         """
-        combo = self._current_combo(menu_id, version)
+        combo = self._current_combo(menu_id, version, conditions)
         if combo is None:
             return None
         checked = _presence_index(presence)
@@ -618,7 +643,7 @@ class R3MenuTools:
             "challenge_vegetable": None,
             "food_groups": [],
         }
-        combo = self._current_combo(menu_id, version)
+        combo = self._current_combo(menu_id, version, conditions)
         if combo is None:
             result["issues"].append(
                 _entry("menu_unavailable", "integrity", {}, "최신 검수 메뉴 필요")
@@ -829,7 +854,7 @@ class R3MenuTools:
         are still offered, but buying for the old recipe is not
         (``menu_unavailable: True``).
         """
-        combo = self._current_combo(menu_id, version)
+        combo = self._current_combo(menu_id, version, conditions)
         presence = list(presence)
         checked = _presence_index(presence)
         excluded = frozenset(excluded_ingredient_ids)
@@ -1008,7 +1033,7 @@ class R3MenuTools:
         """
         # A single day-specific school lunch must not filter the whole next month.
         conditions = {**conditions, "school_meal": None}
-        reviewed = len(self._offerable())
+        reviewed = len(self._offerable(conditions))
         plan = {
             "menus": [],
             "status": "allergy_unconfirmed",
@@ -1460,7 +1485,7 @@ class R3MenuTools:
         blocker = self._challenge_blocker(cond)
         if blocker:
             return {"status": blocker, "options": []}
-        options = self._challenge_menus(cond)
+        options = self._challenge_menus(cond, conditions)
         return {
             "status": "ok" if options else "no_option",
             "options": [{"vegetable": v, "menu_ids": ids} for v, ids in options.items()],
@@ -1501,7 +1526,7 @@ class R3MenuTools:
         hidden = sorted(i["name"] for i in vegetables if i not in safe) if text else []
         if not safe:
             return {**result, "status": "hidden", "hidden": hidden}
-        menus = self._challenge_menus(cond)
+        menus = self._challenge_menus(cond, conditions)
         safe.sort(
             key=lambda i: (_not_ready(i, menus) is not None, not menus.get(i["name"]), i["name"])
         )
@@ -1548,7 +1573,7 @@ class R3MenuTools:
             return {**result, "status": "not_found"}
         if self._vegetable_blocked(item, cond):
             return {**result, "status": "blocked"}
-        menus = self._challenge_menus(cond)
+        menus = self._challenge_menus(cond, conditions)
         reason = _not_ready(item, menus)
         return {
             **result,
@@ -1608,9 +1633,9 @@ class R3MenuTools:
         codes = self.catalog.ingredient_allergens(item["ingredient_id"])
         return bool(allergens.hits(codes, cond.avoid)) or item["ingredient_id"] in cond.excluded_ids
 
-    def _challenge_menus(self, cond):
+    def _challenge_menus(self, cond, conditions):
         menus: dict[str, list[str]] = {}
-        for combo in self._offerable():
+        for combo in self._offerable(conditions):
             for option in combo["challenge_slot"]["options"]:
                 if self._challenge_passes(combo, cond, option["vegetable"]):
                     menus.setdefault(option["vegetable"], []).append(combo["combo_id"])
@@ -1632,7 +1657,7 @@ class R3MenuTools:
         blocker = self._challenge_blocker(cond)
         if blocker:
             return {**result, "status": blocker}
-        combos = self._offerable()
+        combos = self._offerable(conditions)
         current = cond.challenge_vegetable
         if start_date > as_of:
             return {**result, "status": "invalid_start"}

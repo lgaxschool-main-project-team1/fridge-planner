@@ -23,6 +23,7 @@ import os
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -31,6 +32,8 @@ from app.planning import allergens
 DATA_DIR = Path(__file__).parent / "data"
 
 DINNER_REVIEWED_MENUS_ENV = "ONEEAT_DINNER_REVIEWED_MENUS"
+# Marks a challenge option added by ``challenge_defaults`` rather than the menu data.
+SHARED_CHALLENGE_SOURCE = "shared_separate_on_plate"
 
 # Seasonings a photo cannot track. They are assumed on hand but still need a
 # confirmed product label when processed.
@@ -133,7 +136,12 @@ def data_review_problems(combo: dict[str, Any], today: dt.date | None = None) ->
     if not isinstance(review, dict):
         return ["missing"]
     required = DATA_REVIEW_CHECKLIST
-    if not combo["challenge_slot"]["options"]:
+    # Shared options (#375) are a separate visible piece from one team template, not
+    # part of the recipe the review read, so they do not need its awareness item.
+    menu_options = [
+        o for o in combo["challenge_slot"]["options"] if o.get("source") != SHARED_CHALLENGE_SOURCE
+    ]
+    if not menu_options:
         required = tuple(k for k in required if k != "challenge_awareness_ok")
 
     def complete(checklist):
@@ -379,21 +387,47 @@ def dinner_reviewed_menus_enabled() -> bool:
 
 
 def load_dinner_catalog() -> Catalog:
-    """The catalog dinner recommendation reads: converted recipes only when switched on."""
-    return load_catalog(include_imported=dinner_reviewed_menus_enabled())
+    """The catalog dinner recommendation reads: converted recipes only when switched on.
+
+    Switched on, converted main menus also get the shared challenge vegetable options
+    (``challenge_defaults``) so a household with a challenge still gets candidates.
+    """
+    if not dinner_reviewed_menus_enabled():
+        return load_catalog()
+    from app.planning import challenge_defaults  # it imports this module
+
+    catalog = load_catalog(include_imported=True)
+    combos = challenge_defaults.attach(catalog, seed_menu_ids())
+    catalog = Catalog(combos=tuple(combos), ingredients=catalog.ingredients)
+    check(catalog)
+    return catalog
+
+
+def is_offerable(combo: dict[str, Any], *, reviewed: bool) -> bool:
+    """One menu version's dinner eligibility, shared by ranking and every recheck (#375).
+
+    ``reviewed`` off: ``verified`` only. On: ``verified`` plus main-course menus whose
+    team data review is complete. Side dishes never become the dinner main. Whether
+    the version is the latest one is checked by the caller.
+    """
+    if combo["status"] == "verified":
+        return True
+    return (
+        reviewed
+        and combo["status"] in ("candidate", "testing")
+        and is_data_reviewed(combo)
+        and (combo.get("menu_class") or {}).get("course") == "main"
+    )
 
 
 def offerable_menus(catalog: Catalog, *, reviewed: bool) -> list[dict[str, Any]]:
-    """Latest menu versions dinner recommendation may offer.
+    """Latest menu versions dinner recommendation may offer (see ``is_offerable``)."""
+    statuses = ("candidate", "testing", "verified") if reviewed else ("verified",)
+    return [c for c in catalog.published(statuses) if is_offerable(c, reviewed=reviewed)]
 
-    ``reviewed`` off: ``verified`` only. On: ``verified`` plus main-course menus whose
-    team data review is complete. Side dishes never become the dinner main.
-    """
-    if not reviewed:
-        return catalog.published(("verified",))
-    return [
-        combo
-        for combo in catalog.published(("candidate", "testing", "verified"))
-        if combo["status"] == "verified"
-        or (is_data_reviewed(combo) and (combo.get("menu_class") or {}).get("course") == "main")
-    ]
+
+@lru_cache(maxsize=1)
+def seed_menu_ids() -> frozenset[str]:
+    """Menu IDs of the team seed (``combos.json``); every other menu is a converted recipe."""
+    combos = json.loads((DATA_DIR / "combos.json").read_text("utf-8"))
+    return frozenset(c["combo_id"] for c in combos)
