@@ -24,7 +24,7 @@ void main() {
   late String validAccess;
   late List<String> refreshBodies;
   late List<String> logoutBodies;
-  late http.Response Function() refreshResponse;
+  late http.Response Function(String refreshToken) refreshResponse;
   late Completer<void>? refreshGate;
   late Completer<void>? oldGate;
   late int oldRequests;
@@ -42,9 +42,10 @@ void main() {
         final path = req.url.path;
         if (path.endsWith('/v1/auth/refresh')) {
           refreshBodies.add(req.body);
+          final sent = '${(jsonDecode(req.body) as Map)['refresh_token']}';
           final gate = refreshGate;
-          if (gate != null) await gate.future;
-          return refreshResponse();
+          if (gate != null && sent == 'R1') await gate.future; // 첫 계정(R1)의 갱신만 붙잡는다
+          return refreshResponse(sent);
         }
         if (path.endsWith('/v1/auth/logout')) {
           logoutBodies.add(req.body);
@@ -71,7 +72,7 @@ void main() {
     oldGate = null;
     oldRequests = 0;
     meAuth = [];
-    refreshResponse = () => _json({'access_token': 'T2', 'expires_in': 900, 'refresh_token': 'R2'});
+    refreshResponse = (_) => _json({'access_token': 'T2', 'expires_in': 900, 'refresh_token': 'R2'});
   });
 
   int future() => DateTime.now().add(const Duration(minutes: 10)).millisecondsSinceEpoch;
@@ -113,7 +114,7 @@ void main() {
   test('서버가 갱신을 거부하면 세션을 끝내고 갱신 토큰도 지운다', () async {
     final s = await session(expMs: future());
     validAccess = 'T2';
-    refreshResponse = () => _error(401, 'REFRESH_REJECTED');
+    refreshResponse = (_) => _error(401, 'REFRESH_REJECTED');
 
     await expectLater(s.api.c.get('/v1/households/h'), throwsA(isA<ApiException>()));
 
@@ -125,7 +126,7 @@ void main() {
   test('갱신 요청이 429·네트워크 오류면 로그아웃하지 않고 오류만 알린다', () async {
     final s = await session(expMs: future());
     validAccess = 'T2';
-    refreshResponse = () => _error(429, 'RATE_LIMITED');
+    refreshResponse = (_) => _error(429, 'RATE_LIMITED');
 
     await expectLater(
       s.api.c.get('/v1/households/h'),
@@ -199,7 +200,7 @@ void main() {
 
   test('만료 뒤 선갱신이 거부되면 같은 갱신 토큰을 다시 보내지 않고 로그아웃한다', () async {
     validAccess = 'T2'; // 만료된 T1은 서버가 받지 않는다
-    refreshResponse = () => _error(401, 'REFRESH_REJECTED');
+    refreshResponse = (_) => _error(401, 'REFRESH_REJECTED');
     final s = await session(expMs: past());
 
     expect(refreshBodies, hasLength(1));
@@ -210,7 +211,7 @@ void main() {
   test('갱신 응답에 액세스 토큰이 없으면 저장하지 않고 세션을 유지한다', () async {
     final s = await session(expMs: future());
     validAccess = 'T2';
-    refreshResponse = () => _json({'expires_in': 900, 'refresh_token': 'R2'});
+    refreshResponse = (_) => _json({'expires_in': 900, 'refresh_token': 'R2'});
 
     await expectLater(
       s.api.c.get('/v1/households/h'),
@@ -220,6 +221,36 @@ void main() {
     expect(s.isLive, isTrue);
     expect(await _secure.read(key: 'oneeat_access_token'), 'T1');
     expect(await _secure.read(key: 'oneeat_refresh_token'), 'R1');
+  });
+
+  test('이전 계정의 갱신이 끝나기 전에 새 계정이 401을 받으면 새 계정 토큰으로 따로 갱신한다', () async {
+    final s = await session(expMs: future());
+    validAccess = 'T2';
+    refreshGate = Completer<void>();
+    refreshResponse = (sent) => sent == 'R5'
+        ? _json({'access_token': 'T6', 'expires_in': 900, 'refresh_token': 'R6'})
+        : _json({'access_token': 'T2', 'expires_in': 900, 'refresh_token': 'R2'});
+
+    final oldPending = s.api.c.get('/v1/households/h'); // A 계정: 401 → R1 갱신이 응답을 기다린다
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    await s.signOut();
+    s.debugStartLiveSession('T5'); // B 계정으로 로그인
+    await _secure.write(key: 'oneeat_refresh_token', value: 'R5');
+    validAccess = 'T6'; // B의 액세스 토큰도 만료됐다
+
+    final fresh = await s.api.c.get('/v1/households/n');
+
+    expect(fresh, {'ok': true});
+    expect(refreshBodies, [jsonEncode({'refresh_token': 'R1'}), jsonEncode({'refresh_token': 'R5'})]);
+    expect(s.isLive, isTrue);
+    expect(await _secure.read(key: 'oneeat_refresh_token'), 'R6');
+
+    refreshGate!.complete(); // A의 갱신이 늦게 끝나도 B는 그대로다
+    await expectLater(oldPending, throwsA(isA<ApiException>()));
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    expect(s.isLive, isTrue);
+    expect(await _secure.read(key: 'oneeat_refresh_token'), 'R6');
+    expect(await _secure.read(key: 'oneeat_access_token'), 'T6');
   });
 
   test('토큰 없이 보내는 로그인 요청의 401은 갱신하지 않는다', () async {

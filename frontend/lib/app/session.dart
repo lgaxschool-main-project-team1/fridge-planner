@@ -212,7 +212,9 @@ class Session extends ChangeNotifier {
     await _secure.write(key: _tokenExpKey, value: '$exp');
   }
 
+  /// 진행 중인 갱신과 그 갱신을 시작한 로그인 세대. 같은 세대의 요청끼리만 공유한다(#379 R2 리뷰).
   Future<String?>? _refreshing;
+  int _refreshingGen = -1;
   int? _tokenExpMs;
 
   /// 같은 로그인 안에서 갱신으로 바뀐 이전 액세스 토큰. 이 토큰으로 보낸 요청의 401만 새 토큰으로 다시 보낸다.
@@ -245,7 +247,17 @@ class Session extends ChangeNotifier {
       // 다른 요청이 이미 갱신했으면 새 토큰으로, 다른 로그인 세션의 요청이면 다시 보내지 않는다.
       return Future.value(_replacedByRefresh.contains(staleToken) ? current : null);
     }
-    return _refreshing ??= _refreshOnce().whenComplete(() => _refreshing = null);
+    final running = _refreshing;
+    if (running != null && _refreshingGen == _loginGen) return running;
+    // 이전 로그인의 갱신은 기다리지 않고 이 계정의 갱신 토큰으로 새로 갱신한다.
+    // 이전 작업이 늦게 끝나도 지금 진행 중인 새 작업의 참조는 지우지 않는다.
+    late final Future<String?> started;
+    started = _refreshOnce().whenComplete(() {
+      if (identical(_refreshing, started)) _refreshing = null;
+    });
+    _refreshing = started;
+    _refreshingGen = _loginGen;
+    return started;
   }
 
   Future<String?> _refreshOnce() async {
