@@ -81,7 +81,7 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
   "pending_input": {
     "type": "choose_menu",
     "candidates": [
-      {"candidate_id": "c1", "menu_id": "menu_tofu_curry", "name": "두부 채소 카레", "is_new": false, "child_tip": "카레 가루 넣기 전 아이 몫을 덜어 순하게 마무리"}
+      {"candidate_id": "c1", "menu_id": "menu_tofu_curry", "name": "두부 채소 카레", "is_new": false, "child_tip": "카레 가루 넣기 전 아이 몫을 덜어 순하게 마무리", "cooking_confirmed": true}
     ],
     "cannot_cook_option": true
   },
@@ -117,7 +117,7 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 | PUT /households/{hid}/favorite-menus | 단골 메뉴 설정 · 부모 | `menu_ids` 최대 20개·`expected_version` → 갱신 결과 |
 | POST /households/{hid}/dinner-plans | 저녁 계획 작업 시작 | 식사일, 선택 입력(어른 점심·어른 목표) → 202, 작업 ID·queued 상태 |
 | GET /households/{hid}/dinner-plans | 저녁 계획 이력 | `start_date`·`end_date`·`limit`·`cursor` → `items`·`next_cursor` |
-| GET /households/{hid}/dinner-plans/{plan_id} | 계획 상세 | 계획 ID → 확정 메뉴·아이 몫 팁·재료 확인 결과·부족 재료·검증 상태·승인자 |
+| GET /households/{hid}/dinner-plans/{plan_id} | 계획 상세 | 계획 ID → 확정 메뉴·아이 몫 팁·재료 확인 결과·부족 재료·검증 상태·승인자. 도전 채소가 있으면 `challenge_guide`(`form`·`prep`·`serve` 중 있는 글자만, 없으면 `null`)로 모양·준비·놓는 법을 함께 준다(#375) |
 | GET /households/{hid}/shopping-list | 장보기 조회 | 페이지 → 부족 재료 항목·상태 |
 | PATCH /households/{hid}/shopping-list/{item_id} | 구매 상태 변경 · 부모 | 구매 여부·기대 버전 → 갱신 항목 |
 | POST /households/{hid}/shopping-list/{item_id}/partner-link | 제휴몰 연결 요청 · 부모 | 항목 ID → 외부 연결 정보(시연은 모의), 이동 기록 |
@@ -129,6 +129,7 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `approve_substitute`, `submit_fridge_image`, `confirm_ingredients`, `choose_alternative`, `resolve_ingredients`, `approve_plan`이다(입력 형식은 `contracts/state.md` 6절). A10 장보기 연결·A11 오븐 예열은 대기 종류가 아니라 승인 후 별도 API다(확정: 2026-11-30 R2 결정·2안, R6 동의 #143).
 
 - 사전 검증(급식 겹침·알레르기)을 통과한 후보만 `choose_menu`에 담는다. 반려 후보는 내보내지 않는다.
+- `choose_menu` 후보와 `choose_alternative`의 메뉴 선택지에는 `cooking_confirmed`가 있다. 메뉴 목록과 같은 기준으로 팀 직접 조리 확인(`verified`)이면 `true`, 데이터 검수만 마친 메뉴(#375 스위치)면 `false`이고 앱은 '조리 확인 전'으로 표시한다.
 - `confirm_ingredients`는 사진에서 미확인인 재료와 사진 없이 확인할 양념·한도 초과 재료의 있어요/없어요 응답이다. 질문 항목은 `source: photo|manual`과 `pantry`를 포함한다. Flutter에서는 있는 재료를 항목별로 체크하고 없거나 이번에 빼고 싶은 재료를 따로 골라 한 요청으로 제출한다. 기본 양념(`pantry: true`)에만 ‘모두 있어요’를 제공한다(기획서 13·20쪽).
 - A8에서는 제품 ID·라벨 해시가 확정되고 서버가 `label_checked_ok`를 허용한 시연용 성분표만 묶어 보낼 수 있다. 제품이 불명확하거나 해시가 충돌하는 항목과 알레르기 미확인은 따로 처리한다. A8을 제출해도 A9 부모 승인 및 서버 재검사를 거친다.
   - 작업 조회에서 `pending_input.type: confirm_ingredients`이고 `final: true`일 때, 사진 확인 장애의 안내가 필요한 경우에만 선택 필드 `pending_input.reason`을 보낸다. `vision_unavailable`이면 Vision을 사용할 수 없어 재촬영 없이 최종 질문을 보낸다. `photo_unavailable`은 현재 가구의 저장 완료 사진을 불러올 수 없다는 뜻이며, 재촬영·사진 질문을 아직 사용하지 않았다면 전체 재촬영을 한 번 요청하고, 합산 횟수를 한 번이라도 사용했다면 최종 질문의 사유로 보낸다.

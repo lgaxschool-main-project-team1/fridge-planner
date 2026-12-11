@@ -15,7 +15,7 @@ from app.db.households.stock import read_stock
 from app.db.meal_records import enqueue_meal_photo_cleanup, refresh_dinner_balance, save_meal_record
 from app.db.school_meals import enqueue_schedule_photo_cleanup, save_school_meals
 from app.jobs.worker_claim import ClaimedJob
-from app.planning.catalog import Catalog, load_catalog
+from app.planning.catalog import Catalog, load_catalog, load_dinner_catalog
 from app.planning.menu_tools import R3MenuTools
 from app.planning.school_meal import build_school_meal
 from app.tools.alternative_agents_ai import OpenAIAlternativeAgents
@@ -304,7 +304,8 @@ class MealRecordTools:
 
 @lru_cache(maxsize=1)
 def _dinner_catalog() -> Catalog:
-    return load_catalog()
+    # ONEEAT_DINNER_REVIEWED_MENUS=on also loads converted recipes (read once per process).
+    return load_dinner_catalog()
 
 
 def _dinner_tools(job: ClaimedJob) -> DinnerPlanTools:
@@ -330,8 +331,10 @@ class MonthlyReportTools(R3MenuTools):
 def _stock_names() -> dict[str, str]:
     """Seed dictionary only (#352, R5 2026-12-10). Imported ``fs_*`` ingredients have
     unreviewed allergens and food groups, so a photo never maps to them yet."""
+    # The seed catalog, not the dinner one: with ONEEAT_DINNER_REVIEWED_MENUS=on the
+    # dinner catalog adds converted names and a photo name would match several (#375).
     return {
-        ingredient_id: item["name"] for ingredient_id, item in _dinner_catalog().ingredients.items()
+        ingredient_id: item["name"] for ingredient_id, item in load_catalog().ingredients.items()
     }
 
 

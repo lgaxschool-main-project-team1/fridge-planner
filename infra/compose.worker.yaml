@@ -34,6 +34,8 @@ services:
       ONEEAT_PLANNER_AI_MODEL: ${ONEEAT_PLANNER_AI_MODEL:-}
       ONEEAT_A7_AI: ${ONEEAT_A7_AI:-off}
       ONEEAT_A7_AI_MODEL: ${ONEEAT_A7_AI_MODEL:-}
+      # Dinner menu pool (PM, 12/11): on adds data-reviewed main menus. Same value as API.
+      ONEEAT_DINNER_REVIEWED_MENUS: ${ONEEAT_DINNER_REVIEWED_MENUS:-off}
       # Dotted path to the dinner Tools factory (R2/R3). Empty: oneeat.run_job is not registered.
       ONEEAT_DINNER_TOOLS_FACTORY: ${ONEEAT_DINNER_TOOLS_FACTORY:-}
     secrets:

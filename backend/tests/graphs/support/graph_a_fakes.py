@@ -28,6 +28,7 @@ WITH_EGG_MENU_AND_SHOP = {
             "is_new": True,
             "child_tip": None,
             "main_food_group": "grain",
+            "cooking_confirmed": True,
             "photo_targets": [EGG],
             "manual_ingredients": [],
             "pending_presence": [{"ingredient_id": "egg", "name": "달걀", "presence_reason": None}],

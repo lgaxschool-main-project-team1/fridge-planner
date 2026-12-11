@@ -56,7 +56,12 @@ def beta_dinner(app):
     """Check production graph registration, dinner catalog and database access."""
     from app.db.checkpointer import open_mysql_checkpointer
     from app.db.connection import check as check_mysql
-    from app.planning.catalog import is_data_reviewed, load_catalog
+    from app.planning.catalog import (
+        dinner_reviewed_menus_enabled,
+        is_data_reviewed,
+        load_dinner_catalog,
+        offerable_menus,
+    )
 
     production_factory = "app.worker.tools_factory:tools_for_job"
     factory = os.environ.get("ONEEAT_DINNER_TOOLS_FACTORY")
@@ -64,16 +69,18 @@ def beta_dinner(app):
     factory_available = factory == production_factory and task_registered
     print(f"{'PASS' if factory_available else 'FAIL'} production dinner task registration")
 
-    verified = [
+    reviewed_pool = dinner_reviewed_menus_enabled()
+    offered = [
         menu
-        for menu in load_catalog().published(("verified",))
+        for menu in offerable_menus(load_dinner_catalog(), reviewed=reviewed_pool)
         if (menu.get("menu_class") or {}).get("dinner") is not False
     ]
-    reviewed = sum(is_data_reviewed(menu) for menu in verified)
-    catalog_ready = len(verified) > 0 and reviewed == len(verified)
+    reviewed = sum(is_data_reviewed(menu) for menu in offered)
+    catalog_ready = len(offered) > 0 and reviewed == len(offered)
+    pool = "verified + data-reviewed main" if reviewed_pool else "verified"
     print(
         f"{'PASS' if catalog_ready else 'FAIL'} "
-        f"verified dinner menus with data review: {reviewed}/{len(verified)}"
+        f"dinner menus ({pool}) with data review: {reviewed}/{len(offered)}"
     )
 
     check_mysql()

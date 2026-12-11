@@ -9,7 +9,16 @@ from fractions import Fraction
 from typing import Any
 
 from app.planning import allergens, child_notes
-from app.planning.catalog import PANTRY, Catalog, is_data_reviewed, load_catalog
+from app.planning.catalog import (
+    PANTRY,
+    Catalog,
+    dinner_reviewed_menus_enabled,
+    is_data_reviewed,
+    is_offerable,
+    load_catalog,
+    offerable_menus,
+    seed_menu_ids,
+)
 from app.planning.child_split import STATUSES as CHILD_SPLIT_STATUSES
 from app.planning.child_split import child_split_status
 from app.planning.conditions import ProductFacts, _product_facts, parse
@@ -94,6 +103,7 @@ SCORE_WEIGHTS = {
 # Cooking types that count as one family for repetition (variety only, not salt or fat).
 COOKING_FAMILIES = {"국": "broth", "찌개": "broth", "조림": "broth", "튀김": "fried", "전": "fried"}
 LUNCH_CONFIRMED = frozenset({"ok", "cached", "partial"})
+CHALLENGE_GUIDE_KEYS = ("form", "prep", "serve")
 
 
 def _served(combo, cond) -> dict[str, Any]:
@@ -107,12 +117,27 @@ def _served(combo, cond) -> dict[str, Any]:
     served = any(row["role"] == "challenge" for row in active_rows(combo, cond))
     vegetable = cond.challenge_vegetable if served else None
     groups = {MAIN_FOOD_GROUPS.get(combo["main_category"])}
+    option = next(
+        (
+            o
+            for o in combo["challenge_slot"]["options"]
+            if vegetable and o["vegetable"] == vegetable
+        ),
+        {},
+    )
+    # How to shape, prepare and serve the piece, so the parent sees more than a name (#375).
+    guide = {
+        key: option[key].strip()
+        for key in CHALLENGE_GUIDE_KEYS
+        if isinstance(option.get(key), str) and option[key].strip()
+    }
     if vegetable:
         groups.add("채소")
     groups.discard(None)
     return {
         "name": combo["name"],
         "challenge_vegetable": vegetable,
+        "challenge_guide": guide or None,
         "food_groups": [group for group in FOOD_GROUP_ORDER if group in groups],
     }
 
@@ -181,11 +206,40 @@ def _stock_gap(item):
 
 
 class R3MenuTools:
-    def __init__(self, catalog: Catalog | None = None, *, list_catalog: Catalog | None = None):
+    def __init__(
+        self,
+        catalog: Catalog | None = None,
+        *,
+        list_catalog: Catalog | None = None,
+        reviewed_menus: bool | None = None,
+    ):
         self.catalog = catalog if catalog is not None else load_catalog()
         # menu_list may read a wider catalog than recommendations: reviewed recipe menus
         # (#261 PM) join the family pre-check list, while rank_menus keeps ``catalog``.
         self.list_catalog = list_catalog
+        # Dinner pool switch (ONEEAT_DINNER_REVIEWED_MENUS, default off): see catalog.py.
+        self.reviewed_menus = (
+            dinner_reviewed_menus_enabled() if reviewed_menus is None else reviewed_menus
+        )
+
+    def _imported_blocked(self, conditions) -> bool:
+        # Converted recipes use their own ingredient IDs (다진 양파 is not 양파), so an
+        # ID-based family exclusion cannot be checked on them: the menu list API leaves
+        # them out for the same reason (#262). Absent ingredients from A6/A7 are not
+        # family exclusions and do not block them.
+        return (
+            self.reviewed_menus
+            and isinstance(conditions, Mapping)
+            and bool(conditions.get("required_exclusions"))
+        )
+
+    def _offerable(self, conditions=None) -> list[dict[str, Any]]:
+        """Menus recommendation, monthly plans and challenges may offer."""
+        menus = offerable_menus(self.catalog, reviewed=self.reviewed_menus)
+        if self._imported_blocked(conditions):
+            seed = seed_menu_ids()
+            menus = [c for c in menus if c["combo_id"] in seed]
+        return menus
 
     def _conditions(self, conditions, excluded_ingredient_ids):
         parsed = parse(conditions, self.catalog)
@@ -309,7 +363,7 @@ class R3MenuTools:
         passed = 0
         counts = dict(food_group_counts or {})
         last = self._latest(recent_list[0]) if scored and recent_list else None
-        for combo in self.catalog.published(("verified",)):
+        for combo in self._offerable(conditions):
             menu_id = combo["combo_id"]
             if menu_id in tried:
                 continue
@@ -407,6 +461,9 @@ class R3MenuTools:
         photo_targets = [row for iid, row in targets.items() if iid not in PANTRY][:PHOTO_LIMIT]
         return {
             "child_tip": _child_tip(combo) if cond.servings["children"] else None,
+            # Team cooked this version (verified); False for data-reviewed menus the
+            # #375 switch adds, so A4·A7 can mark them "조리 확인 전".
+            "cooking_confirmed": _cooking_confirmed(combo),
             "photo_targets": photo_targets,
             "manual_ingredients": [row for row in targets.values() if row not in photo_targets],
             "needs_confirmation": confirm,
@@ -454,7 +511,8 @@ class R3MenuTools:
             if menu_id is None or version is None:
                 reason, combo = "invalid_saved_candidate", None
             else:
-                reason, combo = "version_changed", self._current_combo(menu_id, version)
+                reason = "version_changed"
+                combo = self._current_combo(menu_id, version, conditions)
             if combo is None:
                 dropped.append(
                     {"menu_id": menu_id, "reason": reason, "issues": [], "needs_confirmation": []}
@@ -485,7 +543,13 @@ class R3MenuTools:
                     }
                 )
                 continue
-            kept.append({**saved, **self._condition_fields(combo, cond, confirm)})
+            kept.append(
+                {
+                    **saved,
+                    "cooking_confirmed": _cooking_confirmed(combo),
+                    **self._condition_fields(combo, cond, confirm),
+                }
+            )
         return {"candidates": kept, "dropped": dropped}
 
     def _score(self, combo, cond, confirm, favorites, recent, counts, last):
@@ -537,12 +601,19 @@ class R3MenuTools:
         version = self.catalog.latest_version(menu_id)
         return None if version is None else self.catalog.get(menu_id, version)
 
-    def _current_combo(self, menu_id, version):
+    def _current_combo(self, menu_id, version, conditions=None):
+        """The saved menu if it is still the latest version and still offerable.
+
+        Uses the same eligibility as ``rank_menus`` (``is_offerable`` and the
+        converted-menu exclusion block), so a menu the parent chose from the list is
+        not refused at A7, A8 or A9 for a stricter rule (#375 review).
+        """
         combo = self.catalog.get(menu_id, version) if type(version) is int else None
         if (
             combo
-            and combo["status"] == "verified"
+            and is_offerable(combo, reviewed=self.reviewed_menus)
             and self.catalog.latest_version(menu_id) == version
+            and not (self._imported_blocked(conditions) and menu_id not in seed_menu_ids())
         ):
             return combo
         return None
@@ -553,7 +624,7 @@ class R3MenuTools:
         ``None`` means the menu is no longer the latest verified version (the
         catalog changed during the job); the caller asks for new candidates.
         """
-        combo = self._current_combo(menu_id, version)
+        combo = self._current_combo(menu_id, version, conditions)
         if combo is None:
             return None
         checked = _presence_index(presence)
@@ -595,9 +666,10 @@ class R3MenuTools:
             # Graph B inputs (#87): what this reviewed menu serves, never guessed.
             "name": None,
             "challenge_vegetable": None,
+            "challenge_guide": None,
             "food_groups": [],
         }
-        combo = self._current_combo(menu_id, version)
+        combo = self._current_combo(menu_id, version, conditions)
         if combo is None:
             result["issues"].append(
                 _entry("menu_unavailable", "integrity", {}, "최신 검수 메뉴 필요")
@@ -808,7 +880,7 @@ class R3MenuTools:
         are still offered, but buying for the old recipe is not
         (``menu_unavailable: True``).
         """
-        combo = self._current_combo(menu_id, version)
+        combo = self._current_combo(menu_id, version, conditions)
         presence = list(presence)
         checked = _presence_index(presence)
         excluded = frozenset(excluded_ingredient_ids)
@@ -987,7 +1059,7 @@ class R3MenuTools:
         """
         # A single day-specific school lunch must not filter the whole next month.
         conditions = {**conditions, "school_meal": None}
-        reviewed = len(self.catalog.published(("verified",)))
+        reviewed = len(self._offerable(conditions))
         plan = {
             "menus": [],
             "status": "allergy_unconfirmed",
@@ -1323,7 +1395,7 @@ class R3MenuTools:
                 "version": combo["version"],
                 "name": combo["name"],
                 "main_food_group": MAIN_FOOD_GROUPS.get(combo["main_category"]),
-                "cooking_confirmed": combo["status"] == "verified",
+                "cooking_confirmed": _cooking_confirmed(combo),
                 "time_measured": (combo.get("time") or {}).get("measured") is True,
                 "child_split": child_split_status(combo),
                 # #316 facts; None until the menu is classified.
@@ -1439,7 +1511,7 @@ class R3MenuTools:
         blocker = self._challenge_blocker(cond)
         if blocker:
             return {"status": blocker, "options": []}
-        options = self._challenge_menus(cond)
+        options = self._challenge_menus(cond, conditions)
         return {
             "status": "ok" if options else "no_option",
             "options": [{"vegetable": v, "menu_ids": ids} for v, ids in options.items()],
@@ -1480,7 +1552,7 @@ class R3MenuTools:
         hidden = sorted(i["name"] for i in vegetables if i not in safe) if text else []
         if not safe:
             return {**result, "status": "hidden", "hidden": hidden}
-        menus = self._challenge_menus(cond)
+        menus = self._challenge_menus(cond, conditions)
         safe.sort(
             key=lambda i: (_not_ready(i, menus) is not None, not menus.get(i["name"]), i["name"])
         )
@@ -1527,7 +1599,7 @@ class R3MenuTools:
             return {**result, "status": "not_found"}
         if self._vegetable_blocked(item, cond):
             return {**result, "status": "blocked"}
-        menus = self._challenge_menus(cond)
+        menus = self._challenge_menus(cond, conditions)
         reason = _not_ready(item, menus)
         return {
             **result,
@@ -1587,9 +1659,9 @@ class R3MenuTools:
         codes = self.catalog.ingredient_allergens(item["ingredient_id"])
         return bool(allergens.hits(codes, cond.avoid)) or item["ingredient_id"] in cond.excluded_ids
 
-    def _challenge_menus(self, cond):
+    def _challenge_menus(self, cond, conditions):
         menus: dict[str, list[str]] = {}
-        for combo in self.catalog.published(("verified",)):
+        for combo in self._offerable(conditions):
             for option in combo["challenge_slot"]["options"]:
                 if self._challenge_passes(combo, cond, option["vegetable"]):
                     menus.setdefault(option["vegetable"], []).append(combo["combo_id"])
@@ -1611,7 +1683,7 @@ class R3MenuTools:
         blocker = self._challenge_blocker(cond)
         if blocker:
             return {**result, "status": blocker}
-        combos = self.catalog.published(("verified",))
+        combos = self._offerable(conditions)
         current = cond.challenge_vegetable
         if start_date > as_of:
             return {**result, "status": "invalid_start"}
@@ -1643,6 +1715,13 @@ def _not_ready(item, menus):
     if not menus.get(item["name"]):
         return "menu_pending"
     return None
+
+
+def _cooking_confirmed(combo):
+    """Whether the team cooked this menu version (``verified``). Data-reviewed menus
+    offered with ``ONEEAT_DINNER_REVIEWED_MENUS`` are ``False``: the app marks them
+    '조리 확인 전' (#375)."""
+    return combo["status"] == "verified"
 
 
 def _side_place(combo):

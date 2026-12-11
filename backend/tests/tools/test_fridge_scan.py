@@ -139,6 +139,20 @@ def test_worker_names_come_from_the_seed_dictionary_only():
     assert set(names) == set(load_catalog().ingredients)
 
 
+def test_worker_names_stay_seed_only_with_the_dinner_switch_on(monkeypatch):
+    # #375 review: converted menus must not change what a stock photo maps to.
+    from app.planning.catalog import load_catalog
+    from app.worker import tools_factory
+
+    monkeypatch.setenv("ONEEAT_DINNER_REVIEWED_MENUS", "on")
+    tools_factory._stock_names.cache_clear()
+    try:
+        names = tools_factory._stock_names()
+    finally:
+        tools_factory._stock_names.cache_clear()
+    assert set(names) == set(load_catalog().ingredients)
+
+
 def test_prompt_states_the_r1_judgement_boundaries():
     # R1 review on #370: confirmed is preselected, so the boundary must be explicit.
     from app.tools import fridge_scan
