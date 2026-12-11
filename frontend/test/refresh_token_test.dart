@@ -179,6 +179,49 @@ void main() {
     expect(s.isLive, isTrue);
   });
 
+  test('만료 전 갱신을 기다리는 사이 다른 계정으로 로그인하면 이전 요청을 보내지 않는다', () async {
+    final s = await session(expMs: future());
+    s.debugStartLiveSession('T1', expMs: past()); // 사용 중에 만료 시각이 지났다
+    validAccess = 'T2';
+    refreshGate = Completer<void>();
+
+    final pending = s.api.c.get('/v1/households/old'); // A 계정 요청이 선갱신을 기다린다
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    await s.signOut();
+    s.debugStartLiveSession('T5'); // B 계정으로 로그인
+    validAccess = 'T5';
+    refreshGate!.complete();
+
+    await expectLater(pending, throwsA(isA<ApiException>().having((e) => e.code, 'code', 'SESSION_CHANGED')));
+    expect(oldRequests, 0, reason: 'B 계정 토큰으로 A의 요청을 보내지 않는다');
+    expect(s.isLive, isTrue);
+  });
+
+  test('만료 뒤 선갱신이 거부되면 같은 갱신 토큰을 다시 보내지 않고 로그아웃한다', () async {
+    validAccess = 'T2'; // 만료된 T1은 서버가 받지 않는다
+    refreshResponse = () => _error(401, 'REFRESH_REJECTED');
+    final s = await session(expMs: past());
+
+    expect(refreshBodies, hasLength(1));
+    expect(s.isLive, isFalse);
+    expect(await _secure.read(key: 'oneeat_refresh_token'), isNull);
+  });
+
+  test('갱신 응답에 액세스 토큰이 없으면 저장하지 않고 세션을 유지한다', () async {
+    final s = await session(expMs: future());
+    validAccess = 'T2';
+    refreshResponse = () => _json({'expires_in': 900, 'refresh_token': 'R2'});
+
+    await expectLater(
+      s.api.c.get('/v1/households/h'),
+      throwsA(isA<ApiException>().having((e) => e.code, 'code', 'INVALID_TOKEN_RESPONSE')),
+    );
+
+    expect(s.isLive, isTrue);
+    expect(await _secure.read(key: 'oneeat_access_token'), 'T1');
+    expect(await _secure.read(key: 'oneeat_refresh_token'), 'R1');
+  });
+
   test('토큰 없이 보내는 로그인 요청의 401은 갱신하지 않는다', () async {
     final s = await session(expMs: future());
 

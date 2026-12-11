@@ -41,6 +41,7 @@ SELECT t.session_id,
        s.user_id,
        t.rotated_at IS NOT NULL,
        t.rotated_at > TIMESTAMPADD(SECOND, -%s, UTC_TIMESTAMP(6)),
+       t.rotated_at <= TIMESTAMPADD(HOUR, -%s, UTC_TIMESTAMP(6)),
        s.revoked_at IS NULL AND s.expires_at > UTC_TIMESTAMP(6)
 FROM auth_refresh_token AS t
 JOIN auth_refresh_session AS s ON s.id = t.session_id
@@ -136,15 +137,21 @@ def rotate_refresh_token(
 
     def work(cursor):
         nonlocal replayed
-        cursor.execute(_LOCK_TOKEN, (REFRESH_RETRY_GRACE_SECONDS, _hash(token)))
+        cursor.execute(
+            _LOCK_TOKEN,
+            (REFRESH_RETRY_GRACE_SECONDS, _ROTATED_TOKEN_KEEP_HOURS, _hash(token)),
+        )
         row = cursor.fetchone()
         if row is None:
             raise InvalidRefreshToken("Unknown refresh token")
-        session_id, user_id, rotated, within_grace, active = row
+        session_id, user_id, rotated, within_grace, past_keep_window, active = row
         if not active:
             raise InvalidRefreshToken("Refresh session ended")
 
         if rotated:
+            if past_keep_window:
+                # Same as a pruned row: reject without ending the session (docs/08).
+                raise InvalidRefreshToken("Rotated refresh token is too old")
             if not within_grace:
                 cursor.execute(_REVOKE_SESSION, (session_id,))
                 replayed = True

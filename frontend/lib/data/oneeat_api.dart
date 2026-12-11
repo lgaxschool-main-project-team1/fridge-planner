@@ -8,8 +8,15 @@ import 'school_meal_models.dart';
 /// 로그인·갱신 응답. 갱신 토큰이 없는 이전 서버 응답이면 [refreshToken]은 null이다.
 class AuthTokens {
   AuthTokens(this.accessToken, this.expiresIn, this.refreshToken);
-  factory AuthTokens.fromJson(dynamic j) => AuthTokens('${j['access_token']}', (j['expires_in'] as num?)?.toInt() ?? 900,
-      j['refresh_token'] is String ? j['refresh_token'] as String : null);
+  factory AuthTokens.fromJson(dynamic j) {
+    final access = j is Map ? j['access_token'] : null;
+    // 액세스 토큰이 없거나 문자열이 아니면 'null' 같은 값을 토큰으로 저장하지 않는다(#379 리뷰).
+    if (access is! String || access.isEmpty) {
+      throw ApiException(0, code: invalidTokenResponseCode, message: '로그인 응답을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    }
+    final refresh = j['refresh_token'];
+    return AuthTokens(access, (j['expires_in'] as num?)?.toInt() ?? 900, refresh is String ? refresh : null);
+  }
   final String accessToken;
   final int expiresIn;
   final String? refreshToken;

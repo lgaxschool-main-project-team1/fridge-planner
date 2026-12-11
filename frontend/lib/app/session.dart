@@ -130,7 +130,8 @@ class Session extends ChangeNotifier {
     final tokens = await api.kakaoLogin(idToken, nonce);
     stillWanted();
     if (tokens.refreshToken == null) await _secure.delete(key: _refreshKey);
-    await _saveTokens(tokens);
+    await _saveTokens(tokens, gen: gen);
+    stillWanted();
     mode = AppMode.live;
     sessionExpired = false;
     await prefs.setString('mode', 'live');
@@ -140,10 +141,11 @@ class Session extends ChangeNotifier {
 
   /// 테스트 전용: 카카오 로그인 없이 새 로그인 세션을 시작한 상태로 만든다.
   @visibleForTesting
-  void debugStartLiveSession(String token) {
+  void debugStartLiveSession(String token, {int? expMs}) {
     _loginGen++;
     _replacedByRefresh.clear();
     _token = token;
+    _tokenExpMs = expMs;
     mode = AppMode.live;
   }
 
@@ -192,16 +194,22 @@ class Session extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _saveTokens(AuthTokens tokens) async {
+  /// [gen]: 저장을 시작한 로그인 세대. 저장을 기다리는 사이 로그아웃·다른 로그인이 일어나면 메모리 토큰을
+  /// 되살리지 않고 남은 저장도 멈춘다(로그아웃이 저장값을 지운다, #379 리뷰).
+  Future<void> _saveTokens(AuthTokens tokens, {required int gen}) async {
+    bool stale() => gen != _loginGen;
     // 갱신 토큰은 한 번 쓰면 바뀌므로 새 값을 먼저 저장한다.
     final refresh = tokens.refreshToken;
     if (refresh != null) await _secure.write(key: _refreshKey, value: refresh);
+    if (stale()) return;
     final previous = _token;
     if (previous != null) _replacedByRefresh.add(previous);
     _token = tokens.accessToken;
-    _tokenExpMs = DateTime.now().add(Duration(seconds: tokens.expiresIn - 30)).millisecondsSinceEpoch;
+    final exp = DateTime.now().add(Duration(seconds: tokens.expiresIn - 30)).millisecondsSinceEpoch;
+    _tokenExpMs = exp;
     await _secure.write(key: _tokenKey, value: tokens.accessToken);
-    await _secure.write(key: _tokenExpKey, value: '$_tokenExpMs');
+    if (stale()) return;
+    await _secure.write(key: _tokenExpKey, value: '$exp');
   }
 
   Future<String?>? _refreshing;
@@ -216,11 +224,16 @@ class Session extends ChangeNotifier {
     final t = _token;
     final exp = _tokenExpMs;
     if (t == null || exp == null || DateTime.now().millisecondsSinceEpoch < exp) return t;
+    final gen = _loginGen;
+    String? fresh;
     try {
-      return await _refreshAccess(t) ?? _token;
+      fresh = await _refreshAccess(t);
     } on ApiException {
-      return _token; // 일시 오류면 기존 토큰으로 보내고, 401이면 그때 다시 처리한다
+      fresh = null; // 일시 오류면 같은 로그인의 기존 토큰으로 보내고, 401이면 그때 다시 처리한다
     }
+    // 갱신을 기다리는 사이 로그아웃·다른 계정 로그인이 일어났으면 이전 요청을 새 계정 토큰으로 보내지 않는다(#379 리뷰).
+    if (gen != _loginGen) throw sessionChangedError();
+    return fresh ?? _token;
   }
 
   /// 401을 받은 요청을 위해 액세스 토큰을 갱신한다. 동시에 여러 요청이 401을 받아도 갱신은 한 번만 한다.
@@ -244,13 +257,15 @@ class Session extends ChangeNotifier {
       tokens = await api.refreshLogin(refresh);
     } on ApiException catch (e) {
       // 네트워크·요청 한도·서버 일시 오류는 세션을 유지한다. 거부(401)나 갱신을 모르는 이전 서버(404)는 다시 로그인한다.
-      if (e.retryable || e.status >= 500) rethrow;
+      if (e.retryable || e.status >= 500 || e.code == invalidTokenResponseCode) rethrow;
+      // 거부된 갱신 토큰은 지워 같은 토큰을 다시 보내지 않는다(인증 경로 요청 한도 공유, #379 리뷰).
+      if (gen == _loginGen) await _secure.delete(key: _refreshKey);
       return null;
     }
     // 갱신 중 로그아웃·다른 로그인이 일어났으면 결과를 저장하지 않는다.
     if (gen != _loginGen || _token == null) return null;
-    await _saveTokens(tokens);
-    return _token;
+    await _saveTokens(tokens, gen: gen);
+    return gen == _loginGen ? _token : null;
   }
 
   /// 인증이 필요한 API의 401: 토큰을 지우고 다시 로그인하게 한다.
@@ -281,8 +296,10 @@ class Session extends ChangeNotifier {
   }
 
   Future<void> signOut() async {
-    final refresh = await _secure.read(key: _refreshKey);
+    // 세대를 먼저 바꿔, 진행 중인 갱신이 늦게 끝나도 토큰을 되살리지 않게 한다(#379 리뷰).
+    _loginGen++;
     _token = null;
+    final refresh = await _secure.read(key: _refreshKey);
     await _secure.delete(key: _tokenKey);
     await _secure.delete(key: _tokenExpKey);
     await _secure.delete(key: _refreshKey);

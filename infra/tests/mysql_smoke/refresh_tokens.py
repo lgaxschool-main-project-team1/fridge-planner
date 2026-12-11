@@ -67,6 +67,14 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     assert rejected(connection, third.refresh_token)
     assert rejected(connection, fourth.refresh_token), "replay must revoke the session"
 
+    # A rotated token older than the 24h keep window that was not pruned yet is only
+    # rejected: the device that kept refreshing stays logged in.
+    kept = issue_refresh_session(connection, user_id)
+    kept_next = rotate_refresh_token(connection, kept, rotation_key=KEY)
+    age_rotation(cursor, kept, 25 * 3600)
+    assert rejected(connection, kept)
+    assert rotate_refresh_token(connection, kept_next.refresh_token, rotation_key=KEY).user_id == user_id
+
     # Logout ends only that device's session; unknown tokens are ignored.
     other_device = issue_refresh_session(connection, user_id)
     logged_out = issue_refresh_session(connection, user_id)
@@ -97,6 +105,6 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     cursor.execute("DELETE FROM app_user WHERE id = %s", (user_id,))
 
 print(
-    "MySQL refresh sessions: rotation, lost-response retry, replay revocation, "
+    "MySQL refresh sessions: rotation, lost-response retry, replay revocation, 24h old-token reject, "
     "logout and concurrent refresh behave as expected."
 )

@@ -10,6 +10,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// 서버 오류(`{"error":{"code","message","request_id","fields"?}}`, docs/08_API명세.md 공통 규칙).
 /// 프록시가 직접 돌려준 오류(예: Nginx 429)는 본문이 JSON이 아닐 수 있어 HTTP 상태를 먼저 본다.
+/// 로그인·갱신 응답에 액세스 토큰이 없을 때의 오류 코드. 갱신에서는 서버 일시 오류처럼 세션을 유지한다.
+const invalidTokenResponseCode = 'INVALID_TOKEN_RESPONSE';
+
+/// 요청이 토큰 갱신을 기다리는 사이 로그아웃·다른 계정 로그인이 일어나 보내지 않은 경우.
+ApiException sessionChangedError() =>
+    ApiException(0, code: 'SESSION_CHANGED', message: '로그인이 바뀌어 요청을 보내지 않았어요. 다시 시도해 주세요.');
+
 class ApiException implements Exception {
   ApiException(this.status, {this.code, this.message, this.requestId, this.fields = const [], this.network = false});
   final int status;
