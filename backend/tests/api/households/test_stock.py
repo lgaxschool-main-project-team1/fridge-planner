@@ -198,3 +198,86 @@ def test_only_exact_grams_and_whole_counts_are_eligible_for_deduction():
             row("duplicate", "개", 1, 1),
         ]
     ) == {"tofu": (Decimal("150"), "g"), "egg": (Decimal("2"), "개")}
+
+
+SCAN_KEY = str(uuid4())
+
+
+@pytest.fixture
+def scan_api(api, monkeypatch):
+    client, _, _ = api
+    monkeypatch.setenv("ONEEAT_JOB_READER", "mysql")
+    monkeypatch.setenv("ONEEAT_STOCK_SCAN", "on")
+    fridge_key = Mock(return_value="images/home/fridge/original")
+    create = Mock(return_value=(str(uuid4()), True))
+    publish = Mock()
+    monkeypatch.setattr(stock, "read_stored_fridge_key", fridge_key)
+    monkeypatch.setattr(stock, "create_job_once", create)
+    monkeypatch.setattr(stock, "publish_job", publish)
+    return client, fridge_key, create, publish
+
+
+def test_stock_scan_starts_one_parent_job_for_a_stored_fridge_photo(scan_api):
+    client, fridge_key, create, publish = scan_api
+    image_id = str(uuid4())
+
+    response = client.post(
+        f"{PATH}/scans", json={"image_id": image_id}, headers={"Idempotency-Key": SCAN_KEY}
+    )
+
+    assert response.status_code == 202
+    assert response.json()["status"] == "queued"
+    assert response.headers["Cache-Control"] == "no-store"
+    assert str(fridge_key.call_args.kwargs["image_id"]) == image_id
+    kwargs = create.call_args.kwargs
+    assert (kwargs["graph"], kwargs["request_payload"]) == ("stock_scan", {"image_id": image_id})
+    assert (kwargs["created_by"], str(kwargs["idempotency_key"])) == (ACTOR, SCAN_KEY)
+    publish.assert_called_once()
+
+    # A replay returns the same job without publishing again.
+    create.return_value = (create.return_value[0], False)
+    client.post(f"{PATH}/scans", json={"image_id": image_id}, headers={"Idempotency-Key": SCAN_KEY})
+    publish.assert_called_once()
+
+
+def test_stock_scan_rejects_missing_photo_bad_key_and_closed_store(scan_api, monkeypatch):
+    client, fridge_key, create, _ = scan_api
+    body = {"image_id": str(uuid4())}
+    response = client.post(f"{PATH}/scans", json=body, headers={"Idempotency-Key": "nope"})
+    assert response.json()["error"]["code"] == "INVALID_IDEMPOTENCY_KEY"
+
+    fridge_key.return_value = None
+    response = client.post(f"{PATH}/scans", json=body, headers={"Idempotency-Key": SCAN_KEY})
+    assert (response.status_code, response.json()["error"]["code"]) == (404, "IMAGE_NOT_FOUND")
+    create.assert_not_called()
+
+    monkeypatch.setenv("ONEEAT_JOB_READER", "memory")
+    response = client.post(f"{PATH}/scans", json=body, headers={"Idempotency-Key": SCAN_KEY})
+    assert response.status_code == 503
+
+
+def test_members_cannot_start_a_stock_scan(scan_api, monkeypatch):
+    client, _, create, _ = scan_api
+    member = AuthenticatedUser(
+        ACTOR, frozenset({HOUSEHOLD}), (HouseholdMembership(HOUSEHOLD, "member"),)
+    )
+    monkeypatch.setitem(app.dependency_overrides, get_authenticated_user, lambda: member)
+    response = client.post(
+        f"{PATH}/scans", json={"image_id": str(uuid4())}, headers={"Idempotency-Key": SCAN_KEY}
+    )
+    assert response.status_code == 403
+    create.assert_not_called()
+
+
+def test_stock_scan_is_off_unless_switched_on(scan_api, monkeypatch):
+    client, fridge_key, create, _ = scan_api
+    body = {"image_id": str(uuid4())}
+    for value in (None, "off", ""):
+        if value is None:
+            monkeypatch.delenv("ONEEAT_STOCK_SCAN", raising=False)
+        else:
+            monkeypatch.setenv("ONEEAT_STOCK_SCAN", value)
+        response = client.post(f"{PATH}/scans", json=body, headers={"Idempotency-Key": SCAN_KEY})
+        assert (response.status_code, response.json()["error"]["code"]) == (404, "NOT_FOUND")
+    fridge_key.assert_not_called()
+    create.assert_not_called()

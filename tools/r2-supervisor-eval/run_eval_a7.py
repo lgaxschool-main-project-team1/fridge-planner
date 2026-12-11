@@ -60,7 +60,8 @@ class StubAgents:
         refs = [option["option_ref"] for option in options]
         pick = next((o["option_ref"] for o in opinions if o["agent"] == "planner"), refs[0])
         buy = any(o.get("opinion") == "recommend_buy" for o in opinions)
-        # stub-shop follows the shopping agent: shopping first only when it says buy.
+        # stub-shop recommends shopping when the shopping agent says buy; the code then
+        # keeps a replacement menu first (PM, #328) and shopping becomes the alternative.
         first = "shop" if self.prefer == "shop" and buy and "shop" in refs else pick
         second = next(ref for ref in refs if ref != first)
         return {"recommended": first, "alternative": second, "note": "stub"}

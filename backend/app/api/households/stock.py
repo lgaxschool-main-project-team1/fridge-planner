@@ -1,6 +1,7 @@
 """Parent-facing registration for current ingredient availability."""
 
 import logging
+import os
 from datetime import UTC, datetime
 from decimal import Decimal
 from functools import cache
@@ -9,7 +10,7 @@ from unicodedata import normalize
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, Path, Query, Response
+from fastapi import APIRouter, Depends, Header, Path, Query, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pymysql.err import MySQLError
@@ -17,6 +18,7 @@ from pymysql.err import MySQLError
 from app.api.auth import AuthenticatedUser, get_authenticated_user
 from app.api.errors import api_error, documented_errors
 from app.db.connection import open_mysql
+from app.db.households.images import read_stored_fridge_key
 from app.db.households.profiles import ProfileForbidden, ProfileNotFound
 from app.db.households.stock import (
     RecipeStockUseUnavailable,
@@ -27,6 +29,8 @@ from app.db.households.stock import (
     read_stock,
     write_stock,
 )
+from app.jobs.creation import IdempotencyConflict, create_job_once
+from app.jobs.dispatch import publish_job
 from app.planning.catalog import load_catalog
 
 router = APIRouter(prefix="/v1/households/{hid}/stock", tags=["households"])
@@ -104,6 +108,17 @@ class RecipeUseConfirm(BaseModel):
 class RecipeUseReceipt(BaseModel):
     plan_id: UUID
     deductions: list[StockDeduction]
+
+
+class StockScanRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    image_id: UUID
+
+
+class StockScanAccepted(BaseModel):
+    job_id: UUID
+    status: Literal["queued"] = "queued"
 
 
 class StockList(BaseModel):
@@ -305,3 +320,83 @@ def update_stock(
         return _unavailable()
     response.headers["Cache-Control"] = "no-store"
     return _item(entry, names, datetime.now(UTC))
+
+
+STOCK_SCAN_ROUTE = "/v1/households/{hid}/stock/scans"
+
+
+@router.post(
+    "/scans",
+    status_code=202,
+    response_model=StockScanAccepted,
+    responses=documented_errors(401, 403, 404, 409, 503),
+)
+def start_stock_scan(
+    hid: UUID,
+    request: StockScanRequest,
+    response: Response,
+    user: User,
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+) -> StockScanAccepted | JSONResponse:
+    """Read one stored fridge photo for ingredient suggestions (#329, parent only).
+
+    The job only suggests names; stock changes when the parent saves each
+    ingredient with ``PUT /stock/{ingredient_id}``.
+    """
+    if error := _access_error(str(hid), user):
+        return error
+    assert user is not None
+    # A0 photo registration is off for the 12/14 demo (#352, #338 p.38). Off reads as
+    # "no such route" so the app hides nothing it can still reach.
+    if os.environ.get("ONEEAT_STOCK_SCAN", "").strip().lower() != "on":
+        return api_error(404, "NOT_FOUND", "요청한 경로를 찾을 수 없습니다.", no_store=True)
+    try:
+        request_key = UUID(idempotency_key or "")
+    except ValueError:
+        return api_error(
+            422, "INVALID_IDEMPOTENCY_KEY", "요청 키는 UUID여야 합니다.", no_store=True
+        )
+    if os.environ.get("ONEEAT_JOB_READER") != "mysql":
+        return api_error(
+            503, "JOB_STORE_UNAVAILABLE", "작업 저장소를 사용할 수 없습니다.", no_store=True
+        )
+    try:
+        with open_mysql() as connection:
+            if (
+                read_stored_fridge_key(connection, household_id=hid, image_id=request.image_id)
+                is None
+            ):
+                return api_error(
+                    404, "IMAGE_NOT_FOUND", "냉장고 사진을 찾을 수 없습니다.", no_store=True
+                )
+            job_id, created = create_job_once(
+                connection,
+                household_id=str(hid),
+                created_by=user.user_id,
+                request_path=STOCK_SCAN_ROUTE,
+                idempotency_key=request_key,
+                graph="stock_scan",
+                request_payload={"image_id": str(request.image_id)},
+            )
+    except IdempotencyConflict:
+        return api_error(
+            409,
+            "IDEMPOTENCY_CONFLICT",
+            "같은 요청 키에 다른 입력을 사용할 수 없습니다.",
+            no_store=True,
+        )
+    except (MySQLError, OSError):
+        logger.exception("Stock scan job store unavailable")
+        return api_error(503, "JOB_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True)
+    if created:
+        try:
+            publish_job(job_id)
+        except Exception as error:
+            # The queued job is committed; dispatch recovery republishes it.
+            logger.warning(
+                "stock scan dispatch deferred job_id=%s exception_type=%s",
+                job_id,
+                type(error).__name__,
+            )
+    response.headers["Cache-Control"] = "no-store"
+    return StockScanAccepted(job_id=UUID(job_id))

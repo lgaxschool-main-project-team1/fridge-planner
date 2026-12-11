@@ -18,12 +18,15 @@ from app.graphs.graph_a import build_graph_a
 from app.graphs.graph_b import build_graph_b
 from app.graphs.graph_c import build_graph_c
 from app.graphs.graph_d import build_graph_d
+from app.graphs.stock_scan import build_stock_scan_graph
 
 GRAPH_BUILDERS: dict[str, Callable[..., Any]] = {
     "dinner_plan": build_graph_a,
     "school_meal": build_graph_c,
     "meal_record": build_graph_b,
     "monthly_report": build_graph_d,
+    # R6 #329: fridge photo -> ingredient suggestions, no wait point.
+    "stock_scan": build_stock_scan_graph,
 }
 
 

@@ -1,12 +1,14 @@
 """Worker -> graph registry -> graph A (R2 integration with R6 #50)."""
 
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
+from unittest.mock import Mock
 
 import pytest
 from celery import Celery
 from conftest import base_conditions
 from langgraph.checkpoint.memory import InMemorySaver
 
+from app.db.households.consents import ServiceConsentRequired
 from app.graphs.graph_a import build_graph_a
 from app.graphs.graph_b import build_graph_b
 from app.graphs.graph_d import build_graph_d
@@ -56,7 +58,8 @@ def test_unknown_graph_fails_loudly():
         build_graph("no_such_graph", Tools(), checkpointer=InMemorySaver())
 
 
-def test_worker_starts_graph_a_and_keeps_request_fields(monkeypatch):
+@pytest.mark.parametrize("consented", [True, False])
+def test_worker_starts_graph_a_only_with_service_consent(monkeypatch, consented):
     saver = InMemorySaver()
 
     @contextmanager
@@ -71,12 +74,24 @@ def test_worker_starts_graph_a_and_keeps_request_fields(monkeypatch):
         outputs["out"] = invoke_graph(job, None)
         return "saved"
 
+    guard = Mock(side_effect=None if consented else ServiceConsentRequired)
+    connection = Mock()
+    monkeypatch.setattr(worker_tasks, "open_mysql", lambda: nullcontext(connection))
+    monkeypatch.setattr(worker_tasks, "require_service_consent", guard)
     monkeypatch.setattr(worker_tasks, "open_mysql_checkpointer", fake_saver)
     monkeypatch.setattr(worker_tasks, "run_pending_job", fake_run)
     app = Celery("test")
     worker_tasks.register_job_task(app, tools_for_job=lambda job: Tools())
 
+    if not consented:
+        with pytest.raises(ServiceConsentRequired):
+            app.tasks[JOB_TASK].run(JOB_ID)
+        assert outputs == {}
+        assert saver.get_tuple({"configurable": {"thread_id": JOB_ID}}) is None
+        return
+
     assert app.tasks[JOB_TASK].run(JOB_ID) == "saved"
+    guard.assert_called_once_with(connection.cursor.return_value, "h1")
 
     # Graph A ran to its first wait point (A4 menu choice).
     (interrupt,) = outputs["out"]["__interrupt__"]

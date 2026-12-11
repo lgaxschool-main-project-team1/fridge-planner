@@ -6,6 +6,11 @@ Main/side (``course``), decided by code in this order (sources on #316):
 
 1. 식품안전나라 RCP_PAT2 '일품'·'밥' (one dish) → main. 어린이급식관리지원센터 menus
    serve 일품·국·부찬·김치 on one-dish days, so the dish takes the 주찬 place.
+   A 국-type recipe named …떡국·수제비·칼국수·국밥·만둣국 is a staple (one dish), not a 국,
+   whatever its RCP_PAT2 category. 식약처 식품영양성분 DB (K-FIND) files 떡국·수제비·
+   칼국수 under 면 및 만두류 and 국밥 under 밥류 (갈비탕·곰탕·삼계탕·설렁탕 stay 국 및
+   탕류); 한국민족문화대백과 '면상' serves 국수·떡국·만둣국 instead of rice with no 국
+   beside them, and '향토음식' lists 떡국·수제비·칼국수·국밥 as 주식류. It also fills the 국 place.
 2. 밑반찬 (장조림·자반·장아찌·젓갈·마른 반찬, ``keep``) → side. 만개의레시피 lists
    밑반찬 apart from 메인반찬; meaning from 한국민족문화대백과 '밑반찬'.
 3. 김치 (김치·깍두기·동치미·겉절이·섞박지·소박이) → side: its own place in a meal.
@@ -14,7 +19,11 @@ Main/side (``course``), decided by code in this order (sources on #316):
    meal (갈비탕·닭곰탕) becomes main only through a person-confirmed ``one_bowl`` check.
 5. Otherwise: the main ingredient (heaviest row that is not seasoning,
    water or stock-only) is meat, fish, seafood, egg or tofu → main, else side. 급식 주찬
-   is the protein dish and 부찬 the vegetable dish.
+   is the protein dish and 부찬 the vegetable dish. Cooking liquids (우유·주스·즙·생크림)
+   are left out like water, and rows of one protein kind count together (돼지고기 +
+   쇠고기 in 떡갈비). A salad whose main ingredient is whole beans (완두콩·병아리콩, not
+   두부·콩고기) is a side: school and cafeteria menus serve it beside a separate 주찬.
+   2 reads only the dish after "와 "·"곁들인 " (매실장아찌와 과메기구이).
 
 ``role`` keeps the dish kind: one_dish, soup (RCP_PAT2 국&찌개), kimchi, or main/side
 for the rest.
@@ -83,6 +92,29 @@ KIND_GROUPS = {
 PROTEIN_GROUPS = frozenset({"고기", "해산물", "달걀·두부"})
 NOT_MAIN_KINDS = frozenset({"양념·기름", "물·육수"})
 KEEP = re.compile(r"장조림|자반|장아찌|젓갈|멸치.*볶음|진미채|부각|무말랭이")
+# 매실장아찌와 과메기구이 is 과메기구이: KEEP reads only the dish after "와 "·"곁들인 ".
+SIDE_PART = re.compile(r"와 |곁들인 ")
+# Cooking liquids, like 물·육수: 오렌지주스 200 g is not the main of 닭가슴살 스테이크.
+# shortcut: exact names; test_every_shipped_liquid_name_is_listed fails on a new one.
+LIQUIDS = frozenset(
+    "우유|저지방우유|두유|무가당 두유|검은콩 두유|검은콩두유|생크림|크림|휘핑크림|화이트크림|"
+    "코코넛 밀크|코코넛밀크|오렌지주스|오렌지 주스|사과주스|사과쥬스|당근주스|포도주스|"
+    "파인애플주스|석류주스|레몬주스|레몬쥬스|라임주스|레몬즙|배즙|사과즙|오렌지즙|귤즙|"
+    "석류즙|양파즙|마늘즙|생강즙|시금치우유 소스".split("|")
+)
+# 완두콩·병아리콩 샐러드 is served beside a separate 주찬 (주덕초 2025-05-14 한우안심
+# 찹스테이크 + 완두콩샐러드, KAIST 2026-10-15 소시지오므라이스 + 병아리콩샐러드).
+WHOLE_BEAN = re.compile(
+    r"(콩알?|대두|백태)$|^(서리태|검정콩\(서리태\))$"
+)  # not 두부·유부·콩비지·콩고기
+STAPLE_SOUP = re.compile(r"(떡국|수제비|칼국수|국밥|만둣국|만두국)$")
+
+
+def is_staple_soup(combo: dict[str, Any]) -> bool:
+    """Rule 1 staple: a 국-type recipe whose name ends in 떡국·수제비 etc. (not 찜)."""
+    return combo.get("cooking_type") == "국" and bool(STAPLE_SOUP.search(combo["name"]))
+
+
 KIMCHI = re.compile(r"김치|깍두기|동치미|겉절이|섞박지|소박이")
 # Dishes cooked with kimchi (김치볶음, 김치전, 백김치조림) are not kimchi.
 NOT_KIMCHI = re.compile(r"찌개|전골|볶음|구이|조림|찜|전$|부침|말이|롤|샐러드")
@@ -120,29 +152,50 @@ def _weight(row: dict[str, Any]) -> float | None:
 def main_ingredient(
     combo: dict[str, Any], record: dict[str, Any], kinds: dict[str, str]
 ) -> tuple[str | None, str]:
-    """(ingredient_id, basis): the heaviest row that is not seasoning, water or stock-only.
+    """(ingredient_id, basis): the heaviest row that is not seasoning, water, a cooking
+    liquid (``LIQUIDS``) or stock-only. Rows of one protein kind count together, so
+    돼지고기 50 g + 쇠고기 30 g (육류 80 g) outweigh 가래떡 60 g in 떡갈비찜.
 
     ``basis`` is ``weight``, or ``ai_estimate`` from the record's ``main_ingredient_id``
-    when weights cannot decide: no such row has a g·ml weight, or a protein row is
+    when weights cannot decide: no such row has a g·ml weight, a protein row is
     counted (개·마리) or 적당량, so it would drop out of the comparison (대하 4마리).
-    (None, "none") when neither is known.
+    A tie goes to the earlier row. (None, "none") when neither is known.
     """
     skip = set(record.get("stock_only_ids", []))
-    best, unweighed_protein = None, False
+    rows, liquids, unweighed_protein = [], [], False
     for row in combo["ingredients"]:
         iid = row["ingredient_id"]
         if iid in skip or kinds.get(iid) in NOT_MAIN_KINDS:
             continue
         weight = _weight(row)
-        if not weight and KIND_GROUPS.get(kinds.get(iid)) in PROTEIN_GROUPS:
+        if row["name"] in LIQUIDS:
+            liquids += [(weight, iid)] if weight else []
+        elif weight:
+            rows.append((weight, iid))
+        elif KIND_GROUPS.get(kinds.get(iid)) in PROTEIN_GROUPS:
             unweighed_protein = True
-        if weight and (best is None or weight > best[0]):
-            best = (weight, iid)
-    if (unweighed_protein or not best) and record.get("main_ingredient_id"):
+    rows = rows or liquids  # a liquid only when nothing else is weighed (감자냉채)
+    if (unweighed_protein or not rows) and record.get("main_ingredient_id"):
         return record["main_ingredient_id"], "ai_estimate"
-    if best:
-        return best[1], "weight"
-    return None, "none"
+    if not rows:
+        return None, "none"
+    totals: dict[str, float] = {}
+    for weight, iid in rows:
+        if KIND_GROUPS.get(kinds.get(iid)) in PROTEIN_GROUPS:
+            totals[kinds[iid]] = totals.get(kinds[iid], 0) + weight
+    # Protein rows score their kind total; the earlier row wins a tie, then the
+    # heaviest real row of the winning kind is the id.
+    scored = [(totals.get(kinds.get(iid), w), iid) for w, iid in rows]
+    best = max(sc for sc, _ in scored)
+    top = next(iid for sc, iid in scored if sc == best)
+    kind = kinds.get(top)
+    same = [(w, iid) for w, iid in rows if kind in totals and kinds.get(iid) == kind]
+    return (max(same, key=lambda r: r[0])[1] if same else top), "weight"
+
+
+def _is_whole_bean(combo: dict[str, Any], iid: str | None, kinds: dict[str, str]) -> bool:
+    row = next((r for r in combo["ingredients"] if r["ingredient_id"] == iid), None)
+    return bool(row) and kinds.get(iid) == "두부·콩" and bool(WHOLE_BEAN.search(row["name"]))
 
 
 def classify(
@@ -153,17 +206,18 @@ def classify(
     category = record["source_category"]
     main_id, basis = main_ingredient(combo, record, kinds)
     group = KIND_GROUPS.get(kinds.get(main_id or ""), "기타") if main_id else "기타"
-    keep = bool(KEEP.search(name))
-    if category in ("일품", "밥"):
+    keep = bool(KEEP.search(SIDE_PART.split(name)[-1]))
+    if category in ("일품", "밥") or is_staple_soup(combo):
         role, course = "one_dish", "main"
     elif KIMCHI.search(name) and category != "국&찌개" and not NOT_KIMCHI.search(name):
         role, course = "kimchi", "side"
     elif category == "국&찌개":
         role, course = "soup", "side"
     else:
-        course = "side" if keep or group not in PROTEIN_GROUPS else "main"
+        bean_salad = "샐러드" in name and _is_whole_bean(combo, main_id, kinds)
+        course = "side" if keep or bean_salad or group not in PROTEIN_GROUPS else "main"
         role = "soup" if category == "국&찌개" else course
-    if category == "국&찌개":
+    if category == "국&찌개" or is_staple_soup(combo):
         method = "찌개·전골" if re.search(r"찌개|전골", name) else "국·탕"
     elif category == "밥":  # 콩나물밥 is rice, not 나물
         method = COOKING_TYPE_METHODS.get(combo.get("cooking_type"), "기타")

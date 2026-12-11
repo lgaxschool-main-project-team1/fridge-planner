@@ -2,6 +2,7 @@
 
 import copy
 import json
+import re
 
 import pytest
 from conftest import base_conditions, make_catalog
@@ -139,6 +140,8 @@ KINDS = {"cod": "생선", "radish": "채소", "beef": "육류", "water": "물·�
             "국·탕",
         ),
         ("소고기 무국", "국&찌개", [("beef", 60), ("radish", 100)], "side", "soup", "국·탕"),
+        # A name with 수제비 inside, not at the end, is not a staple.
+        ("바지락수제비볶음", "반찬", [("radish", 100)], "side", "side", "볶음"),
         # Rule 5: main ingredient; water and seasoning never count.
         (
             "대구조림",
@@ -155,6 +158,46 @@ def test_course_rules(name, category, rows, course, role, method):
     combo, record = _combo(name, category, rows)
     got = menu_class.classify(combo, record, KINDS)
     assert (got["course"], got["role"], got["cooking_method"]) == (course, role, method)
+
+
+def test_only_a_soup_type_staple_is_a_main():
+    """떡국·수제비 are 주식 (K-FIND 면 및 만두류, 한국민족문화대백과 '면상'), not 국."""
+    combo, record = _combo("미역 조랭이 떡국", "국&찌개", [("radish", 100)])
+    got = menu_class.classify(combo | {"cooking_type": "국"}, record, KINDS)
+    assert (got["course"], got["role"], got["cooking_method"]) == ("main", "one_dish", "국·탕")
+    combo, record = _combo("알록달록 시금치 당근 수제비", "반찬", [("radish", 100)])
+    got = menu_class.classify(combo | {"cooking_type": "국"}, record, KINDS)
+    assert (got["course"], got["cooking_method"]) == ("main", "국·탕")
+    steamed = combo | {"name": "소고기찜과 검은콩수제비", "cooking_type": "찜"}
+    assert menu_class.classify(steamed, record, KINDS)["course"] == "side"
+
+
+def test_one_protein_kind_split_over_rows_counts_together():
+    """떡갈비찜: 돼지고기 50 + 쇠고기 30 (육류 80) outweigh 가래떡 60; vegetables never add up."""
+    kinds = KINDS | {"pork": "육류", "rice_cake": "곡류·면·떡", "onion": "채소"}
+    combo, record = _combo("떡갈비찜", "반찬", [("pork", 50), ("beef", 30), ("rice_cake", 60)])
+    got = menu_class.classify(combo, record, kinds)
+    assert (got["course"], got["main_ingredient_id"]) == ("main", "pork")
+    combo, record = _combo("소고기채소볶음", "반찬", [("beef", 60), ("radish", 50), ("onion", 50)])
+    assert menu_class.classify(combo, record, kinds)["main_ingredient_id"] == "beef"
+
+
+def test_a_cooking_liquid_is_not_the_main_ingredient():
+    """오렌지주스 200 g marinates 닭가슴살 150 g; it counts only when nothing else is weighed."""
+    kinds = KINDS | {"juice": "과일"}
+    combo, record = _combo("닭가슴살스테이크", "반찬", [("beef", 150), ("juice", 200)])
+    combo["ingredients"][1]["name"] = "오렌지주스"
+    assert menu_class.classify(combo, record, kinds)["course"] == "main"
+    combo["ingredients"] = combo["ingredients"][1:]
+    assert menu_class.classify(combo, record, kinds)["main_ingredient_id"] == "juice"
+
+
+def test_keep_reads_only_the_dish_after_a_side_part():
+    combo, record = _combo("매실장아찌와 과메기구이", "반찬", [("cod", 60)])
+    got = menu_class.classify(combo, record, KINDS)
+    assert (got["keep"], got["course"]) == (False, "main")
+    combo, record = _combo("과메기를 곁들인 무장아찌", "반찬", [("cod", 60)])
+    assert menu_class.classify(combo, record, KINDS)["keep"] is True
 
 
 def test_unweighed_menu_uses_the_ai_main_ingredient():
@@ -315,3 +358,64 @@ def test_shipped_records_match_the_menus_they_read():
         key = (record["combo_id"], record["version"])
         assert hashes.get(key) == record["content_sha256"], key
     catalog_module.load_catalog(include_imported=True)
+
+
+def test_a_protein_kind_total_wins_a_tie_with_a_later_heavier_row():
+    """육류 50 + 30 = 80 ties 가래떡 80 listed after: the earlier (protein) row wins."""
+    kinds = KINDS | {"pork": "육류", "rice_cake": "곡류·면·떡"}
+    combo, record = _combo("떡갈비찜", "반찬", [("pork", 50), ("beef", 30), ("rice_cake", 80)])
+    got = menu_class.classify(combo, record, kinds)
+    assert (got["course"], got["main_ingredient_id"]) == ("main", "pork")
+
+
+def test_only_a_weighed_liquid_keeps_the_weight_basis():
+    """주스 is the only weighed row: weight, not the AI pick; an unweighed 두유 asks nothing."""
+    kinds = KINDS | {"juice": "과일", "soymilk": "두부·콩"}
+    combo, record = _combo("감자냉채", "반찬", [("juice", 2)])
+    combo["ingredients"][0]["name"] = "파인애플주스"
+    combo["ingredients"].append(
+        {"ingredient_id": "soymilk", "name": "두유", "amount": {"unit": "컵"}}
+    )
+    got = menu_class.classify(combo, record | {"main_ingredient_id": "radish"}, kinds)
+    assert (got["main_ingredient_id"], got["main_ingredient_basis"]) == ("juice", "weight")
+
+
+def test_every_shipped_liquid_name_is_listed():
+    """A new 딸기우유·아몬드 밀크 must join LIQUIDS (or this list of solids) before it ships."""
+    solids = {"사워크림", "크림치즈"}  # spooned, not poured
+    looks_liquid = re.compile(r"우유|두유|주스|쥬스|즙|크림|밀크")
+    kinds = menu_class.ingredient_kinds()
+    catalog = catalog_module.load_catalog(include_imported=True)
+    missing = (
+        {
+            row["name"]
+            for combo in catalog.combos
+            if combo.get("menu_class")
+            for row in combo["ingredients"]
+            if looks_liquid.search(row["name"])
+            and kinds.get(row["ingredient_id"]) not in menu_class.NOT_MAIN_KINDS
+        }
+        - menu_class.LIQUIDS
+        - solids
+    )
+    assert not missing, f"add to menu_class.LIQUIDS or the solids here: {sorted(missing)}"
+
+
+def test_a_whole_bean_salad_is_a_side_but_tofu_salad_stays_main():
+    """완두콩·병아리콩 샐러드 goes beside a 주찬 (주덕초, KAIST menus); 두부 salad is rule 5."""
+    kinds = KINDS | {"chickpea": "두부·콩", "tofu": "두부·콩", "tangerine": "과일"}
+    combo, record = _combo("감귤콩샐러드", "반찬", [("chickpea", 28), ("tangerine", 20)])
+    combo["ingredients"][0]["name"] = "병아리콩"
+    assert menu_class.classify(combo, record, kinds)["course"] == "side"
+    combo, record = _combo("두부채소샐러드", "반찬", [("tofu", 100), ("radish", 50)])
+    combo["ingredients"][0]["name"] = "두부"
+    assert menu_class.classify(combo, record, kinds)["course"] == "main"
+    combo, record = _combo("서리태두부 샐러드", "반찬", [("tofu", 60), ("radish", 50)])
+    combo["ingredients"][0]["name"] = "두부(서리태)"
+    assert menu_class.classify(combo, record, kinds)["course"] == "main"
+    combo, record = _combo("유부샐러드", "반찬", [("tofu", 60), ("radish", 50)])
+    combo["ingredients"][0]["name"] = "유부"
+    assert menu_class.classify(combo, record, kinds)["course"] == "main"
+    combo, record = _combo("물파래콩전", "반찬", [("chickpea", 50)])
+    combo["ingredients"][0]["name"] = "노란콩"
+    assert menu_class.classify(combo, record, kinds)["course"] == "main"

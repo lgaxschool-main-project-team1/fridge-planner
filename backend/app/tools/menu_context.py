@@ -8,6 +8,7 @@ from typing import Any
 from app.db.connection import open_mysql
 from app.db.dinner_plans import read_recent_confirmed_menu_ids
 from app.db.households.challenge import read_challenge
+from app.db.households.consents import require_service_consent
 from app.db.households.favorite_menus import read_favorite_menus
 from app.db.households.meal_source import read_child_meal_source_ids
 from app.db.households.profiles import read_profile_menu_conditions, read_recommendation_child_ids
@@ -43,6 +44,10 @@ def build_menu_context(
     week_start = day - timedelta(days=7)
 
     with open_mysql() as connection:
+        # Hold the household row until the profile and history reads finish.
+        connection.begin()
+        with closing(connection.cursor()) as cursor:
+            require_service_consent(cursor, household_id, lock=True)
         allergy_conditions = read_profile_menu_conditions(connection, household_id=household_id)
         child_ids = []
         if child_id is None or recent_menu_ids is None or school_source_id is None:
@@ -90,6 +95,8 @@ def build_menu_context(
                 today_rows[source_id] = read_confirmed_school_meals(
                     connection, household_id=household_id, source_id=source_id, start=day, end=day
                 )
+
+        connection.commit()
 
     current_conditions = {**conditions, **allergy_conditions}
     today = [row for row in schedules if row["date"] == day.isoformat()]

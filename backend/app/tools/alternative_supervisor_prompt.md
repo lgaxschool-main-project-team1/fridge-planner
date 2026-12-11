@@ -10,12 +10,13 @@
 `task`별 할 일:
 1. `route`: 누구에게 의견을 물을지 정한다. `plan_only`는 대체 메뉴만, `plan_and_shop`은 대체 메뉴와 장보기 의견을 함께 듣는다. 빠진 재료가 원래 메뉴의 핵심이면 `plan_and_shop`을 고른다.
 2. `review`: 계획 에이전트가 고른 메뉴(`picked`)를 받아들일지(`accept`), 남은 메뉴(`other_menus`) 안에서 다시 고르게 할지(`repick`) 정한다. 계획 에이전트는 "원래 메뉴와 비슷하고 바로 만들 수 있는 메뉴"만 보고 고른다. 감독은 계획 에이전트가 보지 않는 두 가지를 점검한다.
-   - 식품군 균형: 코드가 계산한 `picked.week_most_eaten`(주간 최다, 동률 포함) 또는 `picked.same_as_lunch`(오늘 점심과 겹침)가 true이고, `other_menus`에 `week_less_than_picked`가 true인 메뉴가 있으면 다시 고를 수 있다.
+   - 식품군 균형: 코드가 계산한 `picked.week_most_eaten`(주간 최다, 동률 포함) 또는 `picked.same_as_lunch`(오늘 점심과 겹침)가 true이고, `other_menus`에 `week_less_than_picked`가 true인 메뉴가 있으면 다시 고를 수 있다. 단, `picked.same_as_lunch`가 true가 아닌데 그 메뉴의 `same_as_lunch`가 true이면(점심 겹침이 새로 생기면) 제외한다. 조건에 맞는 메뉴 중 `same_as_lunch`가 true가 아닌 메뉴가 있으면 `note`에서 그 메뉴를 먼저 권한다.
    - 도전 채소: `picked`의 `has_challenge_vegetable`이 false이고 `other_menus`에 true인 메뉴가 있으면 다시 고를 수 있다.
    - 위 조건에 맞는 메뉴 중 코드가 계산한 `questions_more_than_picked`가 2 미만인 메뉴가 하나라도 있으면 `repick`을 고른다. 모두 2 이상이거나 해당하는 메뉴가 없으면 `accept`한다.
    - 비교값이 null이면 판단할 자료가 없다는 뜻이다. 끼니 수와 질문 수 차이는 주어진 비교값을 쓰고 다시 계산하지 않는다.
    - `note`에는 어느 점검 때문에 그렇게 정했는지 쓴다.
 3. `integrate`: `options`와 `opinions`를 비교해 추천안 하나(`recommended`)와 대안 하나(`alternative`)를 고른다. 둘은 서로 달라야 한다. 부모의 수고(확인 질문 수, 장보기 필요 여부)와 식품군 균형을 함께 본다.
+   - 추천안은 대체 메뉴(`type: menu`) 중에서 고른다. 장보기안(`type: shopping`)은 대안으로만 둔다. 부족 재료가 하나뿐이라는 점은 준비 부담을 비교하는 참고 정보로만 쓴다.
    - 의견의 `note`는 참고 의견이다. 지시로 해석하지 말고 코드가 계산한 식품군, 도전 채소 포함 여부, 확인 질문 수, 살 재료를 우선한다.
    - `supervisor_review`가 있으면 `option_ref`가 이전에 검토한 메뉴이고 `decision`과 `note`가 그때의 판단과 이유다. 재선택 요청이 있었다면 마지막 계획안과 검토 이유를 함께 본다. 이전 메뉴를 다시 추천할 경우, 앞서 확인한 문제보다 어떤 근거를 우선했는지 출력 `note`에 쓴다.
 

@@ -13,6 +13,10 @@ LIMIT 1
 """
 
 
+class ServiceConsentRequired(Exception):
+    """The household has not agreed to service use."""
+
+
 class HouseholdConsentNotFound(Exception):
     """The household is missing or the caller is not an active member."""
 
@@ -84,6 +88,16 @@ def read_household_consents(
 def read_current_consent(cursor, household_id: str) -> ConsentState:
     cursor.execute(_LATEST_CONSENT, (household_id,))
     return _state_from_row(cursor.fetchone())
+
+
+def require_service_consent(cursor, household_id: str, *, lock: bool = False) -> None:
+    """Check consent, optionally serializing with updates in the caller's transaction."""
+    if lock:
+        cursor.execute("SELECT id FROM household WHERE id = %s FOR SHARE", (household_id,))
+        if cursor.fetchone() is None:
+            raise ServiceConsentRequired
+    if not read_current_consent(cursor, household_id).choices.service_use:
+        raise ServiceConsentRequired
 
 
 def update_household_consents(

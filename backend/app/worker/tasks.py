@@ -1,6 +1,7 @@
 """Run queued and resuming dinner jobs using the local MySQL integration."""
 
 from collections.abc import Callable
+from contextlib import closing
 from typing import Any
 from uuid import UUID
 
@@ -9,6 +10,7 @@ from langgraph.types import Command
 
 from app.db.checkpointer import open_mysql_checkpointer
 from app.db.connection import open_mysql
+from app.db.households.consents import require_service_consent
 from app.graphs.registry import build_graph
 from app.jobs.execution import run_pending_job
 from app.jobs.worker_claim import ClaimedJob
@@ -22,6 +24,9 @@ def register_job_task(
     tools_for_job: Callable[[ClaimedJob], Any],
 ) -> None:
     def invoke_graph(job: ClaimedJob, response: dict[str, Any] | None) -> dict[str, Any]:
+        if job.graph == "dinner_plan":
+            with open_mysql() as connection, closing(connection.cursor()) as cursor:
+                require_service_consent(cursor, job.household_id)
         with open_mysql_checkpointer() as saver:
             # R2 registry: the stored graph name picks the builder (unknown -> ValueError).
             graph = build_graph(job.graph, tools_for_job(job), checkpointer=saver)
