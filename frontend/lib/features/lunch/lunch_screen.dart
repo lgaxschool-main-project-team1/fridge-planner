@@ -20,8 +20,11 @@ const _wd = ['', '월', '화', '수', '목', '금', '토', '일'];
 /// (`GET /households/{hid}/school-meals?child_id=`, 그래프 C). 형제가 다른 기관에 다닐 수 있다.
 /// 부모는 여기서 아이별 출처를 정하고 NEIS·식단표 사진으로 급식을 가져온다(확인한 급식만 저장).
 class LunchScreen extends StatefulWidget {
-  const LunchScreen({super.key, this.kidId});
+  const LunchScreen({super.key, this.kidId, this.initialDate});
   final String? kidId;
+
+  /// 처음 고를 날짜. 홈 급식 카드에서 열면 카드가 보여 준 날짜다. 없으면 오늘.
+  final DateTime? initialDate;
   @override
   State<LunchScreen> createState() => _LunchScreenState();
 }
@@ -49,9 +52,10 @@ class _LunchScreenState extends State<LunchScreen> {
     final m = AppScope.read(context);
     _kid ??= widget.kidId ?? (m.kids.isEmpty ? null : m.kids.first.id);
     if (!_inited) {
-      _sel = m.today;
-      _year = m.today.year;
-      _month = m.today.month;
+      final d = widget.initialDate ?? m.today;
+      _sel = DateTime(d.year, d.month, d.day); // 달력 칸(DateTime(y, m, d))과 같게 맞춘다
+      _year = _sel.year;
+      _month = _sel.month;
       _photoImport = _photoImportFor(m, _kid);
       _inited = true;
       _refresh();
