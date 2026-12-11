@@ -220,6 +220,33 @@ void main() {
           ]),
           {common});
     });
+
+    test('top3SubLine: 겹친 팁이라도 식품군이 없으면 팁을 두고, 팁도 식품군도 없으면 줄을 비운다(#385 리뷰)', () {
+      final rep = {common};
+      expect(top3SubLine({'child_tip': split, 'main_food_group': '채소'}, rep), (split, true));
+      expect(top3SubLine({'child_tip': common, 'main_food_group': '단백질'}, rep), ('단백질 식품군', false));
+      expect(top3SubLine({'child_tip': common, 'main_food_group': null}, rep), (common, true));
+      expect(top3SubLine({'child_tip': common, 'main_food_group': ' '}, rep), (common, true));
+      expect(top3SubLine({'child_tip': null, 'main_food_group': '채소'}, rep), ('채소 식품군', false));
+      expect(top3SubLine({'child_tip': null, 'main_food_group': null}, rep), isNull);
+      expect(top3SubLine({'child_tip': '', 'main_food_group': ''}, rep), isNull);
+    });
+
+    testWidgets('식품군이 없는 후보 줄에 빈 "식품군"만 보이지 않는다(#385 리뷰)', (tester) async {
+      final m = AppModel(await _session(savedJob: 'a1', options: [
+        {'candidate_id': 'c1', 'name': '새우 두부 계란찜', 'is_new': true, 'child_tip': common, 'main_food_group': '단백질'},
+        {'candidate_id': 'c2', 'name': '호박 고구마 스프', 'is_new': true, 'child_tip': common, 'main_food_group': null},
+        {'candidate_id': 'c3', 'name': '두부 채소 카레', 'is_new': true, 'child_tip': null},
+      ]));
+      addTearDown(m.dispose);
+      await _pumpPhone(tester, m);
+
+      expect(tester.takeException(), isNull);
+      expect(find.text(' 식품군'), findsNothing);
+      expect(find.text('식품군'), findsNothing);
+      expect(find.text('단백질 식품군'), findsOneWidget); // 겹친 팁 → 식품군
+      expect(find.text(common), findsOneWidget, reason: '식품군이 없는 c2는 겹친 팁이라도 그대로 둔다');
+    });
   });
 
   testWidgets('기본값에서는 부모 홈에 \'+ 반찬 찾기\'를 숨긴다(#354, 12/14 제출 시연)', (tester) async {
