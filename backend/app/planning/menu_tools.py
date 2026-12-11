@@ -447,7 +447,7 @@ class R3MenuTools:
             "child_tip": _child_tip(combo) if cond.servings["children"] else None,
             # Team cooked this version (verified); False for data-reviewed menus the
             # #375 switch adds, so A4·A7 can mark them "조리 확인 전".
-            "cooking_confirmed": combo["status"] == "verified",
+            "cooking_confirmed": _cooking_confirmed(combo),
             "photo_targets": photo_targets,
             "manual_ingredients": [row for row in targets.values() if row not in photo_targets],
             "needs_confirmation": confirm,
@@ -527,7 +527,13 @@ class R3MenuTools:
                     }
                 )
                 continue
-            kept.append({**saved, **self._condition_fields(combo, cond, confirm)})
+            kept.append(
+                {
+                    **saved,
+                    "cooking_confirmed": _cooking_confirmed(combo),
+                    **self._condition_fields(combo, cond, confirm),
+                }
+            )
         return {"candidates": kept, "dropped": dropped}
 
     def _score(self, combo, cond, confirm, favorites, recent, counts, last):
@@ -1372,7 +1378,7 @@ class R3MenuTools:
                 "version": combo["version"],
                 "name": combo["name"],
                 "main_food_group": MAIN_FOOD_GROUPS.get(combo["main_category"]),
-                "cooking_confirmed": combo["status"] == "verified",
+                "cooking_confirmed": _cooking_confirmed(combo),
                 "time_measured": (combo.get("time") or {}).get("measured") is True,
                 "child_split": child_split_status(combo),
                 # #316 facts; None until the menu is classified.
@@ -1692,6 +1698,13 @@ def _not_ready(item, menus):
     if not menus.get(item["name"]):
         return "menu_pending"
     return None
+
+
+def _cooking_confirmed(combo):
+    """Whether the team cooked this menu version (``verified``). Data-reviewed menus
+    offered with ``ONEEAT_DINNER_REVIEWED_MENUS`` are ``False``: the app marks them
+    '조리 확인 전' (#375)."""
+    return combo["status"] == "verified"
 
 
 def _side_place(combo):
