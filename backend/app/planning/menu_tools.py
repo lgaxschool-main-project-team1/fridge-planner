@@ -321,6 +321,10 @@ class R3MenuTools:
         are menus already shown in this job (parent refresh); ``exhausted`` is true
         when menus pass the filters but every one of them was already shown.
 
+        ``conditions["confirmed_menus"]`` (menu ID to version, #386) marks candidates
+        ``family_confirmed`` and puts them before the other non-recent menus. It never
+        adds or drops an eligible menu; missing records mean ``False`` ("확인 필요 후보").
+
         ``stock`` (#348·#351, off until the graph passes it) is the fridge as the
         parent confirmed it: rows ``{ingredient_id, present}`` with ``present`` true,
         false or null. The caller drops stale confirmations. When given, each
@@ -435,7 +439,9 @@ class R3MenuTools:
             )
         else:
             selected = not_recent
-        selected += repeats
+        # #386: family-confirmed menus (일반 추천) come before "확인 필요 후보"; the order
+        # above stays inside each group. Recent menus still only fill empty places.
+        selected = sorted(selected, key=lambda item: not item["family_confirmed"]) + repeats
         result = {
             "candidates": selected[:CANDIDATE_LIMIT],
             "rejected": rejected,
@@ -465,6 +471,10 @@ class R3MenuTools:
             # Team cooked this version (verified); False for data-reviewed menus the
             # #375 switch adds, so A4·A7 can mark them "조리 확인 전".
             "cooking_confirmed": _cooking_confirmed(combo),
+            # #386: True only for this family's valid record of this version with no
+            # open check today. Anything else is shown as "확인 필요 후보".
+            "family_confirmed": not confirm
+            and cond.confirmed_menus.get(combo["combo_id"]) == combo["version"],
             "photo_targets": photo_targets,
             "manual_ingredients": [row for row in targets.values() if row not in photo_targets],
             "needs_confirmation": confirm,
