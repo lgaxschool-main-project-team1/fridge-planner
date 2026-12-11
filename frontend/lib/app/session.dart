@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
@@ -24,7 +26,12 @@ class Session extends ChangeNotifier {
   Session._(this.prefs, {http.Client? client}) {
     keys = IdempotencyKeys(prefs);
     api = OneEatApi(
-        ApiClient(baseUrl: AppConfig.apiBase, token: () async => _token, onUnauthorized: _onUnauthorized, client: client),
+        ApiClient(
+            baseUrl: AppConfig.apiBase,
+            token: _currentToken,
+            onUnauthorized: _onUnauthorized,
+            refresher: _refreshAccess,
+            client: client),
         keys);
   }
 
@@ -41,6 +48,8 @@ class Session extends ChangeNotifier {
   static const _secure = FlutterSecureStorage();
   static const _tokenKey = 'oneeat_access_token';
   static const _tokenExpKey = 'oneeat_access_token_exp';
+  /// 이 기기의 로그인을 유지하는 갱신 토큰. 보안 저장소에만 두고 로그·화면에 남기지 않는다.
+  static const _refreshKey = 'oneeat_refresh_token';
 
   AppMode mode = AppMode.none;
   String? _token;
@@ -67,8 +76,11 @@ class Session extends ChangeNotifier {
     if (saved == 'live') {
       final exp = int.tryParse(await _secure.read(key: _tokenExpKey) ?? '');
       final t = await _secure.read(key: _tokenKey);
-      if (t != null && exp != null && DateTime.now().millisecondsSinceEpoch < exp) {
+      final fresh = exp != null && DateTime.now().millisecondsSinceEpoch < exp;
+      // 액세스 토큰이 만료돼도 갱신 토큰이 있으면 로그인을 유지한다. 첫 요청의 401에서 새 토큰을 받는다.
+      if (t != null && (fresh || await _secure.read(key: _refreshKey) != null)) {
         _token = t;
+        _tokenExpMs = exp;
         mode = AppMode.live;
         try {
           await loadHousehold();
@@ -115,17 +127,24 @@ class Session extends ChangeNotifier {
       throw ApiException(0, message: '카카오 ID 토큰을 받지 못했어요(OpenID Connect 설정 확인 필요).');
     }
     stillWanted();
-    final (token, expiresIn) = await api.kakaoLogin(idToken, nonce);
+    final tokens = await api.kakaoLogin(idToken, nonce);
     stillWanted();
-    _token = token;
-    await _secure.write(key: _tokenKey, value: token);
-    await _secure.write(
-        key: _tokenExpKey, value: '${DateTime.now().add(Duration(seconds: expiresIn - 30)).millisecondsSinceEpoch}');
+    if (tokens.refreshToken == null) await _secure.delete(key: _refreshKey);
+    await _saveTokens(tokens);
     mode = AppMode.live;
     sessionExpired = false;
     await prefs.setString('mode', 'live');
     await loadHousehold();
     notifyListeners();
+  }
+
+  /// 테스트 전용: 카카오 로그인 없이 새 로그인 세션을 시작한 상태로 만든다.
+  @visibleForTesting
+  void debugStartLiveSession(String token) {
+    _loginGen++;
+    _replacedByRefresh.clear();
+    _token = token;
+    mode = AppMode.live;
   }
 
   Future<void> loadHousehold() async {
@@ -173,12 +192,74 @@ class Session extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> _saveTokens(AuthTokens tokens) async {
+    // 갱신 토큰은 한 번 쓰면 바뀌므로 새 값을 먼저 저장한다.
+    final refresh = tokens.refreshToken;
+    if (refresh != null) await _secure.write(key: _refreshKey, value: refresh);
+    final previous = _token;
+    if (previous != null) _replacedByRefresh.add(previous);
+    _token = tokens.accessToken;
+    _tokenExpMs = DateTime.now().add(Duration(seconds: tokens.expiresIn - 30)).millisecondsSinceEpoch;
+    await _secure.write(key: _tokenKey, value: tokens.accessToken);
+    await _secure.write(key: _tokenExpKey, value: '$_tokenExpMs');
+  }
+
+  Future<String?>? _refreshing;
+  int? _tokenExpMs;
+
+  /// 같은 로그인 안에서 갱신으로 바뀐 이전 액세스 토큰. 이 토큰으로 보낸 요청의 401만 새 토큰으로 다시 보낸다.
+  /// 로그아웃 뒤 다른 계정으로 로그인했다면 이전 세션 요청을 새 계정 토큰으로 보내지 않는다(PR #232 원칙).
+  final Set<String> _replacedByRefresh = {};
+
+  /// 요청에 붙일 토큰. 만료 시각이 지났으면 먼저 갱신해 큰 사진 업로드가 401 뒤 다시 전송되지 않게 한다.
+  Future<String?> _currentToken() async {
+    final t = _token;
+    final exp = _tokenExpMs;
+    if (t == null || exp == null || DateTime.now().millisecondsSinceEpoch < exp) return t;
+    try {
+      return await _refreshAccess(t) ?? _token;
+    } on ApiException {
+      return _token; // 일시 오류면 기존 토큰으로 보내고, 401이면 그때 다시 처리한다
+    }
+  }
+
+  /// 401을 받은 요청을 위해 액세스 토큰을 갱신한다. 동시에 여러 요청이 401을 받아도 갱신은 한 번만 한다.
+  /// 거부되면 null(다시 로그인), 네트워크·서버 일시 오류는 예외로 올려 세션을 유지한다.
+  Future<String?> _refreshAccess(String staleToken) {
+    final current = _token;
+    if (current == null) return Future.value(null);
+    if (current != staleToken) {
+      // 다른 요청이 이미 갱신했으면 새 토큰으로, 다른 로그인 세션의 요청이면 다시 보내지 않는다.
+      return Future.value(_replacedByRefresh.contains(staleToken) ? current : null);
+    }
+    return _refreshing ??= _refreshOnce().whenComplete(() => _refreshing = null);
+  }
+
+  Future<String?> _refreshOnce() async {
+    final gen = _loginGen;
+    final refresh = await _secure.read(key: _refreshKey);
+    if (refresh == null) return null;
+    final AuthTokens tokens;
+    try {
+      tokens = await api.refreshLogin(refresh);
+    } on ApiException catch (e) {
+      // 네트워크·요청 한도·서버 일시 오류는 세션을 유지한다. 거부(401)나 갱신을 모르는 이전 서버(404)는 다시 로그인한다.
+      if (e.retryable || e.status >= 500) rethrow;
+      return null;
+    }
+    // 갱신 중 로그아웃·다른 로그인이 일어났으면 결과를 저장하지 않는다.
+    if (gen != _loginGen || _token == null) return null;
+    await _saveTokens(tokens);
+    return _token;
+  }
+
   /// 인증이 필요한 API의 401: 토큰을 지우고 다시 로그인하게 한다.
   void _onUnauthorized(String? tokenUsed) {
     // 다른(이전) 토큰으로 보낸 요청의 401은 현재 세션을 끊지 않는다.
     if (_token == null || tokenUsed != _token) return;
     _token = null;
     _secure.delete(key: _tokenKey);
+    _secure.delete(key: _refreshKey);
     // 다른 가구 계정으로 다시 로그인해도 이전 가구 정보가 남지 않게 비운다.
     _clearHousehold();
     sessionExpired = true;
@@ -189,6 +270,8 @@ class Session extends ChangeNotifier {
 
   void _clearHousehold() {
     _loginGen++;
+    _replacedByRefresh.clear();
+    _tokenExpMs = null;
     me = null;
     householdId = null;
     role = null;
@@ -198,9 +281,13 @@ class Session extends ChangeNotifier {
   }
 
   Future<void> signOut() async {
+    final refresh = await _secure.read(key: _refreshKey);
     _token = null;
     await _secure.delete(key: _tokenKey);
     await _secure.delete(key: _tokenExpKey);
+    await _secure.delete(key: _refreshKey);
+    // 서버의 기기 세션 종료는 기다리지 않는다. 실패해도 기기에서는 이미 로그아웃됐다.
+    if (refresh != null) unawaited(api.logout(refresh).catchError((Object _) {}));
     _clearHousehold();
     mode = AppMode.none;
     await prefs.remove('mode');

@@ -89,6 +89,8 @@ def test_snapshot_schema_includes_nullable_graph_data():
     [
         ("/auth/kakao/challenge", "post", "200", (503,)),
         ("/auth/kakao", "post", "200", (401, 503)),
+        ("/auth/refresh", "post", "200", (401, 503)),
+        ("/auth/logout", "post", "204", (503,)),
         ("/me", "get", "200", (401, 503)),
         ("/households", "post", "201", (401, 409, 503)),
         ("/households/{hid}", "get", "200", (401, 403, 404, 503)),
