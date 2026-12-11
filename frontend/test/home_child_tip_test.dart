@@ -158,6 +158,24 @@ void main() {
     expect(find.text('+ 반찬 찾기'), findsNothing);
   });
 
+  testWidgets('로그인 부모 홈의 \'추천 메뉴 더 보기\'는 스위치를 켠 빌드에서만 보인다(#360, 12/14 제출 시연)', (tester) async {
+    expect(menuMoreLiveEnabled, isFalse);
+    final model = AppModel(await _session(savedJob: 'a1'));
+    addTearDown(model.dispose);
+    await _pumpPhone(tester, model);
+    expect(find.text('소고기 채소 꼬치구이'), findsOneWidget);
+    expect(find.text('추천 메뉴 더 보기'), findsNothing);
+  });
+
+  testWidgets('스위치를 켜면 로그인 부모 홈에 \'추천 메뉴 더 보기\'가 보인다(제출 이후 격리 앱 확인용)', (tester) async {
+    menuMoreLiveEnabled = true;
+    addTearDown(() => menuMoreLiveEnabled = false);
+    final model = AppModel(await _session(savedJob: 'a1'));
+    addTearDown(model.dispose);
+    await _pumpPhone(tester, model);
+    expect(find.text('추천 메뉴 더 보기'), findsOneWidget);
+  });
+
   for (final outcome in ['detail', 'empty', 'error']) {
     testWidgets('레시피 검색 $outcome 후에도 A4 후보 순서와 선택을 유지한다', (tester) async {
       // 제출 이후 격리 앱 확인용 스위치를 켠 경우
