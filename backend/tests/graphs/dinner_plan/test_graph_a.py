@@ -19,7 +19,7 @@ from graph_a_fakes import (
 )
 from langgraph.checkpoint.memory import InMemorySaver
 
-from app.graphs.graph_a import build_graph_a
+from app.graphs.graph_a import build_graph_a, with_names
 from app.graphs.runner import GraphRunner, InMemoryJobLedger, InvalidAnswer
 from app.planning.menu_tools import R3MenuTools, _presence_index
 
@@ -185,6 +185,18 @@ def test_alternative_screen_offers_menus_and_shopping():
             {"id": "shop", "type": "shopping", "items": [{**TOFU_TO_BUY, "name": "두부"}]},
         ],
     }
+
+
+def test_shopping_rows_leave_out_an_unknown_name():
+    rows = [{"ingredient_id": "tofu", "unit": "g"}, {"ingredient_id": "mystery", "name": None}]
+
+    named = with_names(rows, [{"ingredient_id": "tofu", "name": "두부"}])
+
+    # state.md section 6: a name that is not known is omitted, never sent as null.
+    assert named == [
+        {"ingredient_id": "tofu", "unit": "g", "name": "두부"},
+        {"ingredient_id": "mystery"},
+    ]
 
 
 def test_replacement_menu_asks_only_its_new_ingredient_without_photo():
