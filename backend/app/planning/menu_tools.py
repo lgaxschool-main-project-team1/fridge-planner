@@ -9,7 +9,14 @@ from fractions import Fraction
 from typing import Any
 
 from app.planning import allergens, child_notes
-from app.planning.catalog import PANTRY, Catalog, is_data_reviewed, load_catalog
+from app.planning.catalog import (
+    PANTRY,
+    Catalog,
+    dinner_reviewed_menus_enabled,
+    is_data_reviewed,
+    load_catalog,
+    offerable_menus,
+)
 from app.planning.child_split import STATUSES as CHILD_SPLIT_STATUSES
 from app.planning.child_split import child_split_status
 from app.planning.conditions import ProductFacts, _product_facts, parse
@@ -181,11 +188,25 @@ def _stock_gap(item):
 
 
 class R3MenuTools:
-    def __init__(self, catalog: Catalog | None = None, *, list_catalog: Catalog | None = None):
+    def __init__(
+        self,
+        catalog: Catalog | None = None,
+        *,
+        list_catalog: Catalog | None = None,
+        reviewed_menus: bool | None = None,
+    ):
         self.catalog = catalog if catalog is not None else load_catalog()
         # menu_list may read a wider catalog than recommendations: reviewed recipe menus
         # (#261 PM) join the family pre-check list, while rank_menus keeps ``catalog``.
         self.list_catalog = list_catalog
+        # Dinner pool switch (ONEEAT_DINNER_REVIEWED_MENUS, default off): see catalog.py.
+        self.reviewed_menus = (
+            dinner_reviewed_menus_enabled() if reviewed_menus is None else reviewed_menus
+        )
+
+    def _offerable(self) -> list[dict[str, Any]]:
+        """Menus recommendation, monthly plans and challenges may offer."""
+        return offerable_menus(self.catalog, reviewed=self.reviewed_menus)
 
     def _conditions(self, conditions, excluded_ingredient_ids):
         parsed = parse(conditions, self.catalog)
@@ -309,7 +330,7 @@ class R3MenuTools:
         passed = 0
         counts = dict(food_group_counts or {})
         last = self._latest(recent_list[0]) if scored and recent_list else None
-        for combo in self.catalog.published(("verified",)):
+        for combo in self._offerable():
             menu_id = combo["combo_id"]
             if menu_id in tried:
                 continue
@@ -987,7 +1008,7 @@ class R3MenuTools:
         """
         # A single day-specific school lunch must not filter the whole next month.
         conditions = {**conditions, "school_meal": None}
-        reviewed = len(self.catalog.published(("verified",)))
+        reviewed = len(self._offerable())
         plan = {
             "menus": [],
             "status": "allergy_unconfirmed",
@@ -1589,7 +1610,7 @@ class R3MenuTools:
 
     def _challenge_menus(self, cond):
         menus: dict[str, list[str]] = {}
-        for combo in self.catalog.published(("verified",)):
+        for combo in self._offerable():
             for option in combo["challenge_slot"]["options"]:
                 if self._challenge_passes(combo, cond, option["vegetable"]):
                     menus.setdefault(option["vegetable"], []).append(combo["combo_id"])
@@ -1611,7 +1632,7 @@ class R3MenuTools:
         blocker = self._challenge_blocker(cond)
         if blocker:
             return {**result, "status": blocker}
-        combos = self.catalog.published(("verified",))
+        combos = self._offerable()
         current = cond.challenge_vegetable
         if start_date > as_of:
             return {**result, "status": "invalid_start"}

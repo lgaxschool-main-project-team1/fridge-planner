@@ -6,12 +6,20 @@ Publication policy: for each combo_id only the highest version counts. It is
 searchable when its status is in the allowed statuses (production: verified).
 A retired or newer candidate version therefore hides older verified versions.
 A combination marked ``verified`` must carry cooking evidence, or loading fails.
+
+Dinner recommendation pool (``ONEEAT_DINNER_REVIEWED_MENUS``, default off):
+off offers the latest ``verified`` menus only (#239). On, approved by the PM for the
+12/14 submission and the team beta, also offers main-course menus with a complete
+team data review (seed and converted recipes, the same review rule as the menu list
+API). It never marks a menu cooked or ``verified``; allergy and label checks are
+unchanged.
 """
 
 import copy
 import datetime as dt
 import hashlib
 import json
+import os
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -21,6 +29,8 @@ from typing import Any
 from app.planning import allergens
 
 DATA_DIR = Path(__file__).parent / "data"
+
+DINNER_REVIEWED_MENUS_ENV = "ONEEAT_DINNER_REVIEWED_MENUS"
 
 # Seasonings a photo cannot track. They are assumed on hand but still need a
 # confirmed product label when processed.
@@ -361,3 +371,29 @@ def load_catalog(
     )
     check(catalog)
     return catalog
+
+
+def dinner_reviewed_menus_enabled() -> bool:
+    """Whether dinner recommendation also offers data-reviewed menus (default off)."""
+    return os.environ.get(DINNER_REVIEWED_MENUS_ENV, "").strip().lower() == "on"
+
+
+def load_dinner_catalog() -> Catalog:
+    """The catalog dinner recommendation reads: converted recipes only when switched on."""
+    return load_catalog(include_imported=dinner_reviewed_menus_enabled())
+
+
+def offerable_menus(catalog: Catalog, *, reviewed: bool) -> list[dict[str, Any]]:
+    """Latest menu versions dinner recommendation may offer.
+
+    ``reviewed`` off: ``verified`` only. On: ``verified`` plus main-course menus whose
+    team data review is complete. Side dishes never become the dinner main.
+    """
+    if not reviewed:
+        return catalog.published(("verified",))
+    return [
+        combo
+        for combo in catalog.published(("candidate", "testing", "verified"))
+        if combo["status"] == "verified"
+        or (is_data_reviewed(combo) and (combo.get("menu_class") or {}).get("course") == "main")
+    ]

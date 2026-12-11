@@ -25,7 +25,7 @@ from app.db.households.challenge import (
 )
 from app.db.households.profiles import read_profile_menu_conditions, read_recommendation_child_ids
 from app.jobs.creation import IdempotencyConflict
-from app.planning.catalog import load_catalog
+from app.planning.catalog import load_dinner_catalog
 from app.planning.menu_tools import R3MenuTools
 
 router = APIRouter(prefix="/v1/households/{hid}/challenge", tags=["households"])
@@ -81,7 +81,8 @@ class ChallengeOverview(BaseModel):
 
 @lru_cache(maxsize=1)
 def _tools() -> R3MenuTools:
-    return R3MenuTools(load_catalog())
+    # Same pool as the Worker's dinner recommendation (ONEEAT_DINNER_REVIEWED_MENUS).
+    return R3MenuTools(load_dinner_catalog())
 
 
 def _access_error(hid: UUID, user: AuthenticatedUser | None) -> JSONResponse | None:
