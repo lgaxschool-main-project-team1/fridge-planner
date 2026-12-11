@@ -99,7 +99,14 @@ SIDE_FIELDS = ("menu_id", "version", "name", "place")
 # A8 next step -> outcome word in ``agent_messages`` (#328 rehearsal record).
 RECHECK_OUTCOMES = {"A9": "ok", "A7": "menu_issue", "resolve": "needs_confirmation"}
 # Fields of a replacement menu shown on the A7 screen (R4, proposal).
-ALTERNATIVE_FIELDS = ("menu_id", "name", "is_new", "child_tip", "main_food_group")
+ALTERNATIVE_FIELDS = (
+    "menu_id",
+    "name",
+    "is_new",
+    "child_tip",
+    "main_food_group",
+    "cooking_confirmed",
+)
 
 
 class AlternativeTools(Protocol):

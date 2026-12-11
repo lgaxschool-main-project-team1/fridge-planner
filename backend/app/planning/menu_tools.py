@@ -331,6 +331,7 @@ class R3MenuTools:
                 "name": combo["name"],
                 "is_new": menu_id not in favorites and menu_id not in recent,
                 "main_food_group": MAIN_FOOD_GROUPS.get(combo["main_category"]),
+                "cooking_confirmed": _cooking_confirmed(combo),
                 **self._condition_fields(combo, cond, confirm),
             }
             if fridge is not None:
@@ -485,7 +486,13 @@ class R3MenuTools:
                     }
                 )
                 continue
-            kept.append({**saved, **self._condition_fields(combo, cond, confirm)})
+            kept.append(
+                {
+                    **saved,
+                    "cooking_confirmed": _cooking_confirmed(combo),
+                    **self._condition_fields(combo, cond, confirm),
+                }
+            )
         return {"candidates": kept, "dropped": dropped}
 
     def _score(self, combo, cond, confirm, favorites, recent, counts, last):
@@ -1323,7 +1330,7 @@ class R3MenuTools:
                 "version": combo["version"],
                 "name": combo["name"],
                 "main_food_group": MAIN_FOOD_GROUPS.get(combo["main_category"]),
-                "cooking_confirmed": combo["status"] == "verified",
+                "cooking_confirmed": _cooking_confirmed(combo),
                 "time_measured": (combo.get("time") or {}).get("measured") is True,
                 "child_split": child_split_status(combo),
                 # #316 facts; None until the menu is classified.
@@ -1655,6 +1662,13 @@ def _side_place(combo):
     if facts.get("role") == "side" and facts.get("main_ingredient") == "채소":
         return "vegetable"
     return None
+
+
+def _cooking_confirmed(combo):
+    """Whether the team cooked this menu version (``verified``). Data-reviewed menus
+    offered with ``ONEEAT_DINNER_REVIEWED_MENUS`` are ``False``: the app marks them
+    '조리 확인 전' (#375)."""
+    return combo["status"] == "verified"
 
 
 def _child_tip(combo):

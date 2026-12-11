@@ -79,6 +79,13 @@ def answer(runner, job, value, role="parent"):
     return runner.resume(job.job_id, HOUSEHOLD, role, job.version, value)
 
 
+def test_menu_choice_shows_whether_the_team_cooked_each_menu():
+    # #375: data-reviewed menus are offered before the team cooks them.
+    runner, job = start(FakeTools(candidates=[{**CANDIDATE, "cooking_confirmed": False}]))
+
+    assert [o["cooking_confirmed"] for o in job.pending["options"]] == [False]
+
+
 def test_waits_for_menu_choice_with_screen_fields_only():
     runner, job = start(FakeTools())
 
@@ -92,6 +99,8 @@ def test_waits_for_menu_choice_with_screen_fields_only():
                 "is_new": False,
                 "child_tip": "카레 가루 넣기 전 아이 몫을 덜어 주세요.",
                 "main_food_group": "grain",
+                # The fake candidate has no field, like options saved before #375.
+                "cooking_confirmed": None,
             }
         ],
         "cannot_cook_option": True,

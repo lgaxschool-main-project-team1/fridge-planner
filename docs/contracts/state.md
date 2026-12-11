@@ -154,7 +154,7 @@ resuming ──(일정 시간 초과)──> waiting 또는 재등록   # 복구
 
 | `pending_type` | 그래프 지점 | 응답 `data` | 응답 가능 역할 |
 | --- | --- | --- | --- |
-| `choose_menu` | A4 통과 후보 최대 3개 + 요리 못 해요(1개만 통과하면 그 1개 + 요리 못 해요) | `{"candidate_id": "<후보 id>"}`, 요리 못 해요는 `{"cannot_cook": true}` | 부모 |
+| `choose_menu` | A4 통과 후보 최대 3개 + 요리 못 해요(1개만 통과하면 그 1개 + 요리 못 해요). 선택지는 `candidate_id`·`name`·`is_new`·`child_tip`·`main_food_group`·`cooking_confirmed`(팀 직접 조리 확인 여부, 이전 대기 화면은 `null`) | `{"candidate_id": "<후보 id>"}`, 요리 못 해요는 `{"cannot_cook": true}` | 부모 |
 | `choose_substitute` | A4a 검증된 대체 상품 1개. 대기 데이터 `product`에 표시할 상품과 서버가 확인한 라벨 해시를 담는다 | `{"accepted": bool}` | 부모 |
 | `approve_substitute` | A4a 최신 성분 재검사를 통과한 상품의 최종 승인. 대기 데이터는 같은 `product` 형식 | `{"approved": bool}` | 부모 |
 | `submit_fridge_image` | A5 재료 사진 요청·재촬영 | `{"image_id"}` | 부모 (구성원 허용 여부 확인 필요) |

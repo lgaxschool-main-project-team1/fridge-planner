@@ -48,7 +48,15 @@ from app.graphs.state import CommonState
 
 # Fields shown on the A4 screen. Photo targets stay in state for A5; the parent
 # sees only what is needed to choose (R4 screen, proposal).
-CHOICE_FIELDS = ("candidate_id", "name", "is_new", "child_tip", "main_food_group")
+# ``cooking_confirmed`` is None for options saved before #375; the app shows no mark then.
+CHOICE_FIELDS = (
+    "candidate_id",
+    "name",
+    "is_new",
+    "child_tip",
+    "main_food_group",
+    "cooking_confirmed",
+)
 
 # Food groups used for the A4 guide (R3 school-menu rules, #80), in screen order.
 FOOD_GROUPS = ("곡류", "단백질", "채소", "과일", "유제품")
