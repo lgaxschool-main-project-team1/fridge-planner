@@ -6,6 +6,13 @@ import '../../core/widgets.dart';
 import '../../data/models.dart';
 import '../../data/oneeat_api.dart';
 import '../../data/stock_check.dart';
+import '../dinner/photo_picker.dart';
+import 'stock_scan.dart';
+
+/// '냉장고 사진으로 등록'(A0, #370) 노출 여부. 12/14 제출 시연에서는 끈다(#352, #338 38쪽).
+/// 격리 확인 때만 `--dart-define=ONEEAT_STOCK_SCAN=true`로 켜고 서버도 `ONEEAT_STOCK_SCAN=on`이어야 한다.
+/// 테스트에서는 이 값을 바꿔 확인한다.
+bool showStockScan = const bool.fromEnvironment('ONEEAT_STOCK_SCAN');
 
 class StockScreen extends StatefulWidget {
   const StockScreen({super.key, required this.api, required this.householdId});
@@ -22,6 +29,8 @@ class _StockScreenState extends State<StockScreen> {
   late Future<List<Json>> _stock;
   Future<List<Json>>? _search;
   bool _saving = false;
+  bool _scanning = false;
+  String? _pendingScanJob; // 제한 시간 안에 끝나지 않은 사진 인식 작업
 
   @override
   void initState() {
@@ -115,6 +124,58 @@ class _StockScreenState extends State<StockScreen> {
     );
   }
 
+  /// 냉장고 사진 1장 → 재료 제안 → 부모가 고른 재료만 등록(#329).
+  Future<void> _scan(Map<String, Json> registered) async {
+    if (_saving || _scanning) return;
+    final file = await pickPhoto(
+      context,
+      note: '냉장고 안이 잘 보이게 찍어 주세요. 사람 얼굴은 나오지 않게 해 주세요.',
+    );
+    if (file == null || !mounted) return;
+    await _runScan(registered, () => scanFridgePhoto(widget.api, widget.householdId, file));
+  }
+
+  /// 오래 걸린 사진 인식 작업의 결과를 같은 작업으로 다시 확인한다(새 Vision 호출 없음).
+  Future<void> _resumeScan(Map<String, Json> registered) async {
+    final jobId = _pendingScanJob;
+    if (jobId == null || _saving || _scanning) return;
+    await _runScan(registered, () => waitStockScan(widget.api, widget.householdId, jobId));
+  }
+
+  Future<void> _runScan(Map<String, Json> registered, Future<Json> Function() scan) async {
+    setState(() => _scanning = true);
+    Json result;
+    try {
+      result = await scan();
+    } on ApiException catch (error) {
+      if (mounted) {
+        setState(() => _scanning = false);
+        _notify(error.userMessage);
+      }
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _scanning = false;
+      _pendingScanJob = result['status'] == 'pending' ? result['job_id'] as String? : null;
+    });
+    if (result['status'] != 'ok') {
+      _notify(stockScanProblem(result));
+      return;
+    }
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => StockScanReviewScreen(
+          api: widget.api,
+          householdId: widget.householdId,
+          result: result,
+          registered: registered,
+        ),
+      ),
+    );
+    if (mounted && saved == true) _reload();
+  }
+
   void _notify(String message) {
     ScaffoldMessenger.of(context)
       ..removeCurrentSnackBar()
@@ -149,6 +210,28 @@ class _StockScreenState extends State<StockScreen> {
         return ListView(
           padding: const EdgeInsets.all(20),
           children: [
+            if (showStockScan) ...[
+              OutlinedButton.icon(
+                onPressed: _saving || _scanning ? null : () => _scan(registered),
+                icon: _scanning
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.photo_camera_outlined),
+                label: Text(_scanning ? '사진에서 재료를 찾고 있어요' : '냉장고 사진으로 등록'),
+              ),
+              if (_pendingScanJob != null && !_scanning)
+                TextButton.icon(
+                  onPressed: _saving ? null : () => _resumeScan(registered),
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('사진 결과 다시 보기'),
+                ),
+              const SizedBox(height: 4),
+              Text('사진에서 보인 재료를 골라 등록해요. 고른 재료만 저장돼요.', style: T.c12m),
+              const SizedBox(height: 12),
+            ],
             TextField(
               controller: _query,
               maxLength: 100,

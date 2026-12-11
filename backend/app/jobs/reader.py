@@ -121,7 +121,8 @@ def list_mysql_jobs(
     filters = ["household_id = %s"]
     params: list[Any] = [household_id]
     if not include_monthly_reports:
-        filters.append("graph <> 'monthly_report'")
+        # Parent-only jobs (monthly report, stock scan) stay out of member lists.
+        filters.append("graph NOT IN ('monthly_report', 'stock_scan')")
     if graph is not None:
         filters.append("graph = %s")
         params.append(graph)

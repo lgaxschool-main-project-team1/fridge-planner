@@ -38,6 +38,30 @@ Future<OneEatApi> _api(MockClient client) async {
 }
 
 void main() {
+  testWidgets('사진 재고 등록 버튼은 스위치를 켰을 때만 보인다', (tester) async {
+    final api = await _api(
+      MockClient((request) async {
+        if (request.method == 'GET' && request.url.path == '$_household/stock') {
+          return _json({'items': []});
+        }
+        throw StateError('Unexpected request ${request.url}');
+      }),
+    );
+    addTearDown(() => showStockScan = false);
+
+    for (final on in [false, true]) {
+      showStockScan = on;
+      await tester.pumpWidget(
+        MaterialApp(
+          key: ValueKey(on),
+          home: StockScreen(api: api, householdId: 'home'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('냉장고 사진으로 등록'), on ? findsOneWidget : findsNothing);
+    }
+  });
+
   testWidgets('새로 산 두부의 남은 양만 사진 없이 재고에 기록한다', (tester) async {
     final writes = <Object?>[];
     Map<String, dynamic>? registered;

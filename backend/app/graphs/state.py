@@ -6,7 +6,7 @@ ledger, not here. The LangGraph checkpoint only exists to resume the graph.
 
 from typing import Any, Literal, TypedDict
 
-GraphName = Literal["dinner_plan", "meal_record", "school_meal", "monthly_report"]
+GraphName = Literal["dinner_plan", "meal_record", "school_meal", "monthly_report", "stock_scan"]
 
 
 class CommonState(TypedDict, total=False):

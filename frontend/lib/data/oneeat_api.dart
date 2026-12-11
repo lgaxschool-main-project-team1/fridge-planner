@@ -66,6 +66,14 @@ class OneEatApi {
         body: {'present': present, 'expected_version': expectedVersion, 'quantity': ?quantity});
   }
 
+  /// 냉장고 사진 1장으로 재료 이름을 제안받는 작업을 시작한다(#329). 같은 사진의 재시도는 같은 키.
+  /// 재고는 바뀌지 않고, 부모가 고른 재료만 [putStock]으로 저장한다.
+  Future<String> startStockScan(String hid, String imageId) async {
+    final j = await _once('stock-scan:$hid:$imageId',
+        (k) => c.post('/v1/households/$hid/stock/scans', body: {'image_id': imageId}, idem: k));
+    return '${j['job_id']}';
+  }
+
   Future<Json?> recipeStockUse(String hid, String planId) async =>
       await c.get('/v1/households/$hid/stock/recipe-use/$planId') as Json?;
 

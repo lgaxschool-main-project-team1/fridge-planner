@@ -21,6 +21,8 @@ services:
       ONEEAT_MYSQL_PASSWORD_FILE: /run/secrets/mysql_runtime_password
       ONEEAT_MYSQL_CA_FILE: /run/secrets/mysql_ca
       ONEEAT_JOB_READER: ${ONEEAT_JOB_READER:-memory}
+      # A0 fridge photo -> stock suggestions (#370). Off for the 12/14 demo.
+      ONEEAT_STOCK_SCAN: ${ONEEAT_STOCK_SCAN:-off}
       REDIS_HOST: ${BACKEND_BIND_IP:?BACKEND_BIND_IP is required}
       REDIS_PASSWORD_FILE: /run/secrets/redis_password
       REDIS_CA_FILE: /run/secrets/mysql_ca
