@@ -149,8 +149,20 @@ void main() {
   });
 
 
+  testWidgets('기본값에서는 부모 홈에 \'+ 반찬 찾기\'를 숨긴다(#354, 12/14 제출 시연)', (tester) async {
+    expect(recipeSearchEnabled, isFalse);
+    final model = AppModel(await _session(savedJob: 'a1'));
+    addTearDown(model.dispose);
+    await _pumpPhone(tester, model);
+    expect(find.text('소고기 채소 꼬치구이'), findsOneWidget);
+    expect(find.text('+ 반찬 찾기'), findsNothing);
+  });
+
   for (final outcome in ['detail', 'empty', 'error']) {
     testWidgets('레시피 검색 $outcome 후에도 A4 후보 순서와 선택을 유지한다', (tester) async {
+      // 제출 이후 격리 앱 확인용 스위치를 켠 경우
+      recipeSearchEnabled = true;
+      addTearDown(() => recipeSearchEnabled = false);
       var submissions = 0;
       final session = await _session(
         savedJob: 'a1',
