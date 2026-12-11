@@ -23,7 +23,7 @@ class LunchScreen extends StatefulWidget {
   const LunchScreen({super.key, this.kidId, this.initialDate});
   final String? kidId;
 
-  /// 처음 고를 날짜. 홈 '내일 점심' 카드에서 열면 내일이다(#382 리뷰). 없으면 오늘.
+  /// 처음 고를 날짜. 홈 급식 카드에서 열면 카드가 보여 준 날짜다. 없으면 오늘.
   final DateTime? initialDate;
   @override
   State<LunchScreen> createState() => _LunchScreenState();

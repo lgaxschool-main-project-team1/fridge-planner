@@ -391,7 +391,7 @@ void main() {
       expect(inTab(find.textContaining('카레라이스')), findsNothing);
     });
 
-    testWidgets('저녁을 확정한 뒤 "내일 점심" 카드를 누르면 급식 탭이 내일 날짜로 열린다(#382 리뷰)', (tester) async {
+    testWidgets('오늘 저녁을 승인한 뒤에도 홈 카드는 오늘 점심을 보이고, 누르면 급식 탭도 오늘로 열린다(12/11 R4 결정)', (tester) async {
       tester.view.physicalSize = const Size(1200, 5000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -401,20 +401,23 @@ void main() {
       await tester.pumpWidget(MaterialApp(home: Scaffold(body: AppScope(model: m, child: const TodayScreen()))));
       await tester.runAsync(m.demoAfter); // 오늘 저녁 승인된 상태
       await tester.pumpAndSettle();
+      expect(m.dinner.plan, isNotNull);
 
       final kid = m.kids.first.id;
       final tomorrow = DateTime(demoToday.year, demoToday.month, demoToday.day + 1);
       final today = demoLunchOf(kid, demoToday)!.items.first;
       final next = demoLunchOf(kid, tomorrow)!.items.first;
       expect(next, isNot(today), reason: '오늘과 내일 메뉴가 달라야 날짜를 구분할 수 있다');
-      expect(find.text('내일 점심 급식'), findsOneWidget);
+      expect(find.text('오늘 점심 급식'), findsOneWidget);
+      expect(find.text('내일 점심 급식'), findsNothing);
+      expect(find.textContaining(today), findsWidgets);
+      expect(find.textContaining(next), findsNothing);
 
-      await tester.tap(find.text('내일 점심 급식'));
+      await tester.tap(find.text('오늘 점심 급식'));
       await tester.pumpAndSettle();
       Finder inTab(Finder f) => find.descendant(of: find.byType(LunchScreen), matching: f);
-      expect(inTab(find.textContaining('${tomorrow.month}월 ${tomorrow.day}일')), findsWidgets, reason: '내일 날짜');
-      expect(inTab(find.textContaining(next)), findsWidgets);
-      expect(inTab(find.textContaining(today)), findsNothing);
+      expect(inTab(find.textContaining('${demoToday.month}월 ${demoToday.day}일')), findsWidgets, reason: '오늘 날짜');
+      expect(inTab(find.textContaining(today)), findsWidgets);
     });
   });
 
