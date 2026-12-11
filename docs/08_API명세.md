@@ -116,7 +116,7 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 | PUT /households/{hid}/favorite-menus | 단골 메뉴 설정 · 부모 | `menu_ids` 최대 20개·`expected_version` → 갱신 결과 |
 | POST /households/{hid}/dinner-plans | 저녁 계획 작업 시작 | 식사일, 선택 입력(어른 점심·어른 목표) → 202, 작업 ID·queued 상태 |
 | GET /households/{hid}/dinner-plans | 저녁 계획 이력 | `start_date`·`end_date`·`limit`·`cursor` → `items`·`next_cursor` |
-| GET /households/{hid}/dinner-plans/{plan_id} | 계획 상세 | 계획 ID → 확정 메뉴·아이 몫 팁·재료 확인 결과·부족 재료·검증 상태·승인자 |
+| GET /households/{hid}/dinner-plans/{plan_id} | 계획 상세 | 계획 ID → 확정 메뉴·아이 몫 팁·재료 확인 결과·부족 재료·검증 상태·승인자. 도전 채소가 있으면 `challenge_guide`(`form`·`prep`·`serve` 중 있는 글자만, 없으면 `null`)로 모양·준비·놓는 법을 함께 준다(#375) |
 | GET /households/{hid}/shopping-list | 장보기 조회 | 페이지 → 부족 재료 항목·상태 |
 | PATCH /households/{hid}/shopping-list/{item_id} | 구매 상태 변경 · 부모 | 구매 여부·기대 버전 → 갱신 항목 |
 | POST /households/{hid}/shopping-list/{item_id}/partner-link | 제휴몰 연결 요청 · 부모 | 항목 ID → 외부 연결 정보(시연은 모의), 이동 기록 |

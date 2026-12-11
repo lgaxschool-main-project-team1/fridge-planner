@@ -27,6 +27,8 @@ PREP = {
     "애호박": "요리 시작 전에 팬에 1~2분 굽는다",
 }
 SERVE = "도전 채소를 접시 한쪽에 따로 놓는다"
+# Spellings converted menus use for the same vegetable (R3 #375 review: 브로컬리 9 menus).
+SPELLINGS = {"브로콜리": ("브로콜리", "브로컬리")}
 
 
 def templates(catalog) -> dict[str, tuple[dict[str, Any], dict[str, Any]]]:
@@ -54,8 +56,9 @@ def templates(catalog) -> dict[str, tuple[dict[str, Any], dict[str, Any]]]:
 
 
 def _uses(combo: dict[str, Any], vegetable: str, ingredient_id: str) -> bool:
+    names = SPELLINGS.get(vegetable, (vegetable,))
     return any(
-        row["ingredient_id"] == ingredient_id or vegetable in row["name"]
+        row["ingredient_id"] == ingredient_id or any(name in row["name"] for name in names)
         for row in combo["ingredients"]
     )
 

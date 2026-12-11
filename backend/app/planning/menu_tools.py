@@ -103,6 +103,7 @@ SCORE_WEIGHTS = {
 # Cooking types that count as one family for repetition (variety only, not salt or fat).
 COOKING_FAMILIES = {"국": "broth", "찌개": "broth", "조림": "broth", "튀김": "fried", "전": "fried"}
 LUNCH_CONFIRMED = frozenset({"ok", "cached", "partial"})
+CHALLENGE_GUIDE_KEYS = ("form", "prep", "serve")
 
 
 def _served(combo, cond) -> dict[str, Any]:
@@ -116,12 +117,27 @@ def _served(combo, cond) -> dict[str, Any]:
     served = any(row["role"] == "challenge" for row in active_rows(combo, cond))
     vegetable = cond.challenge_vegetable if served else None
     groups = {MAIN_FOOD_GROUPS.get(combo["main_category"])}
+    option = next(
+        (
+            o
+            for o in combo["challenge_slot"]["options"]
+            if vegetable and o["vegetable"] == vegetable
+        ),
+        {},
+    )
+    # How to shape, prepare and serve the piece, so the parent sees more than a name (#375).
+    guide = {
+        key: option[key].strip()
+        for key in CHALLENGE_GUIDE_KEYS
+        if isinstance(option.get(key), str) and option[key].strip()
+    }
     if vegetable:
         groups.add("채소")
     groups.discard(None)
     return {
         "name": combo["name"],
         "challenge_vegetable": vegetable,
+        "challenge_guide": guide or None,
         "food_groups": [group for group in FOOD_GROUP_ORDER if group in groups],
     }
 
@@ -650,6 +666,7 @@ class R3MenuTools:
             # Graph B inputs (#87): what this reviewed menu serves, never guessed.
             "name": None,
             "challenge_vegetable": None,
+            "challenge_guide": None,
             "food_groups": [],
         }
         combo = self._current_combo(menu_id, version, conditions)

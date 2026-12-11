@@ -315,11 +315,20 @@ def _served(final: dict[str, Any], menu: dict[str, Any]) -> dict[str, Any]:
     no taste question) and unknown food groups are left out, never guessed.
     """
     name = final.get("name") if _text(final.get("name")) else menu.get("name")
-    vegetable = final.get("challenge_vegetable")
+    vegetable = (
+        final.get("challenge_vegetable") if _text(final.get("challenge_vegetable")) else None
+    )
     groups = final.get("food_groups")
+    guide = final.get("challenge_guide")
     return {
         "menu": {"menu_id": menu["menu_id"], "version": menu["version"], "name": name},
-        "challenge_vegetable": vegetable if _text(vegetable) else None,
+        "challenge_vegetable": vegetable,
+        # Form·prep·serve of the challenge piece for the parent (#375); text fields only.
+        "challenge_guide": (
+            {k: v for k, v in guide.items() if k in ("form", "prep", "serve") and _text(v)} or None
+        )
+        if vegetable and isinstance(guide, dict)
+        else None,
         "food_groups": list(
             dict.fromkeys(g for g in groups if _text(g)) if isinstance(groups, list) else ()
         ),
