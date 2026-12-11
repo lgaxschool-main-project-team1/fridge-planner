@@ -28,6 +28,11 @@ const _wd = ['', '월', '화', '수', '목', '금', '토', '일'];
 /// 위젯 시험은 이 값을 바꿔 진입 흐름을 검사한다.
 bool recipeSearchEnabled = const bool.fromEnvironment('ONEEAT_RECIPE_SEARCH');
 
+/// 로그인 부모의 '추천 메뉴 더 보기'(서버 메뉴 API) 공개 스위치(#360 지훈님 결정). 12/14 제출 시연에서는 숨긴다.
+/// 제출 이후 격리 앱에서 부모 계정으로 확인할 때만 `--dart-define=ONEEAT_MENU_MORE_LIVE=true`로 켠다.
+/// 시연 모드의 '추천 메뉴 더 보기'는 이 값과 상관없이 그대로 보인다. 위젯 시험은 이 값을 바꿔 검사한다.
+bool menuMoreLiveEnabled = const bool.fromEnvironment('ONEEAT_MENU_MORE_LIVE');
+
 class TodayScreen extends StatelessWidget {
   const TodayScreen({super.key});
 
@@ -686,8 +691,9 @@ class _Top3 extends StatelessWidget {
     final challenge = s.pending!['challenge_status'] as Map?;
     // 새 화면 디자인 v12의 '추천 메뉴 더 보기'(메뉴 담기 흐름). 배지는 도전 안내 줄 오른쪽으로 옮긴다.
     // 시연은 가상 메뉴, 로그인은 서버 메뉴 API(#336, 부모만 조회 가능하므로 구성원에게는 숨긴다).
+    // 로그인 부모용은 12/14 제출 시연에서 숨긴다(#360 지훈님 결정). 스위치를 켠 빌드에서만 보인다.
     final mock = m.backend.isMock;
-    final more = mock || m.session.isParent;
+    final more = mock || (menuMoreLiveEnabled && m.session.isParent);
     return CardBox(
       padding: EdgeInsets.fromLTRB(20, more ? 11 : 20, 20, 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
