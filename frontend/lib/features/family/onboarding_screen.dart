@@ -8,6 +8,7 @@ import '../../core/widgets.dart';
 import '../../data/models.dart';
 import 'allergy_editor.dart';
 import 'docs.dart';
+import 'favorite_menus_screen.dart';
 
 /// 실연동 처음 설정(HTML onboard). 가구가 없으면 새로 만들거나 초대 코드로 참여한다.
 class OnboardingScreen extends StatelessWidget {
@@ -189,7 +190,7 @@ class _OnboardingFormState extends State<OnboardingForm> {
               const SizedBox(height: 10),
               _card('피해야 할 재료 · 보호자', _lock(AllergyEditor(draft: _parentAllergy, enabled: _sen, locked: _busy, onChanged: () => setState(() {})))),
               const SizedBox(height: 10),
-              Text('단골 메뉴는 내 가족에서 고를 수 있어요(준비 중).', style: T.c13m),
+              Text("가족 정보를 저장하면 단골 메뉴를 고를 수 있어요. 나중에 '내 가족'에서도 바꿀 수 있어요.", style: T.c13m),
               const SizedBox(height: 8),
               _lock(ConsentBlock(tos: _tos, pp: _pp, sen: _sen, onChanged: (a, b, c) => setState(() {
                     _tos = a;
@@ -283,6 +284,10 @@ class _OnboardingFormState extends State<OnboardingForm> {
           ],
       });
       await s.refreshFamily();
+      // 처음 한 번: 단골 메뉴 고르기(기획서 10쪽 1번). 건너뛰면 저장 요청 없이 홈으로 간다.
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute<bool>(
+          builder: (_) => FavoriteMenusScreen(source: LiveFavoriteMenus(s.api, hid), firstRun: true)));
       s.finishOnboarding();
     } on ApiException catch (e) {
       if (!mounted) return;

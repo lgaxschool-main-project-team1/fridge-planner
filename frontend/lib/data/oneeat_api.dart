@@ -79,6 +79,24 @@ class OneEatApi {
         'course': course,
       }) as Json;
 
+  // ── 단골 메뉴(#110·#272, 기획서 10쪽 1번) ──
+  /// 활성 구성원 조회. 처음 값은 `{"menu_ids":[],"version":0}`.
+  Future<Json> favoriteMenus(String hid) async => await c.get('/v1/households/$hid/favorite-menus') as Json;
+
+  /// 부모가 목록을 통째로 바꾼다(최대 20개, 중복 없음). 빈 배열은 모두 비운다. 같은 목록이면 버전을 유지한다.
+  Future<Json> putFavoriteMenus(String hid, List<String> menuIds, int expectedVersion) async =>
+      await c.put('/v1/households/$hid/favorite-menus', body: {'expected_version': expectedVersion, 'menu_ids': menuIds}) as Json;
+
+  /// 단골 칩 후보: 가족 조건을 통과한 검수 메뉴를 단골 먼저 보여 준다(부모 전용).
+  Future<Json> favoriteMenuChoices(String hid, {String query = '', int offset = 0, bool favoriteOnly = false}) async =>
+      await c.get('/v1/households/$hid/menus', query: {
+        'q': query,
+        'offset': '$offset',
+        'limit': '50',
+        'sort': 'favorites_first',
+        if (favoriteOnly) 'favorite_only': 'true',
+      }) as Json;
+
   Future<Json> menuRecipe(String hid, String menuId, [int? version]) async =>
       await c.get('/v1/households/$hid/menus/$menuId',
           query: {if (version != null) 'version': '$version'}) as Json;

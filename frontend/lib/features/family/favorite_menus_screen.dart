@@ -1,0 +1,372 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+
+import '../../core/api.dart';
+import '../../core/theme.dart';
+import '../../core/widgets.dart';
+import '../../data/models.dart' show Json;
+import '../../data/oneeat_api.dart';
+import '../menu_more/menu_more_data.dart' show demoMoreMenus;
+
+/// 우리 집 단골 메뉴(기획서 10쪽 1번, #110·#272).
+/// 부모가 자주 해 먹는 저녁 메뉴를 칩으로 최대 20개 고른다. 고른 단골은 저녁 추천 후보 정렬에만 쓰이고,
+/// 알레르기·급식 겹침 등 안전 조건은 그대로 검사한다. 처음 설정(firstRun)에서는 건너뛸 수 있고 건너뛰면 저장 요청을 보내지 않는다.
+const favoriteMenuLimit = 20;
+
+class FavMenu {
+  const FavMenu(this.id, this.name);
+  final String id;
+  final String name;
+}
+
+class FavPage {
+  const FavPage(this.status, this.items, this.nextOffset);
+  final String status;
+  final List<FavMenu> items;
+  final int? nextOffset;
+}
+
+/// 화면이 쓰는 단골 메뉴 저장소. 실연동은 서버 API, 시연은 기기 안 예시 목록.
+abstract class FavoriteMenuSource {
+  bool get demo;
+
+  /// 저장된 단골(버전, 메뉴 ID 순서대로)
+  Future<(int, List<String>)> current();
+
+  /// 저장된 단골의 이름(지금 가족 조건으로 보이는 것만)
+  Future<List<FavMenu>> saved();
+
+  /// 고를 수 있는 메뉴 한 쪽
+  Future<FavPage> page(String query, int offset);
+
+  /// 목록을 통째로 바꾼다. 서버가 돌려준 (버전, 메뉴 ID)
+  Future<(int, List<String>)> save(List<String> ids, int expectedVersion);
+}
+
+List<FavMenu> _menus(Json j) => [
+      for (final m in (j['items'] as List? ?? const []))
+        if (m is Map) FavMenu('${m['menu_id']}', '${m['name']}'),
+    ];
+
+(int, List<String>) _favorites(Json j) =>
+    ((j['version'] as num?)?.toInt() ?? 0, [for (final id in (j['menu_ids'] as List? ?? const [])) '$id']);
+
+class LiveFavoriteMenus implements FavoriteMenuSource {
+  LiveFavoriteMenus(this.api, this.householdId);
+  final OneEatApi api;
+  final String householdId;
+
+  @override
+  bool get demo => false;
+
+  @override
+  Future<(int, List<String>)> current() async => _favorites(await api.favoriteMenus(householdId));
+
+  @override
+  Future<List<FavMenu>> saved() async {
+    final j = await api.favoriteMenuChoices(householdId, favoriteOnly: true);
+    return j['status'] == 'ok' ? _menus(j) : const [];
+  }
+
+  @override
+  Future<FavPage> page(String query, int offset) async {
+    final j = await api.favoriteMenuChoices(householdId, query: query, offset: offset);
+    return FavPage('${j['status']}', _menus(j), (j['next_offset'] as num?)?.toInt());
+  }
+
+  @override
+  Future<(int, List<String>)> save(List<String> ids, int expectedVersion) async =>
+      _favorites(await api.putFavoriteMenus(householdId, ids, expectedVersion));
+}
+
+/// 시연 모드: 기존 시연 메뉴(메인)만 쓰고 기기 밖으로 보내지 않는다. 앱을 다시 열면 비워진다.
+class DemoFavoriteMenus implements FavoriteMenuSource {
+  static int _version = 0;
+  static List<String> _ids = [];
+
+  @visibleForTesting
+  static void reset() {
+    _version = 0;
+    _ids = [];
+  }
+
+  static final List<FavMenu> _all = [
+    for (final m in demoMoreMenus())
+      if (m.role == 'main') FavMenu(m.id, m.name),
+  ];
+
+  @override
+  bool get demo => true;
+
+  @override
+  Future<(int, List<String>)> current() async => (_version, [..._ids]);
+
+  @override
+  Future<List<FavMenu>> saved() async => [
+        for (final id in _ids) ..._all.where((m) => m.id == id),
+      ];
+
+  @override
+  Future<FavPage> page(String query, int offset) async {
+    final q = query.trim();
+    final hits = _all.where((m) => q.isEmpty || m.name.contains(q)).toList()
+      ..sort((a, b) {
+        final fa = _ids.contains(a.id) ? 0 : 1, fb = _ids.contains(b.id) ? 0 : 1;
+        return fa != fb ? fa - fb : a.name.compareTo(b.name);
+      });
+    return FavPage(hits.isEmpty ? 'not_found' : 'ok', hits, null);
+  }
+
+  @override
+  Future<(int, List<String>)> save(List<String> ids, int expectedVersion) async {
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    if (!listEquals(ids, _ids)) {
+      _ids = [...ids];
+      _version++;
+    }
+    return (_version, [..._ids]);
+  }
+}
+
+String _statusText(String status) => switch (status) {
+      'allergy_status_missing' => '가족 알레르기 정보를 먼저 정해 주세요. 알레르기를 확인해야 고를 수 있는 메뉴를 보여 드려요.',
+      'allergy_unresolved' => '가족 알레르기 정보를 먼저 확인해 주세요.',
+      'conditions_invalid' => '가족 정보를 먼저 확인해 주세요.',
+      'no_menu' => '아직 고를 수 있는 검수 메뉴가 없어요.',
+      'excluded' => '가족 조건에 맞는 메뉴가 없어요.',
+      'not_found' => '찾는 메뉴가 없어요. 다른 이름으로 찾아 주세요.',
+      _ => '메뉴를 보여 드릴 수 없어요.',
+    };
+
+class FavoriteMenusScreen extends StatefulWidget {
+  const FavoriteMenusScreen({super.key, required this.source, this.firstRun = false});
+
+  final FavoriteMenuSource source;
+
+  /// 처음 설정 흐름: '건너뛰기'를 보여 주고, 건너뛰면 저장 요청 없이 닫는다.
+  final bool firstRun;
+
+  @override
+  State<FavoriteMenusScreen> createState() => _FavoriteMenusScreenState();
+}
+
+class _FavoriteMenusScreenState extends State<FavoriteMenusScreen> {
+  final _input = TextEditingController();
+  final Map<String, String> _names = {};
+  int _version = 0;
+  List<String> _initial = const [];
+  List<String> _picked = [];
+  List<FavMenu> _items = const [];
+  String _status = 'ok';
+  int? _next;
+  String _query = '';
+  bool _loading = true;
+  bool _searching = false;
+  bool _saving = false;
+  String? _error;
+
+  FavoriteMenuSource get _src => widget.source;
+  bool get _dirty => !listEquals(_picked, _initial);
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _input.dispose();
+    super.dispose();
+  }
+
+  void _remember(Iterable<FavMenu> menus) {
+    for (final m in menus) {
+      _names[m.id] = m.name;
+    }
+  }
+
+  /// 저장된 단골과 첫 목록을 함께 읽는다. 사용자가 고르던 내용은 [keepPicked]일 때만 남긴다.
+  Future<void> _load({bool keepPicked = false}) async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final (version, ids) = await _src.current();
+      final saved = await _src.saved();
+      final page = await _src.page(_query, 0);
+      if (!mounted) return;
+      setState(() {
+        _remember(saved);
+        _remember(page.items);
+        _version = version;
+        _initial = ids;
+        if (!keepPicked) _picked = [...ids];
+        _items = page.items;
+        _status = page.status;
+        _next = page.nextOffset;
+      });
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.userMessage);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _fetch({bool more = false}) async {
+    if (_searching) return;
+    final query = more ? _query : _input.text.trim();
+    FocusScope.of(context).unfocus();
+    setState(() => _searching = true);
+    try {
+      final page = await _src.page(query, more ? (_next ?? 0) : 0);
+      if (!mounted) return;
+      setState(() {
+        _query = query;
+        _remember(page.items);
+        _items = more ? [..._items, ...page.items] : page.items;
+        _status = more && _items.isNotEmpty ? 'ok' : page.status;
+        _next = page.nextOffset;
+      });
+    } on ApiException catch (e) {
+      showToast(e.userMessage);
+    } finally {
+      if (mounted) setState(() => _searching = false);
+    }
+  }
+
+  void _toggle(String id) {
+    if (_saving) return;
+    if (_picked.contains(id)) {
+      setState(() => _picked.remove(id));
+    } else if (_picked.length >= favoriteMenuLimit) {
+      showToast('단골은 $favoriteMenuLimit개까지 고를 수 있어요. 하나를 빼고 골라 주세요');
+    } else {
+      setState(() => _picked.add(id));
+    }
+  }
+
+  Future<void> _save() async {
+    if (_saving) return;
+    if (!_dirty) {
+      Navigator.of(context).pop(false);
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      final (version, ids) = await _src.save(_picked, _version);
+      if (!mounted) return;
+      _version = version;
+      _initial = ids;
+      showToast(ids.isEmpty ? '단골 메뉴를 모두 뺐어요' : '단골 메뉴 ${ids.length}개를 저장했어요. 저녁 추천에서 먼저 보여 드려요');
+      Navigator.of(context).pop(true);
+      return;
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      if (e.code == 'VERSION_CONFLICT') {
+        // 다른 부모가 먼저 바꿨다: 최신 단골을 다시 보여 주고 다시 고르게 한다.
+        showToast('다른 곳에서 단골이 먼저 바뀌었어요. 최신 목록을 확인하고 다시 저장해 주세요');
+        await _load();
+      } else if (e.code == 'FAVORITE_MENU_UNAVAILABLE') {
+        showToast(e.message ?? '검수된 메뉴를 다시 선택해 주세요.');
+        await _load(keepPicked: true);
+      } else {
+        showToast(e.userMessage);
+      }
+    }
+    if (mounted) setState(() => _saving = false);
+  }
+
+  Widget _chip(String id) => InputChip(
+        label: Text(_names[id] ?? '메뉴 정보 확인 중'),
+        onDeleted: _saving ? null : () => _toggle(id),
+        deleteButtonTooltipMessage: '${_names[id] ?? '메뉴'} 빼기',
+      );
+
+  Widget _choice(FavMenu m) {
+    return FilterChip(
+      label: Text(m.name),
+      selected: _picked.contains(m.id),
+      onSelected: _saving ? null : (_) => _toggle(m.id),
+    );
+  }
+
+  List<Widget> _body() {
+    if (_loading) return const [Padding(padding: EdgeInsets.only(top: 60), child: Center(child: CircularProgressIndicator()))];
+    if (_error != null) {
+      return [NoticeCard(title: '단골 메뉴를 불러오지 못했어요', body: _error, action: '다시 시도', onAction: _load)];
+    }
+    return [
+      Text('자주 해 먹는 저녁 메뉴를 골라 주세요', style: T.t18),
+      const SizedBox(height: 6),
+      Text('고른 메뉴는 저녁 추천에서 먼저 보여 드려요. 가족 알레르기와 급식 겹침 확인은 그대로 해요.', style: T.c13m),
+      const SizedBox(height: 16),
+      Row(children: [
+        Text('고른 단골', style: T.t16),
+        const SizedBox(width: 6),
+        Text('${_picked.length}/$favoriteMenuLimit', style: T.c13m),
+      ]),
+      const SizedBox(height: 8),
+      if (_picked.isEmpty)
+        Text(widget.firstRun ? '아래에서 고르거나, 나중에 \'내 가족\'에서 골라도 돼요.' : '아직 고른 메뉴가 없어요.', style: T.c13m)
+      else
+        Wrap(spacing: 8, runSpacing: 4, children: [for (final id in _picked) _chip(id)]),
+      const SizedBox(height: 20),
+      TextField(
+        controller: _input,
+        maxLength: 100,
+        enabled: !_saving,
+        textInputAction: TextInputAction.search,
+        onSubmitted: (_) => _fetch(),
+        decoration: InputDecoration(
+          hintText: '메뉴 이름으로 찾기 (예: 카레, 두부조림)',
+          counterText: '',
+          suffixIcon: IconButton(tooltip: '단골 메뉴 검색', onPressed: _saving ? null : _fetch, icon: const Icon(Icons.search)),
+        ),
+      ),
+      const SizedBox(height: 12),
+      if (_searching && _items.isEmpty) const LinearProgressIndicator(),
+      if (_status != 'ok' && _items.isEmpty)
+        Text(_statusText(_status), style: T.c13m)
+      else
+        Wrap(spacing: 8, runSpacing: 4, children: [for (final m in _items) _choice(m)]),
+      if (_next != null) ...[
+        const SizedBox(height: 12),
+        Btn('메뉴 더 불러오기', sec: true, height: 48, fontSize: 15, busy: _searching, onTap: () => _fetch(more: true)),
+      ],
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canSave = !_loading && _error == null && (widget.firstRun ? _picked.isNotEmpty : _dirty);
+    return Scaffold(
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(56),
+        child: SafeArea(
+          child: SubTop('우리 집 단골 메뉴',
+              onBack: () => Navigator.of(context).pop(false),
+              trailing: _src.demo ? const SourceBadge(SourceKind.mock) : null),
+        ),
+      ),
+      body: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: _body()),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+          child: Row(children: [
+            if (widget.firstRun) ...[
+              Expanded(child: Btn('건너뛰기', sec: true, height: 52, fontSize: 16, onTap: _saving ? null : () => Navigator.of(context).pop(false))),
+              const SizedBox(width: 10),
+            ],
+            Expanded(
+              flex: widget.firstRun ? 2 : 1,
+              child: Btn(widget.firstRun ? '단골 저장하고 시작하기' : '저장하기',
+                  height: 52, fontSize: 16, busy: _saving, onTap: canSave ? _save : null),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
