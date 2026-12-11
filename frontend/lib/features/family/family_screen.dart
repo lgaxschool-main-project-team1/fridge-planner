@@ -32,6 +32,8 @@ class _FamilyScreenState extends State<FamilyScreen> {
   HouseholdDetail? _household;
   ApiException? _err;
   bool _demoSen = true;
+  bool _demoPartner = false;
+  bool _savingPartner = false;
 
   @override
   void initState() {
@@ -94,6 +96,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
     final s = m.session;
     final people = _people(m);
     final senOn = m.isDemo ? _demoSen : (s.consents?.allergySensitiveData ?? false);
+    final partnerOn = m.isDemo ? _demoPartner : (s.consents?.partnerDisplay ?? false);
     final parent = m.isDemo || s.isParent;
     return RefreshIndicator(
       color: C.ink,
@@ -199,6 +202,21 @@ class _FamilyScreenState extends State<FamilyScreen> {
                   ]),
                 ),
               ),
+            // 선택 동의: 제휴 상품·대체 상품 표시(partner_display). 끄면 서버가 제휴 연결·대체 상품을 보여 주지 않는다(#386)
+            Tap(
+              label: '제휴 상품 표시 동의',
+              onTap: _savingPartner ? null : () => _togglePartner(context, m),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 52),
+                decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
+                child: Row(children: [
+                  Expanded(child: Text('제휴 상품 표시 동의 (선택)', style: T.c13)),
+                  Text(partnerOn ? '동의함 ' : '동의 안 함 ',
+                      style: T.s(13, 18, w: partnerOn ? FontWeight.w600 : FontWeight.w400, c: partnerOn ? C.good : C.disabled)),
+                  const Ic('chev', size: 16, color: Color(0xFFB0B5BC)),
+                ]),
+              ),
+            ),
             Container(
               height: 52,
               decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
@@ -350,6 +368,68 @@ class _FamilyScreenState extends State<FamilyScreen> {
       }
     }
     if (mounted) setState(() {});
+  }
+
+  /// 제휴 상품 표시 동의(선택, partner_display). 부모만 바꾼다. 켜야 '요리 못 해요'·재료 없음에서 제휴·대체 상품이 보인다(#386).
+  Future<void> _togglePartner(BuildContext ctx, AppModel m) async {
+    final s = m.session;
+    if (!m.isDemo && !s.isParent) {
+      showToast('동의 변경은 부모만 할 수 있어요');
+      return;
+    }
+    final cons = s.consents;
+    if (!m.isDemo && cons == null) {
+      showToast('동의 정보를 불러오지 못했어요. 화면을 당겨 다시 불러와 주세요');
+      return;
+    }
+    final on = m.isDemo ? _demoPartner : cons!.partnerDisplay;
+    final ok = await showAppSheet<bool>(ctx, builder: (c) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(on ? '제휴 상품 표시를 끌까요?' : '제휴 상품 표시에 동의할까요?', style: T.t22),
+              const SizedBox(height: 6),
+              Text(
+                  on
+                      ? '끄면 재료가 없거나 요리하기 어려울 때 제휴 상품과 대체 상품을 보여 드리지 않아요. 다른 기능은 그대로 쓸 수 있어요.'
+                      : '동의하면 재료가 없거나 요리하기 어려울 때 제휴 상품과 대체 상품을 보여 드려요. 지금은 시연용 상품(Mock)이에요. '
+                          '동의하지 않아도 다른 기능은 그대로 쓸 수 있고, 아이 정보는 판매·광고 타깃팅에 쓰지 않아요.',
+                  style: T.c13m),
+              const SizedBox(height: 16),
+              Row(children: [
+                Expanded(child: OptBtn('취소', onTap: () => Navigator.pop(c, false))),
+                const SizedBox(width: 8),
+                Expanded(child: OptBtn(on ? '끄기' : '동의하기', selected: true, onTap: () => Navigator.pop(c, true))),
+              ]),
+            ])) ??
+        false;
+    if (!ok) return;
+    if (m.isDemo) {
+      setState(() => _demoPartner = !on);
+      showToast(!on ? '제휴 상품 표시에 동의했어요 (시연)' : '제휴 상품 표시를 껐어요 (시연)');
+      return;
+    }
+    if (!cons!.serviceUse) {
+      // 서비스 이용 동의 없이 다른 동의를 켜면 서버가 422로 거절한다(#227)
+      showToast('서비스 이용 동의가 필요해요');
+      return;
+    }
+    setState(() => _savingPartner = true);
+    try {
+      s.consents = await s.api.putConsents(s.householdId!, cons.toUpdate(partner: !on));
+      await s.refreshFamily();
+      showToast(!on ? '제휴 상품 표시에 동의했어요' : '제휴 상품 표시를 껐어요');
+    } on ApiException catch (e) {
+      if (e.code == 'VERSION_CONFLICT') {
+        try {
+          await s.refreshFamily();
+          showToast('다른 곳에서 먼저 바뀌었어요. 최신 값을 확인하고 다시 눌러 주세요');
+        } on ApiException {
+          showToast('다른 곳에서 먼저 바뀌었는데 최신 값을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요');
+        }
+      } else {
+        showToast(e.userMessage);
+      }
+    } finally {
+      if (mounted) setState(() => _savingPartner = false);
+    }
   }
 
   /// 급식 출처는 아이마다 따로 정한다. 아이가 한 명이면 바로, 여럿이면 고른 아이의 설정으로 간다.
