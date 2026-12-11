@@ -10,6 +10,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// 서버 오류(`{"error":{"code","message","request_id","fields"?}}`, docs/08_API명세.md 공통 규칙).
 /// 프록시가 직접 돌려준 오류(예: Nginx 429)는 본문이 JSON이 아닐 수 있어 HTTP 상태를 먼저 본다.
+/// 로그인·갱신 응답에 액세스 토큰이 없을 때의 오류 코드. 갱신에서는 서버 일시 오류처럼 세션을 유지한다.
+const invalidTokenResponseCode = 'INVALID_TOKEN_RESPONSE';
+
+/// 요청이 토큰 갱신을 기다리는 사이 로그아웃·다른 계정 로그인이 일어나 보내지 않은 경우.
+ApiException sessionChangedError() =>
+    ApiException(0, code: 'SESSION_CHANGED', message: '로그인이 바뀌어 요청을 보내지 않았어요. 다시 시도해 주세요.');
+
 class ApiException implements Exception {
   ApiException(this.status, {this.code, this.message, this.requestId, this.fields = const [], this.network = false});
   final int status;
@@ -103,13 +110,19 @@ typedef TokenGetter = Future<String?> Function();
 /// 401을 받은 요청이 실제로 쓴 토큰. 로그아웃 전에 보낸 요청의 401이 새 세션을 끊지 않게 비교한다(PR #232 리뷰).
 typedef UnauthorizedHandler = void Function(String? tokenUsed);
 
+/// 만료된 [staleToken] 대신 쓸 새 액세스 토큰을 돌려준다. 갱신이 거부되면 null(다시 로그인),
+/// 네트워크·서버 일시 오류면 [ApiException]을 던진다(세션은 유지).
+typedef TokenRefresher = Future<String?> Function(String staleToken);
+
 class ApiClient {
-  ApiClient({required this.baseUrl, required this.token, required this.onUnauthorized, http.Client? client})
+  ApiClient(
+      {required this.baseUrl, required this.token, required this.onUnauthorized, this.refresher, http.Client? client})
       : _http = client ?? http.Client();
 
   final String baseUrl; // 예: https://oneeat.duckdns.org/api
   final TokenGetter token;
   final UnauthorizedHandler onUnauthorized;
+  final TokenRefresher? refresher;
   final http.Client _http;
 
   static const defaultTimeout = Duration(seconds: 15);
@@ -165,7 +178,7 @@ class ApiClient {
 
   /// 사진 콘텐츠: 307 Location(60초 서명 URL)을 직접 읽는다.
   /// 리다이렉트를 따라가지 않아 원잇 Bearer 토큰이 S3로 전달되지 않는다(#209, #150). URL은 저장·로그하지 않는다.
-  Future<String> signedImageUrl(String path) async {
+  Future<String> signedImageUrl(String path, {bool retried = false}) async {
     try {
       final (h, used) = await _headers(json: false);
       final req = http.Request('GET', _u(path))
@@ -177,7 +190,8 @@ class ApiClient {
         if (loc != null) return loc;
       }
       final err = _error(res);
-      // 사진 조회도 다른 API처럼 401이면 토큰을 지우고 다시 로그인하게 한다(PR #232 리뷰).
+      // 사진 조회도 다른 API처럼 401이면 토큰을 갱신해 한 번 다시 보내고, 갱신이 거부되면 다시 로그인하게 한다.
+      if (err.unauthorized && !retried && await _refreshed(used)) return await signedImageUrl(path, retried: true);
       if (err.unauthorized) onUnauthorized(used);
       throw err;
     } on ApiException {
@@ -187,8 +201,15 @@ class ApiClient {
     }
   }
 
+  /// 401을 받은 요청의 토큰을 갱신할 수 있으면 true. 토큰 없이 보낸 요청(로그인·갱신 등)은 갱신하지 않는다.
+  Future<bool> _refreshed(String? used) async {
+    final r = refresher;
+    if (r == null || used == null) return false;
+    return await r(used) != null;
+  }
+
   Future<dynamic> _send(Future<http.Response> Function(Map<String, String> headers) call, Duration timeout,
-      {String? idem, bool json = true, bool auth = true}) async {
+      {String? idem, bool json = true, bool auth = true, bool retried = false}) async {
     final (h, used) = await _headers(idem: idem, json: json, auth: auth);
     http.Response res;
     try {
@@ -205,6 +226,11 @@ class ApiClient {
       return jsonDecode(utf8.decode(res.bodyBytes));
     }
     final err = _error(res);
+    // 액세스 토큰(15분)이 만료됐으면 기기의 갱신 토큰으로 새 토큰을 받아 같은 요청(같은 요청 키)을 한 번 다시 보낸다.
+    // 401은 인증 단계에서 거절된 것이라 서버가 처리하지 않았으므로 다시 보내도 중복되지 않는다.
+    if (err.unauthorized && auth && !retried && await _refreshed(used)) {
+      return _send(call, timeout, idem: idem, json: json, auth: auth, retried: true);
+    }
     if (err.unauthorized) onUnauthorized(used);
     // 요청 ID만 개발 로그에 남긴다(토큰·본문·URL 서명은 남기지 않음).
     if (kDebugMode) debugPrint('API ${res.statusCode} ${err.code} request_id=${err.requestId}');

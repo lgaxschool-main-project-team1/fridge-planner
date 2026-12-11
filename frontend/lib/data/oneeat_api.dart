@@ -5,6 +5,23 @@ import 'meal_record_models.dart';
 import 'models.dart';
 import 'school_meal_models.dart';
 
+/// 로그인·갱신 응답. 갱신 토큰이 없는 이전 서버 응답이면 [refreshToken]은 null이다.
+class AuthTokens {
+  AuthTokens(this.accessToken, this.expiresIn, this.refreshToken);
+  factory AuthTokens.fromJson(dynamic j) {
+    final access = j is Map ? j['access_token'] : null;
+    // 액세스 토큰이 없거나 문자열이 아니면 'null' 같은 값을 토큰으로 저장하지 않는다(#379 리뷰).
+    if (access is! String || access.isEmpty) {
+      throw ApiException(0, code: invalidTokenResponseCode, message: '로그인 응답을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    }
+    final refresh = j['refresh_token'];
+    return AuthTokens(access, (j['expires_in'] as num?)?.toInt() ?? 900, refresh is String ? refresh : null);
+  }
+  final String accessToken;
+  final int expiresIn;
+  final String? refreshToken;
+}
+
 /// 운영 OpenAPI의 업무 경로. 기본 URL은 `https://oneeat.duckdns.org/api`(Nginx가 `/api`를 떼고 FastAPI `/v1`로 전달).
 class OneEatApi {
   OneEatApi(this.c, this.keys);
@@ -13,10 +30,16 @@ class OneEatApi {
 
   // ── 인증(#215) ──
   Future<String> kakaoChallenge() async => '${(await c.post('/v1/auth/kakao/challenge', auth: false))['nonce']}';
-  Future<(String token, int expiresIn)> kakaoLogin(String idToken, String nonce) async {
-    final j = await c.post('/v1/auth/kakao', body: {'id_token': idToken, 'nonce': nonce}, auth: false);
-    return ('${j['access_token']}', (j['expires_in'] as num?)?.toInt() ?? 900);
-  }
+  Future<AuthTokens> kakaoLogin(String idToken, String nonce) async =>
+      AuthTokens.fromJson(await c.post('/v1/auth/kakao', body: {'id_token': idToken, 'nonce': nonce}, auth: false));
+
+  /// 기기의 갱신 토큰으로 새 토큰 쌍을 받는다. 갱신 토큰은 한 번 쓰면 바뀐다.
+  Future<AuthTokens> refreshLogin(String refreshToken) async =>
+      AuthTokens.fromJson(await c.post('/v1/auth/refresh', body: {'refresh_token': refreshToken}, auth: false));
+
+  /// 이 기기의 로그인 유지를 서버에서 끝낸다.
+  Future<void> logout(String refreshToken) async => c.post('/v1/auth/logout',
+      body: {'refresh_token': refreshToken}, auth: false, timeout: const Duration(seconds: 5));
 
   Future<Me> me() async => Me.fromJson(await c.get('/v1/me'));
 
