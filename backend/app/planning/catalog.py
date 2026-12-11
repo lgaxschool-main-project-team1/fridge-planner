@@ -27,7 +27,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from app.planning import allergens
+from app.planning import allergens, display_fixes
 
 DATA_DIR = Path(__file__).parent / "data"
 
@@ -206,14 +206,23 @@ class Catalog:
         versions = [c["version"] for c in self.combos if c["combo_id"] == combo_id]
         return max(versions) if versions else None
 
-    def published(self, statuses: Iterable[str]) -> list[dict[str, Any]]:
+    def published(
+        self, statuses: Iterable[str], *, include_duplicates: bool = False
+    ) -> list[dict[str, Any]]:
+        """Latest versions in ``statuses``. A second copy of the same recipe is left out
+        (``display_fixes``); ``get`` still finds it for saved plans and waiting jobs."""
         allowed = set(statuses)
+        hidden = () if include_duplicates else display_fixes.DUPLICATES
         latest: dict[str, dict[str, Any]] = {}
         for combo in self.combos:
             current = latest.get(combo["combo_id"])
             if current is None or combo["version"] > current["version"]:
                 latest[combo["combo_id"]] = combo
-        return [copy.deepcopy(c) for _, c in sorted(latest.items()) if c["status"] in allowed]
+        return [
+            copy.deepcopy(c)
+            for combo_id, c in sorted(latest.items())
+            if c["status"] in allowed and combo_id not in hidden
+        ]
 
     def ingredient_allergens(self, ingredient_id: str) -> frozenset[str]:
         item = self.ingredients.get(ingredient_id)
@@ -347,8 +356,10 @@ def load_catalog(
     combos = json.loads((combos_path or DATA_DIR / "combos.json").read_text("utf-8"))
     master = json.loads((ingredients_path or DATA_DIR / "ingredients.json").read_text("utf-8"))
     if include_imported and IMPORTED[0].exists():
+        seed_count = len(combos)
         combos += json.loads(IMPORTED[0].read_text("utf-8"))
-        master += json.loads(IMPORTED[1].read_text("utf-8"))
+        imported_master = json.loads(IMPORTED[1].read_text("utf-8"))
+        master += imported_master
         from app.planning import child_split, menu_class  # both import this module
 
         # Both review files hash the menu as converted, before any review is attached.
@@ -365,6 +376,8 @@ def load_catalog(
         if child_split.CHILD_SPLIT_REVIEWS.exists():
             records = json.loads(child_split.CHILD_SPLIT_REVIEWS.read_text("utf-8"))
             child_split.apply_child_splits(combos, records, base_hashes)
+        # Last: the reviews above match on the stored text.
+        display_fixes.apply(combos[seed_count:], imported_master)
     ingredients = {}
     for item in master:
         ingredient_id = item["ingredient_id"]

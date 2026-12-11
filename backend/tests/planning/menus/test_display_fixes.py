@@ -1,0 +1,82 @@
+"""Display fixes of converted menus (#386): names, duplicates, step text, allergens."""
+
+from collections import Counter
+
+import pytest
+from conftest import base_conditions
+
+from app.planning.catalog import is_data_reviewed, load_catalog
+from app.planning.display_fixes import DUPLICATES, NAMES
+from app.planning.menu_tools import R3MenuTools
+
+STATUSES = ("candidate", "testing", "verified")
+
+
+@pytest.fixture(scope="module")
+def catalog():
+    return load_catalog(include_imported=True)
+
+
+def _reviewed(catalog, **kwargs):
+    return [m for m in catalog.published(STATUSES, **kwargs) if is_data_reviewed(m)]
+
+
+def test_fixed_menus_keep_their_data_review(catalog):
+    """The fixes run after the reviews are matched, so no menu loses its review."""
+    menus = {m["combo_id"]: m for m in _reviewed(catalog, include_duplicates=True)}
+    assert len(menus) == 709
+    for combo_id, name in NAMES.items():
+        assert menus[combo_id]["name"] == name
+
+
+def test_reviewed_menus_have_no_broken_or_repeated_name(catalog):
+    names = [m["name"] for m in _reviewed(catalog)]
+    assert not [n for n in names if ".." in n or "복음" in n or n != " ".join(n.split())]
+    counts = Counter("".join(n.split()) for n in names)
+    assert not [n for n, count in counts.items() if count > 1]
+
+
+def test_a_hidden_duplicate_is_not_listed_but_still_opens(catalog):
+    listed = {m["combo_id"] for m in _reviewed(catalog)}
+    tools = R3MenuTools(catalog, reviewed_menus=True)
+    for hidden, kept in DUPLICATES.items():
+        assert hidden not in listed
+        assert kept in listed
+        menu = catalog.get(hidden, catalog.latest_version(hidden))
+        if menu["menu_class"]["course"] == "main":
+            # A dinner job waiting with the hidden menu can still finish.
+            assert tools._current_combo(hidden, menu["version"], base_conditions())
+
+
+def test_step_text_has_no_line_break_or_doubled_period(catalog):
+    for menu in _reviewed(catalog, include_duplicates=True):
+        for step in menu["common_steps"] + menu["finishes"]["adult"] + menu["finishes"]["child"]:
+            assert "\n" not in step["text"]
+            assert not step["text"].endswith("..")
+
+
+def test_one_food_spelled_two_ways_has_the_same_allergens(catalog):
+    codes = {}
+    for iid, item in catalog.ingredients.items():
+        if iid.startswith("fs_"):
+            key = "".join(item["name"].split())
+            codes.setdefault(key, set()).add(catalog.ingredient_allergens(iid))
+    assert not {name: found for name, found in codes.items() if len(found) > 1}
+
+
+def test_sulfite_family_does_not_get_cocktail_shrimp(catalog):
+    """F0028 uses 칵테일새우; only the spelling 칵테일 새우 carried the sulfite code."""
+    tools = R3MenuTools(catalog, reviewed_menus=True)
+    conditions = base_conditions(challenge=None, allergies=["아황산류"])
+    rejected = {
+        row["menu_id"]: {issue["code"] for issue in row["issues"]}
+        for row in tools.rank_menus(conditions)["rejected"]
+    }
+    assert "allergen_hit" in rejected["F0028"]
+
+
+def test_sides_still_come_with_a_hidden_main_and_never_hide_in_them(catalog):
+    result = R3MenuTools(catalog).recommend_sides(base_conditions(challenge=None), "F0775")
+    assert result["status"] == "ok"
+    shown = {row["menu_id"] for rows in result["options"].values() for row in rows}
+    assert shown and not shown & DUPLICATES.keys()

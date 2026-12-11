@@ -6,6 +6,7 @@ import pytest
 from planning_helpers import confirmed_conditions
 
 from app.planning.catalog import IMPORTED, load_catalog
+from app.planning.display_fixes import DUPLICATES
 from app.planning.importers.foodsafety_catalog import build, stored_inputs
 from app.planning.menu_tools import R3MenuTools
 
@@ -73,7 +74,8 @@ def test_milk_allergy_removes_every_menu_with_a_dairy_row():
     dairy = {
         c["combo_id"]
         for c in imported(full)
-        if any(
+        if c["combo_id"] not in DUPLICATES  # hidden copies are never ranked
+        and any(
             word in row["name"] and row["name"] not in NOT_DAIRY
             for row in c["ingredients"]
             for word in MILK_WORDS

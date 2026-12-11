@@ -91,9 +91,12 @@ def test_allergen_table_uses_labeled_codes_and_stays_unreviewed(full):
     for name, entry in TABLE.items():
         assert set(entry["allergens"]) <= valid, name
         assert len(entry["models"]) == 2, name  # Claude ∪ Codex, never one model
+    by_food = {}  # one food spelled with and without a space shares its codes (#386)
+    for name, entry in TABLE.items():
+        by_food.setdefault("".join(name.split()), set()).update(entry["allergens"])
     for item in full.ingredients.values():
         if item.get("allergens_source") == "ai_dual_review":
-            assert item["allergens"] == TABLE[item["name"]]["allergens"]
+            assert set(item["allergens"]) == by_food["".join(item["name"].split())]
             # An AI judgement keeps the label check and is not a person's review.
             assert item["processed"] is True and item["allergens_reviewed"] is False
 
