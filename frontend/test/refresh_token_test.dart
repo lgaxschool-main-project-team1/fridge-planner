@@ -208,6 +208,18 @@ void main() {
     expect(await _secure.read(key: 'oneeat_refresh_token'), isNull);
   });
 
+  test('만료 30초 전 선갱신이 거부되면 아직 유효한 액세스 토큰으로 보내지 않고 다시 로그인하게 한다', () async {
+    // 서버는 T1을 아직 받지만(저장된 만료 시각이 실제보다 30초 빠름) 갱신 거부는 확정이다(#379 리뷰).
+    refreshResponse = (_) => _error(401, 'REFRESH_REJECTED');
+    final s = await session(expMs: past());
+
+    expect(refreshBodies, hasLength(1));
+    expect(meAuth, isEmpty); // T1으로 업무 요청을 보내지 않는다
+    expect(s.isLive, isFalse);
+    expect(s.sessionExpired, isTrue);
+    expect(await _secure.read(key: 'oneeat_refresh_token'), isNull);
+  });
+
   test('갱신 응답에 액세스 토큰이 없으면 저장하지 않고 세션을 유지한다', () async {
     final s = await session(expMs: future());
     validAccess = 'T2';

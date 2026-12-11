@@ -231,7 +231,7 @@ class Session extends ChangeNotifier {
     try {
       fresh = await _refreshAccess(t);
     } on ApiException {
-      fresh = null; // 일시 오류면 같은 로그인의 기존 토큰으로 보내고, 401이면 그때 다시 처리한다
+      fresh = null; // 일시 오류만 같은 로그인의 기존 토큰으로 보낸다. 확정 거부는 _refreshOnce가 세션을 끝낸다
     }
     // 갱신을 기다리는 사이 로그아웃·다른 계정 로그인이 일어났으면 이전 요청을 새 계정 토큰으로 보내지 않는다(#379 리뷰).
     if (gen != _loginGen) throw sessionChangedError();
@@ -270,8 +270,10 @@ class Session extends ChangeNotifier {
     } on ApiException catch (e) {
       // 네트워크·요청 한도·서버 일시 오류는 세션을 유지한다. 거부(401)나 갱신을 모르는 이전 서버(404)는 다시 로그인한다.
       if (e.retryable || e.status >= 500 || e.code == invalidTokenResponseCode) rethrow;
-      // 거부된 갱신 토큰은 지워 같은 토큰을 다시 보내지 않는다(인증 경로 요청 한도 공유, #379 리뷰).
-      if (gen == _loginGen) await _secure.delete(key: _refreshKey);
+      // 확정 거부: 세션을 끝내고 갱신 토큰도 지워 같은 토큰을 다시 보내지 않는다(인증 경로 요청 한도 공유).
+      // 선갱신은 만료 30초 전에 하므로 아직 유효한 액세스 토큰으로 계속 보내지 않고 지금 다시 로그인하게 한다
+      // (08_API명세 '거부는 401 REFRESH_REJECTED이며 앱은 다시 로그인하게 한다', #379 리뷰).
+      if (gen == _loginGen) _onUnauthorized(_token);
       return null;
     }
     // 갱신 중 로그아웃·다른 로그인이 일어났으면 결과를 저장하지 않는다.
