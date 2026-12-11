@@ -85,4 +85,20 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
         (homes[0],),
     )
     assert cursor.fetchone() == (1, 1)
-print("MySQL stock packages: independent labels, replay, scope, stale update and clear verified.")
+
+    # A parent's "없어요" ends every package; buying it again starts with no old dates.
+    for present, version in ((False, 1), (True, 2)):
+        write_stock(
+            connection,
+            household_id=homes[0],
+            user_id=parent,
+            ingredient_id="egg",
+            present=present,
+            expected_version=version,
+        )
+        assert read_stock_packages(connection, homes[0], "egg") == []
+    assert read_stock_packages(connection, homes[1], "egg") != []
+print(
+    "MySQL stock packages: independent labels, replay, scope, stale update, clear "
+    "and absent-stock cleanup verified."
+)

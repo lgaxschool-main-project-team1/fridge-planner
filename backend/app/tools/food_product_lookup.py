@@ -68,8 +68,8 @@ def _parse(payload: dict, service: str, param: str, value: str) -> tuple[list[di
             }
             if item not in items:
                 items.append(item)
-        if count and not items:
-            raise FoodProductLookupUnavailable
+        # Rows that are not an exact match mean "no such product", not a provider
+        # failure: the parent can still type the printed date.
         return items, count > _LIMIT
     except (AttributeError, KeyError, TypeError, ValueError):
         raise FoodProductLookupUnavailable from None

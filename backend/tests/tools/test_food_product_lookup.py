@@ -59,5 +59,7 @@ def test_empty_and_inexact_provider_results_are_distinct():
     empty = {"RESULT": {"CODE": "INFO-200"}}
     assert food._parse({"C005": empty}, "C005", "BAR_CD", ROW["BAR_CD"]) == ([], False)
     wrong = {"RESULT": {"CODE": "INFO-000"}, "total_count": "1", "row": [ROW]}
-    with pytest.raises(food.FoodProductLookupUnavailable):
-        food._parse({"C005": wrong}, "C005", "BAR_CD", "8801000000000")
+    # Rows without an exact match are "no product", not an outage (no 503).
+    assert food._parse({"C005": wrong}, "C005", "BAR_CD", "8801000000000") == ([], False)
+    page = {"RESULT": {"CODE": "INFO-000"}, "total_count": "25", "row": [ROW] * 20}
+    assert food._parse({"C005": page}, "C005", "BAR_CD", "8801000000000") == ([], True)

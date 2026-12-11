@@ -144,6 +144,14 @@ def write_stock(
                 """,
                 (household_id, ingredient_id, present, version + 1, quantity, unit, quantity),
             )
+            if not present:
+                # #368: a parent's "없어요" ends every package of this ingredient, so
+                # their printed dates must not come back when it is bought again.
+                cursor.execute(
+                    "DELETE FROM household_stock_package "
+                    "WHERE household_id = %s AND ingredient_id = %s",
+                    (household_id, ingredient_id),
+                )
             cursor.execute(
                 f"SELECT {_STOCK_COLUMNS} FROM household_ingredient_stock "
                 "WHERE household_id = %s AND ingredient_id = %s",
