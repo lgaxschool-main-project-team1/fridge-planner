@@ -28,6 +28,7 @@ from app.tools.menu_context import build_menu_context
 from app.tools.menu_planner_ai import OpenAIMenuPlanner
 from app.tools.monthly_report_demo import load_demo_report
 from app.tools.school_meal_fallback import fetch_neis_meals_with_fallback
+from app.tools.stock_scan_names import map_scanned_items
 
 ToolsBuilder = Callable[[ClaimedJob], Any]
 
@@ -38,6 +39,7 @@ def create_tools_factory(
     school_meal: ToolsBuilder,
     meal_record: ToolsBuilder | None = None,
     monthly_report: ToolsBuilder | None = None,
+    stock_scan: ToolsBuilder | None = None,
 ) -> ToolsBuilder:
     builders = {"dinner_plan": dinner_plan, "school_meal": school_meal}
     if meal_record is not None:
@@ -45,6 +47,8 @@ def create_tools_factory(
 
     if monthly_report is not None:
         builders["monthly_report"] = monthly_report
+    if stock_scan is not None:
+        builders["stock_scan"] = stock_scan
 
     def select_tools(job: ClaimedJob) -> Any:
         builder = builders.get(job.graph)
@@ -101,6 +105,27 @@ class DinnerPlanTools(R3MenuTools):
                 if entry.ingredient_id in requested
             },
         }
+
+    def load_ranking_stock(self) -> list[dict[str, Any]] | None:
+        """A2~A3 (#329·#351): recent parent-confirmed stock for ``rank_menus(stock=...)``.
+
+        Off unless ``ONEEAT_STOCK_RANKING=on``. Only parent-confirmed ``recent`` rows count
+        (the same 24-hour rule as A5); stale or estimated rows are unknown, not "없음".
+        A store error returns ``None`` so recommendation runs as without stock.
+        """
+        if os.environ.get("ONEEAT_STOCK_RANKING", "").strip().lower() != "on":
+            return None
+        try:
+            with open_mysql() as connection:
+                entries = read_stock(connection, self.household_id)
+        except (MySQLError, OSError, KeyError, ValueError):
+            return None
+        now = datetime.now(UTC)
+        return [
+            {"ingredient_id": entry.ingredient_id, "present": entry.present}
+            for entry in entries
+            if entry.origin == "parent" and entry.state_at(now) == "recent"
+        ]
 
     def load_menu_context(self, household_id: str, meal_date: str) -> dict[str, Any]:
         self._require_household(household_id)
@@ -301,6 +326,33 @@ class MonthlyReportTools(R3MenuTools):
         return load_demo_report(household_id, child_id, month)
 
 
+@lru_cache(maxsize=1)
+def _stock_names() -> dict[str, str]:
+    """Seed dictionary only (#352, R5 2026-12-10). Imported ``fs_*`` ingredients have
+    unreviewed allergens and food groups, so a photo never maps to them yet."""
+    return {
+        ingredient_id: item["name"] for ingredient_id, item in _dinner_catalog().ingredients.items()
+    }
+
+
+class StockScanTools:
+    """Stock scan (#329): fridge photo checks, Vision name list and catalog mapping."""
+
+    def __init__(self, job: ClaimedJob):
+        if job.request_payload.get("image_id") is None:
+            raise ValueError("Stock scan job needs an image_id")
+        self.photos = FridgePhotoTools(job.household_id)
+
+    def check_photo_quality(self, image_id: str) -> dict:
+        return self.photos.check_photo_quality(image_id)
+
+    def list_visible_ingredients(self, image_id: str) -> dict:
+        return self.photos.list_visible_ingredients(image_id)
+
+    def map_scanned_items(self, items: list[dict]) -> dict[str, list[dict]]:
+        return map_scanned_items(items, _stock_names())
+
+
 def tools_for_job(job: ClaimedJob) -> Any:
     """Entry point for ONEEAT_DINNER_TOOLS_FACTORY in integration environments."""
     UUID(job.household_id)
@@ -312,4 +364,5 @@ _select_tools = create_tools_factory(
     school_meal=SchoolMealTools,
     meal_record=MealRecordTools,
     monthly_report=MonthlyReportTools,
+    stock_scan=StockScanTools,
 )

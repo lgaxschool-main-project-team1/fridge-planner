@@ -154,7 +154,8 @@ def read_job(
         summary = get_household_job_summary(job_ledger, job_id, hid)
 
     if summary is None or (
-        summary["graph"] == "monthly_report" and (user is None or not user.is_parent_in(hid))
+        summary["graph"] in {"monthly_report", "stock_scan"}
+        and (user is None or not user.is_parent_in(hid))
     ):
         return api_error(404, "JOB_NOT_FOUND", "작업을 찾을 수 없습니다.", no_store=True)
 

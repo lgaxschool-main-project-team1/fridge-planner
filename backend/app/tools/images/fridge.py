@@ -12,6 +12,7 @@ from app.db.connection import open_mysql
 from app.db.households.consents import read_current_consent
 from app.db.households.images import read_stored_fridge_key
 from app.tools.errors import VisionUnavailable
+from app.tools.fridge_scan import list_fridge_ingredients
 from app.tools.fridge_vision import recognize_fridge
 from app.tools.images.storage import photo_s3_client
 from app.tools.images.validation import (
@@ -83,6 +84,19 @@ class FridgePhotoTools:
         return recognize_fridge(
             jpeg,
             required,
+            model=self.model,
+            api_key=self.api_key,
+            can_send=lambda: self._authorized_key(image_id) == key,
+        )
+
+    def list_visible_ingredients(self, image_id: str) -> dict:
+        """Stock registration (#329): names visible in a photo that passed the checks."""
+        checked, self._checked = self._checked, None
+        if checked is None or checked[0] != image_id:
+            raise VisionUnavailable("Fridge photo did not pass the required checks")
+        _, key, jpeg = checked
+        return list_fridge_ingredients(
+            jpeg,
             model=self.model,
             api_key=self.api_key,
             can_send=lambda: self._authorized_key(image_id) == key,
