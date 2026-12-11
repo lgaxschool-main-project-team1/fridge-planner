@@ -9,6 +9,7 @@ from app.db.households.profiles import ProfileForbidden
 from app.db.households.stock import StockVersionConflict, write_stock
 from app.db.households.stock_packages import (
     StockIngredientNotFound,
+    StockPackageEnded,
     read_stock_packages,
     write_stock_package,
 )
@@ -98,7 +99,22 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
         )
         assert read_stock_packages(connection, homes[0], "egg") == []
     assert read_stock_packages(connection, homes[1], "egg") != []
+    # A late retry of the package's first save must not bring the old date back.
+    try:
+        save(second, 0, "sell_by", later)
+    except StockPackageEnded:
+        pass
+    else:
+        raise AssertionError("an ended package was recreated")
+    cursor.execute(
+        "SELECT label_kind, ended_at IS NOT NULL FROM household_stock_package "
+        "WHERE household_id=%s AND package_id=%s",
+        (homes[0], second),
+    )
+    assert cursor.fetchone() == (None, 1)
+    renewed = save(str(uuid4()), 0, "use_by", later)
+    assert read_stock_packages(connection, homes[0], "egg") == [renewed]
 print(
-    "MySQL stock packages: independent labels, replay, scope, stale update, clear "
-    "and absent-stock cleanup verified."
+    "MySQL stock packages: independent labels, replay, scope, stale update, clear, "
+    "absent-stock end and ended-package retry verified."
 )

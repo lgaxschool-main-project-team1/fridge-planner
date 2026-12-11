@@ -217,6 +217,7 @@ def test_absent_stock_clears_its_package_dates(present):
     )
 
     sql = [call.args[0] for call in cursor.execute.call_args_list]
-    deleted = [text for text in sql if text.startswith("DELETE FROM household_stock_package")]
-    assert len(deleted) == (0 if present else 1)
+    ended = [text for text in sql if text.startswith("UPDATE household_stock_package")]
+    assert len(ended) == (0 if present else 1)
+    assert all("ended_at IS NULL" in text and "label_kind = NULL" in text for text in ended)
     connection.commit.assert_called_once()

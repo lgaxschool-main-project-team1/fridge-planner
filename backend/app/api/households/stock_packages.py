@@ -23,6 +23,7 @@ from app.db.households.profiles import ProfileForbidden, ProfileNotFound
 from app.db.households.stock import StockVersionConflict
 from app.db.households.stock_packages import (
     StockIngredientNotFound,
+    StockPackageEnded,
     read_stock_packages,
     write_stock_package,
 )
@@ -189,6 +190,13 @@ def put_stock_package(
         return _stock_not_found()
     except StockVersionConflict:
         return api_error(409, "VERSION_CONFLICT", "포장 정보를 다시 조회해 주세요.", no_store=True)
+    except StockPackageEnded:
+        return api_error(
+            409,
+            "PACKAGE_ENDED",
+            "다 쓴 포장으로 정리됐어요. 새 포장으로 다시 등록해 주세요.",
+            no_store=True,
+        )
     except (MySQLError, OSError, KeyError, ValueError):
         return _unavailable()
     response.headers["Cache-Control"] = "no-store"

@@ -12,15 +12,20 @@ class StockIngredientNotFound(Exception):
     """No registered stock entry exists for this ingredient."""
 
 
+class StockPackageEnded(Exception):
+    """The package was ended by a parent's "없어요"; a new package needs a new UUID."""
+
+
 _SELECT = """
-SELECT package_id, barcode, report_number, label_kind, label_date, version, updated_at
+SELECT package_id, barcode, report_number, label_kind, label_date, version, updated_at,
+    ended_at
 FROM household_stock_package
 WHERE household_id = %s AND ingredient_id = %s
 """
 
 
 def _package(row: tuple) -> dict:
-    package, barcode, report, kind, day, version, updated_at = row
+    package, barcode, report, kind, day, version, updated_at, _ended = row
     return {
         "package_id": package,
         "barcode": barcode,
@@ -31,25 +36,32 @@ def _package(row: tuple) -> dict:
     }
 
 
-def _require_stock(cursor, household_id: str, ingredient_id: str, *, lock: bool = False) -> None:
+def _require_stock(cursor, household_id: str, ingredient_id: str, *, lock: bool = False) -> bool:
     # A write locks the stock row first, the same row ``write_stock`` upserts before it
     # deletes packages on "없어요". Package writes for one ingredient then run one at a
     # time and cannot interleave with that delete.
     cursor.execute(
-        "SELECT 1 FROM household_ingredient_stock WHERE household_id=%s AND ingredient_id=%s"
+        "SELECT present FROM household_ingredient_stock WHERE household_id=%s AND ingredient_id=%s"
         + (" FOR UPDATE" if lock else ""),
         (household_id, ingredient_id),
     )
-    if cursor.fetchone() is None:
+    row = cursor.fetchone()
+    if row is None:
         raise StockIngredientNotFound
+    return bool(row[0])
 
 
 def read_stock_packages(
     connection: Connection, household_id: str, ingredient_id: str
 ) -> list[dict]:
     with closing(connection.cursor()) as cursor:
-        _require_stock(cursor, household_id, ingredient_id)
-        cursor.execute(_SELECT + " ORDER BY package_id", (household_id, ingredient_id))
+        if not _require_stock(cursor, household_id, ingredient_id):
+            # Absent stock has no packages, even if an older app version skipped the
+            # "없어요" cleanup (rollback, docs/06).
+            return []
+        cursor.execute(
+            _SELECT + " AND ended_at IS NULL ORDER BY package_id", (household_id, ingredient_id)
+        )
         return [_package(row) for row in cursor.fetchall()]
 
 
@@ -76,6 +88,8 @@ def write_stock_package(
             read_package = _SELECT + " AND package_id=%s"
             cursor.execute(read_package + " FOR UPDATE", scope)
             row = cursor.fetchone()
+            if row is not None and row[7] is not None:
+                raise StockPackageEnded
             version = row[5] if row else 0
             if expected_version != version and not (
                 row and expected_version == version - 1 and row[1:5] == fields

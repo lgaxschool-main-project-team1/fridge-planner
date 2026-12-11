@@ -146,10 +146,13 @@ def write_stock(
             )
             if not present:
                 # #368: a parent's "없어요" ends every package of this ingredient, so
-                # their printed dates must not come back when it is bought again.
+                # their printed dates must not come back when it is bought again. The
+                # rows stay as ended (no label) so a late retry of an old package PUT
+                # is refused instead of recreating it.
                 cursor.execute(
-                    "DELETE FROM household_stock_package "
-                    "WHERE household_id = %s AND ingredient_id = %s",
+                    "UPDATE household_stock_package "
+                    "SET ended_at = UTC_TIMESTAMP(6), label_kind = NULL, label_date = NULL "
+                    "WHERE household_id = %s AND ingredient_id = %s AND ended_at IS NULL",
                     (household_id, ingredient_id),
                 )
             cursor.execute(
