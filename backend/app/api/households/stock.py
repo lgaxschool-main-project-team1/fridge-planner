@@ -2,6 +2,7 @@
 
 import logging
 import os
+from contextlib import closing
 from datetime import UTC, datetime
 from decimal import Decimal
 from functools import cache
@@ -18,6 +19,7 @@ from pymysql.err import MySQLError
 from app.api.auth import AuthenticatedUser, get_authenticated_user
 from app.api.errors import api_error, documented_errors
 from app.db.connection import open_mysql
+from app.db.households.consents import ServiceConsentRequired, require_service_consent
 from app.db.households.images import read_stored_fridge_key
 from app.db.households.profiles import ProfileForbidden, ProfileNotFound
 from app.db.households.stock import (
@@ -360,6 +362,15 @@ def start_stock_scan(
         return api_error(
             503, "JOB_STORE_UNAVAILABLE", "작업 저장소를 사용할 수 없습니다.", no_store=True
         )
+    payload = {"image_id": str(request.image_id)}
+
+    def prepare_new_job(connection):
+        # Same gate as the dinner plan start: no new photo job without service consent
+        # (#362). The Worker checks again before reading the photo.
+        with closing(connection.cursor()) as cursor:
+            require_service_consent(cursor, str(hid), lock=True)
+        return payload
+
     try:
         with open_mysql() as connection:
             if (
@@ -376,8 +387,13 @@ def start_stock_scan(
                 request_path=STOCK_SCAN_ROUTE,
                 idempotency_key=request_key,
                 graph="stock_scan",
-                request_payload={"image_id": str(request.image_id)},
+                request_payload=payload,
+                prepare_new_job=prepare_new_job,
             )
+    except ServiceConsentRequired:
+        return api_error(
+            403, "SERVICE_CONSENT_REQUIRED", "서비스 이용 동의가 필요합니다.", no_store=True
+        )
     except IdempotencyConflict:
         return api_error(
             409,
