@@ -31,9 +31,13 @@ def _package(row: tuple) -> dict:
     }
 
 
-def _require_stock(cursor, household_id: str, ingredient_id: str) -> None:
+def _require_stock(cursor, household_id: str, ingredient_id: str, *, lock: bool = False) -> None:
+    # A write locks the stock row first, the same row ``write_stock`` upserts before it
+    # deletes packages on "없어요". Package writes for one ingredient then run one at a
+    # time and cannot interleave with that delete.
     cursor.execute(
-        "SELECT 1 FROM household_ingredient_stock WHERE household_id=%s AND ingredient_id=%s",
+        "SELECT 1 FROM household_ingredient_stock WHERE household_id=%s AND ingredient_id=%s"
+        + (" FOR UPDATE" if lock else ""),
         (household_id, ingredient_id),
     )
     if cursor.fetchone() is None:
@@ -68,9 +72,9 @@ def write_stock_package(
     try:
         with closing(connection.cursor()) as cursor:
             lock_parent_household(cursor, household_id, user_id)
-            _require_stock(cursor, household_id, ingredient_id)
+            _require_stock(cursor, household_id, ingredient_id, lock=True)
             read_package = _SELECT + " AND package_id=%s"
-            cursor.execute(read_package, scope)
+            cursor.execute(read_package + " FOR UPDATE", scope)
             row = cursor.fetchone()
             version = row[5] if row else 0
             if expected_version != version and not (
