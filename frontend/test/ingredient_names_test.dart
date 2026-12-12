@@ -69,6 +69,27 @@ void main() {
       expect(ingredientNamesKo, expected);
     });
 
+    test('서버 사전의 오타는 ID만 오거나 사전 이름 그대로 와도 바로잡아 보인다(#391)', () {
+      expect(ingredientLabel('fs_c99a0e46c1'), 'LA갈비');
+      expect(ingredientLabel('fs_c99a0e46c1', 'L.A갈비'), 'LA갈비');
+      expect(ingredientLabel('fs_3db041d016'), '딸기잼');
+      expect(ingredientLabelOf({'ingredient_id': 'fs_44350d19ba', 'name': '크렌베리'}), '크랜베리');
+      expect(ingredientCheckLabelOf({'ingredient_id': 'fs_1e47ac6033'}), '케첩');
+      expect(PlanIngredient.fromJson({'ingredient_id': 'fs_be42b49a86', 'unit': 'g'}).name, '간 소고기');
+    });
+
+    test('서버가 사전과 다른 이름을 주면 교정표를 쓰지 않는다', () {
+      expect(ingredientLabel('fs_c99a0e46c1', '갈비'), '갈비');
+      expect(ingredientLabel('fs_c99a0e46c1', 'LA갈비'), 'LA갈비');
+    });
+
+    test('교정표의 서버 이름이 지금 서버 사전 이름과 같다(다르면 그 줄을 지운다)', () {
+      for (final MapEntry(key: id, value: (old, shown)) in ingredientNameFixes.entries) {
+        expect(ingredientNamesKo[id], old, reason: id);
+        expect(shown, isNot(old), reason: id);
+      }
+    });
+
     test('저녁 계획 재료와 메뉴 재료 모델도 같은 규칙을 쓴다', () {
       expect(PlanIngredient.fromJson({'ingredient_id': 'garlic', 'unit': 'g'}).name, '다진 마늘');
       expect(LiveIngredient.fromJson({'ingredient_id': 'garlic'}).name, '다진 마늘');
