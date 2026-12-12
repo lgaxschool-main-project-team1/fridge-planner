@@ -98,7 +98,7 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 
 `POST /households/{hid}/jobs/{job_id}/responses`는 Bearer 토큰과 UUID 형식의 `Idempotency-Key`를 받는다. 본문에는 `expected_version`, `type`, `data`를 보낸다. 서버는 현재 활성 멤버십과 저장된 대기 종류·선택지를 기준으로 검사한다. `confirm_meal`과 `submit_plate_image`에는 부모와 구성원이 응답할 수 있다. 해당 확인에 응답할 수 없는 활성 구성원은 `403 FORBIDDEN`, 가구 밖·철회·없는 작업은 `404 JOB_NOT_FOUND`를 받는다.
 
-대기 중에 응답 기한이 지났거나 이미 `expired`로 처리된 작업에는 `409 DEADLINE_PASSED`를 반환한다. 앱은 작업 상태를 다시 조회해 기한이 지났음을 안내하고 같은 응답을 재전송하지 않는다. 그 밖에 대기 상태를 벗어났거나 버전이 다른 작업에는 `409 VERSION_CONFLICT`를 반환한다. 최신 상태를 조회한 뒤 입력 대기 상태일 때만 새 응답을 보낼 수 있다. 같은 키에 다른 입력은 `409 IDEMPOTENCY_CONFLICT`를 반환한다. 대기 종류나 답변이 유효하지 않으면 `422 INVALID_JOB_RESPONSE`를 반환한다. 요청 키가 없거나 UUID가 아니면 `422 INVALID_IDEMPOTENCY_KEY`다.
+대기 중에 응답 기한이 지났거나 이미 `expired`로 처리된 작업에는 `409 DEADLINE_PASSED`를 반환한다. 앱은 작업 상태를 다시 조회해 기한이 지났음을 안내하고 같은 응답을 재전송하지 않는다. 그 밖에 대기 상태를 벗어났거나 버전이 다른 작업에는 `409 VERSION_CONFLICT`를 반환한다. 식후 기록(B)처럼 기한 만료 때 부분 기록을 저장하고 `done`이 된 작업도 대기 상태를 벗어난 것이므로, 늦은 응답에는 `DEADLINE_PASSED`가 아니라 `409 VERSION_CONFLICT`를 반환한다. 앱은 재조회한 결과(예: '기한이 지나 먹은 것까지만 기록했어요')를 보여 준다(#328 12/11 격리 확인). 최신 상태를 조회한 뒤 입력 대기 상태일 때만 새 응답을 보낼 수 있다. 같은 키에 다른 입력은 `409 IDEMPOTENCY_CONFLICT`를 반환한다. 대기 종류나 답변이 유효하지 않으면 `422 INVALID_JOB_RESPONSE`를 반환한다. 요청 키가 없거나 UUID가 아니면 `422 INVALID_IDEMPOTENCY_KEY`다.
 
 그래프 A의 새 응답은 현재 가구의 서비스 이용 동의가 있어야 수락한다. 없으면 `403 SERVICE_CONSENT_REQUIRED`를 반환하며 응답 수락과 작업 재발행은 하지 않는다. 이미 수락한 요청은 같은 멱등성 키와 입력으로 재전송하면 기존 응답을 반환한다.
 
