@@ -72,6 +72,9 @@ HOUSEHOLD_TABLES: tuple[tuple[str, str, str], ...] = (
 
 # Login rows of a member left with no household, children first.
 USER_TABLES: tuple[tuple[str, str], ...] = (
+    # Household creation and invitation acceptance keep their replay under
+    # household_id '' with the household ID in the result, so delete by user too.
+    ("idempotency_record", "user_id IN ({ids})"),
     (
         "auth_refresh_token",
         "session_id IN (SELECT id FROM auth_refresh_session WHERE user_id IN ({ids}))",
@@ -241,6 +244,7 @@ def purge(
     try:
         with closing(connection.cursor()) as cursor:
             deleted: dict[str, int] = {}
+            members_now: set[str] = set()
             for household_id in household_ids:
                 cursor.execute(_EXISTS, (household_id,))
                 if cursor.fetchone() is None:
@@ -251,6 +255,12 @@ def purge(
                 again = plan_household(cursor, household_id)
                 for table, count in delete_household_rows(cursor, household_id, again).items():
                     deleted[table] = deleted.get(table, 0) + count
+                members_now.update(again["members"])
+            # Decided again under the household locks: a member may have joined another
+            # household since the preview, and deleting that login would break its FK.
+            alone = (
+                [] if keep_users else users_left_alone(cursor, sorted(members_now), household_ids)
+            )
             users = delete_user_rows(cursor, alone)
         connection.commit()
     except Exception:
@@ -258,6 +268,8 @@ def purge(
         raise
     report["rows"] = deleted
     report["user_rows"] = users
+    report["users_deleted"] = len(alone)
+    report["users_kept"] = len(members_now) - len(alone)
     return report
 
 

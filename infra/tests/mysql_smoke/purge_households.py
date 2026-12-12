@@ -99,6 +99,12 @@ with open_mysql() as connection:
             (str(uuid4()), solo, now),
         )
         seeded = seed(cursor, beta, [solo, shared])
+        # Household creation replay: kept under household_id '' (household.py).
+        cursor.execute(
+            "INSERT INTO idempotency_record (user_id, household_id, request_path, request_key, "
+            "request_hash, result, created_at) VALUES (%s, '', '/v1/households', %s, %s, %s, %s)",
+            (solo, str(uuid4()), b"\0" * 32, f'{{"household_id": "{beta}"}}', now),
+        )
         seed(cursor, other, [other_parent, shared])
         before_other = count(cursor, other)
         assert count(cursor, beta) > 0
@@ -113,9 +119,7 @@ with open_mysql() as connection:
 
     # A running job blocks the purge.
     with closing(connection.cursor()) as cursor:
-        cursor.execute(
-            "UPDATE agent_job SET status='running' WHERE id=%s", (seeded["jobs"][0],)
-        )
+        cursor.execute("UPDATE agent_job SET status='running' WHERE id=%s", (seeded["jobs"][0],))
     connection.commit()
     try:
         purge(connection, [beta], apply=False)
@@ -124,9 +128,7 @@ with open_mysql() as connection:
     else:
         raise AssertionError("running job did not block the purge")
     with closing(connection.cursor()) as cursor:
-        cursor.execute(
-            "UPDATE agent_job SET status='done' WHERE id=%s", (seeded["jobs"][0],)
-        )
+        cursor.execute("UPDATE agent_job SET status='done' WHERE id=%s", (seeded["jobs"][0],))
     connection.commit()
 
     objects, threads = [], []
@@ -150,10 +152,11 @@ with open_mysql() as connection:
         assert count(cursor, other) == before_other, "another household changed"
         cursor.execute("SELECT id FROM app_user WHERE id IN (%s, %s)", (solo, shared))
         assert [row[0] for row in cursor.fetchall()] == [shared]
-        cursor.execute(
-            "SELECT COUNT(*) FROM auth_refresh_session WHERE user_id=%s", (solo,)
-        )
+        cursor.execute("SELECT COUNT(*) FROM auth_refresh_session WHERE user_id=%s", (solo,))
         assert cursor.fetchone()[0] == 0
+        cursor.execute("SELECT COUNT(*) FROM idempotency_record WHERE user_id=%s", (solo,))
+        assert cursor.fetchone()[0] == 0, "creation replay of a deleted user remained"
+    assert (report["users_deleted"], report["users_kept"]) == (1, 1)
     connection.commit()
 
 print("household purge smoke ok")

@@ -31,6 +31,8 @@ def test_household_rows_go_children_first():
     assert order.index("household_stock_package") < order.index("household_ingredient_stock")
     users = [table for table, _ in purge.USER_TABLES]
     assert users.index("auth_refresh_token") < users.index("auth_refresh_session")
+    # Creation and acceptance replays have household_id '' and are found by user only.
+    assert users[0] == "idempotency_record"
     assert users[-1] == "app_user"
 
 
