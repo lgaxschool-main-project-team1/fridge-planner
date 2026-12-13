@@ -99,12 +99,15 @@ with open_mysql() as connection:
             (str(uuid4()), solo, now),
         )
         seeded = seed(cursor, beta, [solo, shared])
-        # Household creation replay: kept under household_id '' (household.py).
-        cursor.execute(
-            "INSERT INTO idempotency_record (user_id, household_id, request_path, request_key, "
-            "request_hash, result, created_at) VALUES (%s, '', '/v1/households', %s, %s, %s, %s)",
-            (solo, str(uuid4()), b"\0" * 32, f'{{"household_id": "{beta}"}}', now),
-        )
+        # Household creation and invitation replays: kept under household_id ''.
+        # The kept member's replay of the purged household goes, the other stays.
+        for user, home in ((solo, beta), (shared, beta), (shared, other)):
+            cursor.execute(
+                "INSERT INTO idempotency_record (user_id, household_id, request_path, "
+                "request_key, request_hash, result, created_at) "
+                "VALUES (%s, '', '/v1/households', %s, %s, %s, %s)",
+                (user, str(uuid4()), b"\0" * 32, f'{{"household_id": "{home}"}}', now),
+            )
         seed(cursor, other, [other_parent, shared])
         before_other = count(cursor, other)
         assert count(cursor, beta) > 0
@@ -156,6 +159,12 @@ with open_mysql() as connection:
         assert cursor.fetchone()[0] == 0
         cursor.execute("SELECT COUNT(*) FROM idempotency_record WHERE user_id=%s", (solo,))
         assert cursor.fetchone()[0] == 0, "creation replay of a deleted user remained"
+        cursor.execute(
+            "SELECT result->>'$.household_id' FROM idempotency_record "
+            "WHERE user_id=%s AND household_id=''",
+            (shared,),
+        )
+        assert [row[0] for row in cursor.fetchall()] == [other], "purged household replayed"
     assert (report["users_deleted"], report["users_kept"]) == (1, 1)
     connection.commit()
 

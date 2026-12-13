@@ -38,6 +38,11 @@ _IMAGE_KEYS = (
 _MEMBERS = "SELECT user_id FROM household_membership WHERE household_id=%s"
 _ACTIVE = "SELECT COUNT(*) FROM agent_job WHERE household_id=%s AND status IN (%s, %s, %s)"
 _EXISTS = "SELECT id FROM household WHERE id=%s FOR UPDATE"
+# Household creation and invitation acceptance keep their replay under household_id ''
+# with the household in the result. A member kept for another household would
+# otherwise replay a deleted household ID as a success.
+_REPLAYS = "FROM idempotency_record WHERE household_id = '' AND result->>'$.household_id' = %s"
+_REPLAY_ROWS = "idempotency_record_replay"
 
 # (table, column, scope) in delete order. Scope picks the id list the column holds.
 HOUSEHOLD_TABLES: tuple[tuple[str, str, str], ...] = (
@@ -125,6 +130,8 @@ def plan_household(cursor, household_id: str) -> dict:
             tuple(ids),
         )
         rows[table] = cursor.fetchone()[0]
+    cursor.execute(f"SELECT COUNT(*) {_REPLAYS}", (household_id,))  # noqa: S608
+    rows[_REPLAY_ROWS] = cursor.fetchone()[0]
     return {
         "jobs": jobs,
         "plans": plans,
@@ -148,16 +155,30 @@ _USER_REFERENCES: tuple[tuple[str, str], ...] = (
 )
 
 
-def users_left_alone(cursor, members: list[str], household_ids: list[str]) -> list[str]:
-    """Members nothing outside the purged households refers to."""
+def users_left_alone(
+    cursor, members: list[str], household_ids: list[str], *, lock: bool = False
+) -> list[str]:
+    """Members nothing outside the purged households refers to.
+
+    With ``lock`` the user rows are locked first and the references are read with
+    locking reads, which see the latest commit instead of the transaction snapshot.
+    A join or household creation then waits on the FK check of the locked user row,
+    so it cannot slip in between this decision and the delete.
+    """
     if not members:
         return []
+    if lock:
+        cursor.execute(
+            f"SELECT id FROM app_user WHERE id IN ({_marks(members)}) "  # noqa: S608
+            "ORDER BY id FOR UPDATE",
+            tuple(members),
+        )
     elsewhere: set[str] = set()
     for table, column in _USER_REFERENCES:
         cursor.execute(
-            f"SELECT DISTINCT {column} FROM {table} "  # noqa: S608
+            f"SELECT {column} FROM {table} "  # noqa: S608
             f"WHERE {column} IN ({_marks(members)}) "
-            f"AND household_id NOT IN ({_marks(household_ids)})",
+            f"AND household_id NOT IN ({_marks(household_ids)})" + (" FOR SHARE" if lock else ""),
             (*members, *household_ids),
         )
         elsewhere.update(row[0] for row in cursor.fetchall())
@@ -177,6 +198,8 @@ def delete_household_rows(cursor, household_id: str, found: dict) -> dict[str, i
             tuple(ids),
         )
         deleted[table] = cursor.rowcount
+    cursor.execute(f"DELETE {_REPLAYS}", (household_id,))  # noqa: S608
+    deleted[_REPLAY_ROWS] = cursor.rowcount
     return deleted
 
 
@@ -256,10 +279,13 @@ def purge(
                 for table, count in delete_household_rows(cursor, household_id, again).items():
                     deleted[table] = deleted.get(table, 0) + count
                 members_now.update(again["members"])
-            # Decided again under the household locks: a member may have joined another
-            # household since the preview, and deleting that login would break its FK.
+            # Decided again with the user rows locked: a member may have joined or
+            # created another household since the preview, and deleting that login
+            # would break its FK.
             alone = (
-                [] if keep_users else users_left_alone(cursor, sorted(members_now), household_ids)
+                []
+                if keep_users
+                else users_left_alone(cursor, sorted(members_now), household_ids, lock=True)
             )
             users = delete_user_rows(cursor, alone)
         connection.commit()
