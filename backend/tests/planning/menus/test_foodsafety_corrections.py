@@ -7,7 +7,7 @@ import re
 import pytest
 from conftest import base_conditions
 
-from app.planning import allergens
+from app.planning import allergens, display_fixes
 from app.planning.catalog import is_data_reviewed, load_catalog
 from app.planning.importers.foodsafety_catalog import (
     CORRECTIONS,
@@ -66,7 +66,8 @@ def test_fixable_corrections_are_what_the_catalog_serves(full):
         if not fix["fixable"]:
             continue
         combo = full.get(menu_id, 1)
-        expected = [r["name"] for r in fix["ingredients"] if r["name"] != combo["name"]]
+        expected = [display_fixes._fix_typos(r["name"]) for r in fix["ingredients"]]
+        expected = [name for name in expected if name != combo["name"]]
         assert [r["name"] for r in combo["ingredients"]] == expected, menu_id
 
 

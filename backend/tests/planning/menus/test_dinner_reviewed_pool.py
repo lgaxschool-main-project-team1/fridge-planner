@@ -225,7 +225,7 @@ def test_shared_option_skips_a_vegetable_the_menu_already_uses(monkeypatch):
 
 
 def test_broccoli_spelling_variant_counts_as_the_same_vegetable(monkeypatch):
-    # R3 review: these menus spell it 브로컬리, so they must not get a 브로콜리 option.
+    # R3 review: the source spells it 브로컬리 here; none may get a second 브로콜리 option.
     catalog, _ = _real_tools(monkeypatch)
     for menu_id in (
         "F0458",
@@ -241,7 +241,7 @@ def test_broccoli_spelling_variant_counts_as_the_same_vegetable(monkeypatch):
         menu = max(
             (c for c in catalog.combos if c["combo_id"] == menu_id), key=lambda c: c["version"]
         )
-        assert any("브로컬리" in r["name"] for r in menu["ingredients"]), menu_id
+        assert any("브로콜리" in r["name"] for r in menu["ingredients"]), menu_id
         assert "브로콜리" not in {o["vegetable"] for o in menu["challenge_slot"]["options"]}, (
             menu_id
         )

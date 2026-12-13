@@ -6,7 +6,7 @@ import pytest
 from conftest import base_conditions
 
 from app.planning.catalog import is_data_reviewed, load_catalog
-from app.planning.display_fixes import DUPLICATES, NAMES
+from app.planning.display_fixes import CUT_WORDS, DUPLICATES, NAMES, TYPOS, _fix_typos
 from app.planning.menu_tools import R3MenuTools
 
 STATUSES = ("candidate", "testing", "verified")
@@ -53,6 +53,37 @@ def test_step_text_has_no_line_break_or_doubled_period(catalog):
         for step in menu["common_steps"] + menu["finishes"]["adult"] + menu["finishes"]["child"]:
             assert "\n" not in step["text"]
             assert not step["text"].endswith("..")
+
+
+def test_no_listed_text_keeps_a_known_typo_or_a_cut_word(catalog):
+    texts = [
+        text
+        for menu in _reviewed(catalog, include_duplicates=True)
+        if menu["combo_id"].startswith("F")
+        for text in (
+            menu["name"],
+            *(row["name"] for row in menu["ingredients"]),
+            *(step["text"] for step in menu["common_steps"]),
+        )
+    ]
+    cuts = [word.replace("|", " ") for word in CUT_WORDS if word in ("떡갈|비", "소시|지에")]
+    assert len(cuts) == 2
+    assert not [(w, t) for w in (*TYPOS, *cuts) for t in texts if w in t]
+
+
+def test_word_fixes_leave_longer_words_alone():
+    assert _fix_typos("갈은 소고기를 채에 내린다") == "간 소고기를 체에 내린다"
+    assert _fix_typos("젓갈은 야채에 넣는다") == "젓갈은 야채에 넣는다"
+
+
+def test_la_galbi_is_spelled_one_way_where_a_parent_reads_it(catalog):
+    menu = catalog.get("F0468", catalog.latest_version("F0468"))
+    texts = [menu["name"], *(r["name"] for r in menu["ingredients"])]
+    texts += [s["text"] for s in menu["common_steps"]]
+    assert sum("LA갈비" in text for text in texts) == 4
+    assert not [text for text in texts if "L.A" in text]
+    # A household that already excluded it under the source spelling is still matched.
+    assert catalog.id_for_name("L.A갈비") == "fs_c99a0e46c1"
 
 
 def test_one_food_spelled_two_ways_has_the_same_allergens(catalog):
