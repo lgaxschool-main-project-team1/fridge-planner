@@ -390,6 +390,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
                   on
                       ? '끄면 재료가 없거나 요리하기 어려울 때 제휴 상품과 대체 상품을 보여 드리지 않아요. 다른 기능은 그대로 쓸 수 있어요.'
                       : '동의하면 재료가 없거나 요리하기 어려울 때 제휴 상품과 대체 상품을 보여 드려요. 지금은 시연용 상품(Mock)이에요. '
+                          '이번 베타의 시연용 상품을 표시할 때는 제휴사에 가족 정보를 보내지 않아요. '
                           '동의하지 않아도 다른 기능은 그대로 쓸 수 있고, 아이 정보는 판매·광고 타깃팅에 쓰지 않아요.',
                   style: T.c13m),
               const SizedBox(height: 16),
@@ -414,8 +415,12 @@ class _FamilyScreenState extends State<FamilyScreen> {
     setState(() => _savingPartner = true);
     try {
       s.consents = await s.api.putConsents(s.householdId!, cons.toUpdate(partner: !on));
-      await s.refreshFamily();
       showToast(!on ? '제휴 상품 표시에 동의했어요' : '제휴 상품 표시를 껐어요');
+      try {
+        await s.refreshFamily();
+      } on ApiException {
+        showToast('제휴 상품 표시 설정을 저장했어요. 가족 정보를 새로 불러오지 못했어요');
+      }
     } on ApiException catch (e) {
       if (e.code == 'VERSION_CONFLICT') {
         try {

@@ -17,7 +17,12 @@ http.Response _json(Object body, [int status = 200]) =>
     http.Response.bytes(utf8.encode(jsonEncode(body)), status, headers: {'content-type': 'application/json'});
 
 /// 실연동 세션. 동의 PUT 본문을 [puts]에 모은다.
-Future<Session> _session({String role = 'parent', bool partner = false, required List<Map<String, Object?>> puts}) async {
+Future<Session> _session({
+  String role = 'parent',
+  bool partner = false,
+  bool failProfileRefreshAfterSave = false,
+  required List<Map<String, Object?>> puts,
+}) async {
   final exp = DateTime.now().add(const Duration(minutes: 10)).millisecondsSinceEpoch;
   SharedPreferences.setMockInitialValues({'mode': 'live'});
   FlutterSecureStorage.setMockInitialValues({'oneeat_access_token': 'T1', 'oneeat_access_token_exp': '$exp'});
@@ -54,6 +59,9 @@ Future<Session> _session({String role = 'parent', bool partner = false, required
         return _json(consents);
       }
       if (path.endsWith('/profile')) {
+        if (failProfileRefreshAfterSave && puts.isNotEmpty) {
+          return _json({'detail': {'code': 'SERVICE_UNAVAILABLE'}}, 503);
+        }
         return _json({
           'household_id': 'H',
           'version': 1,
@@ -96,6 +104,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('제휴 상품 표시에 동의할까요?'), findsOneWidget);
     expect(find.textContaining('시연용 상품(Mock)'), findsOneWidget);
+    expect(find.textContaining('이번 베타의 시연용 상품을 표시할 때는 제휴사에 가족 정보를 보내지 않아요.'), findsOneWidget);
 
     await tester.tap(find.text('동의하기'));
     await tester.pumpAndSettle();
@@ -111,6 +120,24 @@ void main() {
     expect(m.session.consents!.partnerDisplay, isTrue);
     expect(find.descendant(of: _row, matching: find.text('동의함 ')), findsOneWidget);
     await tester.pump(const Duration(seconds: 4)); // 토스트 정리
+  });
+
+  testWidgets('가족 정보 갱신에 실패해도 저장된 제휴 동의와 성공 안내를 유지한다', (tester) async {
+    final puts = <Map<String, Object?>>[];
+    final m = AppModel(await _session(puts: puts, failProfileRefreshAfterSave: true));
+    addTearDown(m.dispose);
+    await _pumpFamily(tester, m);
+
+    await tester.tap(find.text('제휴 상품 표시 동의 (선택)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('동의하기'));
+    await tester.pumpAndSettle();
+
+    expect(puts, hasLength(1));
+    expect(m.session.consents!.partnerDisplay, isTrue);
+    expect(find.descendant(of: _row, matching: find.text('동의함 ')), findsOneWidget);
+    expect(find.text('제휴 상품 표시 설정을 저장했어요. 가족 정보를 새로 불러오지 못했어요'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
   });
 
   testWidgets('동의한 상태에서 끄면 partner_display만 끄고, 취소하면 보내지 않는다', (tester) async {
