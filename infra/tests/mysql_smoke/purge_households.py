@@ -1,13 +1,14 @@
 """Purge one beta household on MySQL and leave every other household untouched (#386)."""
 
 from contextlib import closing
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from uuid import uuid4
 
 import pymysql
 
 from app.db.connection import open_mysql
 from app.jobs.purge_households import HOUSEHOLD_TABLES, PurgeRefused, purge
+from app.jobs.resume import ResumeDeadlinePassed, resume_job_once
 
 beta, other = str(uuid4()), str(uuid4())
 solo, shared, other_parent = str(uuid4()), str(uuid4()), str(uuid4())
@@ -228,5 +229,111 @@ with open_mysql() as connection:
         assert [row[0] for row in cursor.fetchall()] == [other], "purged household replayed"
     assert (report["users_deleted"], report["users_kept"]) == (1, 1)
     connection.commit()
+
+# #390 R2 review: a parent's answer racing the purge, on a separate household with
+# real resume_job_once calls from another connection.
+race_home, race_parent, race_job = str(uuid4()), str(uuid4()), str(uuid4())
+with open_mysql() as c_conn, closing(c_conn.cursor()) as cursor:
+    cursor.execute("INSERT INTO app_user (id) VALUES (%s)", (race_parent,))
+    cursor.execute(
+        "INSERT INTO household (id, display_name) VALUES (%s, 'purge race')", (race_home,)
+    )
+    cursor.execute(
+        "INSERT INTO household_membership (household_id, user_id, role) VALUES (%s, %s, 'parent')",
+        (race_home, race_parent),
+    )
+    cursor.execute(
+        "INSERT INTO household_consent_history (household_id, version, service_use, "
+        "allergy_sensitive_data, product_improvement, partner_display, changed_by, "
+        "changed_at, policy_version) VALUES (%s, 1, 1, 0, 0, 0, %s, UTC_TIMESTAMP(6), 'ci')",
+        (race_home, race_parent),
+    )
+    cursor.execute(
+        "INSERT INTO agent_job (id, household_id, created_by, graph, status, version, "
+        "pending_type, pending_payload, deadline_at, created_at, updated_at) "
+        "VALUES (%s, %s, %s, 'dinner_plan', 'waiting', 3, 'approve_plan', '{}', %s, %s, %s)",
+        (race_job, race_home, race_parent, now + timedelta(minutes=30), now, now),
+    )
+    c_conn.commit()
+
+
+def answer(key):
+    with open_mysql() as other_connection:
+        return resume_job_once(
+            other_connection,
+            household_id=race_home,
+            job_id=race_job,
+            actor_id=race_parent,
+            idempotency_key=key,
+            expected_version=3,
+            confirmation_type="approve_plan",
+            data={"approved": True},
+            request_time=datetime.now(UTC),
+        )
+
+
+def job_state():
+    with open_mysql() as other_connection, closing(other_connection.cursor()) as c:
+        c.execute("SELECT status, version FROM agent_job WHERE id=%s", (race_job,))
+        return c.fetchone()
+
+
+calls = []
+
+
+def purge_race(**deleters):
+    with open_mysql() as purge_connection:
+        purge_connection.autocommit(False)
+        return purge(purge_connection, [race_home], apply=True, **deleters)
+
+
+# 1. The answer commits first: the job is resuming, the purge stops before any delete.
+_, accepted = answer(uuid4())
+assert accepted and job_state() == ("resuming", 4)
+try:
+    purge_race(
+        delete_object=calls.append,
+        delete_checkpoint=calls.append,
+    )
+except PurgeRefused as error:
+    assert str(error) == "active_jobs"
+else:
+    raise AssertionError("a resuming job did not stop the purge")
+assert calls == [], "objects or checkpoints deleted for a resuming job"
+assert job_state() == ("resuming", 4)
+
+# 2. Step 0 commits first and the run then fails (checkpoint store down) with the job
+# row left:
+# a new answer gets DEADLINE_PASSED (API: 409) and nothing is accepted.
+with open_mysql() as c_conn, closing(c_conn.cursor()) as cursor:
+    cursor.execute("UPDATE agent_job SET status='waiting', version=3 WHERE id=%s", (race_job,))
+    c_conn.commit()
+
+
+def store_down(key):
+    raise RuntimeError("checkpoint store down")
+
+
+try:
+    purge_race(
+        delete_object=calls.append,
+        delete_checkpoint=store_down,
+    )
+except RuntimeError:
+    pass
+assert job_state() == ("expired", 4), "step 0 did not expire the waiting job"
+try:
+    answer(uuid4())
+except ResumeDeadlinePassed:
+    pass
+else:
+    raise AssertionError("an answer to an expired job was accepted")
+assert job_state() == ("expired", 4), "the late answer changed the job"
+with open_mysql() as c_conn, closing(c_conn.cursor()) as cursor:
+    cursor.execute(
+        "SELECT COUNT(*) FROM idempotency_record WHERE household_id=%s AND result IS NOT NULL",
+        (race_home,),
+    )
+    assert cursor.fetchone()[0] == 1, "the late answer saved a result"  # only case 1
 
 print("household purge smoke ok")
