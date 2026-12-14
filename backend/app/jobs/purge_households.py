@@ -4,11 +4,18 @@ Dry-run by default: prints row counts per table and the photo object count, and
 changes nothing. ``--apply`` deletes, in this order, so a failed run can simply
 be run again:
 
+0. in one short transaction, refuses a household with work in flight (queued,
+   running or resuming jobs, photos mid-upload or mid-crop) and expires its
+   waiting jobs, so a late answer gets 409 instead of resuming a job whose
+   checkpoint is about to go,
 1. photo objects (originals and calendar copies) from the private bucket,
 2. LangGraph checkpoints of the household's jobs,
 3. every household row in one MySQL transaction, children first,
 4. login rows of members who belong to no other household (unless
    ``--keep-users``), in the same transaction.
+
+Step 3 re-reads the household and refuses if a job or photo appeared after step
+0, so a row is never deleted whose object or checkpoint was not; run it again.
 
 Run it from the API container: it needs the API role for S3 DELETE. Backups
 made before the run still hold the data until they rotate out.
@@ -33,7 +40,18 @@ _JOBS = "SELECT id FROM agent_job WHERE household_id=%s"
 _PLANS = "SELECT id FROM dinner_plan WHERE household_id=%s"
 _ITEMS = "SELECT id FROM shopping_item WHERE household_id=%s"
 _IMAGE_KEYS = (
-    "SELECT original_object_key, finalized_object_key FROM household_image WHERE household_id=%s"
+    "SELECT id, image_type, original_object_key, finalized_object_key "
+    "FROM household_image WHERE household_id=%s"
+)
+# Photos whose object may still be written after the delete.
+_BUSY_IMAGES = (
+    "SELECT COUNT(*) FROM household_image "
+    "WHERE household_id=%s AND status IN ('uploading', 'finalizing')"
+)
+_EXPIRE_WAITING = (
+    "UPDATE agent_job SET status='expired', version=version+1, accepted_input=NULL, "
+    "next_dispatch_at=NULL, completed_at=UTC_TIMESTAMP(6), updated_at=UTC_TIMESTAMP(6) "
+    "WHERE household_id=%s AND status='waiting'"
 )
 _MEMBERS = "SELECT user_id FROM household_membership WHERE household_id=%s"
 _ACTIVE = "SELECT COUNT(*) FROM agent_job WHERE household_id=%s AND status IN (%s, %s, %s)"
@@ -108,16 +126,28 @@ def _scope(household_id: str, jobs: list[str], plans: list[str], items: list[str
     return {"household": [household_id], "jobs": jobs, "plans": plans, "items": items}
 
 
+def _calendar_key(household_id: str, image_id: str) -> str:
+    # Same key the plate crop writes (app/tools/images/plate.py). It can exist while
+    # finalized_object_key is still NULL when the crop's DB commit failed.
+    return f"images/{household_id}/plate_after/{image_id}/calendar"
+
+
 def plan_household(cursor, household_id: str) -> dict:
     """Collect what a purge of one household touches, without changing anything."""
     jobs = _column(cursor, _JOBS, (household_id,))
     plans = _column(cursor, _PLANS, (household_id,))
     items = _column(cursor, _ITEMS, (household_id,))
     cursor.execute(_IMAGE_KEYS, (household_id,))
-    keys = sorted({key for row in cursor.fetchall() for key in row if key})
+    keys: set[str] = set()
+    for image_id, image_type, original, finalized in cursor.fetchall():
+        keys.update(key for key in (original, finalized) if key)
+        if image_type == "plate_after":
+            keys.add(_calendar_key(household_id, image_id))
     members = _column(cursor, _MEMBERS, (household_id,))
     cursor.execute(_ACTIVE, (household_id, *ACTIVE_STATUSES))
     (active,) = cursor.fetchone()
+    cursor.execute(_BUSY_IMAGES, (household_id,))
+    (busy_images,) = cursor.fetchone()
     scope = _scope(household_id, jobs, plans, items)
     rows = {}
     for table, column, kind in HOUSEHOLD_TABLES:
@@ -136,9 +166,10 @@ def plan_household(cursor, household_id: str) -> dict:
         "jobs": jobs,
         "plans": plans,
         "items": items,
-        "object_keys": keys,
+        "object_keys": sorted(keys),
         "members": members,
         "active_jobs": active,
+        "busy_images": busy_images,
         "rows": rows,
     }
 
@@ -234,8 +265,7 @@ def purge(
             if cursor.fetchone() is None:
                 raise PurgeRefused("household_not_found")
             found[household_id] = plan_household(cursor, household_id)
-            if found[household_id]["active_jobs"]:
-                raise PurgeRefused("active_jobs")
+            _refuse_busy(found[household_id])
         members = sorted({user for item in found.values() for user in item["members"]})
         alone = [] if keep_users else users_left_alone(cursor, members, household_ids)
     report = {
@@ -243,7 +273,7 @@ def purge(
         "households": len(household_ids),
         "rows": {
             table: sum(item["rows"][table] for item in found.values())
-            for table, _, _ in HOUSEHOLD_TABLES
+            for table in (*(table for table, _, _ in HOUSEHOLD_TABLES), _REPLAY_ROWS)
         },
         "photo_objects": sum(len(item["object_keys"]) for item in found.values()),
         "checkpoint_threads": sum(len(item["jobs"]) for item in found.values()),
@@ -254,6 +284,24 @@ def purge(
         return report
     if delete_object is None or delete_checkpoint is None:
         raise ValueError("apply needs object and checkpoint deleters")
+
+    # Step 0: stop new work from resuming, then fix the scope from what is left.
+    connection.begin()
+    try:
+        with closing(connection.cursor()) as cursor:
+            for household_id in household_ids:
+                cursor.execute(_EXISTS, (household_id,))
+                if cursor.fetchone() is None:
+                    raise PurgeRefused("household_not_found")
+                _refuse_busy(plan_household(cursor, household_id))
+                cursor.execute(_EXPIRE_WAITING, (household_id,))
+            found = {
+                household_id: plan_household(cursor, household_id) for household_id in household_ids
+            }
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
 
     # Outside the transaction and repeatable: a failure here leaves the rows that
     # point at the objects, so the next run finds them again.
@@ -272,10 +320,14 @@ def purge(
                 cursor.execute(_EXISTS, (household_id,))
                 if cursor.fetchone() is None:
                     raise PurgeRefused("household_not_found")
-                cursor.execute(_ACTIVE, (household_id, *ACTIVE_STATUSES))
-                if cursor.fetchone()[0]:
-                    raise PurgeRefused("active_jobs")
                 again = plan_household(cursor, household_id)
+                _refuse_busy(again)
+                # Only rows whose objects and checkpoints were deleted above.
+                if not (
+                    set(again["object_keys"]) <= set(found[household_id]["object_keys"])
+                    and set(again["jobs"]) <= set(found[household_id]["jobs"])
+                ):
+                    raise PurgeRefused("changed_during_purge")
                 for table, count in delete_household_rows(cursor, household_id, again).items():
                     deleted[table] = deleted.get(table, 0) + count
                 members_now.update(again["members"])
@@ -297,6 +349,13 @@ def purge(
     report["users_deleted"] = len(alone)
     report["users_kept"] = len(members_now) - len(alone)
     return report
+
+
+def _refuse_busy(item: dict) -> None:
+    if item["active_jobs"]:
+        raise PurgeRefused("active_jobs")
+    if item["busy_images"]:
+        raise PurgeRefused("photos_in_progress")
 
 
 def _household_ids(values: list[str]) -> list[str]:
@@ -326,8 +385,14 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         s3 = photo_s3_client()
 
+        from botocore.exceptions import BotoCoreError, ClientError
+
         def delete_object(key: str) -> None:
-            s3.delete_object(Bucket=bucket, Key=key)
+            try:
+                s3.delete_object(Bucket=bucket, Key=key)
+            except (BotoCoreError, ClientError):
+                # botocore messages carry the request URL, which holds the key.
+                raise PurgeRefused("photo_delete_failed") from None
 
         def delete_checkpoint(job_id: str) -> None:
             with open_mysql_checkpointer() as saver:

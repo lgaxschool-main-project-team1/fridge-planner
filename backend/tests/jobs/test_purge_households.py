@@ -52,7 +52,11 @@ def test_apply_needs_both_deleters(monkeypatch):
         "object_keys": [],
         "members": [],
         "active_jobs": 0,
-        "rows": {table: 0 for table, _, _ in purge.HOUSEHOLD_TABLES},
+        "busy_images": 0,
+        "rows": {
+            **{table: 0 for table, _, _ in purge.HOUSEHOLD_TABLES},
+            purge._REPLAY_ROWS: 0,
+        },
     }
     monkeypatch.setattr(purge, "plan_household", lambda cursor, hid: found)
     cursor = Mock()
@@ -65,3 +69,43 @@ def test_apply_needs_both_deleters(monkeypatch):
     with pytest.raises(ValueError):
         purge.purge(connection, ["hid"], apply=True)
     connection.begin.assert_not_called()
+
+
+def test_plate_photo_calendar_copy_is_deleted_even_without_a_stored_key():
+    cursor = Mock()
+    cursor.fetchall.side_effect = [
+        [],  # jobs
+        [],  # plans
+        [],  # items
+        [("img1", "plate_after", "orig/1", None), ("img2", "fridge", "orig/2", None)],
+        [],  # members
+    ]
+    cursor.fetchone.return_value = (0,)
+    found = purge.plan_household(cursor, "hid")
+    assert found["object_keys"] == sorted(
+        ["orig/1", "orig/2", "images/hid/plate_after/img1/calendar"]
+    )
+
+
+def test_cli_reports_s3_failure_without_the_key(monkeypatch, capsys):
+    from botocore.exceptions import EndpointConnectionError
+
+    s3 = Mock()
+    s3.delete_object.side_effect = EndpointConnectionError(
+        endpoint_url="https://bucket.s3/images/secret-key"
+    )
+    monkeypatch.setenv("ONEEAT_PHOTO_BUCKET", "bucket")
+    monkeypatch.setattr("app.tools.images.storage.photo_s3_client", lambda: s3)
+
+    def fake_purge(connection, ids, *, delete_object, **kwargs):
+        delete_object("images/secret-key")
+
+    monkeypatch.setattr(purge, "purge", fake_purge)
+    monkeypatch.setattr(
+        purge, "open_mysql", lambda: Mock(__enter__=Mock(), __exit__=Mock(return_value=False))
+    )
+    code = purge.main(["--household", "8f2b3a52-4d39-4d8a-9a43-0c1d5c1b9f10", "--apply"])
+    out = capsys.readouterr()
+    assert code == 1
+    assert "photo_delete_failed" in out.out
+    assert "secret-key" not in out.out + out.err
