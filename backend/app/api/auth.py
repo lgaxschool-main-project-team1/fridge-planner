@@ -28,6 +28,8 @@ from app.auth.membership_reader import (
     read_memberships_by_user_id,
 )
 from app.auth.password_store import (
+    PasswordAttemptsExceeded,
+    PasswordBusy,
     UsernameTaken,
     authenticate_password_user,
     register_password_user,
@@ -210,7 +212,7 @@ class PasswordSignupRequest(PasswordLoginRequest):
 
 
 @router.post(
-    "/auth/password/signup", response_model=LoginResult, responses=documented_errors(409, 503)
+    "/auth/password/signup", response_model=LoginResult, responses=documented_errors(409, 429, 503)
 )
 def signup_password(
     request: PasswordSignupRequest, response: Response
@@ -220,6 +222,8 @@ def signup_password(
         with open_mysql() as connection:
             user_id = register_password_user(connection, request.username.lower(), request.password)
             refresh_token = issue_refresh_session(connection, user_id)
+    except PasswordBusy:
+        return _auth_error(429, "PASSWORD_AUTH_BUSY", "잠시 뒤 다시 시도해 주세요.")
     except UsernameTaken:
         return _auth_error(409, "USERNAME_TAKEN", "이미 사용 중인 아이디예요.")
     except (MySQLError, OSError, KeyError, ValueError) as error:
@@ -229,7 +233,7 @@ def signup_password(
 
 
 @router.post(
-    "/auth/password/login", response_model=LoginResult, responses=documented_errors(401, 503)
+    "/auth/password/login", response_model=LoginResult, responses=documented_errors(401, 429, 503)
 )
 def login_password(request: PasswordLoginRequest, response: Response) -> LoginResult | JSONResponse:
     tokens = _configured_access_tokens()
@@ -243,6 +247,10 @@ def login_password(request: PasswordLoginRequest, response: Response) -> LoginRe
                     401, "PASSWORD_LOGIN_REJECTED", "아이디 또는 비밀번호를 확인해 주세요."
                 )
             refresh_token = issue_refresh_session(connection, user_id)
+    except PasswordAttemptsExceeded:
+        return _auth_error(429, "PASSWORD_ATTEMPTS_EXCEEDED", "잠시 뒤 다시 시도해 주세요.")
+    except PasswordBusy:
+        return _auth_error(429, "PASSWORD_AUTH_BUSY", "잠시 뒤 다시 시도해 주세요.")
     except (MySQLError, OSError, KeyError, ValueError) as error:
         raise AuthUnavailable from error
     response.headers["Cache-Control"] = "no-store"

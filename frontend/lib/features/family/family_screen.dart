@@ -236,7 +236,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
         if (!m.isDemo)
           Center(child: Text(s.me?.kakaoLinked == true
               ? '카카오 연동됨'
-              : s.me?.kakaoLinked == false ? '카카오 연동 안됨' : '카카오 연동 상태 확인 중', style: T.c13m)),
+              : s.me?.kakaoLinked == false ? '카카오 연동 안 됨' : '카카오 연동 상태 확인 중', style: T.c13m)),
         const SizedBox(height: 4),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           TextButton(

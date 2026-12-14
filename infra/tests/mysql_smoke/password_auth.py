@@ -3,6 +3,7 @@
 from uuid import uuid4
 
 from app.auth.password_store import (
+    PasswordAttemptsExceeded,
     UsernameTaken,
     authenticate_password_user,
     register_password_user,
@@ -15,7 +16,22 @@ with open_mysql() as connection:
     user_id = register_password_user(connection, username, password)
     try:
         assert authenticate_password_user(connection, username, password) == user_id
-        assert authenticate_password_user(connection, username, "wrong") is None
+        for _ in range(10):
+            assert authenticate_password_user(connection, username, "wrong") is None
+        try:
+            authenticate_password_user(connection, username, password)
+        except PasswordAttemptsExceeded:
+            pass
+        else:
+            raise AssertionError("Account attempt limit was not applied")
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "UPDATE username_credential SET login_window_started_at="
+                "UTC_TIMESTAMP(6) - INTERVAL 6 MINUTE WHERE user_id=%s",
+                (user_id,),
+            )
+        connection.commit()
+        assert authenticate_password_user(connection, username, password) == user_id
         try:
             register_password_user(connection, username, password)
         except UsernameTaken:
