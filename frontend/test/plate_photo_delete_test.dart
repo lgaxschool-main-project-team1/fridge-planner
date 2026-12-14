@@ -29,6 +29,7 @@ class _Server {
   final http.Response Function()? deleteResponse;
   final deletes = <String>[];
   var calendarCalls = 0;
+  var contentCalls = 0;
   var photoGone = false;
 
   MockClient get client => MockClient((req) async {
@@ -97,6 +98,7 @@ class _Server {
         ],
       });
     }
+    if (path.endsWith('/content')) contentCalls++;
     return _json({}, 404); // 사진 콘텐츠(서명 URL)는 받지 못한 것으로 둔다
   });
 }
@@ -163,6 +165,43 @@ void main() {
     expect(find.text('그날 접시 사진'), findsNothing, reason: '지워지면 그날 기록 시트를 닫는다');
     expect(server.calendarCalls, greaterThan(before), reason: '달력을 새로 받는다');
     await tester.pump(const Duration(seconds: 3)); // 토스트 타이머 정리
+  });
+
+  testWidgets('다른 달을 보다가 오늘을 누르면 이번 달로 돌아온다', (tester) async {
+    final m = await _pump(tester, _Server());
+    expect((m.challenge.viewYear, m.challenge.viewMonth), (m.today.year, m.today.month), reason: '처음부터 이번 달을 연다');
+    m.challenge.moveMonth(-2);
+    await _frames(tester);
+    expect(find.text('${m.today.year}년 ${m.today.month}월'), findsNothing);
+
+    final today = find.byWidgetPredicate((w) => w is Tap && w.label == '오늘 날짜로');
+    await tester.ensureVisible(today);
+    await tester.tap(today);
+    await _frames(tester);
+
+    expect(m.challenge.viewYear, m.today.year);
+    expect(m.challenge.viewMonth, m.today.month);
+    expect(find.text('${m.today.year}년 ${m.today.month}월'), findsOneWidget);
+
+    // 좁은 화면(320)에서도 '오늘'과 '다음 달'의 터치 영역이 겹치지 않는다(#399 리뷰)
+    Finder button(String label) => find.byWidgetPredicate((w) => w is Tap && w.label == label);
+    tester.view.physicalSize = const Size(320, 2400);
+    tester.view.devicePixelRatio = 1;
+    await _frames(tester);
+    tester.takeException(); // 화면의 다른 좁은 폭 넘침은 이 검사 대상이 아니다
+    expect(tester.getRect(button('오늘 날짜로')).overlaps(tester.getRect(button('다음 달'))), isFalse);
+    expect(tester.getSize(button('오늘 날짜로')).width, lessThan(80), reason: '글자 크기만큼의 작은 버튼');
+  });
+
+  testWidgets('사진이 있는 날은 칸에서 사진을 받고, 받지 못해도 날짜는 남는다', (tester) async {
+    final server = _Server();
+    final m = await _pump(tester, server);
+    await _frames(tester);
+    final cell = find.byWidgetPredicate((w) => w is Tap && (w.label ?? '').startsWith('${m.challenge.viewMonth}월 3일 '));
+
+    expect(server.contentCalls, 1, reason: '사진이 있는 3일 칸만 한 번 받는다');
+    expect(find.descendant(of: cell, matching: find.text('3')), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('취소하면 사진을 지우지 않는다', (tester) async {

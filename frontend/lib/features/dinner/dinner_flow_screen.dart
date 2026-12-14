@@ -13,6 +13,7 @@ import '../jobs/job_runner.dart';
 import 'photo_picker.dart';
 import 'plan_screen.dart';
 import 'side_basket.dart';
+import '../today/today_screen.dart' show cookingUnconfirmed, familyCheckLabel, needsFamilyCheck;
 
 /// 저녁 계획 작업(그래프 A)의 확인 화면. 서버의 대기 종류(pending_input.type)에 따라 화면을 고른다.
 class DinnerFlowScreen extends StatelessWidget {
@@ -187,6 +188,11 @@ class _CheckViewState extends State<CheckView> {
     final total = all.length;
     final need = total - settled;
     final pantry = [for (final a in asked) if (a['pantry'] == true) a];
+    final unanswered = [
+      for (final item in asked)
+        if (!_ans.containsKey('${item['ingredient_id']}'))
+          '${item['ingredient_id']}',
+    ];
     final reasonNote = asking ? confirmReasonText(s.pending!['reason']) : null;
     final ready = asking && asked.isNotEmpty &&
         asked.every((a) => const {'y', 'n', 'w'}.contains(_ans['${a['ingredient_id']}']));
@@ -223,7 +229,16 @@ class _CheckViewState extends State<CheckView> {
                   ]),
                 ),
               ]),
-              const SizedBox(height: 16),
+              // 서버에 '처음 목록으로'(restore_initial)가 없어 새 추천으로 같은 후보 목록을 다시 받는다.
+              // 이전 작업은 대기로 남았다가 기한에 만료된다(R5 승인, 12/14).
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: widget.runner.sending ? null : () => _chooseAgain(context),
+                  child: const Text('다른 메뉴 고르기'),
+                ),
+              ),
+              const SizedBox(height: 4),
               ProgressBar(value: total == 0 ? 0 : settled / total, bg: C.beige),
               const SizedBox(height: 16),
               Container(
@@ -276,6 +291,18 @@ class _CheckViewState extends State<CheckView> {
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
                   child: Text('있는 재료를 체크하고, 없는 재료만 ‘없어요’를 골라 주세요.'),
+                ),
+              if (unanswered.isNotEmpty)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: widget.runner.sending ? null : () => setState(() {
+                      for (final id in unanswered) {
+                        _ans.putIfAbsent(id, () => 'y');
+                      }
+                    }),
+                    child: const Text('미응답 재료 모두 있어요'),
+                  ),
                 ),
               for (final it in all)
                 if (it['pantry'] != true || !asking || knownIds.contains('${it['ingredient_id']}'))
@@ -351,13 +378,11 @@ class _CheckViewState extends State<CheckView> {
       padding: const EdgeInsets.only(bottom: 12),
       child: CardBox(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(retake ? '사진을 한 번 더 찍어 주세요' : '사진으로 한 번에 확인', style: T.t18),
-          const SizedBox(height: 4),
-          Text(
-              retake
-                  ? fridgeRetakeText(p['reason'], p['retake_target'])
-                  : '냉장고 문을 열고 한 장에 담아 주세요. 사진은 재료가 있는지만 봐요.',
-              style: T.c13m),
+          if (retake) ...[
+            Text('사진을 한 번 더 찍어 주세요', style: T.t18),
+            const SizedBox(height: 4),
+            Text(fridgeRetakeText(p['reason'], p['retake_target']), style: T.c13m),
+          ],
           if (_photoError != null) ...[
             const SizedBox(height: 10),
             Container(
@@ -366,7 +391,7 @@ class _CheckViewState extends State<CheckView> {
               child: Text(_photoError!, style: T.s(14, 20, c: C.redDeep)),
             ),
           ],
-          const SizedBox(height: 16),
+          if (retake || _photoError != null) const SizedBox(height: 16),
           Row(children: [
             Expanded(child: Btn('재료 사진 확인', icon: 'cam', height: 48, fontSize: 15, radius: 14, busy: _uploading, onTap: () => _photo(m, sample: false))),
             const SizedBox(width: 8),
@@ -430,6 +455,26 @@ class _CheckViewState extends State<CheckView> {
     }
     if (items.isEmpty) return;
     await widget.runner.respond('confirm_ingredients', {'items': items}, onlyVersion: version);
+  }
+
+  Future<void> _chooseAgain(BuildContext context) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('다른 메뉴를 고를까요?'),
+        content: const Text('지금까지 확인한 재료는 저장되지 않아요. 추천 목록에서 다시 고를 수 있어요.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('계속 확인하기')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('다시 고르기')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    // '오늘은 도전 쉬기'로 시작했으면 다시 받을 때도 유지한다
+    final skip = widget.flow.skipChallenge;
+    await widget.flow.reset();
+    await widget.flow.start(skipChallenge: skip);
+    if (context.mounted) Navigator.of(context).maybePop();
   }
 
   Widget _row(Json it, bool asking, Set<String> photoConfirmed, {bool compact = false, Set<String> known = const {}}) {
@@ -638,6 +683,13 @@ class _AlternativeViewState extends State<_AlternativeView> {
                                 : '${o['child_tip'] ?? ''}',
                         style: T.c13m,
                       ),
+                      if (o['type'] == 'menu' && (needsFamilyCheck(o) || cookingUnconfirmed(o))) ...[
+                        const SizedBox(height: 6),
+                        Wrap(spacing: 4, runSpacing: 4, children: [
+                          if (needsFamilyCheck(o)) const Pill(familyCheckLabel, kind: ChipKind.warn, height: 24, fontSize: 12),
+                          if (cookingUnconfirmed(o)) const Pill('조리 확인 전', kind: ChipKind.pend, height: 24, fontSize: 12),
+                        ]),
+                      ],
                       if (o['type'] == 'menu' && (o['ask_count'] as num? ?? 0) > 0) ...[
                         const SizedBox(height: 6),
                         Pill('재료 ${o['ask_count']}개 더 확인해요', height: 24, fontSize: 12),

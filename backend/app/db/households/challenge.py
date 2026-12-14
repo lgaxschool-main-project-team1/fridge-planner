@@ -89,13 +89,23 @@ def save_challenge(
                 raise ChallengeUnavailable
             previous = []
             if current is not None:
-                suggestion = challenge_status(tools, conditions, current, today)
-                if vegetable == current["vegetable"] or not (
-                    suggestion["status"] == "current_invalid"
-                    or (suggestion["status"] == "suggest" and suggestion["vegetable"] == vegetable)
-                ):
+                if vegetable == current["vegetable"]:
                     raise ChallengeUnavailable
-                previous = [*current["previous_vegetables"], current["vegetable"]]
+                if current["start_date"] == today.isoformat():
+                    # 시작한 날(KST) 안에는 잘못 고른 채소를 바로잡을 수 있다(R5 승인 2026-12-14).
+                    # 정정이므로 잘못 고른 채소는 지난 도전 목록에 넣지 않는다.
+                    previous = list(current["previous_vegetables"])
+                else:
+                    suggestion = challenge_status(tools, conditions, current, today)
+                    if not (
+                        suggestion["status"] == "current_invalid"
+                        or (
+                            suggestion["status"] == "suggest"
+                            and suggestion["vegetable"] == vegetable
+                        )
+                    ):
+                        raise ChallengeUnavailable
+                    previous = [*current["previous_vegetables"], current["vegetable"]]
 
             result = {
                 "vegetable": vegetable,
