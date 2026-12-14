@@ -41,6 +41,26 @@ def read_menu_confirmations(
         return {menu_id: StoredMenuConfirmation(*row) for menu_id, *row in cursor.fetchall()}
 
 
+def read_confirmed_menus(connection: Connection, household_id: str) -> dict[str, int]:
+    """Menu ID to confirmed menu version, only for the current family profile version.
+
+    Recommendation input (#386): a profile change leaves the record out, the same
+    rule as ``menu_confirmation_state``. Menu version and open checks are compared
+    by R3 ``rank_menus``, which knows today's menu and conditions.
+    """
+    with closing(connection.cursor()) as cursor:
+        cursor.execute(
+            """
+            SELECT c.menu_id, c.menu_version
+            FROM household_menu_confirmation AS c
+            LEFT JOIN household_profile AS p ON p.household_id = c.household_id
+            WHERE c.household_id=%s AND c.profile_version = COALESCE(p.version, 0)
+            """,
+            (household_id,),
+        )
+        return dict(cursor.fetchall())
+
+
 def menu_confirmation_state(
     stored: StoredMenuConfirmation | None, menu_version: int, profile_version: int, *, blocked: bool
 ) -> dict:

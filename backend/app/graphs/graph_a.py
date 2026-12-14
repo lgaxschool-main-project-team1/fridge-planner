@@ -106,6 +106,7 @@ ALTERNATIVE_FIELDS = (
     "child_tip",
     "main_food_group",
     "cooking_confirmed",
+    "family_confirmed",
 )
 
 
@@ -433,7 +434,7 @@ def build_graph_a(tools: GraphATools, checkpointer):
             "allergy_status": latest.get("allergy_status", "unknown"),
             "allergies": list(latest.get("allergies") or []),
         }
-        for field in ("servings", "required_exclusions"):
+        for field in ("servings", "required_exclusions", "confirmed_menus"):
             if field in latest:
                 conditions[field] = latest[field]
             else:

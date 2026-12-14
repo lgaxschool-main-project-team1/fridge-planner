@@ -55,6 +55,7 @@ CHOICE_FIELDS = (
     "child_tip",
     "main_food_group",
     "cooking_confirmed",
+    "family_confirmed",
 )
 
 # Food groups used for the A4 guide (R3 school-menu rules, #80), in screen order.
@@ -354,6 +355,8 @@ def add_menu_choice_nodes(
             # A3 planning agent (#328): reorders R3's passed list only, R3 order on failure.
             context = menu_planner.planner_context(state["conditions"], state)
             candidates, entry = menu_planner.plan_order(planner, candidates, context)
+            # #386: the AI orders within each group; family-confirmed menus stay first.
+            candidates = sorted(candidates, key=lambda c: not c.get("family_confirmed"))
             if entry is not None:
                 update["planner_decisions"] = [*(state.get("planner_decisions") or []), entry]
         update["agent_messages"] = agent_log.appended(

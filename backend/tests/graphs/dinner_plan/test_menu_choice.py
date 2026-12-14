@@ -26,6 +26,7 @@ CANDIDATE = {
     "main_food_group": "grain",
     "child_tip": "카레 가루 넣기 전 아이 몫을 덜어 주세요.",
     "cooking_confirmed": False,
+    "family_confirmed": True,
     "photo_targets": [{"ingredient_id": "tofu", "name": "두부"}],
     "manual_ingredients": [{"ingredient_id": "soy_sauce", "name": "간장"}],
     "needs_confirmation": [],
@@ -94,6 +95,7 @@ def test_waits_for_menu_choice_with_screen_fields_only():
                 "child_tip": "카레 가루 넣기 전 아이 몫을 덜어 주세요.",
                 "main_food_group": "grain",
                 "cooking_confirmed": False,
+                "family_confirmed": True,
             }
         ],
         "cannot_cook_option": True,

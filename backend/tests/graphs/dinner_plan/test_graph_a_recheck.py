@@ -804,6 +804,7 @@ def test_a7_uses_latest_household_allergies(monkeypatch, through_a8):
                 **base_conditions(),
                 "allergy_status": "known",
                 "allergies": next(snapshots),
+                "confirmed_menus": {"C002": len(lookups)},
             },
             "school_source_id": None,
         }
@@ -826,6 +827,7 @@ def test_a7_uses_latest_household_allergies(monkeypatch, through_a8):
     assert job.result["reason"] == "no_safe_menu"
     (alternative,) = tools.a7_calls
     assert alternative["conditions"]["allergies"] == ["대두"]
+    assert alternative["conditions"]["confirmed_menus"] == {"C002": len(lookups)}
     if through_a8:
         (recheck,) = tools.a8_calls
         assert recheck["conditions"]["allergies"] == ["밀"]

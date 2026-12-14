@@ -59,6 +59,13 @@ def test_ai_order_is_offered_with_the_same_screen_fields():
     assert entry["same_as_rule"] is False
 
 
+def test_ai_order_never_puts_an_unconfirmed_menu_above_a_family_confirmed_one():
+    planner = ScriptedPlanner([{"order": ["menu_3", "menu_2", "menu_1"], "note": ""}])
+    needs_check = [{**menu, "family_confirmed": False} for menu in (B, C)]
+    _, job = start(PlannedTools(planner, candidates=[A, *needs_check]))
+    assert offered(job) == ["C001", "C003", "C002"]
+
+
 def test_chosen_menu_is_the_r3_candidate_unchanged():
     planner = ScriptedPlanner([{"order": ["menu_2", "menu_1"], "note": ""}])
     runner, job = start(PlannedTools(planner, candidates=[A, B]))
