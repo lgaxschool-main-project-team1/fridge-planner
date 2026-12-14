@@ -128,6 +128,20 @@ class Session extends ChangeNotifier {
     }
     stillWanted();
     final tokens = await api.kakaoLogin(idToken, nonce);
+    await _finishLogin(tokens, gen);
+  }
+
+  Future<void> loginWithPassword(String username, String password, {required bool signup}) async {
+    final gen = ++_loginGen;
+    final tokens = await api.passwordAuth(username, password, signup: signup);
+    await _finishLogin(tokens, gen);
+  }
+
+  Future<void> _finishLogin(AuthTokens tokens, int gen) async {
+    void stillWanted() {
+      if (gen != _loginGen) throw KakaoLoginCancelled();
+    }
+
     stillWanted();
     if (tokens.refreshToken == null) await _secure.delete(key: _refreshKey);
     await _saveTokens(tokens, gen: gen);
