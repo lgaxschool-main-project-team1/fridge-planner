@@ -33,6 +33,12 @@ class OneEatApi {
   Future<AuthTokens> kakaoLogin(String idToken, String nonce) async =>
       AuthTokens.fromJson(await c.post('/v1/auth/kakao', body: {'id_token': idToken, 'nonce': nonce}, auth: false));
 
+  Future<AuthTokens> passwordAuth(String username, String password, {required bool signup}) async {
+    final action = signup ? 'signup' : 'login';
+    return AuthTokens.fromJson(await c.post('/v1/auth/password/$action',
+        body: {'username': username, 'password': password}, auth: false));
+  }
+
   /// 기기의 갱신 토큰으로 새 토큰 쌍을 받는다. 갱신 토큰은 한 번 쓰면 바뀐다.
   Future<AuthTokens> refreshLogin(String refreshToken) async =>
       AuthTokens.fromJson(await c.post('/v1/auth/refresh', body: {'refresh_token': refreshToken}, auth: false));

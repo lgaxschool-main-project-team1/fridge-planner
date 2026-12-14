@@ -214,6 +214,7 @@ jobs:
           (( report_status == 0 )) || exit "$report_status"
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/kakao_auth.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/refresh_tokens.py
+          "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/password_auth.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/households.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/recipe_stock_use.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/stock_packages.py

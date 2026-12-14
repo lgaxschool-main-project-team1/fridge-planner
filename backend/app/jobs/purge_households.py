@@ -105,6 +105,7 @@ USER_TABLES: tuple[tuple[str, str], ...] = (
     ("auth_refresh_session", "user_id IN ({ids})"),
     ("auth_identity", "user_id IN ({ids})"),
     ("email_credential", "user_id IN ({ids})"),
+    ("username_credential", "user_id IN ({ids})"),
     ("app_user", "id IN ({ids})"),
 )
 
