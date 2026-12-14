@@ -560,7 +560,9 @@ Set<String> repeatedChildTips(List<Map> opts) {
 /// - 안내가 없거나 겹치면 '{식품군} 식품군'. 겹쳤는데 식품군이 없으면 안내를 그대로 둔다(빈 '식품군'만 보이지 않게, #385 리뷰).
 (String, bool)? top3SubLine(Map o, Set<String> repeated) {
   final tip = o['child_tip'];
-  final group = o['main_food_group'] == null ? '' : '${o['main_food_group']}'.trim();
+  // 문자열이 아닌 값(예전에 저장된 대기 화면의 0 등)은 식품군이 없는 것으로 본다(#388 R6 리뷰).
+  final g = o['main_food_group'];
+  final group = g is String ? g.trim() : '';
   final hasTip = _hasTip(tip);
   if (hasTip && (!repeated.contains('$tip'.trim()) || group.isEmpty)) return ('$tip', true);
   if (group.isNotEmpty) return ('$group 식품군', false);

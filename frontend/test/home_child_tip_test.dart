@@ -230,6 +230,8 @@ void main() {
       expect(top3SubLine({'child_tip': null, 'main_food_group': '채소'}, rep), ('채소 식품군', false));
       expect(top3SubLine({'child_tip': null, 'main_food_group': null}, rep), isNull);
       expect(top3SubLine({'child_tip': '', 'main_food_group': ''}, rep), isNull);
+      expect(top3SubLine({'child_tip': null, 'main_food_group': 0}, rep), isNull);
+      expect(top3SubLine({'child_tip': common, 'main_food_group': 0}, rep), (common, true));
     });
 
     testWidgets('식품군이 없는 후보 줄에 빈 "식품군"만 보이지 않는다(#385 리뷰)', (tester) async {
