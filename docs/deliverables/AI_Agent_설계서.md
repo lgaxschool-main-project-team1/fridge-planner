@@ -5,7 +5,7 @@
 
 ## 1. 한눈에 보기
 
-원잇은 만 4~8세 아이를 둔 부모가 **오늘 저녁 메뉴를 정하고, 아이가 채소를 한 입 맛본 경험을 기록하도록** 돕습니다. 부모가 사진을 맡기면 에이전트는 사진에서 확인할 수 있는 것과 부모에게 물어야 할 것을 나누고, 승인이 필요한 곳에서 멈췄다가 답을 받으면 이어서 처리합니다.
+**원잇은 냉장고부터 식탁까지, 가족의 저녁을 돕는 Vision AI 서비스입니다.** 만 4~8세 아이를 둔 부모에게 급식과 가족 조건을 반영한 저녁 메뉴를 추천하고, 필요한 재료를 냉장고 사진으로 확인한 뒤 레시피와 아이 몫 조리 팁을 안내합니다. 식후에는 주간 식품군 균형을 돌아보고, 아이가 스스로 맛본 채소를 도전 달력에 남깁니다.
 
 | 설계 원칙 | 구현 방식 |
 | --- | --- |
@@ -16,7 +16,7 @@
 
 **12/14 제출 시연**
 
-A6 감독 AI는 제출 시연에서 켭니다. 재촬영과 질문 중 선택할 수 있고, 응답 실패 시 규칙 분기로 돌아갑니다. A3·A7 AI와 A0 사진 재고 등록은 제출 시연에서 끕니다. 12/14 운영 재배포를 마치고 운영 Worker에서 A6 감독 AI만 켰습니다(A3·A7은 꺼짐). 서버에서 합성 입력으로 실제 모델 호출을 확인했고, 응답 실패 시 규칙 분기로 돌아가는 동작은 모의 시험에서 확인했습니다. 12/14 운영 앱 확인에서는 로그인, 가족 만들기, 홈 화면까지 정상이었으나, 검수를 마친 저녁 메뉴가 아직 없어 저녁 계획이 후보 0개로 보류되었고 A6 단계까지는 진행하지 못했습니다. 같은 날 운영과 같은 이미지의 AWS 격리 서버(검수 메뉴 스위치 켬)에서 앱으로 A6를 확인했습니다. 합성 냉장고 사진 4장에서 감독 AI가 재촬영을 2번 골랐고, 두 번 모두 규칙 판단과 같았습니다. 횟수를 다 쓴 뒤에는 마지막 묶음 질문으로 넘어갔습니다(9절). 운영 앱의 A6 흐름은 검수 메뉴가 준비되면 확인합니다.
+제출 시연에서는 감독 AI 중 A6만 켜고, A3·A7 AI와 A0 사진 재고 등록은 끕니다. 12/14 첫 운영 앱 확인 때 저녁 후보 0개로 보류됐습니다. 이후 운영 API·Worker의 검수 메뉴 스위치를 켰고, 운영 API에 연결한 팀 시험 앱에서 후보 3개를 확인했습니다. 격리 앱에서는 합성 냉장고 사진으로 AI 재촬영 2회와 마지막 묶음 질문을 확인했습니다(9절). 운영 앱의 A5→A6와 실제 제품 표시를 사용하는 최종 승인 흐름은 추가 검증 대상입니다.
 
 **서비스 실행 경로**
 
@@ -98,42 +98,94 @@ Flutter에서 FastAPI로 사진과 요청을 보냅니다. API는 인증·가구
 
 ## 4. 그래프 A — 저녁 계획
 
+**그림 보는 법.** 초록 칸은 에이전트가 자동으로 처리하는 단계, 👤 주황 칸은 부모 응답을 기다리는 단계입니다. 마름모는 분기, 회색 칸은 보류·종료, 진한 초록 칸은 완료입니다. 점선 칸은 다른 그림으로 이어지거나(▶) 앞 단계로 돌아가는(↩) 곳입니다. 보류는 갈래마다 따로 그렸지만 모두 같은 보류 종료입니다. 그래프 B·C도 같은 규칙입니다.
+
+**A-1. 메뉴 선택까지**
+
 ```mermaid
+%%{init: {"theme": "base", "flowchart": {"curve": "linear", "nodeSpacing": 36, "rankSpacing": 42, "padding": 14}, "themeVariables": {"fontFamily": "Malgun Gothic, Noto Sans KR, sans-serif", "fontSize": "15px", "lineColor": "#7A948D", "primaryColor": "#EAF4EF", "primaryBorderColor": "#5B9A86", "primaryTextColor": "#1F3B35", "edgeLabelBackground": "#FFFFFF"}}}%%
 flowchart TD
-  A1["A1 가족 조건·급식 조회"] --> A2["A2~A3 후보 계산 1회"]
-  A2 -->|후보 0개| H["보류"]
-  A2 -->|1~3개| A4[/"A4 부모: 메뉴 선택"/]
-  A4 -->|요리 못 해요| S["A4a 대체 상품 1개"]
-  S -->|있음| SA[/"부모: 선택·승인"/]
-  SA -->|최종 재검사 통과| OK["승인 → 아이별 그래프 B"]
-  SA -->|검사 실패| H
-  S -->|없음| H
-  A4 -->|직접 조리| A5[/"A5 재료 확인"/]
-  A5 -->|사진 대상 있음| A6["A6 품질 검사·인식"]
-  A6 -->|다시 찍기| A5
-  A6 -->|확인 필요| Q[/"부모: 있어요·없어요"/]
-  A6 -->|모두 확인| R{"재료가 모두 있나"}
-  A5 -->|수동 확인만 남음| Q
-  A5 -->|재고로 확인 완료| R
-  Q --> R
-  R -->|없음·미확인| A7[/"A7 부모: 대체 메뉴·장보기"/]
-  A7 -->|대체 메뉴| Q
-  A7 -->|거절·대안 없음| H
-  R -->|있음| A8["A8 알레르기·분량 재검사"]
-  A7 -->|장보기| A8
-  A8 -->|이 메뉴만 문제| A7
-  A8 -->|성분 미확인| L[/"부모: 성분표 확인 1회"/]
-  L --> A8
-  L -->|모름| H
-  A8 -->|가족 조건 문제| H
-  A8 -->|통과| A9[/"A9 부모: 최종 승인"/]
-  A9 -->|인원 변경| A9
-  A9 -->|최종 검사 통과| OK
-  A9 -->|최종 검사 위반| H
-  A9 -->|거절| X["거절 종료"]
+  A1("A1 가족 조건·급식 조회") --> A2("A2~A3 저녁 후보 계산")
+  A2 -->|후보 1~3개| A4["👤 A4 메뉴 선택"]
+  A2 -->|후보 0개| H1(["보류"])
+  A4 -->|직접 조리| A5(["A5 재료 확인 ▶ A-2"])
+  A4 -->|요리 못 해요| S("A4a 대체 상품 찾기")
+  S -->|있음| SA["👤 상품 선택·승인"]
+  S -->|없음| H2(["보류"])
+  SA -->|재검사 통과| OK(["승인 완료 ▶ 그래프 B"])
+  SA -->|재검사 실패| H3(["보류"])
+  class A1,A2,S ai
+  class A4,SA wait
+  class H1,H2,H3 stop
+  class OK done
+  class A5 link
+  classDef ai fill:#EAF4EF,stroke:#5B9A86,stroke-width:1.5px,color:#1F3B35
+  classDef wait fill:#FFF1E3,stroke:#E0883A,stroke-width:1.5px,color:#5A3410
+  classDef ask fill:#FFFFFF,stroke:#5B9A86,stroke-width:1.5px,color:#1F3B35
+  classDef stop fill:#F2F3F5,stroke:#A7ACB4,stroke-width:1px,color:#555B63
+  classDef done fill:#2F7D63,stroke:#2F7D63,color:#FFFFFF
+  classDef link fill:#FFFFFF,stroke:#5B9A86,stroke-width:1.5px,stroke-dasharray:5 3,color:#1F3B35
 ```
 
-기울어진 칸은 부모를 기다리는 곳입니다.
+**A-2. 재료 확인**
+
+```mermaid
+%%{init: {"theme": "base", "flowchart": {"curve": "linear", "nodeSpacing": 36, "rankSpacing": 42, "padding": 14}, "themeVariables": {"fontFamily": "Malgun Gothic, Noto Sans KR, sans-serif", "fontSize": "15px", "lineColor": "#7A948D", "primaryColor": "#EAF4EF", "primaryBorderColor": "#5B9A86", "primaryTextColor": "#1F3B35", "edgeLabelBackground": "#FFFFFF"}}}%%
+flowchart TD
+  A5["👤 A5 재료 확인"] -->|재고로 확인 끝| R{"재료가<br>다 있나?"}
+  A5 -->|사진 있음| A6("A6 사진 검사·인식")
+  A5 -->|직접 답할 재료| Q["👤 있어요·없어요"]
+  A6 -->|다시 찍기| A5
+  A6 -->|모두 확인| R
+  A6 -->|확인 필요| Q
+  Q --> R
+  R -->|있음| N1(["A8 재검사 ▶ A-3"])
+  R -->|부족| N2(["A7 대체 메뉴·장보기 ▶ A-3"])
+  class A6 ai
+  class A5,Q wait
+  class R ask
+  class N1,N2 link
+  classDef ai fill:#EAF4EF,stroke:#5B9A86,stroke-width:1.5px,color:#1F3B35
+  classDef wait fill:#FFF1E3,stroke:#E0883A,stroke-width:1.5px,color:#5A3410
+  classDef ask fill:#FFFFFF,stroke:#5B9A86,stroke-width:1.5px,color:#1F3B35
+  classDef stop fill:#F2F3F5,stroke:#A7ACB4,stroke-width:1px,color:#555B63
+  classDef done fill:#2F7D63,stroke:#2F7D63,color:#FFFFFF
+  classDef link fill:#FFFFFF,stroke:#5B9A86,stroke-width:1.5px,stroke-dasharray:5 3,color:#1F3B35
+```
+
+**A-3. 재검사와 최종 승인**
+
+```mermaid
+%%{init: {"theme": "base", "flowchart": {"curve": "linear", "nodeSpacing": 36, "rankSpacing": 42, "padding": 14}, "themeVariables": {"fontFamily": "Malgun Gothic, Noto Sans KR, sans-serif", "fontSize": "15px", "lineColor": "#7A948D", "primaryColor": "#EAF4EF", "primaryBorderColor": "#5B9A86", "primaryTextColor": "#1F3B35", "edgeLabelBackground": "#FFFFFF"}}}%%
+flowchart TD
+  R(["A-2에서 이어짐"]) -->|재료 다 있음| A8("A8 알레르기·분량 재검사")
+  R -->|재료 부족| A7["👤 A7 대체 메뉴·장보기"]
+  A7 -->|장보기| A8
+  A7 -->|대체 메뉴| B1(["↩ 재료 확인 다시 (A-2)"])
+  A7 -->|거절·대안 없음| H1(["보류"])
+  A8 -->|통과| A9["👤 A9 최종 승인"]
+  A8 -->|성분 미확인| L["👤 성분표 확인 1회"]
+  A8 -->|이 메뉴만 문제| B2(["↩ A7 다시"])
+  A8 -->|가족 조건 문제| H2(["보류"])
+  L -->|확인| B3(["↩ A8 다시 검사"])
+  L -->|모름| H3(["보류"])
+  A9 -->|최종 검사 통과| OK(["승인 완료 ▶ 그래프 B"])
+  A9 -->|최종 검사 위반| H4(["보류"])
+  A9 -->|거절| X(["거절 종료"])
+  class A8 ai
+  class A7,A9,L wait
+  class R,B1,B2,B3 link
+  class H1,H2,H3,H4,X stop
+  class OK done
+  classDef ai fill:#EAF4EF,stroke:#5B9A86,stroke-width:1.5px,color:#1F3B35
+  classDef wait fill:#FFF1E3,stroke:#E0883A,stroke-width:1.5px,color:#5A3410
+  classDef ask fill:#FFFFFF,stroke:#5B9A86,stroke-width:1.5px,color:#1F3B35
+  classDef stop fill:#F2F3F5,stroke:#A7ACB4,stroke-width:1px,color:#555B63
+  classDef done fill:#2F7D63,stroke:#2F7D63,color:#FFFFFF
+  classDef link fill:#FFFFFF,stroke:#5B9A86,stroke-width:1.5px,stroke-dasharray:5 3,color:#1F3B35
+```
+
+A9에서 인원을 바꾸면 같은 단계에서 분량을 다시 확인합니다.
 
 | 단계 | 노드 | 입력 → 출력 | 분기·종료 | 담당 |
 | --- | --- | --- | --- | --- |
@@ -154,7 +206,7 @@ flowchart TD
 
 장보기와 오븐은 **서버 API 구현 완료, 앱 연결 전**입니다. 앱은 '준비 중'으로 안내하며, 앱 연결은 제출 이후를 기본으로 합니다(PM 결정).
 
-**A4·A7 후보 구분.** 서버는 `choose_menu`와 `choose_alternative`의 메뉴 후보마다 `family_confirmed`를 전달합니다. 현재 메뉴·가족 프로필 버전과 확인 기록이 일치하고 오늘 남은 확인 항목이 없을 때만 일반 추천입니다. `false`와 이전 작업의 누락값은 ‘확인 필요 후보’로 처리합니다. A8에서 필요한 부모 확인과 재검사를 거치고 A9에서 최종 승인합니다. 검수 메뉴 시험 조건에서는 일반 추천과 A7 대체 메뉴가 각각 0개였습니다. 화면 표시와 격리 A1~A9 검증을 거쳐 베타 활성화를 결정합니다.
+**A4·A7 후보 구분.** 서버는 `choose_menu`와 `choose_alternative`의 메뉴 후보마다 `family_confirmed`를 전달합니다. 현재 메뉴·가족 프로필 버전과 확인 기록이 일치하고 오늘 남은 확인 항목이 없을 때만 일반 추천입니다. `false`와 이전 작업의 누락값은 ‘확인 필요 후보’로 처리합니다. A8에서 필요한 부모 확인과 재검사를 거치고 A9에서 최종 승인합니다. 서버의 검수 메뉴 시험에서는 일반 추천과 A7 대체 메뉴가 각각 0개였습니다. 이후 검수 메뉴 스위치를 켠 운영 환경에 연결한 팀 시험 앱에서 저녁 후보 3개를 확인했습니다. 앱의 ‘확인 필요 후보’ 표시와 다른 메뉴 다시 고르기는 별도 PR에서 검토 중입니다.
 
 **A4a 대체 상품.** 격리 시연 Worker가 제휴 표시 동의를 확인한 가구에 가상 상품을 제공합니다. 부모는 앱의 ‘내 가족’에서 제휴 상품 표시 동의 여부를 설정할 수 있습니다. 상품 선택·승인 카드에 ‘시연용 제휴 상품(Mock)’을 표시하고, 가족 알레르기와 상품 성분을 확인합니다. 최종 승인 시 아이별 식후 작업을 시작합니다.
 
@@ -179,18 +231,30 @@ A7은 대체 메뉴가 있으면 대체 메뉴를 먼저 보여 줍니다. 감�
 ## 5. 그래프 B — 식후 기록
 
 ```mermaid
+%%{init: {"theme": "base", "flowchart": {"curve": "linear", "nodeSpacing": 36, "rankSpacing": 42, "padding": 14}, "themeVariables": {"fontFamily": "Malgun Gothic, Noto Sans KR, sans-serif", "fontSize": "15px", "lineColor": "#7A948D", "primaryColor": "#EAF4EF", "primaryBorderColor": "#5B9A86", "primaryTextColor": "#1F3B35", "edgeLabelBackground": "#FFFFFF"}}}%%
 flowchart TD
-  S["승인된 저녁 · 아이별 시작"] --> B1[/"B1 가족: 먹었나요"/]
-  B1 -->|안 먹음| B6["B6 기록 1회 저장"]
-  B1 -->|먹음| B2[/"B2 가족: 접시 사진(선택)"/]
-  B2 -->|사진 있음| B3["B3~B4 품질·얼굴 검사, 인식"]
+  S(["승인된 저녁 · 아이별 시작"]) --> B1["👤 B1 먹었나요?"]
+  B1 -->|안 먹음| B6("B6 기록 저장")
+  B1 -->|먹음| B2["👤 B2 접시 사진(선택)"]
+  B2 -->|건너뛰기| C{"도전<br>채소?"}
+  B2 -->|사진 있음| B3("B3~B4 품질·얼굴 검사, 인식")
   B3 -->|다시 찍기| B2
-  B2 -->|건너뛰기| C{"도전 채소가 있나"}
   B3 -->|통과·3장 사용| C
-  C -->|있음| B5[/"B5 부모: 알고 스스로 맛봤나요"/]
   C -->|없음·쉬기| B6
+  C -->|있음| B5["👤 B5 스스로 맛봤나요?"]
   B5 --> B6
-  B6 --> B7["B7 주간 균형 갱신"]
+  B6 --> B7(["B7 주간 균형 갱신"])
+  class B3,B6 ai
+  class B1,B2,B5 wait
+  class C ask
+  class S stop
+  class B7 done
+  classDef ai fill:#EAF4EF,stroke:#5B9A86,stroke-width:1.5px,color:#1F3B35
+  classDef wait fill:#FFF1E3,stroke:#E0883A,stroke-width:1.5px,color:#5A3410
+  classDef ask fill:#FFFFFF,stroke:#5B9A86,stroke-width:1.5px,color:#1F3B35
+  classDef stop fill:#F2F3F5,stroke:#A7ACB4,stroke-width:1px,color:#555B63
+  classDef done fill:#2F7D63,stroke:#2F7D63,color:#FFFFFF
+  classDef link fill:#FFFFFF,stroke:#5B9A86,stroke-width:1.5px,stroke-dasharray:5 3,color:#1F3B35
 ```
 
 | 단계 | 노드 | 입력 → 출력 | 분기·종료 | 담당 |
@@ -209,17 +273,28 @@ flowchart TD
 ## 6. 그래프 C — 급식 등록
 
 ```mermaid
+%%{init: {"theme": "base", "flowchart": {"curve": "linear", "nodeSpacing": 36, "rankSpacing": 42, "padding": 14}, "themeVariables": {"fontFamily": "Malgun Gothic, Noto Sans KR, sans-serif", "fontSize": "15px", "lineColor": "#7A948D", "primaryColor": "#EAF4EF", "primaryBorderColor": "#5B9A86", "primaryTextColor": "#1F3B35", "edgeLabelBackground": "#FFFFFF"}}}%%
 flowchart TD
-  S["시작"] -->|NEIS| L["C2 급식 조회"]
-  S -->|사진| P[/"C3 부모: 식단표 사진"/]
-  P --> I["C4~C5 품질 검사·표 인식"]
+  S(["급식 등록 시작"]) -->|NEIS| L("C2 급식 조회")
+  S -->|식단표 사진| P["👤 C3 식단표 사진"]
+  L -->|없음·조회 실패| E(["급식 상태만 안내"])
+  L -->|급식 있음| C["👤 C6 칸별 확인"]
+  P -->|사진 받음| I("C4~C5 품질 검사·표 인식")
   I -->|다시 찍기| P
-  I -->|3장 실패| U["보류 · 사진 삭제"]
-  L -->|급식 있음| C[/"C6 부모: 칸 확인"/]
   I -->|읽음| C
-  L -->|없음·조회 실패| E["급식 정보 상태만 알리고 종료"]
-  C -->|모두 확인| V["C7 저장 · 사진 경로는 원본 삭제 시도"]
-  C -->|덜 확인| N["보류 · 저장 안 함"]
+  I -->|3장 실패| U(["보류 · 사진 삭제"])
+  C -->|모두 확인| V(["C7 저장 완료"])
+  C -->|덜 확인| N(["보류 · 저장 안 함"])
+  class L,I ai
+  class P,C wait
+  class S,E,U,N stop
+  class V done
+  classDef ai fill:#EAF4EF,stroke:#5B9A86,stroke-width:1.5px,color:#1F3B35
+  classDef wait fill:#FFF1E3,stroke:#E0883A,stroke-width:1.5px,color:#5A3410
+  classDef ask fill:#FFFFFF,stroke:#5B9A86,stroke-width:1.5px,color:#1F3B35
+  classDef stop fill:#F2F3F5,stroke:#A7ACB4,stroke-width:1px,color:#555B63
+  classDef done fill:#2F7D63,stroke:#2F7D63,color:#FFFFFF
+  classDef link fill:#FFFFFF,stroke:#5B9A86,stroke-width:1.5px,stroke-dasharray:5 3,color:#1F3B35
 ```
 
 | 단계 | 노드 | 입력 → 출력 | 분기·종료 | 담당 |
@@ -288,7 +363,7 @@ queued → running → waiting → resuming → running → done 또는 failed
 
 | 검증 | 결과 | 범위 |
 | --- | --- | --- |
-| 최신 회귀 검사 | 백엔드 2,797개 통과·2개 건너뜀(문서 기준 코드의 CI 기록). R3 안전 평가 956건 위반 0건(작성자 로컬 보고) | 아래 12/10 결과와 시험 시점·평가셋이 다름 |
+| 최신 회귀 검사 | 백엔드 2,797개 통과·2개 건너뜀(`9336831` CI 기록). R3 안전 평가 956건 위반 0건(작성자 로컬 보고) | 아래 12/10 결과와 시험 시점·평가셋이 다름 |
 | 백엔드 전체 테스트 | 2,680개 통과, 2개 건너뜀 | 2026-12-10 로컬 실행 |
 | 그래프·재개 테스트 분류별 집계 | 485개 통과 | 로컬 기록. A 175 · B 77 · C 25 · D 39 · 공통 169 |
 | 알레르기·미확인 성분 승인 위반 | 0/765건 | 합성 메뉴, 개발 396건 · 시험 369건 |
@@ -348,7 +423,7 @@ Android 에뮬레이터의 앱에서 AWS 격리 서버의 API와 Worker까지, �
 | 16:26 | 야채칸 시금치가 흐림 | 야채칸 다시 찍기 | 감독 AI(1.9초, 규칙 판단과 같음) |
 | 16:34 | 시금치를 또렷하게 다시 찍음 | 마지막 묶음 질문(칵테일새우만 남음) | 규칙(합산 2회를 다 써 선택지 없음) |
 
-- 경고와 오류는 없었고, 규칙으로 되돌아간 경우(`rule_fallback`)도 없었습니다. Vision 판독(`gpt-6-luna`)은 3.3~5.5초가 걸렸습니다.
+- 경고와 오류는 없었고, 규칙으로 되돌아간 경우(`rule_fallback`)도 없었습니다. Vision 판독(`gpt-6-luna`) 4건은 순서대로 6.5초, 9.7초, 5.5초, 3.3초가 걸렸습니다.
 - 한계: 4건뿐이고, 감독 AI가 규칙과 다르게 판단한 사례는 아직 없습니다. 실제 냉장고 사진과 모델 비교는 측정하지 않았습니다.
 
 ### 멀티 에이전트 실제 호출 비교 (로컬, 2026-12-10)
@@ -438,16 +513,16 @@ Vision 모델 호출의 사용 토큰·경과 시간·실패 종류를 기록하
 
 | 구분 | 내용 |
 | --- | --- |
-| **구현·검증** | 앱의 A→B 일반 도전·쉬기, A4a 승인과 아이별 식후 기록, 접시 달력·주간 균형·미응답 종료, C 식단표 사진 등록·조회. D 가상 리포트 API 및 Flutter 화면 구현(앱 격리 검증 별도), 사진 인식 3종, 중단·재개와 중복 방지, 작업 회수, 저녁 이력 반영 |
-| **구현, 기본값 끔** | 감독 AI A6, A3 계획 정렬 → 감독 검토 → 1회 다시 정렬, A7 감독·계획·장보기 의견 조율. 12/14 제출 시연의 흐름은 A6까지입니다. **A6 감독 AI는 기본값을 끄고 12/14 제출 시연(운영 서버)에서만 켭니다. A3·A7은 제출 시연에서 끕니다**(PM 결정). 운영 재배포 및 A6 감독 AI 활성화 완료. 서버에서 합성 입력으로 실제 모델 호출 확인, 격리 앱에서 A6 재촬영·질문 흐름 확인(9절). 운영 앱 흐름은 검수 메뉴 준비 후 확인. A3·A7은 12/18 격리 비교와 안전 검증 결과를 본 뒤 12/19 리허설에서 켤지 정합니다(예정) |
+| **구현·검증** | 앱의 A→B 일반 도전·쉬기, A4a 승인과 아이별 식후 기록, 접시 달력·주간 균형·미응답 종료, C 식단표 사진 등록·조회. D 가상 리포트 API 및 Flutter 화면 구현(앱 격리 검증 별도), 사진 인식 3종, 중단·재개와 중복 방지, 작업 회수, 저녁 이력 반영, 도전 채소 카카오톡 공유 카드 앱 연동 |
+| **구현, 기본값 끔** | 감독 AI A6, A3 계획 정렬 → 감독 검토 → 1회 다시 정렬, A7 감독·계획·장보기 의견 조율. 12/14 제출 시연의 흐름은 A6까지입니다. **A6 감독 AI는 기본값을 끄고 12/14 제출 시연(운영 서버)에서만 켭니다. A3·A7은 제출 시연에서 끕니다**(PM 결정). 운영 재배포 및 A6 감독 AI 활성화 완료. 서버에서 합성 입력으로 실제 모델 호출, 격리 앱에서 A6 재촬영·질문 흐름 확인(9절). 운영 API에 연결한 팀 시험 앱에서 후보 3개 표시 확인. 운영 앱 A5→A6 추가 검증 예정. A3·A7은 12/18 격리 비교와 안전 검증 결과를 본 뒤 12/19 리허설에서 켤지 정합니다(예정) |
 | **격리 앱 추가 검증** | 월간 리포트 Flutter 화면의 격리 실연동, 홈 급식 카드 변경을 반영한 빌드의 급식 탭 이동, Vision을 켠 A→B 통합 시연 |
-| **서버 API 구현 완료·앱 연결 전** | 가상 오븐 팀 Mock API, 장보기 목록·구매 상태·제휴 시연 링크, 도전 채소 공유 카드·자유 입력 접수 및 검수 결과 API |
+| **서버 API 구현 완료·앱 연결 전** | 가상 오븐 팀 Mock API, 장보기 목록·구매 상태·제휴 시연 링크, 도전 채소 자유 입력 접수 및 검수 결과 API |
 | **서버·베타 운영 보완** | 가구·초대 API 응답 계약, 재고 스캔 시작 시 서비스 동의 확인, 베타 참가 가구 삭제 도구. Flutter 정적 분석과 테스트를 CI에 추가 |
 | **구현 전** | 실제 제휴 상품·장보기 연동, 실제 오븐 예열, 식단표 사진 삭제 실패의 자동 재시도 |
 | **시연용 대역** | 합성 메뉴 C001, 가상 성분표, 가상 대체 상품, 가상 30일 기록, 오븐·장보기 제휴 Mock |
 | **목표 정책** | 그래프 A의 점수 정렬 적용·부모 새로고침(33~34쪽), 승인 대기 중 조건이 바뀌면 알리고 다시 확인받기(32쪽). 점수 계산 Tool은 추가했으며 그래프 적용은 제출 이후 예정 |
-| **후속 실험** | 냉장고 상단 고정 카메라 영상(기획서 10·12쪽). 실험 도구를 만들었고 고정 시험셋 비교와 서비스 연동 검증은 남음 |
-| **운영 전 조건** | 실제 제품 성분표 연결과 후보 구분·승인 흐름의 격리 검증. 검수 메뉴 시험 조건(알레르기 없음, 어른 2·아이 1, 검수 메뉴 스위치 켬)에서 저녁 후보 401개 모두 성분표 확인이 남아 일반 추천 0개, A7 대체 메뉴 0개였다. 일반 추천 자격과 실제 조리 확인 표시는 구분한다 |
+| **냉장고 영상 실험** | 촬영한 영상에서 재료와 반입·반출 방향을 판독해 재고 변경안을 만드는 로컬 도구를 구현했습니다. 반입 개발 영상 9개로 확인했으며 반출 정확도와 앱·재고 연동은 후속 검증 범위입니다. |
+| **운영 최종 승인 준비** | 부모가 실제 제품을 특정하고 원재료·알레르기 표시를 확인한 뒤 기존 규칙으로 재검사하는 방식으로 결정했습니다. 제품을 특정하거나 표시를 확인할 수 없으면 대안을 안내하고, 대안이 없으면 보류합니다. 제품 표시 확인 경로의 구현과 운영 앱 검증이 남아 있습니다. |
 
 ## 부록. 근거 자료
 
@@ -461,13 +536,14 @@ Vision 모델 호출의 사용 토큰·경과 시간·실패 종류를 기록하
 | A7 대안 조율, 대체 메뉴 먼저 | [#343](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/343) · [#361](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/361) · [#363](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/363) |
 | 시스템 아키텍처 | [구성도 추가 #397](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/397) |
 | 제휴 상품 표시 동의·베타 운영 준비 | [#387](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/387) · [#390](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/390) |
+| 12/14 운영·격리 앱 확인 및 제품 표시 승인 기준 | [#395 PM 확인](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/395#issuecomment-7692343804) · [#118 A6 로그](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/118#issuecomment-7691216087) · [#399](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/399) · [#400](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/400) |
 | 추천 후보 구분과 시험 조건 | [#392](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/392) · [#385](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/385) |
 | 장보기·오븐, 앱 연결 시점 | [#297](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/297) · [#294](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/294) · [#124](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/124) |
 | 저녁 이력 반영 | [#287](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/287) |
-| 식후 기록 화면·만료 카드 | [#303](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/303) |
+| 식후 기록·만료 카드·도전 채소 공유 | [#303](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/303) · [#319](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/319) |
 | 급식 등록, 홈 급식 카드, 중복 방지 | [#269](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/269) · [#384](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/384) · [#298](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/298) |
 | 월간 리포트 | [#311](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/311) · [#317](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/317) · [#103](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/103) |
 | 작업 재발행·사진 회수 | [#299](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/299) |
 | 격리 서버·앱 검증 기록 | [#119](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/119) · [#124](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/124) · [#125](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125) · [#116](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/116) |
 | 사진 인식 채점·호출 계측 | [#97](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/97) · [#302](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/302) |
-| 냉장고 영상 실험 | [#291](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/291) |
+| 냉장고 영상 실험 | [프레임 실험 #291](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/291) · [영상 판독 #337](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/337) |
