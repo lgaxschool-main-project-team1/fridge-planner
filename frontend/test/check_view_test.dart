@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// confirm_ingredients 대기 하나를 돌려주고, 받은 응답을 기록하는 가짜 백엔드
 class _FakeBackend implements JobBackend {
   final sent = <Json>[];
+  int starts = 0;
   final JobSnapshot snap = JobSnapshot(
     jobId: 'j1',
     graph: 'dinner_plan',
@@ -39,7 +40,10 @@ class _FakeBackend implements JobBackend {
   }
 
   @override
-  Future<String> startDinner(String mealDate) async => 'j1';
+  Future<String> startDinner(String mealDate) async {
+    starts++;
+    return 'j1';
+  }
   @override
   Future<DinnerPlanDetail> plan(String planId) => throw UnimplementedError();
   @override
@@ -108,5 +112,98 @@ void main() {
     }
     runner.dispose();
     flow.dispose();
+  });
+  // 기본 양념 '모두 있어요'는 양념만 고른다. 일반 재료 일괄 선택은 '미응답 재료 모두 있어요'(R5 승인 12/14)
+  testWidgets('모두 있어요는 기본 양념만 고르고 일반 재료·pantry가 없는 재료는 남긴다', (tester) async {
+    tester.view.physicalSize = const Size(1080, 4800);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final backend = _FakeBackend();
+    (backend.snap.pending!['items'] as List).add({'ingredient_id': 'tofu', 'name': '두부'});
+    final flow = DinnerFlow(backend: backend, prefs: prefs, scope: 't', mealDate: '2026-12-01');
+    final runner = JobRunner(backend, 'j1');
+    addTearDown(runner.dispose);
+    addTearDown(flow.dispose);
+    await runner.refresh();
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: CheckView(flow: flow, runner: runner))));
+
+    final all = find.text('모두 있어요');
+    await tester.ensureVisible(all);
+    await tester.tap(all);
+    await tester.pump();
+
+    expect(find.text('모두 있어요 ✓'), findsOneWidget);
+    expect(find.widgetWithText(Btn, '확인이 필요한 재료가 남았어요'), findsOneWidget);
+    expect(tester.widget<Btn>(find.widgetWithText(Btn, '확인이 필요한 재료가 남았어요')).onTap, isNull);
+    expect(backend.sent, isEmpty);
+  });
+  testWidgets('미응답 일괄 선택은 없어요와 모름을 유지하고 자동 제출하지 않는다', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final backend = _FakeBackend();
+    (backend.snap.pending!['items'] as List).insert(1, {
+      'ingredient_id': 'tofu',
+      'name': '두부',
+      'pantry': false,
+    });
+    final flow = DinnerFlow(backend: backend, prefs: prefs, scope: 't', mealDate: '2026-12-01');
+    final runner = JobRunner(backend, 'j1');
+    addTearDown(runner.dispose);
+    addTearDown(flow.dispose);
+    await runner.refresh();
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: CheckView(flow: flow, runner: runner))));
+
+    final absent = find.text('없어요').first;
+    await tester.ensureVisible(absent);
+    await tester.tap(absent);
+    await tester.pump();
+    final unknown = find.text('모름').at(1);
+    await tester.ensureVisible(unknown);
+    await tester.tap(unknown);
+    await tester.pump();
+    final bulk = find.text('미응답 재료 모두 있어요');
+    await tester.ensureVisible(bulk);
+    await tester.tap(bulk);
+    await tester.pump();
+
+    expect(backend.sent, isEmpty);
+    expect(find.text('없어요로 답했어요'), findsOneWidget);
+    expect(find.textContaining('직접 확인해 주세요'), findsOneWidget);
+    expect(find.text('모두 있어요 ✓'), findsOneWidget);
+    expect(find.widgetWithText(Btn, '확인이 필요한 재료가 남았어요'), findsOneWidget);
+    expect(bulk, findsNothing);
+  });
+  // 메뉴를 고른 뒤에도 추천 목록으로 돌아갈 수 있다(R5 승인 12/14). 확인을 받고 새 추천을 시작한다.
+  testWidgets('다른 메뉴 고르기는 확인 뒤 새 추천을 시작하고, 취소하면 그대로 둔다', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final backend = _FakeBackend();
+    final flow = DinnerFlow(backend: backend, prefs: prefs, scope: 't', mealDate: '2026-12-01');
+    final runner = JobRunner(backend, 'j1');
+    addTearDown(runner.dispose);
+    addTearDown(flow.dispose);
+    await runner.refresh();
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: CheckView(flow: flow, runner: runner))));
+
+    await tester.tap(find.text('다른 메뉴 고르기'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('계속 확인하기'));
+    await tester.pumpAndSettle();
+    expect(backend.starts, 0);
+
+    await tester.tap(find.text('다른 메뉴 고르기'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('다시 고르기'));
+    await tester.pumpAndSettle();
+    expect(backend.starts, 1);
+    expect(backend.sent, isEmpty);
   });
 }

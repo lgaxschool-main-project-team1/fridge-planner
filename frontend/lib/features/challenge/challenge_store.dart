@@ -45,6 +45,11 @@ class ChallengeStore extends ChangeNotifier {
       records['seojun|broccoli'] = {
         '2026-11-24': const DayRecord(tasted: true, sample: 2),
       };
+    } else {
+      // 실연동 달력은 한국 날짜의 이번 달로 연다. 11월 초기값은 시연 기록용이다.
+      final now = DateTime.now().toUtc().add(const Duration(hours: 9));
+      viewYear = now.year;
+      viewMonth = now.month;
     }
   }
 
@@ -161,7 +166,7 @@ class ChallengeStore extends ChangeNotifier {
       vegId = vegIdOf(cur.vegetable);
       _serverName[vegId!] = cur.vegetable;
       startDate = cur.startDate;
-      if (challengeStatus != 'current_invalid') picking = false;
+      if (!canRepick) picking = false;
     }
   }
 
@@ -250,8 +255,17 @@ class ChallengeStore extends ChangeNotifier {
     }
   }
 
-  /// 지금 채소가 가족 조건에 맞지 않을 때(current_invalid)만 다른 채소를 고를 수 있다(서버 규칙).
-  bool get canRepick => live ? challengeStatus == 'current_invalid' : true;
+  /// 지금 채소가 가족 조건에 맞지 않을 때(current_invalid), 또는 시작한 날(KST)에 잘못 고른 채소를 바로잡을 때
+  /// 다른 채소를 고를 수 있다(서버 규칙, R5 승인 2026-12-14).
+  bool get canRepick => live ? (challengeStatus == 'current_invalid' || startedToday) : true;
+
+  /// 도전을 오늘(KST) 시작했는지. 시작한 날에는 잘못 고른 채소를 바꿀 수 있다.
+  bool get startedToday {
+    final s = startDate;
+    if (s == null) return false;
+    final now = DateTime.now().toUtc().add(const Duration(hours: 9));
+    return s.year == now.year && s.month == now.month && s.day == now.day;
+  }
 
   void beginRepick() {
     if (!live) {
@@ -369,6 +383,13 @@ class ChallengeStore extends ChangeNotifier {
 
   void toggleShowAll() {
     showAll = !showAll;
+    notifyListeners();
+  }
+
+  /// 달력을 [day]가 있는 달로 옮긴다.
+  void showMonth(DateTime day) {
+    viewYear = day.year;
+    viewMonth = day.month;
     notifyListeners();
   }
 

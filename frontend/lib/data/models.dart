@@ -16,11 +16,13 @@ class MeHousehold {
 }
 
 class Me {
-  Me(this.userId, this.households);
+  Me(this.userId, this.households, {this.kakaoLinked});
   final String userId;
   final List<MeHousehold> households;
+  final bool? kakaoLinked;
   factory Me.fromJson(Json j) => Me('${j['user_id']}',
-      [for (final h in _list(j['households'])) MeHousehold('${h['household_id']}', '${h['role']}')]);
+      [for (final h in _list(j['households'])) MeHousehold('${h['household_id']}', '${h['role']}')],
+      kakaoLinked: j['kakao_linked'] as bool?);
 }
 
 class HouseholdMember {

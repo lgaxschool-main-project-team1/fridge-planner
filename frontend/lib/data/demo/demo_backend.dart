@@ -42,6 +42,7 @@ class DemoJobBackend implements JobBackend, ChallengeSkipStart {
                 'is_new': demoMenus[i].isNew,
                 'child_tip': demoMenus[i].childTip,
                 'main_food_group': demoMenus[i].group,
+                'family_confirmed': true,
               }
           ],
           'cannot_cook_option': true,
@@ -219,6 +220,7 @@ class DemoJobBackend implements JobBackend, ChallengeSkipStart {
           'is_new': true,
           'child_tip': demoAlternative.childTip,
           'main_food_group': demoAlternative.group,
+          'family_confirmed': true,
           'ask_count': demoAlternative.ingredients.where((i) => j.presence[i.id] == null).length,
         },
         if (buy.isNotEmpty) {'id': 'shop', 'type': 'shopping', 'items': [for (final m in buy) m.id]},

@@ -78,6 +78,31 @@ void main() {
   int future() => DateTime.now().add(const Duration(minutes: 10)).millisecondsSinceEpoch;
   int past() => DateTime.now().subtract(const Duration(minutes: 1)).millisecondsSinceEpoch;
 
+  for (final signup in [false, true]) {
+    test('아이디 인증은 세션을 저장하고 카카오 연동 상태를 읽는다 (가입: $signup)', () async {
+      SharedPreferences.setMockInitialValues({});
+      FlutterSecureStorage.setMockInitialValues({});
+      final route = signup ? '/v1/auth/password/signup' : '/v1/auth/password/login';
+      final s = await Session.create(client: MockClient((req) async {
+        if (req.url.path.endsWith(route)) {
+          expect(req.headers['Authorization'], isNull);
+          expect(jsonDecode(req.body), {'username': 'test1', 'password': 'a-long-password'});
+          return _json({'access_token': 'access', 'expires_in': 900, 'refresh_token': 'refresh'});
+        }
+        expect(req.url.path, endsWith('/v1/me'));
+        expect(req.headers['Authorization'], 'Bearer access');
+        return _json({'user_id': 'u', 'households': [], 'kakao_linked': false});
+      }));
+      addTearDown(s.dispose);
+
+      await s.loginWithPassword('test1', 'a-long-password', signup: signup);
+
+      expect(s.isLive, isTrue);
+      expect(s.me?.kakaoLinked, isFalse);
+      expect(await _secure.read(key: 'oneeat_refresh_token'), 'refresh');
+    });
+  }
+
   test('만료된 액세스 토큰이어도 갱신 토큰이 있으면 앱을 다시 열 때 로그인이 유지된다', () async {
     validAccess = 'T2';
     final s = await session(expMs: past());

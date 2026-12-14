@@ -16,7 +16,7 @@ from app.auth.access_token import (
     AccessTokenService,
     InvalidAccessToken,
 )
-from app.auth.kakao import InvalidKakaoToken, KakaoKeysUnavailable, KakaoTokenVerifier
+from app.auth.kakao import KAKAO_ISSUER, InvalidKakaoToken, KakaoKeysUnavailable, KakaoTokenVerifier
 from app.auth.kakao_login_store import (
     InvalidKakaoLoginNonce,
     finish_kakao_login,
@@ -26,6 +26,13 @@ from app.auth.membership_reader import (
     HouseholdMembership,
     HouseholdRole,
     read_memberships_by_user_id,
+)
+from app.auth.password_store import (
+    PasswordAttemptsExceeded,
+    PasswordBusy,
+    UsernameTaken,
+    authenticate_password_user,
+    register_password_user,
 )
 from app.auth.refresh_store import (
     InvalidRefreshToken,
@@ -89,6 +96,7 @@ class HouseholdResponse(BaseModel):
 class CurrentUser(BaseModel):
     user_id: str
     households: list[HouseholdResponse]
+    kakao_linked: bool
 
 
 @lru_cache(maxsize=1)
@@ -192,6 +200,63 @@ def login_with_kakao(request: KakaoLoginRequest, response: Response) -> LoginRes
     return LoginResult(access_token=tokens.issue(user_id), refresh_token=refresh_token)
 
 
+class PasswordLoginRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+
+    username: str = Field(pattern=r"^[A-Za-z0-9_]{4,32}$")
+    password: str = Field(min_length=1, max_length=128, repr=False)
+
+
+class PasswordSignupRequest(PasswordLoginRequest):
+    password: str = Field(min_length=12, max_length=128, repr=False)
+
+
+@router.post(
+    "/auth/password/signup", response_model=LoginResult, responses=documented_errors(409, 429, 503)
+)
+def signup_password(
+    request: PasswordSignupRequest, response: Response
+) -> LoginResult | JSONResponse:
+    tokens = _configured_access_tokens()
+    try:
+        with open_mysql() as connection:
+            user_id = register_password_user(connection, request.username.lower(), request.password)
+            refresh_token = issue_refresh_session(connection, user_id)
+    except PasswordBusy:
+        return _auth_error(429, "PASSWORD_AUTH_BUSY", "잠시 뒤 다시 시도해 주세요.")
+    except UsernameTaken:
+        return _auth_error(409, "USERNAME_TAKEN", "이미 사용 중인 아이디예요.")
+    except (MySQLError, OSError, KeyError, ValueError) as error:
+        raise AuthUnavailable from error
+    response.headers["Cache-Control"] = "no-store"
+    return LoginResult(access_token=tokens.issue(user_id), refresh_token=refresh_token)
+
+
+@router.post(
+    "/auth/password/login", response_model=LoginResult, responses=documented_errors(401, 429, 503)
+)
+def login_password(request: PasswordLoginRequest, response: Response) -> LoginResult | JSONResponse:
+    tokens = _configured_access_tokens()
+    try:
+        with open_mysql() as connection:
+            user_id = authenticate_password_user(
+                connection, request.username.lower(), request.password
+            )
+            if user_id is None:
+                return _auth_error(
+                    401, "PASSWORD_LOGIN_REJECTED", "아이디 또는 비밀번호를 확인해 주세요."
+                )
+            refresh_token = issue_refresh_session(connection, user_id)
+    except PasswordAttemptsExceeded:
+        return _auth_error(429, "PASSWORD_ATTEMPTS_EXCEEDED", "잠시 뒤 다시 시도해 주세요.")
+    except PasswordBusy:
+        return _auth_error(429, "PASSWORD_AUTH_BUSY", "잠시 뒤 다시 시도해 주세요.")
+    except (MySQLError, OSError, KeyError, ValueError) as error:
+        raise AuthUnavailable from error
+    response.headers["Cache-Control"] = "no-store"
+    return LoginResult(access_token=tokens.issue(user_id), refresh_token=refresh_token)
+
+
 @router.post("/auth/refresh", response_model=LoginResult, responses=documented_errors(401, 503))
 def refresh_login(request: RefreshTokenRequest, response: Response) -> LoginResult | JSONResponse:
     """Use this device's refresh token once and return a new access token and refresh token."""
@@ -232,8 +297,18 @@ def get_me(
     if user is None:
         return _auth_error(401, "UNAUTHENTICATED", "로그인이 필요합니다.")
 
+    try:
+        with open_mysql() as connection, connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT 1 FROM auth_identity WHERE user_id=%s AND issuer=%s",
+                (user.user_id, KAKAO_ISSUER),
+            )
+            kakao_linked = cursor.fetchone() is not None
+    except (MySQLError, OSError, KeyError, ValueError) as error:
+        raise AuthUnavailable from error
     response.headers["Cache-Control"] = "no-store"
     return CurrentUser(
+        kakao_linked=kakao_linked,
         user_id=user.user_id,
         households=[
             HouseholdResponse(household_id=item.household_id, role=item.role)
