@@ -188,6 +188,11 @@ class _CheckViewState extends State<CheckView> {
     final total = all.length;
     final need = total - settled;
     final pantry = [for (final a in asked) if (a['pantry'] == true) a];
+    final unanswered = [
+      for (final item in asked)
+        if (!_ans.containsKey('${item['ingredient_id']}'))
+          '${item['ingredient_id']}',
+    ];
     final reasonNote = asking ? confirmReasonText(s.pending!['reason']) : null;
     final ready = asking && asked.isNotEmpty &&
         asked.every((a) => const {'y', 'n', 'w'}.contains(_ans['${a['ingredient_id']}']));
@@ -224,7 +229,16 @@ class _CheckViewState extends State<CheckView> {
                   ]),
                 ),
               ]),
-              const SizedBox(height: 16),
+              // 서버에 '처음 목록으로'(restore_initial)가 없어 새 추천으로 같은 후보 목록을 다시 받는다.
+              // 이전 작업은 대기로 남았다가 기한에 만료된다(R5 승인, 12/14).
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: widget.runner.sending ? null : () => _chooseAgain(context),
+                  child: const Text('다른 메뉴 고르기'),
+                ),
+              ),
+              const SizedBox(height: 4),
               ProgressBar(value: total == 0 ? 0 : settled / total, bg: C.beige),
               const SizedBox(height: 16),
               Container(
@@ -277,6 +291,18 @@ class _CheckViewState extends State<CheckView> {
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
                   child: Text('있는 재료를 체크하고, 없는 재료만 ‘없어요’를 골라 주세요.'),
+                ),
+              if (unanswered.isNotEmpty)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: widget.runner.sending ? null : () => setState(() {
+                      for (final id in unanswered) {
+                        _ans.putIfAbsent(id, () => 'y');
+                      }
+                    }),
+                    child: const Text('미응답 재료 모두 있어요'),
+                  ),
                 ),
               for (final it in all)
                 if (it['pantry'] != true || !asking || knownIds.contains('${it['ingredient_id']}'))
@@ -429,6 +455,26 @@ class _CheckViewState extends State<CheckView> {
     }
     if (items.isEmpty) return;
     await widget.runner.respond('confirm_ingredients', {'items': items}, onlyVersion: version);
+  }
+
+  Future<void> _chooseAgain(BuildContext context) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('다른 메뉴를 고를까요?'),
+        content: const Text('지금까지 확인한 재료는 저장되지 않아요. 추천 목록에서 다시 고를 수 있어요.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('계속 확인하기')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('다시 고르기')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    // '오늘은 도전 쉬기'로 시작했으면 다시 받을 때도 유지한다
+    final skip = widget.flow.skipChallenge;
+    await widget.flow.reset();
+    await widget.flow.start(skipChallenge: skip);
+    if (context.mounted) Navigator.of(context).maybePop();
   }
 
   Widget _row(Json it, bool asking, Set<String> photoConfirmed, {bool compact = false, Set<String> known = const {}}) {
