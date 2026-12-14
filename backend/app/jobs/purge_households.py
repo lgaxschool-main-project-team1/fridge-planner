@@ -1,21 +1,25 @@
 """Delete beta participant households after the test (#386, #118).
 
 Dry-run by default: prints row counts per table and the photo object count, and
-changes nothing. ``--apply`` deletes, in this order, so a failed run can simply
-be run again:
+changes nothing. ``--apply`` runs two transactions:
 
-0. in one short transaction, refuses a household with work in flight (queued,
-   running or resuming jobs, photos mid-upload or mid-crop) and expires its
-   waiting jobs, so a late answer gets 409 instead of resuming a job whose
-   checkpoint is about to go,
-1. photo objects (originals and calendar copies) from the private bucket,
-2. LangGraph checkpoints of the household's jobs,
-3. every household row in one MySQL transaction, children first,
-4. login rows of members who belong to no other household (unless
-   ``--keep-users``), in the same transaction.
+0. A short one that refuses a household with work in flight (queued, running or
+   resuming jobs, photos mid-upload or mid-crop) and expires its waiting jobs, so
+   a late answer gets 409 instead of resuming a job whose checkpoint will go.
+1. One that stays open until the end. It locks the household row and, with
+   locking reads, the household's job and photo rows (InnoDB also locks the gap
+   after them). Job creation and resumes take a shared lock on the household,
+   uploads insert a photo row, and the plate crop updates the photo row, so all
+   of them wait. Under those locks it plans the purge once, then deletes
 
-Step 3 re-reads the household and refuses if a job or photo appeared after step
-0, so a row is never deleted whose object or checkpoint was not; run it again.
+   a. photo objects (originals and calendar copies) from the private bucket,
+   b. LangGraph checkpoints of the household's jobs,
+   c. every household row, children first,
+   d. login rows of members who belong to no other household (unless
+      ``--keep-users``),
+
+   and commits. A failure rolls the rows back, so the next run finds them again.
+   Requests for the household wait meanwhile and may hit the lock wait timeout.
 
 Run it from the API container: it needs the API role for S3 DELETE. Backups
 made before the run still hold the data until they rotate out.
@@ -36,25 +40,21 @@ from app.db.connection import open_mysql
 # Jobs still being worked on would write after the delete.
 ACTIVE_STATUSES = ("queued", "running", "resuming")
 
-_JOBS = "SELECT id FROM agent_job WHERE household_id=%s"
+_JOBS = "SELECT id, status FROM agent_job WHERE household_id=%s"
 _PLANS = "SELECT id FROM dinner_plan WHERE household_id=%s"
 _ITEMS = "SELECT id FROM shopping_item WHERE household_id=%s"
 _IMAGE_KEYS = (
-    "SELECT id, image_type, original_object_key, finalized_object_key "
+    "SELECT id, image_type, status, original_object_key, finalized_object_key "
     "FROM household_image WHERE household_id=%s"
 )
 # Photos whose object may still be written after the delete.
-_BUSY_IMAGES = (
-    "SELECT COUNT(*) FROM household_image "
-    "WHERE household_id=%s AND status IN ('uploading', 'finalizing')"
-)
+BUSY_IMAGE_STATUSES = ("uploading", "finalizing")
 _EXPIRE_WAITING = (
     "UPDATE agent_job SET status='expired', version=version+1, accepted_input=NULL, "
     "next_dispatch_at=NULL, completed_at=UTC_TIMESTAMP(6), updated_at=UTC_TIMESTAMP(6) "
     "WHERE household_id=%s AND status='waiting'"
 )
 _MEMBERS = "SELECT user_id FROM household_membership WHERE household_id=%s"
-_ACTIVE = "SELECT COUNT(*) FROM agent_job WHERE household_id=%s AND status IN (%s, %s, %s)"
 _EXISTS = "SELECT id FROM household WHERE id=%s FOR UPDATE"
 # Household creation and invitation acceptance keep their replay under household_id ''
 # with the household in the result. A member kept for another household would
@@ -132,22 +132,28 @@ def _calendar_key(household_id: str, image_id: str) -> str:
     return f"images/{household_id}/plate_after/{image_id}/calendar"
 
 
-def plan_household(cursor, household_id: str) -> dict:
-    """Collect what a purge of one household touches, without changing anything."""
-    jobs = _column(cursor, _JOBS, (household_id,))
+def plan_household(cursor, household_id: str, *, lock: bool = False) -> dict:
+    """Collect what a purge of one household touches, without changing anything.
+
+    With ``lock`` the job and photo rows are read with ``FOR UPDATE``: nobody can
+    resume, crop or add to them until the caller's transaction ends.
+    """
+    suffix = " FOR UPDATE" if lock else ""
+    cursor.execute(_JOBS + suffix, (household_id,))
+    job_rows = cursor.fetchall()
+    jobs = [job_id for job_id, _ in job_rows]
+    statuses = [status for _, status in job_rows]
     plans = _column(cursor, _PLANS, (household_id,))
     items = _column(cursor, _ITEMS, (household_id,))
-    cursor.execute(_IMAGE_KEYS, (household_id,))
+    cursor.execute(_IMAGE_KEYS + suffix, (household_id,))
     keys: set[str] = set()
-    for image_id, image_type, original, finalized in cursor.fetchall():
+    busy_images = 0
+    for image_id, image_type, status, original, finalized in cursor.fetchall():
+        busy_images += status in BUSY_IMAGE_STATUSES
         keys.update(key for key in (original, finalized) if key)
         if image_type == "plate_after":
             keys.add(_calendar_key(household_id, image_id))
     members = _column(cursor, _MEMBERS, (household_id,))
-    cursor.execute(_ACTIVE, (household_id, *ACTIVE_STATUSES))
-    (active,) = cursor.fetchone()
-    cursor.execute(_BUSY_IMAGES, (household_id,))
-    (busy_images,) = cursor.fetchone()
     scope = _scope(household_id, jobs, plans, items)
     rows = {}
     for table, column, kind in HOUSEHOLD_TABLES:
@@ -168,7 +174,8 @@ def plan_household(cursor, household_id: str) -> dict:
         "items": items,
         "object_keys": sorted(keys),
         "members": members,
-        "active_jobs": active,
+        "active_jobs": sum(status in ACTIVE_STATUSES for status in statuses),
+        "waiting_jobs": statuses.count("waiting"),
         "busy_images": busy_images,
         "rows": rows,
     }
@@ -285,52 +292,44 @@ def purge(
     if delete_object is None or delete_checkpoint is None:
         raise ValueError("apply needs object and checkpoint deleters")
 
-    # Step 0: stop new work from resuming, then fix the scope from what is left.
+    # Step 0: refuse work in flight and expire waiting jobs, committed on its own
+    # so a rolled-back step 1 never revives a job whose checkpoint is gone.
+    ordered = sorted(household_ids)  # one lock order for concurrent runs
     connection.begin()
     try:
         with closing(connection.cursor()) as cursor:
-            for household_id in household_ids:
-                cursor.execute(_EXISTS, (household_id,))
-                if cursor.fetchone() is None:
-                    raise PurgeRefused("household_not_found")
-                _refuse_busy(plan_household(cursor, household_id))
+            for household_id in ordered:
+                _lock_household(cursor, household_id)
+                _refuse_busy(plan_household(cursor, household_id, lock=True))
                 cursor.execute(_EXPIRE_WAITING, (household_id,))
-            found = {
-                household_id: plan_household(cursor, household_id) for household_id in household_ids
-            }
         connection.commit()
     except Exception:
         connection.rollback()
         raise
 
-    # Outside the transaction and repeatable: a failure here leaves the rows that
-    # point at the objects, so the next run finds them again.
-    for item in found.values():
-        for key in item["object_keys"]:
-            delete_object(key)
-        for job_id in item["jobs"]:
-            delete_checkpoint(job_id)
-
+    # Step 1: one transaction held across the object and checkpoint deletes.
     connection.begin()
     try:
         with closing(connection.cursor()) as cursor:
+            found = {}
+            for household_id in ordered:
+                _lock_household(cursor, household_id)
+                found[household_id] = plan_household(cursor, household_id, lock=True)
+                # A job created between the two steps may be waiting already.
+                _refuse_busy(found[household_id], waiting_too=True)
+            for item in found.values():
+                for key in item["object_keys"]:
+                    delete_object(key)
+                for job_id in item["jobs"]:
+                    delete_checkpoint(job_id)
             deleted: dict[str, int] = {}
             members_now: set[str] = set()
-            for household_id in household_ids:
-                cursor.execute(_EXISTS, (household_id,))
-                if cursor.fetchone() is None:
-                    raise PurgeRefused("household_not_found")
-                again = plan_household(cursor, household_id)
-                _refuse_busy(again)
-                # Only rows whose objects and checkpoints were deleted above.
-                if not (
-                    set(again["object_keys"]) <= set(found[household_id]["object_keys"])
-                    and set(again["jobs"]) <= set(found[household_id]["jobs"])
-                ):
-                    raise PurgeRefused("changed_during_purge")
-                for table, count in delete_household_rows(cursor, household_id, again).items():
+            for household_id in ordered:
+                for table, count in delete_household_rows(
+                    cursor, household_id, found[household_id]
+                ).items():
                     deleted[table] = deleted.get(table, 0) + count
-                members_now.update(again["members"])
+                members_now.update(found[household_id]["members"])
             # Decided again with the user rows locked: a member may have joined or
             # created another household since the preview, and deleting that login
             # would break its FK.
@@ -345,14 +344,22 @@ def purge(
         connection.rollback()
         raise
     report["rows"] = deleted
+    report["photo_objects"] = sum(len(item["object_keys"]) for item in found.values())
+    report["checkpoint_threads"] = sum(len(item["jobs"]) for item in found.values())
     report["user_rows"] = users
     report["users_deleted"] = len(alone)
     report["users_kept"] = len(members_now) - len(alone)
     return report
 
 
-def _refuse_busy(item: dict) -> None:
-    if item["active_jobs"]:
+def _lock_household(cursor, household_id: str) -> None:
+    cursor.execute(_EXISTS, (household_id,))
+    if cursor.fetchone() is None:
+        raise PurgeRefused("household_not_found")
+
+
+def _refuse_busy(item: dict, *, waiting_too: bool = False) -> None:
+    if item["active_jobs"] or (waiting_too and item["waiting_jobs"]):
         raise PurgeRefused("active_jobs")
     if item["busy_images"]:
         raise PurgeRefused("photos_in_progress")

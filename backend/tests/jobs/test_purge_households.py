@@ -58,7 +58,7 @@ def test_apply_needs_both_deleters(monkeypatch):
             purge._REPLAY_ROWS: 0,
         },
     }
-    monkeypatch.setattr(purge, "plan_household", lambda cursor, hid: found)
+    monkeypatch.setattr(purge, "plan_household", lambda cursor, hid, lock=False: found)
     cursor = Mock()
     cursor.fetchone.return_value = ("hid",)
     connection = Mock()
@@ -77,7 +77,10 @@ def test_plate_photo_calendar_copy_is_deleted_even_without_a_stored_key():
         [],  # jobs
         [],  # plans
         [],  # items
-        [("img1", "plate_after", "orig/1", None), ("img2", "fridge", "orig/2", None)],
+        [
+            ("img1", "plate_after", "finalized", "orig/1", None),
+            ("img2", "fridge", "stored", "orig/2", None),
+        ],
         [],  # members
     ]
     cursor.fetchone.return_value = (0,)
@@ -109,3 +112,77 @@ def test_cli_reports_s3_failure_without_the_key(monkeypatch, capsys):
     assert code == 1
     assert "photo_delete_failed" in out.out
     assert "secret-key" not in out.out + out.err
+
+
+def _plan(**overrides):
+    found = {
+        "jobs": ["job1"],
+        "plans": [],
+        "items": [],
+        "object_keys": ["orig/1"],
+        "members": [],
+        "active_jobs": 0,
+        "waiting_jobs": 0,
+        "busy_images": 0,
+        "rows": {
+            **{table: 0 for table, _, _ in purge.HOUSEHOLD_TABLES},
+            purge._REPLAY_ROWS: 0,
+        },
+    }
+    return {**found, **overrides}
+
+
+def test_objects_go_while_the_row_locks_are_held(monkeypatch):
+    # #390 review: a crop or resume must not run between the object deletes and the
+    # row delete, so both happen in the one locked transaction before its commit.
+    events = []
+    locked = []
+
+    def plan(cursor, hid, *, lock=False):
+        locked.append(lock)
+        return _plan()
+
+    monkeypatch.setattr(purge, "plan_household", plan)
+    monkeypatch.setattr(purge, "users_left_alone", lambda *a, **k: [])
+    monkeypatch.setattr(
+        purge, "delete_household_rows", lambda *a: events.append("rows") or {"agent_job": 1}
+    )
+    monkeypatch.setattr(purge, "delete_user_rows", lambda *a: {})
+    cursor = Mock()
+    cursor.fetchone.return_value = ("hid",)
+    connection = Mock()
+    connection.cursor.return_value = cursor
+    connection.begin.side_effect = lambda: events.append("begin")
+    connection.commit.side_effect = lambda: events.append("commit")
+
+    report = purge.purge(
+        connection,
+        ["hid"],
+        apply=True,
+        delete_object=lambda key: events.append("object"),
+        delete_checkpoint=lambda job: events.append("checkpoint"),
+    )
+    assert events == ["begin", "commit", "begin", "object", "checkpoint", "rows", "commit"]
+    assert locked == [False, True, True]
+    assert report["photo_objects"] == 1 and report["checkpoint_threads"] == 1
+
+
+def test_a_job_that_started_waiting_after_step_zero_is_refused(monkeypatch):
+    plans = iter([_plan(), _plan(), _plan(waiting_jobs=1)])
+    monkeypatch.setattr(purge, "plan_household", lambda cursor, hid, lock=False: next(plans))
+    monkeypatch.setattr(purge, "users_left_alone", lambda *a, **k: [])
+    cursor = Mock()
+    cursor.fetchone.return_value = ("hid",)
+    connection = Mock()
+    connection.cursor.return_value = cursor
+    deleted = []
+    with pytest.raises(purge.PurgeRefused, match="active_jobs"):
+        purge.purge(
+            connection,
+            ["hid"],
+            apply=True,
+            delete_object=deleted.append,
+            delete_checkpoint=deleted.append,
+        )
+    assert deleted == []
+    connection.rollback.assert_called_once()

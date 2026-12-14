@@ -4,6 +4,8 @@ from contextlib import closing
 from datetime import UTC, date, datetime
 from uuid import uuid4
 
+import pymysql
+
 from app.db.connection import open_mysql
 from app.jobs.purge_households import HOUSEHOLD_TABLES, PurgeRefused, purge
 
@@ -135,18 +137,14 @@ with open_mysql() as connection:
     dry = purge(connection, [beta], apply=False)
     assert dry["applied"] is False
     assert (dry["photo_objects"], dry["checkpoint_threads"]) == (3, 3)
-    assert dry["rows"]["idempotency_record_replay"] == 2, (
-        "replay rows missing from preview"
-    )
+    assert dry["rows"]["idempotency_record_replay"] == 2, "replay rows missing from preview"
     assert (dry["users_deleted"], dry["users_kept"]) == (1, 1)
     with closing(connection.cursor()) as cursor:
         assert count(cursor, beta) > 0, "dry-run changed rows"
 
     # A running job blocks the purge.
     with closing(connection.cursor()) as cursor:
-        cursor.execute(
-            "UPDATE agent_job SET status='running' WHERE id=%s", (seeded["jobs"][0],)
-        )
+        cursor.execute("UPDATE agent_job SET status='running' WHERE id=%s", (seeded["jobs"][0],))
     connection.commit()
     try:
         purge(connection, [beta], apply=False)
@@ -155,63 +153,57 @@ with open_mysql() as connection:
     else:
         raise AssertionError("running job did not block the purge")
     with closing(connection.cursor()) as cursor:
-        cursor.execute(
-            "UPDATE agent_job SET status='done' WHERE id=%s", (seeded["jobs"][0],)
-        )
+        cursor.execute("UPDATE agent_job SET status='done' WHERE id=%s", (seeded["jobs"][0],))
     connection.commit()
 
-    # A photo upload that starts while objects are being deleted stops the run before
-    # any row goes, and the waiting job was already expired so no answer resumes it.
+    # While objects are being deleted, the household's rows stay locked: a new upload,
+    # a plate crop or a new or resumed job (shared household lock) waits, and the
+    # waiting job was already expired so a late answer cannot resume it.
     late = str(uuid4())
+    blocked = []
 
-    def upload_meanwhile(key: str) -> None:
-        if key == seeded["keys"][0]:
-            with (
-                open_mysql() as other_connection,
-                closing(other_connection.cursor()) as c,
-            ):
-                c.execute(
-                    "INSERT INTO household_image (id, household_id, uploaded_by, image_type, "
-                    "status, original_object_key, created_at, updated_at) "
-                    "VALUES (%s, %s, %s, 'fridge', 'uploading', %s, %s, %s)",
-                    (late, beta, solo, f"smoke/{beta}/{late}", now, now),
-                )
-                other_connection.commit()
-
-    try:
-        purge(
-            connection,
-            [beta],
-            apply=True,
-            delete_object=upload_meanwhile,
-            delete_checkpoint=lambda job: None,
-        )
-    except PurgeRefused as error:
-        assert str(error) == "photos_in_progress"
-    else:
-        raise AssertionError("an upload during the purge did not stop it")
-    with closing(connection.cursor()) as cursor:
-        assert count(cursor, beta) > 0, "rows deleted although a new photo appeared"
-        cursor.execute("SELECT status FROM agent_job WHERE id=%s", (seeded["waiting"],))
-        assert cursor.fetchone()[0] == "expired", (
-            "waiting job not expired before deletes"
-        )
-        # The upload finished: the next run picks the new photo up.
-        cursor.execute(
-            "UPDATE household_image SET status='stored' WHERE id=%s", (late,)
-        )
-    connection.commit()
-    seeded["keys"] = sorted([*seeded["keys"], f"smoke/{beta}/{late}"])
+    def blocked_meanwhile(statement: str, args: tuple) -> None:
+        with open_mysql() as other_connection, closing(other_connection.cursor()) as c:
+            c.execute("SET SESSION innodb_lock_wait_timeout = 1")
+            try:
+                c.execute(statement, args)
+            except pymysql.err.OperationalError as error:
+                blocked.append(error.args[0] == 1205)  # lock wait timeout
+            else:
+                blocked.append(False)
+            other_connection.rollback()
 
     objects, threads = [], []
+
+    def delete_object(key: str) -> None:
+        if not objects:
+            with open_mysql() as other_connection, closing(other_connection.cursor()) as c:
+                c.execute("SELECT status FROM agent_job WHERE id=%s", (seeded["waiting"],))
+                assert c.fetchone()[0] == "expired", "waiting job not expired before deletes"
+            blocked_meanwhile(
+                "INSERT INTO household_image (id, household_id, uploaded_by, image_type, "
+                "status, original_object_key, created_at, updated_at) "
+                "VALUES (%s, %s, %s, 'fridge', 'uploading', %s, %s, %s)",
+                (late, beta, solo, f"smoke/{beta}/{late}", now, now),
+            )
+            blocked_meanwhile(
+                "UPDATE household_image SET status='finalizing' "
+                "WHERE household_id=%s AND image_type='plate_after'",
+                (beta,),
+            )
+            blocked_meanwhile("SELECT id FROM household WHERE id=%s FOR SHARE", (beta,))
+        objects.append(key)
+
     report = purge(
         connection,
         [beta],
         apply=True,
-        delete_object=objects.append,
+        delete_object=delete_object,
         delete_checkpoint=threads.append,
     )
+    assert blocked == [True, True, True], f"not blocked during the purge: {blocked}"
     assert report["applied"] is True
+    assert report["photo_objects"] == len(seeded["keys"])
     assert sorted(objects) == seeded["keys"]
     assert sorted(threads) == sorted(seeded["jobs"])
     with closing(connection.cursor()) as cursor:
@@ -224,22 +216,16 @@ with open_mysql() as connection:
         assert count(cursor, other) == before_other, "another household changed"
         cursor.execute("SELECT id FROM app_user WHERE id IN (%s, %s)", (solo, shared))
         assert [row[0] for row in cursor.fetchall()] == [shared]
-        cursor.execute(
-            "SELECT COUNT(*) FROM auth_refresh_session WHERE user_id=%s", (solo,)
-        )
+        cursor.execute("SELECT COUNT(*) FROM auth_refresh_session WHERE user_id=%s", (solo,))
         assert cursor.fetchone()[0] == 0
-        cursor.execute(
-            "SELECT COUNT(*) FROM idempotency_record WHERE user_id=%s", (solo,)
-        )
+        cursor.execute("SELECT COUNT(*) FROM idempotency_record WHERE user_id=%s", (solo,))
         assert cursor.fetchone()[0] == 0, "creation replay of a deleted user remained"
         cursor.execute(
             "SELECT result->>'$.household_id' FROM idempotency_record "
             "WHERE user_id=%s AND household_id=''",
             (shared,),
         )
-        assert [row[0] for row in cursor.fetchall()] == [other], (
-            "purged household replayed"
-        )
+        assert [row[0] for row in cursor.fetchall()] == [other], "purged household replayed"
     assert (report["users_deleted"], report["users_kept"]) == (1, 1)
     connection.commit()
 
