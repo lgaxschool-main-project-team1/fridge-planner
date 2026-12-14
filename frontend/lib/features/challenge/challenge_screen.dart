@@ -865,24 +865,26 @@ class _PlateThumbState extends State<_PlateThumb> {
 
   @override
   Widget build(BuildContext context) => ClipOval(
-        child: SizedBox(
+        // 사진을 받기 전·실패 시에도 흰 날짜가 보이도록 회색 바탕을 깐다
+        child: Container(
           width: 42,
           height: 42,
+          color: const Color(0xFF8F949E),
           child: FutureBuilder<String>(
             future: _url,
             builder: (_, s) => !s.hasData
                 ? const SizedBox.shrink()
                 : Image.network(s.data!,
                     fit: BoxFit.cover,
-                    opacity: const AlwaysStoppedAnimation(.75),
+                    opacity: const AlwaysStoppedAnimation(.9),
                     errorBuilder: (_, _, _) => const SizedBox.shrink()),
           ),
         ),
       );
 }
 
-/// 사진 위 날짜 숫자 주변의 흰 번짐.
-const _dateHalo = [Shadow(color: Colors.white, blurRadius: 3), Shadow(color: Colors.white, blurRadius: 6)];
+/// 사진 위 흰 날짜 숫자 주변의 어두운 번짐.
+const _dateHalo = [Shadow(color: Color(0x99000000), blurRadius: 3), Shadow(color: Color(0x66000000), blurRadius: 6)];
 
 /// 오늘 칸 테두리. 그림자는 적힌 순서대로 칠해지므로 파란 원 위에 흰 원을 올려야 테두리만 남는다.
 const _todayRing = [BoxShadow(color: C.blue, spreadRadius: 3), BoxShadow(color: Colors.white, spreadRadius: 1)];
@@ -1007,8 +1009,8 @@ class _Calendar extends StatelessWidget {
             Text('${day.day}',
                 style: T.s(13, 16,
                         w: tasted || isToday || p?.imageId != null ? FontWeight.w700 : FontWeight.w500,
-                        c: tasted ? C.good : isToday ? C.blue : p?.imageId != null ? C.ink : C.sub)
-                    // 사진을 진하게 깔아도 날짜가 읽히도록 흰 테두리를 두른다
+                        c: p?.imageId != null ? Colors.white : tasted ? C.good : isToday ? C.blue : C.sub)
+                    // 사진 위에서는 흰 글자에 어두운 그림자를 둘러 날짜가 읽히게 한다
                     .copyWith(shadows: p?.imageId != null ? _dateHalo : null)),
             if (tasted)
               Positioned(right: -2, bottom: -2, child: _badge(17, C.good, check: true, border: true))
