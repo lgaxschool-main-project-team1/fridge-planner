@@ -109,18 +109,15 @@ void main() {
     runner.dispose();
     flow.dispose();
   });
-  testWidgets('미응답 일괄 선택은 없어요와 모름을 유지하고 자동 제출하지 않는다', (tester) async {
-    tester.view.physicalSize = const Size(1080, 2400);
+  // 묶음 확인은 기본 양념(pantry: true)에만 있다(API 명세, 기획서 13·20쪽, #399 리뷰)
+  testWidgets('모두 있어요는 기본 양념만 고르고 일반 재료·pantry가 없는 재료는 남긴다', (tester) async {
+    tester.view.physicalSize = const Size(1080, 4800);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final backend = _FakeBackend();
-    (backend.snap.pending!['items'] as List).insert(1, {
-      'ingredient_id': 'tofu',
-      'name': '두부',
-      'pantry': false,
-    });
+    (backend.snap.pending!['items'] as List).add({'ingredient_id': 'tofu', 'name': '두부'});
     final flow = DinnerFlow(backend: backend, prefs: prefs, scope: 't', mealDate: '2026-12-01');
     final runner = JobRunner(backend, 'j1');
     addTearDown(runner.dispose);
@@ -128,25 +125,15 @@ void main() {
     await runner.refresh();
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: CheckView(flow: flow, runner: runner))));
 
-    final absent = find.text('없어요').first;
-    await tester.ensureVisible(absent);
-    await tester.tap(absent);
-    await tester.pump();
-    final unknown = find.text('모름').at(1);
-    await tester.ensureVisible(unknown);
-    await tester.tap(unknown);
-    await tester.pump();
-    final bulk = find.text('미응답 재료 모두 있어요');
-    await tester.ensureVisible(bulk);
-    await tester.tap(bulk);
+    expect(find.textContaining('미응답 재료 모두'), findsNothing);
+    final all = find.text('모두 있어요');
+    await tester.ensureVisible(all);
+    await tester.tap(all);
     await tester.pump();
 
-    expect(backend.sent, isEmpty);
-    expect(find.text('없어요로 답했어요'), findsOneWidget);
-    expect(find.textContaining('직접 확인해 주세요'), findsOneWidget);
     expect(find.text('모두 있어요 ✓'), findsOneWidget);
     expect(find.widgetWithText(Btn, '확인이 필요한 재료가 남았어요'), findsOneWidget);
-    expect(bulk, findsNothing);
+    expect(tester.widget<Btn>(find.widgetWithText(Btn, '확인이 필요한 재료가 남았어요')).onTap, isNull);
+    expect(backend.sent, isEmpty);
   });
-
 }

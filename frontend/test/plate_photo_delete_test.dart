@@ -182,6 +182,14 @@ void main() {
     expect(m.challenge.viewYear, m.today.year);
     expect(m.challenge.viewMonth, m.today.month);
     expect(find.text('${m.today.year}년 ${m.today.month}월'), findsOneWidget);
+
+    // 좁은 화면(320)에서도 '오늘'과 '다음 달'의 터치 영역이 겹치지 않는다(#399 리뷰)
+    Finder button(String label) => find.byWidgetPredicate((w) => w is Tap && w.label == label);
+    tester.view.physicalSize = const Size(320, 2400);
+    tester.view.devicePixelRatio = 1;
+    await _frames(tester);
+    tester.takeException(); // 화면의 다른 좁은 폭 넘침은 이 검사 대상이 아니다
+    expect(tester.getRect(button('오늘 날짜로')).overlaps(tester.getRect(button('다음 달'))), isFalse);
   });
 
   testWidgets('사진이 있는 날은 칸에서 사진을 받고, 받지 못해도 날짜는 남는다', (tester) async {

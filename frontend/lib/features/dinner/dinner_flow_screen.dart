@@ -188,11 +188,6 @@ class _CheckViewState extends State<CheckView> {
     final total = all.length;
     final need = total - settled;
     final pantry = [for (final a in asked) if (a['pantry'] == true) a];
-    final unanswered = [
-      for (final item in asked)
-        if (!_ans.containsKey('${item['ingredient_id']}'))
-          '${item['ingredient_id']}',
-    ];
     final reasonNote = asking ? confirmReasonText(s.pending!['reason']) : null;
     final ready = asking && asked.isNotEmpty &&
         asked.every((a) => const {'y', 'n', 'w'}.contains(_ans['${a['ingredient_id']}']));
@@ -282,18 +277,6 @@ class _CheckViewState extends State<CheckView> {
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
                   child: Text('있는 재료를 체크하고, 없는 재료만 ‘없어요’를 골라 주세요.'),
-                ),
-              if (unanswered.isNotEmpty)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton(
-                    onPressed: widget.runner.sending ? null : () => setState(() {
-                      for (final id in unanswered) {
-                        _ans.putIfAbsent(id, () => 'y');
-                      }
-                    }),
-                    child: const Text('미응답 재료 모두 있어요'),
-                  ),
                 ),
               for (final it in all)
                 if (it['pantry'] != true || !asking || knownIds.contains('${it['ingredient_id']}'))

@@ -914,26 +914,26 @@ class _Calendar extends StatelessWidget {
           NoticeCard(title: '접시 달력을 불러오지 못했어요', body: err.userMessage, action: '다시 시도', onAction: () => views.retryPlate(kid.id, month)),
         ],
         const SizedBox(height: 12),
-        Stack(alignment: Alignment.center, children: [
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            _round('back', '이전 달', () => c.moveMonth(-1)),
-            SizedBox(width: 116, child: Text('$y년 $mo월', textAlign: TextAlign.center, style: T.s(15.5, 22, w: FontWeight.w700))),
-            _round('chev', '다음 달', () => c.moveMonth(1)),
-          ]),
-          Positioned(
-            right: 0,
-            child: Tap(
-              label: '오늘 날짜로',
-              onTap: () => c.showMonth(m.today),
-              child: Container(
-                height: 32,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: C.subtle, borderRadius: BorderRadius.circular(999)),
-                child: Text('오늘', style: T.s(12.5, 18, w: FontWeight.w600, c: C.blue)),
-              ),
+        // 320 너비에서 '다음 달'과 겹치지 않게 월 이동 줄 위에 따로 둔다(#399 리뷰)
+        Align(
+          alignment: Alignment.centerRight,
+          child: Tap(
+            label: '오늘 날짜로',
+            onTap: () => c.showMonth(m.today),
+            child: Container(
+              height: 32,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: C.subtle, borderRadius: BorderRadius.circular(999)),
+              child: Text('오늘', style: T.s(12.5, 18, w: FontWeight.w600, c: C.blue)),
             ),
           ),
+        ),
+        const SizedBox(height: 4),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          _round('back', '이전 달', () => c.moveMonth(-1)),
+          SizedBox(width: 116, child: Text('$y년 $mo월', textAlign: TextAlign.center, style: T.s(15.5, 22, w: FontWeight.w700))),
+          _round('chev', '다음 달', () => c.moveMonth(1)),
         ]),
         const SizedBox(height: 16),
         GestureDetector(
