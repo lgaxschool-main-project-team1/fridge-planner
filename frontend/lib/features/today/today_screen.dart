@@ -387,17 +387,22 @@ class _Hero extends StatelessWidget {
       final name = '${o['name']}';
       final lunch = s.pending!['lunch_food_groups'] as Map?;
       final lunchOk = lunch?['status'] == 'ok';
+      final unchecked = needsFamilyCheck(o);
+      final lunchChip = unchecked
+          ? (lunchOk ? '오늘 점심 반영' : '급식 정보 없음')
+          : (lunchOk ? '오늘 점심 반영 · 알레르기 확인' : '알레르기 확인 · 급식 정보 없음');
       return _HeroShell(
-        eyebrow: '추천 ${idx + 1}순위',
+        eyebrow: unchecked ? '확인 필요 후보 ${idx + 1}' : '추천 ${idx + 1}순위',
         title: name,
         sub: _why(o, lunch),
         plate: paletteFor(name),
         chips: [
+          if (unchecked) const Pill(familyCheckLabel, kind: ChipKind.warn, height: 24, fontSize: 11),
           if (o['main_food_group'] != null) Pill('${o['main_food_group']} 중심', kind: ChipKind.fresh, height: 24, fontSize: 11),
           Pill(o['is_new'] == true ? '새 메뉴' : '익숙한 메뉴', kind: ChipKind.white, height: 24, fontSize: 11),
           if (cookingUnconfirmed(o)) const Pill('조리 확인 전', kind: ChipKind.pend, height: 24, fontSize: 11),
           // 급식 비교는 확인된 점심이 있을 때만 말한다(실제·미확인 구분)
-          Pill(lunchOk ? '오늘 점심 반영 · 알레르기 확인' : '알레르기 확인 · 급식 정보 없음', kind: ChipKind.white, height: 24, fontSize: 11),
+          Pill(lunchChip, kind: ChipKind.white, height: 24, fontSize: 11),
         ],
         stepper: true,
         cta: s.pending!['side_selection'] == true ? '이 메뉴 고르고 반찬 담기' : '이 메뉴로 준비하기',
@@ -543,6 +548,12 @@ bool _hasTip(Object? tip) => tip != null && '$tip'.trim().isNotEmpty;
 /// 팀 데이터 검수만 마치고 실제 조리 확인은 아직인 후보. 서버가 `cooking_confirmed: false`로 줄 때만 표시한다.
 /// 값이 없으면(배포 전부터 기다리던 작업 등) 표시하지 않는다(#375 R6·R5).
 bool cookingUnconfirmed(Map o) => o['cooking_confirmed'] == false;
+
+/// 이 가구의 확인을 마치지 않은 '확인 필요 후보'(#386). [cookingUnconfirmed]와 달리 `family_confirmed`가
+/// `true`일 때만 일반 추천이고, `false`이거나 값이 없어도 확인 필요로 표시한다(API 명세).
+bool needsFamilyCheck(Map o) => o['family_confirmed'] != true;
+
+const familyCheckLabel = '확인 필요 후보';
 
 /// TOP 3에서 두 후보 이상이 같은 아이 몫 문장을 쓰면 그 문장들. 공통 기본 문구라 후보를 구분하지 못하므로
 /// 그 후보 줄은 식품군 한 줄로 보이고, 문장은 메뉴를 고른 뒤 계획 화면에서 보인다(#375 R3 제안).
@@ -761,11 +772,25 @@ class _Top3 extends StatelessWidget {
           ]),
         ] else ...[
           Row(children: [
-            Text(opts.length >= 3 ? '추천 메뉴 TOP 3' : '추천 메뉴 ${opts.length}개', style: T.s(17, 25.5, w: FontWeight.w700)),
+            Text(
+                opts.every(needsFamilyCheck)
+                    ? '$familyCheckLabel ${opts.length}개'
+                    : opts.length >= 3
+                        ? '추천 메뉴 TOP 3'
+                        : '추천 메뉴 ${opts.length}개',
+                style: T.s(17, 25.5, w: FontWeight.w700)),
             const Spacer(),
             SourceBadge(m.backend.isMock ? SourceKind.mock : SourceKind.live),
           ]),
           if (challenge != null) ...[const SizedBox(height: 4), Text(_challengeLine(challenge), style: T.c12m)],
+          if (opts.any(needsFamilyCheck)) ...[
+            const SizedBox(height: 4),
+            Text(
+                opts.every(needsFamilyCheck)
+                    ? '아직 일반 추천이 없어요. 고른 뒤 제품 표시를 확인해야 승인할 수 있어요.'
+                    : '$familyCheckLabel는 제품 표시를 확인해야 승인할 수 있어요.',
+                style: T.c12m),
+          ],
         ],
         const SizedBox(height: 8),
         for (var i = 0; i < opts.length; i++)
@@ -787,10 +812,13 @@ class _Top3 extends StatelessWidget {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('${opts[i]['name']}', style: T.s(17, 25, w: FontWeight.w600)),
-                    if (cookingUnconfirmed(opts[i]))
-                      const Padding(
-                        padding: EdgeInsets.only(top: 2, bottom: 4),
-                        child: Pill('조리 확인 전', kind: ChipKind.pend, height: 22, fontSize: 11),
+                    if (needsFamilyCheck(opts[i]) || cookingUnconfirmed(opts[i]))
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2, bottom: 4),
+                        child: Wrap(spacing: 4, runSpacing: 4, children: [
+                          if (needsFamilyCheck(opts[i])) const Pill(familyCheckLabel, kind: ChipKind.warn, height: 22, fontSize: 11),
+                          if (cookingUnconfirmed(opts[i])) const Pill('조리 확인 전', kind: ChipKind.pend, height: 22, fontSize: 11),
+                        ]),
                       ),
                     // 아이 몫 안내는 덜어 낼 시점을 알려 주는 문장이라 자르지 않는다(승인 화면과 같은 문장, #309 R2 확인).
                     // 식품군 표시만 한 줄로 둔다. 보일 것이 없으면 줄을 비운다(#385 리뷰).

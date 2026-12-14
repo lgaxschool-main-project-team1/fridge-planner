@@ -45,6 +45,11 @@ class ChallengeStore extends ChangeNotifier {
       records['seojun|broccoli'] = {
         '2026-11-24': const DayRecord(tasted: true, sample: 2),
       };
+    } else {
+      // 실연동 달력은 한국 날짜의 이번 달로 연다. 11월 초기값은 시연 기록용이다.
+      final now = DateTime.now().toUtc().add(const Duration(hours: 9));
+      viewYear = now.year;
+      viewMonth = now.month;
     }
   }
 
@@ -369,6 +374,13 @@ class ChallengeStore extends ChangeNotifier {
 
   void toggleShowAll() {
     showAll = !showAll;
+    notifyListeners();
+  }
+
+  /// 달력을 [day]가 있는 달로 옮긴다.
+  void showMonth(DateTime day) {
+    viewYear = day.year;
+    viewMonth = day.month;
     notifyListeners();
   }
 

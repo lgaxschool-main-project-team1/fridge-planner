@@ -850,6 +850,40 @@ class _Active extends StatelessWidget {
       );
 }
 
+/// 달력 칸 배경의 흐린 접시 사진. 서명 URL은 칸이 처음 그려질 때 한 번 받고 기기에 저장하지 않는다.
+class _PlateThumb extends StatefulWidget {
+  const _PlateThumb({super.key, required this.store, required this.imageId});
+  final ChallengeStore store;
+  final String imageId;
+
+  @override
+  State<_PlateThumb> createState() => _PlateThumbState();
+}
+
+class _PlateThumbState extends State<_PlateThumb> {
+  late final Future<String> _url = widget.store.api!.imageUrl(widget.store.hid!, widget.imageId)..ignore();
+
+  @override
+  Widget build(BuildContext context) => ClipOval(
+        child: SizedBox(
+          width: 42,
+          height: 42,
+          child: FutureBuilder<String>(
+            future: _url,
+            builder: (_, s) => !s.hasData
+                ? const SizedBox.shrink()
+                : Image.network(s.data!,
+                    fit: BoxFit.cover,
+                    opacity: const AlwaysStoppedAnimation(.4),
+                    errorBuilder: (_, _, _) => const SizedBox.shrink()),
+          ),
+        ),
+      );
+}
+
+/// 오늘 칸 테두리. 그림자는 적힌 순서대로 칠해지므로 파란 원 위에 흰 원을 올려야 테두리만 남는다.
+const _todayRing = [BoxShadow(color: C.blue, spreadRadius: 3), BoxShadow(color: Colors.white, spreadRadius: 1)];
+
 class _Calendar extends StatelessWidget {
   const _Calendar({required this.store, required this.kid, required this.veg});
   final ChallengeStore store;
@@ -880,10 +914,26 @@ class _Calendar extends StatelessWidget {
           NoticeCard(title: '접시 달력을 불러오지 못했어요', body: err.userMessage, action: '다시 시도', onAction: () => views.retryPlate(kid.id, month)),
         ],
         const SizedBox(height: 12),
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          _round('back', '이전 달', () => c.moveMonth(-1)),
-          SizedBox(width: 116, child: Text('$y년 $mo월', textAlign: TextAlign.center, style: T.s(15.5, 22, w: FontWeight.w700))),
-          _round('chev', '다음 달', () => c.moveMonth(1)),
+        Stack(alignment: Alignment.center, children: [
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            _round('back', '이전 달', () => c.moveMonth(-1)),
+            SizedBox(width: 116, child: Text('$y년 $mo월', textAlign: TextAlign.center, style: T.s(15.5, 22, w: FontWeight.w700))),
+            _round('chev', '다음 달', () => c.moveMonth(1)),
+          ]),
+          Positioned(
+            right: 0,
+            child: Tap(
+              label: '오늘 날짜로',
+              onTap: () => c.showMonth(m.today),
+              child: Container(
+                height: 32,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: C.subtle, borderRadius: BorderRadius.circular(999)),
+                child: Text('오늘', style: T.s(12.5, 18, w: FontWeight.w600, c: C.blue)),
+              ),
+            ),
+          ),
         ]),
         const SizedBox(height: 16),
         GestureDetector(
@@ -947,11 +997,15 @@ class _Calendar extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: tasted ? _goodBgL : null,
-            boxShadow: isToday ? const [BoxShadow(color: Colors.white, spreadRadius: 1), BoxShadow(color: C.blue, spreadRadius: 3)] : null,
+            boxShadow: isToday ? _todayRing : null,
           ),
           child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+            // 사진이 있는 날은 흐린 배경으로 깔고 날짜를 그 위에 올린다. 받지 못해도 아래 표시는 남는다.
+            if (p?.imageId != null) _PlateThumb(key: ValueKey(p!.imageId), store: store, imageId: p.imageId!),
             Text('${day.day}',
-                style: T.s(13, 16, w: tasted || isToday ? FontWeight.w700 : FontWeight.w500, c: tasted ? C.good : isToday ? C.blue : C.sub)),
+                style: T.s(13, 16,
+                    w: tasted || isToday || p?.imageId != null ? FontWeight.w700 : FontWeight.w500,
+                    c: tasted ? C.good : isToday ? C.blue : p?.imageId != null ? C.ink : C.sub)),
             if (tasted)
               Positioned(right: -2, bottom: -2, child: _badge(17, C.good, check: true, border: true))
             else if (p?.pending ?? false)
@@ -984,7 +1038,7 @@ class _Calendar extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: photo == null && r.tasted ? _goodBgL : null,
-            boxShadow: isToday ? const [BoxShadow(color: Colors.white, spreadRadius: 1), BoxShadow(color: C.blue, spreadRadius: 3)] : null,
+            boxShadow: isToday ? _todayRing : null,
           ),
           child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
             if (photo != null) ...[
