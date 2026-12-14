@@ -1,7 +1,7 @@
 # 원잇 AI Agent 설계서
 
-> LG AX School 실전프로젝트 1팀 1호선 · 갱신 2026-12-14 · 코드 기준 develop `9336831` · 제출 기획서 검토본 [#338, 39쪽](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/338)
-> 작성 R2 박서현 · 2026년 12월 14일 제출본. 초안은 [#281](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/281)에서 R1·R5·R6 의견을 반영해 병합했습니다.
+> LG AX School 실전프로젝트 1팀 1호선 · 작성 R2 박서현 · 2026년 12월 14일 제출본
+> 2026년 12월 14일 develop 브랜치 코드를 기준으로 작성했고, R1·R5·R6 검토 의견을 반영했습니다. 근거 링크는 부록에 모았습니다.
 
 ## 1. 한눈에 보기
 
@@ -16,7 +16,7 @@
 
 **12/14 제출 시연**
 
-A6 감독 AI는 제출 시연 서버에서만 켭니다. 재촬영과 질문 중 선택할 수 있고, 응답 실패 시 규칙 분기로 돌아갑니다. A3·A7 AI와 A0 사진 재고 등록은 제출 시연에서 끕니다. 운영 서버(`main` `fff0c04`, 12/7 배포)에는 A6 코드가 없어, 시연 전에 운영 재배포(develop → `main`)를 마쳐야 켤 수 있습니다. 재배포를 마치지 못하면 A6를 켠 격리 서버(develop 기준)로 시연합니다. 어느 서버로 시연할지는 PM이 정합니다. A6 실제 호출은 로컬에서만 확인했고, 시연 서버에서 실제 호출과 실패 시 규칙 복귀를 확인하는 일은 남아 있습니다.
+A6 감독 AI는 제출 시연 서버에서만 켭니다. 재촬영과 질문 중 선택할 수 있고, 응답 실패 시 규칙 분기로 돌아갑니다. A3·A7 AI와 A0 사진 재고 등록은 제출 시연에서 끕니다. 현재 운영 서버(12/7 배포)에는 A6 코드가 없어, 시연 전에 최신 코드로 운영 서버를 다시 배포해야 켤 수 있습니다. 재배포를 마치지 못하면 A6를 켠 격리 서버로 시연합니다. 어느 서버로 시연할지는 PM이 정합니다. A6 실제 호출은 로컬에서만 확인했고, 시연 서버에서 실제 호출과 실패 시 규칙 복귀를 확인하는 일은 남아 있습니다.
 
 **서비스 실행 경로**
 
@@ -35,7 +35,7 @@ Flutter에서 FastAPI로 사진과 요청을 보냅니다. API는 인증·가구
 
 ## 2. 에이전트 구성
 
-업무 A~D를 각각 LangGraph 상태 그래프로 구현하고, 노드별로 감독·인식·계획·검증 역할을 나눴습니다(기획서 12·20쪽). 안전 판정과 계산은 규칙 Tool이 맡고, 감독·계획 에이전트의 AI는 **코드가 허용한 선택지 안에서** 다음 행동이나 순서만 고릅니다. 이 AI 판단은 모두 스위치로 켜고 끄며 기본값은 꺼짐입니다. 끄면 규칙 분기와 R3 순서 그대로 동작합니다([#328](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/328)).
+업무 A~D를 각각 LangGraph 상태 그래프로 구현하고, 노드별로 감독·인식·계획·검증 역할을 나눴습니다(기획서 12·20쪽). 안전 판정과 계산은 규칙 Tool이 맡고, 감독·계획 에이전트의 AI는 **코드가 허용한 선택지 안에서** 다음 행동이나 순서만 고릅니다. 이 AI 판단은 모두 스위치로 켜고 끄며 기본값은 꺼짐입니다. 끄면 규칙 분기와 R3 순서 그대로 동작합니다.
 
 | 역할 | 하는 일 | 구현 | 하지 않는 일 | 담당 |
 | --- | --- | --- | --- | --- |
@@ -44,7 +44,7 @@ Flutter에서 FastAPI로 사진과 요청을 보냅니다. API는 인증·가구
 | 계획 | 메뉴 후보 최대 3개, 대체 메뉴. AI를 켜면 Tool이 통과시킨 후보의 순서(A3)와 대체 메뉴 1개(A7)를 고름 | 규칙 Tool + 계획 AI(A3·A7, 기본값 끔) | 후보 추가·제외, 검수되지 않은 조리법 생성 | R3·R2 |
 | 검증 | 알레르기·원재료·분량·급식 겹침 재검사 | 규칙 Tool | 조건 자동 완화 | R3·R2·R6 |
 
-**A7에서 계획을 돕는 장보기 의견(PM 결정, [#328](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/328#issuecomment-7581041294)).** 별도 역할이 아니라 계획 역할의 보조 의견입니다. Tool이 계산한 구매안(품목·단위·필요량)을 보고 "사는 편이 나음" 또는 "사지 않는 편이 나음"을 이유 한 줄과 함께 냅니다. 품목과 분량은 Tool이 계산하고, 장보기 의견은 선택지를 더하거나 빼지 않으며, 표시 순서는 감독이 정합니다. 기본은 대체 메뉴를 먼저 보여 줍니다(4절).
+**A7에서 계획을 돕는 장보기 의견(PM 결정).** 별도 역할이 아니라 계획 역할의 보조 의견입니다. Tool이 계산한 구매안(품목·단위·필요량)을 보고 "사는 편이 나음" 또는 "사지 않는 편이 나음"을 이유 한 줄과 함께 냅니다. 품목과 분량은 Tool이 계산하고, 장보기 의견은 선택지를 더하거나 빼지 않으며, 표시 순서는 감독이 정합니다. 기본은 대체 메뉴를 먼저 보여 줍니다(4절).
 
 **LLM이 해석하는 곳과 규칙이 판단하는 곳을 나눴습니다.** Vision LLM은 정답이 정해져 있지 않은 사진 해석을 맡습니다. 감독은 그 결과(확실·불확실·안 보임·사용 불가)를 보고 진행, 재촬영, 부모 질문 중에서 고릅니다. 알레르기처럼 틀리면 안 되는 판단은 같은 입력에 항상 같은 결과가 나오는 규칙 Tool이 맡습니다. 그래야 결과를 재현하고 시험할 수 있습니다.
 
@@ -63,8 +63,8 @@ Flutter에서 FastAPI로 사진과 요청을 보냅니다. API는 인증·가구
 
 - 호출마다 최대 8초, A3·A7은 단계 합계 20초입니다. 형식 오류·목록 밖 답·시간 초과면 규칙 결과(R3 순서)를 씁니다.
 - 중단이 없는 노드에서만 호출해, 부모 응답 뒤 재개할 때 AI를 다시 부르지 않습니다.
-- 주간 최다 식품군, 오늘 점심 겹침, 확인 질문 수 차이 같은 비교값은 코드가 계산해 넘깁니다. LLM은 숫자를 다시 세지 않습니다([#358](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/358)).
-- 감독·계획 AI에는 단계별 판단에 필요한 메뉴·재료 정보, 식품군, 코드가 계산한 비교값과 허용된 선택지를 전달합니다. A6 감독 AI는 Vision 판독 결과와 재촬영 위치 힌트, 남은 재촬영·질문 횟수도 참고합니다([요청 구성](https://github.com/lgaxschool-main-project-team1/fridge-planner/blob/9336831/backend/app/graphs/fridge_supervisor.py#L152-L180)). 감독·계획 AI에는 사진, 가구 ID, 사용자 ID, 알레르기 원문을 보내지 않습니다.
+- 주간 최다 식품군, 오늘 점심 겹침, 확인 질문 수 차이 같은 비교값은 코드가 계산해 넘깁니다. LLM은 숫자를 다시 세지 않습니다.
+- 감독·계획 AI에는 단계별 판단에 필요한 메뉴·재료 정보, 식품군, 코드가 계산한 비교값과 허용된 선택지를 전달합니다. A6 감독 AI는 Vision 판독 결과와 재촬영 위치 힌트, 남은 재촬영·질문 횟수도 참고합니다. 감독·계획 AI에는 사진, 가구 ID, 사용자 ID, 알레르기 원문을 보내지 않습니다.
 - 단계마다 실행 기록(`agent_messages`)과 Worker 로그를 남깁니다. 이유 문구는 화면에 내보내지 않습니다.
 
 **역할이 서로 주고받는 예**
@@ -150,15 +150,15 @@ flowchart TD
 
 ⏸ 부모 응답을 기다리는 단계입니다. 기획서의 A10(장보기 연결·오븐)은 별도 API에서 처리하도록 설계했습니다.
 
-**승인 뒤 선택:** 직접 조리 승인과 같은 트랜잭션에서 `to_buy`와 Tool이 계산한 분량을 장보기 목록에 한 번 저장합니다. 부모가 구매 상태를 바꾸고, 동의 후 제휴 시연 링크를 요청할 수 있습니다. 오븐은 부모가 같은 가구의 직접 조리 승인 계획에서 예열을 요청하면 `team_mock`으로 모의 결과를 반환합니다. [장보기 #297](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/297) · [오븐 #294](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/294)
+**승인 뒤 선택:** 직접 조리 승인과 같은 트랜잭션에서 `to_buy`와 Tool이 계산한 분량을 장보기 목록에 한 번 저장합니다. 부모가 구매 상태를 바꾸고, 동의 후 제휴 시연 링크를 요청할 수 있습니다. 오븐은 부모가 같은 가구의 직접 조리 승인 계획에서 예열을 요청하면 `team_mock`으로 모의 결과를 반환합니다.
 
-장보기와 오븐은 **서버 API 구현 완료, 앱 연결 전**입니다. 앱은 '준비 중'으로 안내하며, 앱 연결은 제출 이후를 기본으로 합니다. [R5 결정(#124)](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/124#issuecomment-7476053004)
+장보기와 오븐은 **서버 API 구현 완료, 앱 연결 전**입니다. 앱은 '준비 중'으로 안내하며, 앱 연결은 제출 이후를 기본으로 합니다(PM 결정).
 
-**A4·A7 후보 구분.** 서버는 `choose_menu`와 `choose_alternative`의 메뉴 후보마다 `family_confirmed`를 전달합니다. 현재 메뉴·가족 프로필 버전과 확인 기록이 일치하고 오늘 남은 확인 항목이 없을 때만 일반 추천입니다. `false`와 이전 작업의 누락값은 ‘확인 필요 후보’로 처리합니다. A8에서 필요한 부모 확인과 재검사를 거치고 A9에서 최종 승인합니다. #392의 검수 메뉴 시험 조건에서는 일반 추천과 A7 대체 메뉴가 각각 0개였습니다. 화면 표시와 격리 A1~A9 검증을 거쳐 베타 활성화를 결정합니다. [서버 계약과 시험 조건 #392](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/392)
+**A4·A7 후보 구분.** 서버는 `choose_menu`와 `choose_alternative`의 메뉴 후보마다 `family_confirmed`를 전달합니다. 현재 메뉴·가족 프로필 버전과 확인 기록이 일치하고 오늘 남은 확인 항목이 없을 때만 일반 추천입니다. `false`와 이전 작업의 누락값은 ‘확인 필요 후보’로 처리합니다. A8에서 필요한 부모 확인과 재검사를 거치고 A9에서 최종 승인합니다. 검수 메뉴 시험 조건에서는 일반 추천과 A7 대체 메뉴가 각각 0개였습니다. 화면 표시와 격리 A1~A9 검증을 거쳐 베타 활성화를 결정합니다.
 
-**A4a 대체 상품:** 격리 시연 Worker가 제휴 표시 동의를 확인한 가구에 가상 상품을 제공합니다. 상품 선택·승인 카드에 ‘시연용 제휴 상품(Mock)’을 표시하고, 가족 알레르기와 상품 성분을 확인합니다. 최종 승인 시 아이별 식후 작업을 시작합니다. [화면 연결 #303](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/303) · [#124 앱 검증 순서](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/124#issuecomment-7475052226)
+**A4a 대체 상품:** 격리 시연 Worker가 제휴 표시 동의를 확인한 가구에 가상 상품을 제공합니다. 상품 선택·승인 카드에 ‘시연용 제휴 상품(Mock)’을 표시하고, 가족 알레르기와 상품 성분을 확인합니다. 최종 승인 시 아이별 식후 작업을 시작합니다.
 
-**저녁 이력 반영:** 추천일 직전 7일간 등록된 아이 중 한 명이라도 먹었다고 확인한 메뉴를 최근 이력에 넣습니다. 아이 여럿이 같은 날 같은 승인 계획을 확인해도 한 번만 반영합니다. 저녁 식품군 집계에는 등록 순서상 첫 아이의 확인 기록을 사용합니다. 안전 검사를 통과한 후보 중 최근에 먹지 않은 메뉴를 우선 보여 주고, 후보가 부족하면 최근 메뉴로 자리를 채웁니다. [#287 구현·검증](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/287)
+**저녁 이력 반영:** 추천일 직전 7일간 등록된 아이 중 한 명이라도 먹었다고 확인한 메뉴를 최근 이력에 넣습니다. 아이 여럿이 같은 날 같은 승인 계획을 확인해도 한 번만 반영합니다. 저녁 식품군 집계에는 등록 순서상 첫 아이의 확인 기록을 사용합니다. 안전 검사를 통과한 후보 중 최근에 먹지 않은 메뉴를 우선 보여 주고, 후보가 부족하면 최근 메뉴로 자리를 채웁니다.
 
 **AI 조율과 시연 설정**
 
@@ -166,11 +166,11 @@ flowchart TD
 
 | 지점 | 흐름 | 바뀌는 것 | 그대로인 것 |
 | --- | --- | --- | --- |
-| A3 후보 순서 ([#356](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/356)) | 계획이 부모가 고르기 쉬운 순서로 정렬 → 감독이 오늘 점심·주간 식품군·도전 채소로 맨 앞 메뉴 점검 → 돌려보내면 계획이 1회 다시 정렬 | 후보 3개의 순서 | 후보 목록, `rank_menus` 1회, 0개 보류 |
-| A6 다음 행동 ([#334](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/334)) | 코드가 허용한 재촬영(위치 힌트·사진 이슈)·질문을 나열 → 감독이 하나 선택 | 재촬영할 칸 또는 질문 | 합산 2회 상한, 최종 묶음 질문, Vision 중단 분기 |
-| A7 대안 조율 ([#343](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/343)) | 감독이 의견 받을 에이전트 선택 → 계획이 대체 메뉴 1개, 장보기 의견이 구매안 평가(동시) → 감독이 식품군·도전 채소로 검토해 1회 다시 고르게 할 수 있음 → 감독이 추천·대안을 정함 | 선택지 순서 | 선택지 목록, 부모 선택 → A8 재검사 → A9 승인 |
+| A3 후보 순서 | 계획이 부모가 고르기 쉬운 순서로 정렬 → 감독이 오늘 점심·주간 식품군·도전 채소로 맨 앞 메뉴 점검 → 돌려보내면 계획이 1회 다시 정렬 | 후보 3개의 순서 | 후보 목록, `rank_menus` 1회, 0개 보류 |
+| A6 다음 행동 | 코드가 허용한 재촬영(위치 힌트·사진 이슈)·질문을 나열 → 감독이 하나 선택 | 재촬영할 칸 또는 질문 | 합산 2회 상한, 최종 묶음 질문, Vision 중단 분기 |
+| A7 대안 조율 | 감독이 의견 받을 에이전트 선택 → 계획이 대체 메뉴 1개, 장보기 의견이 구매안 평가(동시) → 감독이 식품군·도전 채소로 검토해 1회 다시 고르게 할 수 있음 → 감독이 추천·대안을 정함 | 선택지 순서 | 선택지 목록, 부모 선택 → A8 재검사 → A9 승인 |
 
-A7은 대체 메뉴가 있으면 대체 메뉴를 먼저 보여 줍니다. 감독이 장보기를 추천해도 코드가 자리를 바꾸고 실행 기록에 남깁니다(PM 결정, [#363](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/363)). 부모가 원래 메뉴를 유지하겠다고 밝힌 경우 장보기를 먼저 보이는 예외는 제출 이후 R4 화면 입력과 함께 설계합니다(PM).
+A7은 대체 메뉴가 있으면 대체 메뉴를 먼저 보여 줍니다. 감독이 장보기를 추천해도 코드가 자리를 바꾸고 실행 기록에 남깁니다(PM 결정). 부모가 원래 메뉴를 유지하겠다고 밝힌 경우 장보기를 먼저 보이는 예외는 제출 이후 R4 화면 입력과 함께 설계합니다(PM).
 
 **무한 반복을 막는 장치:** 사진·질문 횟수 상한, 이미 고른 메뉴 재제안 금지, 성분표 확인 1회, 승인 전 자동 재추천 없음.
 
@@ -202,9 +202,9 @@ flowchart TD
 | B6 | `save_record` | 응답 → 아이·날짜별 기록 | 같은 작업은 한 번만 반영 | R3·R6 |
 | B7 | `refresh` | 기록 → 주간 균형 | 종료 | R3·R6 |
 
-**답이 없을 때:** 식사 확인 기한이 지나면 기존 기록이 없는 끼니를 '미확인'으로 남기고 집계에서 뺍니다. 먹었다고 답한 뒤 멈췄으면 식사는 기록하고 맛봄은 미확인으로 둡니다. 부모는 나중에 정정할 수 있습니다. 앱의 만료 카드는 달력 재조회에 성공한 뒤 끼니 상태를 표시합니다. 재조회 중이거나 실패하면 작업 기한만 안내합니다. [#303 만료 화면 변경](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/303)
+**답이 없을 때:** 식사 확인 기한이 지나면 기존 기록이 없는 끼니를 '미확인'으로 남기고 집계에서 뺍니다. 먹었다고 답한 뒤 멈췄으면 식사는 기록하고 맛봄은 미확인으로 둡니다. 부모는 나중에 정정할 수 있습니다. 앱의 만료 카드는 달력 재조회에 성공한 뒤 끼니 상태를 표시합니다. 재조회 중이거나 실패하면 작업 기한만 안내합니다.
 
-**기록 보기:** 앱은 아이별 접시 달력과 주간 균형을 서버에서 읽습니다. 홈 도장 수는 현재 2주 도전에서 맛봄이 확인된 날을 셉니다. 주간 균형은 급식 점심과 먹었다고 확인된 저녁을 나눠 보여 줍니다. [#303 달력·주간 균형 연결](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/303)
+**기록 보기:** 앱은 아이별 접시 달력과 주간 균형을 서버에서 읽습니다. 홈 도장 수는 현재 2주 도전에서 맛봄이 확인된 날을 셉니다. 주간 균형은 급식 점심과 먹었다고 확인된 저녁을 나눠 보여 줍니다.
 
 ## 6. 그래프 C — 급식 등록
 
@@ -232,11 +232,11 @@ flowchart TD
 
 알레르기 번호가 없는 메뉴와 부모가 수정하거나 새로 추가한 메뉴의 알레르기 값은 '미확인'으로 저장합니다.
 
-홈 급식 카드는 저녁 승인 전후 모두 한국 날짜 기준 오늘 점심을 보여 줍니다. 카드를 누르면 선택한 아이의 같은 날짜 급식 탭이 열립니다. #384가 병합됐고 반영 빌드의 격리 앱 확인은 후속 항목입니다. [홈 급식 카드 #384](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/384)
+홈 급식 카드는 저녁 승인 전후 모두 한국 날짜 기준 오늘 점심을 보여 줍니다. 카드를 누르면 선택한 아이의 같은 날짜 급식 탭이 열립니다. 이 변경을 반영한 빌드의 격리 앱 확인은 후속 항목입니다.
 
-**Flutter 연동:** 부모는 급식 출처를 설정하고, NEIS 조회 또는 식단표 사진으로 등록을 시작해 칸과 잘린 범위를 확인합니다. 월 달력은 부모 확인을 거쳐 저장된 급식을 보여 줍니다. 시연 모드의 등록 체험은 팀 Mock이며 예시 식단표를 사용합니다. [#269 구현·검증](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/269)
+**Flutter 연동:** 부모는 급식 출처를 설정하고, NEIS 조회 또는 식단표 사진으로 등록을 시작해 칸과 잘린 범위를 확인합니다. 월 달력은 부모 확인을 거쳐 저장된 급식을 보여 줍니다. 시연 모드의 등록 체험은 팀 Mock이며 예시 식단표를 사용합니다.
 
-**중복 등록 방지:** 새 요청 키로 보내도 같은 가구·출처에 동일 사진 또는 동일 NEIS 조회 기간의 진행 중 작업이 있으면 기존 작업 ID를 반환합니다. 현재 상태와 대기 질문은 해당 ID로 조회합니다. [#298 작업 재사용](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/298)
+**중복 등록 방지:** 새 요청 키로 보내도 같은 가구·출처에 동일 사진 또는 동일 NEIS 조회 기간의 진행 중 작업이 있으면 기존 작업 ID를 반환합니다. 현재 상태와 대기 질문은 해당 ID로 조회합니다.
 
 ## 7. 그래프 D — 월간 리포트
 
@@ -249,7 +249,7 @@ flowchart TD
 | D3 | `verify` | 메뉴 → 형식과 알레르기 상태 확인. 알레르기를 모르면 메뉴를 비우고 이유 표시 | R2·R3 |
 | D4 | `build_screen` | '기록된 끼니 기준' 화면 데이터 | R2 |
 
-부모가 아이와 월을 지정하면 Worker가 **가상 30일 데이터**로 리포트를 만들고, 생성된 결과는 목록과 상세 API에서 조회합니다. 결과에 `data_source: mock`과 집계 마지막 날을 담습니다. 완료 리포트는 다시 요청해도 집계 기준일을 유지하므로 시연에는 종료된 달을 사용합니다. 12/8 AWS 격리에서는 2026년 11월을 검증했습니다. Flutter에서 부모가 월간 리포트 생성을 요청하고 목록·상세를 조회하는 화면이 #317로 병합됐습니다. 위 격리 실행은 API 검증이며, 병합된 앱 화면의 격리 실연동 확인은 별도입니다. 자동 발송과 결제는 후속 범위입니다. [#311 상태 계약](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/311) · [#103 AWS 검증](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/103) · [#317 Flutter 구현](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/317)
+부모가 아이와 월을 지정하면 Worker가 **가상 30일 데이터**로 리포트를 만들고, 생성된 결과는 목록과 상세 API에서 조회합니다. 결과에 `data_source: mock`과 집계 마지막 날을 담습니다. 완료 리포트는 다시 요청해도 집계 기준일을 유지하므로 시연에는 종료된 달을 사용합니다. 12/8 AWS 격리에서는 2026년 11월을 검증했습니다. Flutter에서 부모가 월간 리포트 생성을 요청하고 목록·상세를 조회하는 화면을 구현했습니다. 위 격리 실행은 API 검증이며, 앱 화면의 격리 실연동 확인은 별도입니다. 자동 발송과 결제는 후속 범위입니다.
 
 ## 8. 중단과 재개
 
@@ -278,7 +278,7 @@ queued → running → waiting → resuming → running → done 또는 failed
 
 마지막 규칙은 실험으로 정했습니다. 저장 지점이 다음 질문으로 넘어간 상태에서 이전 응답을 다시 보내자, **옛 답이 새 질문의 답으로 들어갔습니다.** 그대로 두면 부모가 누르지 않은 승인이 처리될 수 있습니다.
 
-운영자는 중단된 사진 저장·삭제를 미리 보고 대상 사진을 수동 회수할 수 있습니다. 식단표 삭제 실패를 자동으로 처리하는 경로는 구현 전입니다. [#299 작업 재발행·사진 회수](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/299)
+운영자는 중단된 사진 저장·삭제를 미리 보고 대상 사진을 수동 회수할 수 있습니다. 식단표 삭제 실패를 자동으로 처리하는 경로는 구현 전입니다.
 
 ## 9. 검증 결과
 
@@ -288,27 +288,27 @@ queued → running → waiting → resuming → running → done 또는 failed
 
 | 검증 | 결과 | 범위 |
 | --- | --- | --- |
-| #392 회귀(작성자 보고) | 백엔드 2,792개 통과·2개 건너뜀, 안전 평가 956건에서 위반 0건 | [#392 검증 기록](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/392). 아래 12/10 결과와 시험 시점·평가셋이 다름 |
-| 백엔드 전체 테스트 | 2,680개 통과, 2개 건너뜀 | develop `8200740`, 2026-12-10 로컬 실행 |
-| 그래프·재개 테스트 분류별 집계 | 485개 통과 | `69b75a1` 로컬 기록. A 175 · B 77 · C 25 · D 39 · 공통 169 |
+| 최신 회귀 검사(작성자 보고) | 백엔드 2,792개 통과·2개 건너뜀, 안전 평가 956건에서 위반 0건 | 아래 12/10 결과와 시험 시점·평가셋이 다름 |
+| 백엔드 전체 테스트 | 2,680개 통과, 2개 건너뜀 | 2026-12-10 로컬 실행 |
+| 그래프·재개 테스트 분류별 집계 | 485개 통과 | 로컬 기록. A 175 · B 77 · C 25 · D 39 · 공통 169 |
 | 알레르기·미확인 성분 승인 위반 | 0/765건 | 합성 메뉴, 개발 396건 · 시험 369건 |
 | 정상 응답 재개 | 4/4건 | 임시 MySQL |
 | Worker 재개 후 완료 | 4/4건 | 임시 MySQL, 테스트 프로세스 안의 Worker |
 | 잘못된 응답·재전송 처리 | 4/4건 | 임시 MySQL |
 | 재전송으로 생긴 중복 기록 | 0/3건 | 임시 MySQL |
 
-#311의 백엔드 검사와 Docker 스모크가 통과했습니다. 앞서 확인한 가구 저녁 이력, 급식 등록 재전송과 저장 조회, 장보기와 제휴 동의, 가상 월간 리포트 저장은 12/7 CI에 기록돼 있습니다. 발표용 내보내기는 미측정 항목과 실패 사례 단위를 표시합니다. [12/8 #311 CI](https://github.com/lgaxschool-main-project-team1/fridge-planner/actions/runs/48016490473) · [12/7 `813016b` CI](https://github.com/lgaxschool-main-project-team1/fridge-planner/actions/runs/47771504986) · [#119 회귀 지표](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/119#issuecomment-7434920774) · [#300 평가 결과 내보내기](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/300)
+월간 리포트 상태 계약 변경의 백엔드 검사와 Docker 스모크가 통과했습니다. 앞서 확인한 가구 저녁 이력, 급식 등록 재전송과 저장 조회, 장보기와 제휴 동의, 가상 월간 리포트 저장은 12/7 CI에 기록돼 있습니다. 발표용 내보내기는 미측정 항목과 실패 사례 단위를 표시합니다.
 
-### AWS 격리 서버 (2026-12-07, `5ade781`)
+### AWS 격리 서버 (2026-12-07)
 
 | 경로 | 후보 계산 | 승인 → 아이별 B | 맛봄 |
 | --- | --- | --- | --- |
 | 일반 도전 | 1회 | 2건, 따로 저장 | 응답 저장 |
 | 오늘은 도전 쉬기 | 1회 | 2건, 따로 저장 | 질문 생략 |
 
-합성 메뉴 1개와 가상 성분표를 썼고 사진 인식은 껐습니다. 근거: [R6 실행](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125#issuecomment-7467892370) · [R2 대조](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125#issuecomment-7468077052)
+합성 메뉴 1개와 가상 성분표를 썼고 사진 인식은 껐습니다. R6가 실행하고 R2가 결과를 대조했습니다.
 
-### 앱 연결 (2026-12-07, `04c18c3`)
+### 앱 연결 (2026-12-07)
 
 Android 에뮬레이터의 앱에서 AWS 격리 서버의 API와 Worker까지, 저녁 계획(A)부터 식후 기록(B)까지 두 경로를 실행했습니다.
 
@@ -317,25 +317,25 @@ Android 에뮬레이터의 앱에서 AWS 격리 서버의 API와 Worker까지, �
 | 일반 도전 | 아이 두 명의 식사와 맛봄(예·아니요)을 따로 저장 | 격리 DB 조회 |
 | 오늘은 도전 쉬기 | 아이별 식사 기록, 맛봄 질문 생략, 도전 채소 설정 유지 | 앱 화면 |
 
-이 실행도 합성 메뉴와 가상 성분표를 썼고 사진 인식은 껐습니다. [R6 앱 실행 기록 #119](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/119#issuecomment-7469279448)
+이 실행도 합성 메뉴와 가상 성분표를 썼고 사진 인식은 껐습니다.
 
 ### 추가 통합 검증 (2026-12-08)
 
 | 경로 | 실행 환경 | 결과 |
 | --- | --- | --- |
-| A4a 대체 상품 → B | Flutter `fff0c04` → AWS 격리 | Mock 상품을 승인한 뒤 아이별 식후 작업 2건 완료, 장보기 0건. 선택·승인 카드의 Mock 배지 문구는 #303의 Flutter 테스트 4개 증적을 사용합니다. [#124](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/124) |
-| B 미응답 종료·기록 조회 | Flutter `fff0c04` → AWS 격리 | B1 미확인과 기존 기록 보존, B2·B5 식사 확인 유지와 맛봄 미확인을 확인했습니다. 늦은 B2 응답의 `409 DEADLINE_PASSED` 뒤 자동 재조회, 아이별 달력과 주간 균형을 확인했습니다. B5 카드는 앱을 다시 열어 확인했습니다. [#125](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125) |
-| C 식단표 사진 등록 | Flutter → AWS 격리, T-M02 | 사진 등록과 부모 확인 뒤 2026년 8월 급식을 다시 조회했습니다. `saved_count`, `applied_count`, 조회 행이 모두 78이고 원본 정리 대기는 0이었습니다. 이 경로를 추가 시연에 포함할 수 있습니다. [#116](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/116) · [#125 시연 범위 합의](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125#issuecomment-7433176466) |
-| D 가상 월간 리포트 | AWS 격리 API·Worker `fff0c04` | 부모가 2026년 11월 리포트 생성 요청(`202`), Worker 완료 후 목록·상세 조회(`200`). `data_source: mock`, 월 마감 집계와 자동 발송 없음 확인. 이 실행의 검증 범위는 API입니다. 이후 Flutter 화면은 #317로 병합됐습니다. [#103](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/103) |
+| A4a 대체 상품 → B | Flutter → AWS 격리 | Mock 상품을 승인한 뒤 아이별 식후 작업 2건 완료, 장보기 0건. 선택·승인 카드의 Mock 배지 문구는 Flutter 테스트 4개로 확인했습니다. |
+| B 미응답 종료·기록 조회 | Flutter → AWS 격리 | B1 미확인과 기존 기록 보존, B2·B5 식사 확인 유지와 맛봄 미확인을 확인했습니다. 늦은 B2 응답의 `409 DEADLINE_PASSED` 뒤 자동 재조회, 아이별 달력과 주간 균형을 확인했습니다. B5 카드는 앱을 다시 열어 확인했습니다. |
+| C 식단표 사진 등록 | Flutter → AWS 격리, T-M02 | 사진 등록과 부모 확인 뒤 2026년 8월 급식을 다시 조회했습니다. `saved_count`, `applied_count`, 조회 행이 모두 78이고 원본 정리 대기는 0이었습니다. 이 경로를 추가 시연에 포함할 수 있습니다. |
+| D 가상 월간 리포트 | AWS 격리 API·Worker | 부모가 2026년 11월 리포트 생성 요청(`202`), Worker 완료 후 목록·상세 조회(`200`). `data_source: mock`, 월 마감 집계와 자동 발송 없음 확인. 이 실행의 검증 범위는 API입니다. Flutter 화면은 이후 구현했습니다. |
 
-### 12/11 격리 앱 확인 (API·Worker `4836002`)
+### 12/11 격리 앱 확인
 
 | 경로 | 관찰 결과 | 제출·후속 범위 |
 | --- | --- | --- |
-| A7 대안 선택 | 합성 검수 가구에서 대체 메뉴가 장보기보다 먼저 표시됐습니다. 대체 메뉴 선택 → 새 재료 4개 확인 → A8 재검사 → A9 승인까지 통과했습니다. | 장보기만 남는 경우와 베타 카탈로그는 별도 조건입니다. [격리 앱 실행](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/328#issuecomment-7607939448) |
-| A4a 대체 상품 | 서버에서 제휴 표시 동의를 켠 가구로 Mock 도시락 1개 선택 → 성분 재확인 → 부모 승인 → 아이별 B1 카드 2개를 확인했습니다. 장보기 대상은 0건입니다. | Mock 배지는 선택 화면에서 확인했습니다. 앱에서 동의를 켜는 흐름은 별도 검증 대상입니다. [실행 기록](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125#issuecomment-7613295803) |
-| B5 맛봄 미응답 | 식사 확인 뒤 맛봄 질문이 만료되자 원장에 `done/approved`, `meal_status=confirmed`, `tasted_knowingly=null`이 남았습니다. 도장판은 0/8이었습니다. 늦은 응답 뒤 앱이 최신 카드를 표시했고, R6가 종료 작업의 응답 계약을 `409 VERSION_CONFLICT`로 확인했습니다. | 부모는 같은 계획·아이·날짜의 새 정정 작업으로 답할 수 있습니다. [앱 결과](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125#issuecomment-7614937972) · [R6 원장·응답 계약](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/328#issuecomment-7649776975) |
-| A0 사진 재고 | 우유·버터를 인식했지만 사진 경로의 시드 사전에 없어 재고로 연결되지 않았습니다. 직접 검색한 우유는 저장·재조회됐습니다. | 12/14 제출 시연에서 사진 재고 등록과 재고 기반 추천 정렬은 끕니다. 사진 후보 선택 → 부모 저장 → 목록 재조회는 베타 활성화 전 확인합니다. [격리 결과](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125#issuecomment-7614580180) · [사전 차이](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125#issuecomment-7649777321) |
+| A7 대안 선택 | 합성 검수 가구에서 대체 메뉴가 장보기보다 먼저 표시됐습니다. 대체 메뉴 선택 → 새 재료 4개 확인 → A8 재검사 → A9 승인까지 통과했습니다. | 장보기만 남는 경우와 베타 카탈로그는 별도 조건입니다. |
+| A4a 대체 상품 | 서버에서 제휴 표시 동의를 켠 가구로 Mock 도시락 1개 선택 → 성분 재확인 → 부모 승인 → 아이별 B1 카드 2개를 확인했습니다. 장보기 대상은 0건입니다. | Mock 배지는 선택 화면에서 확인했습니다. 앱에서 동의를 켜는 흐름은 별도 검증 대상입니다. |
+| B5 맛봄 미응답 | 식사 확인 뒤 맛봄 질문이 만료되자 원장에 `done/approved`, `meal_status=confirmed`, `tasted_knowingly=null`이 남았습니다. 도장판은 0/8이었습니다. 늦은 응답 뒤 앱이 최신 카드를 표시했고, R6가 종료 작업의 응답 계약을 `409 VERSION_CONFLICT`로 확인했습니다. | 부모는 같은 계획·아이·날짜의 새 정정 작업으로 답할 수 있습니다. |
+| A0 사진 재고 | 우유·버터를 인식했지만 사진 경로의 시드 사전에 없어 재고로 연결되지 않았습니다. 직접 검색한 우유는 저장·재조회됐습니다. | 12/14 제출 시연에서 사진 재고 등록과 재고 기반 추천 정렬은 끕니다. 사진 후보 선택 → 부모 저장 → 목록 재조회는 베타 활성화 전 확인합니다. |
 
 ### 멀티 에이전트 실제 호출 비교 (로컬, 2026-12-10)
 
@@ -343,9 +343,9 @@ Android 에뮬레이터의 앱에서 AWS 격리 서버의 API와 Worker까지, �
 
 | 지점 · 시험셋 | `gpt-6.2-sol` | `gpt-6-luna` |
 | --- | --- | --- |
-| A3 고정 시험셋 15건 × 3회 ([#356](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/356)) | 맨 앞 변경 2/2/2, 감독이 다시 정렬 0, 3회 결과 동일 | 맨 앞 변경 3/2/2, 감독이 다시 정렬 4회(T11 2회는 주간 횟수 오판, 2회는 맨 앞이 이미 덜 먹은 식품군인데 요청) |
-| 같은 시험셋, 비교값을 코드가 계산 ([#359](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/359) 병합) | 변화 없음 | 다시 정렬 0회, 목표 사례 T11 오판 2/3 → 0/3 |
-| A7 고정 시험셋 14건 × 3회 ([#361](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/361) 병합) | 맨 앞 변경 8/8/8, 장보기 맨 앞 0, 3회 중 다른 사례 1 | 맨 앞 변경 11/8/9, 장보기 맨 앞 3/1/1, 3회 중 다른 사례 6 |
+| A3 고정 시험셋 15건 × 3회 | 맨 앞 변경 2/2/2, 감독이 다시 정렬 0, 3회 결과 동일 | 맨 앞 변경 3/2/2, 감독이 다시 정렬 4회(T11 2회는 주간 횟수 오판, 2회는 맨 앞이 이미 덜 먹은 식품군인데 요청) |
+| 같은 시험셋, 비교값을 코드가 계산하도록 개선한 뒤 | 변화 없음 | 다시 정렬 0회, 목표 사례 T11 오판 2/3 → 0/3 |
+| A7 고정 시험셋 14건 × 3회 | 맨 앞 변경 8/8/8, 장보기 맨 앞 0, 3회 중 다른 사례 1 | 맨 앞 변경 11/8/9, 장보기 맨 앞 3/1/1, 3회 중 다른 사례 6 |
 
 - 세 비교 모두 규칙 위반 0건, 호출 1회 최대 7초 이내, A3 부모 대기 전체 최대 8.1초(예산 20초)입니다.
 - 한계: 실제 R3 후보는 거의 단백질이고, 실제 급식 점심은 세 식품군을 모두 포함하는 날이 많아 식품군 점검이 순서를 가를 사례가 적습니다. 그래서 감독 판단의 차이는 합성 개발 사례로 따로 확인했습니다.
@@ -360,9 +360,9 @@ Android 에뮬레이터의 앱에서 AWS 격리 서버의 API와 Worker까지, �
 | 같은 식단표 · 밝기 조정 없음 | 날짜·끼니 78/78, 메뉴명·순서 52/78 | 첫 호출은 형식 검증 실패, 다시 호출한 응답의 점수 |
 | 접시 | AWS 격리 서버에서 '판단 불가' 반환 확인 | 남은 양의 분류 정확도는 미측정 |
 
-조건마다 성공한 응답이 1건이라 밝기의 효과는 판단하지 않습니다. 근거: [#97](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/97) · [T-M02 채점](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/97#issuecomment-7372538612)
+조건마다 성공한 응답이 1건이라 밝기의 효과는 판단하지 않습니다.
 
-Vision 모델 호출의 사용 토큰·경과 시간·실패 종류를 기록하도록 계측을 추가했습니다. 아래 사진 인식 정확도 지표는 고정 시험셋 결과로 따로 확인합니다. [#302 호출 계측](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/302)
+Vision 모델 호출의 사용 토큰·경과 시간·실패 종류를 기록하도록 계측을 추가했습니다. 아래 사진 인식 정확도 지표는 고정 시험셋 결과로 따로 확인합니다.
 
 ### 시나리오별 확인 (기획서 14쪽 표 5)
 
@@ -391,7 +391,7 @@ Vision 모델 호출의 사용 토큰·경과 시간·실패 종류를 기록하
 | 실패 | 구성원이 승인 시도 | 거절, 부모는 그대로 승인 가능 | `test_member_cannot_approve_and_the_parent_still_can_at_the_same_version` |
 | 실패 | 실행 중 Worker 중단 | 이전 답을 새 질문에 쓰지 않음 · **AWS 격리** | `test_checkpoint_past_the_answered_question_is_not_replayed` |
 
-표 5의 승인 뒤 장보기·오븐 연결은 구현 범위 표(10절)를 참고합니다. 냉장고 상단 영상은 별도 개발 실험입니다. [#291 영상 실험 기록](../vision/fridge-video-experiment.md)
+표 5의 승인 뒤 장보기·오븐 연결은 구현 범위 표(10절)를 참고합니다. 냉장고 상단 영상은 별도 개발 실험입니다(10절 후속 실험).
 
 ### 아직 측정하지 않은 지표
 
@@ -413,24 +413,45 @@ Vision 모델 호출의 사용 토큰·경과 시간·실패 종류를 기록하
 
 | 발견한 문제 | 개선 전 | 개선 후 | 확인 |
 | --- | --- | --- | --- |
-| 사진 인식이 멈춰도 재촬영 요청 | 사진 3장을 낸 뒤 질문 | 사진 1장 뒤 바로 질문 | #245, 로컬 격리 실행 |
-| 실행 중 Worker가 멈추면 작업도 멈춤 | 회수 방법 없음 | 안전한 지점에서만 재개 | #236·#241, AWS 격리 |
-| 식사를 답하고 나가면 기록이 사라짐 | 기한 뒤 만료 | 식사는 기록, 맛봄은 미확인 | #122·#200, 자동 테스트 |
-| 기한이 지나면 고칠 수 없음 | 정정 불가 | 부모가 다시 기록 | #273, 임시 MySQL |
-| 감독 AI가 주간 식품군 횟수를 잘못 읽음 | A3 T11에서 `luna` 다시 정렬 2/3 | 비교값을 코드가 계산해 넘김, 0/3 | #358·#359, 로컬 실제 호출 |
-| 감독 AI가 장보기를 맨 앞에 추천 | A7 개발 사례 E01에서 장보기 맨 앞(`sol` 3/3) | 대체 메뉴 먼저(PM 결정), 장보기는 맨 앞 0건(장보기만 남는 사례 제외) | #363, 로컬 실제 호출 |
+| 사진 인식이 멈춰도 재촬영 요청 | 사진 3장을 낸 뒤 질문 | 사진 1장 뒤 바로 질문 | 로컬 격리 실행 |
+| 실행 중 Worker가 멈추면 작업도 멈춤 | 회수 방법 없음 | 안전한 지점에서만 재개 | AWS 격리 |
+| 식사를 답하고 나가면 기록이 사라짐 | 기한 뒤 만료 | 식사는 기록, 맛봄은 미확인 | 자동 테스트 |
+| 기한이 지나면 고칠 수 없음 | 정정 불가 | 부모가 다시 기록 | 임시 MySQL |
+| 감독 AI가 주간 식품군 횟수를 잘못 읽음 | A3 T11에서 `luna` 다시 정렬 2/3 | 비교값을 코드가 계산해 넘김, 0/3 | 로컬 실제 호출 |
+| 감독 AI가 장보기를 맨 앞에 추천 | A7 개발 사례 E01에서 장보기 맨 앞(`sol` 3/3) | 대체 메뉴 먼저(PM 결정), 장보기는 맨 앞 0건(장보기만 남는 사례 제외) | 로컬 실제 호출 |
 
 ## 10. 구현 범위
 
 | 구분 | 내용 |
 | --- | --- |
-| **구현·검증** | 앱의 A→B 일반 도전·쉬기, A4a 승인과 아이별 식후 기록, 접시 달력·주간 균형·미응답 종료, C 식단표 사진 등록·조회. D 가상 리포트 API 및 Flutter 화면 구현(#317, 앱 격리 검증 별도), 사진 인식 3종, 중단·재개와 중복 방지, 작업 회수, 저녁 이력 반영(#287) |
-| **구현, 기본값 끔** | 감독 AI A6(#334), A3 계획 정렬 → 감독 검토 → 1회 다시 정렬(#356), A7 감독·계획·장보기 의견 조율(#343·#358). 12/14 제출 시연의 흐름은 A6까지입니다. **A6 감독 AI는 기본값을 끄고 12/14 제출 시연 서버에서만 켭니다. A3·A7은 제출 시연에서 끕니다**(PM, #338·#365). 운영 서버는 재배포 뒤에 A6를 켤 수 있고, 시연 서버의 A6 실제 호출 확인은 남았습니다(1절). A3·A7은 12/18 격리 비교와 안전 검증 결과를 본 뒤 12/19 리허설에서 켤지 정합니다(예정). 병합: #359·#361·#363 |
-| **격리 앱 추가 검증** | 월간 리포트 Flutter 화면의 격리 실연동, #384 반영 빌드의 아이별 급식 카드 이동, Vision을 켠 A→B 통합 시연 |
-| **서버 API 구현 완료·앱 연결 전** | 가상 오븐 팀 Mock API(#294), 장보기 목록·구매 상태·제휴 시연 링크(#297), 도전 채소 공유 카드·자유 입력 접수 및 검수 결과 API(#295·#301) |
-| **서버 보완** | 가구·초대 API 응답 계약 보완(#296) |
-| **구현 전** | 실제 제휴 상품·장보기 연동(#112), 실제 오븐 예열(#113), 식단표 사진 삭제 실패의 자동 재시도 |
+| **구현·검증** | 앱의 A→B 일반 도전·쉬기, A4a 승인과 아이별 식후 기록, 접시 달력·주간 균형·미응답 종료, C 식단표 사진 등록·조회. D 가상 리포트 API 및 Flutter 화면 구현(앱 격리 검증 별도), 사진 인식 3종, 중단·재개와 중복 방지, 작업 회수, 저녁 이력 반영 |
+| **구현, 기본값 끔** | 감독 AI A6, A3 계획 정렬 → 감독 검토 → 1회 다시 정렬, A7 감독·계획·장보기 의견 조율. 12/14 제출 시연의 흐름은 A6까지입니다. **A6 감독 AI는 기본값을 끄고 12/14 제출 시연 서버에서만 켭니다. A3·A7은 제출 시연에서 끕니다**(PM 결정). 운영 서버는 재배포 뒤에 A6를 켤 수 있고, 시연 서버의 A6 실제 호출 확인은 남았습니다(1절). A3·A7은 12/18 격리 비교와 안전 검증 결과를 본 뒤 12/19 리허설에서 켤지 정합니다(예정) |
+| **격리 앱 추가 검증** | 월간 리포트 Flutter 화면의 격리 실연동, 홈 급식 카드 변경을 반영한 빌드의 급식 탭 이동, Vision을 켠 A→B 통합 시연 |
+| **서버 API 구현 완료·앱 연결 전** | 가상 오븐 팀 Mock API, 장보기 목록·구매 상태·제휴 시연 링크, 도전 채소 공유 카드·자유 입력 접수 및 검수 결과 API |
+| **서버 보완** | 가구·초대 API 응답 계약 보완 |
+| **구현 전** | 실제 제휴 상품·장보기 연동, 실제 오븐 예열, 식단표 사진 삭제 실패의 자동 재시도 |
 | **시연용 대역** | 합성 메뉴 C001, 가상 성분표, 가상 대체 상품, 가상 30일 기록, 오븐·장보기 제휴 Mock |
-| **목표 정책** | 그래프 A의 점수 정렬 적용·부모 새로고침(33~34쪽), 승인 대기 중 조건이 바뀌면 알리고 다시 확인받기(32쪽). 점수 계산 Tool은 #249에서 추가됐으며 그래프 적용은 제출 이후 예정 |
-| **후속 실험** | 냉장고 상단 고정 카메라 영상(기획서 10·12쪽). #291로 실험 도구를 병합했고 고정 시험셋 비교와 서비스 연동 검증은 남음 |
-| **운영 전 조건** | 실제 제품 성분표 연결과 후보 구분·승인 흐름의 격리 검증. #392 시험 조건(알레르기 없음, 어른 2·아이 1, 검수 메뉴 스위치 켬)에서 저녁 후보 401개 모두 성분표 확인이 남아 일반 추천 0개, A7 대체 메뉴 0개였다. 일반 추천 자격과 실제 조리 확인 표시는 구분한다(#385) |
+| **목표 정책** | 그래프 A의 점수 정렬 적용·부모 새로고침(33~34쪽), 승인 대기 중 조건이 바뀌면 알리고 다시 확인받기(32쪽). 점수 계산 Tool은 추가했으며 그래프 적용은 제출 이후 예정 |
+| **후속 실험** | 냉장고 상단 고정 카메라 영상(기획서 10·12쪽). 실험 도구를 만들었고 고정 시험셋 비교와 서비스 연동 검증은 남음 |
+| **운영 전 조건** | 실제 제품 성분표 연결과 후보 구분·승인 흐름의 격리 검증. 검수 메뉴 시험 조건(알레르기 없음, 어른 2·아이 1, 검수 메뉴 스위치 켬)에서 저녁 후보 401개 모두 성분표 확인이 남아 일반 추천 0개, A7 대체 메뉴 0개였다. 일반 추천 자격과 실제 조리 확인 표시는 구분한다 |
+
+## 부록. 근거 자료
+
+코드와 검증 기록은 팀 저장소에 있습니다. 이 문서는 2026년 12월 14일 develop 브랜치(`9336831`) 기준입니다. 저장소: https://github.com/lgaxschool-main-project-team1/fridge-planner
+
+| 항목 | 근거 (PR·이슈) |
+| --- | --- |
+| 감독·계획 AI 스위치와 제출 시연 범위 | [#328](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/328) · [#338](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/338) · [#365](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/365) |
+| A6 감독 AI와 요청 구성 | [#334](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/334) · [fridge_supervisor.py](https://github.com/lgaxschool-main-project-team1/fridge-planner/blob/9336831/backend/app/graphs/fridge_supervisor.py#L152-L180) |
+| A3 후보 순서, 비교값 코드 계산 | [#356](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/356) · [#358](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/358) · [#359](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/359) |
+| A7 대안 조율, 대체 메뉴 먼저 | [#343](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/343) · [#361](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/361) · [#363](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/363) |
+| 추천 후보 구분과 시험 조건 | [#392](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/392) · [#385](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/385) |
+| 장보기·오븐, 앱 연결 시점 | [#297](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/297) · [#294](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/294) · [#124](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/124) |
+| 저녁 이력 반영 | [#287](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/287) |
+| 식후 기록 화면·만료 카드 | [#303](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/303) |
+| 급식 등록, 홈 급식 카드, 중복 방지 | [#269](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/269) · [#384](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/384) · [#298](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/298) |
+| 월간 리포트 | [#311](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/311) · [#317](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/317) · [#103](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/103) |
+| 작업 재발행·사진 회수 | [#299](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/299) |
+| 격리 서버·앱 검증 기록 | [#119](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/119) · [#124](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/124) · [#125](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125) · [#116](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/116) |
+| 사진 인식 채점·호출 계측 | [#97](https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/97) · [#302](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/302) |
+| 냉장고 영상 실험 | [#291](https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/291) |
