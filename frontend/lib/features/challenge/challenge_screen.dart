@@ -874,12 +874,15 @@ class _PlateThumbState extends State<_PlateThumb> {
                 ? const SizedBox.shrink()
                 : Image.network(s.data!,
                     fit: BoxFit.cover,
-                    opacity: const AlwaysStoppedAnimation(.4),
+                    opacity: const AlwaysStoppedAnimation(.75),
                     errorBuilder: (_, _, _) => const SizedBox.shrink()),
           ),
         ),
       );
 }
+
+/// 사진 위 날짜 숫자 주변의 흰 번짐.
+const _dateHalo = [Shadow(color: Colors.white, blurRadius: 3), Shadow(color: Colors.white, blurRadius: 6)];
 
 /// 오늘 칸 테두리. 그림자는 적힌 순서대로 칠해지므로 파란 원 위에 흰 원을 올려야 테두리만 남는다.
 const _todayRing = [BoxShadow(color: C.blue, spreadRadius: 3), BoxShadow(color: Colors.white, spreadRadius: 1)];
@@ -1003,8 +1006,10 @@ class _Calendar extends StatelessWidget {
             if (p?.imageId != null) _PlateThumb(key: ValueKey(p!.imageId), store: store, imageId: p.imageId!),
             Text('${day.day}',
                 style: T.s(13, 16,
-                    w: tasted || isToday || p?.imageId != null ? FontWeight.w700 : FontWeight.w500,
-                    c: tasted ? C.good : isToday ? C.blue : p?.imageId != null ? C.ink : C.sub)),
+                        w: tasted || isToday || p?.imageId != null ? FontWeight.w700 : FontWeight.w500,
+                        c: tasted ? C.good : isToday ? C.blue : p?.imageId != null ? C.ink : C.sub)
+                    // 사진을 진하게 깔아도 날짜가 읽히도록 흰 테두리를 두른다
+                    .copyWith(shadows: p?.imageId != null ? _dateHalo : null)),
             if (tasted)
               Positioned(right: -2, bottom: -2, child: _badge(17, C.good, check: true, border: true))
             else if (p?.pending ?? false)
