@@ -128,6 +128,21 @@ def test_list_matches_the_recommendation_filter(tmp_path, verified_catalog):
         assert ranked == (listed & {"C001"})
 
 
+def test_a_held_menu_is_not_ranked(verified_catalog):
+    tools = R3MenuTools(verified_catalog)
+    assert [c["menu_id"] for c in tools.rank_menus(cond())["candidates"]] == ["C001"]
+
+    verified_catalog.combos[0]["menu_class"] = {"dinner": False}
+    result = tools.rank_menus(cond())
+    assert result["candidates"] == [] and result["exhausted"] is False
+
+
+def test_a_held_menu_is_still_searchable(tools):
+    combo = tools.catalog.combos[0]
+    combo["menu_class"] = {"dinner": False}
+    assert "C001" in ids(tools.menu_list(cond(), query=combo["name"]))
+
+
 def test_listing_alone_does_not_open_recommendations(tools):
     assert tools.menu_list(cond())["status"] == "ok"
     assert tools.rank_menus(cond())["candidates"] == []

@@ -8,6 +8,10 @@ from typing import Any
 
 # A pending payload and a valid parent answer for every confirmation kind.
 WAIT_POINTS: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {
+    "choose_sides": (
+        {"options": [{"menu_id": "side-1", "place": "soup"}]},
+        {"menu_ids": ["side-1"]},
+    ),
     "choose_menu": (
         {"options": [{"candidate_id": "C001"}], "cannot_cook_option": True},
         {"candidate_id": "C001"},

@@ -9,19 +9,28 @@ import 'demo_data.dart';
 
 String _ymd(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-/// 시연 모드 급식(그래프 C) 시뮬레이터. 출처 설정·학교 검색·NEIS/식단표 등록과 칸 확인 대기를 서버 계약대로 흉내 낸다.
+/// 시연 모드 급식(그래프 C) 시뮬레이터. 아이별 출처 설정·학교 검색·NEIS/식단표 등록과 칸 확인 대기를 서버 계약대로 흉내 낸다.
 /// 결과는 팀 Mock이며 서버에 저장되지 않는다. 학교·급식·알레르기 번호는 모두 시연용 예시다.
-class DemoSchoolMealBackend implements SchoolMealBackend {
-  DemoSchoolMealBackend();
+class DemoSchoolMealBackend extends SchoolMealBackend {
+  DemoSchoolMealBackend() {
+    // 시연 아이마다 다니는 기관(지우 해맑은유치원, 서준 새싹어린이집): 식단표 사진 경로
+    for (final k in demoKids) {
+      final kind = k.school.contains('어린이집') ? 'daycare' : 'kindergarten';
+      _sources[k.id] = MealSourceState(1, MealSource(kind: kind, institutionName: k.school, sourceId: 'photo:${k.school}'), childId: k.id);
+    }
+  }
 
   @override
   final DemoSchoolJobs jobs = DemoSchoolJobs();
   @override
   bool get isMock => true;
 
-  int _version = 1;
-  // 시연 아이(지우)가 다니는 유치원: 식단표 사진 경로
-  MealSource? _source = MealSource(kind: 'kindergarten', institutionName: '해맑은유치원', sourceId: 'photo:해맑은유치원');
+  final Map<String, MealSourceState> _sources = {};
+
+  MealSourceState _of(String childId) {
+    if (!demoKids.any((k) => k.id == childId)) throw ApiException(404, code: 'CHILD_NOT_FOUND', message: '아이를 찾을 수 없습니다.');
+    return _sources[childId] ?? MealSourceState(0, null, childId: childId);
+  }
 
   static final _schools = [
     SchoolSummary(schoolId: 'neis:Z99:0000001', name: '원잇초등학교', officeCode: 'Z99', region: '시연용 예시'),
@@ -32,25 +41,27 @@ class DemoSchoolMealBackend implements SchoolMealBackend {
   Future<void> _lag([int ms = 300]) => Future.delayed(Duration(milliseconds: ms));
 
   @override
-  Future<MealSourceState> source() async {
+  Future<List<MealSourceState>> sources() async {
     await _lag(150);
-    return MealSourceState(_version, _source);
+    return [for (final k in demoKids) _of(k.id)];
   }
 
   @override
-  Future<MealSourceState> putSource({required int expectedVersion, required String kind, String? schoolId, String? institutionName}) async {
+  Future<MealSourceState> putSource(String childId,
+      {required int expectedVersion, required String kind, String? schoolId, String? institutionName}) async {
     await _lag();
-    if (expectedVersion != _version) throw ApiException(409, code: 'VERSION_CONFLICT', message: '급식 출처를 다시 조회해 주세요.');
+    final cur = _of(childId);
+    if (expectedVersion != cur.version) throw ApiException(409, code: 'VERSION_CONFLICT', message: '급식 출처를 다시 조회해 주세요.');
+    final MealSource next;
     if (kind == 'elementary_school') {
       final s = _schools.where((x) => x.schoolId == schoolId).firstOrNull;
       if (s == null) throw ApiException(404, code: 'SCHOOL_NOT_FOUND', message: '초등학교를 찾을 수 없습니다.');
-      _source = MealSource(kind: kind, institutionName: s.name, sourceId: s.schoolId);
+      next = MealSource(kind: kind, institutionName: s.name, sourceId: s.schoolId);
     } else {
       final name = institutionName!.trim();
-      _source = MealSource(kind: kind, institutionName: name, sourceId: 'photo:$name');
+      next = MealSource(kind: kind, institutionName: name, sourceId: 'photo:$name');
     }
-    _version++;
-    return MealSourceState(_version, _source);
+    return _sources[childId] = MealSourceState(cur.version + 1, next, childId: childId);
   }
 
   @override
@@ -61,35 +72,36 @@ class DemoSchoolMealBackend implements SchoolMealBackend {
   }
 
   @override
-  Future<(String?, List<SchoolMealDay>)> meals(String start, String end) async {
+  Future<(String?, List<SchoolMealDay>)> meals(String childId, String start, String end) async {
     await _lag(150);
+    final src = _of(childId).source;
     final out = <SchoolMealDay>[];
-    for (var d = DateTime.parse(start); !d.isAfter(DateTime.parse(end)); d = d.add(const Duration(days: 1))) {
-      final l = demoLunchOf(demoKids.first.id, d);
+    for (var d = DateTime.parse(start); src != null && !d.isAfter(DateTime.parse(end)); d = d.add(const Duration(days: 1))) {
+      final l = demoLunchOf(childId, d);
       if (l == null) continue;
       out.add(SchoolMealDay(date: _ymd(d), meal: 'lunch', confirmedEmpty: false, items: [for (final m in l.items) SchoolMealMenu(m, null)]));
     }
-    return (_source?.sourceId, out);
+    return (src?.sourceId, out);
   }
 
   @override
-  Future<String> importNeis(String start, String end) async {
+  Future<String> importNeis(String childId, String start, String end) async {
     await _lag();
-    final s = _source;
+    final s = _of(childId).source;
     if (s == null || !s.isNeis) {
       throw ApiException(409, code: 'NEIS_MEAL_SOURCE_REQUIRED', message: '급식 조회에 사용할 초등학교를 먼저 설정해 주세요.');
     }
-    return jobs.start(_neisPending(s.sourceId, start, end));
+    return jobs.start(_neisPending(childId, s.sourceId, start, end));
   }
 
   @override
-  Future<String> importPhoto(String institutionName, String imageId) async {
+  Future<String> importPhoto(String childId, String institutionName, String imageId) async {
     await _lag();
-    final s = _source;
+    final s = _of(childId).source;
     if (s != null && s.institutionName != institutionName.trim()) {
       throw ApiException(409, code: 'MEAL_SOURCE_MISMATCH', message: '설정된 급식 출처를 확인해 주세요.');
     }
-    return jobs.start(_photoPending(s?.sourceId ?? 'photo:$institutionName'));
+    return jobs.start(_photoPending(childId, s?.sourceId ?? 'photo:$institutionName'));
   }
 
   /// 시연 알레르기 번호(예시): 밥류는 번호가 없어 미확인(null)으로 둔다
@@ -105,10 +117,10 @@ class DemoSchoolMealBackend implements SchoolMealBackend {
   }
 
   /// NEIS: 조회 범위 첫 주 평일 5일. 셋째 날은 NEIS 행에 메뉴가 없어 부모 확인이 필요한 칸이다.
-  Json _neisPending(String sourceId, String start, String end) {
+  Json _neisPending(String childId, String sourceId, String start, String end) {
     final cells = <Json>[];
     for (var d = DateTime.parse(start); cells.length < 5 && !d.isAfter(DateTime.parse(end)); d = d.add(const Duration(days: 1))) {
-      final l = demoLunchOf(demoKids.first.id, d);
+      final l = demoLunchOf(childId, d);
       if (l == null) continue;
       final unread = cells.length == 2;
       cells.add({
@@ -141,12 +153,12 @@ class DemoSchoolMealBackend implements SchoolMealBackend {
   }
 
   /// 식단표 사진: 표준 번호 확인 전(번호 모두 미확인), 잘린 금요일 칸과 빛 반사, 날짜를 못 읽은 칸·오후 간식 칸
-  Json _photoPending(String sourceId) {
+  Json _photoPending(String childId, String sourceId) {
     final monday = DateTime(2026, 11, 30);
     final cells = <Json>[];
     for (var i = 0; i < 4; i++) {
       final d = monday.add(Duration(days: i));
-      final l = demoLunchOf(demoKids.first.id, d)!;
+      final l = demoLunchOf(childId, d)!;
       final dateUnread = i == 3;
       cells.add({
         'cell_id': 'cell-${cells.length + 1}',

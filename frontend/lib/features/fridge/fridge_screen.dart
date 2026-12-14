@@ -5,9 +5,10 @@ import '../../core/art.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../dinner/dinner_flow_screen.dart';
+import 'stock_screen.dart';
 
 /// HTML fridge() — 냉장고 탭. 오늘 메뉴의 재료 확인 단계면 같은 확인 화면을 탭 안에 보여 준다.
-/// 소비기한·신선도는 표시하지 않는다(제외 범위, #199-5). 재고 목록은 확장안이라 시연에서만 '확장 예시'로 보여 준다.
+/// 소비기한·신선도는 표시하지 않는다(제외 범위, #199-5). 부모는 등록 재고 화면에서 재료의 유무를 확인할 수 있다.
 class FridgeScreen extends StatelessWidget {
   const FridgeScreen({super.key});
 
@@ -17,6 +18,8 @@ class FridgeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = AppScope.of(context);
     final d = m.dinner;
+    final hid = m.session.householdId;
+    final canManageStock = !m.isDemo && m.session.isParent && hid != null;
     final s = d.snap;
     final checking = s?.status == 'needs_input' && (s!.pendingType == 'submit_fridge_image' || s.pendingType == 'confirm_ingredients');
     final top = Padding(
@@ -28,7 +31,13 @@ class FridgeScreen extends StatelessWidget {
             Text('냉장고', style: T.h26),
           ]),
         ),
-        IconTap(
+        if (canManageStock)
+          TextButton(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => StockScreen(api: m.session.api, householdId: hid))),
+            child: const Text('재고 관리'),
+          ),
+        if (checking || !canManageStock) IconTap(
             icon: 'cam',
             label: '재료 사진',
             onTap: () => checking && !m.isDemo && !m.session.isParent
@@ -62,7 +71,9 @@ class FridgeScreen extends StatelessWidget {
               Text(
                 d.plan != null
                     ? '${d.plan!.menuName} · 사야 할 재료 ${(d.plan!.toBuy ?? const []).length}개'
-                    : '메뉴를 고르면 필요한 재료만 사진으로 확인해요. 안 보이는 재료는 있어요/없어요로 물어볼게요.',
+                    : m.isDemo
+                        ? '메뉴를 고르면 필요한 재료만 사진으로 확인해요. 안 보이는 재료는 있어요/없어요로 물어볼게요.'
+                        : '등록한 재료를 먼저 확인해요. 추가 확인이 필요하면 알려 드려요.',
                 style: T.c13m,
               ),
               const SizedBox(height: 14),

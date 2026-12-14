@@ -1,0 +1,354 @@
+[
+ {
+  "combo_id": "F0266",
+  "version": 1,
+  "content_sha256": "sha256:d40a8d178af80dce4edd8c45be8f525e6a2730c4ac61215cd8bba41fe76e2dda",
+  "kind": "one_bowl",
+  "status": "candidate",
+  "evidence": [
+   {
+    "source": "식품안전나라 레시피 재료·분량(R3 변환본, 앞 8개)",
+    "text": "대구 150g, 미나리 15g, 청양고추 1g, 붉은 고추 1g, 콩나물 25g, 쑥갓 10g, 쑥가루 10g, 밀가루 20g"
+   }
+  ],
+  "ai_reason": "2인분에 대구 150g을 쓰고 콩나물 25g과 미나리 15g을 곁들여 대구가 식사의 중심이 되는 지리탕이다.",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-10"
+ },
+ {
+  "combo_id": "F0269",
+  "version": 1,
+  "content_sha256": "sha256:21cc96a5fa844a751b198c48298f63443d55690392c6f74fde192e894339774c",
+  "kind": "one_bowl",
+  "status": "candidate",
+  "evidence": [
+   {
+    "source": "식품안전나라 레시피 재료·분량(R3 변환본, 앞 8개)",
+    "text": "배추 20g, 무 10g, 느타리버섯 20g, 표고버섯 20g, 전복 100g, 쇠고기 양지 50g, 쇠고기 갈비 50g, 양파 40g"
+   }
+  ],
+  "ai_reason": "2인분에 전복 100g과 쇠고기 양지·갈비가 각각 50g 들어가 해물과 고기 건더기가 식사의 중심이 된다.",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-10"
+ },
+ {
+  "combo_id": "F0290",
+  "version": 1,
+  "content_sha256": "sha256:a3a10167c5243aa2729907a31922f9660827cf167a0d0c3d5ee57c1e7769deb1",
+  "kind": "one_bowl",
+  "status": "candidate",
+  "evidence": [
+   {
+    "source": "식품안전나라 레시피 재료·분량(R3 변환본, 앞 8개)",
+    "text": "우삼겹 50g, 깻잎 7.5g, 느타리버섯 20g, 팽이버섯 20g, 쪽파 10g, 청양고추 3g, 붉은 고추 3g, 닭가슴살 50g"
+   }
+  ],
+  "ai_reason": "1인분에 우삼겹과 닭가슴살이 50g씩 들어가 고기 100g을 버섯과 함께 먹는 샤브 요리다.",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-10"
+ },
+ {
+  "combo_id": "F0328",
+  "version": 1,
+  "content_sha256": "sha256:319409287ffa0121731c0b0e06fe46b0fcdbc986b639c2e826edb2858c9099cc",
+  "kind": "one_bowl",
+  "status": "candidate",
+  "evidence": [
+   {
+    "source": "식품안전나라 레시피 재료·분량(R3 변환본, 앞 8개)",
+    "text": "통삼겹 250g, 된장 10g, 통후추 2g, 다진대파 5g, 팽이버섯 10g, 당근 20g, 배추 30g, 청경채 20g"
+   }
+  ],
+  "ai_reason": "2인분에 통삼겹 250g을 써서 1인당 수육용 고기 125g이 중심이 되는 전골이다.",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-10"
+ },
+ {
+  "combo_id": "F0408",
+  "version": 1,
+  "content_sha256": "sha256:c54e6bb097cc0e34f670ffc9369e8be2238554ac2918bbae87ba9d46f8ccad38",
+  "kind": "one_bowl",
+  "status": "candidate",
+  "evidence": [
+   {
+    "source": "식품안전나라 레시피 재료·분량(R3 변환본, 앞 8개)",
+    "text": "고사리 25g, 무 20g, 대파 20g, 양파 20g, 팽이버섯 10g, 볶은소금 1g, 다진마늘 10g, 소고기 양지 75g"
+   }
+  ],
+  "ai_reason": "1인분에 소고기 양지 75g을 쓰고 고사리 25g과 무 20g을 더해 고기 건더기와 밥을 함께 먹기 좋은 육개장이다.",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-10"
+ },
+ {
+  "combo_id": "F0427",
+  "version": 1,
+  "content_sha256": "sha256:a4b7022a654dd7697c925df56f37b1c010d3525e759d94095bcc23cb8112120e",
+  "kind": "one_bowl",
+  "status": "candidate",
+  "evidence": [
+   {
+    "source": "식품안전나라 레시피 재료·분량(R3 변환본, 앞 8개)",
+    "text": "코다리 200g, 무 60g, 감자 60g, 양파 15g, 청양고추 30g, 미나리 25g, 백일송이버섯 25g, 참기름 15g"
+   }
+  ],
+  "ai_reason": "2인분에 코다리 200g을 써서 1인당 생선 100g이 무·감자 각 60g과 함께 탕의 중심이 된다.",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-10"
+ },
+ {
+  "combo_id": "F0578",
+  "version": 1,
+  "content_sha256": "sha256:0155fc13720cc13d6126661f43a610e50b8a7adc9b30376fca02efdf329a162c",
+  "kind": "one_bowl",
+  "status": "candidate",
+  "evidence": [
+   {
+    "source": "식품안전나라 레시피 재료·분량(R3 변환본, 앞 8개)",
+    "text": "닭다리 2개, 양파 50g, 파프리카 50g, 적양배추 20g, 오이 50g, 마늘 30g, 겨자가루 20g, 대파 20g"
+   }
+  ],
+  "ai_reason": "2인분에 닭다리 2개가 들어가 한 사람당 닭다리 하나를 중심으로 먹는 초계탕이다.",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-10"
+ },
+ {
+  "combo_id": "F0606",
+  "version": 1,
+  "content_sha256": "sha256:083e4f54a8645fd8258ffc62bb0dea505d189c4a6ecb8569e32cbe7fd3732e34",
+  "kind": "one_bowl",
+  "status": "candidate",
+  "evidence": [
+   {
+    "source": "식품안전나라 레시피 재료·분량(R3 변환본, 앞 8개)",
+    "text": "소갈비 300g, 인삼 2뿌리, 당면 50g, 표고버섯 1개, 달걀 1개, 대추 3알, 양파 50g, 파 30g"
+   }
+  ],
+  "ai_reason": "2인분에 소갈비 300g과 당면 50g이 들어가 갈비를 중심으로 한 끼를 먹는 탕이다.",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-10"
+ },
+ {
+  "combo_id": "F0630",
+  "version": 1,
+  "content_sha256": "sha256:cf25ab2e357bbeabe20572359fc901774737f313de78391f655ac509cf9e2120",
+  "kind": "one_bowl",
+  "status": "candidate",
+  "evidence": [
+   {
+    "source": "식품안전나라 레시피 재료·분량(R3 변환본, 앞 8개)",
+    "text": "돼지고기 뼈갈비 200g, 쑥 20g, 찹쌀가루 200g, 당근 20g, 감자 50g, 숙주 20g, 청양고추 1개, 홍고추 1개"
+   }
+  ],
+  "ai_reason": "2인분에 돼지고기 뼈갈비 200g과 찹쌀가루 200g을 써서 설렁탕식 국물에 갈비와 쑥떡을 함께 먹는 한 끼 구성이다.",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-10"
+ },
+ {
+  "combo_id": "F0677",
+  "version": 1,
+  "content_sha256": "sha256:b69abd80c32a454dd8c20b01876cf578fd7d22cfcea2efcd2b087f453a615f00",
+  "kind": "one_bowl",
+  "status": "candidate",
+  "evidence": [
+   {
+    "source": "식품안전나라 레시피 재료·분량(R3 변환본, 앞 8개)",
+    "text": "민어 50g, 쇠고기 양지 15g, 다진 마늘 1.25g, 후추 0.25g, 참기름 0.5g, 무 40g, 애호박 20g, 애느타리버섯 20g"
+   }
+  ],
+  "ai_reason": "1인분에 민어 50g과 쇠고기 양지 15g을 함께 써서 민어를 주된 건더기로 밥과 먹는 매운탕이다.",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-10"
+ },
+ {
+  "combo_id": "F0762",
+  "version": 1,
+  "content_sha256": "sha256:e976d4dfbbb9fc83d9e50a83addc93101ab5a4cd9e3624c6f7fe21aa46936da0",
+  "kind": "one_bowl",
+  "status": "candidate",
+  "evidence": [
+   {
+    "source": "식품안전나라 레시피 재료·분량(R3 변환본, 앞 8개)",
+    "text": "키조개관자 적당량, 당근 적당량, 참나물 적당량, 애호박 적당량, 표고버섯 적당량, 느타리버섯 적당량, 팽이버섯 적당량, 물 적당량"
+   }
+  ],
+  "ai_reason": "키조개관자와 표고버섯이 각각 적당량으로 제시되며 관자를 주재료로 채소와 함께 먹는 샤브샤브다.",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-10"
+ },
+ {
+  "combo_id": "F0779",
+  "version": 1,
+  "content_sha256": "sha256:1564a5624f9a932da6b78a7c1477d8ebc7a06b4f39582b7179dd65ef361e1d91",
+  "kind": "one_bowl",
+  "status": "candidate",
+  "evidence": [
+   {
+    "source": "식품안전나라 레시피 재료·분량(R3 변환본, 앞 8개)",
+    "text": "배추 20g, 무 10g, 느타리버섯 20g, 쇠고기 양지 50g, 쇠고기 갈비 50g, 양파 40g, 마늘 10g, 물 300g"
+   }
+  ],
+  "ai_reason": "1인분에 쇠고기 양지와 갈비를 각각 50g씩 넣어 고기 100g이 중심이 되는 국물 요리다.",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-10"
+ },
+ {
+  "combo_id": "F0872",
+  "version": 1,
+  "content_sha256": "sha256:4474a45ca1fe8360422dfc2991ca2c4914226866b377e47e7e6f5c9ee2e0581e",
+  "kind": "one_bowl",
+  "status": "candidate",
+  "evidence": [
+   {
+    "source": "식품안전나라 레시피 재료·분량(R3 변환본, 앞 8개)",
+    "text": "새우 적당량, 오징어 적당량, 굴 적당량, 패주 적당량, 모시조개 적당량, 곤약 적당량, 버섯 적당량, 쑥갓 적당량"
+   }
+  ],
+  "ai_reason": "새우·오징어·굴·패주·모시조개가 각각 적당량 들어가 여러 해산물을 주재료로 함께 먹는 샤브샤브다.",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-10"
+ },
+ {
+  "combo_id": "F2972",
+  "version": 1,
+  "content_sha256": "sha256:0c916655ef94e743fe0e96b165e0715bbc899b7abe6bda82e4a69c9b87ecd2dd",
+  "kind": "one_bowl",
+  "status": "candidate",
+  "evidence": [
+   {
+    "source": "식품안전나라 레시피 재료·분량(R3 변환본, 앞 8개)",
+    "text": "코다리 150.0g, 무 60.0g, 연근 20.0g, 호박 20.0g, 우엉 10.0g, 느타리버섯 10.0g, 표고버섯 10.0g, 대파 5.0g"
+   }
+  ],
+  "ai_reason": "2인분에 코다리 150g을 쓰고 무 60g과 연근 20g을 더해 생선을 주재료로 밥과 먹는 탕이다.",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-10"
+ },
+ {
+  "combo_id": "F2991",
+  "version": 1,
+  "content_sha256": "sha256:b630a9b18ffd90171dcda1674e18a3394f8b14200eb52cb84dee9cc7e5658aca",
+  "kind": "one_bowl",
+  "status": "candidate",
+  "evidence": [
+   {
+    "source": "식품안전나라 레시피 재료·분량(R3 변환본, 앞 8개)",
+    "text": "닭 정육 90g, 대파 10g, 무 70g, 양파 20g, 홍고추 5g, 마늘 3g, 청양고추 5g, 닭뼈 200g"
+   }
+  ],
+  "ai_reason": "1인분에 닭뼈 200g으로 국물을 내고 닭 정육 90g을 건더기로 먹는 닭곰탕이다.",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-10"
+ },
+ {
+  "combo_id": "F0338",
+  "version": 1,
+  "content_sha256": "sha256:c0041b2e790594e4b6a3fc9d221ad72b74233765f3726a14167bf42c5af13e36",
+  "kind": "not_dinner",
+  "status": "candidate",
+  "evidence": [
+   {
+    "source": "식품안전나라 레시피 재료·분량(R3 변환본, 앞 8개)",
+    "text": "미니 단호박 250.0g, 찹쌀 100.0g, 밤 40.0g, 대추 18.0g, 크린베리 10.0g, 맛간장 15.0g, 참기름 10.0g, 계피가루 5.0g"
+   }
+  ],
+  "ai_reason": "찹쌀 100g에 밤 40g과 대추 18g, 크린베리 10g을 넣어 단호박에 담는 약식이라 간식에 가깝다.",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-10"
+ },
+ {
+  "combo_id": "F0443",
+  "version": 1,
+  "content_sha256": "sha256:f50eb3ed5885b03d590c99761c0537508c40664e1b362c3ff6829cbd0fce63b9",
+  "kind": "not_dinner",
+  "status": "candidate",
+  "evidence": [
+   {
+    "source": "식품안전나라 레시피 재료·분량(R3 변환본, 앞 8개)",
+    "text": "소시지 100g, 밀가루 30g, 달걀 50g, 빵가루 30g, 튀김기름 200g, 파프리카 30g, 밥 50g, 감자 50g"
+   }
+  ],
+  "ai_reason": "2인분에 밥은 50g이고 소시지 100g에 밀가루와 빵가루를 30g씩 쓰는 핫도그라 간식에 가깝다.",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-10"
+ },
+ {
+  "combo_id": "F0918",
+  "version": 1,
+  "content_sha256": "sha256:d8e5227c8ba8f97f56ddc383893a2750bdcc0b02e2ccf033a33c2edd2b524090",
+  "kind": "not_dinner",
+  "status": "candidate",
+  "evidence": [
+   {
+    "source": "식품안전나라 레시피 재료·분량(R3 변환본, 앞 8개)",
+    "text": "다진 당근 10g, 다진 양파 15g, 다진 홍피망 10g, 다진 청피망 10g, 다진 햄 10g, 밥 10g, 카레가루 2g, 춘권피 30g"
+   }
+  ],
+  "ai_reason": "1인분에 밥은 10g이고 춘권피 30g에 다진 햄 10g과 채소를 넣어 스틱으로 먹는 간식이다.",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-10"
+ },
+ {
+  "combo_id": "F0920",
+  "version": 1,
+  "content_sha256": "sha256:8803150c0a82fbe86d08362ecbcaa304b0bdbf7300da69f9ce726b11c9061ce3",
+  "kind": "not_dinner",
+  "status": "candidate",
+  "evidence": [
+   {
+    "source": "식품안전나라 레시피 재료·분량(R3 변환본, 앞 8개)",
+    "text": "불린 쌀 30g, 물 92g, 참치살 10g, 표고버섯 5g, 무 5g, 양파 5g, 참기름 2g, 통깨 1g"
+   }
+  ],
+  "ai_reason": "불린 쌀 30g에 물 92g과 참치살 10g을 넣은 무른밥으로 이름에 이유식 형태가 명시되어 있다.",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-10"
+ },
+ {
+  "combo_id": "F0923",
+  "version": 1,
+  "content_sha256": "sha256:edeb94e443386df12af2b33f7fd7be964aaf3bed5a5405e7bb30f8029ec72017",
+  "kind": "not_dinner",
+  "status": "candidate",
+  "evidence": [
+   {
+    "source": "식품안전나라 레시피 재료·분량(R3 변환본, 앞 8개)",
+    "text": "불린 쌀 30g, 물 90g, 배 25g, 시금치 20g, 꿀 5g"
+   }
+  ],
+  "ai_reason": "불린 쌀 30g과 물 90g에 배 25g과 시금치 20g을 넣은 미음으로 이름에 이유식 형태가 명시되어 있다.",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-10"
+ },
+ {
+  "combo_id": "F1061",
+  "version": 1,
+  "content_sha256": "sha256:4ebd4dc076361378b101f52bae6bba2550b84454ec18a7b5655392e9f3e1b975",
+  "kind": "not_dinner",
+  "status": "candidate",
+  "evidence": [
+   {
+    "source": "식품안전나라 레시피 재료·분량(R3 변환본, 앞 8개)",
+    "text": "잡곡 50.0g, 찹쌀 50.0g, 호두 20.0g, 은행 20.0g, 밤 20.0g, 대추고 60.0g, 꿀 5.0g, 간장 15.0g"
+   }
+  ],
+  "ai_reason": "잡곡과 찹쌀을 50g씩 쓰고 대추고 60g과 꿀 5g으로 단맛을 내는 강정 형태라 간식에 가깝다.",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-10"
+ },
+ {
+  "combo_id": "F3236",
+  "version": 1,
+  "content_sha256": "sha256:90539766731d7bbf17541501f4dd56e1fbb7a2056c0bcd5cc1bec4381df0704d",
+  "kind": "side_use",
+  "status": "candidate",
+  "evidence": [
+   {
+    "source": "식품안전나라 레시피 재료·분량(R3 변환본, 앞 8개)",
+    "text": "단호박 100.0g, 감자 5.0g, 표고버섯 5.0g, 불린 곤드레나물 10.0g, 불린 쌀 30.0g, 건포도 5.0g, 건무화과 5.0g, 볶은 호두 5.0g"
+   }
+  ],
+  "ai_reason": "단호박 100g이 중심이고 불린 쌀 30g에 건포도와 볶은 호두를 5g씩 더해 저녁에 곁들이는 샐러드에 가깝다.",
+  "model": "gpt-6.2-astra",
+  "date": "2026-12-10"
+ }
+]

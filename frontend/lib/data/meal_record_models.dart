@@ -25,7 +25,8 @@ DateTime weekStartOf(DateTime day) {
 }
 
 /// 접시 달력 한 칸.
-/// status: tasted(부모가 '알고 스스로 맛봄' 확인)·not_tasted·pending(식후 기록 진행 중)·unrecorded
+/// status: tasted(부모가 '알고 스스로 맛봄' 확인)·not_tasted·pending(식후 기록 진행 중)·
+/// taste_unknown(식사 확인은 있고 맛봄 응답이 없음, 예: B5 기한 종료)·unrecorded
 /// mealStatus: confirmed·not_eaten·unconfirmed·null(식사 기록 없음)
 class PlateDay {
   const PlateDay({required this.date, required this.status, this.mealStatus, this.vegetable, this.imageId});
@@ -95,6 +96,9 @@ List<String> challengeMonths(DateTime start) {
       return ('이날은 맛보지 않았어요', '괜찮아요. 다음에 또 한 입 도전해 봐요.');
     case 'pending':
       return ('식후 기록을 기다리고 있어요', '저녁을 먹은 뒤 오늘 저녁 화면의 식후 기록에서 확인해 주세요.');
+    case 'taste_unknown':
+      // 08 명세: 식사 확인 기록은 있고 맛봄 응답·진행 중 작업이 없으면 "식사 확인 · 맛봄 미확인"(#212)
+      return ('식사 확인 · 맛봄 미확인', '저녁을 먹었다고 확인했지만 맛봄은 확인하지 못했어요. 도장은 맛봄을 확인한 날만 찍어요.');
   }
   return switch (d.mealStatus) {
     'confirmed' => ('저녁을 먹었다고 확인했어요', '이날은 도전 채소 맛봄 확인이 없었어요.'),

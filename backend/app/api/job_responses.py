@@ -15,6 +15,7 @@ from app.api.auth import AuthenticatedUser, get_authenticated_user
 from app.api.errors import ErrorResponse, api_error
 from app.api.job_models import JobSnapshot
 from app.db.connection import open_mysql
+from app.db.households.consents import ServiceConsentRequired
 from app.graphs.runner import InvalidAnswer, JobForbidden
 from app.jobs.creation import IdempotencyConflict
 from app.jobs.dispatch import publish_job
@@ -46,7 +47,10 @@ class JobResponseRequest(BaseModel):
     responses={
         202: {"model": JobSnapshot},
         401: {"model": ErrorResponse, "description": "로그인 필요"},
-        403: {"model": ErrorResponse, "description": "현재 단계에 응답할 권한 없음"},
+        403: {
+            "model": ErrorResponse,
+            "description": "현재 단계에 응답할 권한 없음 또는 저녁 계획 서비스 이용 동의 필요",
+        },
         404: {"model": ErrorResponse, "description": "작업 없음 또는 접근 권한 없음"},
         409: {"model": ErrorResponse, "description": "버전·기한·멱등성 키 충돌"},
         503: {"model": ErrorResponse, "description": "작업 저장소 사용 불가"},
@@ -96,6 +100,10 @@ def submit_job_response(
             )
     except ResumeNotFound:
         return api_error(404, "JOB_NOT_FOUND", "작업을 찾을 수 없습니다.", no_store=True)
+    except ServiceConsentRequired:
+        return api_error(
+            403, "SERVICE_CONSENT_REQUIRED", "서비스 이용 동의가 필요합니다.", no_store=True
+        )
     except JobForbidden:
         return api_error(403, "FORBIDDEN", "이 작업에 응답할 권한이 없습니다.", no_store=True)
     except ResumeDeadlinePassed:

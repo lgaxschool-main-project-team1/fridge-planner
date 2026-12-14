@@ -19,7 +19,7 @@ from graph_a_fakes import (
 )
 from langgraph.checkpoint.memory import InMemorySaver
 
-from app.graphs.graph_a import build_graph_a
+from app.graphs.graph_a import build_graph_a, with_names
 from app.graphs.runner import GraphRunner, InMemoryJobLedger, InvalidAnswer
 from app.planning.menu_tools import R3MenuTools, _presence_index
 
@@ -178,11 +178,26 @@ def test_alternative_screen_offers_menus_and_shopping():
                 "is_new": True,
                 "child_tip": None,
                 "main_food_group": "grain",
+                "cooking_confirmed": True,
+                "family_confirmed": False,
                 "ask_count": 1,
             },
-            {"id": "shop", "type": "shopping", "items": [TOFU_TO_BUY]},
+            # The name comes from the original menu's ingredients (#328 V1: "garlic를").
+            {"id": "shop", "type": "shopping", "items": [{**TOFU_TO_BUY, "name": "두부"}]},
         ],
     }
+
+
+def test_shopping_rows_leave_out_an_unknown_name():
+    rows = [{"ingredient_id": "tofu", "unit": "g"}, {"ingredient_id": "mystery", "name": None}]
+
+    named = with_names(rows, [{"ingredient_id": "tofu", "name": "두부"}])
+
+    # state.md section 6: a name that is not known is omitted, never sent as null.
+    assert named == [
+        {"ingredient_id": "tofu", "unit": "g", "name": "두부"},
+        {"ingredient_id": "mystery"},
+    ]
 
 
 def test_replacement_menu_asks_only_its_new_ingredient_without_photo():
@@ -205,6 +220,13 @@ def test_replacement_menu_asks_only_its_new_ingredient_without_photo():
         "egg": True,
     }
     assert len(tools.a7_calls) == 1
+    # Each check keeps its name: the plan now lists only the new menu's ingredients,
+    # so the earlier menu's tofu would show as an ID (#328 V1: "garlic", "sugar").
+    checks = runner._graph.get_state({"configurable": {"thread_id": job.job_id}}).values[
+        "ingredient_checks"
+    ]
+    names = [(c["ingredient_id"], c.get("name")) for c in checks]
+    assert names == [("tofu", "두부"), ("egg", "달걀")]
 
 
 def test_replacement_menu_keeps_pantry_flag_on_recheck():
@@ -327,3 +349,95 @@ def test_real_r3_alternatives_accept_what_the_graph_sends(verified_catalog):
     assert job.pending["kind"] == "choose_alternative"
     assert [option["id"] for option in job.pending["options"]] == ["shop"]
     assert job.pending["options"][0]["items"][0]["ingredient_id"] == asked[0]
+
+
+def _stock_evidence(*, state="recent", present=True, origin="parent"):
+    return {
+        "state": state,
+        "present": present,
+        "origin": origin,
+        "checked_at": "2026-12-10T03:00:00+00:00",
+    }
+
+
+def test_a5_skips_questions_for_recent_parent_stock_but_keeps_approval():
+    tools = Tools(menu([TOFU], [SOY]))
+    tools.load_household_stock = lambda ids: {
+        "stock_status": "ok",
+        "items": {ingredient_id: _stock_evidence() for ingredient_id in ids},
+    }
+    _, job = choose(tools)
+
+    assert job.pending["kind"] == "approve_plan"
+    assert tools.vision_requests == []
+    assert _presence_index(tools.a8_calls[0]["presence"]) == {
+        "tofu": (True, "stock_recent"),
+        "soy_sauce": (True, "stock_recent"),
+    }
+
+
+def test_a5_photo_selection_keeps_known_stock_and_does_not_reload_on_resume():
+    stock_reads = []
+    # A response about tofu must not overwrite the parent's earlier stock confirmation.
+    tools = Tools(menu([TOFU, EGG], [SOY]), results=[seen("tofu", "not_seen"), seen("egg")])
+
+    def load_stock(ids):
+        stock_reads.append(ids)
+        return {
+            "stock_status": "ok",
+            "items": {
+                "tofu": _stock_evidence(),
+                "egg": _stock_evidence(state="stale"),
+                "soy_sauce": _stock_evidence(present=False),
+            },
+        }
+
+    tools.load_household_stock = load_stock
+    runner, job = choose(tools)
+    assert job.pending["kind"] == "confirm_ingredients"
+    assert job.pending["photo_option"] is True
+    assert [item["ingredient_id"] for item in job.pending["known"]] == ["tofu"]
+    assert [item["stock"]["present"] for item in job.pending["items"]] == [True, False]
+    assert [item["source"] for item in job.pending["items"]] == ["photo", "manual"]
+
+    with pytest.raises(InvalidAnswer):
+        reply(runner, job, {"use_photo": True, "items": []})
+    job = reply(runner, job, {"use_photo": True})
+    assert job.pending["kind"] == "submit_fridge_image"
+    assert job.pending["retake_count"] == 0
+    assert [item["ingredient_id"] for item in job.pending["required"]] == ["egg"]
+    job = reply(runner, job, {"image_id": "img-1"})
+    assert job.pending["kind"] == "confirm_ingredients"
+    assert "photo_option" not in job.pending
+    assert [item["ingredient_id"] for item in job.pending["items"]] == ["soy_sauce"]
+    job = reply(runner, job, {"items": [{"ingredient_id": "soy_sauce", "present": True}]})
+    assert job.pending["kind"] == "approve_plan"
+    assert len(stock_reads) == 1
+    assert tools.vision_requests == [["egg"]]
+    assert _presence_index(tools.a8_calls[0]["presence"])["tofu"] == (True, "stock_recent")
+
+
+@pytest.mark.parametrize("status", ["empty", "unavailable", "observed"])
+def test_a5_can_confirm_manually_without_current_stock(status):
+    tools = Tools(menu([TOFU], []), alternatives=[WITH_EGG_MENU_AND_SHOP])
+    tools.load_household_stock = lambda ids: {
+        "stock_status": "ok" if status == "observed" else status,
+        "items": {"tofu": _stock_evidence(state="observed", origin="vision")}
+        if status == "observed"
+        else {},
+    }
+    runner, job = choose(tools)
+    assert job.pending["kind"] == "confirm_ingredients"
+    assert job.pending["known"] == []
+    job = reply(runner, job, {"items": [{"ingredient_id": "tofu", "present": False}]})
+    assert job.pending["kind"] == "choose_alternative"
+    assert tools.vision_requests == []
+
+
+def test_a5_manual_only_items_do_not_offer_photo():
+    tools = Tools(menu([], [SOY]))
+    tools.load_household_stock = lambda ids: {"stock_status": "empty", "items": {}}
+    runner, job = choose(tools)
+    assert job.pending["photo_option"] is False
+    with pytest.raises(InvalidAnswer):
+        reply(runner, job, {"use_photo": True})

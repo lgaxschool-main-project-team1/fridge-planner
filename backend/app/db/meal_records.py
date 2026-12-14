@@ -92,39 +92,72 @@ def read_pending_meal_days(
 
 
 def enqueue_meal_photo_cleanup(
-    cursor, *, job_id: str, household_id: str, image_id: str, crop: dict | None
+    cursor,
+    *,
+    job_id: str,
+    household_id: str,
+    image_id: str,
+    crop: dict | None,
+    rejected: bool = False,
 ) -> bool:
+    raw_crop = json.dumps(crop) if crop is not None else None
     cursor.execute(
         """
         INSERT INTO meal_photo_cleanup
             (job_id, household_id, image_id, calendar_crop, created_at)
-        SELECT %s, household_id, id, %s, UTC_TIMESTAMP(6)
-        FROM household_image
-        WHERE id=%s AND household_id=%s AND image_type='plate_after'
-          AND status IN ('stored', 'finalizing', 'deleting')
-        ON DUPLICATE KEY UPDATE job_id=meal_photo_cleanup.job_id
+        SELECT %s, photo.household_id, photo.id, %s, UTC_TIMESTAMP(6)
+        FROM household_image AS photo
+        WHERE photo.id=%s AND photo.household_id=%s AND photo.image_type='plate_after'
+          AND photo.status IN ('stored', 'finalizing', 'deleting')
+        ON DUPLICATE KEY UPDATE calendar_crop=IF(
+            photo.status='stored', COALESCE(meal_photo_cleanup.calendar_crop, %s),
+            meal_photo_cleanup.calendar_crop
+        )
         """,
-        (job_id, json.dumps(crop) if crop is not None else None, image_id, household_id),
+        (job_id, raw_crop, image_id, household_id, raw_crop),
     )
-    return cursor.rowcount == 1
+    reserved = cursor.rowcount in (1, 2)
+    if rejected:
+        # Match the reservation even when INSERT was an idempotent no-op.
+        cursor.execute(
+            """
+            UPDATE household_image AS photo
+            JOIN meal_photo_cleanup AS queue
+              ON queue.household_id=photo.household_id AND queue.image_id=photo.id
+             AND queue.image_type='plate_after' AND queue.calendar_crop IS NULL
+            SET photo.status='deleting', photo.updated_at=UTC_TIMESTAMP(6)
+            WHERE queue.job_id=%s AND photo.household_id=%s AND photo.id=%s
+              AND photo.image_type='plate_after' AND photo.status='stored'
+            """,
+            (job_id, household_id, image_id),
+        )
+        reserved = reserved or cursor.rowcount == 1
+    return reserved
 
 
 def save_meal_record(
-    record: dict[str, Any], job_id: str, *, photo_cleanup: dict[str, dict | None] | None = None
+    record: dict[str, Any],
+    job_id: str,
+    *,
+    photo_cleanup: dict[str, dict | None] | None = None,
+    rejected_photo_ids: frozenset[str] = frozenset(),
 ) -> dict[str, Any]:
     """Retry transient failures, including a lost commit acknowledgement."""
     for attempt in range(1, _SAVE_ATTEMPTS):
         try:
-            return _save_meal_record_once(record, job_id, photo_cleanup)
+            return _save_meal_record_once(record, job_id, photo_cleanup, rejected_photo_ids)
         except OperationalError as error:
             if not error.args or error.args[0] not in _RETRYABLE_MYSQL_CODES:
                 raise
             time.sleep(0.2 * attempt)
-    return _save_meal_record_once(record, job_id, photo_cleanup)
+    return _save_meal_record_once(record, job_id, photo_cleanup, rejected_photo_ids)
 
 
 def _save_meal_record_once(
-    record: dict[str, Any], job_id: str, photo_cleanup: dict[str, dict | None] | None
+    record: dict[str, Any],
+    job_id: str,
+    photo_cleanup: dict[str, dict | None] | None,
+    rejected_photo_ids: frozenset[str],
 ) -> dict[str, Any]:
     with open_mysql() as connection:
         connection.begin()
@@ -139,6 +172,7 @@ def _save_meal_record_once(
                             household_id=record["household_id"],
                             image_id=image_id,
                             crop=crop,
+                            rejected=image_id in rejected_photo_ids,
                         )
             connection.commit()
             return saved

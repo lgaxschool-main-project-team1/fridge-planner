@@ -111,13 +111,6 @@ class SchedulePhotoTools:
             # Graph C treats ValueError as an unavailable transcription and offers a retake.
             raise ValueError("Schedule Vision is unavailable") from None
 
-    def delete(self, image_id: str) -> dict[str, bool]:
-        if not self.bucket:
-            return {"deleted": False}
-        return delete_schedule_image(
-            image_id, household_id=self.household_id, s3=photo_s3_client(), bucket=self.bucket
-        )
-
 
 def delete_schedule_image(image_id: str, *, household_id: UUID, s3, bucket: str) -> dict[str, bool]:
     """Delete one schedule photo after save or terminal unreadable; safe to retry."""

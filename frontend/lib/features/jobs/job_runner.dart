@@ -86,6 +86,16 @@ class JobRunner extends ChangeNotifier {
     } on ApiException catch (e) {
       sending = false;
       error = e;
+      if (e.isTimeoutOrNetwork) {
+        // 서버는 받았는데 응답만 늦었을 수 있다. 바로 한 번 조회해 단계가 넘어갔는지 본다(#210).
+        // 넘어갔으면 보낸 것으로 보고, 그대로면 '응답을 받지 못했어요' 안내를 두고 같은 키로 다시 보내게 한다.
+        _notify();
+        await refresh();
+        if ((snap?.version ?? s.version) > s.version) return true;
+        error = e;
+        _notify();
+        return false;
+      }
       switch (e.code) {
         case 'VERSION_CONFLICT':
         case 'IDEMPOTENCY_CONFLICT':
@@ -143,6 +153,19 @@ class DinnerFlow extends ChangeNotifier {
     skipChallenge = !skipChallenge;
     _notify();
   }
+
+  /// 부모 정정(meal-check)으로 아이의 식후 기록 작업이 바뀌었다. 홈이 들고 있는 오늘·어제 계획에도 새 작업을 반영해,
+  /// 이력 화면에서 고친 뒤 홈으로 돌아와도 같은 새 작업의 질문을 보여 준다(서버 계획 상세도 새 작업을 가리킨다, PR 333 리뷰).
+  void mealJobChanged(String planId, String childId, String jobId) {
+    DinnerPlanDetail? swap(DinnerPlanDetail? p) =>
+        p != null && p.planId == planId && p.mealRecordJobs.any((x) => x.$1 == childId && x.$2 != jobId) ? p.withMealJob(childId, jobId) : p;
+    final today = swap(plan), yesterday = swap(yesterdayPlan);
+    if (identical(today, plan) && identical(yesterday, yesterdayPlan)) return;
+    plan = today;
+    yesterdayPlan = yesterday;
+    _notify();
+  }
+
   bool _disposed = false;
 
   String get _key => 'dinnerJob:$scope:$mealDate';

@@ -5,7 +5,12 @@ import '../../core/art.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../data/demo/demo_data.dart';
+import '../../data/ingredient_names.dart';
 import '../../data/models.dart';
+import '../jobs/job_runner.dart' show ymd;
+import 'recipe_stock_use_card.dart';
+import '../today/meal_record_card.dart';
+import 'side_basket.dart';
 
 /// HTML 확정 화면(flow==='done'). 서버 계획 상세(GET dinner-plans/{id}, #211)를 보여 준다.
 class PlanScreen extends StatelessWidget {
@@ -16,12 +21,16 @@ class PlanScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = AppScope.of(context);
+    final householdId = m.session.householdId;
     final ings = plan.ingredients ?? const <PlanIngredient>[];
     // 대체 상품처럼 구매 목록이 적용되지 않으면(null) '재료 모두 있어요'를 말하지 않는다
     final toBuyApplies = plan.toBuy != null;
     final toBuy = plan.toBuy ?? const <String>[];
     final steps = m.isDemo ? demoSteps[_menuId(plan.menuName)] : null;
     final serv = plan.adults == null ? '' : '어른 ${plan.adults} · 아이 ${plan.kids}명 기준 · ';
+    final approvedAt = plan.approvedAt;
+    final approvedToday = approvedAt != null &&
+        ymd(approvedAt.toUtc().add(const Duration(hours: 9))) == ymd(m.today);
     return Scaffold(
       backgroundColor: C.bg,
       body: SafeArea(
@@ -48,6 +57,7 @@ class PlanScreen extends StatelessWidget {
                       ]),
                     ),
                   ]),
+                  ...sideDishLabels(plan.sideDishes),
                   if (ings.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     Wrap(spacing: 6, runSpacing: 6, children: [
@@ -75,6 +85,17 @@ class PlanScreen extends StatelessWidget {
                   ],
                 ]),
               ),
+              if (!m.isDemo && m.session.isParent && plan.stockRecipeUseSupported &&
+                  plan.status == 'approved' && plan.mealDate == ymd(m.today) && approvedToday &&
+                  householdId != null) ...[
+                const SizedBox(height: 12),
+                RecipeStockUseCard(
+                  key: ValueKey(plan.planId),
+                  api: m.session.api,
+                  householdId: householdId,
+                  plan: plan,
+                ),
+              ],
               if (plan.checks.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 CardBox(
@@ -119,6 +140,22 @@ class PlanScreen extends StatelessWidget {
                   ]),
                 ),
               ],
+              // 지난 계획의 아이별 식후 기록(#211·#212). 끝난 기록은 부모가 여기서 고칠 수 있다(meal-check).
+              if (fromHistory && !m.isDemo && plan.mealRecordJobs.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                SectionHead('식후 기록', size: 17),
+                for (final (childId, jobId) in plan.mealRecordJobs) ...[
+                  const SizedBox(height: 12),
+                  MealRecordCard(
+                    key: ValueKey(jobId),
+                    jobId: jobId,
+                    kid: m.kids.where((k) => k.id == childId).firstOrNull ?? KidView(childId, '아이', 'kid'),
+                    vegetable: plan.challengeVegetable,
+                    mealDate: plan.mealDate,
+                    planId: plan.planId,
+                  ),
+                ],
+              ],
               if (toBuy.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 NoticeCard(title: '사야 할 재료', body: '${toBuy.join(', ')} · 장보기 연결은 준비 중이에요(#112)'),
@@ -141,7 +178,7 @@ class PlanScreen extends StatelessWidget {
   }
 
   String _name(String id) =>
-      (plan.ingredients ?? const <PlanIngredient>[]).where((i) => i.id == id).map((i) => i.name).firstOrNull ?? id;
+      (plan.ingredients ?? const <PlanIngredient>[]).where((i) => i.id == id).map((i) => i.name).firstOrNull ?? ingredientLabel(id);
 
   static String _kst(DateTime utc) {
     final k = utc.toUtc().add(const Duration(hours: 9));

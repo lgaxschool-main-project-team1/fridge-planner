@@ -9,6 +9,7 @@ from uuid import UUID
 
 from pymysql.connections import Connection
 
+from app.db.households.consents import require_service_consent
 from app.db.idempotency import claim_request_key, save_request_result
 from app.graphs.runner import InvalidAnswer, validate_answer
 from app.jobs.accept_response import accept_job_response
@@ -123,6 +124,8 @@ def resume_job_once(
                 actor_role=role,
                 actor_id=actor_id,
             )
+            if graph == "dinner_plan":
+                require_service_consent(cursor, household_id, lock=True)
             if not accept_job_response(
                 connection,
                 job_id=job_id,

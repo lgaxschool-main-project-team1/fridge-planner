@@ -1,0 +1,231 @@
+// #209 접시 사진 삭제: 실연동 도전 달력의 그날 기록 시트에서 부모만 사진을 지운다.
+// 지워지면(200 또는 이미 없는 404) 달력을 새로 받고, 처리 중(409)·저장소 장애(503)면 시트를 그대로 두고 다시 누르게 안내한다.
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:mobile/app/app_model.dart';
+import 'package:mobile/app/session.dart';
+import 'package:mobile/core/api.dart';
+import 'package:mobile/core/widgets.dart';
+import 'package:mobile/data/oneeat_api.dart';
+import 'package:mobile/features/challenge/challenge_screen.dart';
+import 'package:mobile/features/challenge/challenge_store.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+http.Response _json(Object body, [int status = 200]) =>
+    http.Response.bytes(utf8.encode(jsonEncode(body)), status, headers: {'content-type': 'application/json'});
+
+http.Response _error(int status, String code) => _json({
+  'error': {'code': code, 'message': null},
+}, status);
+
+/// 서버 흉내: 달력의 매달 3일에 사진(IMG1)이 있는 맛봄 기록. 삭제가 성공하면 이후 달력에서 사진이 빠진다.
+class _Server {
+  _Server({this.deleteResponse});
+  final http.Response Function()? deleteResponse;
+  final deletes = <String>[];
+  var calendarCalls = 0;
+  var photoGone = false;
+
+  MockClient get client => MockClient((req) async {
+    final path = req.url.path;
+    if (req.method == 'DELETE' && path.endsWith('/images/IMG1')) {
+      deletes.add(path);
+      final r = deleteResponse?.call() ?? _json({'image_id': 'IMG1', 'status': 'deleted'});
+      if (r.statusCode == 200 || r.statusCode == 404) photoGone = true;
+      return r;
+    }
+    if (path.endsWith('/v1/me')) {
+      return _json({
+        'user_id': 'u',
+        'households': [
+          {'household_id': 'H', 'role': 'parent'},
+        ],
+      });
+    }
+    if (path.endsWith('/consents')) {
+      return _json({
+        'household_id': 'H',
+        'version': 1,
+        'service_use': true,
+        'allergy_sensitive_data': true,
+        'product_improvement': false,
+        'partner_display': false,
+        'policy_version': null,
+      });
+    }
+    if (path.endsWith('/profile')) {
+      return _json({
+        'household_id': 'H',
+        'version': 1,
+        'members': [
+          {'member_id': 'k1', 'kind': 'child', 'nickname': '하늘', 'age': 5, 'affiliation': 'kindergarten'},
+        ],
+        'adult_count': 1,
+        'child_count': 1,
+        'adult_goal': null,
+        'allergies': [],
+      });
+    }
+    if (path.endsWith('/challenge')) {
+      return _json({
+        'current': {'vegetable': '브로콜리', 'start_date': '2026-11-30', 'previous_vegetables': <String>[], 'version': 3},
+        'version': 3,
+        'challenge_status': {'status': 'keep', 'vegetable': '브로콜리', 'menu_id': 'C001'},
+        'options': {'status': 'ok', 'total': 0, 'items': <Object>[], 'next_offset': null, 'hidden': <String>[]},
+      });
+    }
+    if (path.endsWith('/dinner-plans')) return _json({'items': <Object>[], 'next_cursor': null});
+    if (path.endsWith('/plate-calendar')) {
+      calendarCalls++;
+      final month = req.url.queryParameters['month']!;
+      return _json({
+        'child_id': req.url.queryParameters['child_id'],
+        'month': month,
+        'days': [
+          {
+            'date': '$month-03',
+            'status': 'tasted',
+            'meal_status': 'confirmed',
+            'vegetable': '브로콜리',
+            'image_id': photoGone ? null : 'IMG1',
+          },
+        ],
+      });
+    }
+    return _json({}, 404); // 사진 콘텐츠(서명 URL)는 받지 못한 것으로 둔다
+  });
+}
+
+Future<AppModel> _pump(WidgetTester tester, _Server server) async {
+  final exp = DateTime.now().add(const Duration(minutes: 10)).millisecondsSinceEpoch;
+  SharedPreferences.setMockInitialValues({'mode': 'live'});
+  FlutterSecureStorage.setMockInitialValues({'oneeat_access_token': 'T1', 'oneeat_access_token_exp': '$exp'});
+  final s = await Session.create(client: server.client);
+  final m = AppModel(s);
+  addTearDown(m.dispose);
+  tester.view.physicalSize = const Size(1200, 5000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      builder: (context, child) => ToastHost(child: child!),
+      home: Scaffold(
+        body: AppScope(model: m, child: const ChallengeScreen()),
+      ),
+    ),
+  );
+  await tester.pump(const Duration(milliseconds: 50));
+  await tester.pump(const Duration(milliseconds: 50));
+  return m;
+}
+
+/// 시트 애니메이션만큼 프레임을 넘긴다. 사진 로딩 표시가 계속 돌 수 있어 pumpAndSettle은 쓰지 않는다.
+Future<void> _frames(WidgetTester tester) async {
+  for (var i = 0; i < 8; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+/// 달력에서 그달 3일 칸을 눌러 그날 기록 시트를 연다.
+Future<void> _openDay3(WidgetTester tester, AppModel m) async {
+  final mo = m.challenge.viewMonth;
+  final cell = find.byWidgetPredicate((w) => w is Tap && (w.label ?? '').startsWith('$mo월 3일 '));
+  await tester.ensureVisible(cell);
+  await tester.tap(cell);
+  await _frames(tester);
+  expect(find.text('그날 접시 사진'), findsOneWidget);
+}
+
+Future<void> _confirmDelete(WidgetTester tester) async {
+  await tester.tap(find.text('사진 삭제'));
+  await _frames(tester);
+  expect(find.text('접시 사진을 삭제할까요?'), findsOneWidget);
+  await tester.tap(find.text('삭제하기'));
+  await _frames(tester);
+}
+
+void main() {
+  testWidgets('부모가 접시 사진을 삭제하면 DELETE를 보내고, 시트를 닫고, 달력을 새로 받아 사진 표시가 빠진다', (tester) async {
+    final server = _Server();
+    final m = await _pump(tester, server);
+    await _openDay3(tester, m);
+    final before = server.calendarCalls;
+
+    await _confirmDelete(tester);
+
+    expect(server.deletes.single, endsWith('/v1/households/H/images/IMG1'));
+    expect(find.text('접시 사진을 삭제했어요. 식후 기록은 그대로예요'), findsOneWidget);
+    expect(find.text('그날 접시 사진'), findsNothing, reason: '지워지면 그날 기록 시트를 닫는다');
+    expect(server.calendarCalls, greaterThan(before), reason: '달력을 새로 받는다');
+    await tester.pump(const Duration(seconds: 3)); // 토스트 타이머 정리
+  });
+
+  testWidgets('취소하면 사진을 지우지 않는다', (tester) async {
+    final server = _Server();
+    final m = await _pump(tester, server);
+    await _openDay3(tester, m);
+    await tester.tap(find.text('사진 삭제'));
+    await _frames(tester);
+    await tester.tap(find.text('취소'));
+    await _frames(tester);
+    expect(server.deletes, isEmpty);
+    expect(find.text('그날 접시 사진'), findsOneWidget);
+  });
+
+  testWidgets('처리 중(409 IMAGE_PROCESSING)이면 시트를 그대로 두고 잠시 뒤 다시 누르게 안내한다', (tester) async {
+    final server = _Server(deleteResponse: () => _error(409, 'IMAGE_PROCESSING'));
+    final m = await _pump(tester, server);
+    await _openDay3(tester, m);
+    final before = server.calendarCalls;
+
+    await _confirmDelete(tester);
+
+    expect(server.deletes, hasLength(1));
+    expect(find.text('사진을 아직 정리하고 있어요. 잠시 뒤 다시 삭제해 주세요'), findsOneWidget);
+    expect(find.text('그날 접시 사진'), findsOneWidget, reason: '지우지 못했으니 시트를 닫지 않는다');
+    expect(find.text('사진 삭제'), findsOneWidget, reason: '다시 누를 수 있다');
+    expect(server.calendarCalls, before);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  test('저장소 장애(503)는 지우지 못한 것, 이미 없는 사진(404)은 지워진 것으로 본다', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    Future<({bool gone, String message})> run(http.Response r, {bool parent = true}) async {
+      var called = 0;
+      final api = OneEatApi(
+        ApiClient(
+          baseUrl: 'https://x/api',
+          token: () async => 'T',
+          onUnauthorized: (_) {},
+          client: MockClient((_) async {
+            called++;
+            return r;
+          }),
+        ),
+        IdempotencyKeys(prefs),
+      );
+      final store = ChallengeStore(demo: false, api: api, hid: 'H', isParent: parent);
+      addTearDown(store.dispose);
+      final out = await store.deletePlatePhoto('IMG1');
+      if (!parent) expect(called, 0, reason: '구성원은 요청을 보내지 않는다');
+      return out;
+    }
+
+    final unavailable = await run(_error(503, 'IMAGE_STORE_UNAVAILABLE'));
+    expect(unavailable.gone, isFalse);
+    expect(unavailable.message, '사진 저장소가 잠시 응답하지 않아요. 잠시 뒤 다시 삭제해 주세요');
+
+    final missing = await run(_error(404, 'IMAGE_NOT_FOUND'));
+    expect(missing.gone, isTrue);
+    expect(missing.message, '이미 지워진 사진이에요');
+
+    final member = await run(_json({'image_id': 'IMG1', 'status': 'deleted'}), parent: false);
+    expect(member.gone, isFalse);
+  });
+}

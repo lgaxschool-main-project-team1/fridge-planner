@@ -124,3 +124,77 @@ def test_lookup_uses_role_in_requested_household(monkeypatch):
                 assert details["needs_confirmation"] == []
                 assert "soybean" not in response.text
                 assert "대두" not in response.text
+
+
+def test_parent_only_stock_hints_in_a5_pending_snapshot():
+    pending = {
+        "type": "confirm_ingredients",
+        "stock_status": "ok",
+        "known": [{"ingredient_id": "egg", "stock": {"state": "recent"}}],
+        "items": [{"ingredient_id": "tofu", "stock": {"state": "stale"}}],
+        "photo_option": True,
+    }
+    rows = [{"presence_reason": "stock_recent"}, {"presence_reason": "parent_confirmed"}]
+    snapshot = {"pending_input": pending, "result": {"ingredients": rows}}
+
+    assert public_job_snapshot(snapshot, is_parent=True)["pending_input"] == pending
+    assert public_job_snapshot(snapshot, is_parent=True)["result"]["ingredients"] == rows
+    assert public_job_snapshot(snapshot, is_parent=False)["result"]["ingredients"] == [
+        {},
+        {"presence_reason": "parent_confirmed"},
+    ]
+    assert public_job_snapshot(snapshot, is_parent=False)["pending_input"] == {
+        "type": "confirm_ingredients",
+        "items": [{"ingredient_id": "tofu"}],
+        "photo_option": True,
+    }
+
+
+def test_finished_stock_scan_reaches_the_parent_unchanged_and_is_hidden_from_members(monkeypatch):
+    from app.api.auth import AuthenticatedUser, get_authenticated_user
+    from app.auth.membership_reader import HouseholdMembership
+    from app.jobs.status import JobRecord, job_to_api_summary
+
+    household, job_id, user_id = (str(uuid4()) for _ in range(3))
+    result = {
+        "status": "ok",
+        "basis": "photo_suggestion",
+        "recognized": [
+            {"ingredient_id": "egg", "name": "달걀", "seen_as": "계란", "status": "confirmed"}
+        ],
+        "unmatched": [
+            {
+                "name": "잼",
+                "status": "uncertain",
+                "suggestions": [{"ingredient_id": "jam", "name": "딸기잼"}],
+            }
+        ],
+    }
+    summary = job_to_api_summary(
+        JobRecord(
+            job_id=job_id,
+            household_id=household,
+            graph="stock_scan",
+            status="done",
+            version=1,
+            pending=None,
+            result_status="ok",
+            result=result,
+        )
+    )
+    monkeypatch.setenv("ONEEAT_JOB_READER", "mysql")
+    monkeypatch.setattr(jobs, "open_mysql", nullcontext)
+    monkeypatch.setattr(jobs, "read_mysql_job_summary", Mock(return_value=summary))
+    with TestClient(main.app) as client:
+        for role in ("parent", "member"):
+            user = AuthenticatedUser(
+                user_id, frozenset({household}), (HouseholdMembership(household, role),)
+            )
+            monkeypatch.setitem(main.app.dependency_overrides, get_authenticated_user, lambda: user)
+            response = client.get(f"/v1/households/{household}/jobs/{job_id}")
+            if role == "parent":
+                body = response.json()
+                assert (body["status"], body["result_status"]) == ("completed", "ok")
+                assert body["result"] == result
+            else:
+                assert response.status_code == 404

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../core/api.dart';
 import '../core/art.dart';
@@ -62,16 +63,25 @@ class OneEatApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SessionScope(
         session: session,
-        child: MaterialApp(
-          title: '원잇',
-          debugShowCheckedModeBanner: false,
-          theme: buildTheme(),
-          builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-            value: SystemUiOverlayStyle.dark.copyWith(statusBarColor: Colors.transparent),
-            child: ToastHost(child: child!),
-          ),
-          home: const RootGate(),
-        ),
+        child: Builder(builder: (context) {
+          final current = SessionScope.of(context);
+          return MaterialApp(
+            // Drop protected routes and any dialogs when this session ends.
+            key: ValueKey((current.mode, current.householdId)),
+            title: '원잇',
+            debugShowCheckedModeBanner: false,
+            theme: buildTheme(),
+            // 고객은 한국어 사용자: 기기 언어와 상관없이 복사·붙여넣기 메뉴, 날짜 선택 등 기본 문구도 한국어로 보인다.
+            locale: const Locale('ko', 'KR'),
+            supportedLocales: const [Locale('ko', 'KR')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+              value: SystemUiOverlayStyle.dark.copyWith(statusBarColor: Colors.transparent),
+              child: ToastHost(child: child!),
+            ),
+            home: const RootGate(),
+          );
+        }),
       );
 }
 

@@ -10,6 +10,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from app.graphs.registry import build_graph
 from app.graphs.runner import GraphRunner, InMemoryJobLedger, InvalidAnswer
 from app.jobs.worker_claim import ClaimedJob
+from app.planning.catalog import load_catalog
 from app.worker import tools_factory
 
 DEMO_FILE = Path(__file__).resolve().parents[3] / "infra/worker/demo/demo_tools_factory.py"
@@ -156,7 +157,7 @@ def test_allergy_registered_while_waiting_is_not_bypassed_by_demo_proofs(
 
 
 def test_mock_proofs_cover_every_processed_ingredient_of_the_demo_menu(demo):
-    catalog = tools_factory.load_catalog()
+    catalog = load_catalog()
     menu = max(
         (combo for combo in catalog.combos if combo["combo_id"] == "C001"),
         key=lambda combo: combo["version"],

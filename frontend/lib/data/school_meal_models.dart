@@ -42,13 +42,18 @@ class MealSource {
       MealSource(kind: '${j['kind']}', institutionName: '${j['institution_name']}', sourceId: '${j['source_id']}');
 }
 
-/// GET·PUT meal-source 응답. 처음에는 version 0, source null.
+/// 아이 한 명의 급식 출처(GET meal-sources 항목·PUT meal-sources/{child_id} 응답).
+/// 형제가 다른 기관에 다닐 수 있어 출처와 버전은 아이마다 따로다. 처음에는 version 0, source null.
 class MealSourceState {
-  MealSourceState(this.version, this.source);
+  MealSourceState(this.version, this.source, {this.childId});
+  final String? childId;
   final int version;
   final MealSource? source;
-  factory MealSourceState.fromJson(Json j) =>
-      MealSourceState(_i(j['version']), j['source'] is Map ? MealSource.fromJson(Json.from(j['source'] as Map)) : null);
+  factory MealSourceState.fromJson(Json j) => MealSourceState(
+        _i(j['version']),
+        j['source'] is Map ? MealSource.fromJson(Json.from(j['source'] as Map)) : null,
+        childId: j['child_id'] as String?,
+      );
 }
 
 class SchoolMealMenu {

@@ -43,11 +43,20 @@ from typing import Any, Protocol
 from langgraph.graph import StateGraph
 from langgraph.types import interrupt
 
+from app.graphs import agent_log
 from app.graphs.state import CommonState
 
 # Fields shown on the A4 screen. Photo targets stay in state for A5; the parent
 # sees only what is needed to choose (R4 screen, proposal).
-CHOICE_FIELDS = ("candidate_id", "name", "is_new", "child_tip", "main_food_group")
+CHOICE_FIELDS = (
+    "candidate_id",
+    "name",
+    "is_new",
+    "child_tip",
+    "main_food_group",
+    "cooking_confirmed",
+    "family_confirmed",
+)
 
 # Food groups used for the A4 guide (R3 school-menu rules, #80), in screen order.
 FOOD_GROUPS = ("곡류", "단백질", "채소", "과일", "유제품")
@@ -89,6 +98,51 @@ def lunch_food_groups(school_meal: dict[str, Any] | None) -> dict[str, Any]:
     }
 
 
+def merge_lunches(meals: list[dict[str, Any]]) -> dict[str, Any]:
+    """Combine each child's ``build_school_meal`` result into one lunch for A2-A4.
+
+    Children may attend different institutions (one source per child). Dinner must
+    not overlap any child's confirmed lunch, so the items of every found lunch are
+    joined (same menu name once). One source keeps the tool result unchanged. Status
+    follows ``build_school_meal``: every item mapped -> ok (cached only if all were
+    cached), some -> partial, none -> mapping_failed. No found lunch -> none, with
+    ``confirmed_no_meal`` only when every child had a confirmed day without a meal.
+    A child without a source enters as a lunch without data (no ``reason``), so one
+    child's "no meal" is never reported as the whole household's.
+    """
+    if len(meals) == 1:
+        return meals[0]
+    base: dict[str, Any] = {
+        "source_id": None,
+        "source_ids": [meal.get("source_id") for meal in meals],
+        "date": meals[0].get("date") if meals else None,
+        "meal": "lunch",
+        "status": "none",
+        "items": [],
+    }
+    found = [meal for meal in meals if meal.get("status") in LUNCH_FOUND]
+    if not found:
+        reasons = {meal.get("reason") for meal in meals}
+        if meals and reasons == {"confirmed_no_meal"}:
+            base["reason"] = "confirmed_no_meal"
+        elif "conflicting_records" in reasons:
+            base["reason"] = "conflicting_records"
+        return base
+    items: list[dict[str, Any]] = []
+    names: set[Any] = set()
+    for meal in found:
+        for item in meal.get("items") or []:
+            if item.get("menu") not in names:
+                names.add(item.get("menu"))
+                items.append(item)
+    mapped = sum(item.get("main_category") is not None for item in items)
+    if items and mapped == len(items):
+        status = "cached" if all(meal["status"] == "cached" for meal in found) else "ok"
+    else:
+        status = "partial" if mapped else "mapping_failed"
+    return {**base, "status": status, "items": items}
+
+
 def with_today_lunch(counts: dict[str, int] | None, guide: dict[str, Any]) -> dict[str, int]:
     """R6 counts up to yesterday plus 1 per group in today's confirmed lunch (#86)."""
     merged = dict(counts or {})
@@ -103,7 +157,12 @@ class MenuChoiceTools(Protocol):
 
         {"conditions": {...}, "favorite_menu_ids": [...], "recent_menu_ids": [...],
          "food_group_counts": {...}, "school_source_id": str | None,
-         "school_schedules": [...]}  # confirmed lunch rows only
+         "school_schedules": [...],  # confirmed lunch rows only
+         "school_sources": [{"child_id", "source_id", "schedules"}]}  # every child,
+         # source_id None when that child has no source yet
+
+        ``school_sources`` is optional: without it the single ``school_source_id``
+        and ``school_schedules`` are used (contexts made before per-child sources).
 
         ``food_group_counts``: meals per food group over the 7 days before
         ``meal_date`` (today excluded, option 1 in #86).
@@ -132,11 +191,18 @@ class MenuChoiceTools(Protocol):
         recent_menu_ids: list[str],
         food_group_counts: dict[str, int],
         tried_menu_ids: list[str],
+        stock: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
-        """R3 ``R3MenuTools.rank_menus``: {"candidates": [...], "rejected": [...]}."""
+        """R3 ``R3MenuTools.rank_menus``: {"candidates": [...], "rejected": [...]}.
+
+        ``stock`` (#351, optional): parent-confirmed ``[{ingredient_id, present}]``;
+        P2 reorders the same passed candidates, nothing is added or removed."""
 
 
 class MenuChoiceState(CommonState, total=False):
+    include_sides: bool
+    # #329·#351: how many recent stock rows reordered the candidates (None: not used).
+    ranking_stock_count: int | None
     # Input: the dinner date as ISO text (kept as text so the checkpoint stays plain).
     meal_date: str
     conditions: dict[str, Any]
@@ -148,6 +214,10 @@ class MenuChoiceState(CommonState, total=False):
     # A4 guide from today's confirmed lunch (see ``lunch_food_groups``).
     lunch_food_groups: dict[str, Any]
     candidates: list[dict[str, Any]]
+    # A3 planning agent log (#328, off by default). Never shown on screen.
+    planner_decisions: list[dict[str, Any]]
+    # Every agent, parent and code step of the job (``app.graphs.agent_log``, #328).
+    agent_messages: list[dict[str, Any]]
     rejected_menus: list[dict[str, Any]]
     tried_menu_ids: list[str]
     # Output of A4: the chosen candidate as ranked (not as sent by the client).
@@ -207,14 +277,38 @@ def add_menu_choice_nodes(
     def load_menu_context(state: MenuChoiceState) -> dict:
         ctx = tools.load_menu_context(state["household_id"], state["meal_date"])
         conditions, challenge_status = dinner_conditions(ctx, state["meal_date"], tools)
-        source_id = ctx.get("school_source_id")
-        if source_id:
-            conditions["school_meal"] = tools.build_school_meal(
-                ctx.get("school_schedules") or [],
-                source_id=source_id,
-                meal_date=date.fromisoformat(state["meal_date"]),
-                allergies=list(conditions.get("allergies") or []),
+        sources = ctx.get("school_sources")
+        if sources is None:
+            source_id = ctx.get("school_source_id")
+            sources = (
+                [{"source_id": source_id, "schedules": ctx.get("school_schedules") or []}]
+                if source_id
+                else []
             )
+        # Siblings at the same institution share one lunch.
+        unique = list({s["source_id"]: s for s in sources if s.get("source_id")}.values())
+        if unique:
+            meals = [
+                tools.build_school_meal(
+                    source.get("schedules") or [],
+                    source_id=source["source_id"],
+                    meal_date=date.fromisoformat(state["meal_date"]),
+                    allergies=list(conditions.get("allergies") or []),
+                )
+                for source in unique
+            ]
+            if any(not s.get("source_id") for s in sources):
+                # A child without a source: their lunch is unknown, not "no meal".
+                meals.append(
+                    {
+                        "source_id": None,
+                        "date": state["meal_date"],
+                        "meal": "lunch",
+                        "status": "none",
+                        "items": [],
+                    }
+                )
+            conditions["school_meal"] = merge_lunches(meals)
         else:
             # No school or kindergarten registered: same as "급식 정보 없음".
             conditions["school_meal"] = {"status": "none", "items": []}
@@ -232,20 +326,47 @@ def add_menu_choice_nodes(
         }
 
     def propose_candidates(state: MenuChoiceState) -> dict:
+        # Registered stock (#329, ONEEAT_STOCK_RANKING, default off): still one
+        # rank_menus call; stock only reorders the candidates that passed the filters.
+        # Stock is only an ordering hint: any failure here ranks as without stock.
+        load_stock = getattr(tools, "load_ranking_stock", None)
+        try:
+            stock = load_stock() if load_stock is not None else None
+        except Exception:  # noqa: BLE001
+            stock = None
         ranked = tools.rank_menus(
             state["conditions"],
             favorite_menu_ids=state["favorite_menu_ids"],
             recent_menu_ids=state["recent_menu_ids"],
             food_group_counts=state["food_group_counts"],
             tried_menu_ids=state.get("tried_menu_ids", []),
+            **({"stock": stock} if stock else {}),
         )
+        candidates = ranked["candidates"]
         update: dict = {
             "stage": "propose_candidates",
-            "candidates": ranked["candidates"],
-            "rejected_menus": ranked.get("rejected", []),
+            "ranking_stock_count": len(stock) if stock else None,
         }
-        # R2/R3: one call only. Ranking is deterministic, so asking again with the
-        # same input returns the same list; no candidate ends the job here.
+        planner = getattr(tools, "menu_planner", None)
+        entry = None
+        if planner is not None and candidates:
+            from app.graphs import menu_planner
+
+            # A3 planning agent (#328): reorders R3's passed list only, R3 order on failure.
+            context = menu_planner.planner_context(state["conditions"], state)
+            candidates, entry = menu_planner.plan_order(planner, candidates, context)
+            # #386: the AI orders within each group; family-confirmed menus stay first.
+            candidates = sorted(candidates, key=lambda c: not c.get("family_confirmed"))
+            if entry is not None:
+                update["planner_decisions"] = [*(state.get("planner_decisions") or []), entry]
+        update["agent_messages"] = agent_log.appended(
+            state, *agent_log.a3_messages(candidates, entry)
+        )
+        update["candidates"] = candidates
+        update["rejected_menus"] = ranked.get("rejected", [])
+        # R2/R3: one call only. The R3 candidate list is deterministic for the same
+        # input; with the planning AI on, only the order shown may differ. No
+        # candidate ends the job here.
         if not ranked["candidates"]:
             update["hold_reason"] = "no_candidate"
         return update
@@ -262,15 +383,37 @@ def add_menu_choice_nodes(
                 ),
                 "options": [{key: c.get(key) for key in CHOICE_FIELDS} for c in candidates],
                 "cannot_cook_option": True,
+                **(
+                    {"side_selection": True}
+                    if getattr(tools, "can_offer_sides", lambda: False)()
+                    else {}
+                ),
                 # Jobs that reached A4 before this field existed resume without it.
                 "lunch_food_groups": state.get("lunch_food_groups") or lunch_food_groups(None),
             }
         )
         if answer.get("cannot_cook") is True:
-            return {"stage": "choose_menu", "cannot_cook": True, "selected_menu": None}
+            return {
+                "stage": "choose_menu",
+                "cannot_cook": True,
+                "selected_menu": None,
+                "agent_messages": agent_log.appended(
+                    state,
+                    agent_log.message("A4", "parent", "choose", "cannot_cook", source="parent"),
+                ),
+            }
         # The runner already rejected ids that were not offered.
         chosen = next(c for c in candidates if c["candidate_id"] == answer["candidate_id"])
-        return {"stage": "choose_menu", "cannot_cook": False, "selected_menu": chosen}
+        return {
+            "stage": "choose_menu",
+            "cannot_cook": False,
+            "selected_menu": chosen,
+            "include_sides": answer.get("include_sides") is True,
+            "agent_messages": agent_log.appended(
+                state,
+                agent_log.message("A4", "parent", "choose", chosen.get("name"), source="parent"),
+            ),
+        }
 
     def route_after_propose(state: MenuChoiceState) -> str:
         return exit_hold if state.get("hold_reason") else "choose_menu"

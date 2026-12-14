@@ -38,6 +38,7 @@ from app.db.households.household import (
     revoke_household_member,
 )
 from app.db.households.invitations import issue_member_invitation_once
+from app.db.households.menu_confirmations import read_confirmed_menus
 from app.db.households.profiles import (
     AllergyConsentRequired,
     ProfileForbidden,
@@ -661,6 +662,8 @@ with patch.object(menus, "_list_tools", return_value=tools):
             (household_id,),
         )
         assert cursor.fetchall() == (("SMOKE_MENU", 2),)
+        # #386: recommendation reads only records of the current profile version.
+        assert read_confirmed_menus(connection, household_id) == {"SMOKE_MENU": 1}
         update_household_profile(
             connection,
             household_id=household_id,
@@ -668,6 +671,7 @@ with patch.object(menus, "_list_tools", return_value=tools):
             expected_version=profile_version,
             changes={"adult_goal": "시험 변경"},
         )
+        assert read_confirmed_menus(connection, household_id) == {}
     refreshed = menus.get_reviewed_menu(home, "SMOKE_MENU", Response(), menu_parent, 1)
     assert refreshed.confirmation.status == "reconfirm_required"
     assert confirm_menu("SMOKE_MENU", version=2, key=str(uuid4())).status_code == 409

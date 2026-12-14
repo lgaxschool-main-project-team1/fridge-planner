@@ -5,11 +5,14 @@ import '../../core/api.dart';
 import '../../core/art.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../../data/ingredient_names.dart';
 import '../../data/job_backend.dart';
 import '../../data/models.dart';
+import '../../data/stock_check.dart';
 import '../jobs/job_runner.dart';
 import 'photo_picker.dart';
 import 'plan_screen.dart';
+import 'side_basket.dart';
 
 /// 저녁 계획 작업(그래프 A)의 확인 화면. 서버의 대기 종류(pending_input.type)에 따라 화면을 고른다.
 class DinnerFlowScreen extends StatelessWidget {
@@ -39,12 +42,21 @@ class DinnerFlowScreen extends StatelessWidget {
         case 'submit_fridge_image':
         case 'confirm_ingredients':
           body = CheckView(key: key, flow: d, runner: r);
+        case 'choose_sides':
+          title = '반찬 담기';
+          body = SideBasket(
+            key: key,
+            pending: s.pending!,
+            sending: r.sending,
+            error: r.error?.userMessage,
+            onContinue: (ids) => r.respond('choose_sides', {'menu_ids': ids}),
+          );
         case 'choose_alternative':
           title = '대체 메뉴';
           body = _AlternativeView(key: key, flow: d, runner: r);
         case 'resolve_ingredients':
           title = '성분 확인';
-          body = _ResolveView(key: key, flow: d, runner: r, mock: m.backend.isMock);
+          body = ResolveView(key: key, runner: r);
         case 'approve_plan':
           title = '부모 승인';
           body = _ApproveView(key: key, runner: r, isParent: m.session.isParent || m.isDemo);
@@ -93,6 +105,7 @@ class _Finished extends StatelessWidget {
   final DinnerFlow flow;
   @override
   Widget build(BuildContext context) {
+    final m = AppScope.of(context);
     if (s.result?['plan_id'] != null) {
       // 승인은 끝났음: 같은 plan_id 상세만 다시 조회한다(승인 요청은 다시 보내지 않음)
       final planId = '${s.result!['plan_id']}';
@@ -115,7 +128,7 @@ class _Finished extends StatelessWidget {
               : held
                   ? '오늘 계획을 보류했어요'
                   : '승인하지 않았어요',
-      body: held ? holdText(s.holdReason) : '새로 시작하면 다시 추천받을 수 있어요.',
+      body: held ? holdBody(s.holdReason, s.result, isParent: m.isDemo || m.session.isParent) : '새로 시작하면 다시 추천받을 수 있어요.',
       action: '새로 시작하기',
       onAction: () async {
         await flow.reset();
@@ -155,20 +168,43 @@ class _CheckViewState extends State<CheckView> {
   Widget build(BuildContext context) {
     final f = widget.flow;
     final askedIds = {for (final a in asked) '${a['ingredient_id']}'};
-    // 전체 목록: 사진 요청 때 받은 재료 + 지금 묻는 재료(수동 양념 포함)
+    // 등록 재고 먼저(#331): 서버가 새 필드를 보내지 않으면 known·status가 비어 기존과 같다
+    final stock = asking ? StockCheck.fromPending(s.pending) : const StockCheck();
+    final known = [for (final k in stock.known) if (!askedIds.contains('${k['ingredient_id']}')) k];
+    final knownIds = {for (final k in known) '${k['ingredient_id']}'};
+    // 전체 목록: 사진 요청 때 받은 재료 + 등록 재료(표시만) + 지금 묻는 재료(수동 양념 포함)
     final all = <Json>[
       for (final r in f.fridgeRequired)
-        if (!askedIds.contains('${r['ingredient_id']}')) r,
+        if (!askedIds.contains('${r['ingredient_id']}') && !knownIds.contains('${r['ingredient_id']}')) r,
+      ...known,
       ...asked,
     ];
-    final photoConfirmed = asking ? {for (final r in f.fridgeRequired) '${r['ingredient_id']}'}.difference(askedIds) : <String>{};
-    final settled = photoConfirmed.length + asked.where((a) => const {'y', 'n', 'w'}.contains(_ans['${a['ingredient_id']}'])).length;
+    final photoConfirmed =
+        asking ? {for (final r in f.fridgeRequired) '${r['ingredient_id']}'}.difference(askedIds).difference(knownIds) : <String>{};
+    final settled =
+        photoConfirmed.length + knownIds.length + asked.where((a) => const {'y', 'n', 'w'}.contains(_ans['${a['ingredient_id']}'])).length;
+    final stockNote = stockStatusNote(stock.status);
     final total = all.length;
     final need = total - settled;
     final pantry = [for (final a in asked) if (a['pantry'] == true) a];
-    final missing = [for (final a in asked) if (_ans['${a['ingredient_id']}'] == 'n' || _ans['${a['ingredient_id']}'] == 'w') '${a['name']}'];
     final reasonNote = asking ? confirmReasonText(s.pending!['reason']) : null;
-    final ready = asking && asked.every((a) => const {'y', 'n', 'w'}.contains(_ans['${a['ingredient_id']}']));
+    final ready = asking && asked.isNotEmpty &&
+        asked.every((a) => const {'y', 'n', 'w'}.contains(_ans['${a['ingredient_id']}']));
+    final missingNames = [
+      for (final item in asked)
+        if (_ans['${item['ingredient_id']}'] == 'n') ingredientLabelOf(item),
+    ];
+    final omittedNames = [
+      for (final item in asked)
+        if (_ans['${item['ingredient_id']}'] == 'w') ingredientLabelOf(item),
+    ];
+    final continueLabel = switch ((ready, missingNames.isNotEmpty, omittedNames.isNotEmpty)) {
+      (false, _, _) => '확인이 필요한 재료가 남았어요',
+      (true, true, true) => '부족·제외 재료 확인하고 계속하기',
+      (true, true, false) => '${missingNames.join('·')} 부족 확인하고 계속하기',
+      (true, false, true) => '${omittedNames.join('·')} 없이 계속하기',
+      (true, false, false) => '확인한 재료로 계속하기',
+    };
 
     return Column(children: [
       Expanded(
@@ -208,12 +244,21 @@ class _CheckViewState extends State<CheckView> {
           ),
           const SizedBox(height: 12),
           if (!asking) _photoCard(AppScope.of(context)),
+          if (stockNote != null) ...[
+            NoticeCard(title: stockNote.$1, body: stockNote.$2),
+            const SizedBox(height: 12),
+          ],
           // 사진 확인을 못 한 이유가 있으면 그 이유로 안내하고(#210), 없으면 마지막 확인 안내를 쓴다
           if (reasonNote != null) ...[
             NoticeCard(title: reasonNote.$1, body: reasonNote.$2),
             const SizedBox(height: 12),
           ] else if (asking && s.pending!['final'] == true) ...[
-            const NoticeCard(title: '마지막 확인이에요', body: '사진으로 찾지 못한 재료를 직접 골라 주세요. 모르면 "이 재료 없이"를 고를 수 있어요.'),
+            // 사진 판독 결과가 있는 재료가 하나도 없으면(사진 없이 확인하는 대체 메뉴 재료 등) 사진 문구를 쓰지 않는다(#328 R2 V1)
+            NoticeCard(
+                title: '마지막 확인이에요',
+                body: asked.any((a) => a['source'] == 'photo' && a['status'] != null)
+                    ? '사진으로 찾지 못한 재료를 직접 골라 주세요. 모르면 "이 재료 없이"를 고를 수 있어요.'
+                    : '있어요/없어요를 눌러 주세요. 모르면 "이 재료 없이"를 고를 수 있어요.'),
             const SizedBox(height: 12),
           ],
           CardBox(
@@ -227,8 +272,14 @@ class _CheckViewState extends State<CheckView> {
                   Text('${all.length}가지', style: T.s(13, 18, w: FontWeight.w600, c: C.disabled)),
                 ]),
               ),
+              if (asking && asked.any((item) => item['pantry'] != true))
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Text('있는 재료를 체크하고, 없는 재료만 ‘없어요’를 골라 주세요.'),
+                ),
               for (final it in all)
-                if (it['pantry'] != true || !asking) _row(it, asking, photoConfirmed),
+                if (it['pantry'] != true || !asking || knownIds.contains('${it['ingredient_id']}'))
+                  _row(it, asking, photoConfirmed, known: knownIds),
             ]),
           ),
           if (pantry.isNotEmpty) ...[
@@ -247,7 +298,7 @@ class _CheckViewState extends State<CheckView> {
                     _pill(
                       pantry.every((p) => _ans['${p['ingredient_id']}'] == 'y') ? '모두 있어요 ✓' : '모두 있어요',
                       pantry.every((p) => _ans['${p['ingredient_id']}'] == 'y'),
-                      () => setState(() {
+                      widget.runner.sending ? null : () => setState(() {
                         for (final p in pantry) {
                           _ans['${p['ingredient_id']}'] = 'y';
                         }
@@ -257,6 +308,16 @@ class _CheckViewState extends State<CheckView> {
                 ),
                 for (final p in pantry) _row(p, true, const {}, compact: true),
               ]),
+            ),
+          ],
+          // 사진 확인은 보조 선택지(#331). 이 응답에는 items를 넣지 않는다(R2 #330)
+          if (stock.photoOption) ...[
+            const SizedBox(height: 12),
+            NoticeCard(
+              title: '사진으로 확인하고 싶다면',
+              body: '냉장고 사진을 찍으면 재료가 있는지 사진으로 확인해요.',
+              secondary: '냉장고 사진으로 확인하기',
+              onSecondary: widget.runner.sending ? null : () => widget.runner.respond('confirm_ingredients', usePhotoAnswer, onlyVersion: s.version),
             ),
           ],
           if (widget.runner.error != null && !widget.runner.error!.isTimeoutOrNetwork) ...[
@@ -274,9 +335,7 @@ class _CheckViewState extends State<CheckView> {
         padding: EdgeInsets.fromLTRB(20, 12, 20, 12 + (widget.asTab ? 0 : MediaQuery.paddingOf(context).bottom)),
         child: asking
             ? Btn(
-                ready
-                    ? (missing.isEmpty ? '이 재료로 계속하기' : '${missing.join('·')} 없이 계속하기')
-                    : '확인이 필요한 재료가 남았어요',
+                continueLabel,
                 busy: widget.runner.sending,
                 onTap: ready ? _submit : null,
               )
@@ -354,64 +413,126 @@ class _CheckViewState extends State<CheckView> {
   }
 
   Future<void> _submit() async {
-    final items = <Json>[
-      for (final a in asked)
-        switch (_ans['${a['ingredient_id']}']) {
-          'w' => {'ingredient_id': a['ingredient_id'], 'without': true},
-          final v => {'ingredient_id': a['ingredient_id'], 'present': v == 'y'},
-        }
-    ];
-    await widget.runner.respond('confirm_ingredients', {'items': items});
+    final version = s.version;
+    final items = <Json>[];
+    for (final item in asked) {
+      final id = item['ingredient_id'];
+      switch (_ans['$id']) {
+        case 'y':
+          items.add({'ingredient_id': id, 'present': true});
+        case 'n':
+          items.add({'ingredient_id': id, 'present': false});
+        case 'w':
+          items.add({'ingredient_id': id, 'without': true});
+        default:
+          return;
+      }
+    }
+    if (items.isEmpty) return;
+    await widget.runner.respond('confirm_ingredients', {'items': items}, onlyVersion: version);
   }
 
-  Widget _row(Json it, bool asking, Set<String> photoConfirmed, {bool compact = false}) {
+  Widget _row(Json it, bool asking, Set<String> photoConfirmed, {bool compact = false, Set<String> known = const {}}) {
     final id = '${it['ingredient_id']}';
-    final name = '${it['name'] ?? id}';
+    final name = ingredientLabelOf(it);
     final isAsked = asking && asked.any((a) => a['ingredient_id'] == id);
     final ans = _ans[id];
     final (fb, fc) = ingredientColors(name);
+    final stock = StockInfo.from(it['stock']);
+    // 부모가 이미 고른 재료는 고른 답으로 안내한다('아직 확인하지 않았어요'가 남지 않게, #328 R2 V1)
+    final answered = isAsked
+        ? switch (ans) {
+            'y' => '있어요로 확인했어요',
+            'n' => '없어요로 답했어요',
+            'w' => '이 재료 없이 추천받아요',
+            _ => null,
+          }
+        : null;
     final String status;
-    if (photoConfirmed.contains(id)) {
+    if (answered != null) {
+      status = answered;
+    } else if (known.contains(id)) {
+      status = stockKnownText(stock, DateTime.now());
+    } else if (photoConfirmed.contains(id)) {
       status = '사진에서 확인했어요';
     } else if (!asking) {
       status = '사진 확인 전';
+    } else if (stock != null) {
+      status = stockAskText(stock, DateTime.now());
     } else if (it['source'] == 'manual') {
       status = it['pantry'] == true ? '기본 양념' : '사진 없이 확인해요';
     } else {
-      status = it['status'] == 'uncertain' ? '사진에서 잘 안 보여요' : '사진에서 찾지 못했어요';
+      status = switch (it['status']) {
+        'uncertain' => '사진에서 잘 안 보여요',
+        'not_seen' => '사진에서 찾지 못했어요',
+        _ => '아직 확인하지 않았어요',
+      };
     }
     return Container(
       padding: EdgeInsets.symmetric(vertical: compact ? 10 : 14),
       decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          if (!compact) ...[
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(color: fb, borderRadius: BorderRadius.circular(12)),
-              child: Center(child: Ic(ingredientIconFor(name), color: fc)),
+        if (isAsked) ...[
+          Row(children: [
+            Expanded(
+              child: Material(
+                color: Colors.transparent,
+                child: CheckboxListTile(
+                  key: ValueKey('ingredient-present:$id'),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: Row(children: [
+                    if (!compact) ...[
+                      Ic(ingredientIconFor(name), color: fc, size: 20),
+                      const SizedBox(width: 8),
+                    ],
+                    Expanded(child: Text(name, style: T.s(compact ? 15 : 17, 24, w: FontWeight.w600))),
+                  ]),
+                  subtitle: !compact || ans == null || ans == 'u'
+                      ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          if (ans == null || ans == 'u')
+                            Text('확인 필요', style: T.s(13, 19.5, c: C.redDeep)),
+                          if (!compact) Text(status, style: T.c13m),
+                        ])
+                      : null,
+                  value: ans == 'y',
+                  onChanged: widget.runner.sending
+                      ? null
+                      : (selected) => setState(() {
+                            if (selected == true) {
+                              _ans[id] = 'y';
+                            } else {
+                              _ans.remove(id);
+                            }
+                          }),
+                ),
+              ),
             ),
-            const SizedBox(width: 10),
-          ],
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name, style: T.s(compact ? 15 : 17, 24, w: FontWeight.w600)),
-              if (!compact)
-                Text(status,
-                    style: T.s(13, 18, w: isAsked && ans == null ? FontWeight.w600 : FontWeight.w400, c: isAsked && ans == null ? C.redDeep : C.mute)),
-            ]),
-          ),
-          if (photoConfirmed.contains(id))
-            const Pill('있어요', kind: ChipKind.good)
-          else if (isAsked)
-            Seg3(
-              label: '$name 있는지',
-              selected: ans == 'w' ? null : ans,
-              items: const [('y', '있어요', C.good), ('n', '없어요', C.danger), ('u', '모름', C.blue)],
-              onTap: (v) => setState(() => _ans[id] = v),
+            const SizedBox(width: 6),
+            _pill('없어요', ans == 'n', widget.runner.sending ? null : () => setState(() => _ans[id] = 'n')),
+            const SizedBox(width: 4),
+            _pill('모름', ans == 'u' || ans == 'w', widget.runner.sending ? null : () => setState(() => _ans[id] = 'u')),
+          ]),
+        ] else
+          Row(children: [
+            if (!compact) ...[
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: fb, borderRadius: BorderRadius.circular(12)),
+                child: Center(child: Ic(ingredientIconFor(name), color: fc)),
+              ),
+              const SizedBox(width: 10),
+            ],
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(name, style: T.s(compact ? 15 : 17, 24, w: FontWeight.w600)),
+                if (!compact) Text(status, style: T.c13m),
+              ]),
             ),
-        ]),
+            if (photoConfirmed.contains(id) || known.contains(id))
+              const Pill('있어요', kind: ChipKind.good),
+          ]),
         if (isAsked && (ans == 'u' || ans == 'w'))
           Container(
             margin: const EdgeInsets.only(top: 10),
@@ -423,7 +544,7 @@ class _CheckViewState extends State<CheckView> {
               const SizedBox(height: 8),
               Tap(
                 label: ans == 'w' ? '다시 고르기' : '이 재료 없이 추천받기',
-                onTap: () => setState(() => _ans[id] = ans == 'w' ? 'u' : 'w'),
+                onTap: widget.runner.sending ? null : () => setState(() => _ans[id] = ans == 'w' ? 'u' : 'w'),
                 child: Text(ans == 'w' ? '다시 고르기' : '바로 확인하기 어려우면: 이 재료 없이 추천받기',
                     style: T.s(14, 20, w: FontWeight.w700, c: C.blue).copyWith(decoration: TextDecoration.underline)),
               ),
@@ -433,7 +554,7 @@ class _CheckViewState extends State<CheckView> {
     );
   }
 
-  Widget _pill(String t, bool on, VoidCallback f) => Tap(
+  Widget _pill(String t, bool on, VoidCallback? f) => Tap(
         onTap: f,
         label: t,
         child: Container(
@@ -451,6 +572,10 @@ class _CheckViewState extends State<CheckView> {
 }
 
 // ───────────────── A7 대체 메뉴·장보기 ─────────────────
+
+/// 장보기 선택지 설명: 마지막 재료 이름의 받침에 맞춰 '을/를'을 붙인다(#328 R2 V1, 예: '다진 마늘을 사서 원래 메뉴로').
+String alternativeBuyLine(List<String> names) =>
+    names.isEmpty ? '필요한 재료를 사서 원래 메뉴로' : '${names.join(', ')}${josaEulReul(names.last)} 사서 원래 메뉴로';
 
 class _AlternativeView extends StatefulWidget {
   const _AlternativeView({super.key, required this.flow, required this.runner});
@@ -472,7 +597,7 @@ class _AlternativeViewState extends State<_AlternativeView> {
   Widget build(BuildContext context) {
     final s = widget.runner.snap!;
     final opts = [for (final o in (s.pending!['options'] as List)) Json.from(o as Map)];
-    final names = {for (final r in widget.flow.fridgeRequired) '${r['ingredient_id']}': '${r['name']}'};
+    final names = {for (final r in widget.flow.fridgeRequired) '${r['ingredient_id']}': ingredientLabelOf(r)};
     return Column(children: [
       Expanded(
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
@@ -507,8 +632,10 @@ class _AlternativeViewState extends State<_AlternativeView> {
                       Text(o['type'] == 'shopping' ? '사 올게요' : '${o['name']}', style: T.t16),
                       Text(
                         o['type'] == 'shopping'
-                            ? '${[for (final i in (o['items'] as List? ?? const [])) names['$i'] ?? '$i'].join(', ')}를 사서 원래 메뉴로'
-                            : '${o['child_tip'] ?? ''}',
+                            ? alternativeBuyLine([for (final i in (o['items'] as List? ?? const [])) i is Map ? ingredientLabel(i['ingredient_id'], i['name'] ?? names[i['ingredient_id']]) : names['$i'] ?? ingredientLabel(i)])
+                            : o['drops_sides'] == true
+                                ? '메인을 바꾸면 담아 둔 반찬은 빠져요.'
+                                : '${o['child_tip'] ?? ''}',
                         style: T.c13m,
                       ),
                       if (o['type'] == 'menu' && (o['ask_count'] as num? ?? 0) > 0) ...[
@@ -547,23 +674,60 @@ class _AlternativeViewState extends State<_AlternativeView> {
 
 // ───────────────── A8 성분 확인 ─────────────────
 
-class _ResolveView extends StatefulWidget {
-  const _ResolveView({super.key, required this.flow, required this.runner, required this.mock});
-  final DinnerFlow flow;
+class ResolveView extends StatefulWidget {
+  const ResolveView({super.key, required this.runner});
+
   final JobRunner runner;
-  final bool mock;
+
   @override
-  State<_ResolveView> createState() => _ResolveViewState();
+  State<ResolveView> createState() => _ResolveViewState();
 }
 
-class _ResolveViewState extends State<_ResolveView> {
+class _ResolveViewState extends State<ResolveView> {
   final Map<String, String> _res = {};
 
   @override
   Widget build(BuildContext context) {
-    final s = widget.runner.snap!;
-    final items = [for (final x in (s.pending!['items'] as List)) Json.from(x as Map)];
-    final ready = items.every((i) => _res.containsKey('${i['ingredient_id']}'));
+    final snapshot = widget.runner.snap;
+    if (snapshot == null || snapshot.pendingType != 'resolve_ingredients') {
+      return const SizedBox.shrink();
+    }
+    final items = [for (final x in snapshot.pending!['items'] as List) Json.from(x as Map)];
+    final groups = <Object, List<Json>>{};
+    for (final item in items) {
+      final (product, hash) = _labelIdentity(item);
+      final key = product != null && hash != null ? (product, hash) : item['ingredient_id'] as String;
+      (groups[key] ??= []).add(item);
+    }
+    final hashesByProduct = <String, Set<String?>>{};
+    for (final item in items) {
+      final (product, hash) = _labelIdentity(item);
+      if (product != null) (hashesByProduct[product] ??= {}).add(hash);
+    }
+    final bulk = items.where((item) {
+      final (product, hash) = _labelIdentity(item);
+      return hash != null && hashesByProduct[product]?.length == 1 &&
+          _canConfirmMock(item) && !_res.containsKey(item['ingredient_id']);
+    }).toList();
+    final unanswered = items.where((item) => !_res.containsKey(item['ingredient_id']));
+    final bulkChoices = [
+      for (final (value, label) in const [
+        ('exclude', '남은 재료 모두 빼기'),
+        ('unresolved', '남은 재료 모두 모르겠어요'),
+      ])
+        (
+          value,
+          label,
+          unanswered
+              .where((item) => (item['allowed'] as List? ?? const []).contains(value))
+              .map((item) => item['ingredient_id'] as String)
+              .toList(),
+        ),
+    ].where((choice) => choice.$3.length > 1).toList();
+    final ready = items.isNotEmpty && items.every((item) => _res.containsKey(item['ingredient_id']));
+    final canSendBulk = bulk.isNotEmpty &&
+        _res.values.every((value) => value == 'label_checked_ok') &&
+        items.every((item) => bulk.contains(item) || _res.containsKey(item['ingredient_id']));
     return Column(children: [
       Expanded(
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
@@ -571,97 +735,186 @@ class _ResolveViewState extends State<_ResolveView> {
           const SizedBox(height: 6),
           Text('제품 포장의 표시를 직접 보고 골라 주세요. 등록된 알레르기 재료는 여기서 해제할 수 없어요.', style: T.c13m),
           const SizedBox(height: 16),
-          for (final it in items) ...[_item(it), const SizedBox(height: 12)],
-          if (widget.runner.error != null) NoticeCard(title: widget.runner.error!.userMessage, tone: ChipKind.warn),
+          if (bulkChoices.isNotEmpty) ...[
+            Text('아직 고르지 않은 재료에만 적용해요.', style: T.c13m),
+            const SizedBox(height: 8),
+            for (final (value, label, ids) in bulkChoices) ...[
+              Btn(
+                '$label (${ids.length}개)',
+                sec: true,
+                fontSize: 15,
+                onTap: widget.runner.sending
+                    ? null
+                    : () => setState(() {
+                          for (final id in ids) {
+                            _res.putIfAbsent(id, () => value);
+                          }
+                        }),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ],
+          for (final group in groups.values) ...[_productCard(group), const SizedBox(height: 12)],
+          if (bulk.isNotEmpty && !canSendBulk) ...[
+            Text(
+              '묶어서 확인할 재료: ${bulk.map(ingredientCheckLabelOf).join(' · ')}',
+              style: T.c13m,
+            ),
+            const SizedBox(height: 8),
+            Btn(
+              '위 시연용 성분표를 모두 확인했어요',
+              sec: true,
+              onTap: widget.runner.sending
+                  ? null
+                  : () => setState(() {
+                        for (final item in bulk) {
+                          _res.putIfAbsent(item['ingredient_id'] as String, () => 'label_checked_ok');
+                        }
+                      }),
+            ),
+          ],
+          if (widget.runner.error case final error?) NoticeCard(title: error.userMessage, tone: ChipKind.warn),
         ]),
       ),
       Padding(
         padding: EdgeInsets.fromLTRB(20, 12, 20, 12 + MediaQuery.paddingOf(context).bottom),
-        child: Btn(ready ? '확인 보내기' : '모든 재료를 골라 주세요', busy: widget.runner.sending, onTap: ready ? () => _send(items) : null),
+        child: Btn(
+          canSendBulk
+              ? '시연용 성분표 모두 확인하고 보내기'
+              : ready ? '확인 보내기' : '모든 재료를 골라 주세요',
+          fontSize: canSendBulk ? 15 : 17,
+          busy: widget.runner.sending,
+          onTap: canSendBulk
+              ? () {
+                  setState(() {
+                    for (final item in bulk) {
+                      _res[item['ingredient_id'] as String] = 'label_checked_ok';
+                    }
+                  });
+                  _send(items, snapshot.version);
+                }
+              : ready ? () => _send(items, snapshot.version) : null,
+        ),
       ),
     ]);
   }
 
-  /// 확인할 제품(checks[].product_id). null이면 '확인했어요'를 열지 않는다(#186).
-  String? _product(Json it) {
-    for (final c in (it['checks'] as List? ?? const [])) {
-      if (c is Map && c['product_id'] != null) return '${c['product_id']}';
-    }
-    return null;
-  }
-
-  Widget _item(Json it) {
-    final id = '${it['ingredient_id']}';
-    final name = '${it['name'] ?? id}';
-    final allowed = [for (final a in (it['allowed'] as List? ?? const [])) '$a'];
-    final product = _product(it);
-    final isMockProduct = product?.startsWith('mock:') == true;
-    // 성분표 증빙(proof_id) 발급 API가 아직 없다(#186 R6 남은 작업). 시연 Mock 제품만 mock-proof로 확인한다.
-    final canConfirmLabel = allowed.contains('label_checked_ok') && product != null && isMockProduct;
-    final (fb, fc) = ingredientColors(name);
+  Widget _productCard(List<Json> items) {
+    final (product, _) = _labelIdentity(items.first);
+    final mock = product?.startsWith('mock:') == true;
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(width: 40, height: 40, decoration: BoxDecoration(color: fb, borderRadius: BorderRadius.circular(12)), child: Center(child: Ic(ingredientIconFor(name), color: fc))),
-          const SizedBox(width: 10),
-          Expanded(child: Text(name, style: T.t16)),
-          if (isMockProduct) const SourceBadge(SourceKind.teamMock, text: 'Mock 성분표'),
-        ]),
-        const SizedBox(height: 8),
-        for (final c in (it['checks'] as List? ?? const [])) Text('· ${_checkText(Json.from(c as Map))}', style: T.c13),
-        if (checkAllergensText(it) case final hint?) ...[
-          const SizedBox(height: 4),
-          Text(hint, style: T.s(13, 19, w: FontWeight.w600, c: C.ink2)),
-        ],
-        const SizedBox(height: 4),
-        Text(
-          product == null
-              ? '어떤 제품인지 정해지지 않았어요. 표시 확인 대신 빼기·모르겠어요만 고를 수 있어요.'
-              : isMockProduct
-                  ? '시연용 가상 제품의 성분표예요(실제 성분표 확인 아님).'
-                  : '성분표 사진 등록이 준비 중이라 지금은 "확인했어요"를 고를 수 없어요.',
-          style: T.c12m,
-        ),
-        const SizedBox(height: 12),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          if (canConfirmLabel) _choice(id, 'label_checked_ok', '표시 확인했어요 · 괜찮아요'),
-          if (allowed.contains('exclude')) _choice(id, 'exclude', '이 재료 빼기'),
-          if (allowed.contains('unresolved')) _choice(id, 'unresolved', '모르겠어요'),
-        ]),
-        if (_res[id] == 'unresolved') ...[
+        if (product != null) ...[
+          if (mock) const SourceBadge(SourceKind.teamMock, text: 'Mock 성분표'),
+          Text('제품 $product', style: T.t16),
+          Text(
+            mock ? '시연용 가상 제품의 성분표예요.' : '실제 제품 성분표 증빙 등록을 준비하고 있어요.',
+            style: T.c12m,
+          ),
           const SizedBox(height: 8),
-          Text('모르겠어요를 고르면 오늘 계획은 승인하지 않고 보류돼요.', style: T.s(13, 19, c: C.redDeep)),
+        ],
+        for (final (index, item) in items.indexed) ...[
+          if (index > 0) const Divider(),
+          _ingredient(item),
         ],
       ]),
     );
   }
 
-  String _checkText(Json c) => switch (c['type']) {
+  Widget _ingredient(Json item) {
+    final id = item['ingredient_id'] as String;
+    final name = ingredientCheckLabelOf(item);
+    final allowed = item['allowed'] as List? ?? const [];
+    final (product, _) = _labelIdentity(item);
+    final (background, foreground) = ingredientColors(name);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(12)),
+          child: Center(child: Ic(ingredientIconFor(name), color: foreground)),
+        ),
+        const SizedBox(width: 10),
+        Expanded(child: Text(name, style: T.t16)),
+      ]),
+      const SizedBox(height: 8),
+      for (final check in (item['checks'] as List? ?? const []))
+        if (check is Map) Text('· ${_checkText(check)}', style: T.c13),
+      if (checkAllergensText(item) case final hint?) ...[
+        const SizedBox(height: 4),
+        Text(hint, style: T.s(13, 19, w: FontWeight.w600, c: C.ink2)),
+      ],
+      if (product == null)
+        Text('확인할 제품 표시를 특정할 수 없어요. 빼기 또는 모르겠어요를 골라 주세요.', style: T.c12m),
+      const SizedBox(height: 12),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        if (_canConfirmMock(item)) _choice(id, 'label_checked_ok', '표시 확인했어요 · 괜찮아요'),
+        if (allowed.contains('exclude')) _choice(id, 'exclude', '이 재료 빼기'),
+        if (allowed.contains('unresolved')) _choice(id, 'unresolved', '모르겠어요'),
+      ]),
+      if (_res[id] == 'unresolved') ...[
+        const SizedBox(height: 8),
+        Text('모르겠어요를 고르면 저녁 계획을 보류해요.', style: T.s(13, 19, c: C.redDeep)),
+      ],
+    ]);
+  }
+
+  String _checkText(Map check) => switch (check['type']) {
         'label_unchecked' => '제품 표시(성분표)를 아직 확인하지 않았어요',
-        'allergy_unknown' => '${c['member_alias'] ?? '가족'}의 알레르기가 \'모름\'이라 확인이 필요해요',
-        _ => '표시 정보가 서로 달라 확인이 필요해요${c['allergen'] != null ? ' (${c['allergen']})' : ''}',
+        'allergy_unknown' => '${check['member_alias'] ?? '가족'}의 알레르기가 \'모름\'이라 확인이 필요해요',
+        _ => '표시 정보가 서로 달라 확인이 필요해요${check['allergen'] != null ? ' (${check['allergen']})' : ''}',
       };
 
-  Widget _choice(String id, String v, String label) {
-    final on = _res[id] == v;
+  Widget _choice(String id, String value, String label) {
+    final selected = _res[id] == value;
     return Tap(
-      onTap: () => setState(() => _res[id] = v),
+      onTap: widget.runner.sending ? null : () => setState(() => _res[id] = value),
       label: label,
       child: Container(
         height: 40,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-            color: on ? C.ink : Colors.white, borderRadius: BorderRadius.circular(999), border: Border.all(color: on ? C.ink : C.border)),
-        child: Center(widthFactor: 1, child: Text(label, style: T.s(14, 20, w: FontWeight.w600, c: on ? Colors.white : C.ink))),
+          color: selected ? C.ink : Colors.white,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: selected ? C.ink : C.border),
+        ),
+        child: Center(
+          widthFactor: 1,
+          child: Text(label, style: T.s(14, 20, w: FontWeight.w600, c: selected ? Colors.white : C.ink)),
+        ),
       ),
     );
   }
 
-  void _send(List<Json> items) {
-    widget.runner.respond('resolve_ingredients', {
-      'items': [for (final it in items) resolutionAnswer(it, _res['${it['ingredient_id']}']!)],
-    });
+  void _send(List<Json> items, int version) {
+    widget.runner.respond(
+      'resolve_ingredients',
+      {'items': [for (final item in items) resolutionAnswer(item, _res[item['ingredient_id']]!)]},
+      onlyVersion: version,
+    );
   }
+}
+
+/// 동일한 표시인지 비교할 서버 제품 ID와 해시. 충돌하거나 모호하면 제품을 단정하지 않는다.
+(String?, String?) _labelIdentity(Json item) {
+  final labels = (item['checks'] as List? ?? const []).whereType<Map>().where((c) => c['type'] == 'label_unchecked');
+  final identities = <(String, String?)>{};
+  for (final label in labels) {
+    final product = label['product_id'];
+    final hash = label['label_hash'];
+    if (product is! String || product.trim().isEmpty) return (null, null);
+    identities.add((product, hash is String && hash.trim().isNotEmpty ? hash : null));
+  }
+  return identities.length == 1 ? identities.single : (null, null);
+}
+
+bool _canConfirmMock(Json item) {
+  final (product, _) = _labelIdentity(item);
+  final checks = item['checks'] as List? ?? const [];
+  return product?.startsWith('mock:') == true &&
+      (item['allowed'] as List? ?? const []).contains('label_checked_ok') &&
+      checks.every((check) => check is Map && check['type'] == 'label_unchecked');
 }
 
 /// 성분표에서 찾아볼 알레르기 안내(R3 PR 277: label_unchecked의 check_allergens, 예: 국간장 → 밀).
@@ -682,12 +935,7 @@ String? checkAllergensText(Json item) {
 /// A8 성분 확인 응답 한 항목(state §6). 확인함은 화면의 product_id·label_hash를 그대로 담는다(#186·#230).
 /// proof_id는 발급 API가 없어 시연 Mock 규칙(mock-proof:<재료ID>)만 쓴다.
 Json resolutionAnswer(Json item, String resolution) {
-  String? productId, labelHash;
-  for (final c in (item['checks'] as List? ?? const [])) {
-    if (c is! Map) continue;
-    productId ??= c['product_id'] as String?;
-    if (c['type'] == 'label_unchecked' && c['label_hash'] is String) labelHash ??= c['label_hash'] as String;
-  }
+  final (productId, labelHash) = _labelIdentity(item);
   return {
     'ingredient_id': item['ingredient_id'],
     'resolution': resolution,
@@ -734,6 +982,7 @@ class _ApproveView extends StatelessWidget {
                   ]),
                 ),
               ]),
+              ...sideDishLabels(p['side_dishes']),
               if (menu['child_tip'] != null) ...[
                 const SizedBox(height: 12),
                 Container(
@@ -796,13 +1045,18 @@ class _ApproveView extends StatelessWidget {
 
 // ───────────────── A4a 대체 상품 ─────────────────
 
-/// 대체 상품 출처 배지(PR 297 리뷰). 시연용 제휴 상품(partner_mock)을 실제 제휴 상품처럼 보이지 않게 한다.
-/// team_mock은 팀 Mock, 그 밖에 mock이 들어간 출처도 Mock으로 표시하고, 나머지만 제휴 상품으로 표시한다.
+/// 서버가 실제 제휴 상품으로 정한 출처 값. 아직 실제 제휴 API가 없어 비어 있다(값 목록은 이슈 112에서 정리 예정).
+const livePartnerSources = <String>{};
+
+/// 대체 상품 출처 배지(PR 297 리뷰, PR 303 후속 리뷰). 시연용 상품을 실제 제휴 상품처럼 보이지 않게 한다.
+/// team_mock은 팀 Mock, mock이 들어간 출처(partner_mock 등)는 시연용 제휴 상품(Mock),
+/// [livePartnerSources]에 있는 값만 제휴 상품이고, 없거나 모르는 값은 출처 미확인으로 표시한다. 대소문자·앞뒤 공백은 무시한다.
 (SourceKind, String) substituteSourceBadge(Object? source) {
-  final s = '${source ?? ''}';
+  final s = '${source ?? ''}'.trim().toLowerCase();
   if (s == 'team_mock') return (SourceKind.teamMock, '팀 Mock');
   if (s.contains('mock')) return (SourceKind.mock, '시연용 제휴 상품(Mock)');
-  return (SourceKind.live, '제휴 상품');
+  if (livePartnerSources.contains(s)) return (SourceKind.live, '제휴 상품');
+  return (SourceKind.pending, '출처 미확인');
 }
 
 class SubstituteView extends StatelessWidget {

@@ -96,11 +96,8 @@ def test_weekly_balance_uses_confirmed_lunch_and_confirmed_dinner(records_api, m
 
     dinners = Mock(return_value=[dinner(5, True), dinner(6, None), dinner(7, True, "other")])
     monkeypatch.setattr(meal_records, "read_meal_records", dinners)
-    monkeypatch.setattr(
-        meal_records,
-        "read_meal_source",
-        Mock(return_value=(1, MealSource("daycare", "원", "photo:원"))),
-    )
+    child_source = Mock(return_value=(1, MealSource("daycare", "원", "photo:원")))
+    monkeypatch.setattr(meal_records, "read_child_meal_source", child_source)
     schedules = Mock(
         return_value=[
             {
@@ -147,6 +144,8 @@ def test_weekly_balance_uses_confirmed_lunch_and_confirmed_dinner(records_api, m
     schedules.assert_called_once_with(
         connection, household_id=hid, source_id="photo:원", start=first, end=end, meal="lunch"
     )
+    # The lunch follows this child's own institution.
+    child_source.assert_called_once_with(connection, household_id=hid, child_id=child)
 
 
 def test_future_week_does_not_count_unrecorded_days(records_api, monkeypatch):

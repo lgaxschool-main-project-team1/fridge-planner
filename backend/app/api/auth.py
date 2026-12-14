@@ -27,6 +27,12 @@ from app.auth.membership_reader import (
     HouseholdRole,
     read_memberships_by_user_id,
 )
+from app.auth.refresh_store import (
+    InvalidRefreshToken,
+    issue_refresh_session,
+    revoke_refresh_session,
+    rotate_refresh_token,
+)
 from app.db.connection import open_mysql
 
 router = APIRouter(prefix="/v1", tags=["auth"])
@@ -65,6 +71,14 @@ class LoginResult(BaseModel):
     access_token: str
     token_type: Literal["bearer"] = "bearer"
     expires_in: int = ACCESS_TOKEN_TTL_SECONDS
+    # Keeps this device signed in. Store it only in the device's secure storage.
+    refresh_token: str
+
+
+class RefreshTokenRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+
+    refresh_token: str = Field(pattern=r"^[A-Za-z0-9_-]{43}$")
 
 
 class HouseholdResponse(BaseModel):
@@ -168,13 +182,46 @@ def login_with_kakao(request: KakaoLoginRequest, response: Response) -> LoginRes
         )
         with open_mysql() as connection:
             user_id = finish_kakao_login(connection, identity, request.nonce)
+            refresh_token = issue_refresh_session(connection, user_id)
     except (InvalidKakaoToken, InvalidKakaoLoginNonce):
         return _auth_error(401, "KAKAO_LOGIN_REJECTED", "카카오 로그인을 다시 시작해 주세요.")
     except (KakaoKeysUnavailable, MySQLError, OSError, KeyError, ValueError) as error:
         raise AuthUnavailable from error
 
     response.headers["Cache-Control"] = "no-store"
-    return LoginResult(access_token=tokens.issue(user_id))
+    return LoginResult(access_token=tokens.issue(user_id), refresh_token=refresh_token)
+
+
+@router.post("/auth/refresh", response_model=LoginResult, responses=documented_errors(401, 503))
+def refresh_login(request: RefreshTokenRequest, response: Response) -> LoginResult | JSONResponse:
+    """Use this device's refresh token once and return a new access token and refresh token."""
+    tokens = _configured_access_tokens()
+    try:
+        with open_mysql() as connection:
+            result = rotate_refresh_token(
+                connection, request.refresh_token, rotation_key=tokens.refresh_rotation_key()
+            )
+    except InvalidRefreshToken:
+        return _auth_error(401, "REFRESH_REJECTED", "다시 로그인해 주세요.")
+    except (MySQLError, OSError, KeyError, ValueError) as error:
+        raise AuthUnavailable from error
+
+    response.headers["Cache-Control"] = "no-store"
+    return LoginResult(
+        access_token=tokens.issue(result.user_id), refresh_token=result.refresh_token
+    )
+
+
+@router.post("/auth/logout", status_code=204, responses=documented_errors(503))
+def logout(request: RefreshTokenRequest) -> Response:
+    """End this device's session. Unknown or already ended tokens also return 204."""
+    try:
+        with open_mysql() as connection:
+            revoke_refresh_session(connection, request.refresh_token)
+    except (MySQLError, OSError, KeyError, ValueError) as error:
+        raise AuthUnavailable from error
+
+    return Response(status_code=204, headers={"Cache-Control": "no-store"})
 
 
 @router.get("/me", response_model=CurrentUser, responses=documented_errors(401, 503))

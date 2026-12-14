@@ -1,4 +1,6 @@
+import json
 from contextlib import nullcontext
+from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 from unittest.mock import Mock
@@ -8,6 +10,7 @@ import pytest
 from pymysql.err import OperationalError
 
 from app.db.households.consents import ConsentChoices, ConsentState
+from app.tools import fridge_vision
 from app.tools.errors import VisionUnavailable
 from app.tools.images import fridge
 
@@ -149,3 +152,14 @@ def test_photo_and_consent_are_checked_again_before_provider_call(
     assert key.call_count == (1 if consent_revoked else 2)
     provider.assert_not_called()
     s3.get_object.assert_called_once_with(Bucket="fixture-bucket", Key="images/fridge/one")
+
+
+def test_runtime_fridge_prompt_matches_reviewed_doc_and_f01_manifest():
+    vision_docs = Path(__file__).resolve().parents[4] / "docs" / "vision"
+    smoke = vision_docs / "f01-smoke"
+    manifest = json.loads((smoke / "f01_smoke_inputs.json").read_text(encoding="utf-8"))
+    document = (smoke / manifest["prompt_path"]).read_text(encoding="utf-8")
+
+    assert sha256(document.encode("utf-8")).hexdigest() == manifest["prompt_sha256"]
+    section = document.split("### Vision 프롬프트", 1)[1].split("### R2·R3 연동과 평가", 1)[0]
+    assert fridge_vision._PROMPT == section.strip()

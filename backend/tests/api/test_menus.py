@@ -162,6 +162,7 @@ def test_detail_shows_recipe_and_keeps_unverified_product_checks_blocked(menu_ap
     )
     assert data["confirmation"]["status"] == "not_confirmed"
     assert client.get(path, params={"version": 2}).status_code == 409
+    assert client.get(path).json() == data
     assert client.get(path.replace("F3065", "C001"), params={"version": 1}).status_code == 404
 
 
@@ -222,3 +223,33 @@ def test_saved_favorites_sort_and_filter_before_paging(menu_api, monkeypatch):
     assert by_name["menu_id"] == "F3065" and by_name["favorite"] is False
     detail = client.get(f"{path}/F0673", params={"version": 1}).json()
     assert detail["favorite"] is True
+
+
+def test_child_split_query_and_fields_reach_the_api(menu_api):
+    # #315 review (R6): the field is required, so a Tool item without it would be a 500.
+    client, household_id, _ = menu_api
+    path = f"/v1/households/{household_id}/menus"
+    items = client.get(path).json()["items"]
+    assert items and all(item["child_split"] in ("together", "split", "pending") for item in items)
+    for status in ("together", "split", "pending"):
+        body = client.get(path, params={"child_split": status}).json()
+        assert all(item["child_split"] == status for item in body["items"])
+        assert body["total"] == sum(item["child_split"] == status for item in items)
+    assert client.get(path, params={"child_split": "mild"}).status_code == 422
+    detail = client.get(f"{path}/F3065", params={"version": 1}).json()
+    assert detail["child_split"] in ("together", "split", "pending")
+
+
+def test_reviewed_menu_detail_includes_versioned_recipe_steps(menu_api):
+    client, household_id, _ = menu_api
+    path = f"/v1/households/{household_id}/menus"
+    menu = client.get(path).json()["items"][0]
+    result = client.get(f"{path}/{menu['menu_id']}", params={"version": menu["version"]})
+
+    assert result.status_code == 200
+    detail = result.json()
+    assert set(detail["steps"]) == {"common", "adult", "child", "split"}
+    steps = detail["steps"]["common"] + detail["steps"]["adult"] + detail["steps"]["child"]
+    assert steps
+    assert all(set(step) == {"no", "text"} and step["text"] for step in steps)
+    assert detail["cooking_confirmed"] == menu["cooking_confirmed"]

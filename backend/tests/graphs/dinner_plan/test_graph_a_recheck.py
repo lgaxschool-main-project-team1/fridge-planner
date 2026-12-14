@@ -495,6 +495,29 @@ def test_approved_result_uses_final_recheck_for_graph_b(challenge_vegetable, foo
 
 
 @pytest.mark.parametrize(
+    ("vegetable", "guide", "expected"),
+    [
+        (
+            "브로콜리",
+            {"form": "데친 송이 2~3개", "prep": "2~3분 데친다", "serve": "따로 놓는다", "x": "y"},
+            {"form": "데친 송이 2~3개", "prep": "2~3분 데친다", "serve": "따로 놓는다"},
+        ),
+        ("브로콜리", {"form": " ", "prep": 3}, None),
+        ("브로콜리", "데친다", None),
+        (None, {"form": "데친 송이 2~3개"}, None),
+    ],
+)
+def test_approved_result_carries_only_a_valid_challenge_guide(vegetable, guide, expected):
+    # #375 R3 review: the parent sees how to prepare the challenge piece after approval.
+    final = {**plan_ok(), "challenge_vegetable": vegetable, "challenge_guide": guide}
+    _, runner, job = at_approval(rechecks=[plan_ok(), final])
+
+    job = reply(runner, job, {"approved": True})
+
+    assert job.result["challenge_guide"] == expected
+
+
+@pytest.mark.parametrize(
     ("served", "vegetable", "groups"),
     [
         ({"name": None, "challenge_vegetable": " ", "food_groups": None}, None, []),
@@ -781,6 +804,7 @@ def test_a7_uses_latest_household_allergies(monkeypatch, through_a8):
                 **base_conditions(),
                 "allergy_status": "known",
                 "allergies": next(snapshots),
+                "confirmed_menus": {"C002": len(lookups)},
             },
             "school_source_id": None,
         }
@@ -803,6 +827,7 @@ def test_a7_uses_latest_household_allergies(monkeypatch, through_a8):
     assert job.result["reason"] == "no_safe_menu"
     (alternative,) = tools.a7_calls
     assert alternative["conditions"]["allergies"] == ["대두"]
+    assert alternative["conditions"]["confirmed_menus"] == {"C002": len(lookups)}
     if through_a8:
         (recheck,) = tools.a8_calls
         assert recheck["conditions"]["allergies"] == ["밀"]
@@ -886,3 +911,27 @@ def test_a9_keeps_only_the_vegetable_the_menu_was_chosen_for(monkeypatch, at_a1,
     assert (job.status, job.result_status) == ("done", "approved")
     assert tools.a8_calls[-1]["conditions"].get("challenge", {}).get("vegetable") == served
     assert job.result["challenge_vegetable"] == served
+
+
+def test_data_reviewed_menu_reaches_approval_with_the_switch_on(monkeypatch, tmp_path, seed):
+    """#375 review: a data-reviewed main chosen at A1 passes A8 and A9 (switch on)."""
+    import copy
+
+    from conftest import make_catalog
+    from test_menu_list import REVIEW
+
+    combos = copy.deepcopy(list(seed.combos))
+    for combo in combos:
+        combo["data_review"] = copy.deepcopy(REVIEW)
+        combo["menu_class"] = {**(combo.get("menu_class") or {}), "course": "main"}
+    catalog = make_catalog(tmp_path, combos)
+    assert not catalog.published(("verified",))
+    monkeypatch.setenv("ONEEAT_DINNER_REVIEWED_MENUS", "on")
+    tools = R3Tools(catalog, base_conditions(product_labels=all_labels(catalog)))
+
+    runner, job = real_recheck(tools)
+    assert job.pending["kind"] == "approve_plan"
+    job = reply(runner, job, {"approved": True})
+
+    assert (job.status, job.result_status) == ("done", "approved")
+    assert job.result["challenge_vegetable"] == "브로콜리"

@@ -55,6 +55,7 @@ class Ingredient(PlanResponseModel):
 
 class IngredientCheck(PlanResponseModel):
     ingredient_id: str
+    name: str | None = None
     present: bool | None = None
     without: bool | None = None
 
@@ -83,10 +84,26 @@ class DinnerPlanPage(PlanResponseModel):
     next_cursor: str | None
 
 
+class SideDish(Menu):
+    place: Literal["soup", "vegetable", "kimchi"]
+    child_tip: str | None = None
+
+
+class ChallengeGuide(PlanResponseModel):
+    """How to shape, prepare and serve today's challenge vegetable (#375)."""
+
+    form: str | None = None
+    prep: str | None = None
+    serve: str | None = None
+
+
 class DinnerPlanDetail(DinnerPlanItem):
+    side_dishes: list[SideDish] | None = None
+    stock_recipe_use_supported: bool = True
     approved_by: str
     child_tip: str | None = None
     challenge_vegetable: str | None = None
+    challenge_guide: ChallengeGuide | None = None
     food_groups: list[str]
     basis_servings: Portion | None = None
     ingredients: list[Ingredient] | None = None

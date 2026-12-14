@@ -198,6 +198,11 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "6.0.0"
+  flutter_localizations:
+    dependency: "direct main"
+    description: flutter
+    source: sdk
+    version: "0.0.0"
   flutter_plugin_android_lifecycle:
     dependency: transitive
     description:
@@ -360,6 +365,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.2.2"
+  intl:
+    dependency: transitive
+    description:
+      name: intl
+      sha256: "1ca20c894b1717686a2319b8548763d812bc0aabdac580420a44c5178c57a867"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.20.3"
   jni:
     dependency: transitive
     description:
@@ -413,6 +426,22 @@ packages:
     description:
       name: kakao_flutter_sdk_common
       sha256: "0fe6de9dbf5b2c6f224b3054bc24246c8dce0ac20bae65cfb8b3535e7f3c6dbf"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.1.0"
+  kakao_flutter_sdk_share:
+    dependency: "direct main"
+    description:
+      name: kakao_flutter_sdk_share
+      sha256: "806e2796661a3969d7dd4e5f43377767a43172e5a1aab434708cb786394579cc"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.1.0"
+  kakao_flutter_sdk_template:
+    dependency: transitive
+    description:
+      name: kakao_flutter_sdk_template
+      sha256: cf96e6e6e8a329b2431cbc0ee475fff2157b9e20de833bcf492449279f39bfd6
       url: "https://pub.dev"
     source: hosted
     version: "2.1.0"

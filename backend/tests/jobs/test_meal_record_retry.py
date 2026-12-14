@@ -14,9 +14,16 @@ def test_transient_error_retries_same_job(monkeypatch, code):
     monkeypatch.setattr(meal_records, "_save_meal_record_once", save)
     monkeypatch.setattr(meal_records.time, "sleep", sleep)
 
-    assert meal_records.save_meal_record(record, "job") is record
+    cleanup = {"rejected-photo": None}
+    rejected = frozenset(cleanup)
+    assert (
+        meal_records.save_meal_record(
+            record, "job", photo_cleanup=cleanup, rejected_photo_ids=rejected
+        )
+        is record
+    )
     assert save.call_count == 3
-    assert all(call.args == (record, "job", None) for call in save.call_args_list)
+    assert all(call.args == (record, "job", cleanup, rejected) for call in save.call_args_list)
     assert [call.args for call in sleep.call_args_list] == [(0.2,), (0.4,)]
 
 

@@ -14,7 +14,7 @@ from pymysql.err import MySQLError
 from app.api.auth import AuthenticatedUser, get_authenticated_user
 from app.api.errors import api_error, documented_errors
 from app.db.connection import open_mysql
-from app.db.households.meal_source import read_meal_source
+from app.db.households.meal_source import read_child_meal_source
 from app.db.meal_records import (
     MealRecordChildNotFound,
     read_calendar_records,
@@ -205,7 +205,10 @@ def get_weekly_balance(
             require_meal_record_child(connection, household_id, child_id)
             if first <= through:
                 dinners = read_meal_records(connection, household_id, child_id, first, through)
-                _, source = read_meal_source(connection, household_id=household_id)
+                # The child's own institution (siblings may have different lunches).
+                _, source = read_child_meal_source(
+                    connection, household_id=household_id, child_id=child_id
+                )
                 if source is not None:
                     source_id = source.source_id
                     lunches = [

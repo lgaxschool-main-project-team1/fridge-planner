@@ -76,14 +76,18 @@ void main() {
     expect(cta().onTap, isNull);
 
     // 기본 양념은 '모두 있어요'로 묶어서 답한다(pantry: true만)
-    await tester.ensureVisible(find.text('모두 있어요'));
+    await tester.scrollUntilVisible(
+      find.text('모두 있어요').hitTestable(), 140, scrollable: find.byType(Scrollable),
+    );
     await tester.tap(find.text('모두 있어요'));
     await tester.pump();
     expect(find.text('모두 있어요 ✓'), findsOneWidget);
     expect(cta().onTap, isNull, reason: '무가 아직 모름');
 
     // 무: 이 재료 없이 추천받기
-    await tester.ensureVisible(find.textContaining('이 재료 없이 추천받기'));
+    await tester.scrollUntilVisible(
+      find.textContaining('이 재료 없이 추천받기').hitTestable(), -140, scrollable: find.byType(Scrollable),
+    );
     await tester.tap(find.textContaining('이 재료 없이 추천받기'));
     await tester.pump();
     expect(find.textContaining('없이 추천받을게요'), findsOneWidget);

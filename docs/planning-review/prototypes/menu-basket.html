@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>원잇 레시피 바구니 프로토타입</title>
+<style>
+  :root { --green:#2f8f5b; --green-l:#e7f4ec; --amber:#b7791f; --amber-l:#fdf3e1; --gray:#6b7280; --line:#e5e7eb; --bg:#f6f7f5; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; background:#d9dcd6; display:flex; justify-content:center; padding:24px 0; color:#1f2937; }
+  .phone { width:375px; height:760px; background:var(--bg); border-radius:28px; overflow:hidden; position:relative; box-shadow:0 10px 30px rgba(0,0,0,.2); display:flex; flex-direction:column; }
+  header { background:#fff; padding:14px 16px 0; border-bottom:1px solid var(--line); }
+  header h1 { font-size:17px; margin:0 0 10px; display:flex; align-items:center; gap:8px; }
+  header h1 button { border:0; background:none; font-size:20px; cursor:pointer; padding:0; }
+  .tabs { display:flex; }
+  .tabs button { flex:1; border:0; background:none; padding:10px 0; font-size:15px; color:var(--gray); border-bottom:3px solid transparent; cursor:pointer; }
+  .tabs button.on { color:var(--green); border-color:var(--green); font-weight:700; }
+  .tabs .cnt { font-size:11px; background:var(--green); color:#fff; border-radius:8px; padding:0 5px; margin-left:3px; }
+  main { flex:1; overflow-y:auto; padding:12px 14px 90px; }
+  .search { width:100%; padding:11px 14px; border:1px solid var(--line); border-radius:22px; font-size:14px; background:#fff; }
+  h2 { font-size:13px; color:var(--gray); margin:16px 2px 6px; font-weight:600; }
+  .card { background:#fff; border-radius:14px; padding:12px 14px; margin-bottom:8px; display:flex; align-items:center; gap:10px; border:1px solid var(--line); }
+  .card .info { flex:1; min-width:0; }
+  .card .name { font-weight:700; font-size:15px; }
+  .card .sub { font-size:12px; color:var(--gray); margin-top:3px; }
+  .badge { display:inline-block; font-size:11px; border-radius:6px; padding:1px 6px; margin-right:4px; }
+  .b-rec { background:var(--green-l); color:var(--green); }
+  .b-ok { background:var(--green-l); color:var(--green); }
+  .b-hold { background:var(--amber-l); color:var(--amber); }
+  .b-wait { background:#eef0f3; color:var(--gray); }
+  .btn { border:0; border-radius:10px; padding:8px 12px; font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap; }
+  .btn-add { background:var(--green); color:#fff; }
+  .btn-added { background:var(--green-l); color:var(--green); }
+  .btn-review { background:#fff; color:var(--green); border:1.5px solid var(--green); }
+  .btn-busy { background:#eef0f3; color:var(--gray); cursor:default; }
+  .btn-off { background:#eef0f3; color:#9ca3af; cursor:not-allowed; }
+  .empty { text-align:center; color:var(--gray); font-size:13px; padding:20px 0; }
+  .fab { position:absolute; right:18px; bottom:22px; width:62px; height:62px; border-radius:50%; border:0; background:var(--green); color:#fff; font-size:26px; box-shadow:0 6px 16px rgba(47,143,91,.45); cursor:pointer; }
+  .fab .n { position:absolute; top:-2px; right:-2px; background:#ef4444; color:#fff; font-size:12px; font-weight:700; border-radius:10px; min-width:20px; height:20px; line-height:20px; }
+  .fab.bump { animation:bump .3s; }
+  @keyframes bump { 50% { transform:scale(1.15); } }
+  .bottom { position:absolute; left:0; right:0; bottom:0; padding:12px 14px 18px; background:#fff; border-top:1px solid var(--line); }
+  .bottom .btn { width:100%; padding:14px; font-size:15px; }
+  .note { font-size:12px; color:var(--gray); background:#fff; border:1px dashed var(--line); border-radius:10px; padding:10px 12px; margin-top:10px; line-height:1.5; }
+  .warn { background:var(--amber-l); border:0; color:#7c5414; }
+  .row { display:flex; justify-content:space-between; align-items:center; padding:9px 0; border-bottom:1px solid var(--line); font-size:14px; }
+  .row:last-child { border:0; }
+  .x { border:0; background:none; color:var(--gray); font-size:13px; cursor:pointer; }
+  .box { background:#fff; border-radius:14px; padding:6px 14px; border:1px solid var(--line); }
+  .toast { position:absolute; left:50%; bottom:96px; transform:translateX(-50%); background:rgba(31,41,55,.92); color:#fff; font-size:13px; padding:9px 14px; border-radius:18px; opacity:0; transition:opacity .2s; pointer-events:none; white-space:nowrap; }
+  .toast.show { opacity:1; }
+  .modal-bg { position:absolute; inset:0; background:rgba(0,0,0,.35); display:flex; align-items:flex-end; }
+  .modal { background:#fff; width:100%; border-radius:18px 18px 0 0; padding:18px 16px 22px; }
+  .modal h3 { margin:0 0 6px; font-size:16px; }
+  .modal ul { margin:8px 0 14px; padding-left:18px; font-size:13px; color:#374151; line-height:1.7; }
+  .chip { display:inline-block; font-size:12px; border:1px solid var(--line); border-radius:12px; padding:3px 9px; margin:3px 4px 3px 0; background:#fff; }
+  .chip.pantry { background:#f3f4f6; }
+  .proto { position:absolute; top:6px; right:10px; font-size:10px; color:#9ca3af; }
+</style>
+</head>
+<body>
+<div class="phone" id="app"></div>
+<script>
+// ── 가상 데이터 (프로토타입용, 실제 메뉴·검수 결과 아님) ──
+const CATS = [["main","메인"],["side","사이드"]];
+const MENUS = [
+  // 메인
+  {id:"M1",cat:"main",name:"닭고기 채소볶음",rec:true,why:"오늘 급식과 겹치지 않아요 · 단골 메뉴",ing:["닭다리살","양파","애호박","당근"],pantry:["간장","설탕","식용유","고추장"],split:true},
+  {id:"M2",cat:"main",name:"두부 동그랑땡",rec:true,why:"이번 주 콩류가 적었어요",ing:["두부","돼지고기 다짐육","당근","달걀"],pantry:["소금","식용유"],split:false},
+  {id:"M3",cat:"main",name:"계란말이",ing:["달걀","대파","당근"],pantry:["소금","식용유"],review:"ok"},
+  {id:"M4",cat:"main",name:"고등어 무조림",ing:["고등어","무","대파"],pantry:["간장","고춧가루","설탕"],review:"ok"},
+  {id:"M5",cat:"main",name:"새우 브로콜리 볶음",ing:["새우","브로콜리","마늘"],pantry:["굴소스","식용유"],review:"hold",holdWhy:"새우는 갑각류인데 가족 알레르기가 '모름'이에요",
+   ask:[["갑각류 알레르기 없음으로 수정","ok","견과류 있음(호두) · 갑각류 없음"],["모름 유지","'모름'이면 담을 수 없어요"]]},
+  {id:"M6",cat:"main",name:"소불고기",ing:["소고기 불고기용","양파","대파","배"],pantry:["간장","설탕","참기름"],review:"ok"},
+  // 사이드
+  {id:"S1",cat:"side",name:"시금치 나물",rec:true,why:"이번 주 채소 반찬이 적었어요",ing:["시금치"],pantry:["참기름","소금","깨"],split:false},
+  {id:"S2",cat:"side",name:"감자채 볶음",rec:true,why:"아이가 맛본 적 있는 채소예요",ing:["감자","당근","양파"],pantry:["소금","식용유"],split:false},
+  {id:"S3",cat:"side",name:"멸치 볶음",ing:["잔멸치","견과류"],pantry:["간장","올리고당","식용유"],review:"hold",holdWhy:"견과류 종류가 정해지지 않았어요(가족 알레르기: 호두)",
+   ask:[["호두 빼고 아몬드로","ok"],["견과류 없이","ok"]]},
+  {id:"S4",cat:"side",name:"애호박 볶음",ing:["애호박","양파"],pantry:["소금","식용유","깨"],review:"ok"},
+  {id:"S5",cat:"side",name:"콩나물 무침",ing:["콩나물","대파"],pantry:["소금","참기름","고춧가루"],review:"ok"},
+  {id:"S6",cat:"side",name:"메추리알 장조림",ing:["메추리알","꽈리고추"],pantry:["간장","설탕"],review:"ok"},
+  // 국
+  {id:"G1",cat:"soup",name:"소고기 미역국",rec:true,why:"오늘 급식 국과 겹치지 않아요",ing:["소고기 국거리","건미역"],pantry:["국간장","참기름","다진 마늘"],split:false},
+  {id:"G2",cat:"soup",name:"달걀국",rec:true,why:"10분이면 끓일 수 있어요",ing:["달걀","대파"],pantry:["국간장","소금"],split:false},
+  {id:"G3",cat:"soup",name:"배추 된장국",ing:["알배추","두부","대파"],pantry:["된장","다진 마늘"],review:"ok"},
+  {id:"G4",cat:"soup",name:"콩나물국",ing:["콩나물","대파"],pantry:["소금","다진 마늘"],review:"ok"},
+  {id:"G5",cat:"soup",name:"어묵국",ing:["어묵","무","대파"],pantry:["국간장"],review:"hold",holdStep:3,holdWhy:"오늘 급식에 어묵국이 있어요",
+   ask:[["그래도 담을래요","ok"],["다른 국 볼게요","다른 국을 골라 주세요"]]},
+  // 찌개
+  {id:"J1",cat:"stew",name:"애호박 된장찌개",rec:true,why:"냉장고 사진에 애호박이 있었어요",ing:["애호박","두부","감자","양파"],pantry:["된장","다진 마늘"],split:true},
+  {id:"J2",cat:"stew",name:"순두부찌개",ing:["순두부","달걀","애호박","대파"],pantry:["고춧가루","국간장"],review:"ok",split:true},
+  {id:"J3",cat:"stew",name:"김치찌개",ing:["김치","돼지고기 앞다리살","두부","대파"],pantry:["고춧가루"],review:"ok",split:false},
+  {id:"J4",cat:"stew",name:"동태찌개",ing:["동태","무","쑥갓","두부"],pantry:["고춧가루","국간장","다진 마늘"],review:"hold",holdWhy:"손질 동태 제품의 원재료 표시가 미확인이에요",
+   ask:[["라벨 확인: 해당 없음","ok"],["잘 모르겠어요","확인 전까지 담을 수 없어요"]]},
+];
+
+// 필터용 속성: [조리법, 주재료, 조리 시간(분)]. 국은 사이드, 찌개는 메인으로 옮김
+const ATTR = {M1:["볶음","고기",25],M2:["구이·전","달걀·두부",30],M3:["구이·전","달걀·두부",15],M4:["조림","해산물",35],M5:["볶음","해산물",20],M6:["볶음","고기",30],
+  S1:["무침·나물","채소",15],S2:["볶음","채소",20],S3:["볶음","해산물",15],S4:["볶음","채소",15],S5:["무침·나물","채소",15],S6:["조림","달걀·두부",40],
+  G1:["국·탕","고기",40],G2:["국·탕","달걀·두부",10],G3:["국·탕","채소",25],G4:["국·탕","채소",20],G5:["국·탕","해산물",20],
+  J1:["찌개·전골","채소",25],J2:["찌개·전골","달걀·두부",20],J3:["찌개·전골","고기",30],J4:["찌개·전골","해산물",35]};
+// 아이 몫 분리 상태 (#309 child_split_status와 같은 세 값): together 같이 먹음 / split 매운 양념 전에 덜기 / pending 판정 전
+const KID = {M1:"split",M4:"split",S5:"split",J2:"split",J4:"split",J3:"pending"};
+const SPICE = m => ["고춧가루","고추장"].find(x => m.pantry.includes(x));
+MENUS.forEach(m => { [m.cook, m.main, m.min] = ATTR[m.id]; m.kid = KID[m.id] || "together";
+  m.keep = ["S3","S6"].includes(m.id); // 밑반찬: 미리 만들어 두고 며칠 먹는 반찬
+  m.cat = m.cat === "soup" ? "side" : m.cat === "stew" ? "main" : m.cat; });
+
+const state = { sideFor:null, screen:"list", cat:"main", q:"", basket:[], reviewed:{}, records:{}, filters:{}, showFilter:false };
+const $app = document.getElementById("app");
+const byId = id => MENUS.find(m => m.id === id);
+const inBasket = id => state.basket.includes(id);
+const catName = c => CATS.find(x => x[0] === c)[1];
+
+function toast(msg){ const t=document.querySelector(".toast"); if(!t) return; t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),1600); }
+
+function add(id){
+  if (inBasket(id)) { state.basket = state.basket.filter(x => x !== id); render(); toast("바구니에서 뺐어요"); return; }
+  state.basket.push(id);
+  if (byId(id).cat === "main") state.sideFor = id; // 메인을 '담을 때'만 사이드 추천 (레시피·검수 내역 열기로는 갱신 안 함)
+  render(); toast(`${byId(id).name}을(를) 담았어요`);
+  const f=document.querySelector(".fab"); if(f){ f.classList.add("bump"); setTimeout(()=>f.classList.remove("bump"),300); }
+}
+// ── 사람 검수: 검수자가 레시피를 직접 읽고 항목을 체크해야 담을 수 있음 ──
+// AI·Tool 결과는 '참고'로만 보여 주고 통과 여부를 대신 정하지 않습니다.
+const FAMILY = { allergy:"견과류 있음(호두) · 갑각류 모름", lunch:"오늘 급식: 잡곡밥, 어묵국, 닭갈비, 깍두기" };
+const CHECKS = [
+  ["ing","재료와 분량을 확인했어요"],
+  ["allergy","가족 알레르기 재료가 없는 걸 확인했어요"],
+  ["steps","조리 순서를 읽었고 집에서 만들 수 있어요"],
+  ["child","아이 몫을 언제 덜지 확인했어요"],
+];
+const COOK = {main:"팬에 기름을 두르고 중불에서 익혀요", side:"데치거나 볶아서 한 김 식혀요", soup:"물을 붓고 끓으면 불을 줄여요", stew:"물과 양념을 넣고 10분 끓여요"};
+function recipeSteps(m){
+  const spicy = m.kid === "split" && SPICE(m);
+  return [`${m.ing.join(", ")}을(를) 먹기 좋게 손질해요`, COOK[m.cat],
+    spicy ? `아이 몫을 먼저 덜고, 어른 몫에만 ${spicy}를 넣어요` : `${m.pantry.join(", ")}(으)로 간을 맞춰요`];
+}
+function refHints(m){ // Tool·AI가 표시하는 참고 사항 (판단은 검수자)
+  const h = [];
+  if (m.holdWhy) h.push(["⚠️", m.holdWhy]);
+  if (m.pantry.some(x => ["간장","국간장","된장","굴소스"].includes(x))) h.push(["ℹ️","양념 원재료: 간장·된장류에는 대두·밀이 들어 있어요"]);
+  if (m.kid === "split") h.push(["👶",`아이 몫 분리: ${SPICE(m)} 넣기 전에 아이 몫을 덜어요 (AI 검수 기록)`]);
+  else h.push(["👶","매운 양념이 없어 아이와 같이 먹어요"]);
+  if (!h.length) h.push(["ℹ️","Tool이 표시한 특이 사항이 없어요"]);
+  return h;
+}
+let rv = null; // {id, checks:{}, answer:null, view:false}
+function review(id){ rv = {id, checks:{}, answer: byId(id).ask ? null : "none", view:false}; drawReview(); }
+function openReport(id){ rv = {id, view:true}; drawReview(); }
+function drawReview(){
+  document.querySelector(".modal-bg.rv")?.remove();
+  if (!rv) return;
+  const m = byId(rv.id), rec = state.records[m.id];
+  const chips = (arr, flag) => arr.map(x => `<span class="chip" style="${flag && flag(x) ? "background:var(--amber-l);border-color:#f2c26b" : ""}">${x}</span>`).join("");
+  const flagged = x => (m.holdWhy || "").includes(x) || ["새우","견과류","동태"].includes(x);
+  let body = `<h3>${m.name} 검수</h3>
+    <div style="font-size:12px;color:var(--gray);margin-bottom:8px">가족 조건: ${FAMILY.allergy}<br>${FAMILY.lunch}</div>
+    <h2 style="margin-top:6px">재료</h2><div>${chips(m.ing, flagged)}</div>
+    <h2>양념</h2><div>${chips(m.pantry)}</div>
+    <h2>조리 순서</h2><ol style="margin:4px 0 0;padding-left:20px;font-size:13px;line-height:1.6">${recipeSteps(m).map(x=>`<li>${x}</li>`).join("")}</ol>
+    <div class="note" style="margin-top:12px"><b>참고 (AI·Tool 표시 · 판단은 부모님이 해요)</b><br>${refHints(m).map(([i,t])=>`${i} ${t}`).join("<br>")}</div>`;
+  if (rv.view) {
+    body += rec ? `<div class="note" style="background:var(--green-l);border:0;color:var(--green)">✅ 사람 검수 완료 · ${rec.who} · ${rec.when}<br>${rec.items.join(" · ")}${rec.answer?`<br>확인 답변: ${rec.answer}`:""}</div>`
+                : `<div class="note" style="background:var(--green-l);border:0;color:var(--green)">✅ 전에 부모님이 검수한 메뉴 · 검수 기록 보관 중 (가상)</div>`;
+    body += `<button class="x" style="width:100%;margin-top:8px" onclick="closeReview()">닫기</button>`;
+  } else {
+    if (m.ask) body += `<div class="note warn" style="margin-top:10px"><b>먼저 답해 주세요:</b> ${m.holdWhy}
+      <div style="display:flex;gap:8px;margin-top:8px">${m.ask.map((a,i)=>`<button class="btn ${rv.answer===a[0]?"btn-add":"btn-review"}" style="flex:1;font-size:12px" onclick="answer(${i})">${a[0]}</button>`).join("")}</div></div>`;
+    body += `<h2>검수 체크</h2><div class="box">${CHECKS.map(([k,t])=>`<label class="row" style="cursor:pointer;justify-content:flex-start;gap:10px"><input type="checkbox" ${rv.checks[k]?"checked":""} onchange="rv.checks['${k}']=this.checked; drawReview()"> ${t}</label>`).join("")}</div>`;
+    const ready = CHECKS.every(([k]) => rv.checks[k]) && rv.answer;
+    body += `<div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn btn-review" style="flex:1;border-color:#dc2626;color:#dc2626" onclick="rejectMenu()">문제 있어요</button>
+      <button class="btn ${ready?"btn-add":"btn-off"}" style="flex:2" ${ready?`onclick="approveMenu()"`:""}>${ready?"검수 완료 · 담기":`체크 ${CHECKS.filter(([k])=>rv.checks[k]).length}/${CHECKS.length}${m.ask && !rv.answer ? " · 질문 답변 필요" : ""}`}</button></div>
+      <button class="x" style="width:100%;margin-top:8px" onclick="closeReview()">나중에 하기</button>`;
+  }
+  const bg = document.createElement("div"); bg.className = "modal-bg rv";
+  bg.innerHTML = `<div class="modal" style="max-height:92%;overflow-y:auto">${body}</div>`;
+  $app.appendChild(bg);
+}
+function closeReview(){ rv = null; document.querySelector(".modal-bg.rv")?.remove(); }
+function answer(i){
+  const m = byId(rv.id), [label, result, family] = m.ask[i];
+  if (result !== "ok") { const id = rv.id; closeReview(); state.reviewed[id] = "reject"; render(); toast(result); return; }
+  if (family) FAMILY.allergy = family;
+  rv.answer = label; drawReview();
+}
+function approveMenu(){
+  const id = rv.id;
+  state.reviewed[id] = "ok";
+  state.records[id] = { who:"부모", when:"방금", items: CHECKS.map(x=>x[1]), answer: rv.answer === "none" ? null : rv.answer };
+  closeReview(); if (!inBasket(id)) add(id); else render();
+}
+function rejectMenu(){ const id = rv.id; closeReview(); state.reviewed[id] = "reject"; render(); toast("이 메뉴는 오늘 후보에서 뺐어요"); }
+
+function cardHtml(m){
+  let badges = "", btn = "";
+  const addBtn = `<button class="btn ${inBasket(m.id)?"btn-added":"btn-add"}" onclick="add('${m.id}')">${inBasket(m.id)?"담음 ✓":"담기"}</button>`;
+  if (m.rec) { badges = `<span class="badge b-rec">추천</span>`; btn = addBtn; }
+  else if (state.reviewed[m.id] === "ok") { badges = `<span class="badge b-ok">검수 완료</span>`; btn = addBtn; }
+  else if (state.reviewed[m.id] === "reject") { badges = `<span class="badge b-hold">검수 제외</span>`; btn = `<button class="btn btn-review" onclick="review('${m.id}')">다시 검수</button>`; }
+  else { badges = `<span class="badge b-wait">검수 전</span>`; btn = `<button class="btn btn-review" onclick="review('${m.id}')">검수</button>`; }
+  if (m.kid === "split") badges += `<span class="badge" style="background:#eef2ff;color:#4f46e5">아이 몫 덜기</span>`;
+  const sub = m.rec ? m.why : m.ing.slice(0,3).join(" · ");
+  const canOpen = m.rec || state.reviewed[m.id] === "ok";
+  return `<div class="card"><div class="info" ${canOpen?`onclick="openReport('${m.id}')" style="cursor:pointer"`:""}><div class="name">${m.name}${canOpen?` <span style="font-size:11px;color:var(--gray);font-weight:400">검수 내역 ›</span>`:""}</div><div class="sub">${badges}${sub}</div></div>${btn}</div>`;
+}
+
+// ── 필터: 탭마다 다름 (그룹 안은 '또는', 그룹끼리는 '그리고') ──
+const done = m => m.rec || state.reviewed[m.id] === "ok";
+const FILTERS = {
+  main: [
+    ["조리법", {"볶음":m=>m.cook==="볶음", "조림":m=>m.cook==="조림", "구이·전":m=>m.cook==="구이·전", "찌개·전골":m=>m.cook==="찌개·전골", "국·탕":m=>m.cook==="국·탕"}],
+    ["주재료", {"고기":m=>m.main==="고기", "해산물":m=>m.main==="해산물", "달걀·두부":m=>m.main==="달걀·두부", "채소":m=>m.main==="채소"}],
+    ["아이", {"같이 먹어요":m=>m.kid==="together", "아이 몫 덜기":m=>m.kid==="split"}],
+    ["조건", {"검수 완료만":done}],
+  ],
+  side: [
+    ["조리법", {"무침·나물":m=>m.cook==="무침·나물", "볶음":m=>m.cook==="볶음", "조림":m=>m.cook==="조림", "국·탕":m=>m.cook==="국·탕"}],
+    ["재료", {"채소":m=>m.main==="채소", "고기·해산물":m=>["고기","해산물"].includes(m.main), "달걀·두부":m=>m.main==="달걀·두부"}],
+    ["아이", {"같이 먹어요":m=>m.kid==="together", "아이 몫 덜기":m=>m.kid==="split"}],
+    ["조건", {"미리 만들어 두는 반찬":m=>m.keep, "검수 완료만":done}],
+  ],
+};
+const groups = () => FILTERS[state.cat];
+const activeCount = () => Object.values(state.filters).reduce((n,a) => n + a.length, 0);
+function matches(m){
+  const q = state.q.trim();
+  if (m.cat !== state.cat) return false;
+  if (m.kid === "pending") return false; // 아이가 있는 가족: 분리 판정 전 메뉴는 승인에서 막히므로 목록에서 뺌
+  if (q && !m.name.includes(q) && !m.ing.some(i => i.includes(q))) return false;
+  return groups().every(([g, opts]) => { const on = state.filters[g] || []; return !on.length || on.some(v => opts[v](m)); });
+}
+function toggleFilter(g, v){ const a = state.filters[g] ||= []; a.includes(v) ? a.splice(a.indexOf(v),1) : a.push(v); render(); }
+function clearFilters(){ state.filters = {}; render(); }
+function filterHtml(){
+  const n = activeCount();
+  const chips = Object.entries(state.filters).flatMap(([g,vs]) => vs.map(v => `<span class="chip" style="cursor:pointer;background:var(--green-l);border-color:var(--green);color:var(--green)" onclick="toggleFilter('${g}','${v}')">${v} ✕</span>`)).join("");
+  let html = `<div style="display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap">
+    <button class="btn ${n?"btn-add":"btn-review"}" style="padding:6px 10px;font-size:12px" onclick="state.showFilter=!state.showFilter; render()">${catName(state.cat)} 필터${n?` ${n}`:""} ${state.showFilter?"▴":"▾"}</button>${chips}
+    ${n?`<button class="x" onclick="clearFilters()">초기화</button>`:""}</div>`;
+  if (state.showFilter) html += `<div class="box" style="margin-top:8px;padding:8px 12px">${groups().map(([g,opts]) => `
+    <div style="padding:6px 0"><div style="font-size:12px;color:var(--gray);margin-bottom:2px">${g}</div>
+    ${Object.keys(opts).map(v => `<span class="chip" style="cursor:pointer;${(state.filters[g]||[]).includes(v)?"background:var(--green);border-color:var(--green);color:#fff":""}" onclick="toggleFilter('${g}','${v}')">${v}</span>`).join("")}</div>`).join("")}</div>`;
+  return html;
+}
+
+// ── 메인과 어울리는 사이드 추천 (최대 3개) ──
+// 실제: Tool이 알레르기·급식 겹침·아이 몫 조건을 통과한 사이드 후보를 주고, 계획 Agent가 그 안에서 3개와 이유를 고름. 실패 시 Tool 순서.
+function sidePicks(mainId){
+  const main = byId(mainId), hasSoup = state.basket.some(id => byId(id).cook === "국·탕" && byId(id).cat === "side");
+  return MENUS.filter(m => m.cat === "side" && m.kid !== "pending" && !inBasket(m.id) && state.reviewed[m.id] !== "reject" && !(hasSoup && m.cook === "국·탕"))
+    .map(m => {
+      let score = 0, why = "메인과 재료가 겹치지 않아요";
+      if (m.cook === "국·탕" && !hasSoup) { score += 3; why = "국물이 있어 메인과 같이 먹기 좋아요"; }
+      else if (m.main === "채소" && main.main !== "채소") { score += 2; why = `${main.name}에 채소 반찬을 더해요`; }
+      if (m.ing.some(i => main.ing.includes(i))) score -= 2;
+      if (m.rec || state.reviewed[m.id] === "ok") score += 1;
+      if (m.kid === "together") why += " · 아이와 같이 먹어요";
+      return {m, score, why};
+    }).sort((a,b) => b.score - a.score)
+    .filter((p, i, all) => p.m.cook !== "국·탕" || all.findIndex(q => q.m.cook === "국·탕") === i) // 국은 1개만
+    .slice(0,3);
+}
+function sideSheetHtml(){
+  if (!state.sideFor) return "";
+  const main = byId(state.sideFor), picks = sidePicks(state.sideFor);
+  const card = ({m, why}) => {
+    const ready = m.rec || state.reviewed[m.id] === "ok";
+    const btn = inBasket(m.id) ? `<button class="btn btn-added" onclick="add('${m.id}')">담음 ✓</button>`
+      : ready ? `<button class="btn btn-add" onclick="add('${m.id}')">담기</button>`
+      : `<button class="btn btn-review" onclick="review('${m.id}')">검수</button>`;
+    return `<div class="card" style="flex:0 0 72%;flex-direction:column;align-items:flex-start;scroll-snap-align:start">
+      <div class="name">${m.name}</div><div class="sub" style="font-size:12px;color:var(--gray)">${ready?`<span class="badge b-ok">${m.rec?"추천":"검수 완료"}</span>`:`<span class="badge b-wait">검수 전</span>`}${why}</div>
+      <div style="margin-top:8px">${btn}</div></div>`;
+  };
+  return `<div class="modal-bg side-sheet"><div class="modal">
+    <h3>${main.name}와(과) 어울리는 사이드</h3>
+    <div style="font-size:12px;color:var(--gray)">좌우로 넘겨 보고 원하는 만큼 담으세요 · 이유: 계획 Agent (가상)</div>
+    <div style="display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px 2px">${picks.length?picks.map(card).join(""):`<div class="empty">추천할 사이드가 없어요</div>`}</div>
+    <div style="display:flex;gap:8px"><button class="btn btn-review" style="flex:1" onclick="state.sideFor=null; setCat('side')">사이드 더 찾기</button>
+    <button class="btn btn-add" style="flex:1" onclick="state.sideFor=null; render()">${picks.some(p=>inBasket(p.m.id))?"완료":"건너뛰기"}</button></div>
+  </div></div>`;
+}
+function listScreen(){
+  const count = c => state.basket.filter(id => byId(id).cat === c).length;
+  return `
+  <header><h1>오늘 저녁 메뉴 담기</h1>
+    <div class="tabs">${CATS.map(([k,v])=>`<button class="${k===state.cat?"on":""}" onclick="setCat('${k}')">${v}${count(k)?`<span class="cnt">${count(k)}</span>`:""}</button>`).join("")}</div>
+  </header>
+  <main>
+    <input class="search" placeholder="🔍 ${catName(state.cat)} 메뉴·재료 검색" value="${state.q}" oninput="state.q=this.value; renderList()">
+    ${filterHtml()}
+    <div id="list">${listBody()}</div>
+  </main>
+  <button class="fab" onclick="go('basket')" aria-label="레시피 바구니">🧺${state.basket.length?`<span class="n">${state.basket.length}</span>`:""}</button>
+  ${sideSheetHtml()}
+  <div class="toast"></div>`;
+}
+function listBody(){
+  const items = MENUS.filter(matches), rec = items.filter(m => m.rec), cand = items.filter(m => !m.rec);
+  const none = (state.q.trim() || activeCount()) ? "조건에 맞는 메뉴가 없어요" : "메뉴가 없어요";
+  const hidden = MENUS.filter(m => m.cat === state.cat && m.kid === "pending").length;
+  return `<div style="font-size:12px;color:var(--gray);margin:10px 2px 0">${items.length}개 메뉴${hidden?` · 아이 몫 분리 판정 전 ${hidden}개는 숨겼어요`:""}</div>
+    <h2>추천 메뉴 · 전에 검수한 메뉴 중에서 골랐어요</h2>${rec.length?rec.map(cardHtml).join(""):`<div class="empty">${none}</div>`}
+    <h2>후보 메뉴 · 부모님이 레시피를 확인해야 담을 수 있어요</h2>${cand.length?cand.map(cardHtml).join(""):`<div class="empty">${none}</div>`}`;
+}
+function renderList(){ document.getElementById("list").innerHTML = listBody(); } // 검색 중 입력창 포커스 유지
+
+function basketScreen(){
+  const groups = CATS.map(([k,v]) => [v, state.basket.filter(id => byId(id).cat === k)]).filter(g => g[1].length);
+  return `
+  <header><h1><button onclick="go('list')">‹</button>레시피 바구니</h1></header>
+  <main>
+    ${groups.length ? groups.map(([v,ids]) => `<h2>${v}</h2><div class="box">${ids.map(id=>`<div class="row"><span>${byId(id).name}</span><button class="x" onclick="remove('${id}')">빼기</button></div>`).join("")}</div>`).join("")
+      : `<div class="empty">바구니가 비어 있어요.<br>메뉴를 담아 주세요.</div>`}
+    ${state.basket.length && !state.basket.some(id=>byId(id).cat==="main") ? `<div class="note warn">메인이 없어요. 가볍게 드시는 날이면 이대로 진행해도 괜찮아요.</div>`:""}
+    <div class="note">다음 단계에서 담은 메뉴의 재료를 한꺼번에 모아, 냉장고 사진으로 확인할 재료와 양념을 정리해요.</div>
+  </main>
+  <div class="bottom"><button class="btn ${state.basket.length?"btn-add":"btn-off"}" ${state.basket.length?`onclick="go('next')"`:""}>${state.basket.length}개 메뉴로 다음 단계</button></div>
+  <div class="toast"></div>`;
+}
+
+function nextScreen(){
+  const menus = state.basket.map(byId);
+  const ing = [...new Set(menus.flatMap(m => m.ing))];
+  const pantry = [...new Set(menus.flatMap(m => m.pantry))];
+  const photo = ing.slice(0,6), ask = ing.slice(6);
+  return `
+  <header><h1><button onclick="go('basket')">‹</button>재료 확인 준비</h1></header>
+  <main>
+    <h2>담은 메뉴 ${menus.length}개</h2>
+    <div class="box">${menus.map(m=>`<div class="row"><span>${m.name}</span><span class="sub" style="font-size:12px;color:var(--gray)">${catName(m.cat)}</span></div>`).join("")}</div>
+    <h2>사진으로 확인할 재료 (최대 6개)</h2>
+    <div>${photo.map(i=>`<span class="chip">${i}</span>`).join("")}</div>
+    ${ask.length?`<h2>있어요/없어요로 물어볼 재료</h2><div>${ask.map(i=>`<span class="chip">${i}</span>`).join("")}</div>`:""}
+    <h2>양념 한 번에 확인</h2>
+    <div>${pantry.map(i=>`<span class="chip pantry">${i}</span>`).join("")}</div>
+    <div class="note">겹치는 재료는 한 번만 확인해요. 사진에 안 보이는 재료는 있어요/없어요로 물어봐요.<br>승인 전에 바구니 전체의 알레르기와 분량을 다시 검사해요.</div>
+  </main>
+  <div class="bottom"><button class="btn btn-add" onclick="showDone()">냉장고 사진 찍기</button></div>
+  <div class="toast"></div>`;
+}
+function showDone(){
+  const bg = document.createElement("div"); bg.className="modal-bg";
+  bg.innerHTML = `<div class="modal"><h3>프로토타입은 여기까지예요</h3>
+    <ul><li>실제 흐름: 냉장고 사진 → 재료 확인(재촬영·질문 합산 최대 2회) → 없는 재료는 대체/구매 → 재검사 → 부모 승인</li>
+    <li>장바구니(여러 메뉴) 흐름은 그래프 A 변경이 필요한 후속 제안이에요</li></ul>
+    <button class="btn btn-add" style="width:100%" onclick="this.closest('.modal-bg').remove()">닫기</button></div>`;
+  $app.appendChild(bg);
+}
+
+function setCat(c){ state.cat=c; state.q=""; state.filters={}; render(); } // 탭마다 필터가 달라 초기화
+function go(s){ state.screen=s; render(); }
+function remove(id){ state.basket = state.basket.filter(x=>x!==id); render(); }
+function render(){
+  $app.innerHTML = (state.screen==="list"?listScreen():state.screen==="basket"?basketScreen():nextScreen()) + `<div class="proto">프로토타입 · 가상 데이터</div>`;
+}
+render();
+</script>
+</body>
+</html>

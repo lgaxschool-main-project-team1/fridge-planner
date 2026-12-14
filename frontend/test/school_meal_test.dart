@@ -44,10 +44,11 @@ void main() {
       expect(next, 2);
     });
 
-    test('초등학교 출처는 school_id만, 유치원은 기관 이름만 보낸다', () async {
+    test('초등학교 출처는 school_id만, 유치원은 기관 이름만 아이 경로로 보낸다', () async {
       final bodies = <Map>[];
       final api = apiWith(MockClient((req) async {
         expect(req.method, 'PUT');
+        expect(req.url.path, '/api/v1/households/hid/meal-sources/kid-1');
         bodies.add(jsonDecode(req.body) as Map);
         return http.Response(
             jsonEncode({
@@ -58,8 +59,8 @@ void main() {
             200,
             headers: {'content-type': 'application/json; charset=utf-8'});
       }));
-      final st = await api.putMealSource('hid', expectedVersion: 2, kind: 'elementary_school', schoolId: 'neis:B10:7010057');
-      await api.putMealSource('hid', expectedVersion: 3, kind: 'kindergarten', institutionName: ' 우리 유치원 ');
+      final st = await api.putMealSource('hid', 'kid-1', expectedVersion: 2, kind: 'elementary_school', schoolId: 'neis:B10:7010057');
+      await api.putMealSource('hid', 'kid-1', expectedVersion: 3, kind: 'kindergarten', institutionName: ' 우리 유치원 ');
       expect(bodies[0], {'expected_version': 2, 'kind': 'elementary_school', 'school_id': 'neis:B10:7010057'});
       expect(bodies[1], {'expected_version': 3, 'kind': 'kindergarten', 'institution_name': '우리 유치원'});
       expect(st.version, 3);
@@ -67,11 +68,32 @@ void main() {
       expect(st.source!.kindName, '초등학교');
     });
 
-    test('처음 출처는 version 0, source null이다', () async {
-      final api = apiWith(MockClient((req) async => http.Response(jsonEncode({'household_id': 'h', 'version': 0, 'source': null}), 200)));
-      final st = await api.mealSource('hid');
-      expect(st.version, 0);
-      expect(st.source, isNull);
+    test('아이별 출처 목록: 출처가 없는 아이는 version 0, source null이다', () async {
+      late Uri seen;
+      final api = apiWith(MockClient((req) async {
+        seen = req.url;
+        return http.Response(
+            jsonEncode({
+              'household_id': 'h',
+              'items': [
+                {'child_id': 'kid-1', 'version': 0, 'source': null},
+                {
+                  'child_id': 'kid-2',
+                  'version': 2,
+                  'source': {'kind': 'daycare', 'institution_name': '새싹어린이집', 'source_id': 'photo:새싹어린이집'}
+                },
+              ]
+            }),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'});
+      }));
+      final all = await api.mealSources('hid');
+      expect(seen.path, '/api/v1/households/hid/meal-sources');
+      expect(all[0].childId, 'kid-1');
+      expect(all[0].version, 0);
+      expect(all[0].source, isNull);
+      expect(all[1].childId, 'kid-2');
+      expect(all[1].source!.kindName, '어린이집');
     });
 
     test('급식 조회: 알레르기 번호가 없으면 미확인(null), 급식 없음 확인은 confirmed_empty', () async {
@@ -99,8 +121,8 @@ void main() {
             200,
             headers: {'content-type': 'application/json; charset=utf-8'});
       }));
-      final (sourceId, days) = await api.schoolMeals('hid', '2026-12-01', '2026-12-31');
-      expect(seen.queryParameters, {'start': '2026-12-01', 'end': '2026-12-31'});
+      final (sourceId, days) = await api.schoolMeals('hid', 'kid-1', '2026-12-01', '2026-12-31');
+      expect(seen.queryParameters, {'child_id': 'kid-1', 'start': '2026-12-01', 'end': '2026-12-31'});
       expect(sourceId, 'neis:B10:7010057');
       expect(days[0].items[0].allergyNumbers, isNull);
       expect(days[0].items[1].allergyNumbers, [5, 6, 16]);
@@ -110,7 +132,7 @@ void main() {
 
     test('출처가 없으면 source_id null과 빈 목록', () async {
       final api = apiWith(MockClient((req) async => http.Response(jsonEncode({'source_id': null, 'items': []}), 200)));
-      final (sourceId, days) = await api.schoolMeals('hid', '2026-12-01', '2026-12-31');
+      final (sourceId, days) = await api.schoolMeals('hid', 'kid-1', '2026-12-01', '2026-12-31');
       expect(sourceId, isNull);
       expect(days, isEmpty);
     });
@@ -126,13 +148,15 @@ void main() {
         if (calls == 1) throw http.ClientException('offline');
         return http.Response(jsonEncode({'job_id': 'job-$calls', 'status': 'queued'}), 202);
       }));
-      await expectLater(api.importNeisMeals('hid', '2026-12-01', '2026-12-31'), throwsA(isA<ApiException>()));
-      final id = await api.importNeisMeals('hid', '2026-12-01', '2026-12-31');
-      await api.importNeisMeals('hid', '2027-01-01', '2027-01-31');
+      await expectLater(api.importNeisMeals('hid', 'kid-1', '2026-12-01', '2026-12-31'), throwsA(isA<ApiException>()));
+      final id = await api.importNeisMeals('hid', 'kid-1', '2026-12-01', '2026-12-31');
+      await api.importNeisMeals('hid', 'kid-1', '2027-01-01', '2027-01-31');
+      await api.importNeisMeals('hid', 'kid-2', '2027-01-01', '2027-01-31');
       expect(id, 'job-2');
       expect(keys[0], keys[1]);
       expect(keys[2], isNot(keys[1]));
-      expect(bodies[0], {'source_type': 'neis', 'start': '2026-12-01', 'end': '2026-12-31'});
+      expect(keys[3], isNot(keys[2]), reason: '아이가 다르면 새 요청 키');
+      expect(bodies[0], {'source_type': 'neis', 'child_id': 'kid-1', 'start': '2026-12-01', 'end': '2026-12-31'});
     });
 
     test('식단표 사진 등록은 기관 이름과 사진 ID를 보낸다', () async {
@@ -142,8 +166,8 @@ void main() {
         expect(req.headers['Idempotency-Key'], isNotNull);
         return http.Response(jsonEncode({'job_id': 'job-9', 'status': 'queued'}), 202);
       }));
-      expect(await api.importSchedulePhoto('hid', '우리 유치원', 'img-1'), 'job-9');
-      expect(body, {'source_type': 'photo', 'institution_name': '우리 유치원', 'image_id': 'img-1'});
+      expect(await api.importSchedulePhoto('hid', 'kid-1', '우리 유치원', 'img-1'), 'job-9');
+      expect(body, {'source_type': 'photo', 'child_id': 'kid-1', 'institution_name': '우리 유치원', 'image_id': 'img-1'});
     });
   });
 
@@ -303,6 +327,38 @@ void main() {
       expect(saved, contains('사진 삭제는 아직 끝나지 않았어요'));
     });
 
+    test('삭제 예약과 예약 지연을 구분한다', () {
+      for (final (status, message) in [
+        ('queued', '사진은 삭제 대기 중이에요'),
+        ('deferred', '지금은 사진을 삭제하지 못했어요'),
+      ]) {
+        final unreadable = schoolMealResultText(snap('completed', {
+          'status': 'held',
+          'reason': 'schedule_unreadable',
+          'cleanup_status': status,
+          'cleanup_pending_image_ids': <String>[],
+        })).$2;
+        expect(unreadable, contains(message));
+        expect(unreadable, isNot(contains('지웠어요')));
+      }
+      final approved = schoolMealResultText(snap('completed', {
+        'status': 'approved',
+        'saved_count': 1,
+        'cleanup_status': 'queued',
+        'cleanup_pending_image_ids': ['img-1'],
+      })).$2;
+      expect(approved, contains('1끼'));
+      expect(approved, contains('사진은 삭제 대기 중이에요'));
+      final completed = schoolMealResultText(snap('completed', {
+        'status': 'held',
+        'reason': 'schedule_unreadable',
+        'cleanup_status': 'completed',
+        'cleanup_pending_image_ids': <String>[],
+      })).$2;
+      expect(completed, contains('사진은 지웠어요.'));
+      expect(completed, isNot(contains('삭제 대기 중')));
+    });
+
     test('저장 수가 0이면 변경된 급식이 없다고 안내한다(state.md C 결과)', () {
       final (title, body) = schoolMealResultText(snap('completed', {'status': 'approved', 'saved_count': 0, 'cleanup_pending_image_ids': <String>[]}));
       expect(title, '급식을 확인했어요');
@@ -330,7 +386,7 @@ void main() {
       }));
       var uploads = 0;
       Future<String?> upload() async => 'img-${++uploads}';
-      Future<String> register(String inst, String imageId) => api.importSchedulePhoto('hid', inst, imageId);
+      Future<String> register(String inst, String imageId) => api.importSchedulePhoto('hid', 'kid-1', inst, imageId);
 
       final imp = SchedulePhotoImport(prefs: prefs, scope: 'hid');
       await expectLater(imp.run('우리 유치원', upload: upload, register: register), throwsA(isA<ApiException>().having((e) => e.retryable, 'retryable', isTrue)));
@@ -341,8 +397,8 @@ void main() {
       expect(await again.run('다른 이름', upload: upload, register: register), 'job-1');
       expect(uploads, 1); // 사진은 한 번만 올렸다
       expect(bodies, [
-        {'source_type': 'photo', 'institution_name': '우리 유치원', 'image_id': 'img-1'},
-        {'source_type': 'photo', 'institution_name': '우리 유치원', 'image_id': 'img-1'},
+        {'source_type': 'photo', 'child_id': 'kid-1', 'institution_name': '우리 유치원', 'image_id': 'img-1'},
+        {'source_type': 'photo', 'child_id': 'kid-1', 'institution_name': '우리 유치원', 'image_id': 'img-1'},
       ]);
       expect(keys[0], isNotNull);
       expect(keys[1], keys[0]); // 같은 요청 키
@@ -364,7 +420,7 @@ void main() {
       var uploads = 0;
       final imp = SchedulePhotoImport(prefs: prefs, scope: 'hid');
       Future<String?> run() => imp.run('우리 유치원',
-          upload: () async => 'img-${++uploads}', register: (inst, id) => api.importSchedulePhoto('hid', inst, id));
+          upload: () async => 'img-${++uploads}', register: (inst, id) => api.importSchedulePhoto('hid', 'kid-1', inst, id));
 
       await expectLater(run(), throwsA(isA<ApiException>().having((e) => e.status, 'status', 504)));
       expect(imp.pending?.imageId, 'img-1');
@@ -386,9 +442,9 @@ void main() {
         return replies[keys.length - 1]();
       }));
       for (var i = 0; i < 2; i++) {
-        await expectLater(api.importNeisMeals('hid', '2026-12-01', '2026-12-31'), throwsA(isA<ApiException>().having((e) => e.retryable, 'retryable', isTrue)));
+        await expectLater(api.importNeisMeals('hid', 'kid-1', '2026-12-01', '2026-12-31'), throwsA(isA<ApiException>().having((e) => e.retryable, 'retryable', isTrue)));
       }
-      expect(await api.importNeisMeals('hid', '2026-12-01', '2026-12-31'), 'job-n');
+      expect(await api.importNeisMeals('hid', 'kid-1', '2026-12-01', '2026-12-31'), 'job-n');
       expect(keys.toSet().length, 1); // 세 번 모두 같은 키
       expect(ApiException(409, code: 'MEAL_SOURCE_MISMATCH').retryable, isFalse);
       expect(ApiException(422, code: 'INVALID_IMAGE').retryable, isFalse);

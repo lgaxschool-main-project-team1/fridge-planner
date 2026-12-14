@@ -180,8 +180,9 @@ def test_c5_transcription_stays_unconfirmed_until_parent_answer(monkeypatch, sto
     )
     assert done.result["saved_count"] == 1
     assert save.call_args.args[1][0]["items"][0]["allergy_numbers"] is None
-    storage.delete_object.assert_called_once()
-    store.finish.assert_called_once()
+    assert save.call_args.kwargs["cleanup_image_ids"] == [image_id]
+    storage.delete_object.assert_not_called()
+    store.finish.assert_not_called()
 
 
 @pytest.mark.parametrize("revoked", [False, True])
@@ -210,6 +211,8 @@ def test_c5_unconfigured_vision_still_cleans_terminal_photos(monkeypatch, store,
     _, storage = configured
     monkeypatch.delenv("ONEEAT_SCHEDULE_VISION_POLICY_VERSION")
     provider = Mock()
+    enqueue = Mock()
+    monkeypatch.setattr(tools_factory, "enqueue_schedule_photo_cleanup", enqueue)
     monkeypatch.setattr(schedule_vision, "response_text", provider)
     storage.get_object.side_effect = lambda **_: {"Body": BytesIO(b"fixture")}
     monkeypatch.setattr(schedule, "inspect_image", lambda *_args, **_kwargs: b"checked-jpeg")
@@ -235,9 +238,9 @@ def test_c5_unconfigured_vision_still_cleans_terminal_photos(monkeypatch, store,
 
     assert job.result["reason"] == "schedule_unreadable"
     provider.assert_not_called()
-    assert storage.delete_object.call_count == 3
-    assert [call.kwargs["image_id"] for call in store.finish.call_args_list] == image_ids
-    assert all(call.kwargs["household_id"] == HOUSEHOLD for call in store.finish.call_args_list)
+    enqueue.assert_called_once_with(job_id, str(HOUSEHOLD), [str(image) for image in image_ids])
+    storage.delete_object.assert_not_called()
+    store.finish.assert_not_called()
 
 
 def test_runtime_schedule_prompt_matches_reviewed_r1_contract():

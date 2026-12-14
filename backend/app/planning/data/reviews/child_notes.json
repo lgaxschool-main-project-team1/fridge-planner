@@ -1,0 +1,78 @@
+[
+ {
+  "combo_id": "F0031",
+  "base_version": 1,
+  "base_content_sha256": "sha256:6b4e733f50a700aba13f2f5a3f54deddb0c52612aba17ee2907163f4518ca37d",
+  "kind": "choking",
+  "status": "candidate",
+  "drafted": "R3가 AI 도움으로 정리, 사람 대조 전 (#341 8절)",
+  "child_tip": "아이 토마토는 고춧가루를 뺀 속을 채우고 4등분해서 주세요.",
+  "evidence": [
+   {
+    "source": "식품안전나라 조리식품 레시피 DB 2단계",
+    "text": "깨끗이 씻은 방울토마토는 꼭지를 떼고 윗부분에 칼로 십자모양으로 칼집을 낸다."
+   },
+   {
+    "source": "일본 소비자청 어린이 식품 질식 주의 (식약처 해외위해정보 인용)",
+    "text": "미니토마토는 4등분하거나 익혀서 준다"
+   }
+  ]
+ },
+ {
+  "combo_id": "F0077",
+  "base_version": 1,
+  "base_content_sha256": "sha256:e0664c8429ad17b858679881fe12905df98ee3114786b09ff691c1a5dfcd4b35",
+  "kind": "choking",
+  "status": "candidate",
+  "drafted": "R3가 AI 도움으로 정리, 사람 대조 전 (#341 8절)",
+  "child_tip": "만 5세 이하 아이 몫에는 아몬드·땅콩을 빼고 담아 주세요.",
+  "evidence": [
+   {
+    "source": "식품안전나라 조리식품 레시피 DB 3단계",
+    "text": "키위는 껍질을 벗기고 둥근 모양으로 썰고 그릇에 양상추, 방울토마토, 키위, 아몬드, 땅콩을 넣고 마늘 드레싱에 버무려 접시에 담아 무순을 곁들인다."
+   },
+   {
+    "source": "식약처 2008 어린이 식품 안전 안내",
+    "text": "땅콩 등 견과류는 3세까지 먹이지 않는다"
+   },
+   {
+    "source": "일본 소비자청 어린이 식품 질식 주의 (식약처 해외위해정보 인용)",
+    "text": "단단한 견과류는 5세 이하에게 주지 않는다"
+   }
+  ]
+ },
+ {
+  "combo_id": "F0719",
+  "base_version": 1,
+  "base_content_sha256": "sha256:ab2d73213c320a72ed33c57f93ab137fc5665f19876a22dc56c15177557fd532",
+  "kind": "salt_before",
+  "status": "candidate",
+  "drafted": "R3가 AI 도움으로 정리, 사람 대조 전 (#341 8절)",
+  "child_tip": "국간장·소금으로 간하기 전에 아이 몫을 먼저 덜어 주세요.",
+  "evidence": [
+   {
+    "source": "식품안전나라 조리식품 레시피 DB 5단계",
+    "text": "멸치다시마국물 1컵에 도토리묵, 표고버섯, 느타리버섯을 넣고 한소끔 끓인다."
+   },
+   {
+    "source": "식품안전나라 조리식품 레시피 DB 6단계",
+    "text": "5에 들깨가루, 파, 다진 마늘, 다시마를 넣고 국간장과 소금으로 간을 한다."
+   }
+  ]
+ },
+ {
+  "combo_id": "F0280",
+  "base_version": 1,
+  "base_content_sha256": "sha256:05fea1d70c5c25e8682520149305d266dcbff90529e3fea09d42cbbde277ff5b",
+  "kind": "salt_before",
+  "status": "candidate",
+  "drafted": "R3가 AI 도움으로 정리, 사람 대조 전 (#341 8절)",
+  "child_tip": "간을 맞추기 전에 아이 몫을 덜고, 붉은 고추는 어른 그릇에만 올려요.",
+  "evidence": [
+   {
+    "source": "식품안전나라 조리식품 레시피 DB 6단계",
+    "text": "들깻가루와 순두부를 넣고 한소끔\n끓인 뒤 국간장과 소금으로 간을\n맞추고 대파, 붉은 고추, 미나리를\n올려 마무리한다."
+   }
+  ]
+ }
+]

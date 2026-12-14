@@ -4,6 +4,9 @@ Domain rule (docs/02 §1-6): quantities carry value, unit and confirmation, and
 count vs grams are never converted without a basis. An unknown quantity is not 0.
 """
 
+from collections import Counter
+from collections.abc import Iterable
+from decimal import Decimal
 from math import isfinite
 from typing import Any
 
@@ -70,6 +73,58 @@ def merge_amounts(
             # PM (#261): shown as "가족 인원 기준 예상 분량", never as a nutrition target.
             out["amount_basis"] = "household_estimate"
     return list(merged.values())
+
+
+def combine_dinner_ingredients(
+    ingredients: Iterable[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Combine checked recipes for an approval with one shopping row per ingredient."""
+    rows: dict[str, dict[str, Any]] = {}
+    conflicting_ids: list[str] = []
+    for row in ingredients:
+        ingredient_id = row["ingredient_id"]
+        previous = rows.get(ingredient_id)
+        if previous is None:
+            rows[ingredient_id] = dict(row)
+            continue
+        if previous["unit"] != row["unit"]:
+            if ingredient_id not in conflicting_ids:
+                conflicting_ids.append(ingredient_id)
+            continue
+        for key in ("need_min", "need_max"):
+            first, second = previous[key], row[key]
+            previous[key] = None if first is None or second is None else round(first + second, 2)
+        previous["to_buy"] = previous["to_buy"] or row["to_buy"]
+    return list(rows.values()), conflicting_ids
+
+
+def exact_recipe_stock_amounts(
+    rows: list[dict[str, Any]],
+) -> dict[str, tuple[Decimal, str]]:
+    """Use only one explicit quantity in the same unit as the stock ledger."""
+    counts = Counter(row.get("ingredient_id") for row in rows)
+    amounts = {}
+    for row in rows:
+        ingredient_id, unit = row.get("ingredient_id"), row.get("unit")
+        lo, hi = row.get("need_min"), row.get("need_max")
+        if (
+            not ingredient_id
+            or counts[ingredient_id] != 1
+            or row.get("to_buy")
+            or unit not in {"g", "개"}
+            or type(lo) not in (int, float)
+            or not isfinite(lo)
+            or not 0 < lo <= 9_999_999_999
+            or lo != hi
+        ):
+            continue
+        value = Decimal(str(lo))
+        if (unit == "개" and value != value.to_integral_value()) or value != value.quantize(
+            Decimal("0.01")
+        ):
+            continue
+        amounts[ingredient_id] = (value, unit)
+    return amounts
 
 
 def stock_index(inventory: list[dict[str, Any]], catalog: Catalog) -> dict[str, dict[str, Any]]:

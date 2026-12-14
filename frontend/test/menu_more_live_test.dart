@@ -1,0 +1,262 @@
+// '추천 메뉴 더 보기' 서버 메뉴(로그인 부모): #336 메뉴 API 목록·상세·가족 확인으로 같은 화면을 채운다.
+// 탭·조리법·재료·밑반찬은 서버 조건으로 보내고, 제품 표시 확인이 남은 메뉴는 부모가 직접 확인해야 이번만 담는다.
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:mobile/core/api.dart';
+import 'package:mobile/core/widgets.dart';
+import 'package:mobile/data/oneeat_api.dart';
+import 'package:mobile/features/menu_more/menu_more_live.dart';
+import 'package:mobile/features/menu_more/menu_more_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+http.Response _json(Object body, [int status = 200]) =>
+    http.Response.bytes(utf8.encode(jsonEncode(body)), status, headers: {'content-type': 'application/json'});
+
+Map<String, Object?> _menu(String id, String name, String course,
+        {String status = 'not_confirmed', String split = 'together', List<String> needs = const [], bool keep = false}) =>
+    {
+      'menu_id': id,
+      'version': 3,
+      'name': name,
+      'main_food_group': '단백질',
+      'favorite': false,
+      'cooking_confirmed': true,
+      'time_measured': false,
+      'child_split': split,
+      'course': course,
+      'role': course,
+      'cooking_method': '조림',
+      'main_ingredient': '달걀·두부',
+      'keep': keep,
+      'cuisine': '한식',
+      'needs_confirmation': needs,
+      'confirmation': {'status': status, 'version': 0, 'confirmed_menu_version': null},
+    };
+
+final _menus = [
+  _menu('M1', '두부조림', 'main', status: 'confirmed'),
+  _menu('M2', '닭고기 채소볶음', 'main', split: 'split'),
+  _menu('M3', '간장 불고기', 'main', needs: ['label_unconfirmed']),
+  _menu('M4', '제육덮밥', 'main', split: 'pending'),
+  _menu('S1', '시금치나물', 'side', keep: true),
+  _menu('S2', '애호박볶음', 'side'),
+];
+
+Map<String, Object?> _detail(String id) {
+  final m = _menus.firstWhere((x) => x['menu_id'] == id);
+  final label = (m['needs_confirmation'] as List).isNotEmpty;
+  return {
+    ...m,
+    'profile_version': 7,
+    'ingredients': [
+      {
+        'ingredient_id': 'main',
+        'name': id == 'M1' ? '두부' : '닭고기',
+        'unit': id == 'M1' ? '모' : 'g',
+        'amount': id == 'M1' ? {'min': 1, 'max': 1} : {'min': 200, 'max': 250},
+        'pantry': false,
+        'allergen_ingredients': <String>[],
+        'check_allergens': <String>[],
+      },
+      if (label)
+        {
+          'ingredient_id': 'sauce',
+          'name': '불고기 양념',
+          'unit': 'g',
+          'amount': null,
+          'pantry': false,
+          'allergen_ingredients': null,
+          'check_allergens': ['대두', '밀'],
+        },
+      {
+        'ingredient_id': 'soy',
+        'name': '간장',
+        'unit': 'g',
+        'amount': {'min': 10, 'max': 10},
+        'display_amount': '약 2작은술',
+        'pantry': true,
+        'allergen_ingredients': ['대두', '밀'],
+        'check_allergens': <String>[],
+      },
+    ],
+    'product_checks': [
+      if (label) {'ingredient_id': 'sauce', 'allowed': ['exclude', 'unresolved']},
+    ],
+    'can_confirm': !label,
+  };
+}
+
+/// 서버 흉내. [legacy]면 분류 조건(course 등)을 모르는 이전 서버처럼 422 VALIDATION_ERROR를 돌려준다.
+class _Server {
+  _Server({this.legacy = false});
+  final bool legacy;
+  final lists = <Map<String, List<String>>>[];
+  final puts = <(Map<String, dynamic>, String?)>[];
+  final details = <String>[];
+
+  late final api = OneEatApi(
+    ApiClient(baseUrl: 'https://x/api', token: () async => 'T', onUnauthorized: (_) {}, client: MockClient(_handle)),
+    IdempotencyKeys(_prefs!),
+  );
+  static SharedPreferences? _prefs;
+
+  Future<http.Response> _handle(http.Request req) async {
+    final path = req.url.path;
+    if (req.method == 'GET' && path.endsWith('/households/H/menus')) {
+      final q = req.url.queryParametersAll;
+      lists.add(q);
+      if (legacy && q.keys.any((k) => const ['course', 'cooking_method', 'main_ingredient', 'keep'].contains(k))) {
+        return _json({
+          'error': {'code': 'VALIDATION_ERROR', 'message': null},
+        }, 422);
+      }
+      final course = q['course']?.first;
+      final keep = q['keep']?.first == 'true';
+      final items = [
+        for (final m in _menus)
+          if ((course == null || m['course'] == course) && (!keep || m['keep'] == true)) m,
+      ];
+      return _json({'status': 'ok', 'total': items.length, 'next_offset': null, 'catalog_scope': 'reviewed', 'items': items});
+    }
+    final d = RegExp(r'/menus/(\w+)$').firstMatch(path);
+    if (req.method == 'GET' && d != null) {
+      details.add(d[1]!);
+      expect(req.url.queryParameters['version'], '3');
+      return _json(_detail(d[1]!));
+    }
+    final c = RegExp(r'/menus/(\w+)/confirmation$').firstMatch(path);
+    if (req.method == 'PUT' && c != null) {
+      puts.add((jsonDecode(req.body) as Map<String, dynamic>, req.headers['Idempotency-Key']));
+      return _json({
+        'menu_id': c[1],
+        'menu_version': 3,
+        'profile_version': 7,
+        'confirmation': {'status': 'confirmed', 'version': 1, 'confirmed_menu_version': 3},
+      });
+    }
+    return _json({
+      'error': {'code': 'NOT_FOUND', 'message': null},
+    }, 404);
+  }
+}
+
+Future<void> _frames(WidgetTester tester) async {
+  for (var i = 0; i < 6; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+Future<(_Server, LiveMenuStore)> _pump(WidgetTester tester, {bool legacy = false}) async {
+  SharedPreferences.setMockInitialValues({});
+  _Server._prefs = await SharedPreferences.getInstance();
+  tester.view.physicalSize = const Size(1236, 7800);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  final server = _Server(legacy: legacy);
+  final store = LiveMenuStore(server.api, 'H', debounce: Duration.zero);
+  addTearDown(store.dispose);
+  await tester.pumpWidget(
+    MaterialApp(
+      builder: (context, child) => ToastHost(child: child!),
+      home: MenuMoreScreen(store: store),
+    ),
+  );
+  await _frames(tester);
+  return (server, store);
+}
+
+Future<void> _tap(WidgetTester tester, Finder f) async {
+  await tester.ensureVisible(f);
+  await tester.pump();
+  await tester.tap(f);
+  await _frames(tester);
+}
+
+Finder _cardBtn(String menu, String label) => find.descendant(
+  of: find.ancestor(of: find.text(menu), matching: find.byType(Row)).last,
+  matching: find.text(label),
+);
+
+/// 끝에 안내(토스트) 타이머가 지나가게 기다린다.
+void _t(String name, Future<void> Function(WidgetTester tester) body) => testWidgets(name, (tester) async {
+  await body(tester);
+  await tester.pump(const Duration(seconds: 3));
+});
+
+void main() {
+  _t('메인 탭은 course=main으로 받고, 아이 몫 판정 전 메뉴는 숨기며 가족 확인 메뉴를 위에 둔다', (tester) async {
+    final (server, _) = await _pump(tester);
+    expect(server.lists.single['course'], ['main']);
+    expect(find.text('서버'), findsOneWidget);
+    expect(find.textContaining('확인한 메뉴'), findsOneWidget);
+    expect(find.text('두부조림'), findsOneWidget);
+    expect(find.text('제육덮밥'), findsNothing);
+    expect(find.text('4개 메뉴 · 아이 몫 분리 판정 전 1개는 숨겼어요'), findsOneWidget);
+    expect(_cardBtn('두부조림', '담기'), findsOneWidget);
+    expect(_cardBtn('간장 불고기', '검수'), findsOneWidget);
+
+    await _tap(tester, find.text('사이드').first);
+    expect(server.lists.last['course'], ['side']);
+    expect(find.text('시금치나물'), findsOneWidget);
+    await _tap(tester, find.text('미리 만들어 두는 반찬'));
+    expect(server.lists.last['keep'], ['true']);
+    expect(find.text('애호박볶음'), findsNothing);
+  });
+
+  _t('저장할 수 있는 메뉴는 재료를 보고 검수하면 서버에 가족 확인을 저장하고 담는다', (tester) async {
+    final (server, store) = await _pump(tester);
+    await _tap(tester, _cardBtn('닭고기 채소볶음', '검수'));
+    expect(server.details, ['M2']);
+    expect(find.text('200~250g'), findsOneWidget);
+    expect(find.text('간장'), findsOneWidget);
+    expect(find.text('조리 순서는 아직 준비 중이에요. 재료와 분량을 먼저 확인해 주세요'), findsOneWidget);
+
+    await _tap(tester, find.text('검수 완료 · 담기'));
+    expect(server.puts, hasLength(1));
+    final (body, key) = server.puts.single;
+    expect(body, {'menu_version': 3, 'expected_profile_version': 7, 'expected_version': 0, 'product_answers': <Object>[]});
+    expect(key, isNotEmpty);
+    expect(store.basket, ['M2']);
+    expect(_cardBtn('닭고기 채소볶음', '담음'), findsOneWidget);
+  });
+
+  _t('제품 표시 확인이 남은 메뉴는 부모가 직접 확인해야 이번만 담고, 서버에는 저장하지 않는다', (tester) async {
+    final (server, store) = await _pump(tester);
+    await _tap(tester, _cardBtn('간장 불고기', '검수'));
+    expect(find.text('제품 표시에서 대두·밀 확인'), findsOneWidget);
+    expect(find.textContaining('제품 표시를 확인해 주세요'), findsOneWidget);
+
+    await _tap(tester, find.text('이번만 확인 · 담기'));
+    expect(store.basket, isEmpty, reason: '확인 전에는 담기 버튼이 꺼져 있다');
+    await _tap(tester, find.text('제품 표시를 직접 확인했어요'));
+    await _tap(tester, find.text('이번만 확인 · 담기'));
+    expect(store.basket, ['M3']);
+    expect(server.puts, isEmpty);
+  });
+
+  _t('레시피는 담은 메뉴의 재료·분량을 서버에서 받고, 조리 순서는 준비 중으로 보인다', (tester) async {
+    final (server, _) = await _pump(tester);
+    await _tap(tester, _cardBtn('두부조림', '담기'));
+    expect(server.details, isEmpty);
+    await _tap(tester, find.bySemanticsLabel(RegExp('레시피 바구니')));
+    await _tap(tester, find.text('1개 메뉴로 요리 시작하기'));
+    expect(server.details, ['M1']);
+    expect(find.text('두부 1모'), findsOneWidget);
+    expect(find.text('조리 순서는 아직 준비 중이에요'), findsOneWidget);
+    expect(find.text('서버 연동'), findsOneWidget);
+  });
+
+  _t('분류 조건을 모르는 이전 서버(422)면 검색어로만 다시 받고 안내한다', (tester) async {
+    final (server, store) = await _pump(tester, legacy: true);
+    expect(server.lists, hasLength(2));
+    expect(server.lists.last.containsKey('course'), isFalse);
+    expect(store.legacy, isTrue);
+    expect(find.text('서버 업데이트 전이라 메인·사이드 구분 없이 모든 메뉴를 보여 드려요'), findsOneWidget);
+    expect(find.text('시금치나물'), findsOneWidget);
+    expect(find.text('찌개·전골'), findsNothing);
+  });
+}

@@ -12,7 +12,6 @@ from app.db.connection import open_mysql
 from app.db.households.consents import read_current_consent
 from app.db.households.images import read_stored_plate_key
 from app.tools.errors import VisionUnavailable
-from app.tools.images.plate import CalendarCrop, finalize_plate_image
 from app.tools.images.storage import photo_s3_client
 from app.tools.images.validation import (
     MAX_IMAGE_BYTES,
@@ -102,15 +101,6 @@ class PlatePhotoTools:
             model=self.model,
             api_key=self.api_key,
             can_send=lambda: self._can_send(image_id, key),
-        )
-
-    def finalize(self, image_id: str, crop: dict | None) -> dict:
-        return finalize_plate_image(
-            image_id,
-            household_id=self.household_id,
-            crop=CalendarCrop(**crop) if crop is not None else None,
-            s3=photo_s3_client(),
-            bucket=self.bucket,
         )
 
     def require_rejected(self, image_id: str) -> None:

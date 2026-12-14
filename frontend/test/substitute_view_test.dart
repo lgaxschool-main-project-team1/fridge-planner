@@ -53,10 +53,27 @@ SourceBadge _badge(WidgetTester tester) => tester.widget<SourceBadge>(find.byTyp
 
 void main() {
   group('대체 상품 출처 배지(PR 297 리뷰)', () {
-    test('partner_mock은 시연용 제휴 상품(Mock), team_mock은 팀 Mock, 그 밖은 제휴 상품', () {
+    test('partner_mock은 시연용 제휴 상품(Mock), team_mock은 팀 Mock', () {
       expect(substituteSourceBadge('partner_mock'), (SourceKind.mock, '시연용 제휴 상품(Mock)'));
       expect(substituteSourceBadge('team_mock'), (SourceKind.teamMock, '팀 Mock'));
-      expect(substituteSourceBadge('partner'), (SourceKind.live, '제휴 상품'));
+    });
+
+    test('대소문자·앞뒤 공백이 달라도 Mock으로 표시한다(PR 303 후속 리뷰)', () {
+      expect(substituteSourceBadge('PARTNER_MOCK'), (SourceKind.mock, '시연용 제휴 상품(Mock)'));
+      expect(substituteSourceBadge(' Team_Mock '), (SourceKind.teamMock, '팀 Mock'));
+    });
+
+    test('출처가 없거나 실제 제휴로 정해지지 않은 값은 제휴 상품이 아니라 출처 미확인(PR 303 후속 리뷰)', () {
+      for (final s in [null, '', 'partner', 'unknown']) {
+        expect(substituteSourceBadge(s), (SourceKind.pending, '출처 미확인'), reason: '$s');
+      }
+    });
+
+    testWidgets('출처가 없는 상품 카드에는 제휴 상품 배지가 붙지 않는다', (tester) async {
+      await _pump(tester, 'approve_substitute', null);
+      expect(_badge(tester).kind, SourceKind.pending);
+      expect(find.text('출처 미확인'), findsOneWidget);
+      expect(find.text('제휴 상품'), findsNothing);
     });
 
     for (final type in ['choose_substitute', 'approve_substitute']) {

@@ -6,21 +6,34 @@ Publication policy: for each combo_id only the highest version counts. It is
 searchable when its status is in the allowed statuses (production: verified).
 A retired or newer candidate version therefore hides older verified versions.
 A combination marked ``verified`` must carry cooking evidence, or loading fails.
+
+Dinner recommendation pool (``ONEEAT_DINNER_REVIEWED_MENUS``, default off):
+off offers the latest ``verified`` menus only (#239). On, approved by the PM for the
+12/14 submission and the team beta, also offers main-course menus with a complete
+team data review (seed and converted recipes, the same review rule as the menu list
+API). It never marks a menu cooked or ``verified``; allergy and label checks are
+unchanged.
 """
 
 import copy
 import datetime as dt
 import hashlib
 import json
+import os
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from app.planning import allergens
+from app.planning import allergens, display_fixes
 
 DATA_DIR = Path(__file__).parent / "data"
+
+DINNER_REVIEWED_MENUS_ENV = "ONEEAT_DINNER_REVIEWED_MENUS"
+# Marks a challenge option added by ``challenge_defaults`` rather than the menu data.
+SHARED_CHALLENGE_SOURCE = "shared_separate_on_plate"
 
 # Seasonings a photo cannot track. They are assumed on hand but still need a
 # confirmed product label when processed.
@@ -123,7 +136,12 @@ def data_review_problems(combo: dict[str, Any], today: dt.date | None = None) ->
     if not isinstance(review, dict):
         return ["missing"]
     required = DATA_REVIEW_CHECKLIST
-    if not combo["challenge_slot"]["options"]:
+    # Shared options (#375) are a separate visible piece from one team template, not
+    # part of the recipe the review read, so they do not need its awareness item.
+    menu_options = [
+        o for o in combo["challenge_slot"]["options"] if o.get("source") != SHARED_CHALLENGE_SOURCE
+    ]
+    if not menu_options:
         required = tuple(k for k in required if k != "challenge_awareness_ok")
 
     def complete(checklist):
@@ -188,14 +206,23 @@ class Catalog:
         versions = [c["version"] for c in self.combos if c["combo_id"] == combo_id]
         return max(versions) if versions else None
 
-    def published(self, statuses: Iterable[str]) -> list[dict[str, Any]]:
+    def published(
+        self, statuses: Iterable[str], *, include_duplicates: bool = False
+    ) -> list[dict[str, Any]]:
+        """Latest versions in ``statuses``. A second copy of the same recipe is left out
+        (``display_fixes``); ``get`` still finds it for saved plans and waiting jobs."""
         allowed = set(statuses)
+        hidden = () if include_duplicates else display_fixes.DUPLICATES
         latest: dict[str, dict[str, Any]] = {}
         for combo in self.combos:
             current = latest.get(combo["combo_id"])
             if current is None or combo["version"] > current["version"]:
                 latest[combo["combo_id"]] = combo
-        return [copy.deepcopy(c) for _, c in sorted(latest.items()) if c["status"] in allowed]
+        return [
+            copy.deepcopy(c)
+            for combo_id, c in sorted(latest.items())
+            if c["status"] in allowed and combo_id not in hidden
+        ]
 
     def ingredient_allergens(self, ingredient_id: str) -> frozenset[str]:
         item = self.ingredients.get(ingredient_id)
@@ -329,10 +356,28 @@ def load_catalog(
     combos = json.loads((combos_path or DATA_DIR / "combos.json").read_text("utf-8"))
     master = json.loads((ingredients_path or DATA_DIR / "ingredients.json").read_text("utf-8"))
     if include_imported and IMPORTED[0].exists():
+        seed_count = len(combos)
         combos += json.loads(IMPORTED[0].read_text("utf-8"))
-        master += json.loads(IMPORTED[1].read_text("utf-8"))
+        imported_master = json.loads(IMPORTED[1].read_text("utf-8"))
+        master += imported_master
+        from app.planning import child_split, menu_class  # both import this module
+
+        # Both review files hash the menu as converted, before any review is attached.
+        base_hashes = {(c["combo_id"], c["version"]): content_hash(c) for c in combos}
         if AI_REVIEWS.exists():
             attach_reviews(combos, json.loads(AI_REVIEWS.read_text("utf-8")))
+        if menu_class.MENU_CLASS.exists():
+            records = json.loads(menu_class.MENU_CLASS.read_text("utf-8"))
+            menu_class.attach_menu_classes(combos, records, base_hashes)
+        from app.planning import child_notes
+
+        # Before the splits, so a split version copies its base's confirmed note.
+        child_notes.apply_child_notes(combos, child_notes.load_records(), base_hashes)
+        if child_split.CHILD_SPLIT_REVIEWS.exists():
+            records = json.loads(child_split.CHILD_SPLIT_REVIEWS.read_text("utf-8"))
+            child_split.apply_child_splits(combos, records, base_hashes)
+        # Last: the reviews above match on the stored text.
+        display_fixes.apply(combos[seed_count:], imported_master)
     ingredients = {}
     for item in master:
         ingredient_id = item["ingredient_id"]
@@ -347,3 +392,55 @@ def load_catalog(
     )
     check(catalog)
     return catalog
+
+
+def dinner_reviewed_menus_enabled() -> bool:
+    """Whether dinner recommendation also offers data-reviewed menus (default off)."""
+    return os.environ.get(DINNER_REVIEWED_MENUS_ENV, "").strip().lower() == "on"
+
+
+def load_dinner_catalog() -> Catalog:
+    """The catalog dinner recommendation reads: converted recipes only when switched on.
+
+    Switched on, converted main menus also get the shared challenge vegetable options
+    (``challenge_defaults``) so a household with a challenge still gets candidates.
+    """
+    if not dinner_reviewed_menus_enabled():
+        return load_catalog()
+    from app.planning import challenge_defaults  # it imports this module
+
+    catalog = load_catalog(include_imported=True)
+    combos = challenge_defaults.attach(catalog, seed_menu_ids())
+    catalog = Catalog(combos=tuple(combos), ingredients=catalog.ingredients)
+    check(catalog)
+    return catalog
+
+
+def is_offerable(combo: dict[str, Any], *, reviewed: bool) -> bool:
+    """One menu version's dinner eligibility, shared by ranking and every recheck (#375).
+
+    ``reviewed`` off: ``verified`` only. On: ``verified`` plus main-course menus whose
+    team data review is complete. Side dishes never become the dinner main. Whether
+    the version is the latest one is checked by the caller.
+    """
+    if combo["status"] == "verified":
+        return True
+    return (
+        reviewed
+        and combo["status"] in ("candidate", "testing")
+        and is_data_reviewed(combo)
+        and (combo.get("menu_class") or {}).get("course") == "main"
+    )
+
+
+def offerable_menus(catalog: Catalog, *, reviewed: bool) -> list[dict[str, Any]]:
+    """Latest menu versions dinner recommendation may offer (see ``is_offerable``)."""
+    statuses = ("candidate", "testing", "verified") if reviewed else ("verified",)
+    return [c for c in catalog.published(statuses) if is_offerable(c, reviewed=reviewed)]
+
+
+@lru_cache(maxsize=1)
+def seed_menu_ids() -> frozenset[str]:
+    """Menu IDs of the team seed (``combos.json``); every other menu is a converted recipe."""
+    combos = json.loads((DATA_DIR / "combos.json").read_text("utf-8"))
+    return frozenset(c["combo_id"] for c in combos)

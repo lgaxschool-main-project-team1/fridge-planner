@@ -1,0 +1,2 @@
+"image_id","target_ingredient","baseline_description","remaining_state","reason_code","evidence","crop_x","crop_y","crop_width","crop_height","guardian_taste_confirmation","annotator_id","reviewer_id","review_status"
+"T-P01","당근","제공 상태 기록 없음","indeterminate","no_baseline","흰 접시 위에 주황색의 길쭉한 당근 여러 개가 보이며 접시가 프레임 경계에 닿음","0","0","1","1","","R1","","reviewed"

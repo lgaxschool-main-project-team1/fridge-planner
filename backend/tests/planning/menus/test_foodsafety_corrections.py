@@ -7,7 +7,7 @@ import re
 import pytest
 from conftest import base_conditions
 
-from app.planning import allergens
+from app.planning import allergens, display_fixes
 from app.planning.catalog import is_data_reviewed, load_catalog
 from app.planning.importers.foodsafety_catalog import (
     CORRECTIONS,
@@ -66,7 +66,8 @@ def test_fixable_corrections_are_what_the_catalog_serves(full):
         if not fix["fixable"]:
             continue
         combo = full.get(menu_id, 1)
-        expected = [r["name"] for r in fix["ingredients"] if r["name"] != combo["name"]]
+        expected = [display_fixes._fix_typos(r["name"]) for r in fix["ingredients"]]
+        expected = [name for name in expected if name != combo["name"]]
         assert [r["name"] for r in combo["ingredients"]] == expected, menu_id
 
 
@@ -91,9 +92,12 @@ def test_allergen_table_uses_labeled_codes_and_stays_unreviewed(full):
     for name, entry in TABLE.items():
         assert set(entry["allergens"]) <= valid, name
         assert len(entry["models"]) == 2, name  # Claude ∪ Codex, never one model
+    by_food = {}  # one food spelled with and without a space shares its codes (#386)
+    for name, entry in TABLE.items():
+        by_food.setdefault("".join(name.split()), set()).update(entry["allergens"])
     for item in full.ingredients.values():
         if item.get("allergens_source") == "ai_dual_review":
-            assert item["allergens"] == TABLE[item["name"]]["allergens"]
+            assert set(item["allergens"]) == by_food["".join(item["name"].split())]
             # An AI judgement keeps the label check and is not a person's review.
             assert item["processed"] is True and item["allergens_reviewed"] is False
 

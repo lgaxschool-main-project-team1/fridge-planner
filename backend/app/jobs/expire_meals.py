@@ -84,6 +84,7 @@ def expire_waiting_meal(connection: Connection, row: tuple) -> bool:
                         household_id=household_id,
                         image_id=image_id,
                         crop=crop,
+                        rejected=image_id in output["rejected_photo_ids"],
                     )
                 result = meal_record_result(saved, None, None, deadline_passed=True)
                 if preserved:
