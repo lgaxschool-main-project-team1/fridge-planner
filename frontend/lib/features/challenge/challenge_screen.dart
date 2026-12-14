@@ -920,10 +920,9 @@ class _Calendar extends StatelessWidget {
           child: Tap(
             label: '오늘 날짜로',
             onTap: () => c.showMonth(m.today),
+            // alignment를 주면 Container가 가로로 늘어나므로 패딩으로만 높이 32를 맞춘다
             child: Container(
-              height: 32,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               decoration: BoxDecoration(color: C.subtle, borderRadius: BorderRadius.circular(999)),
               child: Text('오늘', style: T.s(12.5, 18, w: FontWeight.w600, c: C.blue)),
             ),

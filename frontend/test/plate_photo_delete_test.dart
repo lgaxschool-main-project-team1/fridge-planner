@@ -190,6 +190,7 @@ void main() {
     await _frames(tester);
     tester.takeException(); // 화면의 다른 좁은 폭 넘침은 이 검사 대상이 아니다
     expect(tester.getRect(button('오늘 날짜로')).overlaps(tester.getRect(button('다음 달'))), isFalse);
+    expect(tester.getSize(button('오늘 날짜로')).width, lessThan(80), reason: '글자 크기만큼의 작은 버튼');
   });
 
   testWidgets('사진이 있는 날은 칸에서 사진을 받고, 받지 못해도 날짜는 남는다', (tester) async {
