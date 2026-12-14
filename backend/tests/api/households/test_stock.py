@@ -304,3 +304,40 @@ def test_stock_scan_is_off_unless_switched_on(scan_api, monkeypatch):
         assert (response.status_code, response.json()["error"]["code"]) == (404, "NOT_FOUND")
     fridge_key.assert_not_called()
     create.assert_not_called()
+
+
+def _run_prepare(create, connection):
+    """Call the prepare hook the route handed to create_job_once, as a new job would."""
+    return create.call_args.kwargs["prepare_new_job"](connection)
+
+
+def test_stock_scan_requires_service_consent_for_a_new_job(scan_api, monkeypatch):
+    client, _, create, publish = scan_api
+    image_id = str(uuid4())
+    consent = Mock()
+    monkeypatch.setattr(stock, "require_service_consent", consent)
+
+    def create_like_the_ledger(connection, **kwargs):
+        kwargs["prepare_new_job"](connection)
+        return str(uuid4()), True
+
+    create.side_effect = create_like_the_ledger
+    response = client.post(
+        f"{PATH}/scans", json={"image_id": image_id}, headers={"Idempotency-Key": SCAN_KEY}
+    )
+    assert response.status_code == 202
+    assert consent.call_args.args[1] == HOUSEHOLD
+    assert consent.call_args.kwargs == {"lock": True}
+    assert _run_prepare(create, Mock()) == {"image_id": image_id}
+
+    consent.side_effect = stock.ServiceConsentRequired
+    publish.reset_mock()
+    response = client.post(
+        f"{PATH}/scans", json={"image_id": image_id}, headers={"Idempotency-Key": str(uuid4())}
+    )
+    assert (response.status_code, response.json()["error"]["code"]) == (
+        403,
+        "SERVICE_CONSENT_REQUIRED",
+    )
+    assert response.headers["Cache-Control"] == "no-store"
+    publish.assert_not_called()

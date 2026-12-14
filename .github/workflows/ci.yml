@@ -54,6 +54,29 @@ jobs:
       - name: Test deployment recovery logic
         run: python -m unittest discover -s ../infra/tests -v
 
+  frontend:
+    name: Flutter checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v6
+      # Same Flutter as the team's local builds; bump together with frontend/pubspec.lock.
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze
+      # Runs from the full checkout so tests that read backend/ catalogs also run here.
+      - name: Test
+        run: flutter test
+
   docker:
     name: Docker build and smoke test
     permissions:
@@ -202,6 +225,7 @@ jobs:
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/school_meals.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/monthly_reports.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/school_meal_fallback.py
+          "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/purge_households.py
           backup_config="$DATA_SECRETS_DIR/backup-config"
           mkdir -p "$backup_config"
           cp infra/compose.data.yaml infra/compose.data.tls.yaml "$backup_config/"
