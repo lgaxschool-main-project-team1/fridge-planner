@@ -75,3 +75,24 @@ def test_saved_candidates_are_marked_again_from_current_records(catalog):
 
     kept = R3MenuTools(catalog).recheck_candidates(conditions, saved)["candidates"]
     assert len(kept) == 3 and not any(flags(kept).values())
+
+
+def test_confirmed_favorites_keep_the_new_menu_place(catalog):
+    # #392 R6 review: three confirmed favorites must not push the new menu out.
+    conditions = confirmed_conditions(catalog, challenge=None)
+    every = ranked(catalog, conditions)
+    every += ranked(catalog, conditions, shown_menu_ids=[c["menu_id"] for c in every])
+    favorites, new = [c["menu_id"] for c in every[:3]], every[3]["menu_id"]
+    records = {c["menu_id"]: c["version"] for c in every[:3]}
+
+    found = ranked(catalog, {**conditions, "confirmed_menus": records}, favorite_menu_ids=favorites)
+    assert [c["menu_id"] for c in found] == [*favorites[:2], new]
+    assert [c["family_confirmed"] for c in found] == [True, True, False]
+
+
+def test_a_confirmed_new_menu_comes_before_an_unconfirmed_one(catalog):
+    conditions = confirmed_conditions(catalog, challenge=None)
+    first, second, third = ranked(catalog, conditions)
+    records = {third["menu_id"]: third["version"]}
+    found = ranked(catalog, {**conditions, "confirmed_menus": records})
+    assert [c["menu_id"] for c in found] == [third["menu_id"], first["menu_id"], second["menu_id"]]

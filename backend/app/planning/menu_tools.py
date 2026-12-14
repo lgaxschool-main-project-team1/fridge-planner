@@ -322,8 +322,9 @@ class R3MenuTools:
         when menus pass the filters but every one of them was already shown.
 
         ``conditions["confirmed_menus"]`` (menu ID to version, #386) marks candidates
-        ``family_confirmed`` and puts them before the other non-recent menus. It never
-        adds or drops an eligible menu; missing records mean ``False`` ("확인 필요 후보").
+        ``family_confirmed`` and puts them first among favorites and among new menus;
+        the favorite/new-menu slots and recent-last rule stay. It never adds or drops
+        an eligible menu; missing records mean ``False`` ("확인 필요 후보").
 
         ``stock`` (#348·#351, off until the graph passes it) is the fridge as the
         parent confirmed it: rows ``{ingredient_id, present}`` with ``present`` true,
@@ -427,6 +428,9 @@ class R3MenuTools:
                 key=_stock_gap,
             )
             eligible = [item for item in eligible if not _stock_gap(item)]
+        # #386: family-confirmed menus (일반 추천) go first inside each slot group,
+        # so the favorite/new-menu slots below stay as they were (#392 R6 review).
+        eligible.sort(key=lambda item: not item["family_confirmed"])  # stable
         not_recent = [item for item in eligible if item["menu_id"] not in recent]
         repeats = [item for item in eligible if item["menu_id"] in recent]
         favorites_not_recent = [item for item in not_recent if not item["is_new"]]
@@ -439,9 +443,7 @@ class R3MenuTools:
             )
         else:
             selected = not_recent
-        # #386: family-confirmed menus (일반 추천) come before "확인 필요 후보"; the order
-        # above stays inside each group. Recent menus still only fill empty places.
-        selected = sorted(selected, key=lambda item: not item["family_confirmed"]) + repeats
+        selected += repeats
         result = {
             "candidates": selected[:CANDIDATE_LIMIT],
             "rejected": rejected,
