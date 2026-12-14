@@ -149,7 +149,9 @@ class _FirstEntryState extends State<_FirstEntry> {
         if (c.picking) ...[
           NoticeCard(
             title: '다른 채소를 골라 주세요',
-            body: '지금 채소는 가족 조건이 바뀌어 저녁 메뉴에 넣기 어려워요. 새로 고른 채소로 오늘부터 2주 도전을 다시 시작해요. 지금까지의 기록은 그대로 남아요.',
+            body: c.challengeStatus == 'current_invalid'
+                ? '지금 채소는 가족 조건이 바뀌어 저녁 메뉴에 넣기 어려워요. 새로 고른 채소로 오늘부터 2주 도전을 다시 시작해요. 지금까지의 기록은 그대로 남아요.'
+                : '오늘 시작한 도전이라 채소를 바꿀 수 있어요. 새로 고른 채소로 오늘부터 2주 도전을 시작해요.',
             secondary: '지금 채소 그대로 두기',
             onSecondary: c.cancelRepick,
           ),
@@ -618,8 +620,11 @@ class _Active extends StatelessWidget {
       count = c.tastedCount(kid.id);
     }
     final banner = c.live ? _statusBanner(context, c, v) : null;
-    // 실연동: 서버 규칙상 지금 채소가 조건에 맞지 않을 때(current_invalid)만 바꿀 수 있다. 14일 뒤는 제안 카드로 고른다.
+    // 실연동: 지금 채소가 조건에 맞지 않을 때(current_invalid)와 시작한 날(정정)에 바꿀 수 있다. 14일 뒤는 제안 카드로 고른다.
     final showChange = !c.live || c.canRepick;
+    final changeLabel = c.live
+        ? (c.challengeStatus == 'current_invalid' ? '다른 채소 고르기' : '채소 바꾸기')
+        : (day > 14 ? '다음 채소 고르기' : '채소 바꾸기');
     return ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
       if (banner != null) ...[banner, const SizedBox(height: 16)],
       if (c.live && c.isParent && c.challengeId != null) ...[
@@ -641,9 +646,9 @@ class _Active extends StatelessWidget {
             const Spacer(),
             if (showChange)
               Tap(
-                label: c.live ? '다른 채소 고르기' : (day > 14 ? '다음 채소 고르기' : '채소 바꾸기'),
+                label: changeLabel,
                 onTap: () => c.live ? c.beginRepick() : _change(context, c, day),
-                child: Text(c.live ? '다른 채소 고르기' : (day > 14 ? '다음 채소 고르기' : '채소 바꾸기'),
+                child: Text(changeLabel,
                     style: T.s(12.5, 18, w: FontWeight.w600, c: C.blue).copyWith(decoration: TextDecoration.underline)),
               ),
           ]),
