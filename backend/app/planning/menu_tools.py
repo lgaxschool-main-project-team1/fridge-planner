@@ -1492,6 +1492,8 @@ class R3MenuTools:
             "adult": finishes.get("adult") or [],
             "child": finishes.get("child") or [],
             "split": split,
+            # Beginner guide next to the original steps (recipe_guides.py); null when none.
+            "guide": combo.get("guide"),
         }
         return {
             **item,

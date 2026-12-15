@@ -248,8 +248,13 @@ def test_reviewed_menu_detail_includes_versioned_recipe_steps(menu_api):
 
     assert result.status_code == 200
     detail = result.json()
-    assert set(detail["steps"]) == {"common", "adult", "child", "split"}
+    assert set(detail["steps"]) == {"common", "adult", "child", "split", "guide"}
     steps = detail["steps"]["common"] + detail["steps"]["adult"] + detail["steps"]["child"]
     assert steps
     assert all(set(step) == {"no", "text"} and step["text"] for step in steps)
+    guide = detail["steps"]["guide"]
+    assert [s["no"] for s in guide["steps"]["common"]] == [
+        s["no"] for s in detail["steps"]["common"]
+    ]
+    assert guide["before_start"] and guide["sources"]
     assert detail["cooking_confirmed"] == menu["cooking_confirmed"]
