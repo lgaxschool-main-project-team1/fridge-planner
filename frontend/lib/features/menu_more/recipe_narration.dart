@@ -48,7 +48,7 @@ class RecipeNarration extends ChangeNotifier {
       if (!ready) _prepared = null;
       if (run != _run) return;
       if (!ready) {
-        error = '기기의 한국어 음성을 사용할 수 없어요. 조리 단계는 화면에서 확인할 수 있어요.';
+        error = '이 기기에 한국어 음성이 없어 읽을 수 없어요';
         return;
       }
       _hasUtterance = true;

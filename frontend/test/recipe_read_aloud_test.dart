@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/core/widgets.dart';
 import 'package:mobile/data/recipe_guide.dart';
 import 'package:mobile/features/menu_more/menu_more_data.dart';
 import 'package:mobile/features/menu_more/menu_more_screen.dart';
@@ -127,7 +128,10 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 Future<void> _toggleVoiceMode(WidgetTester tester) =>
     _tap(tester, find.byIcon(Icons.volume_up_outlined));
 
-Finder _step(int index) => find.text(_first.steps[index], findRichText: true);
+/// 조리 중 화면의 단계 줄(누르면 읽기). 화면 글자에는 줄바꿈 금지 문자가 들어 있어 이름표로 찾는다.
+Finder _step(int index) => find.byWidgetPredicate(
+      (widget) => widget is Tap && (widget.label?.startsWith('${index + 1}단계 ') ?? false),
+    );
 
 void main() {
   test('검수 단계의 번호 순서와 아이 몫 분리 지점을 유지한다', () {
@@ -362,7 +366,7 @@ void main() {
     await _open(tester, enabled: true);
     await _tap(tester, find.text('요리 시작'));
     await _tap(tester, _step(0));
-    expect(find.textContaining('기기의 한국어 음성을 사용할 수 없어요'), findsOneWidget);
+    expect(find.text('이 기기에 한국어 음성이 없어 읽을 수 없어요'), findsOneWidget);
     expect(device.read, isEmpty);
   });
 }

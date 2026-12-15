@@ -405,13 +405,20 @@ class _RecipeVoiceCookState extends State<RecipeVoiceCook> with SingleTickerProv
         ],
       );
 
-  Widget _stepText(RecipeGuideStep step, TextStyle style) => Text.rich(TextSpan(
-        style: style,
-        children: [
-          if (step.label case final label?) TextSpan(text: '$label · ', style: const TextStyle(fontWeight: FontWeight.w700)),
-          TextSpan(text: step.text),
-        ],
-      ));
+  Widget _stepText(RecipeGuideStep step, TextStyle style, {bool keepWords = false}) {
+    String show(String text) => keepWords ? _keepWords(text) : text;
+    return Text.rich(TextSpan(
+      style: style,
+      children: [
+        if (step.label case final label?) TextSpan(text: '${show(label)} · ', style: const TextStyle(fontWeight: FontWeight.w700)),
+        TextSpan(text: show(step.text)),
+      ],
+    ));
+  }
+
+  /// 한국어가 단어 중간('소/금')에서 줄바꿈되지 않게 글자 사이에 줄바꿈 금지 문자(U+2060)를 넣는다.
+  static String _keepWords(String text) =>
+      text.split(' ').map((word) => word.runes.map(String.fromCharCode).join('⁠')).join(' ');
 
   Widget _previewRow(int i, RecipeGuideStep step, {required bool last}) => IntrinsicHeight(
         child: Row(
@@ -691,6 +698,7 @@ class _RecipeVoiceCookState extends State<RecipeVoiceCook> with SingleTickerProv
                               now
                                   ? T.s(27, 37, w: FontWeight.w700, c: _ink, ls: -0.6)
                                   : T.s(16, 22, w: FontWeight.w500, c: done ? _sub : const Color(0xFF2E343B)),
+                              keepWords: true,
                             ),
                           ),
                         ),
