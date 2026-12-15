@@ -12,6 +12,7 @@ import '../../data/menu_api.dart';
 import '../../data/oneeat_api.dart';
 import '../../data/recipe_guide.dart';
 import 'menu_more_data.dart';
+import 'recipe_voice_audio.dart';
 
 const _liveMethods = {
   'main': ['국·탕', '찌개·전골', '볶음', '조림', '구이·전', '찜'],
@@ -136,6 +137,18 @@ class LiveMenuStore extends MenuMoreStore {
 
   @override
   RecipeGuide recipeGuide(MoreMenu menu) => _meta[menu.id]?.detail?.recipeGuide ?? const RecipeGuide();
+
+  final Map<String, RecipeStepAudio> _stepAudio = {};
+
+  /// 서버가 Gemini로 만든 단계 음성(상세를 받은 메뉴만). 같은 메뉴·버전은 한 번 만든 것을 다시 쓴다.
+  RecipeStepAudio? stepAudio(MoreMenu menu) {
+    final detail = _meta[menu.id]?.detail;
+    if (detail == null || detail.recipeGuide.steps.isEmpty) return null;
+    return _stepAudio.putIfAbsent(
+      '${menu.id}@${detail.version}',
+      () => ServerRecipeStepAudio(api.c, hid, menu.id, detail.version),
+    );
+  }
 
   /// 서버에 가족 확인을 저장할 수 있는지(상세를 받은 뒤에만 안다)
   bool canSave(MoreMenu x) => _meta[x.id]?.detail?.canConfirm ?? false;

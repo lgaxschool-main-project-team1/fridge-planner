@@ -4,12 +4,18 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
 import '../../data/recipe_guide.dart';
+import 'recipe_voice_audio.dart';
 import 'recipe_voice_parser.dart';
 
 /// 조리 화면이 보이는 동안 고른 조리 단계 한 개(또는 짧은 안내)를 읽는다.
+/// 서버 음성(Gemini)이 있으면 그 파일을 재생하고, 없으면 기기의 한국어 목소리로 읽는다.
 /// 새로 읽기 시작하면 이전 읽기는 멈춘다.
 class RecipeNarration extends ChangeNotifier {
+  RecipeNarration({RecipeClipPlayer? player}) : _clips = player;
+
   final _tts = FlutterTts();
+  RecipeClipPlayer? _clips;
+  bool _hasClip = false;
   Future<bool>? _prepared;
   Future<void> _control = Future.value();
   int _run = 0;
@@ -25,13 +31,18 @@ class RecipeNarration extends ChangeNotifier {
   String? error;
 
   /// [index] 단계를 `1단계. 내용`으로 읽는다. 현재 단계는 화면이 따로 관리한다.
-  Future<void> read(int index, List<RecipeGuideStep> steps) async {
+  /// [audio]가 있으면 서버 음성을 먼저 쓰고, 받지 못하면 기기 목소리로 읽는다.
+  Future<void> read(int index, List<RecipeGuideStep> steps, {RecipeStepAudio? audio}) async {
     if (index < 0 || index >= steps.length) return;
-    await say(stepSentence(index, steps[index].spokenText), step: index);
+    await say(
+      stepSentence(index, steps[index].spokenText),
+      step: index,
+      recorded: audio == null ? null : () => audio.fileFor(index),
+    );
   }
 
   /// [text]를 읽는다. '1단계'는 '일단계'로 바꿔 읽는다.
-  Future<void> say(String text, {int? step}) async {
+  Future<void> say(String text, {int? step, Future<String?> Function()? recorded}) async {
     _interrupt();
     final run = _run;
     final spoken = spokenText(text);
@@ -44,6 +55,17 @@ class RecipeNarration extends ChangeNotifier {
     try {
       await _control;
       if (run != _run) return;
+      if (recorded != null) {
+        String? path;
+        try {
+          path = await recorded().timeout(const Duration(seconds: 30));
+        } on Exception {
+          path = null;
+        }
+        if (run != _run) return;
+        if (path != null && await _playClip(path, run)) return;
+        if (run != _run) return;
+      }
       final ready = await (_prepared ??= _prepare().timeout(const Duration(seconds: 5), onTimeout: () => false));
       if (!ready) _prepared = null;
       if (run != _run) return;
@@ -69,7 +91,7 @@ class RecipeNarration extends ChangeNotifier {
 
   /// 읽기를 멈춘다. 화면을 떠나거나 앱이 백그라운드로 갈 때도 부른다.
   void stop() {
-    if (!speaking && !_hasUtterance) return;
+    if (!speaking && !_hasUtterance && !_hasClip) return;
     _interrupt();
     _finish();
   }
@@ -83,8 +105,32 @@ class RecipeNarration extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<bool> _playClip(String path, int run) async {
+    final clips = _clips ??= DeviceClipPlayer();
+    _hasClip = true;
+    try {
+      await clips.play(path);
+      return true;
+    } on Exception {
+      return false;
+    } finally {
+      if (run == _run) _hasClip = false;
+    }
+  }
+
   void _interrupt() {
     ++_run;
+    if (_hasClip) {
+      _hasClip = false;
+      final clips = _clips;
+      _control = _control.then((_) async {
+        try {
+          await clips?.stop();
+        } on Exception {
+          // 재생기가 이미 닫혀도 다음 명령을 받을 수 있게 한다.
+        }
+      });
+    }
     if (!_hasUtterance) return;
     _hasUtterance = false;
     // 빠르게 눌러도 이전 발화 정리가 끝난 뒤 다음 문장을 읽는다.
@@ -124,6 +170,7 @@ class RecipeNarration extends ChangeNotifier {
   @override
   void dispose() {
     _interrupt();
+    unawaited(_clips?.dispose());
     super.dispose();
   }
 }

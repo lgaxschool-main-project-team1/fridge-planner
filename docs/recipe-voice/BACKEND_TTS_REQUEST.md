@@ -1,39 +1,51 @@
-# [R4 요청] 레시피 단계 음성(Gemini TTS) 서버 API
+# [R4 요청] 레시피 단계 음성(Gemini TTS) 서버 API 검토
 
 받는 사람: R6 김현진(API·서버) · 참고: R5 최지훈(범위 결정), R2 박서현(#398)
 관련: #398, PR #409, 브랜치 `feat/r4-recipe-voice`
 
+## 한 줄 요약
+
+R4가 이 브랜치에 서버 API와 앱 연결을 **시범 구현**했습니다. 배포 서버에는 아직 켜지지 않습니다(키를 넘기는 설정 없음). **R6 검토와 R5·R6 승인 후에만 켭니다.**
+
 ## 왜 필요한가
 
-- **확정:** 요리 화면 음성 모드(`docs/recipe-voice/RECIPE_VOICE_SPEC.md`)는 지금 **기기에 설치된 한국어 음성**으로만 읽습니다. 기기에 한국어 음성이 없으면 읽지 못합니다. 예: 팀 Android 에뮬레이터에서 '이 기기에 한국어 음성이 없어 읽을 수 없어요'.
-- **확정:** Gemini TTS로 같은 문장을 만드는 시험에 성공했습니다(12/15, R4 PC).
-  - 모델 `gemini-3.8-flash-tts`, 목소리 `Jori`, 문장 "일단계. 고등어 물기를 닦고 소금을 살짝 뿌려요."
-  - 응답 `audio/wav`, 3.4초, 24kHz·16bit·모노(약 160KB). 참고 코드: `docs/recipe-voice/ai_studio_code.ts`
-- **원칙:** API 키는 서버에서만 읽어야 하므로 앱이 Gemini를 직접 부를 수 없습니다. 서버 API가 필요합니다.
+- **확정:** 요리 화면 음성 모드(`docs/recipe-voice/RECIPE_VOICE_SPEC.md`)는 지금 기기에 설치된 한국어 음성으로 읽습니다. 기기에 한국어 음성이 없으면 읽지 못합니다(예: 팀 Android 에뮬레이터).
+- **원칙:** API 키는 서버에서만 읽어야 하므로, 앱이 Gemini를 직접 부르지 않고 서버 API를 거칩니다.
 
-## 요청 (제안)
+## 구현한 것 (이 브랜치, push 전)
 
-| 항목 | 제안 |
+| 항목 | 내용 |
 | --- | --- |
-| API | `GET /v1/households/{hid}/menus/{menu_id}/steps/{step}/voice?version=` |
-| 응답 | `200 audio/wav` 본문. `ETag`는 아래 캐시 키 |
-| 권한 | 메뉴 상세 API(`GET …/menus/{menu_id}`)와 같게(부모만) |
-| 읽을 문장 | **서버가 직접 만듭니다.** 검수된 메뉴 단계에서 `{n}단계. {문장}`을 만들고 숫자는 한자어로 바꿉니다(1→일, 11→십일). 앱이 보낸 임의 문장은 받지 않습니다(검수된 문장만 읽기, 비용 남용 방지). |
-| 단계 번호 | 앱 화면 순서와 같게: `common` → `split.instruction` → `adult` → `child`. 앱의 `RecipeGuide.fromJson`(`frontend/lib/data/recipe_guide.dart`)과 같은 규칙입니다. |
-| 캐시 | 키 = `sha256(모델 + 목소리 + 읽을 문장)`. 같은 문장은 한 번만 생성해 비공개 저장소(S3 등)에 두고 다시 씁니다. 메뉴 버전이 바뀌어 문장이 바뀌면 키도 바뀝니다. |
-| 실패 | 키 없음·Gemini 오류·시간 초과(예: 15초)는 `503`. 앱은 기기 음성으로 읽습니다. |
-| 키 | 환경변수 `GEMINI_API_KEY`(서버만). 로그·응답·저장소에 남기지 않습니다. 지금은 `infra/compose.*.yaml`에 이 값을 넘기는 줄이 없습니다. 팀 방식(키 파일 + Docker secret)으로 바꿀지도 정해 주세요. |
-| 모델·목소리 | 환경변수로 바꿀 수 있게(예: `ONEEAT_RECIPE_TTS_MODEL`, `ONEEAT_RECIPE_TTS_VOICE`). 기본값 끔(`ONEEAT_RECIPE_TTS=off`) |
+| API | `GET /v1/households/{hid}/menus/{menu_id}/steps/{step}/voice?version=` (`backend/app/api/recipe_voice.py`) |
+| 응답 | `200 audio/wav`, `ETag`, `Cache-Control: private, no-cache`. `If-None-Match`가 같으면 `304` |
+| 권한 | 메뉴 상세 API와 같은 검사(`menus._access_error`, 부모만) |
+| 읽을 문장 | **서버가 직접 만듭니다.** 검수된 단계로 `{n}단계. {문장}`을 만들고 숫자는 한자어(1→일, 11→십일). 앱은 단계 번호만 보내므로 임의 문장을 Gemini에 보낼 수 없습니다. |
+| 단계 순서 | 앱 `RecipeGuide.fromJson`과 같게: `common` → `split.instruction`('아이 몫 나누기.') → `adult`('어른 몫.') → `child`('아이 몫.') |
+| Gemini 호출 | `backend/app/tools/recipe_tts.py`. 표준 라이브러리 HTTP, 30초 제한. 키는 `x-goog-api-key` 헤더로만 보내고 로그에 남기지 않습니다(오류는 HTTP 상태 코드만 기록). |
+| 서버 저장 | 파일 이름 = `sha256(모델 + 목소리 + 문장)`. 같은 문장은 한 번만 만듭니다. 위치 `ONEEAT_RECIPE_TTS_CACHE_DIR`(기본: 컨테이너 임시 폴더, 재시작하면 다시 만듦) |
+| 실패 | 키 없음·꺼짐·Gemini 오류 → `503 RECIPE_VOICE_UNAVAILABLE`. 단계 없음 → `404 RECIPE_STEP_NOT_FOUND`. 메뉴 버전 다름 → `409` |
+| 환경변수 | `GEMINI_API_KEY`(없으면 꺼짐), `ONEEAT_RECIPE_TTS=off`(강제 끔), `ONEEAT_RECIPE_TTS_MODEL`(기본 `gemini-3.8-flash-tts`), `ONEEAT_RECIPE_TTS_VOICE`(기본 `Jori`) |
 
-## 앱(R4)이 할 일 (서버 API가 생긴 뒤)
+**앱(R4)**
+- 서버 메뉴 단계를 읽을 때 위 API로 wav를 받아 앱 캐시 폴더에 `메뉴_v버전_단계.wav`로 저장하고, 다음부터는 저장본을 재생합니다(`frontend/lib/features/menu_more/recipe_voice_audio.dart`).
+- 실패하면(오프라인·시간 초과·4xx·5xx·재생 오류) 기기 한국어 음성으로 읽습니다. 503이나 API가 없는 서버(404)면 그 메뉴에서는 다시 묻지 않습니다.
+- 시연 메뉴와 짧은 안내("3단계까지 있어요" 등)는 계속 기기 음성입니다.
+- 추가 패키지: `audioplayers`(재생), `path_provider`(앱 캐시 폴더).
 
-1. 서버 메뉴의 단계를 읽을 때 위 API로 wav를 받아 기기에 저장(파일 이름 = `ETag`)하고, 다음부터는 저장본을 재생합니다.
-2. 실패(4xx·5xx·시간 초과·오프라인)하면 지금처럼 기기 한국어 음성으로 읽습니다.
-3. 시연 메뉴와 짧은 안내("3단계까지 있어요" 등)는 계속 기기 음성으로 읽습니다.
-4. 재생·저장에 패키지 2개가 더 필요합니다(오디오 재생, 앱 저장 폴더). 추가 전에 팀에 알리겠습니다.
+## 검증
 
-## 확인 필요
+- 서버 새 테스트 14개 통과(`tests/tools/test_recipe_tts.py`, `tests/api/test_recipe_voice.py`). 전체 2828개 통과, 1개 실패는 이번 변경과 무관(`test_purge_households`가 Windows에서 마이그레이션 파일 인코딩을 못 읽음).
+- 실제 Gemini 호출: 감자미역국(F3065) 1단계 "일단계. 미역을 물에 불리고 건져내 물기를 제거한다." → wav 24kHz 3.8초, 두 번째 요청은 저장본 사용(R4 PC, 12/15).
+- 앱 새 테스트 8개 포함 전체 316개 통과, `flutter analyze` 문제 없음, Android 디버그 빌드 성공.
+- **미검증:** 로그인한 실제 서버 메뉴로 앱에서 끝까지 재생(로컬에 MySQL·로그인 환경이 없음), 실기기 소리.
 
-- **R5(범위):** 제출 이후 개선 범위에 넣을지. #398 1단계는 "기기 음성만 쓰므로 서버·개인정보 영향 없음"으로 합의했는데, 이 요청은 **외부(Google) 호출**이 생깁니다.
-- **R6(개인정보·비용):** 보내는 내용은 검수된 레시피 문장뿐이고 아이·가족 정보는 보내지 않습니다. 개인정보 안내에 '레시피 문장을 음성으로 만들 때 외부 음성 서비스를 쓴다'는 항목이 필요한지 확인해 주세요.
-- **R6:** 생성 위치. API 요청 안에서 바로 만들지(첫 요청 2~5초 예상), Celery Worker로 미리 만들지.
+## R6에게 부탁드릴 것
+
+1. **코드 검토:** `recipe_voice.py`, `recipe_tts.py`, `main.py` 라우터 등록 1줄.
+2. **키 전달 방식:** 지금 `infra/compose.backend.yaml`에는 `GEMINI_API_KEY`를 넘기는 줄이 없어서 배포 서버에서는 꺼져 있습니다. 환경변수로 넘길지, 팀 방식(키 파일 + Docker secret)으로 바꿀지 정해 주세요. 이 브랜치는 인프라 파일을 바꾸지 않았습니다.
+3. **생성 위치:** 지금은 API 요청 안에서 바로 만듭니다(첫 요청 2~5초). Celery로 미리 만들지, 저장 위치를 S3로 옮길지 정해 주세요.
+4. **개인정보·비용:** 보내는 내용은 검수된 레시피 문장뿐이고 아이·가족 정보는 보내지 않습니다. 개인정보 안내에 '외부 음성 서비스(Google) 사용' 항목이 필요한지 확인해 주세요.
+
+## R5에게 확인할 것
+
+- #398 1단계는 "기기 음성만 쓰므로 서버·개인정보 영향 없음"으로 합의했습니다. 이 기능은 **외부(Google) 호출**이 생기므로 범위에 넣을지 결정이 필요합니다.
