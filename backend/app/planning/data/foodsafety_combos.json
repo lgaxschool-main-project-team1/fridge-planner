@@ -2918,7 +2918,11 @@
         "allergens": [],
         "processed": false,
         "amount": {
-          "unit": "적당량"
+          "unit": "ml",
+          "fixed": {
+            "min": 100,
+            "max": 100
+          }
         }
       }
     ],
@@ -6291,6 +6295,16 @@
             "max": 6
           }
         }
+      },
+      {
+        "ingredient_id": "water",
+        "name": "물",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "적당량"
+        }
       }
     ],
     "common_steps": [
@@ -7296,7 +7310,11 @@
         "allergens": [],
         "processed": false,
         "amount": {
-          "unit": "적당량"
+          "unit": "g",
+          "fixed": {
+            "min": 250,
+            "max": 250
+          }
         }
       }
     ],
@@ -11019,7 +11037,11 @@
         "allergens": [],
         "processed": false,
         "amount": {
-          "unit": "적당량"
+          "unit": "g",
+          "fixed": {
+            "min": 50,
+            "max": 50
+          }
         }
       }
     ],
@@ -11587,7 +11609,25 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "적당량"
+          "unit": "g",
+          "fixed": {
+            "min": 15,
+            "max": 15
+          }
+        }
+      },
+      {
+        "ingredient_id": "oil",
+        "name": "식용유",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 15,
+            "max": 15
+          }
         }
       },
       {
@@ -11597,7 +11637,11 @@
         "allergens": [],
         "processed": false,
         "amount": {
-          "unit": "적당량"
+          "unit": "g",
+          "fixed": {
+            "min": 300,
+            "max": 300
+          }
         }
       }
     ],
@@ -13463,8 +13507,8 @@
         }
       },
       {
-        "ingredient_id": "fs_1380d9145e",
-        "name": "사과",
+        "ingredient_id": "fs_1b447e31c9",
+        "name": "굵게 다진 사과",
         "role": "common",
         "allergens": [],
         "processed": true,
@@ -13531,6 +13575,16 @@
             "max": 5
           }
         }
+      },
+      {
+        "ingredient_id": "water",
+        "name": "물",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "적당량"
+        }
       }
     ],
     "common_steps": [
@@ -13594,7 +13648,7 @@
       "may_contain_via_processed": [
         "fs_00d0861e7c",
         "fs_0f686b5833",
-        "fs_1380d9145e",
+        "fs_1b447e31c9",
         "fs_34fe321f32",
         "fs_99585df0fb",
         "fs_a305125e39",
@@ -14713,6 +14767,20 @@
         "allergens": [],
         "processed": false,
         "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 100,
+            "max": 100
+          }
+        }
+      },
+      {
+        "ingredient_id": "water",
+        "name": "물",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
           "unit": "적당량"
         }
       }
@@ -15631,7 +15699,25 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "적당량"
+          "unit": "g",
+          "fixed": {
+            "min": 15,
+            "max": 15
+          }
+        }
+      },
+      {
+        "ingredient_id": "oil",
+        "name": "식용유",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 15,
+            "max": 15
+          }
         }
       }
     ],
@@ -15866,8 +15952,8 @@
         }
       },
       {
-        "ingredient_id": "fs_20d012a211",
-        "name": "유자청",
+        "ingredient_id": "fs_39f563aa87",
+        "name": "유 자청",
         "role": "common",
         "allergens": [],
         "processed": true,
@@ -15900,7 +15986,25 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "적당량"
+          "unit": "g",
+          "fixed": {
+            "min": 5,
+            "max": 5
+          }
+        }
+      },
+      {
+        "ingredient_id": "oil",
+        "name": "식용유",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 15,
+            "max": 15
+          }
         }
       }
     ],
@@ -15967,8 +16071,8 @@
       "optional_adds": {},
       "may_contain_via_processed": [
         "fs_10cb06cc1d",
-        "fs_20d012a211",
         "fs_383ba0d564",
+        "fs_39f563aa87",
         "fs_4404f44d35",
         "fs_6cfcf6cf51",
         "fs_7a83acced4",
@@ -16125,7 +16229,11 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "적당량"
+          "unit": "g",
+          "fixed": {
+            "min": 15,
+            "max": 15
+          }
         }
       }
     ],
@@ -16223,8 +16331,8 @@
     },
     "ingredients": [
       {
-        "ingredient_id": "fs_eec34d77b7",
-        "name": "돼지고기 목살",
+        "ingredient_id": "fs_1c8c6d39cd",
+        "name": "돼지고기(목살)",
         "role": "common",
         "allergens": [
           "돼지고기"
@@ -16343,6 +16451,20 @@
         "allergens": [],
         "processed": true,
         "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 5,
+            "max": 5
+          }
+        }
+      },
+      {
+        "ingredient_id": "water",
+        "name": "물",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
           "unit": "적당량"
         }
       }
@@ -16408,10 +16530,10 @@
       "may_contain_via_processed": [
         "fs_0f686b5833",
         "fs_1380d9145e",
+        "fs_1c8c6d39cd",
         "fs_61569786db",
         "fs_80d5b286be",
         "fs_d6c105e81b",
-        "fs_eec34d77b7",
         "oil"
       ]
     },
@@ -21945,7 +22067,11 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "적당량"
+          "unit": "g",
+          "fixed": {
+            "min": 5,
+            "max": 5
+          }
         }
       }
     ],
@@ -63248,6 +63374,29 @@
             "max": 15
           }
         }
+      },
+      {
+        "ingredient_id": "fs_4d9c45b3a6",
+        "name": "쌈장",
+        "role": "common",
+        "allergens": [
+          "대두",
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "water",
+        "name": "물",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "적당량"
+        }
       }
     ],
     "common_steps": [
@@ -63313,6 +63462,7 @@
         "fs_0d6a140652",
         "fs_10617a4fbe",
         "fs_1ac051a054",
+        "fs_4d9c45b3a6",
         "fs_8ca534dba1",
         "fs_dc7967b49c",
         "fs_dfb363998a",
@@ -77078,11 +77228,11 @@
         }
       },
       {
-        "ingredient_id": "broccoli",
-        "name": "브로콜리",
+        "ingredient_id": "fs_c079d19d7c",
+        "name": "브로컬리",
         "role": "common",
         "allergens": [],
-        "processed": false,
+        "processed": true,
         "amount": {
           "unit": "g",
           "fixed": {
@@ -77190,8 +77340,8 @@
         }
       },
       {
-        "ingredient_id": "fs_19ac31c385",
-        "name": "토마토페이스트",
+        "ingredient_id": "fs_df626acf4a",
+        "name": "토마토페스트",
         "role": "common",
         "allergens": [
           "토마토"
@@ -77282,6 +77432,16 @@
         "amount": {
           "unit": "적당량"
         }
+      },
+      {
+        "ingredient_id": "water",
+        "name": "물",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "적당량"
+        }
       }
     ],
     "common_steps": [
@@ -77351,13 +77511,14 @@
       "may_contain_via_processed": [
         "fs_00d0861e7c",
         "fs_16d0a2861e",
-        "fs_19ac31c385",
         "fs_4b2aa41cc6",
         "fs_64de123a65",
         "fs_679cd7b192",
         "fs_745d6805f9",
         "fs_7a7a2c6d0a",
         "fs_a305125e39",
+        "fs_c079d19d7c",
+        "fs_df626acf4a",
         "fs_dfb363998a",
         "fs_f3bb104fe8"
       ]
@@ -88796,6 +88957,16 @@
         "amount": {
           "unit": "적당량"
         }
+      },
+      {
+        "ingredient_id": "water",
+        "name": "물",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "적당량"
+        }
       }
     ],
     "common_steps": [
@@ -89399,8 +89570,119 @@
         }
       },
       {
-        "ingredient_id": "salt",
-        "name": "소금",
+        "ingredient_id": "cucumber",
+        "name": "오이",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 20,
+            "max": 20
+          }
+        }
+      },
+      {
+        "ingredient_id": "carrot",
+        "name": "당근",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 20,
+            "max": 20
+          }
+        }
+      },
+      {
+        "ingredient_id": "onion",
+        "name": "양파",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 10,
+            "max": 10
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_a305125e39",
+        "name": "후춧가루",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 0.2,
+            "max": 0.2
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_4f48154fcd",
+        "name": "정종",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "sugar",
+        "name": "설탕",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 10,
+            "max": 10
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_c83861e42f",
+        "name": "저염간장",
+        "role": "common",
+        "allergens": [
+          "대두",
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 5,
+            "max": 5
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_e54cbf4bc7",
+        "name": "소금물",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "water",
+        "name": "물",
         "role": "common",
         "allergens": [],
         "processed": false,
@@ -89480,6 +89762,7 @@
         "fs_c83861e42f",
         "fs_cb6ba5f69e",
         "fs_cd25e42cd2",
+        "fs_e54cbf4bc7",
         "fs_ef7f61f28e",
         "oil",
         "sesame_oil"
@@ -102846,6 +103129,16 @@
             "min": 20,
             "max": 20
           }
+        }
+      },
+      {
+        "ingredient_id": "water",
+        "name": "물",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "적당량"
         }
       }
     ],
@@ -121796,8 +122089,8 @@
     },
     "ingredients": [
       {
-        "ingredient_id": "fs_781c98a9aa",
-        "name": "소고기 홍두깨살",
+        "ingredient_id": "fs_bb6c3b89ba",
+        "name": "소고기(홍두깨살)",
         "role": "common",
         "allergens": [
           "쇠고기"
@@ -121994,10 +122287,10 @@
       ],
       "optional_adds": {},
       "may_contain_via_processed": [
-        "fs_781c98a9aa",
         "fs_7a83acced4",
         "fs_7f5cffd658",
         "fs_a305125e39",
+        "fs_bb6c3b89ba",
         "fs_c83861e42f"
       ]
     },
@@ -126765,6 +127058,16 @@
             "max": 1
           }
         }
+      },
+      {
+        "ingredient_id": "fs_1b44ba3f65",
+        "name": "찬물",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
       }
     ],
     "common_steps": [
@@ -126832,6 +127135,7 @@
       "may_contain_via_processed": [
         "fs_18937f1076",
         "fs_19eaae54e6",
+        "fs_1b44ba3f65",
         "fs_a8fb0a46c0",
         "fs_b8dd162899"
       ]
@@ -139556,8 +139860,8 @@
     },
     "ingredients": [
       {
-        "ingredient_id": "fs_a129275bd2",
-        "name": "불린 무청시래기",
+        "ingredient_id": "fs_c506313d45",
+        "name": "무청시래기 불린 것",
         "role": "common",
         "allergens": [],
         "processed": true,
@@ -139673,6 +139977,16 @@
             "max": 3
           }
         }
+      },
+      {
+        "ingredient_id": "fs_1b44ba3f65",
+        "name": "찬물",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
       }
     ],
     "common_steps": [
@@ -139737,9 +140051,10 @@
       "optional_adds": {},
       "may_contain_via_processed": [
         "fs_1283cbaee7",
+        "fs_1b44ba3f65",
         "fs_338ad23301",
         "fs_6b64f0ad27",
-        "fs_a129275bd2",
+        "fs_c506313d45",
         "fs_e5c05adf80",
         "fs_f3bb104fe8",
         "fs_fb968655b5"
@@ -231934,7 +232249,25 @@
         "allergens": [],
         "processed": false,
         "amount": {
-          "unit": "적당량"
+          "unit": "ml",
+          "fixed": {
+            "min": 40,
+            "max": 40
+          }
+        }
+      },
+      {
+        "ingredient_id": "water",
+        "name": "물",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "ml",
+          "fixed": {
+            "min": 40,
+            "max": 40
+          }
         }
       }
     ],
@@ -233010,7 +233343,39 @@
         "allergens": [],
         "processed": false,
         "amount": {
-          "unit": "적당량"
+          "unit": "ml",
+          "fixed": {
+            "min": 200,
+            "max": 200
+          }
+        }
+      },
+      {
+        "ingredient_id": "water",
+        "name": "물",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "ml",
+          "fixed": {
+            "min": 100,
+            "max": 100
+          }
+        }
+      },
+      {
+        "ingredient_id": "water",
+        "name": "물",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "ml",
+          "fixed": {
+            "min": 300,
+            "max": 300
+          }
         }
       }
     ],
@@ -236146,6 +236511,20 @@
           "fixed": {
             "min": 0.3,
             "max": 0.3
+          }
+        }
+      },
+      {
+        "ingredient_id": "water",
+        "name": "물",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "컵",
+          "fixed": {
+            "min": 5,
+            "max": 5
           }
         }
       }
@@ -244254,8 +244633,8 @@
         }
       },
       {
-        "ingredient_id": "fs_60f1a70752",
-        "name": "빨강 파프리카",
+        "ingredient_id": "fs_1afb021603",
+        "name": "파프리카(빨강)",
         "role": "common",
         "allergens": [],
         "processed": true,
@@ -244268,8 +244647,8 @@
         }
       },
       {
-        "ingredient_id": "fs_05b002ea0c",
-        "name": "노랑 파프리카",
+        "ingredient_id": "fs_90f64c46b8",
+        "name": "파프리카(노랑)",
         "role": "common",
         "allergens": [],
         "processed": true,
@@ -244318,7 +244697,11 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "적당량"
+          "unit": "공기",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
         }
       },
       {
@@ -244450,11 +244833,11 @@
       ],
       "optional_adds": {},
       "may_contain_via_processed": [
-        "fs_05b002ea0c",
+        "fs_1afb021603",
         "fs_2527e4212b",
-        "fs_60f1a70752",
         "fs_6b64f0ad27",
         "fs_88d9b16300",
+        "fs_90f64c46b8",
         "fs_d9e754e5d6",
         "fs_da2438fa56",
         "oil"
@@ -244491,7 +244874,11 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "적당량"
+          "unit": "포기",
+          "fixed": {
+            "min": 0.25,
+            "max": 0.25
+          }
         }
       },
       {
@@ -244523,8 +244910,8 @@
         }
       },
       {
-        "ingredient_id": "fs_bb59b3a988",
-        "name": "소고기",
+        "ingredient_id": "fs_86636bfadd",
+        "name": "소고기(샤브샤브용)",
         "role": "common",
         "allergens": [
           "쇠고기"
@@ -244642,7 +245029,7 @@
       "optional_adds": {},
       "may_contain_via_processed": [
         "fs_2162278ee7",
-        "fs_bb59b3a988",
+        "fs_86636bfadd",
         "fs_e5c1e0b02d"
       ]
     },
@@ -253441,6 +253828,24 @@
         }
       },
       {
+        "ingredient_id": "fs_ac96603798",
+        "name": "겉절이 양념",
+        "role": "common",
+        "allergens": [
+          "대두",
+          "밀",
+          "새우"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 15,
+            "max": 15
+          }
+        }
+      },
+      {
         "ingredient_id": "fs_d32c6aac2d",
         "name": "찐 감자",
         "role": "common",
@@ -253624,6 +254029,8 @@
     },
     "allergens": {
       "contains": [
+        "대두",
+        "밀",
         "새우"
       ],
       "optional_adds": {},
@@ -253633,6 +254040,7 @@
         "fs_766fcde813",
         "fs_7a83acced4",
         "fs_8f6841cb52",
+        "fs_ac96603798",
         "fs_cad4955b26",
         "fs_d32c6aac2d"
       ]

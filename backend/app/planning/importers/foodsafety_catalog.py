@@ -36,7 +36,21 @@ INGREDIENT_REVIEW = DATA_DIR / "imports" / "foodsafety_ingredient_review.json"
 # and 1 child; replace per recipe when the team reviews its amounts.
 SERVINGS_BASIS = {"adults": 2, "children": 1}
 CHILD_TIP = "다 익으면 아이 몫을 먼저 덜어 아이 그릇에 담아요"
-COUNT_UNITS = ("장", "마리", "컵", "알", "쪽", "뿌리", "대", "톨", "줄기", "송이", "모")
+COUNT_UNITS = (
+    "장",
+    "마리",
+    "컵",
+    "알",
+    "쪽",
+    "뿌리",
+    "대",
+    "톨",
+    "줄기",
+    "송이",
+    "모",
+    "포기",
+    "공기",
+)
 UNITS = {
     **{u: u for u in ("g", "ml", "개", "큰술", "작은술", "줌", *COUNT_UNITS)},
     "Ts": "큰술",
