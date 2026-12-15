@@ -1,6 +1,8 @@
 import base64
+import http.client
 import io
 import json
+import threading
 import urllib.error
 
 import pytest
@@ -142,3 +144,40 @@ def test_tag_changes_with_voice_and_model(voice_env, monkeypatch):
     before = recipe_tts.voice_tag("일단계. 썰어요.")
     monkeypatch.setenv("ONEEAT_RECIPE_TTS_VOICE", "Other")
     assert recipe_tts.voice_tag("일단계. 썰어요.") != before
+
+
+def test_cut_off_response_is_unavailable_not_a_server_error(voice_env, monkeypatch):
+    class CutOff(io.BytesIO):
+        def read(self, *args):
+            raise http.client.IncompleteRead(b"{")
+
+    monkeypatch.setattr(recipe_tts.urllib.request, "urlopen", lambda request, timeout: CutOff())
+    with pytest.raises(RecipeVoiceUnavailable):
+        recipe_tts.step_voice("일단계. 썰어요.")
+
+
+def test_first_requests_at_the_same_time_keep_one_whole_file(voice_env, monkeypatch):
+    pcm = b"\x07\x00" * 50_000
+    both_calling = threading.Barrier(2)
+
+    def slow_urlopen(request, timeout):
+        both_calling.wait(timeout=5)
+        data = base64.b64encode(pcm).decode()
+        return _response([{"inlineData": {"mimeType": "audio/L16;rate=24000", "data": data}}])
+
+    monkeypatch.setattr(recipe_tts.urllib.request, "urlopen", slow_urlopen)
+    results = []
+    threads = [
+        threading.Thread(target=lambda: results.append(recipe_tts.step_voice("일단계. 썰어요.")))
+        for _ in range(2)
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    saved = list(voice_env.glob("*.wav"))
+    assert len(saved) == 1
+    assert saved[0].read_bytes() == results[0] == results[1]
+    assert saved[0].read_bytes().endswith(pcm)
+    assert not list(voice_env.glob("*.part"))

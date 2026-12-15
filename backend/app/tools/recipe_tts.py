@@ -7,6 +7,7 @@ The API key is read from the server environment only and is never logged.
 
 import base64
 import hashlib
+import http.client
 import json
 import logging
 import os
@@ -150,7 +151,7 @@ def _synthesize(sentence: str, key: str) -> bytes:
     except urllib.error.HTTPError as error:
         logger.warning("Recipe voice request failed with HTTP %s", error.code)
         raise RecipeVoiceUnavailable("speech service refused") from None
-    except (urllib.error.URLError, TimeoutError, OSError, ValueError):
+    except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError, ValueError):
         logger.warning("Recipe voice request failed")
         raise RecipeVoiceUnavailable("speech service unreachable") from None
 
@@ -183,11 +184,18 @@ def step_voice(sentence: str) -> bytes:
         pass
 
     audio = _synthesize(sentence, _api_key())
+    part = None
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        part = path.with_suffix(f".{os.getpid()}.part")
-        part.write_bytes(audio)
+        # A unique name per request: API threads share one process, so a pid name could collide.
+        with tempfile.NamedTemporaryFile(
+            dir=path.parent, prefix=f"{path.stem}.", suffix=".part", delete=False
+        ) as file:
+            part = Path(file.name)
+            file.write(audio)
         os.replace(part, path)
     except OSError:
         logger.warning("Recipe voice cache could not be written")
+        if part is not None:
+            part.unlink(missing_ok=True)
     return audio
