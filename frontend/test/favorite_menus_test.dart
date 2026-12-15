@@ -1,4 +1,5 @@
 // 우리 집 단골 메뉴(기획서 10쪽 1번, #110·#272): 칩으로 최대 20개 고르기, 저장·건너뛰기·버전 충돌.
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -17,11 +18,20 @@ Map<String, Object?> _menu(String id, String name) => {'menu_id': id, 'name': na
 
 /// 가짜 서버: 단골 조회·저장과 메뉴 목록. [menus]는 이름순, 단골은 앞으로.
 class _Server {
-  _Server({this.menus = const [], this.saved = const [], this.version = 0, this.conflictOnce = false});
+  _Server({
+    this.menus = const [],
+    this.saved = const [],
+    this.version = 0,
+    this.conflictOnce = false,
+    this.saveGate,
+    this.searchGates = const {},
+  });
   final List<Map<String, Object?>> menus;
   List<String> saved;
   int version;
   bool conflictOnce;
+  final Future<void>? saveGate;
+  final Map<String, Future<void>> searchGates;
   final puts = <Map<String, dynamic>>[];
   final listQueries = <Map<String, String>>[];
 
@@ -33,6 +43,7 @@ class _Server {
     if (path.endsWith('/favorite-menus') && r.method == 'PUT') {
       final body = jsonDecode(r.body) as Map<String, dynamic>;
       puts.add(body);
+      if (saveGate case final wait?) await wait;
       if (conflictOnce) {
         conflictOnce = false;
         saved = ['m2'];
@@ -46,6 +57,7 @@ class _Server {
     if (path.endsWith('/menus')) {
       final q = r.url.queryParameters;
       listQueries.add(q);
+      if (searchGates[q['q']] case final wait?) await wait;
       var items = [
         for (final m in menus)
           if ((q['q'] ?? '').isEmpty || '${m['name']}'.contains(q['q']!)) {...m, 'favorite': saved.contains(m['menu_id'])},
@@ -179,6 +191,53 @@ void main() {
     await tester.tap(find.byTooltip('단골 메뉴 검색'));
     await tester.pumpAndSettle();
     expect(server.listQueries.last['q'], '두부');
+    expect(find.widgetWithText(FilterChip, '두부조림'), findsOneWidget);
+    expect(find.widgetWithText(FilterChip, '카레라이스'), findsNothing);
+  });
+
+  testWidgets('저장 응답을 기다리는 동안 두 뒤로가기를 막고 저장이 끝나면 한 번만 닫는다', (tester) async {
+    final save = Completer<void>();
+    final server = _Server(menus: [_menu('m1', '카레라이스')], saveGate: save.future);
+    final popped = await _open(tester, LiveFavoriteMenus(await _api(server), 'home'), firstRun: true);
+    await tester.tap(find.widgetWithText(FilterChip, '카레라이스'));
+    await tester.pump();
+    await tester.tap(find.text('단골 저장하고 시작하기'));
+    await tester.pump();
+
+    await tester.tap(find.bySemanticsLabel('뒤로'));
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(popped, isEmpty);
+    expect(find.text('우리 집 단골 메뉴'), findsOneWidget);
+    expect(server.puts, hasLength(1));
+
+    save.complete();
+    await tester.pumpAndSettle();
+    expect(popped, [true]);
+    expect(find.text('열기'), findsOneWidget);
+    await _drain(tester);
+  });
+
+  testWidgets('두 번째 검색 응답 뒤에 첫 응답이 와도 마지막 검색 결과를 유지한다', (tester) async {
+    final first = Completer<void>();
+    final second = Completer<void>();
+    final server = _Server(
+      menus: [_menu('m1', '카레라이스'), _menu('m2', '두부조림')],
+      searchGates: {'카레': first.future, '두부': second.future},
+    );
+    await _open(tester, LiveFavoriteMenus(await _api(server), 'home'));
+    for (final query in ['카레', '두부']) {
+      await tester.enterText(find.byType(TextField), query);
+      await tester.tap(find.byTooltip('단골 메뉴 검색'));
+      await tester.pump();
+    }
+    expect(server.listQueries.skip(2).map((q) => q['q']), ['카레', '두부']);
+
+    second.complete();
+    await tester.pumpAndSettle();
+    first.complete();
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byType(TextField)).controller?.text, '두부');
     expect(find.widgetWithText(FilterChip, '두부조림'), findsOneWidget);
     expect(find.widgetWithText(FilterChip, '카레라이스'), findsNothing);
   });

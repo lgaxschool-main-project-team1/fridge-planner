@@ -162,6 +162,7 @@ class _FavoriteMenusScreenState extends State<FavoriteMenusScreen> {
   String _query = '';
   bool _loading = true;
   bool _searching = false;
+  int _searchRequest = 0;
   bool _saving = false;
   String? _error;
 
@@ -188,8 +189,10 @@ class _FavoriteMenusScreenState extends State<FavoriteMenusScreen> {
 
   /// 저장된 단골과 첫 목록을 함께 읽는다. 사용자가 고르던 내용은 [keepPicked]일 때만 남긴다.
   Future<void> _load({bool keepPicked = false}) async {
+    _searchRequest++;
     setState(() {
       _loading = true;
+      _searching = false;
       _error = null;
     });
     try {
@@ -215,13 +218,14 @@ class _FavoriteMenusScreenState extends State<FavoriteMenusScreen> {
   }
 
   Future<void> _fetch({bool more = false}) async {
-    if (_searching) return;
+    if (_loading || _saving || (more && (_searching || _next == null))) return;
     final query = more ? _query : _input.text.trim();
+    final request = ++_searchRequest;
     FocusScope.of(context).unfocus();
     setState(() => _searching = true);
     try {
       final page = await _src.page(query, more ? (_next ?? 0) : 0);
-      if (!mounted) return;
+      if (!mounted || request != _searchRequest) return;
       setState(() {
         _query = query;
         _remember(page.items);
@@ -230,9 +234,9 @@ class _FavoriteMenusScreenState extends State<FavoriteMenusScreen> {
         _next = page.nextOffset;
       });
     } on ApiException catch (e) {
-      showToast(e.userMessage);
+      if (mounted && request == _searchRequest) showToast(e.userMessage);
     } finally {
-      if (mounted) setState(() => _searching = false);
+      if (mounted && request == _searchRequest) setState(() => _searching = false);
     }
   }
 
@@ -259,9 +263,10 @@ class _FavoriteMenusScreenState extends State<FavoriteMenusScreen> {
       if (!mounted) return;
       _version = version;
       _initial = ids;
-      showToast(ids.isEmpty ? '단골 메뉴를 모두 뺐어요' : '단골 메뉴 ${ids.length}개를 저장했어요. 저녁 추천에서 먼저 보여 드려요');
-      Navigator.of(context).pop(true);
-      return;
+      if (ModalRoute.isCurrentOf(context) != false) {
+        showToast(ids.isEmpty ? '단골 메뉴를 모두 뺐어요' : '단골 메뉴 ${ids.length}개를 저장했어요. 저녁 추천에서 먼저 보여 드려요');
+        Navigator.of(context).pop(true);
+      }
     } on ApiException catch (e) {
       if (!mounted) return;
       if (e.code == 'VERSION_CONFLICT') {
@@ -274,8 +279,9 @@ class _FavoriteMenusScreenState extends State<FavoriteMenusScreen> {
       } else {
         showToast(e.userMessage);
       }
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
-    if (mounted) setState(() => _saving = false);
   }
 
   Widget _chip(String id) => InputChip(
@@ -341,30 +347,33 @@ class _FavoriteMenusScreenState extends State<FavoriteMenusScreen> {
   @override
   Widget build(BuildContext context) {
     final canSave = !_loading && _error == null && (widget.firstRun ? _picked.isNotEmpty : _dirty);
-    return Scaffold(
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(56),
-        child: SafeArea(
-          child: SubTop('우리 집 단골 메뉴',
-              onBack: () => Navigator.of(context).pop(false),
-              trailing: _src.demo ? const SourceBadge(SourceKind.mock) : null),
+    return PopScope<bool>(
+      canPop: !_saving,
+      child: Scaffold(
+        appBar: PreferredSize(
+          preferredSize: const Size.fromHeight(56),
+          child: SafeArea(
+            child: SubTop('우리 집 단골 메뉴',
+                onBack: () => Navigator.maybePop(context, false),
+                trailing: _src.demo ? const SourceBadge(SourceKind.mock) : null),
+          ),
         ),
-      ),
-      body: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: _body()),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-          child: Row(children: [
-            if (widget.firstRun) ...[
-              Expanded(child: Btn('건너뛰기', sec: true, height: 52, fontSize: 16, onTap: _saving ? null : () => Navigator.of(context).pop(false))),
-              const SizedBox(width: 10),
-            ],
-            Expanded(
-              flex: widget.firstRun ? 2 : 1,
-              child: Btn(widget.firstRun ? '단골 저장하고 시작하기' : '저장하기',
-                  height: 52, fontSize: 16, busy: _saving, onTap: canSave ? _save : null),
-            ),
-          ]),
+        body: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: _body()),
+        bottomNavigationBar: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+            child: Row(children: [
+              if (widget.firstRun) ...[
+                Expanded(child: Btn('건너뛰기', sec: true, height: 52, fontSize: 16, onTap: _saving ? null : () => Navigator.of(context).pop(false))),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                flex: widget.firstRun ? 2 : 1,
+                child: Btn(widget.firstRun ? '단골 저장하고 시작하기' : '저장하기',
+                    height: 52, fontSize: 16, busy: _saving, onTap: canSave ? _save : null),
+              ),
+            ]),
+          ),
         ),
       ),
     );
