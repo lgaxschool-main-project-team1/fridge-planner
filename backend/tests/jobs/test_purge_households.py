@@ -27,6 +27,7 @@ def test_household_rows_go_children_first():
     assert order.index("shopping_partner_request") < order.index("shopping_item")
     assert order.index("dinner_plan_child_job") < order.index("agent_job")
     assert order.index("monthly_report_job") < order.index("agent_job")
+    assert order.index("dinner_label_declaration") < order.index("agent_job")
     assert order.index("household_recipe_stock_use") < order.index("dinner_plan")
     assert order.index("household_stock_package") < order.index("household_ingredient_stock")
     users = [table for table, _ in purge.USER_TABLES]

@@ -76,6 +76,7 @@ HOUSEHOLD_TABLES: tuple[tuple[str, str, str], ...] = (
     ("dinner_plan", "household_id", "household"),
     ("school_meal", "household_id", "household"),
     ("idempotency_record", "household_id", "household"),
+    ("dinner_label_declaration", "household_id", "household"),
     ("agent_job", "household_id", "household"),
     ("household_stock_package", "household_id", "household"),
     ("household_ingredient_stock", "household_id", "household"),

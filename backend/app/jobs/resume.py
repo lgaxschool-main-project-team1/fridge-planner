@@ -11,6 +11,7 @@ from pymysql.connections import Connection
 
 from app.db.households.consents import require_service_consent
 from app.db.idempotency import claim_request_key, save_request_result
+from app.db.label_declarations import family_declarations, record_declarations
 from app.graphs.runner import InvalidAnswer, validate_answer
 from app.jobs.accept_response import accept_job_response
 from app.jobs.creation import IdempotencyConflict
@@ -126,6 +127,14 @@ def resume_job_once(
             )
             if graph == "dinner_plan":
                 require_service_consent(cursor, household_id, lock=True)
+            declarations: list[tuple[str, int]] = []
+            if graph == "dinner_plan" and pending_type == "resolve_ingredients":
+                # #400: a parent "표시 확인했어요" on a family product is saved with
+                # the answer, so the worker sees it as a proof when it resumes.
+                try:
+                    declarations = family_declarations(data["items"], job_id=job_id)
+                except ValueError as error:
+                    raise InvalidAnswer(str(error)) from error
             if not accept_job_response(
                 connection,
                 job_id=job_id,
@@ -139,6 +148,15 @@ def resume_job_once(
             ):
                 # This transaction holds the job row lock from the read above.
                 raise ResumeVersionConflict
+            if declarations:
+                record_declarations(
+                    cursor,
+                    household_id=household_id,
+                    job_id=job_id,
+                    actor_id=actor_id,
+                    declarations=declarations,
+                    now=now,
+                )
 
             snapshot = {
                 "job_id": job_id,

@@ -113,3 +113,100 @@ def test_same_request_still_replays_after_deadline(job_store):
     accept.assert_not_called()
     save.assert_not_called()
     connection.commit.assert_called_once()
+
+
+def _a8_pending(product_id):
+    return {
+        "items": [
+            {
+                "ingredient_id": "soy_sauce",
+                "allowed": ["label_checked_ok", "exclude", "unresolved"],
+                "checks": [{"type": "label_unchecked", "product_id": product_id}],
+            }
+        ]
+    }
+
+
+def request_a8(connection, answer):
+    return resume.resume_job_once(
+        connection,
+        household_id="test-household",
+        job_id=JOB_ID,
+        actor_id="test-user",
+        idempotency_key=UUID(int=2),
+        expected_version=3,
+        confirmation_type="resolve_ingredients",
+        data={"items": [answer]},
+        request_time=NOW,
+    )
+
+
+def test_a8_family_label_answer_saves_the_parent_declaration(job_store, monkeypatch):
+    """#400: the parent's '표시 확인했어요' is stored with the answer, in one transaction."""
+    connection, _, accept, save = job_store
+    product = f"family:{JOB_ID}:soy_sauce:p2"
+    connection.cursor.return_value.fetchone.side_effect = [
+        ("parent",),
+        (
+            "dinner_plan",
+            "waiting",
+            3,
+            "resolve_ingredients",
+            json.dumps(_a8_pending(product)),
+            None,
+        ),
+    ]
+    monkeypatch.setattr(resume, "require_service_consent", Mock())
+    record = Mock()
+    monkeypatch.setattr(resume, "record_declarations", record)
+
+    _, accepted = request_a8(
+        connection,
+        {
+            "ingredient_id": "soy_sauce",
+            "resolution": "label_checked_ok",
+            "basis": "product_label",
+            "product_id": product,
+            "proof_id": f"family-proof:{product}",
+        },
+    )
+
+    assert accepted is True
+    assert record.call_args.kwargs["declarations"] == [("soy_sauce", 2)]
+    assert record.call_args.kwargs["actor_id"] == "test-user"
+    connection.commit.assert_called_once()
+
+
+def test_a8_family_label_answer_with_a_foreign_proof_is_rejected(job_store, monkeypatch):
+    connection, _, accept, save = job_store
+    product = f"family:{JOB_ID}:soy_sauce:p2"
+    connection.cursor.return_value.fetchone.side_effect = [
+        ("parent",),
+        (
+            "dinner_plan",
+            "waiting",
+            3,
+            "resolve_ingredients",
+            json.dumps(_a8_pending(product)),
+            None,
+        ),
+    ]
+    monkeypatch.setattr(resume, "require_service_consent", Mock())
+    record = Mock()
+    monkeypatch.setattr(resume, "record_declarations", record)
+
+    with pytest.raises(resume.InvalidAnswer):
+        request_a8(
+            connection,
+            {
+                "ingredient_id": "soy_sauce",
+                "resolution": "label_checked_ok",
+                "basis": "product_label",
+                "product_id": product,
+                "proof_id": "family-proof:somebody-else",
+            },
+        )
+
+    accept.assert_not_called()
+    record.assert_not_called()
+    connection.rollback.assert_called_once()

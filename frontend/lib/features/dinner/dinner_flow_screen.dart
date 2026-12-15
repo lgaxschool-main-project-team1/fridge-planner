@@ -292,16 +292,19 @@ class _CheckViewState extends State<CheckView> {
                   padding: EdgeInsets.symmetric(vertical: 8),
                   child: Text('있는 재료를 체크하고, 없는 재료만 ‘없어요’를 골라 주세요.'),
                 ),
+              // 전체 선택(#399): 아직 답하지 않은 재료만 '있어요'로 채운다. 이미 고른 답은 바꾸지 않고 자동 제출하지 않는다.
               if (unanswered.isNotEmpty)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton(
-                    onPressed: widget.runner.sending ? null : () => setState(() {
+                Padding(
+                  padding: const EdgeInsets.only(top: 4, bottom: 8),
+                  child: Btn(
+                    '남은 재료 모두 있어요 (${unanswered.length}개)',
+                    sec: true,
+                    fontSize: 15,
+                    onTap: widget.runner.sending ? null : () => setState(() {
                       for (final id in unanswered) {
                         _ans.putIfAbsent(id, () => 'y');
                       }
                     }),
-                    child: const Text('미응답 재료 모두 있어요'),
                   ),
                 ),
               for (final it in all)
@@ -763,6 +766,12 @@ class _ResolveViewState extends State<ResolveView> {
     }).toList();
     final unanswered = items.where((item) => !_res.containsKey(item['ingredient_id']));
     final bulkChoices = [
+      // 부모가 집에 있는 제품 표시를 보고 고르는 확인(#400). 아직 고르지 않은 재료에만 적용하고 자동 제출하지 않는다.
+      (
+        'label_checked_ok',
+        '남은 재료 모두 표시 확인했어요',
+        unanswered.where(_canDeclareLabel).map((item) => item['ingredient_id'] as String).toList(),
+      ),
       for (final (value, label) in const [
         ('exclude', '남은 재료 모두 빼기'),
         ('unresolved', '남은 재료 모두 모르겠어요'),
@@ -854,9 +863,14 @@ class _ResolveViewState extends State<ResolveView> {
   Widget _productCard(List<Json> items) {
     final (product, _) = _labelIdentity(items.first);
     final mock = product?.startsWith('mock:') == true;
+    final family = product?.startsWith('family:') == true;
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (product != null) ...[
+        if (family) ...[
+          Text('부모가 직접 확인', style: T.s(13, 19, w: FontWeight.w600, c: C.ink2)),
+          Text('집에 있는 제품 포장의 원재료·알레르기 표시를 보고 골라 주세요.', style: T.c12m),
+          const SizedBox(height: 8),
+        ] else if (product != null) ...[
           if (mock) const SourceBadge(SourceKind.teamMock, text: 'Mock 성분표'),
           Text('제품 $product', style: T.t16),
           Text(
@@ -901,7 +915,7 @@ class _ResolveViewState extends State<ResolveView> {
         Text('확인할 제품 표시를 특정할 수 없어요. 빼기 또는 모르겠어요를 골라 주세요.', style: T.c12m),
       const SizedBox(height: 12),
       Wrap(spacing: 8, runSpacing: 8, children: [
-        if (_canConfirmMock(item)) _choice(id, 'label_checked_ok', '표시 확인했어요 · 괜찮아요'),
+        if (_canConfirmMock(item) || _canDeclareLabel(item)) _choice(id, 'label_checked_ok', '표시 확인했어요 · 괜찮아요'),
         if (allowed.contains('exclude')) _choice(id, 'exclude', '이 재료 빼기'),
         if (allowed.contains('unresolved')) _choice(id, 'unresolved', '모르겠어요'),
       ]),
@@ -961,6 +975,16 @@ class _ResolveViewState extends State<ResolveView> {
   return identities.length == 1 ? identities.single : (null, null);
 }
 
+/// 운영 제품 자료가 없을 때 서버가 이번 작업에만 붙이는 가족 제품(#400, `family:`).
+/// 부모가 포장 표시를 보고 답하며, 표시 해시는 없다.
+bool _canDeclareLabel(Json item) {
+  final (product, _) = _labelIdentity(item);
+  final checks = item['checks'] as List? ?? const [];
+  return product?.startsWith('family:') == true &&
+      (item['allowed'] as List? ?? const []).contains('label_checked_ok') &&
+      checks.every((check) => check is Map && check['type'] == 'label_unchecked');
+}
+
 bool _canConfirmMock(Json item) {
   final (product, _) = _labelIdentity(item);
   final checks = item['checks'] as List? ?? const [];
@@ -985,7 +1009,7 @@ String? checkAllergensText(Json item) {
 }
 
 /// A8 성분 확인 응답 한 항목(state §6). 확인함은 화면의 product_id·label_hash를 그대로 담는다(#186·#230).
-/// proof_id는 발급 API가 없어 시연 Mock 규칙(mock-proof:<재료ID>)만 쓴다.
+/// proof_id: 가족 제품은 서버가 응답과 함께 저장하는 family-proof:<product_id>(#400), 시연 Mock은 mock-proof:<재료ID>.
 Json resolutionAnswer(Json item, String resolution) {
   final (productId, labelHash) = _labelIdentity(item);
   return {
@@ -994,7 +1018,9 @@ Json resolutionAnswer(Json item, String resolution) {
     if (resolution == 'label_checked_ok') ...{
       'basis': 'product_label',
       'product_id': productId,
-      'proof_id': 'mock-proof:${item['ingredient_id']}',
+      'proof_id': productId != null && productId.startsWith('family:')
+          ? 'family-proof:$productId'
+          : 'mock-proof:${item['ingredient_id']}',
       'label_hash': ?labelHash,
     },
   };

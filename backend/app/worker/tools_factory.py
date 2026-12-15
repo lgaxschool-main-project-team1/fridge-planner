@@ -12,6 +12,7 @@ from pymysql.err import MySQLError
 
 from app.db.connection import open_mysql
 from app.db.households.stock import read_stock
+from app.db.label_declarations import read_label_context
 from app.db.meal_records import enqueue_meal_photo_cleanup, refresh_dinner_balance, save_meal_record
 from app.db.school_meals import enqueue_schedule_photo_cleanup, save_school_meals
 from app.jobs.worker_claim import ClaimedJob
@@ -65,6 +66,7 @@ class DinnerPlanTools(R3MenuTools):
     def __init__(self, job: ClaimedJob, catalog: Catalog):
         super().__init__(catalog)
         self.household_id = job.household_id
+        self.job_id = job.job_id
         self.skip_challenge_today = job.request_payload.get("skip_challenge_today") is True
         self.fridge_photos = FridgePhotoTools(job.household_id)
         # A6 supervisor agent (#328): None keeps the rules; on only with ONEEAT_SUPERVISOR_AI=on.
@@ -200,8 +202,23 @@ class DinnerPlanTools(R3MenuTools):
         return self.fridge_photos.recognize_ingredients(image_id, required)
 
     def load_label_context(self, household_id: str, ingredient_ids: list[str]) -> dict[str, Any]:
+        """A8·A9 (#400): per-job family product IDs and the parent's label declarations.
+
+        There is no product data in operation, so each ingredient gets a product ID
+        for this job and the current profile version. A store error keeps the old
+        empty context: the label check then stays unanswerable and the plan holds.
+        """
         self._require_household(household_id)
-        return {"current_product_ids": {}, "product_facts": {}, "label_proofs": {}}
+        try:
+            with open_mysql() as connection:
+                return read_label_context(
+                    connection,
+                    household_id=household_id,
+                    job_id=self.job_id,
+                    ingredient_ids=ingredient_ids,
+                )
+        except (MySQLError, OSError, KeyError, ValueError):
+            return {"current_product_ids": {}, "product_facts": {}, "label_proofs": {}}
 
     def load_substitute_candidates(self, household_id: str, meal_date: str) -> dict[str, Any]:
         self._require_household(household_id)
