@@ -82,7 +82,8 @@ def test_fixable_corrections_are_what_the_catalog_serves(full):
 )
 def test_source_amount_split_across_ingredient_lines(full, menu_id, name, grams):
     combo = full.get(menu_id, 1)
-    assert not is_data_reviewed(combo)
+    # F0701·F0706 passed the #406 re-review with these amounts; F0336 stays held.
+    assert is_data_reviewed(combo) == (menu_id != "F0336")
     (row,) = (row for row in combo["ingredients"] if row["name"] == name)
     assert row["amount"] == {"unit": "g", "fixed": {"min": grams, "max": grams}}
 
