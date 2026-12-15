@@ -88,6 +88,19 @@ void main() {
     expect(find.textContaining('추천 메뉴'), findsNothing);
   });
 
+  testWidgets('추천 메뉴 더 보기를 켠 빌드도 같은 제목과 승인 조건 안내를 쓴다(#411)', (tester) async {
+    menuMoreLiveEnabled = true;
+    addTearDown(() => menuMoreLiveEnabled = false);
+    final m = await _model('choose_menu', [_menu('c1', '칠곡석류국수', false), _menu('c2', '함초 냉이 국수'), _menu('c3', '산채쌀파스타')]);
+    addTearDown(m.dispose);
+    await _pump(tester, m, const TodayScreen());
+
+    expect(find.text('추천 메뉴 더 보기'), findsOneWidget);
+    expect(find.text('확인 필요 후보 3개'), findsOneWidget);
+    expect(find.text('추천 메뉴 TOP 3'), findsNothing);
+    expect(find.textContaining('아직 일반 추천이 없어요'), findsOneWidget);
+  });
+
   testWidgets('대체 메뉴도 확인 필요 후보를 표시한다', (tester) async {
     final m = await _model('choose_alternative', [
       {'id': 'menu:a', 'type': 'menu', 'name': '새우 두부 계란찜', 'family_confirmed': false},

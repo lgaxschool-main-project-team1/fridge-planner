@@ -79,13 +79,12 @@ void main() {
     expect(find.textContaining('직접 확인해 주세요'), findsOneWidget);
     expect(cta().onTap, isNull);
 
-    // 기본 양념은 '모두 있어요'로 묶어서 답한다(pantry: true만)
-    await tester.scrollUntilVisible(
-      find.text('모두 있어요').hitTestable(), 140, scrollable: find.byType(Scrollable),
-    );
-    await tester.tap(find.text('모두 있어요'));
+    // 기본 양념이 하나면 묶음 줄 없이 그 줄의 체크로 답한다(#401)
+    final soy = find.byKey(const ValueKey('ingredient-present:soy_sauce'));
+    await tester.scrollUntilVisible(soy.hitTestable(), 140, scrollable: find.byType(Scrollable));
+    await tester.tap(soy);
     await tester.pump();
-    expect(find.text('모두 있어요 ✓'), findsOneWidget);
+    expect(tester.widget<CheckboxListTile>(soy).value, isTrue);
     expect(cta().onTap, isNull, reason: '무가 아직 모름');
 
     // 무: 이 재료 없이 추천받기
@@ -121,7 +120,9 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final backend = _FakeBackend();
-    (backend.snap.pending!['items'] as List).add({'ingredient_id': 'tofu', 'name': '두부'});
+    (backend.snap.pending!['items'] as List)
+      ..add({'ingredient_id': 'tofu', 'name': '두부'})
+      ..add({'ingredient_id': 'sugar', 'name': '설탕', 'source': 'manual', 'pantry': true});
     final flow = DinnerFlow(backend: backend, prefs: prefs, scope: 't', mealDate: '2026-12-01');
     final runner = JobRunner(backend, 'j1');
     addTearDown(runner.dispose);
@@ -138,6 +139,25 @@ void main() {
     expect(find.widgetWithText(Btn, '확인이 필요한 재료가 남았어요'), findsOneWidget);
     expect(tester.widget<Btn>(find.widgetWithText(Btn, '확인이 필요한 재료가 남았어요')).onTap, isNull);
     expect(backend.sent, isEmpty);
+  });
+  testWidgets('기본 양념이 하나면 묶음 줄 없이 이름을 한 번만 보인다(#401)', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final backend = _FakeBackend();
+    final flow = DinnerFlow(backend: backend, prefs: prefs, scope: 't', mealDate: '2026-12-01');
+    final runner = JobRunner(backend, 'j1');
+    addTearDown(runner.dispose);
+    addTearDown(flow.dispose);
+    await runner.refresh();
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: CheckView(flow: flow, runner: runner))));
+    await tester.pump();
+
+    expect(find.text('기본 양념'), findsOneWidget);
+    expect(find.text('간장'), findsOneWidget);
+    expect(find.text('모두 있어요'), findsNothing);
   });
   testWidgets('미응답 일괄 선택은 없어요와 모름을 유지하고 자동 제출하지 않는다', (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
@@ -174,7 +194,7 @@ void main() {
     expect(backend.sent, isEmpty);
     expect(find.text('없어요로 답했어요'), findsOneWidget);
     expect(find.textContaining('직접 확인해 주세요'), findsOneWidget);
-    expect(find.text('모두 있어요 ✓'), findsOneWidget);
+    expect(tester.widget<CheckboxListTile>(find.byKey(const ValueKey('ingredient-present:soy_sauce'))).value, isTrue);
     expect(find.widgetWithText(Btn, '확인이 필요한 재료가 남았어요'), findsOneWidget);
     expect(bulk, findsNothing);
   });
