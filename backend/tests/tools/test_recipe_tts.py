@@ -19,7 +19,7 @@ def _response(parts):
 def voice_env(monkeypatch, tmp_path):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     monkeypatch.setenv("ONEEAT_RECIPE_TTS_CACHE_DIR", str(tmp_path))
-    monkeypatch.delenv("ONEEAT_RECIPE_TTS", raising=False)
+    monkeypatch.setenv("ONEEAT_RECIPE_TTS", "on")
     monkeypatch.delenv("ONEEAT_RECIPE_TTS_MODEL", raising=False)
     monkeypatch.delenv("ONEEAT_RECIPE_TTS_VOICE", raising=False)
     return tmp_path
@@ -113,10 +113,11 @@ def test_wav_from_the_service_is_kept_as_is(voice_env, monkeypatch):
 
 def test_missing_key_or_switch_off_never_calls_the_service(voice_env, monkeypatch):
     monkeypatch.setattr(recipe_tts.urllib.request, "urlopen", pytest.fail)
-    monkeypatch.setenv("ONEEAT_RECIPE_TTS", "off")
-    with pytest.raises(RecipeVoiceUnavailable):
-        recipe_tts.step_voice("일단계. 썰어요.")
-    monkeypatch.delenv("ONEEAT_RECIPE_TTS")
+    for switch in ("off", ""):
+        monkeypatch.setenv("ONEEAT_RECIPE_TTS", switch)
+        with pytest.raises(RecipeVoiceUnavailable):
+            recipe_tts.step_voice("일단계. 썰어요.")
+    monkeypatch.setenv("ONEEAT_RECIPE_TTS", "on")
     monkeypatch.delenv("GEMINI_API_KEY")
     with pytest.raises(RecipeVoiceUnavailable):
         recipe_tts.step_voice("일단계. 썰어요.")

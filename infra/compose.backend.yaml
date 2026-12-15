@@ -26,6 +26,9 @@ services:
       ONEEAT_STOCK_SCAN: ${ONEEAT_STOCK_SCAN:-off}
       # Dinner menu pool (PM, 12/11): on adds data-reviewed main menus. Same value as Worker.
       ONEEAT_DINNER_REVIEWED_MENUS: ${ONEEAT_DINNER_REVIEWED_MENUS:-off}
+      # Recipe step voice (#398): Gemini TTS of reviewed step text. Off until R5·R6 approve.
+      ONEEAT_RECIPE_TTS: ${ONEEAT_RECIPE_TTS:-off}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       REDIS_HOST: ${BACKEND_BIND_IP:?BACKEND_BIND_IP is required}
       REDIS_PASSWORD_FILE: /run/secrets/redis_password
       REDIS_CA_FILE: /run/secrets/mysql_ca

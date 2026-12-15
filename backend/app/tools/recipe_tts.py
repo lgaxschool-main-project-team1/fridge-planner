@@ -107,7 +107,8 @@ def _cache_dir() -> Path:
 
 
 def _api_key() -> str:
-    if os.environ.get("ONEEAT_RECIPE_TTS", "").strip().lower() == "off":
+    # Off unless the server says on (same rule as ONEEAT_STOCK_SCAN): an external call.
+    if os.environ.get("ONEEAT_RECIPE_TTS", "").strip().lower() != "on":
         raise RecipeVoiceUnavailable("recipe voice is switched off")
     key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not key:

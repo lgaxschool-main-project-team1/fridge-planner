@@ -24,7 +24,8 @@ R4가 이 브랜치에 서버 API와 앱 연결을 **시범 구현**했습니다
 | Gemini 호출 | `backend/app/tools/recipe_tts.py`. 표준 라이브러리 HTTP, 30초 제한. 키는 `x-goog-api-key` 헤더로만 보내고 로그에 남기지 않습니다(오류는 HTTP 상태 코드만 기록). |
 | 서버 저장 | 파일 이름 = `sha256(모델 + 목소리 + 문장)`. 같은 문장은 한 번만 만듭니다. 위치 `ONEEAT_RECIPE_TTS_CACHE_DIR`(기본: 컨테이너 임시 폴더, 재시작하면 다시 만듦) |
 | 실패 | 키 없음·꺼짐·Gemini 오류 → `503 RECIPE_VOICE_UNAVAILABLE`. 단계 없음 → `404 RECIPE_STEP_NOT_FOUND`. 메뉴 버전 다름 → `409` |
-| 환경변수 | `GEMINI_API_KEY`(없으면 꺼짐), `ONEEAT_RECIPE_TTS=off`(강제 끔), `ONEEAT_RECIPE_TTS_MODEL`(기본 `gemini-3.8-flash-tts`), `ONEEAT_RECIPE_TTS_VOICE`(기본 `Jori`) |
+| 환경변수 | `ONEEAT_RECIPE_TTS=on`과 `GEMINI_API_KEY`가 모두 있어야 켜짐(`ONEEAT_STOCK_SCAN`과 같은 규칙). `ONEEAT_RECIPE_TTS_MODEL`(기본 `gemini-3.8-flash-tts`), `ONEEAT_RECIPE_TTS_VOICE`(기본 `Jori`) |
+| 배포 설정 | `infra/compose.backend.yaml`에 두 값을 넘기는 줄 추가(기본 `off`·빈 값). 배포 안내는 `docs/06_배포설계.md` '레시피 단계 음성 (#398)' |
 
 **앱(R4)**
 - 서버 메뉴 단계를 읽을 때 위 API로 wav를 받아 앱 캐시 폴더에 `메뉴_v버전_단계.wav`로 저장하고, 다음부터는 저장본을 재생합니다(`frontend/lib/features/menu_more/recipe_voice_audio.dart`).
@@ -42,7 +43,7 @@ R4가 이 브랜치에 서버 API와 앱 연결을 **시범 구현**했습니다
 ## R6에게 부탁드릴 것
 
 1. **코드 검토:** `recipe_voice.py`, `recipe_tts.py`, `main.py` 라우터 등록 1줄.
-2. **키 전달 방식:** 지금 `infra/compose.backend.yaml`에는 `GEMINI_API_KEY`를 넘기는 줄이 없어서 배포 서버에서는 꺼져 있습니다. 환경변수로 넘길지, 팀 방식(키 파일 + Docker secret)으로 바꿀지 정해 주세요. 이 브랜치는 인프라 파일을 바꾸지 않았습니다.
+2. **켜기:** 승인 후 API 서버 `/opt/fridge-planner/infra/.env`에 `ONEEAT_RECIPE_TTS=on`과 `GEMINI_API_KEY=…` 두 줄을 넣고 API를 다시 올리면 됩니다. 기존 외부 키(`ONEEAT_NEIS_API_KEY`, `ONEEAT_FOODSAFETY_API_KEY`)와 같은 방식입니다. 키 파일 + Docker secret 방식이 낫다면 바꾸겠습니다.
 3. **생성 위치:** 지금은 API 요청 안에서 바로 만듭니다(첫 요청 2~5초). Celery로 미리 만들지, 저장 위치를 S3로 옮길지 정해 주세요.
 4. **개인정보·비용:** 보내는 내용은 검수된 레시피 문장뿐이고 아이·가족 정보는 보내지 않습니다. 개인정보 안내에 '외부 음성 서비스(Google) 사용' 항목이 필요한지 확인해 주세요.
 
