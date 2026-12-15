@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/data/recipe_guide.dart';
 import 'package:mobile/features/menu_more/menu_more_data.dart';
 import 'package:mobile/features/menu_more/menu_more_screen.dart';
+import 'package:mobile/features/menu_more/recipe_voice_parser.dart';
 
 const _tts = MethodChannel('flutter_tts');
 const _voice = MethodChannel('com.oneeat.mobile/recipe_voice_commands');
@@ -40,7 +41,6 @@ class _Device {
           final args = call.arguments;
           read.add(args is Map ? args['text'] as String : args as String);
           return (utterance = Completer<int>()).future;
-        case 'pause':
         case 'stop':
           if (utterance case final current? when !current.isCompleted) {
             current.complete(0);
@@ -53,6 +53,38 @@ class _Device {
       messenger.setMockMethodCallHandler(_tts, null);
     });
   }
+
+  /// 지금 읽는 문장을 끝까지 읽은 것으로 한다.
+  Future<void> finish(WidgetTester tester) async {
+    utterance!.complete(1);
+    await tester.pumpAndSettle();
+  }
+}
+
+/// 기기 음성 인식 흉내. listen을 부를 때마다 결과를 기다리는 자리를 하나 만든다.
+class _Mic {
+  _Mic(WidgetTester tester, {String? prepareError}) {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(_voice, (call) async {
+      calls.add(call.method);
+      if (call.method == 'prepare' && prepareError != null) {
+        throw PlatformException(code: prepareError);
+      }
+      if (call.method != 'listen') return null;
+      final recognition = Completer<String?>();
+      recognitions.add(recognition);
+      return recognition.future;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(_voice, null));
+  }
+
+  final calls = <String>[];
+  final recognitions = <Completer<String?>>[];
+
+  Future<void> say(WidgetTester tester, String phrase) async {
+    recognitions.last.complete(phrase);
+    await tester.pumpAndSettle();
+  }
 }
 
 Future<void> _open(
@@ -60,9 +92,13 @@ Future<void> _open(
   required bool enabled,
   bool voiceCommands = false,
 }) async {
-  tester.view.physicalSize = const Size(360, 1500);
+  tester.view.physicalSize = const Size(390, 1600);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  // 파형 애니메이션을 멈춰 pumpAndSettle이 끝나게 한다.
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   final store = MenuMoreStore();
   store.basket.addAll(store.menus.take(2).map((menu) => menu.id));
@@ -78,6 +114,20 @@ Future<void> _open(
   );
   await tester.pumpAndSettle();
 }
+
+final _first = demoMoreMenus().first;
+String _sentence(int index) => spokenText(stepSentence(index, _first.steps[index]));
+String _count(int index) => '${index + 1}/${_first.steps.length}';
+
+Future<void> _tap(WidgetTester tester, Finder finder) async {
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _toggleVoiceMode(WidgetTester tester) =>
+    _tap(tester, find.byIcon(Icons.volume_up_outlined));
+
+Finder _step(int index) => find.text(_first.steps[index], findRichText: true);
 
 void main() {
   test('검수 단계의 번호 순서와 아이 몫 분리 지점을 유지한다', () {
@@ -121,164 +171,197 @@ void main() {
     );
   });
 
-  testWidgets('시험 기능이 꺼지면 조리 순서를 보여 주고 기기 기능을 호출하지 않는다', (tester) async {
+  testWidgets('시험 기능이 꺼지면 기존 조리 순서를 보여 주고 기기 기능을 호출하지 않는다', (tester) async {
     final device = _Device()..mock(tester);
     await _open(tester, enabled: false);
     expect(find.text('조리 순서'), findsOneWidget);
-    expect(find.text('재생'), findsNothing);
+    expect(find.text('음성 모드'), findsNothing);
     expect(device.commands, isEmpty);
     expect(device.wakeChanges, 0);
   });
 
-  testWidgets('한 단계 읽은 뒤에만 지정된 다섯 가지 음성 명령을 받는다', (tester) async {
+  testWidgets('음성 모드를 켜면 모양만 바뀌고, 음성 모드로 시작하면 1단계를 일단계로 읽는다', (tester) async {
     final device = _Device()..mock(tester);
-    final calls = <String>[];
-    final recognitions = <Completer<String?>>[];
-    final messenger = tester.binding.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(_voice, (call) async {
-      calls.add(call.method);
-      if (call.method != 'listen') return null;
-      final recognition = Completer<String?>();
-      recognitions.add(recognition);
-      return recognition.future;
-    });
-    addTearDown(() => messenger.setMockMethodCallHandler(_voice, null));
+    await _open(tester, enabled: true);
+    expect(find.text('오늘의 레시피'), findsOneWidget);
+    expect(find.text('음성 모드'), findsOneWidget);
+    expect(find.text('요리 마치기'), findsNothing);
+    expect(device.wakeChanges, 1);
 
-    await _open(tester, enabled: true, voiceCommands: true);
-    final start = find.text('음성으로 요리 시작');
-    expect(
-      tester.getTopLeft(start).dy,
-      lessThan(tester.getTopLeft(find.text('필요한 재료')).dy),
-    );
-    await tester.tap(start);
-    await tester.pumpAndSettle();
-    final first = demoMoreMenus().first.steps;
-    expect(calls, ['prepare']);
-    expect(device.read, [first[0]]);
+    await _toggleVoiceMode(tester);
+    expect(find.text('음성 모드 켜짐'), findsOneWidget);
+    expect(device.read, isEmpty);
 
-    final spoken = [first[0]];
-    for (final (command, index) in [('다음 단계', 1), ('이전', 0), ('다시', 0), ('재생', 0)]) {
-      device.utterance!.complete(1);
-      await tester.pumpAndSettle();
-      expect(calls.last, 'listen');
-      recognitions.last.complete(command);
-      await tester.pumpAndSettle();
-      spoken.add(first[index]);
-      expect(device.read, spoken);
-      expect(find.text('${index + 1} / ${first.length}단계'), findsOneWidget);
-    }
+    await _tap(tester, find.text('요리 시작'));
+    expect(find.text(_count(0)), findsOneWidget);
+    expect(device.read, [_sentence(0)]);
+    expect(device.read.single, startsWith('일단계. '));
+    expect(device.selectedVoices, [
+      {'name': 'local', 'locale': 'ko-KR'},
+    ]);
+    expect(find.text('1단계 읽는 중'), findsOneWidget);
 
-    device.utterance!.complete(1);
-    await tester.pumpAndSettle();
-    recognitions.last.complete('멈춰');
-    await tester.pumpAndSettle();
-    expect(recognitions, hasLength(5));
-    expect(device.read, spoken);
-    expect(find.text('음성으로 요리 시작'), findsOneWidget);
+    // 음성 모드에서는 단계가 바뀌면 자동으로 읽는다.
+    await _tap(tester, find.text('다음 단계'));
+    expect(device.read, [_sentence(0), _sentence(1)]);
+    expect(find.text(_count(1)), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(device.commands.last, 'stop');
+    expect(device.wakeChanges, 2);
   });
 
-  testWidgets('조리 화면이 백그라운드에 가면 음성 명령을 취소하고 늦은 결과를 버린다', (tester) async {
+  testWidgets('음성 모드를 끄고 시작하면 읽지 않고, 단계를 누르면 현재 단계는 그대로 두고 읽는다', (tester) async {
     final device = _Device()..mock(tester);
-    final calls = <String>[];
-    final recognition = Completer<String?>();
-    final messenger = tester.binding.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(_voice, (call) async {
-      calls.add(call.method);
-      return call.method == 'listen' ? recognition.future : null;
-    });
-    addTearDown(() => messenger.setMockMethodCallHandler(_voice, null));
+    await _open(tester, enabled: true);
+    await _tap(tester, find.text('요리 시작'));
+    expect(device.read, isEmpty);
+    expect(find.text('단계를 누르면 읽어드려요'), findsOneWidget);
 
+    await _tap(tester, find.text('다음 단계'));
+    expect(find.text(_count(1)), findsOneWidget);
+    expect(device.read, isEmpty);
+
+    await _tap(tester, _step(0));
+    expect(device.read, [_sentence(0)]);
+    expect(find.text(_count(1)), findsOneWidget);
+    expect(find.text('1단계 읽는 중'), findsOneWidget);
+
+    // 읽는 중인 단계를 다시 누르면 멈춘다.
+    await _tap(tester, _step(0));
+    expect(device.commands.last, 'stop');
+    expect(find.text('단계를 누르면 읽어드려요'), findsOneWidget);
+  });
+
+  testWidgets('마지막 단계에서만 요리 마치기가 보이고, 완료 화면에서 레시피로 돌아간다', (tester) async {
+    _Device().mock(tester);
+    await _open(tester, enabled: true);
+    await _tap(tester, find.text('요리 시작'));
+    final last = _first.steps.length - 1;
+    for (var k = 0; k < last; k++) {
+      expect(find.text('요리 마치기'), findsNothing);
+      await _tap(tester, find.text('다음 단계'));
+    }
+    expect(find.text(_count(last)), findsOneWidget);
+    expect(find.text('요리 마치기'), findsOneWidget);
+
+    await _tap(tester, find.text('요리 마치기'));
+    expect(find.text('${_first.name} 완성'), findsOneWidget);
+    expect(find.text('맛있게 드세요'), findsOneWidget);
+
+    await _tap(tester, find.text('레시피로 돌아가기'));
+    expect(find.text('요리 시작'), findsOneWidget);
+  });
+
+  testWidgets('음성 명령: 다음은 넘어가고, 1단계 읽어줘는 현재 단계를 두고 읽으며, 앱 목소리는 무시한다', (tester) async {
+    final device = _Device()..mock(tester);
+    final mic = _Mic(tester);
     await _open(tester, enabled: true, voiceCommands: true);
-    await tester.tap(find.text('음성으로 요리 시작'));
-    await tester.pumpAndSettle();
-    device.utterance!.complete(1);
-    await tester.pumpAndSettle();
+
+    await _toggleVoiceMode(tester);
+    // 권한은 음성 모드를 켤 때 확인하고, 듣기는 요리를 시작한 뒤에만 한다.
+    expect(mic.calls, ['prepare']);
+    expect(device.read, isEmpty);
+
+    await _tap(tester, find.text('요리 시작'));
+    expect(mic.calls.last, 'listen');
+    expect(device.read, [_sentence(0)]);
+
+    // 앱이 읽는 소리를 마이크가 들어도 명령으로 받지 않는다.
+    await mic.say(tester, _sentence(0));
+    expect(device.read, [_sentence(0)]);
+    expect(find.text(_count(0)), findsOneWidget);
+    await device.finish(tester);
+    expect(find.text('듣고 있어요'), findsOneWidget);
+
+    await mic.say(tester, '다음');
+    expect(find.text(_count(1)), findsOneWidget);
+    expect(device.read.last, _sentence(1));
+    await device.finish(tester);
+
+    await mic.say(tester, '1단계 읽어줘');
+    expect(device.read.last, _sentence(0));
+    expect(find.text(_count(1)), findsOneWidget);
+    await device.finish(tester);
+
+    await mic.say(tester, '9단계 읽어줘');
+    expect(device.read.last, spokenText('${_first.steps.length}단계까지 있어요'));
+
+    await mic.say(tester, '그만');
+    expect(device.commands.last, 'stop');
+    expect(find.text(_count(1)), findsOneWidget);
+
+    await mic.say(tester, '다시');
+    expect(device.read.last, _sentence(1));
+
+    // 끄면 듣기를 멈춘다.
+    await _tap(tester, find.text('끄기'));
+    expect(mic.calls.last, 'cancel');
+    expect(find.text('단계를 누르면 읽어드려요'), findsOneWidget);
+  });
+
+  testWidgets('마이크를 거절해도 손으로 끝까지 진행할 수 있다', (tester) async {
+    final device = _Device()..mock(tester);
+    final mic = _Mic(tester, prepareError: 'microphone_denied');
+    await _open(tester, enabled: true, voiceCommands: true);
+
+    await _toggleVoiceMode(tester);
+    expect(find.text('음성 모드 켜짐'), findsOneWidget);
+    await _tap(tester, find.text('요리 시작'));
+    expect(mic.calls, ['prepare']);
+    expect(device.read, [_sentence(0)]);
+    await device.finish(tester);
+    expect(find.text('마이크가 꺼져 있어요'), findsOneWidget);
+
+    await _tap(tester, _step(0));
+    expect(device.read.last, _sentence(0));
+    await device.finish(tester);
+    for (var k = 0; k < _first.steps.length; k++) {
+      await _tap(tester, find.text(k == _first.steps.length - 1 ? '요리 마치기' : '다음 단계'));
+      if (device.utterance case final current? when !current.isCompleted) await device.finish(tester);
+    }
+    expect(find.text('${_first.name} 완성'), findsOneWidget);
+    expect(mic.calls, ['prepare']);
+    // 마이크 거절 안내(토스트)가 사라질 때까지 기다린다.
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('화면이 백그라운드에 가면 읽기와 듣기를 멈추고 늦은 결과를 버리며, 돌아오면 다시 듣는다', (tester) async {
+    final device = _Device()..mock(tester);
+    final mic = _Mic(tester);
+    await _open(tester, enabled: true, voiceCommands: true);
+    await _toggleVoiceMode(tester);
+    await _tap(tester, find.text('요리 시작'));
+    expect(device.read, [_sentence(0)]);
+
     for (final state in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
       tester.binding.handleAppLifecycleStateChanged(state);
     }
     await tester.pumpAndSettle();
-    recognition.complete('다음');
-    await tester.pumpAndSettle();
-    expect(calls, ['prepare', 'listen', 'cancel']);
-    expect(device.read, [demoMoreMenus().first.steps.first]);
-  });
-
-  testWidgets('이동·재생·멈춤과 재생 중 다음 단계 선택은 현재 조리 순서를 따른다', (tester) async {
-    final device = _Device()..mock(tester);
-    await _open(tester, enabled: true);
-    expect(find.text('음성으로 요리 시작'), findsNothing);
-    final first = demoMoreMenus().first.steps;
-    expect(find.text('1 / ${first.length}단계'), findsOneWidget);
-    expect(device.wakeChanges, 1);
-
-    await tester.tap(find.text('다음 단계'));
-    await tester.pumpAndSettle();
-    expect(find.text('2 / ${first.length}단계'), findsOneWidget);
-    await tester.tap(find.text('재생'));
-    await tester.pumpAndSettle();
-    expect(device.read, [first[1]]);
-    expect(device.selectedVoices, [
-      {'name': 'local', 'locale': 'ko-KR'},
-    ]);
-
-    await tester.tap(find.text('멈춤'));
-    await tester.pumpAndSettle();
-    expect(device.commands.last, 'pause');
-    expect(find.text('2 / ${first.length}단계'), findsOneWidget);
-    await tester.tap(find.text('재생'));
-    await tester.pumpAndSettle();
-    expect(device.read, [first[1], first[1]]);
-
-    await tester.tap(find.text('이전 단계'));
-    await tester.pumpAndSettle();
-    expect(device.read, [first[1], first[1], first[0]]);
-    expect(find.text('1 / ${first.length}단계'), findsOneWidget);
-
-    device.utterance!.complete(1);
-    await tester.pumpAndSettle();
-    expect(device.read.last, first[1]);
-
-    for (final state in [
-      AppLifecycleState.inactive,
-      AppLifecycleState.hidden,
-      AppLifecycleState.paused,
-    ]) {
-      tester.binding.handleAppLifecycleStateChanged(state);
-    }
-    await tester.pumpAndSettle();
+    expect(mic.calls.last, 'cancel');
     expect(device.commands.last, 'stop');
     expect(device.wakeChanges, 2);
-    for (final state in [
-      AppLifecycleState.hidden,
-      AppLifecycleState.inactive,
-      AppLifecycleState.resumed,
-    ]) {
+
+    final late = mic.recognitions.last;
+    late.complete('다음');
+    await tester.pumpAndSettle();
+    expect(find.text(_count(0)), findsOneWidget);
+    expect(device.read, [_sentence(0)]);
+
+    for (final state in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
       tester.binding.handleAppLifecycleStateChanged(state);
     }
     await tester.pumpAndSettle();
+    expect(mic.calls.sublist(mic.calls.length - 2), ['prepare', 'listen']);
     expect(device.wakeChanges, 3);
-    expect(find.text('재생'), findsOneWidget);
-
-    await tester.tap(find.text('재생'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('다음 레시피'));
-    await tester.pumpAndSettle();
-    expect(device.commands.last, 'stop');
-    expect(
-      find.text('1 / ${demoMoreMenus()[1].steps.length}단계'),
-      findsOneWidget,
-    );
-
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump();
-    expect(device.wakeChanges, 4);
   });
 
   testWidgets('기기에 설치된 한국어 음성이 없으면 네트워크 음성으로 읽지 않는다', (tester) async {
     final device = _Device()..mock(tester, localVoice: false);
     await _open(tester, enabled: true);
-    await tester.tap(find.text('재생'));
-    await tester.pumpAndSettle();
+    await _tap(tester, find.text('요리 시작'));
+    await _tap(tester, _step(0));
     expect(find.textContaining('기기의 한국어 음성을 사용할 수 없어요'), findsOneWidget);
     expect(device.read, isEmpty);
   });

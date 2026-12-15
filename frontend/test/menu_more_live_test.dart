@@ -208,7 +208,7 @@ void main() {
     expect(server.details, ['M1']);
     expect(find.text('팀이 확인한 조리 문장', findRichText: true), findsOneWidget);
     expect(find.text('조리 확인 전'), findsOneWidget);
-    expect(find.text('재생'), findsOneWidget);
+    expect(find.text('요리 시작'), findsOneWidget);
   });
 
   _t('메인 탭은 course=main으로 받고, 아이 몫 판정 전 메뉴는 숨기며 가족 확인 메뉴를 위에 둔다', (tester) async {
