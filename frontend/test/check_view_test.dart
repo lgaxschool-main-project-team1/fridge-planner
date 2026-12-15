@@ -55,7 +55,7 @@ class _FakeBackend implements JobBackend {
 }
 
 void main() {
-  testWidgets('빈칸·모름이 남으면 확정할 수 없고, 모름은 응답에 실리지 않는다(#199-1·3, state §6)', (tester) async {
+  testWidgets('재료마다 있어요/없어요 두 버튼만 있고, 빈칸이 남으면 확정할 수 없다(#199-1)', (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -73,11 +73,9 @@ void main() {
     expect(cta().onTap, isNull);
     expect(find.text('확인이 필요한 재료가 남았어요'), findsOneWidget);
 
-    // 무: 모름 → 위치 안내만, 여전히 확정 불가
-    await tester.tap(find.text('모름').first);
-    await tester.pump();
-    expect(find.textContaining('직접 확인해 주세요'), findsOneWidget);
-    expect(cta().onTap, isNull);
+    // '모름'과 '이 재료 없이 추천받기'는 없다
+    expect(find.text('모름'), findsNothing);
+    expect(find.textContaining('이 재료 없이'), findsNothing);
 
     // 기본 양념은 '모두 있어요'로 묶어서 답한다(pantry: true만)
     await tester.scrollUntilVisible(
@@ -86,15 +84,14 @@ void main() {
     await tester.tap(find.text('모두 있어요'));
     await tester.pump();
     expect(find.text('모두 있어요 ✓'), findsOneWidget);
-    expect(cta().onTap, isNull, reason: '무가 아직 모름');
+    expect(cta().onTap, isNull, reason: '무가 아직 빈칸');
 
-    // 무: 이 재료 없이 추천받기
-    await tester.scrollUntilVisible(
-      find.textContaining('이 재료 없이 추천받기').hitTestable(), -140, scrollable: find.byType(Scrollable),
-    );
-    await tester.tap(find.textContaining('이 재료 없이 추천받기'));
+    // 무: 없어요
+    final absent = find.text('없어요').first;
+    await tester.ensureVisible(absent);
+    await tester.tap(absent);
     await tester.pump();
-    expect(find.textContaining('없이 추천받을게요'), findsOneWidget);
+    expect(find.text('없어요로 답했어요'), findsOneWidget);
     expect(cta().onTap, isNotNull);
 
     await tester.ensureVisible(find.byType(Btn).last);
@@ -104,7 +101,7 @@ void main() {
     expect(backend.sent, hasLength(1));
     final items = (backend.sent.single['items'] as List).cast<Map>();
     expect(items, [
-      {'ingredient_id': 'radish', 'without': true},
+      {'ingredient_id': 'radish', 'present': false},
       {'ingredient_id': 'soy_sauce', 'present': true},
     ]);
     for (final it in items) {
@@ -139,7 +136,7 @@ void main() {
     expect(tester.widget<Btn>(find.widgetWithText(Btn, '확인이 필요한 재료가 남았어요')).onTap, isNull);
     expect(backend.sent, isEmpty);
   });
-  testWidgets('미응답 일괄 선택은 없어요와 모름을 유지하고 자동 제출하지 않는다', (tester) async {
+  testWidgets('미응답 일괄 선택은 없어요를 유지하고 자동 제출하지 않는다', (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -162,10 +159,6 @@ void main() {
     await tester.ensureVisible(absent);
     await tester.tap(absent);
     await tester.pump();
-    final unknown = find.text('모름').at(1);
-    await tester.ensureVisible(unknown);
-    await tester.tap(unknown);
-    await tester.pump();
     final bulk = find.text('미응답 재료 모두 있어요');
     await tester.ensureVisible(bulk);
     await tester.tap(bulk);
@@ -173,9 +166,9 @@ void main() {
 
     expect(backend.sent, isEmpty);
     expect(find.text('없어요로 답했어요'), findsOneWidget);
-    expect(find.textContaining('직접 확인해 주세요'), findsOneWidget);
+    expect(find.text('있어요로 확인했어요'), findsOneWidget, reason: '빈칸이던 두부만 있어요로 채운다');
     expect(find.text('모두 있어요 ✓'), findsOneWidget);
-    expect(find.widgetWithText(Btn, '확인이 필요한 재료가 남았어요'), findsOneWidget);
+    expect(find.widgetWithText(Btn, '확인이 필요한 재료가 남았어요'), findsNothing);
     expect(bulk, findsNothing);
   });
   // 메뉴를 고른 뒤에도 추천 목록으로 돌아갈 수 있다(R5 승인 12/14). 확인을 받고 새 추천을 시작한다.
