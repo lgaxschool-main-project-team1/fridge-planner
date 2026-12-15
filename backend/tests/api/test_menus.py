@@ -26,7 +26,7 @@ def menu_api(monkeypatch):
         frozenset({household_id}),
         (HouseholdMembership(household_id, "parent"),),
     )
-    conditions = {"allergy_status": "known", "allergies": []}
+    conditions = {"allergy_status": "known", "allergies": ["땅콩"]}  # so labels are read
     load_conditions = Mock(return_value=conditions)
     # Pin the reviewed list to the 8 batch-01 records so the API checks do not move
     # with each AI review batch (batch-02 reviews hundreds more, #254).
@@ -172,7 +172,7 @@ def test_confirmation_rejects_label_missing_and_unknown_without_a_saved_result(
     client, household_id, _ = menu_api
 
     def validate_before_save(*args, **kwargs):
-        kwargs["validate"]({"allergy_status": "known", "allergies": []})
+        kwargs["validate"]({"allergy_status": "known", "allergies": ["땅콩"]})
         pytest.fail("A menu with unresolved product checks must not be saved")
 
     monkeypatch.setattr(menus, "save_menu_confirmation", validate_before_save)

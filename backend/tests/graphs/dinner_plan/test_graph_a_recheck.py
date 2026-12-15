@@ -660,7 +660,7 @@ def test_real_r3_recheck_checks_current_label_hash(verified_catalog, label_state
     if label_state != "legacy":
         for label in labels.values():
             label["label_hash"] = "sha256:original"
-    tools = R3Tools(verified_catalog, base_conditions(product_labels=labels))
+    tools = R3Tools(verified_catalog, base_conditions(product_labels=labels, allergies=["땅콩"]))
     if label_state != "legacy":
         tools.product_facts = {
             ingredient_id: {
@@ -733,7 +733,7 @@ def test_real_r3_resolution_checks_hash_seen_by_parent(
         for item in verified_catalog.combos[0]["ingredients"]
         if item["ingredient_id"] in labels
     )
-    tools = R3Tools(verified_catalog, base_conditions(product_labels=labels))
+    tools = R3Tools(verified_catalog, base_conditions(product_labels=labels, allergies=["땅콩"]))
     original_product = labels[ingredient_id]["product_id"]
     tools.product_facts = {
         ingredient_id: {

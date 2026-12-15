@@ -30,7 +30,7 @@ def test_a_menu_with_no_open_check_is_a_normal_recommendation_without_records(ca
 
 
 def test_an_open_check_still_marks_the_menu_for_confirmation(catalog):
-    conditions = confirmed_conditions(catalog, challenge=None)
+    conditions = confirmed_conditions(catalog, challenge=None, allergies=["땅콩"])
     found = ranked(catalog, {**conditions, "product_labels": {}})
     assert found and not any(c["family_confirmed"] for c in found)
     assert all(c["needs_confirmation"] for c in found)

@@ -135,6 +135,16 @@ def check_combo(
     if cond.challenge_vegetable and challenge_option(combo, cond.challenge_vegetable) is None:
         issues.append(_entry("challenge_unavailable", "form", target, "도전 채소 검수 옵션 없음"))
 
+    # A label is read for what the family avoids; a confirmed "none" household with no
+    # exclusions has nothing to look for. "unknown"/"missing" still ask (never "none").
+    labels_needed = not (
+        cond.allergy_status == "known"
+        and not cond.avoid
+        and not cond.excluded_ids
+        and not cond.unresolved_allergies
+        and not cond.unresolved_exclusions
+        and not cond.invalid_fields
+    )
     # 1) Allergy and exclusions, 2) product labels — per active row, before merging.
     for row in active_rows(combo, cond):
         iid = row["ingredient_id"]
@@ -162,7 +172,7 @@ def check_combo(
         # A product the household uses (source facts exist) needs a checked label
         # too, even if the master does not mark the ingredient as processed.
         needs_label = catalog.is_processed(iid) or row.get("processed") or iid in cond.facts
-        if needs_label and iid not in cond.labels:
+        if labels_needed and needs_label and iid not in cond.labels:
             facts = cond.facts.get(iid)
             label_target = (
                 {**rt, "product_id": facts.product_id, "facts_doubts": list(facts.doubts)}

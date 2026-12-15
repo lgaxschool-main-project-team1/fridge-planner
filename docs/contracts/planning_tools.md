@@ -81,7 +81,7 @@ R6가 파싱만 하고 판단 없이 넘기며, R3가 판정한다. `current_pro
 | | `portion_out_of_range` | 조리 1회분 재료가 있는 메뉴에서 인원이 검수 기준 ±1 밖 |
 | | `challenge_unavailable` | 도전 채소의 검수 옵션이 없는 메뉴 |
 | | `challenge_awareness_missing` | 도전 채소가 섞이거나 다져져 안 보이는데 아이에게 알리는 방법(`awareness`)이 없음 |
-| 부모 확인 필요 | `label_unconfirmed` | 가공품 성분표 미확인(또는 `product_id`·`allergens` 누락) |
+| 부모 확인 필요 | `label_unconfirmed` | 가공품 성분표 미확인(또는 `product_id`·`allergens` 누락). 알레르기 `known`이고 피할 알레르기·제외 재료가 없는 가족에게는 묻지 않는다(피할 성분이 없어 읽을 대상이 없음). `unknown`·미등록은 그대로 묻는다 |
 | | `allergy_unknown` | 알레르기 '모름' 가족 + 알레르기 유발 재료 |
 | | `allergy_status_missing` · `allergy_status_unknown` · `allergy_unresolved` · `exclusion_unresolved` | 상태 미등록, 재료 코드가 없어도 가족 알레르기 상태 '모름', 해석 못 한 알레르기·제외 값 |
 | | `conditions_invalid` | 형식이 잘못된 조건(`target.fields`) |

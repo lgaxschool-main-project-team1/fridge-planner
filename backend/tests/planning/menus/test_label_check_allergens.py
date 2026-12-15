@@ -29,6 +29,7 @@ def catalog(tmp_path, seed):
 def conditions(catalog, **over):
     labels = all_labels(catalog)
     labels.pop("soup_soy_sauce")  # not checked yet
+    over.setdefault("allergies", ["땅콩"])  # labels are read for what the family avoids
     return base_conditions(product_labels=labels, **over)
 
 
@@ -55,7 +56,9 @@ def test_ingredient_without_caution_has_no_field(catalog):
     labels.pop("soup_soy_sauce")
     labels.pop("oil")
     _, confirm = rules.check_combo(
-        catalog.get("C001", 1), parse(base_conditions(product_labels=labels), catalog), catalog
+        catalog.get("C001", 1),
+        parse(base_conditions(product_labels=labels, allergies=["땅콩"]), catalog),
+        catalog,
     )
     oil = next(e for e in confirm if e["target"].get("ingredient_id") == "oil")
     assert "check_allergens" not in oil["target"]
