@@ -321,10 +321,8 @@ class R3MenuTools:
         are menus already shown in this job (parent refresh); ``exhausted`` is true
         when menus pass the filters but every one of them was already shown.
 
-        ``conditions["confirmed_menus"]`` (menu ID to version, #386) marks candidates
-        ``family_confirmed`` and puts them first among favorites and among new menus;
-        the favorite/new-menu slots and recent-last rule stay. It never adds or drops
-        an eligible menu; missing records mean ``False`` ("확인 필요 후보").
+        ``family_confirmed`` is ``False`` ("확인 필요 후보") only when a candidate has an
+        open check; those go after the others among favorites and among new menus.
 
         ``stock`` (#348·#351, off until the graph passes it) is the fridge as the
         parent confirmed it: rows ``{ingredient_id, present}`` with ``present`` true,
@@ -473,10 +471,9 @@ class R3MenuTools:
             # Team cooked this version (verified); False for data-reviewed menus the
             # #375 switch adds, so A4·A7 can mark them "조리 확인 전".
             "cooking_confirmed": _cooking_confirmed(combo),
-            # #386: True only for this family's valid record of this version with no
-            # open check today. Anything else is shown as "확인 필요 후보".
-            "family_confirmed": not confirm
-            and cond.confirmed_menus.get(combo["combo_id"]) == combo["version"],
+            # Only risky or unclear items (allergy unknown, unchecked ingredient) need a
+            # check; registered allergies are already filtered out, so the rest is 일반 추천.
+            "family_confirmed": not confirm,
             "photo_targets": photo_targets,
             "manual_ingredients": [row for row in targets.values() if row not in photo_targets],
             "needs_confirmation": confirm,
