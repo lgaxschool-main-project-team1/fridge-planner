@@ -1267,8 +1267,10 @@ class R3MenuTools:
             items = [item for item in items if item["favorite"]]
             if not items:
                 return {**result, "status": "not_found"}
+        # #422 R2 review: menus named after the search come before ingredient-only matches.
         items.sort(
             key=lambda item: (
+                bool(text) and text not in _search_key(item["name"]),
                 sort_by == "favorites_first" and not item["favorite"],
                 item["name"],
                 item["menu_id"],
