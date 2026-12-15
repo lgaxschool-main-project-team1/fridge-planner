@@ -229,3 +229,10 @@ def test_stock_scan_adapter_maps_vision_names_with_stock_api_names(monkeypatch):
     ]
     with pytest.raises(ValueError):
         tools_factory.StockScanTools(ClaimedJob(str(uuid4()), str(uuid4()), "stock_scan", 1, {}))
+
+
+def test_stock_video_jobs_get_the_video_tools():
+    job = ClaimedJob(str(uuid4()), str(uuid4()), "stock_video", 1, {"video_ids": [str(uuid4())]})
+    assert isinstance(tools_factory.tools_for_job(job), tools_factory.StockVideoTools)
+    with pytest.raises(ValueError):
+        tools_factory.StockVideoTools(ClaimedJob(str(uuid4()), str(uuid4()), "stock_video", 1, {}))

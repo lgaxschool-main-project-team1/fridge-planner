@@ -129,6 +129,23 @@ class OneEatApi {
     return '${j['image_id']}';
   }
 
+  // ── 냉장고 영상 가져오기(#125 (가), LG 냉장고 카메라 연계 제안) ──
+  /// 영상 1개를 비공개로 올린다. 원본은 판독 뒤 서버가 지운다.
+  Future<String> uploadStockVideo(String hid, {required File file, required String action}) async {
+    final ct = file.path.toLowerCase().endsWith('.mov') ? 'video/quicktime' : 'video/mp4';
+    final j = await _once(action,
+        (k) => c.upload('/v1/households/$hid/stock/videos',
+            fields: const {}, file: file, idem: k, contentType: ct, timeout: const Duration(seconds: 180)));
+    return '${j['video_id']}';
+  }
+
+  /// 올린 영상들을 올린 순서대로 읽어 넣고 꺼낸 재료를 제안하는 작업을 시작한다.
+  Future<String> startStockVideoScan(String hid, List<String> videoIds) async {
+    final j = await _once('stock-video-scan:$hid:${videoIds.join(',')}',
+        (k) => c.post('/v1/households/$hid/stock/video-scans', body: {'video_ids': videoIds}, idem: k));
+    return '${j['job_id']}';
+  }
+
   Future<String> imageUrl(String hid, String imageId) => c.signedImageUrl('/v1/households/$hid/images/$imageId/content');
   Future<void> deleteImage(String hid, String imageId) => c.delete('/v1/households/$hid/images/$imageId');
 

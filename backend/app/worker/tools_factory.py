@@ -29,6 +29,7 @@ from app.tools.menu_planner_ai import OpenAIMenuPlanner
 from app.tools.monthly_report_demo import load_demo_report
 from app.tools.school_meal_fallback import fetch_neis_meals_with_fallback
 from app.tools.stock_scan_names import map_scanned_items
+from app.tools.stock_video import StockVideoReader
 
 ToolsBuilder = Callable[[ClaimedJob], Any]
 
@@ -40,6 +41,7 @@ def create_tools_factory(
     meal_record: ToolsBuilder | None = None,
     monthly_report: ToolsBuilder | None = None,
     stock_scan: ToolsBuilder | None = None,
+    stock_video: ToolsBuilder | None = None,
 ) -> ToolsBuilder:
     builders = {"dinner_plan": dinner_plan, "school_meal": school_meal}
     if meal_record is not None:
@@ -49,6 +51,8 @@ def create_tools_factory(
         builders["monthly_report"] = monthly_report
     if stock_scan is not None:
         builders["stock_scan"] = stock_scan
+    if stock_video is not None:
+        builders["stock_video"] = stock_video
 
     def select_tools(job: ClaimedJob) -> Any:
         builder = builders.get(job.graph)
@@ -356,6 +360,35 @@ class StockScanTools:
         return map_scanned_items(items, _stock_names())
 
 
+class StockVideoTools:
+    """Stock video (#125 (가)): consent, private videos, the video agent, name mapping."""
+
+    def __init__(self, job: ClaimedJob):
+        if not job.request_payload.get("video_ids"):
+            raise ValueError("Stock video job needs video_ids")
+        self.reader = StockVideoReader(job.household_id)
+
+    def consent_ok(self) -> bool:
+        return self.reader.consent_ok()
+
+    def stock_names(self) -> dict[str, str]:
+        return _stock_names()
+
+    def read_videos(self, video_ids: list[str]) -> list[dict[str, Any]]:
+        inventory = self.reader.inventory(_stock_names())
+        rows = []
+        for video_id in video_ids:
+            read = self.reader.read(video_id, inventory)
+            rows.append({"video_id": video_id, **read})
+        return rows
+
+    def discard_videos(self, video_ids: list[str]) -> None:
+        self.reader.discard(video_ids)
+
+    def map_scanned_items(self, items: list[dict]) -> dict[str, list[dict]]:
+        return map_scanned_items(items, _stock_names())
+
+
 def tools_for_job(job: ClaimedJob) -> Any:
     """Entry point for ONEEAT_DINNER_TOOLS_FACTORY in integration environments."""
     UUID(job.household_id)
@@ -368,4 +401,5 @@ _select_tools = create_tools_factory(
     meal_record=MealRecordTools,
     monthly_report=MonthlyReportTools,
     stock_scan=StockScanTools,
+    stock_video=StockVideoTools,
 )

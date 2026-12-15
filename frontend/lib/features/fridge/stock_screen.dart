@@ -9,11 +9,16 @@ import '../../data/oneeat_api.dart';
 import '../../data/stock_check.dart';
 import '../dinner/photo_picker.dart';
 import 'stock_scan.dart';
+import 'stock_video.dart';
 
 /// '냉장고 사진으로 등록'(A0, #370) 노출 여부. 12/14 제출 시연에서는 끈다(#352, #338 38쪽).
 /// 격리 확인 때만 `--dart-define=ONEEAT_STOCK_SCAN=true`로 켜고 서버도 `ONEEAT_STOCK_SCAN=on`이어야 한다.
 /// 테스트에서는 이 값을 바꿔 확인한다.
 bool showStockScan = const bool.fromEnvironment('ONEEAT_STOCK_SCAN');
+
+/// '냉장고 영상 가져오기'(#125 (가)) 노출 여부. 서버도 `ONEEAT_STOCK_VIDEO=on`이어야 한다.
+/// 격리 확인 때 `--dart-define=ONEEAT_STOCK_VIDEO=true`로 켠다. 테스트에서는 이 값을 바꿔 확인한다.
+bool showStockVideo = const bool.fromEnvironment('ONEEAT_STOCK_VIDEO');
 
 class StockScreen extends StatefulWidget {
   const StockScreen({super.key, required this.api, required this.householdId});
@@ -32,6 +37,8 @@ class _StockScreenState extends State<StockScreen> {
   bool _saving = false;
   bool _scanning = false;
   String? _pendingScanJob; // 제한 시간 안에 끝나지 않은 사진 인식 작업
+  bool _importing = false;
+  String? _pendingVideoJob; // 제한 시간 안에 끝나지 않은 영상 판독 작업
 
   @override
   void initState() {
@@ -177,6 +184,56 @@ class _StockScreenState extends State<StockScreen> {
     if (mounted && saved == true) _reload();
   }
 
+  /// 냉장고 영상 여러 개 → 넣고 꺼낸 재료 제안 → 부모가 고른 재료만 저장(#125 (가)).
+  Future<void> _importVideos(Map<String, Json> registered) async {
+    if (_busy) return;
+    final files = await pickFridgeVideos();
+    if (files.isEmpty || !mounted) return;
+    await _runVideos(registered, () => importFridgeVideos(widget.api, widget.householdId, files));
+  }
+
+  Future<void> _resumeVideos(Map<String, Json> registered) async {
+    final jobId = _pendingVideoJob;
+    if (jobId == null || _busy) return;
+    await _runVideos(registered, () => waitStockScan(widget.api, widget.householdId, jobId, maxPolls: 150));
+  }
+
+  Future<void> _runVideos(Map<String, Json> registered, Future<Json> Function() read) async {
+    setState(() => _importing = true);
+    Json result;
+    try {
+      result = await read();
+    } on ApiException catch (error) {
+      if (mounted) {
+        setState(() => _importing = false);
+        _notify(error.userMessage);
+      }
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _importing = false;
+      _pendingVideoJob = result['status'] == 'pending' ? result['job_id'] as String? : null;
+    });
+    if (result['status'] != 'ok') {
+      _notify(stockVideoProblem(result));
+      return;
+    }
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => StockVideoReviewScreen(
+          api: widget.api,
+          householdId: widget.householdId,
+          result: result,
+          registered: registered,
+        ),
+      ),
+    );
+    if (mounted && saved == true) _reload();
+  }
+
+  bool get _busy => _saving || _scanning || _importing;
+
   void _notify(String message) {
     ScaffoldMessenger.of(context)
       ..removeCurrentSnackBar()
@@ -211,9 +268,44 @@ class _StockScreenState extends State<StockScreen> {
         return ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            if (showStockScan) ...[
+            if (showStockVideo) ...[
+              CardBox(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Expanded(child: Text('냉장고 영상 가져오기', style: T.t18)),
+                    const SourceBadge(SourceKind.pending, text: 'LG 연계 제안'),
+                  ]),
+                  const SizedBox(height: 4),
+                  Text('냉장고에 넣고 꺼내는 영상을 골라 주세요(최대 5개, 30초 이내). 넣은 재료와 꺼낸 재료를 찾아 드려요.', style: T.c13m),
+                  const SizedBox(height: 4),
+                  Text('냉장고에 카메라가 있다면 영상이 자동으로 들어와 이 버튼은 필요 없어요. 지금은 휴대폰 영상으로 보여 드려요.', style: T.c12m),
+                  const SizedBox(height: 12),
+                  Btn(
+                    _importing ? '영상에서 재료를 찾고 있어요' : '냉장고 영상 가져오기',
+                    busy: _importing,
+                    height: 48,
+                    fontSize: 15,
+                    radius: 14,
+                    onTap: _busy ? null : () => _importVideos(registered),
+                  ),
+                  if (_pendingVideoJob != null && !_importing)
+                    TextButton.icon(
+                      onPressed: _busy ? null : () => _resumeVideos(registered),
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('영상 결과 다시 보기'),
+                    ),
+                ]),
+              ),
+              const SizedBox(height: 12),
+            ],
+            // 사진 등록은 앱을 처음 쓸 때만(#125 (가)): 앱을 쓰기 전부터 있던 재료는 영상으로 받을 수 없다.
+            if (showStockScan && (items.isEmpty || _pendingScanJob != null)) ...[
+              if (items.isEmpty) ...[
+                Text('처음 한 번, 지금 냉장고에 있는 재료를 사진으로 등록해 주세요. 이후로는 넣고 꺼낸 영상으로 갱신해요.', style: T.c13m),
+                const SizedBox(height: 8),
+              ],
               OutlinedButton.icon(
-                onPressed: _saving || _scanning ? null : () => _scan(registered),
+                onPressed: _busy ? null : () => _scan(registered),
                 icon: _scanning
                     ? const SizedBox(
                         width: 18,
@@ -225,7 +317,7 @@ class _StockScreenState extends State<StockScreen> {
               ),
               if (_pendingScanJob != null && !_scanning)
                 TextButton.icon(
-                  onPressed: _saving ? null : () => _resumeScan(registered),
+                  onPressed: _busy ? null : () => _resumeScan(registered),
                   icon: const Icon(Icons.refresh),
                   label: const Text('사진 결과 다시 보기'),
                 ),

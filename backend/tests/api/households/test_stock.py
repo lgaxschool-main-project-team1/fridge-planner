@@ -57,6 +57,28 @@ def test_stock_keeps_absence_separate_from_missing_and_old_entries(api):
     assert response.json()["error"]["code"] == "STOCK_STORE_UNAVAILABLE"
 
 
+def test_no_expiry_switch_keeps_old_parent_rows_current(api, monkeypatch):
+    """#125 (가): with ONEEAT_STOCK_NO_EXPIRY=on an old confirmation is still current;
+    recipe-use estimates stay ``estimated``."""
+    client, read, _ = api
+    now = datetime.now(UTC)
+    old = StockEntry("onion", True, now - timedelta(days=9), 2)
+    estimated = StockEntry(
+        "egg",
+        True,
+        now - timedelta(days=2),
+        3,
+        quantity_estimated=True,
+        quantity_estimated_at=now - timedelta(days=1),
+    )
+    read.return_value = [estimated, old]
+    monkeypatch.setenv("ONEEAT_STOCK_NO_EXPIRY", "on")
+    states = {item["ingredient_id"]: item["state"] for item in client.get(PATH).json()["items"]}
+    assert states == {"onion": "recent", "egg": "estimated"}
+    monkeypatch.setenv("ONEEAT_STOCK_NO_EXPIRY", "off")
+    assert old.state_at(now) == "stale"
+
+
 def test_parent_search_and_versioned_save(api):
     client, _, write = api
     assert client.get(f"{PATH}/ingredients", params={"q": " 달 걀 "}).json() == [
@@ -341,3 +363,114 @@ def test_stock_scan_requires_service_consent_for_a_new_job(scan_api, monkeypatch
     )
     assert response.headers["Cache-Control"] == "no-store"
     publish.assert_not_called()
+
+
+# --- #125 (가) fridge video import -------------------------------------------------
+
+MP4 = b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 64
+
+
+@pytest.fixture
+def video_api(api, monkeypatch):
+    client, _, _ = api
+    monkeypatch.setenv("ONEEAT_JOB_READER", "mysql")
+    monkeypatch.setenv("ONEEAT_STOCK_VIDEO", "on")
+    monkeypatch.setenv("ONEEAT_PHOTO_BUCKET", "private-bucket")
+    s3 = Mock()
+    create = Mock(return_value=(str(uuid4()), True))
+    publish = Mock()
+    consent = Mock()
+    monkeypatch.setattr(stock, "photo_s3_client", lambda: s3)
+    monkeypatch.setattr(stock, "create_job_once", create)
+    monkeypatch.setattr(stock, "publish_job", publish)
+    monkeypatch.setattr(stock, "require_service_consent", consent)
+    return client, s3, create, publish, consent
+
+
+def test_video_upload_stores_one_private_object_per_request_key(video_api):
+    client, s3, _, _, _ = video_api
+    key = str(uuid4())
+    files = {"file": ("clip.mp4", MP4, "video/mp4")}
+    first = client.post(f"{PATH}/videos", files=files, headers={"Idempotency-Key": key})
+    again = client.post(f"{PATH}/videos", files=files, headers={"Idempotency-Key": key})
+
+    assert first.status_code == 201
+    assert first.json()["video_id"] == again.json()["video_id"]
+    assert first.headers["Cache-Control"] == "no-store"
+    put = s3.put_object.call_args.kwargs
+    assert put["Bucket"] == "private-bucket"
+    assert put["Key"] == f"stock-videos/{HOUSEHOLD}/{first.json()['video_id']}.mp4"
+    assert put["CacheControl"] == "private, no-store"
+
+
+def test_video_upload_rejects_non_video_bad_key_and_off_switch(video_api, monkeypatch):
+    client, s3, _, _, _ = video_api
+    files = {"file": ("a.jpg", b"\xff\xd8\xff" + b"\x00" * 40, "image/jpeg")}
+    response = client.post(f"{PATH}/videos", files=files, headers={"Idempotency-Key": str(uuid4())})
+    assert (response.status_code, response.json()["error"]["code"]) == (415, "UNSUPPORTED_VIDEO")
+    files = {"file": ("clip.mp4", MP4, "video/mp4")}
+    response = client.post(f"{PATH}/videos", files=files, headers={"Idempotency-Key": "nope"})
+    assert response.json()["error"]["code"] == "INVALID_IDEMPOTENCY_KEY"
+    monkeypatch.setenv("ONEEAT_STOCK_VIDEO", "off")
+    response = client.post(f"{PATH}/videos", files=files, headers={"Idempotency-Key": str(uuid4())})
+    assert (response.status_code, response.json()["error"]["code"]) == (404, "NOT_FOUND")
+    s3.put_object.assert_not_called()
+
+
+def test_video_scan_starts_one_job_for_stored_videos_in_order(video_api):
+    client, s3, create, publish, _ = video_api
+    ids = [str(uuid4()), str(uuid4())]
+    key = str(uuid4())
+    response = client.post(
+        f"{PATH}/video-scans", json={"video_ids": ids}, headers={"Idempotency-Key": key}
+    )
+    assert response.status_code == 202
+    assert [call.kwargs["Key"] for call in s3.head_object.call_args_list] == [
+        f"stock-videos/{HOUSEHOLD}/{video_id}.mp4" for video_id in ids
+    ]
+    kwargs = create.call_args.kwargs
+    assert (kwargs["graph"], kwargs["request_payload"]) == ("stock_video", {"video_ids": ids})
+    publish.assert_called_once()
+
+
+def test_video_scan_rejects_missing_duplicate_and_too_many_videos(video_api):
+    from botocore.exceptions import ClientError
+
+    client, s3, create, _, _ = video_api
+    one = str(uuid4())
+    for body in (
+        {"video_ids": [one, one]},
+        {"video_ids": [str(uuid4()) for _ in range(6)]},
+        {"video_ids": []},
+    ):
+        response = client.post(
+            f"{PATH}/video-scans", json=body, headers={"Idempotency-Key": str(uuid4())}
+        )
+        assert response.status_code == 422
+    s3.head_object.side_effect = ClientError(
+        {"Error": {"Code": "404"}, "ResponseMetadata": {"HTTPStatusCode": 404}}, "HeadObject"
+    )
+    response = client.post(
+        f"{PATH}/video-scans", json={"video_ids": [one]}, headers={"Idempotency-Key": str(uuid4())}
+    )
+    assert (response.status_code, response.json()["error"]["code"]) == (404, "VIDEO_NOT_FOUND")
+    create.assert_not_called()
+
+
+def test_members_cannot_upload_or_scan_videos(video_api, monkeypatch):
+    client, s3, create, _, _ = video_api
+    member = AuthenticatedUser(
+        ACTOR, frozenset({HOUSEHOLD}), (HouseholdMembership(HOUSEHOLD, "member"),)
+    )
+    monkeypatch.setitem(app.dependency_overrides, get_authenticated_user, lambda: member)
+    files = {"file": ("clip.mp4", MP4, "video/mp4")}
+    response = client.post(f"{PATH}/videos", files=files, headers={"Idempotency-Key": str(uuid4())})
+    assert response.status_code == 403
+    response = client.post(
+        f"{PATH}/video-scans",
+        json={"video_ids": [str(uuid4())]},
+        headers={"Idempotency-Key": str(uuid4())},
+    )
+    assert response.status_code == 403
+    s3.put_object.assert_not_called()
+    create.assert_not_called()
