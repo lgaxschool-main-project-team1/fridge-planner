@@ -377,6 +377,7 @@ def video_api(api, monkeypatch):
     monkeypatch.setenv("ONEEAT_STOCK_VIDEO", "on")
     monkeypatch.setenv("ONEEAT_PHOTO_BUCKET", "private-bucket")
     s3 = Mock()
+
     def prepare_and_create(connection, **kwargs):
         kwargs["prepare_new_job"](connection)
         return str(uuid4()), True
