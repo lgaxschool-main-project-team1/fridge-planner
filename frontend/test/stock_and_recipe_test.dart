@@ -62,7 +62,7 @@ void main() {
     }
   });
 
-  testWidgets('사진 등록은 재고가 비어 있는 처음에만 보이고 영상 가져오기는 스위치로 보인다', (tester) async {
+  testWidgets('등록 재고가 있어도 사진 등록을 선택할 수 있다', (tester) async {
     var items = <Object>[];
     final api = await _api(
       MockClient((request) async {
@@ -87,10 +87,18 @@ void main() {
     items = [
       {'ingredient_id': 'egg', 'name': '달걀', 'present': true, 'state': 'recent', 'origin': 'parent', 'version': 1, 'checked_at': '2026-12-15T00:00:00Z'},
     ];
-    await tester.pumpWidget(MaterialApp(key: const ValueKey('registered'), home: StockScreen(api: api, householdId: 'home')));
-    await tester.pumpAndSettle();
-    expect(find.text('냉장고 사진으로 등록'), findsNothing);
-    expect(find.text('냉장고 영상 가져오기'), findsNWidgets(2));
+    for (final videoOn in [true, false]) {
+      showStockVideo = videoOn;
+      await tester.pumpWidget(
+        MaterialApp(
+          key: ValueKey(videoOn),
+          home: StockScreen(api: api, householdId: 'home'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('냉장고 사진으로 등록'), findsOneWidget);
+      expect(find.text('냉장고 영상 가져오기'), videoOn ? findsNWidgets(2) : findsNothing);
+    }
   });
 
   testWidgets('새로 산 두부의 남은 양만 사진 없이 재고에 기록한다', (tester) async {

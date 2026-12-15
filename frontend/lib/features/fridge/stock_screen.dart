@@ -298,12 +298,7 @@ class _StockScreenState extends State<StockScreen> {
               ),
               const SizedBox(height: 12),
             ],
-            // 사진 등록은 앱을 처음 쓸 때만(#125 (가)): 앱을 쓰기 전부터 있던 재료는 영상으로 받을 수 없다.
-            if (showStockScan && (items.isEmpty || _pendingScanJob != null)) ...[
-              if (items.isEmpty) ...[
-                Text('처음 한 번, 지금 냉장고에 있는 재료를 사진으로 등록해 주세요. 이후로는 넣고 꺼낸 영상으로 갱신해요.', style: T.c13m),
-                const SizedBox(height: 8),
-              ],
+            if (showStockScan) ...[
               OutlinedButton.icon(
                 onPressed: _busy ? null : () => _scan(registered),
                 icon: _scanning
@@ -322,7 +317,7 @@ class _StockScreenState extends State<StockScreen> {
                   label: const Text('사진 결과 다시 보기'),
                 ),
               const SizedBox(height: 4),
-              Text('사진에서 보인 재료를 골라 등록해요. 고른 재료만 저장돼요.', style: T.c12m),
+              Text('필요할 때 사진으로 재료를 추가할 수 있어요. 고른 재료만 저장돼요.', style: T.c12m),
               const SizedBox(height: 12),
             ],
             TextField(
