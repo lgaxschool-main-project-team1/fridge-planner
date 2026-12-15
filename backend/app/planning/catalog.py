@@ -378,6 +378,10 @@ def load_catalog(
             child_split.apply_child_splits(combos, records, base_hashes)
         # Last: the reviews above match on the stored text.
         display_fixes.apply(combos[seed_count:], imported_master)
+    from app.planning import recipe_guides  # imports this module
+
+    # After display_fixes: a guide matches the step text as served.
+    recipe_guides.apply_recipe_guides(combos)
     ingredients = {}
     for item in master:
         ingredient_id = item["ingredient_id"]

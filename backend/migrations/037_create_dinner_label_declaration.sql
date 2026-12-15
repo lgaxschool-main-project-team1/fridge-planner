@@ -10,6 +10,6 @@ CREATE TABLE dinner_label_declaration (
     confirmed_at DATETIME(6) NOT NULL,
     PRIMARY KEY (job_id, ingredient_id, profile_version),
     KEY ix_dinner_label_declaration_household (household_id),
-    CONSTRAINT fk_dinner_label_declaration_job FOREIGN KEY (job_id) REFERENCES agent_job (id),
+    CONSTRAINT fk_dinner_label_declaration_job FOREIGN KEY (job_id) REFERENCES agent_job (id) ON DELETE CASCADE,
     CONSTRAINT fk_dinner_label_declaration_household FOREIGN KEY (household_id) REFERENCES household (id)
 ) ENGINE=InnoDB;

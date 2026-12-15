@@ -247,17 +247,18 @@ def test_label_context_reads_parent_declarations_for_this_job(monkeypatch):
     monkeypatch.setattr(tools_factory, "open_mysql", lambda: nullcontext(Mock()))
     monkeypatch.setattr(tools_factory, "read_label_context", read)
 
-    assert tools.load_label_context(job.household_id, ["oil"])["current_product_ids"] == {
-        "oil": "family:x"
-    }
+    assert tools.load_label_context(job.household_id, ["oil"], profile_version=2)[
+        "current_product_ids"
+    ] == {"oil": "family:x"}
+    assert read.call_args.kwargs["profile_version"] == 2
     assert read.call_args.kwargs["job_id"] == job.job_id
     assert read.call_args.kwargs["household_id"] == job.household_id
 
     read.side_effect = OSError("down")
-    assert tools.load_label_context(job.household_id, ["oil"]) == {
+    assert tools.load_label_context(job.household_id, ["oil"], profile_version=2) == {
         "current_product_ids": {},
         "product_facts": {},
         "label_proofs": {},
     }
     with pytest.raises(ValueError):
-        tools.load_label_context("another-household", ["oil"])
+        tools.load_label_context("another-household", ["oil"], profile_version=2)

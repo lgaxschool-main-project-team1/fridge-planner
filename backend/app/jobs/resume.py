@@ -11,7 +11,11 @@ from pymysql.connections import Connection
 
 from app.db.households.consents import require_service_consent
 from app.db.idempotency import claim_request_key, save_request_result
-from app.db.label_declarations import family_declarations, record_declarations
+from app.db.label_declarations import (
+    family_declarations,
+    read_profile_version,
+    record_declarations,
+)
 from app.graphs.runner import InvalidAnswer, validate_answer
 from app.jobs.accept_response import accept_job_response
 from app.jobs.creation import IdempotencyConflict
@@ -135,6 +139,12 @@ def resume_job_once(
                     declarations = family_declarations(data["items"], job_id=job_id)
                 except ValueError as error:
                     raise InvalidAnswer(str(error)) from error
+            if declarations:
+                current_version = read_profile_version(cursor, household_id)
+                if any(version != current_version for _, version in declarations):
+                    raise InvalidAnswer(
+                        "Household profile changed after label confirmation was requested"
+                    )
             if not accept_job_response(
                 connection,
                 job_id=job_id,

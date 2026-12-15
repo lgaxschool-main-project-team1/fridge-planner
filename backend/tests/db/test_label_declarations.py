@@ -81,9 +81,14 @@ def _connection(profile_version, declared):
 
 
 def test_read_label_context_proves_only_declarations_at_the_current_profile_version():
-    connection, cursor = _connection(4, ["soy_sauce"])
+    connection, cursor = _connection(5, ["soy_sauce"])
+    cursor.fetchone.side_effect = AssertionError("Do not reread the profile version")
     ctx = decl.read_label_context(
-        connection, household_id=HOUSEHOLD, job_id=JOB, ingredient_ids=["oil", "soy_sauce"]
+        connection,
+        household_id=HOUSEHOLD,
+        job_id=JOB,
+        ingredient_ids=["oil", "soy_sauce"],
+        profile_version=4,
     )
     soy = decl.family_product_id(JOB, "soy_sauce", 4)
     assert ctx["current_product_ids"] == {

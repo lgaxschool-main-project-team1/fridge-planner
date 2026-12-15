@@ -37,8 +37,10 @@ def parse_family_product_id(product_id: Any) -> tuple[str, str, int] | None:
 
 
 def read_profile_version(cursor, household_id: str) -> int:
-    """The household profile version (0 before the first profile save)."""
-    cursor.execute("SELECT version FROM household_profile WHERE household_id = %s", (household_id,))
+    """Read the current version in a transaction already holding the household lock."""
+    cursor.execute(
+        "SELECT version FROM household_profile WHERE household_id = %s FOR SHARE", (household_id,)
+    )
     row = cursor.fetchone()
     return int(row[0]) if row is not None and row[0] is not None else 0
 
@@ -90,7 +92,12 @@ def family_declarations(
 
 
 def read_label_context(
-    connection: Connection, *, household_id: str, job_id: str, ingredient_ids: Iterable[str]
+    connection: Connection,
+    *,
+    household_id: str,
+    job_id: str,
+    ingredient_ids: Iterable[str],
+    profile_version: int,
 ) -> dict[str, Any]:
     """``load_label_context`` for parent declarations at the current profile version.
 
@@ -99,7 +106,7 @@ def read_label_context(
     """
     ids = sorted(set(ingredient_ids))
     with closing(connection.cursor()) as cursor:
-        version = read_profile_version(cursor, household_id)
+        version = profile_version
         declared: set[str] = set()
         if ids:
             marks = ", ".join(["%s"] * len(ids))

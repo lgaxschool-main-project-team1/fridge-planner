@@ -201,7 +201,9 @@ class DinnerPlanTools(R3MenuTools):
     def recognize_ingredients(self, image_id: str, required: list[dict]) -> dict[str, Any]:
         return self.fridge_photos.recognize_ingredients(image_id, required)
 
-    def load_label_context(self, household_id: str, ingredient_ids: list[str]) -> dict[str, Any]:
+    def load_label_context(
+        self, household_id: str, ingredient_ids: list[str], *, profile_version: int | None = None
+    ) -> dict[str, Any]:
         """A8·A9 (#400): per-job family product IDs and the parent's label declarations.
 
         There is no product data in operation, so each ingredient gets a product ID
@@ -210,12 +212,15 @@ class DinnerPlanTools(R3MenuTools):
         """
         self._require_household(household_id)
         try:
+            if profile_version is None:
+                raise ValueError("Profile snapshot version is missing")
             with open_mysql() as connection:
                 return read_label_context(
                     connection,
                     household_id=household_id,
                     job_id=self.job_id,
                     ingredient_ids=ingredient_ids,
+                    profile_version=profile_version,
                 )
         except (MySQLError, OSError, KeyError, ValueError):
             return {"current_product_ids": {}, "product_facts": {}, "label_proofs": {}}

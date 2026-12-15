@@ -141,7 +141,10 @@ def request_a8(connection, answer):
     )
 
 
-def test_a8_family_label_answer_saves_the_parent_declaration(job_store, monkeypatch):
+@pytest.mark.parametrize("profile_version", [2, 3])
+def test_a8_family_label_answer_saves_only_for_current_profile(
+    job_store, monkeypatch, profile_version
+):
     """#400: the parent's '표시 확인했어요' is stored with the answer, in one transaction."""
     connection, _, accept, save = job_store
     product = f"family:{JOB_ID}:soy_sauce:p2"
@@ -160,17 +163,23 @@ def test_a8_family_label_answer_saves_the_parent_declaration(job_store, monkeypa
     record = Mock()
     monkeypatch.setattr(resume, "record_declarations", record)
 
-    _, accepted = request_a8(
-        connection,
-        {
-            "ingredient_id": "soy_sauce",
-            "resolution": "label_checked_ok",
-            "basis": "product_label",
-            "product_id": product,
-            "proof_id": f"family-proof:{product}",
-        },
-    )
+    answer = {
+        "ingredient_id": "soy_sauce",
+        "resolution": "label_checked_ok",
+        "basis": "product_label",
+        "product_id": product,
+        "proof_id": f"family-proof:{product}",
+    }
+    monkeypatch.setattr(resume, "read_profile_version", Mock(return_value=profile_version))
+    if profile_version == 3:
+        with pytest.raises(resume.InvalidAnswer, match="Household profile changed"):
+            request_a8(connection, answer)
+        accept.assert_not_called()
+        record.assert_not_called()
+        connection.rollback.assert_called_once()
+        return
 
+    _, accepted = request_a8(connection, answer)
     assert accepted is True
     assert record.call_args.kwargs["declarations"] == [("soy_sauce", 2)]
     assert record.call_args.kwargs["actor_id"] == "test-user"
