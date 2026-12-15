@@ -21,9 +21,11 @@ internal class RecipeVoiceRecognizer(
     private val channel = MethodChannel(messenger, "com.oneeat.mobile/recipe_voice_commands")
     private val mainThread = Handler(Looper.getMainLooper())
     private var permissionResult: MethodChannel.Result? = null
+    private var waitingForPermissionFocus = false
     private var recognitionResult: MethodChannel.Result? = null
     private var recognizer: SpeechRecognizer? = null
     private val timeout = Runnable { stop() }
+    private val focusTimeout = Runnable { finishPermission("busy") }
 
     init {
         channel.setMethodCallHandler { call, result ->
@@ -32,6 +34,7 @@ internal class RecipeVoiceRecognizer(
                 "listen" -> listen(result)
                 "cancel" -> {
                     stop()
+                    finishPermission("cancelled")
                     result.success(null)
                 }
                 else -> result.notImplemented()
@@ -44,10 +47,10 @@ internal class RecipeVoiceRecognizer(
             !SpeechRecognizer.isOnDeviceRecognitionAvailable(activity)
         ) {
             result.error("unavailable", null, null)
-        } else if (hasPermission()) {
-            result.success(null)
         } else if (permissionResult != null) {
             result.error("busy", null, null)
+        } else if (hasPermission()) {
+            result.success(null)
         } else {
             permissionResult = result
             activity.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_MICROPHONE)
@@ -55,14 +58,30 @@ internal class RecipeVoiceRecognizer(
     }
 
     fun onPermissionResult(requestCode: Int, grants: IntArray) {
-        if (requestCode != REQUEST_MICROPHONE) return
+        if (requestCode != REQUEST_MICROPHONE || permissionResult == null) return
+        if (grants.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+            waitingForPermissionFocus = true
+            mainThread.postDelayed(focusTimeout, 2_000L)
+            onWindowFocusRestored()
+        } else {
+            finishPermission("microphone_denied")
+        }
+    }
+
+    fun onWindowFocusRestored() {
+        if (!waitingForPermissionFocus) return
+        // Let Flutter receive the activity's focus and lifecycle changes first.
+        mainThread.post {
+            if (waitingForPermissionFocus && activity.hasWindowFocus()) finishPermission()
+        }
+    }
+
+    private fun finishPermission(error: String? = null) {
         val result = permissionResult ?: return
         permissionResult = null
-        if (grants.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
-            result.success(null)
-        } else {
-            result.error("microphone_denied", null, null)
-        }
+        waitingForPermissionFocus = false
+        mainThread.removeCallbacks(focusTimeout)
+        if (error == null) result.success(null) else result.error(error, null, null)
     }
 
     private fun listen(result: MethodChannel.Result) {
@@ -142,8 +161,7 @@ internal class RecipeVoiceRecognizer(
 
     fun close() {
         stop()
-        permissionResult?.error("cancelled", null, null)
-        permissionResult = null
+        finishPermission("cancelled")
         channel.setMethodCallHandler(null)
     }
 

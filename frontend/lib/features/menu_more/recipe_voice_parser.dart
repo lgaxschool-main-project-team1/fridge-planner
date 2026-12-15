@@ -87,10 +87,11 @@ RecipeCommand? parseRecipeCommand(String raw) {
     return const RecipeCommand(RecipeCommandKind.again);
   }
   if (RegExp(r'^(자|그럼|이제)?다음(단계)?(으로|로)?(넘어가|가|이동)?(줘|자|요|주세요)?$').hasMatch(t) ||
-      RegExp(r'^(완료|다했어요?|요리마치기|요리끝|끝)$').hasMatch(t)) {
+      RegExp(r'^(다음거|넘겨(줘|주세요)?|완료|다했어요?|요리마치기|요리끝|끝)$').hasMatch(t)) {
     return const RecipeCommand(RecipeCommandKind.next);
   }
-  if (RegExp(r'^이전(단계)?(으로|로)?(돌아가|가|이동)?(줘|자|요|주세요)?$').hasMatch(t)) {
+  if (RegExp(r'^이전(단계)?(으로|로)?(돌아가|가|이동)?(줘|자|요|주세요)?$').hasMatch(t) ||
+      RegExp(r'^뒤로(가|돌아가)?(줘|자|요|주세요)?$').hasMatch(t)) {
     return const RecipeCommand(RecipeCommandKind.prev);
   }
   if (n != null && RegExp(r'^\d+단계(로)?(가|이동)(줘|자|해줘)?$').hasMatch(t)) {
@@ -104,5 +105,5 @@ RecipeCommand? parseRecipeCommand(String raw) {
 /// 앱이 읽는 동안에는 명령처럼 생긴 말만 받는다.
 bool looksLikeEcho(String heard, String spoken) {
   final t = normalizeSpeech(heard);
-  return t.isEmpty || spoken.contains(t) || !RegExp('읽어|들려|그만|멈춰|^다음|^다시|^이전|^완료').hasMatch(t);
+  return t.isEmpty || spoken.contains(t) || !RegExp('읽어|들려|그만|멈춰|^다음|^다시|^이전|^완료|^넘겨|^뒤로').hasMatch(t);
 }

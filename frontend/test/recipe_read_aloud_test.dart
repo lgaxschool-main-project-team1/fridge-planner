@@ -264,7 +264,7 @@ void main() {
     await _open(tester, enabled: true, voiceCommands: true);
 
     await _toggleVoiceMode(tester);
-    // 권한은 음성 모드를 켤 때 확인하고, 듣기는 요리를 시작한 뒤에만 한다.
+    // 권한은 음성 모드를 켤 때(마이크 안내 후) 확인하고, 듣기는 요리를 시작한 뒤에만 한다.
     expect(mic.calls, ['prepare']);
     expect(device.read, isEmpty);
 
@@ -303,6 +303,7 @@ void main() {
     await _tap(tester, find.text('끄기'));
     expect(mic.calls.last, 'cancel');
     expect(find.text('단계를 누르면 읽어드려요'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
   });
 
   testWidgets('마이크를 거절해도 손으로 끝까지 진행할 수 있다', (tester) async {
@@ -359,6 +360,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(mic.calls.sublist(mic.calls.length - 2), ['prepare', 'listen']);
     expect(device.wakeChanges, 3);
+    await tester.pump(const Duration(seconds: 3));
   });
 
   testWidgets('기기에 설치된 한국어 음성이 없으면 네트워크 음성으로 읽지 않는다', (tester) async {

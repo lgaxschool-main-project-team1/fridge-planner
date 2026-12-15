@@ -29,6 +29,9 @@ const _track = Color(0xFFE1E4E8);
 
 enum _Phase { prep, cook, done }
 
+/// 음성 모드를 켤 때(마이크 권한 요청 전) 보여 주는 안내
+const micNotice = '요리 중 “다음”이나 “멈춰”를 알아듣는 데 마이크를 써요. 음성은 휴대폰에서 처리하며 저장하거나 보내지 않아요.';
+
 class RecipeVoiceCook extends StatefulWidget {
   const RecipeVoiceCook({
     super.key,
@@ -137,6 +140,8 @@ class _RecipeVoiceCookState extends State<RecipeVoiceCook> with SingleTickerProv
     final v = _v;
     if (v == null) return;
     v.reset();
+    // 권한 요청 전에 마이크를 왜 쓰는지 알린다.
+    showToast(micNotice);
     if (!await v.prepare()) {
       if (v.message case final text?) showToast(text);
       return;

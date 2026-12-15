@@ -33,7 +33,7 @@ class RecipeVoiceCommands extends ChangeNotifier {
       return true;
     } on PlatformException catch (error) {
       _block(switch (error.code) {
-        'microphone_denied' => '마이크를 허용하면 음성 명령을 쓸 수 있어요. 화면 버튼으로 계속할 수 있어요.',
+        'microphone_denied' => '화면 버튼으로 계속할 수 있어요. 음성 명령을 쓰려면 휴대폰 설정에서 마이크를 허용해 주세요.',
         'unavailable' => '이 기기의 한국어 음성 인식을 사용할 수 없어요. 화면 버튼으로 조작할 수 있어요.',
         _ => '음성 명령을 시작하지 못했어요. 화면 버튼으로 조작할 수 있어요.',
       });
@@ -79,7 +79,7 @@ class RecipeVoiceCommands extends ChangeNotifier {
       if (error.code == 'microphone_denied' || error.code == 'unavailable') {
         _block(error.code == 'unavailable'
             ? '이 기기의 한국어 음성 인식을 사용할 수 없어요. 화면 버튼으로 조작할 수 있어요.'
-            : '마이크를 허용하면 음성 명령을 쓸 수 있어요. 화면 버튼으로 계속할 수 있어요.');
+            : '화면 버튼으로 계속할 수 있어요. 음성 명령을 쓰려면 휴대폰 설정에서 마이크를 허용해 주세요.');
         return;
       }
       _sleep(run);

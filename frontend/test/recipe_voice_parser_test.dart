@@ -34,6 +34,17 @@ void main() {
     expect(_kind('몇 단계인지 알려줘'), RecipeCommandKind.miss);
   });
 
+  test('부모가 자연스럽게 하는 말도 같은 명령으로 받는다(#409 리뷰)', () {
+    for (final next in ['넘겨', '넘겨줘', '다음 거']) {
+      expect(_kind(next), RecipeCommandKind.next, reason: next);
+    }
+    expect(_kind('뒤로'), RecipeCommandKind.prev);
+    expect(_kind('뒤로 가 줘'), RecipeCommandKind.prev);
+    expect(_kind('멈춰줘'), RecipeCommandKind.stop);
+    expect(looksLikeEcho('넘겨줘', normalizeSpeech('일단계 고등어를 씻어요')), isFalse);
+    expect(looksLikeEcho('뒤로', normalizeSpeech('일단계 고등어를 씻어요')), isFalse);
+  });
+
   test('긴 문장과 명령이 아닌 말은 무시한다', () {
     expect(parseRecipeCommand('다음으로 보여드릴 기능은 음성 모드입니다'), isNull);
     expect(parseRecipeCommand('고등어가 맛있겠다'), isNull);

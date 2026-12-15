@@ -25,6 +25,11 @@ class MainActivity : FlutterActivity() {
         super.onPause()
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) recipeVoice?.onWindowFocusRestored()
+    }
+
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         recipeVoice?.close()
         recipeVoice = null
