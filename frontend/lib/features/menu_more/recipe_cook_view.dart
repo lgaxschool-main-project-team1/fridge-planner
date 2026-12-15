@@ -31,6 +31,7 @@ enum _Phase { prep, cook, done }
 
 /// 음성 모드를 켤 때(마이크 권한 요청 전) 보여 주는 안내
 const micNotice = '요리 중 “다음”이나 “멈춰”를 알아듣는 데 마이크를 써요. 음성은 휴대폰에서 처리하며 저장하거나 보내지 않아요.';
+const _serverVoiceNotice = '레시피를 읽어 주는 음성은 외부 서비스(Google)로 만들어요. 조리 문장만 보내고, 아이·가족 정보는 보내지 않아요.';
 
 class RecipeVoiceCook extends StatefulWidget {
   const RecipeVoiceCook({
@@ -39,6 +40,7 @@ class RecipeVoiceCook extends StatefulWidget {
     required this.menu,
     required this.narration,
     required this.visible,
+    required this.serverVoice,
     this.voice,
     this.menuTabs,
   });
@@ -46,6 +48,7 @@ class RecipeVoiceCook extends StatefulWidget {
   final MenuMoreStore store;
   final MoreMenu menu;
   final RecipeNarration narration;
+  final bool serverVoice;
 
   /// 음성 명령을 쓸 수 없는 빌드·기기면 null(음성 모드는 자동 읽기만 한다)
   final RecipeVoiceCommands? voice;
@@ -77,7 +80,7 @@ class _RecipeVoiceCookState extends State<RecipeVoiceCook> with SingleTickerProv
   /// 서버 메뉴는 서버가 만든 단계 음성(Gemini)을 쓴다. 시연 메뉴는 기기 목소리로 읽는다.
   RecipeStepAudio? get _audio {
     final store = widget.store;
-    return store is LiveMenuStore ? store.stepAudio(widget.menu) : null;
+    return widget.serverVoice && store is LiveMenuStore ? store.stepAudio(widget.menu) : null;
   }
   bool get _unconfirmed => widget.store.live && _steps.isNotEmpty && !_recipe.cookingConfirmed;
   bool get _canListen => mounted && _voiceOn && _phase == _Phase.cook && widget.visible.value;
@@ -281,6 +284,7 @@ class _RecipeVoiceCookState extends State<RecipeVoiceCook> with SingleTickerProv
       context,
       builder: (ctx) => _HelpSheet(
         steps: _steps.length,
+        serverVoice: _audio != null,
         onSay: (command) {
           Navigator.pop(ctx);
           _act(command);
@@ -385,6 +389,10 @@ class _RecipeVoiceCookState extends State<RecipeVoiceCook> with SingleTickerProv
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (steps.isNotEmpty && _audio != null) ...[
+                    Text(_serverVoiceNotice, style: T.s(13, 18, c: _sub)),
+                    const SizedBox(height: 10),
+                  ],
                   _bubble(),
                   const SizedBox(height: 14),
                   Row(
@@ -984,8 +992,9 @@ class _BarsState extends State<_Bars> with SingleTickerProviderStateMixin {
 
 /// ⋯를 누르면 올라오는 '말할 수 있는 명령' 목록. 누르면 말한 것과 똑같이 움직인다.
 class _HelpSheet extends StatelessWidget {
-  const _HelpSheet({required this.steps, required this.onSay});
+  const _HelpSheet({required this.steps, required this.serverVoice, required this.onSay});
   final int steps;
+  final bool serverVoice;
   final ValueChanged<RecipeCommand> onSay;
 
   @override
@@ -1000,6 +1009,10 @@ class _HelpSheet extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
+            if (serverVoice) ...[
+              Text(_serverVoiceNotice, style: T.s(13, 18, c: _sub)),
+              const SizedBox(height: 8),
+            ],
             _row('“다음”', '다음 단계로 넘어가서 읽어요', const RecipeCommand(RecipeCommandKind.next)),
             _row('“이전”', '이전 단계로 돌아가서 읽어요', const RecipeCommand(RecipeCommandKind.prev)),
             _row('“다음 단계 읽어줘”', '넘어가지 않고 미리 들어요', const RecipeCommand(RecipeCommandKind.ahead)),

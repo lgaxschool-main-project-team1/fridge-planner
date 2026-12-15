@@ -209,6 +209,18 @@ void main() {
     expect(find.text('팀이 확인한 조리 문장', findRichText: true), findsOneWidget);
     expect(find.text('조리 확인 전'), findsOneWidget);
     expect(find.text('요리 시작'), findsOneWidget);
+    expect(find.textContaining('외부 서비스(Google)'), findsNothing);
+  });
+
+  testWidgets('서버 음성 옵션을 켠 레시피는 요리 시작 전에 외부 서비스 안내를 표시한다', (tester) async {
+    final (_, store) = await _pump(tester);
+    store.basket.add('M1');
+    await tester.pumpWidget(MaterialApp(home: MoreCookScreen(store: store, readAloud: true, serverVoice: true)));
+    await tester.pumpAndSettle();
+
+    final notice = find.text('레시피를 읽어 주는 음성은 외부 서비스(Google)로 만들어요. 조리 문장만 보내고, 아이·가족 정보는 보내지 않아요.');
+    expect(notice, findsOneWidget);
+    expect(tester.getBottomLeft(notice).dy, lessThan(tester.getTopLeft(find.text('요리 시작')).dy));
   });
 
   _t('메인 탭은 course=main으로 받고, 아이 몫 판정 전 메뉴는 숨기며 가족 확인 메뉴를 위에 둔다', (tester) async {

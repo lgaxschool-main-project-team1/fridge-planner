@@ -1143,10 +1143,12 @@ class MoreCookScreen extends StatefulWidget {
     required this.store,
     this.readAloud = const bool.fromEnvironment('ONEEAT_RECIPE_READ_ALOUD'),
     this.voiceCommands = const bool.fromEnvironment('ONEEAT_RECIPE_VOICE_COMMANDS'),
+    this.serverVoice = const bool.fromEnvironment('ONEEAT_RECIPE_SERVER_VOICE'),
   });
   final MenuMoreStore store;
   final bool readAloud;
   final bool voiceCommands;
+  final bool serverVoice;
   @override
   State<MoreCookScreen> createState() => _MoreCookScreenState();
 }
@@ -1272,6 +1274,7 @@ class _MoreCookScreenState extends State<MoreCookScreen> {
         menu: x,
         narration: narration,
         voice: _voice,
+        serverVoice: widget.serverVoice,
         visible: _visible,
         menuTabs: items.length > 1 ? _menuTabs(items) : null,
       );
