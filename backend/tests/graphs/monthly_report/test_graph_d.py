@@ -305,7 +305,7 @@ def test_real_r3_suggests_reviewed_menus(verified_catalog):
 
 def test_real_r3_explains_menus_waiting_for_label_check(verified_catalog):
     # No label proofs: menus only wait for a parent's check (R3 #128).
-    result = run(R3Tools(verified_catalog, base_conditions())).result
+    result = run(R3Tools(verified_catalog, base_conditions(allergies=["땅콩"]))).result
 
     assert result["next_month_menus"] == []
     assert result["next_month_note"] == "needs_confirmation"
