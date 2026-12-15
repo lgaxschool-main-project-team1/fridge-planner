@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 // backend/app/planning/data/combos.json의 split.instruction(menu_tools._child_tip이 child_tip으로 보낸다)
 const _c001 = '간장 양념까지 한 상태에서 아이 몫을 먼저 덜어 낸다';
 const _c009 = '구운 고기에서 아이 몫(꼬치 없는 조각)을 덜어 낸다';
+const _familyNotice = '아직 가족 확인을 마친 메뉴가 없어요. 메뉴를 고르면 승인 전에 필요한 항목을 확인해요.';
 
 http.Response _json(Object body, [int status = 200]) =>
     http.Response.bytes(utf8.encode(jsonEncode(body)), status, headers: {'content-type': 'application/json'});
@@ -29,6 +30,7 @@ String _kstToday() {
 Future<Session> _session({
   String? savedJob,
   Map<String, Object?>? plan,
+  String pendingType = 'choose_menu',
   List<Map<String, Object?>>? options,
   http.Response? Function(http.Request)? handleExtraRequest,
 }) async {
@@ -82,12 +84,12 @@ Future<Session> _session({
           'status': 'needs_input',
           'version': 2,
           'pending_input': {
-            'type': 'choose_menu',
+            'type': pendingType,
             'options': options ??
                 [
-                  {'candidate_id': 'c1', 'name': '닭고기 채소볶음', 'is_new': false, 'child_tip': _c001, 'main_food_group': '단백질'},
-                  {'candidate_id': 'c2', 'name': '소고기 채소 꼬치구이', 'is_new': false, 'child_tip': _c009, 'main_food_group': '단백질'},
-                  {'candidate_id': 'c3', 'name': '두부 채소 카레', 'is_new': true, 'child_tip': null, 'main_food_group': '채소'},
+                  {'candidate_id': 'c1', 'name': '닭고기 채소볶음', 'is_new': false, 'child_tip': _c001, 'main_food_group': '단백질', 'family_confirmed': true},
+                  {'candidate_id': 'c2', 'name': '소고기 채소 꼬치구이', 'is_new': false, 'child_tip': _c009, 'main_food_group': '단백질', 'family_confirmed': true},
+                  {'candidate_id': 'c3', 'name': '두부 채소 카레', 'is_new': true, 'child_tip': null, 'main_food_group': '채소', 'family_confirmed': true},
                 ],
           },
           'result_status': null,
@@ -131,6 +133,11 @@ Future<void> _pumpPhone(WidgetTester tester, AppModel m) async {
 
 RenderParagraph _para(WidgetTester tester, String text) => tester.renderObject<RenderParagraph>(find.text(text));
 
+Finder _confirmationBadgeFor(String name) => find.descendant(
+      of: find.ancestor(of: find.text(name).last, matching: find.byType(Column)).first,
+      matching: find.text('확인 필요'),
+    );
+
 void main() {
   testWidgets('홈 TOP 3 후보 줄은 C001·C009 아이 몫 안내를 자르지 않고, 안내가 없으면 식품군을 한 줄로 보여 준다', (tester) async {
     final m = AppModel(await _session(savedJob: 'a1'));
@@ -148,6 +155,140 @@ void main() {
       // 같은 글꼴의 한 줄 표시보다 높다 = 이 너비에서 실제로 줄바꿈됐다(전에는 이 자리에서 잘렸다)
       expect(p.size.height, greaterThan(fallback.size.height), reason: '$tip: 412 너비에서 두 줄 이상');
     }
+  });
+
+  group('#392 가족 확인 후보', () {
+    testWidgets('A4에 일반 추천과 확인 필요 후보가 섞이면 false와 누락을 표시한다', (tester) async {
+      final model = AppModel(await _session(savedJob: 'a1', options: [
+        {'candidate_id': 'c1', 'name': '닭고기 채소볶음', 'family_confirmed': true},
+        {'candidate_id': 'c2', 'name': '두부 채소 카레', 'family_confirmed': false, 'cooking_confirmed': true},
+        {'candidate_id': 'c3', 'name': '감자조림', 'cooking_confirmed': false},
+      ]));
+      addTearDown(model.dispose);
+      await _pumpPhone(tester, model);
+
+      expect(find.text('저녁 후보 TOP 3'), findsOneWidget);
+      expect(find.text(_familyNotice), findsNothing);
+      expect(find.text('추천 1순위'), findsOneWidget);
+      expect(_confirmationBadgeFor('닭고기 채소볶음'), findsNothing);
+      expect(_confirmationBadgeFor('두부 채소 카레'), findsOneWidget);
+      expect(_confirmationBadgeFor('감자조림'), findsOneWidget);
+      expect(find.text('조리 확인 전'), findsOneWidget);
+
+      await tester.tap(find.text('두부 채소 카레'));
+      await tester.pump();
+      expect(model.dinner.selectedCandidate, 'c2');
+      expect(find.text('후보 2순위'), findsOneWidget);
+      expect(find.text('추천 2순위'), findsNothing);
+      expect(find.text('확인 필요'), findsNWidgets(3)); // 선택 카드와 두 후보 줄
+    });
+
+    testWidgets('A4 후보가 모두 false·null이면 고르기 버튼 위에 안내를 한 번만 표시한다', (tester) async {
+      final model = AppModel(await _session(savedJob: 'a1', options: [
+        {'candidate_id': 'c1', 'name': '두부 채소 카레', 'family_confirmed': false},
+        {'candidate_id': 'c2', 'name': '감자조림', 'family_confirmed': null},
+      ]));
+      addTearDown(model.dispose);
+      await _pumpPhone(tester, model);
+
+      final notice = find.text(_familyNotice);
+      final choose = find.text('이 메뉴로 준비하기');
+      expect(notice, findsOneWidget);
+      expect(tester.getTopLeft(notice).dy, lessThan(tester.getTopLeft(choose).dy));
+      expect(find.text('확인 필요'), findsNothing);
+      expect(find.text('저녁 후보 2개'), findsOneWidget);
+    });
+
+    for (final hasMenu in [true, false]) {
+      testWidgets('A7에서 확인 필요 메뉴 유무($hasMenu)를 장보기와 구별한다', (tester) async {
+        final model = AppModel(await _session(savedJob: 'a1', pendingType: 'choose_alternative', options: [
+          if (hasMenu) {'id': 'menu-1', 'type': 'menu', 'name': '두부 채소 카레'},
+          {'id': 'buy-1', 'type': 'shopping', 'items': []},
+        ]));
+        addTearDown(model.dispose);
+        await _pumpPhone(tester, model);
+        await tester.tap(find.text('이어서 하기'));
+        await tester.pumpAndSettle();
+
+        expect(find.text(_familyNotice), hasMenu ? findsOneWidget : findsNothing);
+        expect(find.text('확인 필요'), findsNothing);
+        expect(find.text('사 올게요'), findsOneWidget);
+      });
+    }
+
+    testWidgets('A7에서 확인 필요 대체 메뉴를 골라도 성분 확인과 부모 승인을 차례대로 보낸다', (tester) async {
+      final responses = <Object?>[];
+      Map<String, Object?>? nextInput;
+      const candidate = '두부 채소 카레';
+      final model = AppModel(await _session(
+        savedJob: 'a1',
+        pendingType: 'choose_alternative',
+        options: [
+          {'id': 'menu-1', 'type': 'menu', 'name': '닭고기 채소볶음', 'family_confirmed': true},
+          {'id': 'menu-2', 'type': 'menu', 'name': candidate, 'family_confirmed': false},
+          {'id': 'buy-1', 'type': 'shopping', 'items': []},
+        ],
+        handleExtraRequest: (request) {
+          final path = request.url.path;
+          if (request.method == 'POST' && path.endsWith('/jobs/a1/responses')) {
+            final response = jsonDecode(request.body) as Map<String, dynamic>;
+            responses.add(response['data']);
+            nextInput = switch (response['type']) {
+              'choose_alternative' => {
+                  'type': 'resolve_ingredients',
+                  'items': [
+                    {'ingredient_id': 'onion', 'name': '양파', 'allowed': ['exclude']},
+                  ],
+                },
+              'resolve_ingredients' => {'type': 'approve_plan', 'menu': {'name': candidate}},
+              'approve_plan' => null,
+              _ => throw StateError('예상하지 않은 응답: ${response['type']}'),
+            };
+          } else if (!path.endsWith('/jobs/a1') || responses.isEmpty) {
+            return null;
+          }
+          return _json({
+            'job_id': 'a1',
+            'graph': 'dinner_plan',
+            'status': nextInput == null ? 'completed' : 'needs_input',
+            'version': 2 + responses.length,
+            'pending_input': nextInput,
+            if (nextInput == null) 'result_status': 'approved',
+          });
+        },
+      ));
+      addTearDown(model.dispose);
+      await _pumpPhone(tester, model);
+      await tester.tap(find.text('이어서 하기'));
+      await tester.pumpAndSettle();
+      expect(find.text(_familyNotice), findsNothing);
+      expect(find.text('확인 필요'), findsOneWidget);
+      expect(_confirmationBadgeFor(candidate), findsOneWidget);
+      expect(_confirmationBadgeFor('사 올게요'), findsNothing);
+
+      await tester.tap(find.text(candidate));
+      await tester.pump();
+      await tester.tap(find.text('이걸로 할게요'));
+      await tester.pumpAndSettle();
+      expect(find.text('마지막으로 확인해 주세요'), findsOneWidget);
+      expect(find.text('이 계획으로 승인하기'), findsNothing);
+      expect(responses, [{'option_id': 'menu-2'}]);
+
+      await tester.tap(find.text('이 재료 빼기'));
+      await tester.pump();
+      await tester.tap(find.text('확인 보내기'));
+      await tester.pumpAndSettle();
+      expect(find.text('부모 승인이 필요해요'), findsOneWidget);
+      expect(responses, [
+        {'option_id': 'menu-2'},
+        {'items': [{'ingredient_id': 'onion', 'resolution': 'exclude'}]},
+      ]);
+
+      await tester.tap(find.text('이 계획으로 승인하기'));
+      await tester.pumpAndSettle();
+      expect(responses.last, {'approved': true});
+      expect(model.dinner.snap?.status, 'completed');
+    });
   });
 
   group('#375 TOP 3 표시(R6·R5 조리 확인 전, R3 같은 팁)', () {

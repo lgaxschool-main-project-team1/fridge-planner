@@ -189,8 +189,8 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('추천 메뉴 더 보기'), findsOneWidget);
     expect(find.text('시연용 예시'), findsWidgets);
-    // 제목이 링크와 폭을 반씩 나눠 '추천 메뉴 TO…'로 잘리지 않는다(에뮬레이터 확인 후 수정)
-    final title = tester.renderObject<RenderParagraph>(find.text('추천 메뉴 TOP 3'));
+    // 가족 확인 기록이 없는 시연 메뉴는 저녁 후보로 표시하고 제목을 자르지 않는다.
+    final title = tester.renderObject<RenderParagraph>(find.text('저녁 후보 TOP 3'));
     expect(title.didExceedMaxLines, isFalse);
 
     await tester.tap(find.text('추천 메뉴 더 보기'));

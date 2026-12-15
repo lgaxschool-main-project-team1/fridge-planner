@@ -11,6 +11,7 @@ import '../../data/models.dart';
 import '../challenge/challenge_store.dart';
 import '../challenge/veggies.dart';
 import '../dinner/dinner_flow_screen.dart';
+import '../dinner/family_confirmation.dart';
 import '../dinner/plan_screen.dart';
 import '../lunch/lunch_screen.dart';
 import '../family/onboarding_screen.dart';
@@ -43,6 +44,9 @@ class TodayScreen extends StatelessWidget {
     final today = m.today;
     final plan = d.plan;
     final hid = m.session.householdId;
+    final menuPending = d.snap?.pendingType == 'choose_menu' ? d.snap?.pending : null;
+    final options = [for (final option in (menuPending?['options'] as List? ?? const [])) Json.from(option as Map)];
+    final allNeedFamilyConfirmation = options.isNotEmpty && options.every(needsFamilyConfirmation);
     return Column(children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
@@ -113,8 +117,15 @@ class TodayScreen extends StatelessWidget {
               ] else ...[
                 const SectionHead('우리 가족을 위한 오늘의 후보'),
                 const SizedBox(height: 12),
-                const _Hero(),
-                if (d.snap?.pendingType == 'choose_menu') ...[const SizedBox(height: 16), const _Top3()],
+                if (allNeedFamilyConfirmation) ...[
+                  Text(familyConfirmationNotice, style: T.c13m),
+                  const SizedBox(height: 8),
+                ],
+                _Hero(options: options, allNeedFamilyConfirmation: allNeedFamilyConfirmation),
+                if (menuPending != null) ...[
+                  const SizedBox(height: 16),
+                  _Top3(options: options, allNeedFamilyConfirmation: allNeedFamilyConfirmation),
+                ],
               ],
               const SizedBox(height: 16),
               if (recipeSearchEnabled && !m.isDemo && m.session.isParent && hid != null) ...[
@@ -342,7 +353,9 @@ class _LunchCarouselState extends State<_LunchCarousel> {
 
 /// HTML .fz1 — 오늘 저녁 히어로. 작업 상태에 따라 시작·진행·후보·보류를 보여 준다.
 class _Hero extends StatelessWidget {
-  const _Hero();
+  const _Hero({required this.options, required this.allNeedFamilyConfirmation});
+  final List<Json> options;
+  final bool allNeedFamilyConfirmation;
 
   @override
   Widget build(BuildContext context) {
@@ -378,23 +391,25 @@ class _Hero extends StatelessWidget {
       );
     }
     if (s.pendingType == 'choose_menu') {
-      final opts = [for (final o in (s.pending!['options'] as List? ?? const [])) Json.from(o as Map)];
-      if (opts.isEmpty) return const SizedBox.shrink();
+      if (options.isEmpty) return const SizedBox.shrink();
       // 화면에 실제로 보이는 후보의 ID를 보낸다(이전 선택이 새 목록에 없으면 첫 후보).
-      final idx = visibleCandidateIndex(opts, d.selectedCandidate);
-      final o = opts[idx];
+      final idx = visibleCandidateIndex(options, d.selectedCandidate);
+      final o = options[idx];
+      final needsConfirmation = needsFamilyConfirmation(o);
       final selId = '${o['candidate_id']}';
       final name = '${o['name']}';
       final lunch = s.pending!['lunch_food_groups'] as Map?;
       final lunchOk = lunch?['status'] == 'ok';
       return _HeroShell(
-        eyebrow: '추천 ${idx + 1}순위',
+        eyebrow: needsConfirmation ? '후보 ${idx + 1}순위' : '추천 ${idx + 1}순위',
         title: name,
         sub: _why(o, lunch),
         plate: paletteFor(name),
         chips: [
           if (o['main_food_group'] != null) Pill('${o['main_food_group']} 중심', kind: ChipKind.fresh, height: 24, fontSize: 11),
           Pill(o['is_new'] == true ? '새 메뉴' : '익숙한 메뉴', kind: ChipKind.white, height: 24, fontSize: 11),
+          if (!allNeedFamilyConfirmation && needsConfirmation)
+            const Pill('확인 필요', kind: ChipKind.warn, height: 24, fontSize: 11),
           if (cookingUnconfirmed(o)) const Pill('조리 확인 전', kind: ChipKind.pend, height: 24, fontSize: 11),
           // 급식 비교는 확인된 점심이 있을 때만 말한다(실제·미확인 구분)
           Pill(lunchOk ? '오늘 점심 반영 · 알레르기 확인' : '알레르기 확인 · 급식 정보 없음', kind: ChipKind.white, height: 24, fontSize: 11),
@@ -712,16 +727,19 @@ class _StepperState extends State<_Stepper> {
 
 /// HTML '추천 메뉴 TOP 3' — 서버 후보(최대 3개, 1개면 1개)와 '요리 못 해요'
 class _Top3 extends StatelessWidget {
-  const _Top3();
+  const _Top3({required this.options, required this.allNeedFamilyConfirmation});
+  final List<Json> options;
+  final bool allNeedFamilyConfirmation;
   @override
   Widget build(BuildContext context) {
     final m = AppScope.of(context);
     final d = m.dinner;
     final s = d.snap!;
-    final opts = [for (final o in (s.pending!['options'] as List? ?? const [])) Json.from(o as Map)];
-    final sel = opts.isEmpty ? null : '${opts[visibleCandidateIndex(opts, d.selectedCandidate)]['candidate_id']}';
+    final sel = options.isEmpty ? null : '${options[visibleCandidateIndex(options, d.selectedCandidate)]['candidate_id']}';
     final challenge = s.pending!['challenge_status'] as Map?;
-    final repeated = repeatedChildTips(opts);
+    final repeated = repeatedChildTips(options);
+    final heading = options.any(needsFamilyConfirmation) ? '저녁 후보' : '추천 메뉴';
+    final title = options.length >= 3 ? '$heading TOP 3' : '$heading ${options.length}개';
     // 새 화면 디자인 v12의 '추천 메뉴 더 보기'(메뉴 담기 흐름). 배지는 도전 안내 줄 오른쪽으로 옮긴다.
     // 시연은 가상 메뉴, 로그인은 서버 메뉴 API(#336, 부모만 조회 가능하므로 구성원에게는 숨긴다).
     // 로그인 부모용은 12/14 제출 시연에서 숨긴다(#360 지훈님 결정). 스위치를 켠 빌드에서만 보인다.
@@ -734,7 +752,7 @@ class _Top3 extends StatelessWidget {
           Row(children: [
             // Flexible+Spacer는 남는 폭을 반씩 나눠 제목이 잘린다: 제목이 남는 폭을 모두 쓰게 Expanded로 둔다.
             Expanded(
-              child: Text(opts.length >= 3 ? '추천 메뉴 TOP 3' : '추천 메뉴 ${opts.length}개',
+              child: Text(title,
                   maxLines: 1, overflow: TextOverflow.ellipsis, style: T.s(17, 25.5, w: FontWeight.w700)),
             ),
             Tap(
@@ -761,40 +779,45 @@ class _Top3 extends StatelessWidget {
           ]),
         ] else ...[
           Row(children: [
-            Text(opts.length >= 3 ? '추천 메뉴 TOP 3' : '추천 메뉴 ${opts.length}개', style: T.s(17, 25.5, w: FontWeight.w700)),
+            Text(title, style: T.s(17, 25.5, w: FontWeight.w700)),
             const Spacer(),
             SourceBadge(m.backend.isMock ? SourceKind.mock : SourceKind.live),
           ]),
           if (challenge != null) ...[const SizedBox(height: 4), Text(_challengeLine(challenge), style: T.c12m)],
         ],
         const SizedBox(height: 8),
-        for (var i = 0; i < opts.length; i++)
+        for (final (index, option) in options.indexed)
           Tap(
-            label: '${opts[i]['name']} 선택',
-            onTap: () => d.select('${opts[i]['candidate_id']}'),
+            label: '${option['name']} 선택',
+            onTap: () => d.select('${option['candidate_id']}'),
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: 12),
               decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
               child: Row(children: [
                 SizedBox(
                     width: 20,
-                    child: Text('${i + 1}',
+                    child: Text('${index + 1}',
                         textAlign: TextAlign.center,
-                        style: T.s(17, 22, w: FontWeight.w700, c: opts[i]['candidate_id'] == sel ? C.red : C.ink))),
+                        style: T.s(17, 22, w: FontWeight.w700, c: option['candidate_id'] == sel ? C.red : C.ink))),
                 const SizedBox(width: 12),
-                Plate(paletteFor('${opts[i]['name']}'), size: 44),
+                Plate(paletteFor('${option['name']}'), size: 44),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${opts[i]['name']}', style: T.s(17, 25, w: FontWeight.w600)),
-                    if (cookingUnconfirmed(opts[i]))
+                    Text('${option['name']}', style: T.s(17, 25, w: FontWeight.w600)),
+                    if (!allNeedFamilyConfirmation && needsFamilyConfirmation(option))
+                      const Padding(
+                        padding: EdgeInsets.only(top: 2, bottom: 4),
+                        child: Pill('확인 필요', kind: ChipKind.warn, height: 22, fontSize: 11),
+                      ),
+                    if (cookingUnconfirmed(option))
                       const Padding(
                         padding: EdgeInsets.only(top: 2, bottom: 4),
                         child: Pill('조리 확인 전', kind: ChipKind.pend, height: 22, fontSize: 11),
                       ),
                     // 아이 몫 안내는 덜어 낼 시점을 알려 주는 문장이라 자르지 않는다(승인 화면과 같은 문장, #309 R2 확인).
                     // 식품군 표시만 한 줄로 둔다. 보일 것이 없으면 줄을 비운다(#385 리뷰).
-                    ...switch (top3SubLine(opts[i], repeated)) {
+                    ...switch (top3SubLine(option, repeated)) {
                       (final text, true) => [Text(text, style: T.c13m)],
                       (final text, false) => [Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.c13m)],
                       null => const <Widget>[],
@@ -802,7 +825,7 @@ class _Top3 extends StatelessWidget {
                   ]),
                 ),
                 const SizedBox(width: 8),
-                opts[i]['candidate_id'] == sel ? const Pill('선택', kind: ChipKind.info) : const Ic('chev', size: 18, color: C.disabled),
+                option['candidate_id'] == sel ? const Pill('선택', kind: ChipKind.info) : const Ic('chev', size: 18, color: C.disabled),
               ]),
             ),
           ),

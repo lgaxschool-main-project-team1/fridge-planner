@@ -10,6 +10,7 @@ import '../../data/job_backend.dart';
 import '../../data/models.dart';
 import '../../data/stock_check.dart';
 import '../jobs/job_runner.dart';
+import 'family_confirmation.dart';
 import 'photo_picker.dart';
 import 'plan_screen.dart';
 import 'side_basket.dart';
@@ -597,6 +598,8 @@ class _AlternativeViewState extends State<_AlternativeView> {
   Widget build(BuildContext context) {
     final s = widget.runner.snap!;
     final opts = [for (final o in (s.pending!['options'] as List)) Json.from(o as Map)];
+    final menus = opts.where((option) => option['type'] == 'menu');
+    final allNeedFamilyConfirmation = menus.isNotEmpty && menus.every(needsFamilyConfirmation);
     final names = {for (final r in widget.flow.fridgeRequired) '${r['ingredient_id']}': ingredientLabelOf(r)};
     return Column(children: [
       Expanded(
@@ -606,6 +609,10 @@ class _AlternativeViewState extends State<_AlternativeView> {
           Text('없는 재료가 있어요\n어떻게 할까요?', style: T.t22),
           const SizedBox(height: 6),
           Text('다른 메뉴로 바꾸거나 사 올 수 있어요. 알레르기 조건은 바꾸지 않아요.', style: T.c13m),
+          if (allNeedFamilyConfirmation) ...[
+            const SizedBox(height: 8),
+            Text(familyConfirmationNotice, style: T.c13m),
+          ],
           const SizedBox(height: 16),
           for (final o in opts) ...[
             Tap(
@@ -630,6 +637,10 @@ class _AlternativeViewState extends State<_AlternativeView> {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(o['type'] == 'shopping' ? '사 올게요' : '${o['name']}', style: T.t16),
+                      if (!allNeedFamilyConfirmation && o['type'] == 'menu' && needsFamilyConfirmation(o)) ...[
+                        const SizedBox(height: 4),
+                        const Pill('확인 필요', kind: ChipKind.warn, height: 22, fontSize: 11),
+                      ],
                       Text(
                         o['type'] == 'shopping'
                             ? alternativeBuyLine([for (final i in (o['items'] as List? ?? const [])) i is Map ? ingredientLabel(i['ingredient_id'], i['name'] ?? names[i['ingredient_id']]) : names['$i'] ?? ingredientLabel(i)])
