@@ -1009,7 +1009,7 @@ String? checkAllergensText(Json item) {
 }
 
 /// A8 성분 확인 응답 한 항목(state §6). 확인함은 화면의 product_id·label_hash를 그대로 담는다(#186·#230).
-/// proof_id: 가족 제품은 서버가 응답과 함께 저장하는 family-proof:<product_id>(#400), 시연 Mock은 mock-proof:<재료ID>.
+/// proof_id: 가족 제품은 서버가 응답과 함께 저장하는 `family-proof:<product_id>`(#400), 시연 Mock은 `mock-proof:<재료ID>`.
 Json resolutionAnswer(Json item, String resolution) {
   final (productId, labelHash) = _labelIdentity(item);
   return {
