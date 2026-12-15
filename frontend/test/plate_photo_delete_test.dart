@@ -25,8 +25,9 @@ http.Response _error(int status, String code) => _json({
 
 /// 서버 흉내: 달력의 매달 3일에 사진(IMG1)이 있는 맛봄 기록. 삭제가 성공하면 이후 달력에서 사진이 빠진다.
 class _Server {
-  _Server({this.deleteResponse});
+  _Server({this.deleteResponse, this.secondChild = false});
   final http.Response Function()? deleteResponse;
+  final bool secondChild;
   final deletes = <String>[];
   var calendarCalls = 0;
   var contentCalls = 0;
@@ -65,9 +66,11 @@ class _Server {
         'version': 1,
         'members': [
           {'member_id': 'k1', 'kind': 'child', 'nickname': '하늘', 'age': 5, 'affiliation': 'kindergarten'},
+          if (secondChild)
+            {'member_id': 'k2', 'kind': 'child', 'nickname': '바다', 'age': 4, 'affiliation': 'kindergarten'},
         ],
         'adult_count': 1,
-        'child_count': 1,
+        'child_count': secondChild ? 2 : 1,
         'adult_goal': null,
         'allergies': [],
       });
@@ -202,6 +205,23 @@ void main() {
     expect(server.contentCalls, 1, reason: '사진이 있는 3일 칸만 한 번 받는다');
     expect(find.descendant(of: cell, matching: find.text('3')), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('선택한 아이와 월의 접시 달력 아래에 저장 버튼을 표시한다', (tester) async {
+    final m = await _pump(tester, _Server(secondChild: true));
+    m.challenge.selectKid('k2');
+    m.challenge.moveMonth(-1);
+    await _frames(tester);
+
+    final save = find.widgetWithText(Btn, '접시 달력 저장하기');
+    final heading = find.text('바다의 접시 달력');
+    final analysis = find.text('바다의 ${m.challenge.viewMonth}월 식단 분석 보기');
+    expect(heading, findsOneWidget);
+    expect(find.textContaining('하늘의 접시 달력'), findsNothing);
+    expect(find.text('${m.challenge.viewYear}년 ${m.challenge.viewMonth}월'), findsOneWidget);
+    expect(tester.widget<Btn>(save).onTap, isNotNull);
+    expect(tester.getTopLeft(save).dy, greaterThan(tester.getBottomLeft(heading).dy));
+    expect(tester.getBottomLeft(save).dy, lessThan(tester.getTopLeft(analysis).dy));
   });
 
   testWidgets('취소하면 사진을 지우지 않는다', (tester) async {
