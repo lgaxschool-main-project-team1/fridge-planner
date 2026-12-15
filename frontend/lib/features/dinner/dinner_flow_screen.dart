@@ -796,7 +796,8 @@ class _ResolveViewState extends State<ResolveView> {
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
           Text('마지막으로 확인해 주세요', style: T.t22),
           const SizedBox(height: 6),
-          Text('제품 포장의 표시를 직접 보고 골라 주세요. 등록된 알레르기 재료는 여기서 해제할 수 없어요.', style: T.c13m),
+          // 제품 표시 확인 안내는 화면 위에 한 번만 둔다(#419). 재료 카드에는 재료와 찾아볼 알레르기만 남긴다.
+          Text('집에 있는 제품 포장의 원재료·알레르기 표시를 보고 골라 주세요. 등록된 알레르기 재료는 여기서 해제할 수 없어요.', style: T.c13m),
           const SizedBox(height: 16),
           if (bulkChoices.isNotEmpty) ...[
             Text('아직 고르지 않은 재료에만 적용해요.', style: T.c13m),
@@ -868,13 +869,9 @@ class _ResolveViewState extends State<ResolveView> {
     final family = product?.startsWith('family:') == true;
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (family) ...[
-          Text('부모가 직접 확인', style: T.s(13, 19, w: FontWeight.w600, c: C.ink2)),
-          Text('집에 있는 제품 포장의 원재료·알레르기 표시를 보고 골라 주세요.', style: T.c12m),
-          const SizedBox(height: 8),
-        ] else if (product != null) ...[
+        // 제품 ID(mock:oil 등)는 내부 값이라 보여 주지 않는다(#419). 가족 제품은 화면 위 안내 한 줄로 충분하다.
+        if (product != null && !family) ...[
           if (mock) const SourceBadge(SourceKind.teamMock, text: 'Mock 성분표'),
-          Text('제품 $product', style: T.t16),
           Text(
             mock ? '시연용 가상 제품의 성분표예요.' : '실제 제품 성분표 증빙 등록을 준비하고 있어요.',
             style: T.c12m,
@@ -894,6 +891,7 @@ class _ResolveViewState extends State<ResolveView> {
     final name = ingredientCheckLabelOf(item);
     final allowed = item['allowed'] as List? ?? const [];
     final (product, _) = _labelIdentity(item);
+    final family = product?.startsWith('family:') == true;
     final (background, foreground) = ingredientColors(name);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
@@ -908,7 +906,9 @@ class _ResolveViewState extends State<ResolveView> {
       ]),
       const SizedBox(height: 8),
       for (final check in (item['checks'] as List? ?? const []))
-        if (check is Map) Text('· ${_checkText(check)}', style: T.c13),
+        // 가족 제품의 '아직 확인하지 않았어요'는 화면 위 안내와 겹쳐 빼고, 그 밖의 확인 사유는 그대로 보인다.
+        if (check is Map && !(family && check['type'] == 'label_unchecked'))
+          Text('· ${_checkText(check)}', style: T.c13),
       if (checkAllergensText(item) case final hint?) ...[
         const SizedBox(height: 4),
         Text(hint, style: T.s(13, 19, w: FontWeight.w600, c: C.ink2)),

@@ -81,7 +81,9 @@ void main() {
     ]);
 
     expect(find.byType(CardBox), findsNWidgets(3));
-    expect(find.text('제품 mock:p'), findsNWidgets(3));
+    // 내부 제품 ID는 보이지 않고, 시연용 표시만 남는다(#419).
+    expect(find.textContaining('mock:p'), findsNothing);
+    expect(find.text('Mock 성분표'), findsNWidgets(3));
     final grouped = find.ancestor(
       of: find.text('간장'),
       matching: find.byType(CardBox),
@@ -235,8 +237,11 @@ void main() {
       _item('sugar', sugar, null),
     ]);
 
-    expect(find.text('부모가 직접 확인'), findsNWidgets(3));
-    expect(find.textContaining('제품 family:'), findsNothing);
+    // 안내는 화면 위에 한 번만, 재료 카드에는 반복하지 않는다(#419).
+    expect(find.textContaining('집에 있는 제품 포장의 원재료·알레르기 표시를 보고 골라 주세요.'), findsOneWidget);
+    expect(find.text('부모가 직접 확인'), findsNothing);
+    expect(find.textContaining('제품 표시(성분표)를 아직 확인하지 않았어요'), findsNothing);
+    expect(find.textContaining('family:'), findsNothing);
     expect(find.text('표시 확인했어요 · 괜찮아요'), findsNWidgets(3));
 
     // 한 재료는 먼저 '모르겠어요'로 고른다. 묶음 확인은 그 답을 바꾸지 않는다.
