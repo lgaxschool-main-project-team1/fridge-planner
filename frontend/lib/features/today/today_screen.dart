@@ -747,8 +747,8 @@ class _Top3 extends StatelessWidget {
     final checkHint = !opts.any(needsFamilyCheck)
         ? null
         : opts.every(needsFamilyCheck)
-            ? '아직 일반 추천이 없어요. 고른 뒤 제품 표시를 확인해야 승인할 수 있어요.'
-            : '$familyCheckLabel는 제품 표시를 확인해야 승인할 수 있어요.';
+            ? '아직 일반 추천이 없어요. 메뉴를 고르면 승인 전에 확인할 항목을 안내해 드려요.'
+            : '메뉴를 고르면 승인 전에 확인할 항목을 안내해 드려요.';
     return CardBox(
       padding: EdgeInsets.fromLTRB(20, more ? 11 : 20, 20, 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
