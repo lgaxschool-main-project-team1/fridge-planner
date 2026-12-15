@@ -956,7 +956,9 @@ def _through_pantry_tap(tools):
 
 def test_pantry_soy_sauce_still_needs_its_label_at_a8(verified_catalog):
     labels = {k: v for k, v in all_labels(verified_catalog).items() if k != "soy_sauce"}
-    tools = R3Tools(verified_catalog, base_conditions(product_labels=labels))
+    # A family that avoids something (peanut is not in C001), so labels are still read (#424).
+    conditions = base_conditions(allergies=["땅콩"], product_labels=labels)
+    tools = R3Tools(verified_catalog, conditions)
     tools._products.pop("soy_sauce")
 
     _, job = _through_pantry_tap(tools)
