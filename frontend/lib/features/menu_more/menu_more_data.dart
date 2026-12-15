@@ -2,6 +2,8 @@
 // 시연 모드는 이 가상 데이터를, 로그인(부모)은 서버 메뉴 API(#336)를 쓴다(menu_more_live.dart).
 import 'package:flutter/foundation.dart';
 
+import '../../data/recipe_guide.dart';
+
 /// 재료 한 개. [pantry]는 기본 양념(한 번에 묶어 확인).
 class MoreIng {
   const MoreIng(this.name, {this.pantry = false, this.amount, this.check = const []});
@@ -218,6 +220,10 @@ class MenuMoreStore extends ChangeNotifier {
 
   /// 상세(재료) 준비. 시연 데이터는 이미 있다.
   Future<void> ensureDetail(MoreMenu x) async {}
+
+  RecipeGuide recipeGuide(MoreMenu menu) => RecipeGuide(
+        steps: [for (final step in menu.steps) RecipeGuideStep(step)],
+      );
 
   /// 검수를 저장한다. 실패하면 안내 문구, 성공하면 null.
   Future<String?> confirm(MoreMenu x) async {

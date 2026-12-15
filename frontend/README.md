@@ -25,6 +25,12 @@ flutter run -d <device-id>
 
 API 주소 기본값은 `https://oneeat.duckdns.org/api`이며 `--dart-define=ONEEAT_API_BASE=...`로 바꿀 수 있습니다. 원잇 액세스 토큰(15분)은 `flutter_secure_storage`에만 두고, 토큰·ID 토큰·nonce·사진 서명 URL은 로그와 화면에 남기지 않습니다.
 
+### 조리 단계 읽어주기 확인용 빌드
+
+기본 빌드에서는 읽어주기를 끕니다. Android·iOS에서 확인할 때 `--dart-define=ONEEAT_RECIPE_READ_ALOUD=true`를 추가합니다. 시연 모드는 예시 레시피를 사용합니다. 로그인한 부모가 검수된 서버 레시피를 확인하려면 `--dart-define=ONEEAT_MENU_MORE_LIVE=true`도 추가해 홈의 ‘추천 메뉴 더 보기’에서 요리 화면을 엽니다.
+
+Android 디버그 빌드에서 음성 명령을 시험하려면 읽어주기 옵션과 함께 `--dart-define=ONEEAT_RECIPE_VOICE_COMMANDS=true`를 추가합니다. ‘오늘의 레시피’ 상단에서 ‘음성으로 요리 시작’을 누르면 한 단계를 읽고 최대 8초 동안 ‘재생’, ‘멈춰’, ‘다음’, ‘이전’, ‘다시’를 기기에서 인식합니다. 화면에 ‘듣는 중’이 표시된 뒤 말해 주세요. 읽는 중에 정지하려면 화면의 ‘멈춤’을 누를 수 있습니다. 기기 내 한국어 음성 인식과 마이크 권한을 사용하며, 음성 명령 옵션의 기본값은 꺼짐입니다.
+
 ## 구조
 
 | 경로 | 맡는 일 |

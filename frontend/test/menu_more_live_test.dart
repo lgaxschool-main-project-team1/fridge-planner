@@ -87,6 +87,17 @@ Map<String, Object?> _detail(String id) {
       if (label) {'ingredient_id': 'sauce', 'allowed': ['exclude', 'unresolved']},
     ],
     'can_confirm': !label,
+    if (id == 'M1') ...{
+      'cooking_confirmed': false,
+      'steps': {
+        'common': [
+          {'no': 1, 'text': '팀이 확인한 조리 문장'},
+        ],
+        'adult': [],
+        'child': [],
+        'split': null,
+      },
+    },
   };
 }
 
@@ -188,6 +199,18 @@ void _t(String name, Future<void> Function(WidgetTester tester) body) => testWid
 });
 
 void main() {
+  testWidgets('요리 화면은 상세 API의 검수 단계와 조리 확인 상태를 표시한다', (tester) async {
+    final (server, store) = await _pump(tester);
+    store.basket.add('M1');
+    await tester.pumpWidget(MaterialApp(home: MoreCookScreen(store: store, readAloud: true)));
+    await tester.pumpAndSettle();
+
+    expect(server.details, ['M1']);
+    expect(find.text('팀이 확인한 조리 문장', findRichText: true), findsOneWidget);
+    expect(find.text('조리 확인 전'), findsOneWidget);
+    expect(find.text('재생'), findsOneWidget);
+  });
+
   _t('메인 탭은 course=main으로 받고, 아이 몫 판정 전 메뉴는 숨기며 가족 확인 메뉴를 위에 둔다', (tester) async {
     final (server, _) = await _pump(tester);
     expect(server.lists.single['course'], ['main']);

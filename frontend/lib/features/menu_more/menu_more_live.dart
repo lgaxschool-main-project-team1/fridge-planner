@@ -4,12 +4,13 @@
 //   부모가 화면에서 직접 확인했다고 눌러야 이번만 담는다(저장되지 않음). 기획서 21·22쪽: 미확인은 부모 확인 후.
 // - 분류 조건을 모르는 이전 서버(422 VALIDATION_ERROR)는 메인·사이드 구분 없이 검색어만 보낸다.
 //   운영 서버가 #336 메뉴 분류 필터를 포함한 develop 배포본(main)으로 바뀌면 이 대응 경로(_legacy)를 지운다(#360 리뷰, #110).
-// - 조리 순서는 서버에 아직 없다: 재료·분량만 보여 준다.
+// - 요리 화면은 재료·분량과 같은 상세 응답에서 검수된 조리 단계를 읽는다.
 import 'dart:async';
 
 import '../../core/api.dart';
 import '../../data/menu_api.dart';
 import '../../data/oneeat_api.dart';
+import '../../data/recipe_guide.dart';
 import 'menu_more_data.dart';
 
 const _liveMethods = {
@@ -132,6 +133,9 @@ class LiveMenuStore extends MenuMoreStore {
 
   /// 상세(재료)를 받았는지
   bool hasDetail(MoreMenu x) => _meta[x.id]?.detail != null;
+
+  @override
+  RecipeGuide recipeGuide(MoreMenu menu) => _meta[menu.id]?.detail?.recipeGuide ?? const RecipeGuide();
 
   /// 서버에 가족 확인을 저장할 수 있는지(상세를 받은 뒤에만 안다)
   bool canSave(MoreMenu x) => _meta[x.id]?.detail?.canConfirm ?? false;

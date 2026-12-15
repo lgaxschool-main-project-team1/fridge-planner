@@ -1,13 +1,19 @@
 // '추천 메뉴 더 보기' 흐름(새 화면 디자인 v12 HTML): 메뉴 담기 → 검수(사이드 시트는 기본 끔) → 레시피 바구니 → 레시피(필요한 재료·조리 순서).
 // 시연 모드는 가상 데이터, 로그인 부모는 서버 메뉴 API(LiveMenuStore)를 쓴다. 저녁 계획 작업(A4~A9)에는 응답하지 않는다.
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../core/art.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../../data/recipe_guide.dart';
 import 'menu_more_data.dart';
 import 'menu_more_live.dart';
+import 'recipe_narration.dart';
+import 'recipe_voice_commands.dart';
 
 const _recBg = Color(0xFFFFE4E0);
 const _splitBg = Color(0xFFF1EBFF);
@@ -1131,14 +1137,87 @@ class MoreChip extends StatelessWidget {
 // ───────────────── 오늘의 레시피 ─────────────────
 
 class MoreCookScreen extends StatefulWidget {
-  const MoreCookScreen({super.key, required this.store});
+  const MoreCookScreen({
+    super.key,
+    required this.store,
+    this.readAloud = const bool.fromEnvironment('ONEEAT_RECIPE_READ_ALOUD'),
+    this.voiceCommands = const bool.fromEnvironment('ONEEAT_RECIPE_VOICE_COMMANDS'),
+  });
   final MenuMoreStore store;
+  final bool readAloud;
+  final bool voiceCommands;
   @override
   State<MoreCookScreen> createState() => _MoreCookScreenState();
 }
 
 class _MoreCookScreenState extends State<MoreCookScreen> {
   int i = 0;
+  RecipeNarration? _narration;
+  RecipeVoiceCommands? _voice;
+  AppLifecycleListener? _lifecycle;
+  bool _foreground = false;
+  bool _currentRoute = false;
+  bool _keepAwake = false;
+  Future<void> _wakeCommand = Future.value();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.readAloud &&
+        !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS)) {
+      _narration = RecipeNarration();
+      if (widget.voiceCommands && kDebugMode && defaultTargetPlatform == TargetPlatform.android) {
+        _voice = RecipeVoiceCommands();
+      }
+      _foreground = WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+      _lifecycle = AppLifecycleListener(onStateChange: (state) {
+        _foreground = state == AppLifecycleState.resumed;
+        _updateVisibility(duringPreparation: state != AppLifecycleState.inactive);
+      });
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_narration == null) return;
+    _currentRoute = ModalRoute.isCurrentOf(context) ?? true;
+    _updateVisibility();
+  }
+
+  void _updateVisibility({bool duringPreparation = true}) {
+    final visible = _currentRoute && _foreground;
+    if (!visible) {
+      _voice?.stop(duringPreparation: duringPreparation || !_currentRoute);
+      _narration?.suspend();
+    }
+    _setScreenAwake(visible);
+  }
+
+  void _setScreenAwake(bool enable) {
+    if (enable == _keepAwake) return;
+    _keepAwake = enable;
+    _wakeCommand = _wakeCommand.then((_) async {
+      if (_keepAwake != enable) return;
+      try {
+        await WakelockPlus.toggle(enable: enable);
+      } on PlatformException {
+        // 화면 켜짐 요청을 거절해도 조리 단계는 계속 표시한다.
+      } on MissingPluginException {
+        // 네이티브 구현이 없는 실행 환경에서도 조리 단계를 볼 수 있다.
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _lifecycle?.dispose();
+    _voice?.dispose();
+    _narration?.dispose();
+    _setScreenAwake(false);
+    super.dispose();
+  }
 
   /// 서버 메뉴는 담은 메뉴의 재료(상세)를 먼저 받는다. 하나가 실패해도 나머지는 보인다.
   late final Future<void> _prep = widget.store.live
@@ -1149,7 +1228,10 @@ class _MoreCookScreenState extends State<MoreCookScreen> {
 
   void _go(int next) {
     final n = widget.store.basket.length;
-    if (next >= 0 && next < n) setState(() => i = next);
+    if (next < 0 || next >= n || next == i) return;
+    _voice?.stop();
+    _narration?.reset();
+    setState(() => i = next);
   }
 
   @override
@@ -1188,6 +1270,7 @@ class _MoreCookScreenState extends State<MoreCookScreen> {
         child: Column(
           children: [
             const SubTop('오늘의 레시피'),
+            if (_voice != null) _voiceControls(widget.store.recipeGuide(x).steps),
             Container(
               decoration: const BoxDecoration(
                 border: Border(bottom: BorderSide(color: C.line)),
@@ -1202,7 +1285,7 @@ class _MoreCookScreenState extends State<MoreCookScreen> {
                         label: '${m.isMain ? '메인' : '사이드'} ${m.name}',
                         selected: k == i,
                         excludeChild: true,
-                        onTap: () => setState(() => i = k),
+                        onTap: () => _go(k),
                         child: Container(
                           height: 48,
                           padding: const EdgeInsets.only(left: 6, right: 14),
@@ -1297,64 +1380,7 @@ class _MoreCookScreenState extends State<MoreCookScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    CardBox(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('조리 순서', style: T.s(15, 22, w: FontWeight.w700)),
-                          const SizedBox(height: 8),
-                          if (x.steps.isEmpty)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 14),
-                              child: Text('조리 순서는 아직 준비 중이에요', style: T.s(15, 22, c: C.mute)),
-                            ),
-                          for (final (k, (step, kid)) in x.cookSteps.indexed)
-                            Container(
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              decoration: const BoxDecoration(
-                                border: Border(top: BorderSide(color: C.line)),
-                              ),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Container(
-                                    width: 28,
-                                    height: 28,
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(color: kid ? _splitBg : C.subtle, shape: BoxShape.circle),
-                                    child: Text(
-                                      '${k + 1}',
-                                      style: T.s(14, 18, w: FontWeight.w700, c: kid ? _splitInk : C.ink),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Padding(
-                                      padding: const EdgeInsets.only(top: 2),
-                                      child: Text.rich(
-                                        TextSpan(
-                                          children: [
-                                            if (kid)
-                                              TextSpan(
-                                                text: '아이 몫 · ',
-                                                style: T.s(16, 24, w: FontWeight.w700, c: _splitInk),
-                                              ),
-                                            TextSpan(
-                                              text: step,
-                                              style: T.s(16, 24, c: C.ink2),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
+                    _stepsCard(x),
                     const SizedBox(height: 12),
                     Align(
                       alignment: Alignment.centerLeft,
@@ -1370,12 +1396,198 @@ class _MoreCookScreenState extends State<MoreCookScreen> {
                 last ? '요리 마치기' : '다음 레시피 · ${items[i + 1].name}',
                 onTap: () {
                   if (!last) {
-                    setState(() => i++);
+                    _go(i + 1);
                     return;
                   }
+                  _voice?.stop();
+                  _narration?.suspend();
                   Navigator.of(context).popUntil((r) => r.isFirst);
                   showToast('맛있게 드세요! 식후 기록은 오늘 저녁 탭에서 남길 수 있어요');
                 },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _voiceControls(List<RecipeGuideStep> steps) {
+    final voice = _voice;
+    final narration = _narration;
+    if (voice == null || narration == null || steps.isEmpty) return const SizedBox.shrink();
+    return ListenableBuilder(
+      listenable: voice,
+      builder: (context, _) {
+        final message = voice.active
+            ? voice.listening
+                ? '듣는 중 · 재생, 멈춰, 다음, 이전, 다시'
+                : '음성으로 조리 단계를 안내하고 있어요'
+            : voice.message ?? '음성 명령은 기기 안에서 처리하고 저장하지 않아요.';
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () {
+                  if (voice.active) {
+                    voice.stop();
+                    narration.suspend();
+                    return;
+                  }
+                  voice.start(narration, steps, visible: () => _foreground && _currentRoute);
+                },
+                icon: Icon(voice.active ? Icons.mic_off_outlined : Icons.mic_none),
+                label: Text(voice.active ? '음성 명령 끄기' : '음성으로 요리 시작'),
+              ),
+              Semantics(liveRegion: true, child: Text(message, style: T.c13m)),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _stepsCard(MoreMenu menu) {
+    final narration = _narration;
+    if (narration == null) {
+      return _CookingStepsCard(
+        steps: [
+          for (final (step, kid) in menu.cookSteps) RecipeGuideStep(step, label: kid ? '아이 몫' : null),
+        ],
+        empty: menu.steps.isEmpty,
+      );
+    }
+
+    final recipe = widget.store.recipeGuide(menu);
+    final steps = recipe.steps;
+    return ListenableBuilder(
+      listenable: narration,
+      builder: (context, _) => _CookingStepsCard(
+        steps: steps,
+        empty: steps.isEmpty,
+        selectedIndex: steps.isEmpty ? null : narration.index,
+        cookingUnconfirmed: widget.store.live && steps.isNotEmpty && !recipe.cookingConfirmed,
+        controls: steps.isEmpty
+            ? null
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${narration.index + 1} / ${steps.length}단계', style: T.c13m),
+                  Wrap(
+                    spacing: 4,
+                    children: [
+                      TextButton(
+                        onPressed: narration.index > 0 ? () {
+                          _voice?.stop();
+                          narration.select(narration.index - 1, steps);
+                        } : null,
+                        child: const Text('이전 단계'),
+                      ),
+                      TextButton.icon(
+                        onPressed: () {
+                          _voice?.stop();
+                          if (narration.playing) {
+                            narration.pause();
+                          } else {
+                            narration.play(steps);
+                          }
+                        },
+                        icon: Icon(narration.playing ? Icons.pause : Icons.play_arrow),
+                        label: Text(narration.playing ? '멈춤' : '재생'),
+                      ),
+                      TextButton(
+                        onPressed: narration.index < steps.length - 1 ? () {
+                          _voice?.stop();
+                          narration.select(narration.index + 1, steps);
+                        } : null,
+                        child: const Text('다음 단계'),
+                      ),
+                    ],
+                  ),
+                  if (narration.error case final error?) Text(error, style: T.c13m),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+class _CookingStepsCard extends StatelessWidget {
+  const _CookingStepsCard({
+    required this.steps,
+    required this.empty,
+    this.selectedIndex,
+    this.cookingUnconfirmed = false,
+    this.controls,
+  });
+
+  final List<RecipeGuideStep> steps;
+  final bool empty;
+  final int? selectedIndex;
+  final bool cookingUnconfirmed;
+  final Widget? controls;
+
+  @override
+  Widget build(BuildContext context) => CardBox(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text('조리 순서', style: T.s(15, 22, w: FontWeight.w700)),
+                if (cookingUnconfirmed) const Pill('조리 확인 전', kind: ChipKind.pend, height: 24, fontSize: 11),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ?controls,
+            if (empty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Text('조리 순서는 아직 준비 중이에요', style: T.s(15, 22, c: C.mute)),
+              ),
+            for (final (index, step) in steps.indexed) _stepRow(index, step),
+          ],
+        ),
+      );
+
+  Widget _stepRow(int index, RecipeGuideStep step) {
+    final selected = index == selectedIndex;
+    final label = step.label;
+    final tagged = label != null;
+    return Semantics(
+      selected: selectedIndex == null ? null : selected,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 28,
+              height: 28,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: selected ? C.ink : tagged ? _splitBg : C.subtle,
+                shape: BoxShape.circle,
+              ),
+              child: Text(
+                '${index + 1}',
+                style: T.s(14, 18, w: FontWeight.w700, c: selected ? Colors.white : tagged ? _splitInk : C.ink),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text.rich(TextSpan(children: [
+                  if (label != null) TextSpan(text: '$label · ', style: T.s(16, 24, w: FontWeight.w700, c: _splitInk)),
+                  TextSpan(text: step.text, style: T.s(16, 24, c: C.ink2)),
+                ])),
               ),
             ),
           ],
