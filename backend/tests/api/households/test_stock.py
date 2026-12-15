@@ -377,7 +377,11 @@ def video_api(api, monkeypatch):
     monkeypatch.setenv("ONEEAT_STOCK_VIDEO", "on")
     monkeypatch.setenv("ONEEAT_PHOTO_BUCKET", "private-bucket")
     s3 = Mock()
-    create = Mock(return_value=(str(uuid4()), True))
+    def prepare_and_create(connection, **kwargs):
+        kwargs["prepare_new_job"](connection)
+        return str(uuid4()), True
+
+    create = Mock(side_effect=prepare_and_create)
     publish = Mock()
     consent = Mock()
     monkeypatch.setattr(stock, "photo_s3_client", lambda: s3)
@@ -454,7 +458,30 @@ def test_video_scan_rejects_missing_duplicate_and_too_many_videos(video_api):
         f"{PATH}/video-scans", json={"video_ids": [one]}, headers={"Idempotency-Key": str(uuid4())}
     )
     assert (response.status_code, response.json()["error"]["code"]) == (404, "VIDEO_NOT_FOUND")
-    create.assert_not_called()
+    create.assert_called_once()
+
+
+def test_video_scan_replays_after_worker_deletes_original(video_api):
+    from botocore.exceptions import ClientError
+
+    client, s3, create, publish, _ = video_api
+    payload = {"video_ids": [str(uuid4())]}
+    headers = {"Idempotency-Key": str(uuid4())}
+    first = client.post(f"{PATH}/video-scans", json=payload, headers=headers)
+    assert first.status_code == 202
+
+    create.side_effect = None
+    create.return_value = (first.json()["job_id"], False)
+    s3.head_object.reset_mock()
+    s3.head_object.side_effect = ClientError(
+        {"Error": {"Code": "404"}, "ResponseMetadata": {"HTTPStatusCode": 404}}, "HeadObject"
+    )
+    replay = client.post(f"{PATH}/video-scans", json=payload, headers=headers)
+
+    assert replay.status_code == 202
+    assert replay.json() == first.json()
+    s3.head_object.assert_not_called()
+    publish.assert_called_once()
 
 
 def test_members_cannot_upload_or_scan_videos(video_api, monkeypatch):

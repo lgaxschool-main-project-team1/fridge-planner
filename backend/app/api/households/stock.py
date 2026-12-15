@@ -553,27 +553,14 @@ def start_stock_video_scan(
         )
     bucket = os.environ.get("ONEEAT_PHOTO_BUCKET", "").strip()
     video_ids = [str(video_id) for video_id in request.video_ids]
-    try:
-        client = photo_s3_client()
-        for video_id in video_ids:
-            client.head_object(Bucket=bucket, Key=video_object_key(str(hid), video_id))
-    except ClientError as error:
-        if error.response.get("ResponseMetadata", {}).get("HTTPStatusCode") == 404:
-            return api_error(
-                404, "VIDEO_NOT_FOUND", "냉장고 영상을 찾을 수 없습니다.", no_store=True
-            )
-        return api_error(
-            503, "VIDEO_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True
-        )
-    except (BotoCoreError, OSError):
-        return api_error(
-            503, "VIDEO_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True
-        )
     payload = {"video_ids": video_ids}
 
     def prepare_new_job(connection):
         with closing(connection.cursor()) as cursor:
             require_service_consent(cursor, str(hid), lock=True)
+        client = photo_s3_client()
+        for video_id in video_ids:
+            client.head_object(Bucket=bucket, Key=video_object_key(str(hid), video_id))
         return payload
 
     try:
@@ -598,6 +585,18 @@ def start_stock_video_scan(
             "IDEMPOTENCY_CONFLICT",
             "같은 요청 키에 다른 입력을 사용할 수 없습니다.",
             no_store=True,
+        )
+    except ClientError as error:
+        if error.response.get("ResponseMetadata", {}).get("HTTPStatusCode") == 404:
+            return api_error(
+                404, "VIDEO_NOT_FOUND", "냉장고 영상을 찾을 수 없습니다.", no_store=True
+            )
+        return api_error(
+            503, "VIDEO_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True
+        )
+    except BotoCoreError:
+        return api_error(
+            503, "VIDEO_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True
         )
     except (MySQLError, OSError):
         logger.exception("Stock video job store unavailable")
