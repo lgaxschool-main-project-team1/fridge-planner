@@ -206,9 +206,7 @@ def read_profile_menu_snapshot(
         raise ProfileNotFound
     version, profile, allergies = _decode(row)
     members = profile["members"]
-    # A member the parent answered for, "모름" included, counts as known: "모름" adds no
-    # ingredient to avoid, the same as "없음" (#424). Members with no answer still ask.
-    known_ids = {row["member_id"] for row in allergies}
+    known_ids = {row["member_id"] for row in allergies if row["status"] != "unknown"}
     all_known = bool(members) and known_ids == {member["member_id"] for member in members}
     standard, exclusions = _split_allergy_ingredients(
         {item for row in allergies for item in row["ingredients"]}
