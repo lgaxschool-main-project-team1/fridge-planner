@@ -935,3 +935,62 @@ def test_data_reviewed_menu_reaches_approval_with_the_switch_on(monkeypatch, tmp
 
     assert (job.status, job.result_status) == ("done", "approved")
     assert job.result["challenge_vegetable"] == "브로콜리"
+
+
+# --- #410: pantry grouping does not skip allergy and label checks -----------
+
+
+def _through_pantry_tap(tools):
+    """C001 -> photo -> one-tap '모두 있어요' for the grouped seasonings."""
+    runner = GraphRunner(build_graph_a(tools, InMemorySaver()), "dinner_plan", InMemoryJobLedger())
+    job = runner.start("job-1", HOUSEHOLD, {"meal_date": "2026-12-01"})
+    job = reply(runner, job, {"candidate_id": "C001"})
+    job = reply(runner, job, {"image_id": "img-1"})
+    assert job.pending["kind"] == "confirm_ingredients"
+    by_id = {item["ingredient_id"]: item for item in job.pending["items"]}
+    # Soy sauce is grouped under '모두 있어요' (pantry), not a photo target.
+    assert (by_id["soy_sauce"]["source"], by_id["soy_sauce"]["pantry"]) == ("manual", True)
+    items = [{"ingredient_id": iid, "present": True} for iid in by_id]
+    return runner, reply(runner, job, {"items": items})
+
+
+def test_pantry_soy_sauce_still_needs_its_label_at_a8(verified_catalog):
+    labels = {k: v for k, v in all_labels(verified_catalog).items() if k != "soy_sauce"}
+    tools = R3Tools(verified_catalog, base_conditions(product_labels=labels))
+    tools._products.pop("soy_sauce")
+
+    _, job = _through_pantry_tap(tools)
+
+    assert job.pending["kind"] == "resolve_ingredients"
+    (item,) = job.pending["items"]
+    assert item["ingredient_id"] == "soy_sauce"
+    assert [check["type"] for check in item["checks"]] == ["label_unchecked"]
+    # No product is chosen, so the parent cannot confirm the label here (#419).
+    assert "label_checked_ok" not in item["allowed"]
+
+
+def test_pantry_soy_sauce_is_checked_for_unknown_allergy_at_a8(verified_catalog):
+    conditions = base_conditions(
+        allergy_status="unknown", allergies=[], product_labels=all_labels(verified_catalog)
+    )
+    tools = R3Tools(verified_catalog, conditions)
+
+    _, job = _through_pantry_tap(tools)
+
+    assert job.pending["kind"] == "resolve_ingredients"
+    soy = next(i for i in job.pending["items"] if i["ingredient_id"] == "soy_sauce")
+    assert {check["type"] for check in soy["checks"]} == {"allergy_unknown"}
+    assert "label_checked_ok" not in soy["allowed"]
+
+
+def test_soy_allergy_drops_the_soy_sauce_menu_before_the_pantry_question(verified_catalog):
+    conditions = base_conditions(allergies=["대두"], product_labels=all_labels(verified_catalog))
+    tools = R3Tools(verified_catalog, conditions)
+    runner = GraphRunner(build_graph_a(tools, InMemorySaver()), "dinner_plan", InMemoryJobLedger())
+
+    job = runner.start("job-1", HOUSEHOLD, {"meal_date": "2026-12-01"})
+
+    # Known 대두 allergy: C001 (soy sauce, gochujang) never reaches the parent.
+    assert job.pending is None
+    assert (job.result["status"], job.result["reason"]) == ("held", "no_candidate")
+    assert "allergen_hit" in job.result["details"]["rejected_codes"]
