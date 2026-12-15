@@ -1,8 +1,10 @@
 // #209 접시 사진 삭제: 실연동 도전 달력의 그날 기록 시트에서 부모만 사진을 지운다.
 // 지워지면(200 또는 이미 없는 404) 달력을 새로 받고, 처리 중(409)·저장소 장애(503)면 시트를 그대로 두고 다시 누르게 안내한다.
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -25,9 +27,11 @@ http.Response _error(int status, String code) => _json({
 
 /// 서버 흉내: 달력의 매달 3일에 사진(IMG1)이 있는 맛봄 기록. 삭제가 성공하면 이후 달력에서 사진이 빠진다.
 class _Server {
-  _Server({this.deleteResponse, this.secondChild = false});
+  _Server({this.deleteResponse, this.secondChild = false, this.calendarFails = false, this.photoResponse});
   final http.Response Function()? deleteResponse;
   final bool secondChild;
+  final bool calendarFails;
+  final Future<http.Response>? photoResponse;
   final deletes = <String>[];
   var calendarCalls = 0;
   var contentCalls = 0;
@@ -86,6 +90,7 @@ class _Server {
     if (path.endsWith('/dinner-plans')) return _json({'items': <Object>[], 'next_cursor': null});
     if (path.endsWith('/plate-calendar')) {
       calendarCalls++;
+      if (calendarFails) return _error(503, 'STORAGE_UNAVAILABLE');
       final month = req.url.queryParameters['month']!;
       return _json({
         'child_id': req.url.queryParameters['child_id'],
@@ -101,7 +106,10 @@ class _Server {
         ],
       });
     }
-    if (path.endsWith('/content')) contentCalls++;
+    if (path.endsWith('/content')) {
+      contentCalls++;
+      if (photoResponse case final response?) return response;
+    }
     return _json({}, 404); // 사진 콘텐츠(서명 URL)는 받지 못한 것으로 둔다
   });
 }
@@ -216,12 +224,49 @@ void main() {
     final save = find.widgetWithText(Btn, '접시 달력 저장하기');
     final heading = find.text('바다의 접시 달력');
     final analysis = find.text('바다의 ${m.challenge.viewMonth}월 식단 분석 보기');
+    final privacy = find.textContaining('사진 앱 설정에 따라 자동 백업될 수 있어요');
     expect(heading, findsOneWidget);
     expect(find.textContaining('하늘의 접시 달력'), findsNothing);
     expect(find.text('${m.challenge.viewYear}년 ${m.challenge.viewMonth}월'), findsOneWidget);
     expect(tester.widget<Btn>(save).onTap, isNotNull);
     expect(tester.getTopLeft(save).dy, greaterThan(tester.getBottomLeft(heading).dy));
+    expect(tester.getBottomLeft(privacy).dy, lessThan(tester.getTopLeft(save).dy));
     expect(tester.getBottomLeft(save).dy, lessThan(tester.getTopLeft(analysis).dy));
+  });
+
+  testWidgets('접시 사진 응답을 기다리며 사진을 받지 못하면 빈 달력을 사진 앱에 쓰지 않는다', (tester) async {
+    final photo = Completer<http.Response>();
+    final galleryCalls = <MethodCall>[];
+    const gallery = MethodChannel('gal');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(gallery, (call) async {
+      galleryCalls.add(call);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(gallery, null));
+    await _pump(tester, _Server(photoResponse: photo.future));
+    await _frames(tester);
+
+    await tester.tap(find.text('접시 달력 저장하기'));
+    await tester.pump();
+    expect(find.text('접시 사진 확인 및 저장 중'), findsOneWidget);
+    expect(galleryCalls, isEmpty);
+
+    photo.complete(_error(404, 'NOT_FOUND'));
+    await _frames(tester);
+    expect(find.text('접시 사진을 모두 불러오지 못했어요. 다시 저장해 주세요'), findsOneWidget);
+    expect(galleryCalls, isEmpty);
+    expect(tester.widget<Btn>(find.widgetWithText(Btn, '접시 달력 저장하기')).onTap, isNotNull);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('달력 조회 실패 시 저장을 막고 다시 불러오는 방법을 안내한다', (tester) async {
+    await _pump(tester, _Server(calendarFails: true));
+    await _frames(tester);
+
+    expect(find.text('접시 달력을 불러오지 못했어요'), findsOneWidget);
+    expect(find.text('달력의 다시 시도 버튼을 눌러 불러온 뒤 저장할 수 있어요.'), findsOneWidget);
+    expect(tester.widget<Btn>(find.widgetWithText(Btn, '접시 달력 저장하기')).onTap, isNull);
   });
 
   testWidgets('취소하면 사진을 지우지 않는다', (tester) async {
