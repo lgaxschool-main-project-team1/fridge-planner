@@ -30,6 +30,7 @@ from app.planning.menu_class import (
     CUISINES,
     MAIN_INGREDIENTS,
     ROLES,
+    ingredient_kinds,
     is_staple_soup,
     vegetable_forms,
 )
@@ -204,6 +205,20 @@ def _stock_share(item):
 def _stock_gap(item):
     """Ingredients not confirmed in the fridge: missing ones plus unknown ones."""
     return len(item["stock"]["missing"]) + len(item["stock"]["unknown"])
+
+
+# Same food, different spelling only; wider synonyms would merge different menus (#417).
+_SEARCH_SPELLINGS = (("계란", "달걀"), ("쇠고기", "소고기"))
+# Seasonings and water/stock sit in most menus, so they would flood an ingredient search.
+_SEARCH_SKIP_KINDS = frozenset({"양념·기름", "물·육수"})
+
+
+def _search_key(text: str) -> str:
+    """Menu search ignores spaces and spelling variants of the same food (#417)."""
+    key = re.sub(r"\s+", "", text).casefold()
+    for variant, canonical in _SEARCH_SPELLINGS:
+        key = key.replace(variant, canonical)
+    return key
 
 
 class R3MenuTools:
@@ -1207,9 +1222,18 @@ class R3MenuTools:
         ]
         if not menus:
             return {**result, "status": "no_menu"}
-        text = query.strip() if isinstance(query, str) else ""
+        text = _search_key(query) if isinstance(query, str) else ""
         if text:
-            menus = [c for c in menus if text in c["name"]]
+            menus = [
+                c
+                for c in menus
+                if text in _search_key(c["name"])
+                or any(
+                    text in _search_key(i["name"])
+                    for i in c["ingredients"]
+                    if ingredient_kinds().get(i["ingredient_id"]) not in _SEARCH_SKIP_KINDS
+                )
+            ]
         if food_group is not None:
             menus = [c for c in menus if MAIN_FOOD_GROUPS.get(c["main_category"]) == food_group]
         if child_split is not None:
