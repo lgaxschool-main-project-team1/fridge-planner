@@ -260,6 +260,37 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
+  testWidgets('저장 중 다른 아이를 봤다가 돌아오면 이전 사진 준비 결과로 저장하지 않는다', (tester) async {
+    final photo = Completer<http.Response>();
+    final galleryCalls = <MethodCall>[];
+    const gallery = MethodChannel('gal');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(gallery, (call) async {
+      galleryCalls.add(call);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(gallery, null));
+    final m = await _pump(tester, _Server(secondChild: true, photoResponse: photo.future));
+    await _frames(tester);
+
+    await tester.tap(find.text('접시 달력 저장하기'));
+    await tester.pump();
+    expect(find.text('접시 사진 확인 및 저장 중'), findsOneWidget);
+
+    // 저장을 기다리는 동안 다른 아이로 갔다가 원래 아이로 돌아온다(사진 캐시가 비워진다).
+    m.challenge.selectKid('k2');
+    await _frames(tester);
+    m.challenge.selectKid('k1');
+    await _frames(tester);
+
+    photo.complete(_error(404, 'NOT_FOUND'));
+    await _frames(tester);
+    expect(find.text('보는 달력이 바뀌었어요. 다시 저장해 주세요'), findsOneWidget);
+    expect(galleryCalls, isEmpty);
+    expect(tester.widget<Btn>(find.widgetWithText(Btn, '접시 달력 저장하기')).onTap, isNotNull);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
   testWidgets('달력 조회 실패 시 저장을 막고 다시 불러오는 방법을 안내한다', (tester) async {
     await _pump(tester, _Server(calendarFails: true));
     await _frames(tester);

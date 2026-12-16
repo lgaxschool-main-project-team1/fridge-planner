@@ -607,6 +607,9 @@ class _ActiveState extends State<_Active> {
   final _calendarImageKey = GlobalKey();
   final _photoUrls = <String, Future<String>>{};
   (String, String)? _photoMonth;
+  // 아이·월이 바뀌어 사진 캐시를 비울 때마다 올린다. 저장 중 다른 아이·월로 갔다가 돌아와도
+  // 이전 사진 준비 결과로 저장하지 않게 한다(#429 리뷰).
+  var _photoGeneration = 0;
   bool _savingCalendar = false;
 
   Future<String> _photoUrl(String imageId) => _photoUrls.putIfAbsent(
@@ -639,6 +642,9 @@ class _ActiveState extends State<_Active> {
     final views = c.live ? AppScope.of(context).mealViews : null;
     final records = views?.freshPlate(kidId, month);
     if (views != null && records == null) return;
+    final generation = _photoGeneration;
+    bool viewChanged() =>
+        !_isViewing(kidId, month) || records != views?.freshPlate(kidId, month) || generation != _photoGeneration;
     setState(() => _savingCalendar = true);
     try {
       final photos = await Future.wait([
@@ -652,7 +658,7 @@ class _ActiveState extends State<_Active> {
       ]).timeout(const Duration(seconds: 12), onTimeout: () => [false]);
       await WidgetsBinding.instance.endOfFrame;
       if (!mounted) return;
-      if (!_isViewing(kidId, month) || records != views?.freshPlate(kidId, month)) {
+      if (viewChanged()) {
         showToast('보는 달력이 바뀌었어요. 다시 저장해 주세요');
         return;
       }
@@ -671,7 +677,7 @@ class _ActiveState extends State<_Active> {
         final png = await image.toByteData(format: ui.ImageByteFormat.png);
         if (png == null) throw StateError('Calendar PNG encoding failed');
         if (!mounted) return;
-        if (!_isViewing(kidId, month) || records != views?.freshPlate(kidId, month)) {
+        if (viewChanged()) {
           showToast('보는 달력이 바뀌었어요. 다시 저장해 주세요');
           return;
         }
@@ -713,6 +719,7 @@ class _ActiveState extends State<_Active> {
     if (_photoMonth != (kid.id, calendarMonth)) {
       _photoMonth = (kid.id, calendarMonth);
       _photoUrls.clear();
+      _photoGeneration++;
     }
     final calendarReady = views == null || views.freshPlate(kid.id, calendarMonth) != null;
     final calendarFailed = views?.plateError(kid.id, calendarMonth) != null;
