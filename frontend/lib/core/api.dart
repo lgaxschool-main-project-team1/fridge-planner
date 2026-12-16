@@ -167,14 +167,19 @@ class ApiClient {
   Future<dynamic> delete(String path) => _send((h) => _http.delete(_u(path), headers: h), defaultTimeout, json: false);
 
   /// multipart 사진 업로드(`image_type`, `file`). 파일 경로만 받고 내용은 로그에 남기지 않는다.
-  Future<dynamic> upload(String path, {required Map<String, String> fields, required File file, required String idem, required String contentType}) =>
+  Future<dynamic> upload(String path,
+          {required Map<String, String> fields,
+          required File file,
+          required String idem,
+          required String contentType,
+          Duration timeout = const Duration(seconds: 60)}) =>
       _send((h) async {
         final req = http.MultipartRequest('POST', _u(path))
           ..headers.addAll(h)
           ..fields.addAll(fields)
           ..files.add(await http.MultipartFile.fromPath('file', file.path, contentType: _mediaType(contentType)));
         return http.Response.fromStream(await _http.send(req));
-      }, const Duration(seconds: 60), idem: idem, json: false);
+      }, timeout, idem: idem, json: false);
 
   /// 사진 콘텐츠: 307 Location(60초 서명 URL)을 직접 읽는다.
   /// 리다이렉트를 따라가지 않아 원잇 Bearer 토큰이 S3로 전달되지 않는다(#209, #150). URL은 저장·로그하지 않는다.
