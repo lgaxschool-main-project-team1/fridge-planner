@@ -320,6 +320,8 @@ class _CheckViewState extends State<CheckView> {
                 Text('기본 양념', style: T.t18),
                 Text('집에 늘 있는 양념은 한 번에 확인해요', style: T.c13m),
                 const SizedBox(height: 8),
+                // 양념이 하나면 묶음 줄이 아래 재료 줄과 같은 이름이라 숨긴다(#401).
+                if (pantry.length > 1)
                 Container(
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
