@@ -125,7 +125,8 @@ def _label_items(result):
 def test_parent_declarations_open_approval_and_a_profile_change_closes_it(verified_catalog):
     """Production has no product data: family IDs + declarations must reach ok (#400)."""
     tools = R3MenuTools(verified_catalog)
-    conditions = _family_conditions(verified_catalog, JOB, 2)
+    # A confirmed "none" household is never asked for labels (#424), so use one that avoids peanuts.
+    conditions = _family_conditions(verified_catalog, JOB, 2, allergies=["땅콩"])
     checked = confirmations(tools, conditions)
     first = tools.recheck_plan("C001", 1, conditions, checked)
     labels = _label_items(first)
@@ -158,7 +159,9 @@ def test_parent_declarations_open_approval_and_a_profile_change_closes_it(verifi
     # A9: the profile changed after the parent checked. New IDs, old declarations.
     changed = {
         **applied["conditions"],
-        "current_product_ids": _family_conditions(verified_catalog, JOB, 3)["current_product_ids"],
+        "current_product_ids": _family_conditions(verified_catalog, JOB, 3, allergies=["땅콩"])[
+            "current_product_ids"
+        ],
     }
     final = tools.recheck_plan("C001", 1, changed, checked, recheck_count=1)
     assert final["ok"] is False
