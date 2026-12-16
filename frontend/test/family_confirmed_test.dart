@@ -65,8 +65,8 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('추천 메뉴 TOP 3'), findsOneWidget);
-    // 큰 카드(1순위 c1) 1개 + TOP 3 줄의 c1·c3
-    expect(find.text(familyCheckLabel), findsNWidgets(3));
+    // 큰 카드에는 칩이 없고(제목으로 알림), TOP 3 줄의 c1·c3에만 칩이 붙는다
+    expect(find.text(familyCheckLabel), findsNWidgets(2));
     expect(find.text('확인 필요 후보 1'), findsOneWidget);
     expect(find.textContaining('알레르기 확인'), findsNothing);
     expect(find.text('메뉴를 고르면 승인 전에 확인할 항목을 안내해 드려요.'), findsOneWidget);
