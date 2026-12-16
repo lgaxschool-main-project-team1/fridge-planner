@@ -1,5 +1,5 @@
-// #309 R2 확인: 홈 화면에서 아이 몫 안내(child_tip)가 말줄임으로 잘리지 않고 승인 화면과 같은 문장으로 끝까지 보인다.
-// 휴대전화 너비(412 논리 픽셀)에서 C001·C009의 분리 안내를 확인한다. 안내가 없으면(null) 홈 후보 줄은 식품군을 한 줄로 보여 준다.
+// 홈 TOP 3 후보 줄은 큰 카드와 같은 '추천 이유'만 보이고, 아이 몫 조리 안내(child_tip)는 보이지 않는다.
+// 아이 몫 안내는 승인 후 홈 요약 카드에서 말줄임 없이 끝까지 보인다(#309 R2 확인).
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -132,22 +132,18 @@ Future<void> _pumpPhone(WidgetTester tester, AppModel m) async {
 RenderParagraph _para(WidgetTester tester, String text) => tester.renderObject<RenderParagraph>(find.text(text));
 
 void main() {
-  testWidgets('홈 TOP 3 후보 줄은 C001·C009 아이 몫 안내를 자르지 않고, 안내가 없으면 식품군을 한 줄로 보여 준다', (tester) async {
+  testWidgets('홈 TOP 3 후보 줄은 아이 몫 조리 안내 대신 큰 카드와 같은 추천 이유를 보여 준다', (tester) async {
     final m = AppModel(await _session(savedJob: 'a1'));
     addTearDown(m.dispose);
     await _pumpPhone(tester, m);
 
     expect(tester.takeException(), isNull);
     expect(find.text('추천 메뉴 TOP 3'), findsOneWidget);
-    final fallback = _para(tester, '채소 식품군');
-    expect(fallback.maxLines, 1); // 안내가 없을 때는 기존처럼 한 줄
-    for (final tip in [_c001, _c009]) {
-      final p = _para(tester, tip);
-      expect(p.maxLines, isNull, reason: '$tip: 줄 수 제한 없이 끝까지 보여야 한다');
-      expect(p.didExceedMaxLines, isFalse, reason: '$tip: 말줄임 없음');
-      // 같은 글꼴의 한 줄 표시보다 높다 = 이 너비에서 실제로 줄바꿈됐다(전에는 이 자리에서 잘렸다)
-      expect(p.size.height, greaterThan(fallback.size.height), reason: '$tip: 412 너비에서 두 줄 이상');
-    }
+    expect(find.text(_c001), findsNothing);
+    expect(find.text(_c009), findsNothing);
+    // 큰 카드(1순위) 설명 + TOP 3 줄 두 개(단백질 후보 c1·c2)
+    expect(find.text('단백질 식품군을 채워요 · 급식 정보는 없어요'), findsNWidgets(3));
+    expect(find.text('채소 식품군을 채워요 · 급식 정보는 없어요'), findsOneWidget);
   });
 
   group('#375 TOP 3 표시(R6·R5 조리 확인 전, R3 같은 팁)', () {
@@ -184,67 +180,22 @@ void main() {
       expect(find.textContaining(' 중심'), findsNothing);
     });
 
-    testWidgets('같은 아이 몫 문장이 두 후보 이상이면 그 줄은 식품군으로 바꾸고, 메뉴별 분리 안내는 그대로 보인다', (tester) async {
+    testWidgets('아이 몫 문장이 있거나 겹치거나 식품군이 없어도 후보 줄은 추천 이유 한 가지 방식으로 보인다', (tester) async {
       final m = AppModel(await _session(savedJob: 'a1', options: [
         {'candidate_id': 'c1', 'name': '새우 두부 계란찜', 'is_new': true, 'child_tip': common, 'main_food_group': '단백질'},
-        {'candidate_id': 'c2', 'name': '호박 고구마 스프', 'is_new': true, 'child_tip': '$common ', 'main_food_group': '채소'},
+        {'candidate_id': 'c2', 'name': '호박 고구마 스프', 'is_new': true, 'child_tip': common, 'main_food_group': null},
         {'candidate_id': 'c3', 'name': '고추잡채', 'is_new': true, 'child_tip': split, 'main_food_group': '채소'},
       ]));
       addTearDown(m.dispose);
       await _pumpPhone(tester, m);
 
       expect(tester.takeException(), isNull);
-      expect(find.textContaining(common), findsNothing, reason: '같은 문장(앞뒤 공백 무시)이 두 번이면 TOP 3에서 숨긴다');
-      expect(find.text('단백질 식품군'), findsOneWidget);
-      expect(find.text('채소 식품군'), findsOneWidget);
-      expect(find.text(split), findsOneWidget, reason: '분리 안내는 한 번뿐이라 그대로');
-    });
-
-    test('repeatedChildTips는 두 번 이상 나온 문장만 고른다', () {
-      expect(
-          repeatedChildTips([
-            {'child_tip': common},
-            {'child_tip': split},
-            {'child_tip': null},
-          ]),
-          isEmpty);
-      expect(
-          repeatedChildTips([
-            {'child_tip': common},
-            {'child_tip': ' $common'},
-            {'child_tip': ''},
-            {'child_tip': ''},
-          ]),
-          {common});
-    });
-
-    test('top3SubLine: 겹친 팁이라도 식품군이 없으면 팁을 두고, 팁도 식품군도 없으면 줄을 비운다(#385 리뷰)', () {
-      final rep = {common};
-      expect(top3SubLine({'child_tip': split, 'main_food_group': '채소'}, rep), (split, true));
-      expect(top3SubLine({'child_tip': common, 'main_food_group': '단백질'}, rep), ('단백질 식품군', false));
-      expect(top3SubLine({'child_tip': common, 'main_food_group': null}, rep), (common, true));
-      expect(top3SubLine({'child_tip': common, 'main_food_group': ' '}, rep), (common, true));
-      expect(top3SubLine({'child_tip': null, 'main_food_group': '채소'}, rep), ('채소 식품군', false));
-      expect(top3SubLine({'child_tip': null, 'main_food_group': null}, rep), isNull);
-      expect(top3SubLine({'child_tip': '', 'main_food_group': ''}, rep), isNull);
-      expect(top3SubLine({'child_tip': null, 'main_food_group': 0}, rep), isNull);
-      expect(top3SubLine({'child_tip': common, 'main_food_group': 0}, rep), (common, true));
-    });
-
-    testWidgets('식품군이 없는 후보 줄에 빈 "식품군"만 보이지 않는다(#385 리뷰)', (tester) async {
-      final m = AppModel(await _session(savedJob: 'a1', options: [
-        {'candidate_id': 'c1', 'name': '새우 두부 계란찜', 'is_new': true, 'child_tip': common, 'main_food_group': '단백질'},
-        {'candidate_id': 'c2', 'name': '호박 고구마 스프', 'is_new': true, 'child_tip': common, 'main_food_group': null},
-        {'candidate_id': 'c3', 'name': '두부 채소 카레', 'is_new': true, 'child_tip': null},
-      ]));
-      addTearDown(m.dispose);
-      await _pumpPhone(tester, m);
-
-      expect(tester.takeException(), isNull);
-      expect(find.text(' 식품군'), findsNothing);
-      expect(find.text('식품군'), findsNothing);
-      expect(find.text('단백질 식품군'), findsOneWidget); // 겹친 팁 → 식품군
-      expect(find.text(common), findsOneWidget, reason: '식품군이 없는 c2는 겹친 팁이라도 그대로 둔다');
+      expect(find.textContaining(common), findsNothing);
+      expect(find.text(split), findsNothing);
+      expect(find.text('단백질 식품군'), findsNothing, reason: '식품군 이름만 덩그러니 보이지 않는다');
+      expect(find.text('단백질 식품군을 채워요 · 급식 정보는 없어요'), findsNWidgets(2)); // 큰 카드 + c1 줄
+      expect(find.text('급식 정보가 없어 겹침은 확인하지 못했어요'), findsOneWidget); // 식품군 없는 c2
+      expect(find.text('채소 식품군을 채워요 · 급식 정보는 없어요'), findsOneWidget);
     });
   });
 
