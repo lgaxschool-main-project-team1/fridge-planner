@@ -396,11 +396,10 @@ class _Hero extends StatelessWidget {
         title: name,
         sub: _why(o, lunch),
         plate: paletteFor(name),
+        // '확인 필요 후보'·'○○ 중심'·'조리 확인 전' 칩은 설명이 많아 큰 카드에서는 보이지 않는다.
+        // 확인 필요 여부는 위 제목('확인 필요 후보 N'), TOP 3 줄의 칩, 승인 전 확인 단계로 알린다.
         chips: [
-          if (unchecked) const Pill(familyCheckLabel, kind: ChipKind.warn, height: 24, fontSize: 11),
-          if (o['main_food_group'] != null) Pill('${o['main_food_group']} 중심', kind: ChipKind.fresh, height: 24, fontSize: 11),
           Pill(o['is_new'] == true ? '새 메뉴' : '익숙한 메뉴', kind: ChipKind.white, height: 24, fontSize: 11),
-          if (cookingUnconfirmed(o)) const Pill('조리 확인 전', kind: ChipKind.pend, height: 24, fontSize: 11),
           // 급식 비교는 확인된 점심이 있을 때만 말한다(실제·미확인 구분)
           Pill(lunchChip, kind: ChipKind.white, height: 24, fontSize: 11),
         ],
@@ -811,13 +810,11 @@ class _Top3 extends StatelessWidget {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('${opts[i]['name']}', style: T.s(17, 25, w: FontWeight.w600)),
-                    if (needsFamilyCheck(opts[i]) || cookingUnconfirmed(opts[i]))
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2, bottom: 4),
-                        child: Wrap(spacing: 4, runSpacing: 4, children: [
-                          if (needsFamilyCheck(opts[i])) const Pill(familyCheckLabel, kind: ChipKind.warn, height: 22, fontSize: 11),
-                          if (cookingUnconfirmed(opts[i])) const Pill('조리 확인 전', kind: ChipKind.pend, height: 22, fontSize: 11),
-                        ]),
+                    // 일반 추천과 확인 필요 후보를 목록에서도 구분한다(#386). '조리 확인 전'은 보이지 않는다.
+                    if (needsFamilyCheck(opts[i]))
+                      const Padding(
+                        padding: EdgeInsets.only(top: 2, bottom: 4),
+                        child: Pill(familyCheckLabel, kind: ChipKind.warn, height: 22, fontSize: 11),
                       ),
                     // 아이 몫 안내는 덜어 낼 시점을 알려 주는 문장이라 자르지 않는다(승인 화면과 같은 문장, #309 R2 확인).
                     // 식품군 표시만 한 줄로 둔다. 보일 것이 없으면 줄을 비운다(#385 리뷰).
