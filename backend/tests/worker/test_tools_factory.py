@@ -226,6 +226,37 @@ def test_stock_video_jobs_get_the_video_tools():
         tools_factory.StockVideoTools(ClaimedJob(str(uuid4()), str(uuid4()), "stock_video", 1, {}))
 
 
+@pytest.mark.parametrize("failing", ["read", "inventory"])
+def test_stock_video_adapter_deletes_every_original_after_an_unexpected_error(monkeypatch, failing):
+    """#430 review: one failed video must not leave the other originals behind."""
+    import io
+
+    from app.tools import stock_video
+
+    s3 = Mock()
+    s3.get_object.side_effect = lambda **_: {"Body": io.BytesIO(b"video")}
+    monkeypatch.setenv("ONEEAT_PHOTO_BUCKET", "private-bucket")
+    monkeypatch.setattr(stock_video, "photo_s3_client", lambda: s3)
+    video_ids = [str(uuid4()) for _ in range(3)]
+    household_id = str(uuid4())
+    job = ClaimedJob(str(uuid4()), household_id, "stock_video", 1, {"video_ids": video_ids})
+    tools = tools_factory.StockVideoTools(job)
+    analyze = Mock(side_effect=[{"status": "ok", "events": []}, OSError("disk full")])
+    monkeypatch.setattr(stock_video.agent, "analyze_video", analyze)
+    inventory = Mock(return_value=stock_video.agent.Inventory())
+    if failing == "inventory":
+        inventory.side_effect = OSError("disk full")
+    monkeypatch.setattr(tools.reader, "inventory", inventory)
+
+    with pytest.raises(OSError, match="disk full"):
+        tools.read_videos(video_ids)
+
+    deleted = {call.kwargs["Key"] for call in s3.delete_object.call_args_list}
+    assert deleted == {stock_video.video_object_key(household_id, v) for v in video_ids}
+    # The failure ends the job; the remaining videos are deleted, not sent out.
+    assert analyze.call_count == (2 if failing == "read" else 0)
+
+
 def test_stock_scan_adapter_maps_vision_names_with_stock_api_names(monkeypatch):
     job = ClaimedJob(str(uuid4()), str(uuid4()), "stock_scan", 1, {"image_id": str(uuid4())})
     tools = tools_factory.tools_for_job(job)
