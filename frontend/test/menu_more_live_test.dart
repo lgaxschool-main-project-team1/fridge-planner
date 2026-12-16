@@ -98,6 +98,18 @@ Map<String, Object?> _detail(String id) {
         'split': null,
       },
     },
+    if (id == 'M2')
+      'steps': {
+        'common': [
+          {'no': 2, 'text': '채소를 넣고 간장으로 볶는다'},
+          {'no': 1, 'text': '닭고기를 먼저 볶는다'},
+        ],
+        'adult': [],
+        'child': [
+          {'no': 1, 'text': '간장 넣기 전에 덜어 둔다'},
+        ],
+        'split': null,
+      },
   };
 }
 
@@ -248,7 +260,11 @@ void main() {
     expect(server.details, ['M2']);
     expect(find.text('200~250g'), findsOneWidget);
     expect(find.text('간장'), findsOneWidget);
-    expect(find.text('조리 순서는 아직 준비 중이에요. 재료와 분량을 먼저 확인해 주세요'), findsOneWidget);
+    // 상세 API의 검수 단계를 번호 순서대로 보여 준다(#398)
+    expect(find.text('1. 닭고기를 먼저 볶는다'), findsOneWidget);
+    expect(find.text('2. 채소를 넣고 간장으로 볶는다'), findsOneWidget);
+    expect(find.text('3. 아이 몫 · 간장 넣기 전에 덜어 둔다'), findsOneWidget);
+    expect(find.text('조리 순서는 아직 준비 중이에요. 재료와 분량을 먼저 확인해 주세요'), findsNothing);
 
     await _tap(tester, find.text('검수 완료 · 담기'));
     expect(server.puts, hasLength(1));
@@ -264,6 +280,8 @@ void main() {
     await _tap(tester, _cardBtn('간장 불고기', '검수'));
     expect(find.text('제품 표시에서 대두·밀 확인'), findsOneWidget);
     expect(find.textContaining('제품 표시를 확인해 주세요'), findsOneWidget);
+    // 단계가 없는 메뉴는 준비 중으로 안내한다
+    expect(find.text('조리 순서는 아직 준비 중이에요. 재료와 분량을 먼저 확인해 주세요'), findsOneWidget);
 
     await _tap(tester, find.text('이번만 확인 · 담기'));
     expect(store.basket, isEmpty, reason: '확인 전에는 담기 버튼이 꺼져 있다');

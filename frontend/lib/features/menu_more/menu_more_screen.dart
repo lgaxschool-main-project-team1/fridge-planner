@@ -1614,7 +1614,20 @@ class _LiveRecipeState extends State<LiveRecipe> {
             padding: const EdgeInsets.only(top: 12, bottom: 4),
             child: Text('조리 순서', style: T.s(14, 20, w: FontWeight.w700, c: C.body2)),
           ),
-          Text('조리 순서는 아직 준비 중이에요. 재료와 분량을 먼저 확인해 주세요', style: T.s(14, 20, c: C.mute)),
+          // 상세 API가 검수 단계를 주면 그대로 보여 준다(#398). 없을 때만 준비 중으로 안내한다.
+          ...switch (widget.store.recipeGuide(widget.menu).steps) {
+            final steps when steps.isNotEmpty => [
+                for (var i = 0; i < steps.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      '${i + 1}. ${steps[i].label == null ? '' : '${steps[i].label} · '}${steps[i].text}',
+                      style: T.s(14, 20, c: C.body2),
+                    ),
+                  ),
+              ],
+            _ => [Text('조리 순서는 아직 준비 중이에요. 재료와 분량을 먼저 확인해 주세요', style: T.s(14, 20, c: C.mute))],
+          },
         ],
       );
     },
