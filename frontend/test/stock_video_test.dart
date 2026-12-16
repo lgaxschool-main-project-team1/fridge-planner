@@ -84,6 +84,7 @@ void main() {
     expect(uploads.every((type) => type.startsWith('multipart/form-data')), isTrue);
     expect(scanBody, {
       'video_ids': ['v1', 'v2'],
+      'video_consent_version': 'video-gemini-v1',
     });
     expect(result['basis'], 'video_suggestion');
   });

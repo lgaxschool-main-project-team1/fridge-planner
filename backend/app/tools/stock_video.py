@@ -125,6 +125,9 @@ def suggest_presence(
     return {"items": items, "review": review, "unmatched": unmatched}
 
 
+VIDEO_CONSENT_VERSION = "video-gemini-v1"
+
+
 class StockVideoReader:
     """Worker side: consent, private download, the existing video agent, then deletion."""
 

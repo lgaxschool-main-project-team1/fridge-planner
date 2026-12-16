@@ -397,11 +397,16 @@ class StockVideoTools:
         return _stock_names()
 
     def read_videos(self, video_ids: list[str]) -> list[dict[str, Any]]:
-        inventory = self.reader.inventory(_stock_names())
-        rows = []
-        for video_id in video_ids:
-            read = self.reader.read(video_id, inventory)
-            rows.append({"video_id": video_id, **read})
+        rows: list[dict[str, Any]] = []
+        try:
+            inventory = self.reader.inventory(_stock_names())
+            for video_id in video_ids:
+                read = self.reader.read(video_id, inventory)
+                rows.append({"video_id": video_id, **read})
+        finally:
+            # An unexpected error ends the job, so the videos not read yet are deleted here.
+            if len(rows) < len(video_ids):
+                self.reader.discard(video_ids[len(rows) :])
         return rows
 
     def discard_videos(self, video_ids: list[str]) -> None:

@@ -43,7 +43,7 @@ services:
       # separately (never an OpenAI key); empty means the video job ends as unavailable.
       ONEEAT_STOCK_NO_EXPIRY: ${ONEEAT_STOCK_NO_EXPIRY:-off}
       ONEEAT_VIDEO_MODEL: ${ONEEAT_VIDEO_MODEL:-}
-      ONEEAT_VIDEO_KEY_FILE: ${ONEEAT_VIDEO_KEY_FILE:-}
+      ONEEAT_VIDEO_KEY_FILE: /run/secrets/gemini_api_key
       # Dotted path to the dinner Tools factory (R2/R3). Empty: oneeat.run_job is not registered.
       ONEEAT_DINNER_TOOLS_FACTORY: ${ONEEAT_DINNER_TOOLS_FACTORY:-}
     secrets:
@@ -51,6 +51,7 @@ services:
       - redis_ca
       - mysql_runtime_password
       - openai_api_key
+      - gemini_api_key
     command: [celery, -A, app.worker.celery_app:app, worker, --loglevel=INFO, --concurrency=2, "--queues=fridge-infra,oneeat-jobs", --hostname=celery@%h]
     stop_grace_period: 60s
     healthcheck:
@@ -76,3 +77,6 @@ secrets:
   openai_api_key:
     # A blank secret keeps Vision disabled and existing Worker deployments bootable.
     file: ${OPENAI_API_KEY_HOST_FILE:-/dev/null}
+  gemini_api_key:
+    # A blank secret keeps video analysis unavailable when no key is provisioned.
+    file: ${GEMINI_API_KEY_HOST_FILE:-/dev/null}
