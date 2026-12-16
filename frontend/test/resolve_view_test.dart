@@ -324,6 +324,7 @@ void main() {
 
     expect(find.textContaining('이번 계획은 보류될 수 있어요'), findsOneWidget);
     expect(find.textContaining('제품 family:'), findsNothing);
+    expect(find.textContaining('증빙 등록을 준비하고'), findsNothing);
     expect(find.text('표시 확인했어요 · 괜찮아요'), findsNWidgets(2));
 
     await tester.tap(find.text('남은 재료 모두 표시 확인했어요 (2개)'));

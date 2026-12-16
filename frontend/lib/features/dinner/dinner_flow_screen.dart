@@ -879,12 +879,10 @@ class _ResolveViewState extends State<ResolveView> {
   Widget _productCard(List<Json> items) {
     final (product, _) = _labelIdentity(items.first);
     final mock = product?.startsWith('mock:') == true;
-    // 아직 사지 않은 재료는 볼 포장이 없어 '집에 있는 제품' 안내를 보이지 않는다(#429).
-    final family = product?.startsWith('family:') == true && !items.every(labelToBuy);
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         // 제품 ID(mock:oil 등)는 내부 값이라 보여 주지 않는다(#419). 가족 제품은 화면 위 안내 한 줄로 충분하다.
-        if (product != null && !family) ...[
+        if (product != null && !product.startsWith('family:')) ...[
           if (mock) const SourceBadge(SourceKind.teamMock, text: 'Mock 성분표'),
           Text(
             mock ? '시연용 가상 제품의 성분표예요.' : '실제 제품 성분표 증빙 등록을 준비하고 있어요.',
