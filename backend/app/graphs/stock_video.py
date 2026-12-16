@@ -11,7 +11,7 @@ from typing import Any, Protocol
 from langgraph.graph import END, START, StateGraph
 
 from app.graphs.state import CommonState
-from app.tools.stock_video import BASIS, MAX_VIDEOS, suggest_presence
+from app.tools.stock_video import BASIS, MAX_VIDEOS, VIDEO_CONSENT_VERSION, suggest_presence
 
 
 class StockVideoTools(Protocol):
@@ -32,6 +32,7 @@ class StockVideoTools(Protocol):
 
 class StockVideoState(CommonState, total=False):
     video_ids: list[str]
+    video_consent_version: str
     result: dict[str, Any] | None
 
 
@@ -47,7 +48,7 @@ def build_stock_video_graph(tools: StockVideoTools, checkpointer):
             or not all(isinstance(video_id, str) and video_id for video_id in video_ids)
         ):
             raise ValueError("video_ids must list 1~5 uploaded videos")
-        if not tools.consent_ok():
+        if state.get("video_consent_version") != VIDEO_CONSENT_VERSION or not tools.consent_ok():
             # Originals are still removed; nothing is sent out without current consent.
             tools.discard_videos(video_ids)
             return {

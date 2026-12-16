@@ -12,7 +12,7 @@ from uuid import UUID, uuid5
 from zoneinfo import ZoneInfo
 
 from botocore.exceptions import BotoCoreError, ClientError
-from fastapi import APIRouter, Depends, File, Header, Path, Query, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Header, Path, Query, Response, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pymysql.err import MySQLError
@@ -36,7 +36,12 @@ from app.jobs.creation import IdempotencyConflict, create_job_once
 from app.jobs.dispatch import publish_job
 from app.planning.catalog import load_catalog
 from app.tools.images.storage import photo_s3_client
-from app.tools.stock_video import MAX_VIDEO_BYTES, MAX_VIDEOS, video_object_key
+from app.tools.stock_video import (
+    MAX_VIDEO_BYTES,
+    MAX_VIDEOS,
+    VIDEO_CONSENT_VERSION,
+    video_object_key,
+)
 
 router = APIRouter(prefix="/v1/households/{hid}/stock", tags=["households"])
 logger = logging.getLogger(__name__)
@@ -135,6 +140,7 @@ class StockVideoScanRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     video_ids: Annotated[list[UUID], Field(min_length=1, max_length=MAX_VIDEOS)]
+    video_consent_version: str | None = None
 
     @model_validator(mode="after")
     def unique(self):
@@ -452,6 +458,15 @@ def _looks_like_video(head: bytes) -> bool:
     return len(head) >= 12 and head[4:8] == b"ftyp"
 
 
+def _video_consent_required() -> JSONResponse:
+    return api_error(
+        403,
+        "VIDEO_CONSENT_REQUIRED",
+        "영상 외부 처리 안내를 확인하고 동의해 주세요.",
+        no_store=True,
+    )
+
+
 @router.post(
     "/videos",
     status_code=201,
@@ -463,6 +478,7 @@ def upload_stock_video(
     response: Response,
     user: User,
     file: Annotated[UploadFile, File()],
+    video_consent_version: Annotated[str | None, Form()] = None,
     idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> StockVideoUploaded | JSONResponse:
     """Store one fridge video privately for ``POST /stock/video-scans`` (#125 (가), parent only).
@@ -486,6 +502,8 @@ def upload_stock_video(
         return api_error(
             503, "VIDEO_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True
         )
+    if video_consent_version != VIDEO_CONSENT_VERSION:
+        return _video_consent_required()
     data = file.file.read(MAX_VIDEO_BYTES + 1)
     if len(data) > MAX_VIDEO_BYTES:
         return api_error(413, "VIDEO_TOO_LARGE", "영상은 50MB까지 올릴 수 있어요.", no_store=True)
@@ -553,7 +571,9 @@ def start_stock_video_scan(
         )
     bucket = os.environ.get("ONEEAT_PHOTO_BUCKET", "").strip()
     video_ids = [str(video_id) for video_id in request.video_ids]
-    payload = {"video_ids": video_ids}
+    if request.video_consent_version != VIDEO_CONSENT_VERSION:
+        return _video_consent_required()
+    payload = {"video_ids": video_ids, "video_consent_version": VIDEO_CONSENT_VERSION}
 
     def prepare_new_job(connection):
         with closing(connection.cursor()) as cursor:

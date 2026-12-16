@@ -189,6 +189,23 @@ class _StockScreenState extends State<StockScreen> {
     if (_busy) return;
     final files = await pickFridgeVideos();
     if (files.isEmpty || !mounted) return;
+    final approved = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('냉장고 영상 분석에 동의하시나요?'),
+        content: const Text(
+          '선택한 영상 원본은 비공개 저장소에 올려요. 소리와 얼굴이 감지된 장면을 제외한 영상은 '
+          '재료의 반입·반출 판독을 위해 Google Gemini에 전송해요. '
+          '부모가 저장한 항목만 재고에 반영돼요. 원본은 분석 후 삭제를 시도하고, '
+          '남은 원본에는 업로드 후 1일 만료 정책이 적용돼요.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('동의하고 분석하기')),
+        ],
+      ),
+    );
+    if (!mounted || approved != true) return;
     await _runVideos(registered, () => importFridgeVideos(widget.api, widget.householdId, files));
   }
 
