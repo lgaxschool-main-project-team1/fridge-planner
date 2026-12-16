@@ -270,7 +270,7 @@ void main() {
     expect(items['sugar']['resolution'], 'unresolved');
   });
 
-  // #419 R5 결정: 가족 알레르기 성분을 찾아봐야 하는 재료(간장 → 밀)는 묶음에서 빼고 하나씩 고른다.
+  // #419 R5 결정: 성분표에서 찾아볼 알레르기가 있는 재료(간장 → 밀)는 묶음에서 빼고 하나씩 고른다.
   testWidgets('알레르기 성분을 찾아봐야 하는 가족 제품은 묶음 표시 확인에 들어가지 않는다', (tester) async {
     const soy = 'family:00000000-0000-4000-8000-0000000000aa:soy_sauce:p2';
     const oil = 'family:00000000-0000-4000-8000-0000000000aa:oil:p2';
@@ -305,5 +305,38 @@ void main() {
     await tester.pump();
     expect(find.text('모든 재료를 골라 주세요'), findsOneWidget);
     expect(backend.sent, isNull);
+  });
+
+  testWidgets('아직 사지 않은 재료는 표시 확인을 고를 수 없고 묶음 확인에서도 빠진다', (tester) async {
+    Json family(String id) => _item(id, 'family:00000000-0000-4000-8000-0000000000aa:$id:p2', null);
+    final toBuy = {
+      ...family('soy_sauce'),
+      'allowed': ['exclude', 'unresolved'],
+      'checks': [
+        {
+          'type': 'label_unchecked',
+          'product_id': 'family:00000000-0000-4000-8000-0000000000aa:soy_sauce:p2',
+          'to_buy': true,
+        },
+      ],
+    };
+    final (backend, _) = await _open(tester, [toBuy, family('oil'), family('sugar')]);
+
+    expect(find.textContaining('이번 계획은 보류될 수 있어요'), findsOneWidget);
+    expect(find.textContaining('제품 family:'), findsNothing);
+    expect(find.text('표시 확인했어요 · 괜찮아요'), findsNWidgets(2));
+
+    await tester.tap(find.text('남은 재료 모두 표시 확인했어요 (2개)'));
+    await tester.pump();
+    // 살 재료가 미응답이면 보낼 수 없다.
+    expect(find.text('모든 재료를 골라 주세요'), findsOneWidget);
+    await tester.tap(find.text('이 재료 빼기').first);
+    await tester.pump();
+    await tester.tap(find.text('확인 보내기'));
+    await tester.pump();
+    expect(
+      [for (final item in backend.sent!['items'] as List) item['resolution']],
+      ['exclude', 'label_checked_ok', 'label_checked_ok'],
+    );
   });
 }

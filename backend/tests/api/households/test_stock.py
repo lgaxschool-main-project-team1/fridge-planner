@@ -396,8 +396,18 @@ def test_video_upload_stores_one_private_object_per_request_key(video_api):
     client, s3, _, _, _ = video_api
     key = str(uuid4())
     files = {"file": ("clip.mp4", MP4, "video/mp4")}
-    first = client.post(f"{PATH}/videos", files=files, headers={"Idempotency-Key": key})
-    again = client.post(f"{PATH}/videos", files=files, headers={"Idempotency-Key": key})
+    first = client.post(
+        f"{PATH}/videos",
+        files=files,
+        data={"video_consent_version": stock.VIDEO_CONSENT_VERSION},
+        headers={"Idempotency-Key": key},
+    )
+    again = client.post(
+        f"{PATH}/videos",
+        files=files,
+        data={"video_consent_version": stock.VIDEO_CONSENT_VERSION},
+        headers={"Idempotency-Key": key},
+    )
 
     assert first.status_code == 201
     assert first.json()["video_id"] == again.json()["video_id"]
@@ -411,13 +421,28 @@ def test_video_upload_stores_one_private_object_per_request_key(video_api):
 def test_video_upload_rejects_non_video_bad_key_and_off_switch(video_api, monkeypatch):
     client, s3, _, _, _ = video_api
     files = {"file": ("a.jpg", b"\xff\xd8\xff" + b"\x00" * 40, "image/jpeg")}
-    response = client.post(f"{PATH}/videos", files=files, headers={"Idempotency-Key": str(uuid4())})
+    response = client.post(
+        f"{PATH}/videos",
+        files=files,
+        data={"video_consent_version": stock.VIDEO_CONSENT_VERSION},
+        headers={"Idempotency-Key": str(uuid4())},
+    )
     assert (response.status_code, response.json()["error"]["code"]) == (415, "UNSUPPORTED_VIDEO")
     files = {"file": ("clip.mp4", MP4, "video/mp4")}
-    response = client.post(f"{PATH}/videos", files=files, headers={"Idempotency-Key": "nope"})
+    response = client.post(
+        f"{PATH}/videos",
+        files=files,
+        data={"video_consent_version": stock.VIDEO_CONSENT_VERSION},
+        headers={"Idempotency-Key": "nope"},
+    )
     assert response.json()["error"]["code"] == "INVALID_IDEMPOTENCY_KEY"
     monkeypatch.setenv("ONEEAT_STOCK_VIDEO", "off")
-    response = client.post(f"{PATH}/videos", files=files, headers={"Idempotency-Key": str(uuid4())})
+    response = client.post(
+        f"{PATH}/videos",
+        files=files,
+        data={"video_consent_version": stock.VIDEO_CONSENT_VERSION},
+        headers={"Idempotency-Key": str(uuid4())},
+    )
     assert (response.status_code, response.json()["error"]["code"]) == (404, "NOT_FOUND")
     s3.put_object.assert_not_called()
 
@@ -427,14 +452,19 @@ def test_video_scan_starts_one_job_for_stored_videos_in_order(video_api):
     ids = [str(uuid4()), str(uuid4())]
     key = str(uuid4())
     response = client.post(
-        f"{PATH}/video-scans", json={"video_ids": ids}, headers={"Idempotency-Key": key}
+        f"{PATH}/video-scans",
+        json={"video_ids": ids, "video_consent_version": stock.VIDEO_CONSENT_VERSION},
+        headers={"Idempotency-Key": key},
     )
     assert response.status_code == 202
     assert [call.kwargs["Key"] for call in s3.head_object.call_args_list] == [
         f"stock-videos/{HOUSEHOLD}/{video_id}.mp4" for video_id in ids
     ]
     kwargs = create.call_args.kwargs
-    assert (kwargs["graph"], kwargs["request_payload"]) == ("stock_video", {"video_ids": ids})
+    assert (kwargs["graph"], kwargs["request_payload"]) == (
+        "stock_video",
+        {"video_ids": ids, "video_consent_version": stock.VIDEO_CONSENT_VERSION},
+    )
     publish.assert_called_once()
 
 
@@ -456,7 +486,9 @@ def test_video_scan_rejects_missing_duplicate_and_too_many_videos(video_api):
         {"Error": {"Code": "404"}, "ResponseMetadata": {"HTTPStatusCode": 404}}, "HeadObject"
     )
     response = client.post(
-        f"{PATH}/video-scans", json={"video_ids": [one]}, headers={"Idempotency-Key": str(uuid4())}
+        f"{PATH}/video-scans",
+        json={"video_ids": [one], "video_consent_version": stock.VIDEO_CONSENT_VERSION},
+        headers={"Idempotency-Key": str(uuid4())},
     )
     assert (response.status_code, response.json()["error"]["code"]) == (404, "VIDEO_NOT_FOUND")
     create.assert_called_once()
@@ -466,7 +498,7 @@ def test_video_scan_replays_after_worker_deletes_original(video_api):
     from botocore.exceptions import ClientError
 
     client, s3, create, publish, _ = video_api
-    payload = {"video_ids": [str(uuid4())]}
+    payload = {"video_ids": [str(uuid4())], "video_consent_version": stock.VIDEO_CONSENT_VERSION}
     headers = {"Idempotency-Key": str(uuid4())}
     first = client.post(f"{PATH}/video-scans", json=payload, headers=headers)
     assert first.status_code == 202
@@ -492,7 +524,12 @@ def test_members_cannot_upload_or_scan_videos(video_api, monkeypatch):
     )
     monkeypatch.setitem(app.dependency_overrides, get_authenticated_user, lambda: member)
     files = {"file": ("clip.mp4", MP4, "video/mp4")}
-    response = client.post(f"{PATH}/videos", files=files, headers={"Idempotency-Key": str(uuid4())})
+    response = client.post(
+        f"{PATH}/videos",
+        files=files,
+        data={"video_consent_version": stock.VIDEO_CONSENT_VERSION},
+        headers={"Idempotency-Key": str(uuid4())},
+    )
     assert response.status_code == 403
     response = client.post(
         f"{PATH}/video-scans",
@@ -502,3 +539,23 @@ def test_members_cannot_upload_or_scan_videos(video_api, monkeypatch):
     assert response.status_code == 403
     s3.put_object.assert_not_called()
     create.assert_not_called()
+
+
+def test_video_requires_separate_current_consent_before_upload_or_scan(video_api):
+    client, s3, create, publish, _ = video_api
+    headers = {"Idempotency-Key": str(uuid4())}
+    upload = client.post(
+        f"{PATH}/videos", files={"file": ("clip.mp4", MP4, "video/mp4")}, headers=headers
+    )
+    scan = client.post(
+        f"{PATH}/video-scans",
+        json={"video_ids": [str(uuid4())], "video_consent_version": "obsolete"},
+        headers=headers,
+    )
+    for response in (upload, scan):
+        assert response.status_code == 403
+        assert response.json()["error"]["code"] == "VIDEO_CONSENT_REQUIRED"
+    s3.put_object.assert_not_called()
+    s3.head_object.assert_not_called()
+    create.assert_not_called()
+    publish.assert_not_called()

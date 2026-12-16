@@ -242,3 +242,8 @@ def test_legacy_label_confirmation_still_checks_product_proof(
     else:
         assert (record.status, record.result_status) == ("done", "held")
         assert record.result["reason"] == "needs_confirmation"
+
+
+def test_demo_factory_uses_real_stock_video_tools(demo):
+    job = ClaimedJob(str(uuid4()), str(uuid4()), "stock_video", 1, {"video_ids": [str(uuid4())]})
+    assert isinstance(demo.tools_for_job(job), demo.StockVideoTools)

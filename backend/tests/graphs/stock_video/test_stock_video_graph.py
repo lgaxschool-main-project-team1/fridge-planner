@@ -108,10 +108,16 @@ class Tools:
         return map_names(items)
 
 
-def run(tools, video_ids=("v1", "v2")):
+def run(tools, video_ids=("v1", "v2"), consent="video-gemini-v1"):
     graph = build_graph("stock_video", tools, checkpointer=InMemorySaver())
     return graph.invoke(
-        {"job_id": "j", "household_id": "h", "graph": "stock_video", "video_ids": list(video_ids)},
+        {
+            "job_id": "j",
+            "household_id": "h",
+            "graph": "stock_video",
+            "video_ids": list(video_ids),
+            "video_consent_version": consent,
+        },
         {"configurable": {"thread_id": "j"}},
     )
 
@@ -151,3 +157,10 @@ def test_no_readable_video_ends_without_suggestions(statuses, expected):
 def test_video_ids_must_be_one_to_five():
     with pytest.raises(ValueError):
         run(Tools(), video_ids=())
+
+
+def test_old_job_without_video_consent_is_discarded_without_reading():
+    tools = Tools()
+    result = run(tools, consent=None)["result"]
+    assert result["status"] == "unavailable"
+    assert tools.discarded == ["v1", "v2"]

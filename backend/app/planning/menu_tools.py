@@ -767,13 +767,21 @@ class R3MenuTools:
                 product_id = current.get(target["ingredient_id"])
                 if not isinstance(product_id, str) or not product_id:
                     product_id = None
+                # A product still to buy has no package to read (#429, R5 2026-12-16).
+                to_buy = presence_by_id.get(target["ingredient_id"], (None, None))[0] is False
                 row = {
                     "type": "label_unchecked",
                     "ingredient_id": target["ingredient_id"],
                     # The product whose label the parent checks (#186); None = not chosen yet.
                     "product_id": product_id,
-                    "allowed": [a for a in label_allowed if product_id or a != "label_checked_ok"],
+                    "allowed": [
+                        a
+                        for a in label_allowed
+                        if (product_id and not to_buy) or a != "label_checked_ok"
+                    ],
                 }
+                if to_buy:
+                    row["to_buy"] = True
                 if "facts_doubts" in target:
                     # Why the source data alone is not enough (shown to the parent).
                     row["facts_doubts"] = target["facts_doubts"]
@@ -822,6 +830,9 @@ class R3MenuTools:
         pending: dict[str, set[str]] = {}
         for item in recheck["needs_confirmation"]:
             pending.setdefault(item["ingredient_id"], set()).add(item["type"])
+        to_buy = {
+            row["ingredient_id"] for row in recheck.get("ingredients") or [] if row.get("to_buy")
+        }
         labels = dict(conditions.get("product_labels") or {})
         products = dict(current_product_ids)
         parsed = parse(conditions, self.catalog)
@@ -844,6 +855,7 @@ class R3MenuTools:
                 codes = proof.get("allergens")
                 if (
                     parsed.allergy_status != "known"
+                    or ingredient_id in to_buy
                     or "label_unchecked" not in pending[ingredient_id]
                     or "allergy_unknown" in pending[ingredient_id]
                     or choice.get("basis") != "product_label"
