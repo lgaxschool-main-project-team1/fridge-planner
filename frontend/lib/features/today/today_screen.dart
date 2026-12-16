@@ -554,6 +554,31 @@ bool needsFamilyCheck(Map o) => o['family_confirmed'] != true;
 
 const familyCheckLabel = '확인 필요 후보';
 
+/// TOP 3에서 두 후보 이상이 같은 아이 몫 문장을 쓰면 그 문장들. 공통 기본 문구라 후보를 구분하지 못하므로
+/// 그 후보 줄은 식품군 한 줄로 보이고, 문장은 메뉴를 고른 뒤 계획 화면에서 보인다(#375 R3 제안).
+/// 메뉴마다 다른 분리 안내(예: 고추는 어른 그릇에만)는 겹치지 않으므로 그대로 보인다.
+Set<String> repeatedChildTips(List<Map> opts) {
+  final count = <String, int>{};
+  for (final o in opts) {
+    if (_hasTip(o['child_tip'])) count.update('${o['child_tip']}'.trim(), (n) => n + 1, ifAbsent: () => 1);
+  }
+  return {for (final e in count.entries) if (e.value >= 2) e.key};
+}
+
+/// TOP 3 후보 이름 아래 한 줄: (문장, 아이 몫 안내인지). 보일 것이 없으면 null(줄을 비운다).
+/// - 다른 후보와 겹치지 않는 아이 몫 안내는 그대로 보인다.
+/// - 안내가 없거나 겹치면 '{식품군} 식품군'. 겹쳤는데 식품군이 없으면 안내를 그대로 둔다(빈 '식품군'만 보이지 않게, #385 리뷰).
+(String, bool)? top3SubLine(Map o, Set<String> repeated) {
+  final tip = o['child_tip'];
+  // 문자열이 아닌 값(예전에 저장된 대기 화면의 0 등)은 식품군이 없는 것으로 본다(#388 R6 리뷰).
+  final g = o['main_food_group'];
+  final group = g is String ? g.trim() : '';
+  final hasTip = _hasTip(tip);
+  if (hasTip && (!repeated.contains('$tip'.trim()) || group.isEmpty)) return ('$tip', true);
+  if (group.isNotEmpty) return ('$group 식품군', false);
+  return null;
+}
+
 void openFlow(BuildContext context) => Navigator.of(context)
     .push(MaterialPageRoute(builder: (_) => AppScope(model: AppScope.read(context), child: const DinnerFlowScreen())));
 
@@ -706,7 +731,7 @@ class _Top3 extends StatelessWidget {
     final opts = [for (final o in (s.pending!['options'] as List? ?? const [])) Json.from(o as Map)];
     final sel = opts.isEmpty ? null : '${opts[visibleCandidateIndex(opts, d.selectedCandidate)]['candidate_id']}';
     final challenge = s.pending!['challenge_status'] as Map?;
-    final lunch = s.pending!['lunch_food_groups'] as Map?;
+    final repeated = repeatedChildTips(opts);
     // 새 화면 디자인 v12의 '추천 메뉴 더 보기'(메뉴 담기 흐름). 배지는 도전 안내 줄 오른쪽으로 옮긴다.
     // 시연은 가상 메뉴, 로그인은 서버 메뉴 API(#336, 부모만 조회 가능하므로 구성원에게는 숨긴다).
     // 로그인 부모용은 12/14 제출 시연에서 숨긴다(#360 지훈님 결정). 스위치를 켠 빌드에서만 보인다.
@@ -791,9 +816,13 @@ class _Top3 extends StatelessWidget {
                         padding: EdgeInsets.only(top: 2, bottom: 4),
                         child: Pill(familyCheckLabel, kind: ChipKind.warn, height: 22, fontSize: 11),
                       ),
-                    // 후보 줄에는 큰 카드와 같은 기준의 '추천 이유'만 보인다. 아이 몫 조리 안내(child_tip)는
-                    // 메뉴를 고른 뒤 계획·승인 화면에서 보인다.
-                    Text(lunchReason(opts[i], lunch), style: T.c13m),
+                    // 아이 몫 안내는 덜어 낼 시점을 알려 주는 문장이라 자르지 않는다(승인 화면과 같은 문장, #309 R2 확인).
+                    // 식품군 표시만 한 줄로 둔다. 보일 것이 없으면 줄을 비운다(#385 리뷰).
+                    ...switch (top3SubLine(opts[i], repeated)) {
+                      (final text, true) => [Text(text, style: T.c13m)],
+                      (final text, false) => [Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.c13m)],
+                      null => const <Widget>[],
+                    },
                   ]),
                 ),
                 const SizedBox(width: 8),
