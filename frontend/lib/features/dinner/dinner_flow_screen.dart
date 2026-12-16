@@ -764,7 +764,7 @@ class _ResolveViewState extends State<ResolveView> {
     final bulk = items.where((item) {
       final (product, hash) = _labelIdentity(item);
       return hash != null && hashesByProduct[product]?.length == 1 &&
-          _canConfirmMock(item) && !_res.containsKey(item['ingredient_id']);
+          _canConfirmMock(item) && !_needsOwnLabelCheck(item) && !_res.containsKey(item['ingredient_id']);
     }).toList();
     final unanswered = items.where((item) => !_res.containsKey(item['ingredient_id']));
     final bulkChoices = [
@@ -772,7 +772,10 @@ class _ResolveViewState extends State<ResolveView> {
       (
         'label_checked_ok',
         '남은 재료 모두 표시 확인했어요',
-        unanswered.where(_canDeclareLabel).map((item) => item['ingredient_id'] as String).toList(),
+        unanswered
+            .where((item) => _canDeclareLabel(item) && !_needsOwnLabelCheck(item))
+            .map((item) => item['ingredient_id'] as String)
+            .toList(),
       ),
       for (final (value, label) in const [
         ('exclude', '남은 재료 모두 빼기'),
@@ -787,6 +790,11 @@ class _ResolveViewState extends State<ResolveView> {
               .toList(),
         ),
     ].where((choice) => choice.$3.length > 1).toList();
+    // 가족 알레르기 성분을 찾아봐야 하는 재료는 묶음 표시 확인에서 빼고 하나씩 고른다(#419 R5 결정).
+    final ownCheck = [
+      for (final item in unanswered)
+        if ((_canDeclareLabel(item) || _canConfirmMock(item)) && _needsOwnLabelCheck(item)) ingredientCheckLabelOf(item),
+    ];
     final ready = items.isNotEmpty && items.every((item) => _res.containsKey(item['ingredient_id']));
     final canSendBulk = bulk.isNotEmpty &&
         _res.values.every((value) => value == 'label_checked_ok') &&
@@ -817,6 +825,11 @@ class _ResolveViewState extends State<ResolveView> {
               ),
               const SizedBox(height: 8),
             ],
+          ],
+          if (ownCheck.isNotEmpty && (bulkChoices.isNotEmpty || bulk.isNotEmpty)) ...[
+            Text('가족 알레르기 성분을 찾아봐야 하는 재료는 묶음에 넣지 않았어요. 하나씩 골라 주세요: ${ownCheck.join(' · ')}',
+                style: T.s(13, 19, w: FontWeight.w600, c: C.ink2)),
+            const SizedBox(height: 8),
           ],
           for (final group in groups.values) ...[_productCard(group), const SizedBox(height: 12)],
           if (bulk.isNotEmpty && !canSendBulk) ...[
@@ -986,6 +999,9 @@ bool _canDeclareLabel(Json item) {
       (item['allowed'] as List? ?? const []).contains('label_checked_ok') &&
       checks.every((check) => check is Map && check['type'] == 'label_unchecked');
 }
+
+/// 성분표에서 가족 알레르기 성분을 찾아봐야 하는 재료(check_allergens 있음). 묶음 확인에 넣지 않는다(#419).
+bool _needsOwnLabelCheck(Json item) => checkAllergensText(item) != null;
 
 bool _canConfirmMock(Json item) {
   final (product, _) = _labelIdentity(item);

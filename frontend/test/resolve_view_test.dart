@@ -6,12 +6,12 @@ import 'package:mobile/data/models.dart';
 import 'package:mobile/features/dinner/dinner_flow_screen.dart';
 import 'package:mobile/features/jobs/job_runner.dart';
 
-Json _item(String id, String? product, String? hash, {String? otherCheck}) => {
+Json _item(String id, String? product, String? hash, {String? otherCheck, List<String>? allergens}) => {
   'ingredient_id': id,
   'name': id,
   'allowed': ['label_checked_ok', 'exclude', 'unresolved'],
   'checks': [
-    {'type': 'label_unchecked', 'product_id': product, 'label_hash': hash},
+    {'type': 'label_unchecked', 'product_id': product, 'label_hash': hash, 'check_allergens': ?allergens},
     if (otherCheck != null) {'type': otherCheck},
   ],
 };
@@ -268,5 +268,42 @@ void main() {
     });
     expect(items['oil']['proof_id'], 'family-proof:$oil');
     expect(items['sugar']['resolution'], 'unresolved');
+  });
+
+  // #419 R5 결정: 가족 알레르기 성분을 찾아봐야 하는 재료(간장 → 밀)는 묶음에서 빼고 하나씩 고른다.
+  testWidgets('알레르기 성분을 찾아봐야 하는 가족 제품은 묶음 표시 확인에 들어가지 않는다', (tester) async {
+    const soy = 'family:00000000-0000-4000-8000-0000000000aa:soy_sauce:p2';
+    const oil = 'family:00000000-0000-4000-8000-0000000000aa:oil:p2';
+    const sugar = 'family:00000000-0000-4000-8000-0000000000aa:sugar:p2';
+    final wheatSoy = _item('soy_sauce', soy, null, allergens: ['밀']);
+    final (backend, _) = await _open(tester, [wheatSoy, _item('oil', oil, null), _item('sugar', sugar, null)]);
+
+    expect(find.textContaining('묶음에 넣지 않았어요. 하나씩 골라 주세요'), findsOneWidget);
+    final bulk = find.text('남은 재료 모두 표시 확인했어요 (2개)');
+    expect(bulk, findsOneWidget, reason: '간장은 묶음 수에서 빠진다');
+    await tester.tap(bulk);
+    await tester.pump();
+    expect(find.text('모든 재료를 골라 주세요'), findsOneWidget, reason: '묶음으로 골라도 간장 답은 비어 있다');
+
+    // 간장은 성분표를 보고 따로 고른다
+    await tester.tap(find.text('표시 확인했어요 · 괜찮아요').first);
+    await tester.pump();
+    await tester.tap(find.text('확인 보내기'));
+    await tester.pump();
+    final items = {for (final item in backend.sent!['items'] as List) item['ingredient_id']: item};
+    expect(items.keys.toSet(), {'soy_sauce', 'oil', 'sugar'});
+    expect(items.values.every((item) => item['resolution'] == 'label_checked_ok'), isTrue);
+  });
+
+  testWidgets('시연 Mock 묶음 확인도 알레르기 성분을 찾아봐야 하는 재료는 채우지 않는다', (tester) async {
+    final wheatSoy = _item('soy_sauce', 'mock:soy_sauce', 'h1', allergens: ['밀']);
+    final (backend, _) = await _open(tester, [wheatSoy, _item('oil', 'mock:oil', 'h2')]);
+
+    final demoBulk = find.text('위 시연용 성분표를 모두 확인했어요');
+    expect(demoBulk, findsOneWidget);
+    await tester.tap(demoBulk);
+    await tester.pump();
+    expect(find.text('모든 재료를 골라 주세요'), findsOneWidget);
+    expect(backend.sent, isNull);
   });
 }
