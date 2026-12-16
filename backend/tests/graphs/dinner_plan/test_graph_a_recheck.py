@@ -613,7 +613,7 @@ class R3Tools(R3MenuTools):
         results = [seen(item["ingredient_id"]) for item in required]
         return {"photo_quality": "ok", "photo_issues": [], "ingredient_results": results}
 
-    def load_label_context(self, household_id, ingredient_ids):
+    def load_label_context(self, household_id, ingredient_ids, *, profile_version=None):
         return {
             "current_product_ids": dict(self._products),
             "product_facts": self.product_facts,

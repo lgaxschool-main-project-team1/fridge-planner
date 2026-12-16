@@ -113,7 +113,7 @@ void main() {
     runner.dispose();
     flow.dispose();
   });
-  // 기본 양념 '모두 있어요'는 양념만 고른다. 일반 재료 일괄 선택은 '미응답 재료 모두 있어요'(R5 승인 12/14)
+  // 기본 양념 '모두 있어요'는 양념만 고른다. 일반 재료 일괄 선택은 '남은 재료 모두 있어요 (N개)'(R5 승인 12/14)
   testWidgets('모두 있어요는 기본 양념만 고르고 일반 재료·pantry가 없는 재료는 남긴다', (tester) async {
     tester.view.physicalSize = const Size(1080, 4800);
     tester.view.devicePixelRatio = 3;
@@ -166,7 +166,7 @@ void main() {
     await tester.ensureVisible(unknown);
     await tester.tap(unknown);
     await tester.pump();
-    final bulk = find.text('미응답 재료 모두 있어요');
+    final bulk = find.textContaining('남은 재료 모두 있어요');
     await tester.ensureVisible(bulk);
     await tester.tap(bulk);
     await tester.pump();

@@ -229,3 +229,36 @@ def test_stock_scan_adapter_maps_vision_names_with_stock_api_names(monkeypatch):
     ]
     with pytest.raises(ValueError):
         tools_factory.StockScanTools(ClaimedJob(str(uuid4()), str(uuid4()), "stock_scan", 1, {}))
+
+
+def test_label_context_reads_parent_declarations_for_this_job(monkeypatch):
+    """#400: the worker asks the declaration store for this job, not an empty context."""
+    from contextlib import nullcontext
+
+    job = claimed_job("dinner_plan")
+    tools = tools_factory.DinnerPlanTools(job, tools_factory._dinner_catalog())
+    read = Mock(
+        return_value={
+            "current_product_ids": {"oil": "family:x"},
+            "product_facts": {},
+            "label_proofs": {},
+        }
+    )
+    monkeypatch.setattr(tools_factory, "open_mysql", lambda: nullcontext(Mock()))
+    monkeypatch.setattr(tools_factory, "read_label_context", read)
+
+    assert tools.load_label_context(job.household_id, ["oil"], profile_version=2)[
+        "current_product_ids"
+    ] == {"oil": "family:x"}
+    assert read.call_args.kwargs["profile_version"] == 2
+    assert read.call_args.kwargs["job_id"] == job.job_id
+    assert read.call_args.kwargs["household_id"] == job.household_id
+
+    read.side_effect = OSError("down")
+    assert tools.load_label_context(job.household_id, ["oil"], profile_version=2) == {
+        "current_product_ids": {},
+        "product_facts": {},
+        "label_proofs": {},
+    }
+    with pytest.raises(ValueError):
+        tools.load_label_context("another-household", ["oil"], profile_version=2)

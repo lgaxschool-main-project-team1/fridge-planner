@@ -9,6 +9,7 @@ from uuid import uuid4
 from pymysql.connections import Connection
 
 from app.db.households.consents import ServiceConsentRequired, require_service_consent
+from app.db.label_declarations import read_profile_version
 from app.db.shopping import insert_plan_items
 from app.jobs.meal_checks import insert_waiting_meal_job, meal_deadline
 from app.jobs.outcome import save_job_outcome, service_consent_hold
@@ -31,7 +32,8 @@ def save_dinner_approval(connection: Connection, job: ClaimedJob, outcome: dict[
 
         actor = json.loads(row[0]) if row[0] else {}
         approved_at = row[1]
-        result = outcome["result"]
+        result = dict(outcome["result"])
+        profile_version = result.pop("_profile_version", None)
         menu = result.get("menu")
         name = menu.get("name") if isinstance(menu, dict) else None
         if (
@@ -50,6 +52,18 @@ def save_dinner_approval(connection: Connection, job: ClaimedJob, outcome: dict[
             require_service_consent(cursor, job.household_id, lock=True)
         except ServiceConsentRequired:
             return save_job_outcome(connection, job, **service_consent_hold())
+
+        if profile_version is not None and profile_version != read_profile_version(
+            cursor, job.household_id
+        ):
+            return save_job_outcome(
+                connection,
+                job,
+                status="done",
+                stage=outcome.get("stage"),
+                result_status="held",
+                result={"status": "held", "reason": "validation_failed"},
+            )
 
         meal_date = date.fromisoformat(job.request_payload["meal_date"])
         plan_id = str(uuid4())

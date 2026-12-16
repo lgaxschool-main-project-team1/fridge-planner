@@ -223,4 +223,45 @@ void main() {
     ]);
     expect(sent.first['label_hash'], 'h1');
   });
+
+  // #400: 운영 제품 자료가 없는 가족 제품은 부모가 포장 표시를 보고 고르고, 묶음으로 고를 수 있다.
+  testWidgets('가족 제품은 표시 확인을 재료별·묶음으로 고르고 family-proof로 보낸다', (tester) async {
+    const soy = 'family:00000000-0000-4000-8000-0000000000aa:soy_sauce:p2';
+    const oil = 'family:00000000-0000-4000-8000-0000000000aa:oil:p2';
+    const sugar = 'family:00000000-0000-4000-8000-0000000000aa:sugar:p2';
+    final (backend, _) = await _open(tester, [
+      _item('soy_sauce', soy, null),
+      _item('oil', oil, null),
+      _item('sugar', sugar, null),
+    ]);
+
+    expect(find.text('부모가 직접 확인'), findsNWidgets(3));
+    expect(find.textContaining('제품 family:'), findsNothing);
+    expect(find.text('표시 확인했어요 · 괜찮아요'), findsNWidgets(3));
+
+    // 한 재료는 먼저 '모르겠어요'로 고른다. 묶음 확인은 그 답을 바꾸지 않는다.
+    await tester.tap(find.text('모르겠어요').last);
+    await tester.pump();
+    final bulk = find.text('남은 재료 모두 표시 확인했어요 (2개)');
+    expect(bulk, findsOneWidget);
+    await tester.tap(bulk);
+    await tester.pump();
+    expect(backend.sent, isNull);
+
+    await tester.tap(find.text('확인 보내기'));
+    await tester.pump();
+    final items = {
+      for (final item in backend.sent!['items'] as List)
+        item['ingredient_id']: item,
+    };
+    expect(items['soy_sauce'], {
+      'ingredient_id': 'soy_sauce',
+      'resolution': 'label_checked_ok',
+      'basis': 'product_label',
+      'product_id': soy,
+      'proof_id': 'family-proof:$soy',
+    });
+    expect(items['oil']['proof_id'], 'family-proof:$oil');
+    expect(items['sugar']['resolution'], 'unresolved');
+  });
 }
