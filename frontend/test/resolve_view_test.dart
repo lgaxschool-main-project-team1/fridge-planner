@@ -280,7 +280,7 @@ void main() {
     };
     final (backend, _) = await _open(tester, [toBuy, family('oil'), family('sugar')]);
 
-    expect(find.textContaining('아직 사지 않은 재료라'), findsOneWidget);
+    expect(find.textContaining('이번 계획은 보류될 수 있어요'), findsOneWidget);
     expect(find.textContaining('제품 family:'), findsNothing);
     expect(find.text('부모가 직접 확인'), findsNWidgets(2));
     expect(find.text('표시 확인했어요 · 괜찮아요'), findsNWidgets(2));

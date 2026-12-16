@@ -917,7 +917,7 @@ class _ResolveViewState extends State<ResolveView> {
       if (labelToBuy(item)) ...[
         const SizedBox(height: 4),
         Text(
-          '아직 사지 않은 재료라 제품 표시를 확인할 수 없어요. 산 뒤 포장을 보고 저녁 계획을 다시 시작하거나, 이 재료를 빼 주세요.',
+          '아직 사지 않은 재료라 제품 표시를 확인할 수 없어요. 이번 계획은 보류될 수 있어요. 재료를 산 뒤 포장을 보고 저녁 계획을 다시 시작해 주세요.',
           style: T.s(13, 19, w: FontWeight.w600, c: C.ink2),
         ),
       ] else if (product == null)
