@@ -865,14 +865,15 @@ class _ResolveViewState extends State<ResolveView> {
   Widget _productCard(List<Json> items) {
     final (product, _) = _labelIdentity(items.first);
     final mock = product?.startsWith('mock:') == true;
-    final family = product?.startsWith('family:') == true;
+    // 아직 사지 않은 재료는 볼 포장이 없어 '집에 있는 제품' 안내를 보이지 않는다(#429).
+    final family = product?.startsWith('family:') == true && !items.every(labelToBuy);
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (family) ...[
           Text('부모가 직접 확인', style: T.s(13, 19, w: FontWeight.w600, c: C.ink2)),
           Text('집에 있는 제품 포장의 원재료·알레르기 표시를 보고 골라 주세요.', style: T.c12m),
           const SizedBox(height: 8),
-        ] else if (product != null) ...[
+        ] else if (product != null && !product.startsWith('family:')) ...[
           if (mock) const SourceBadge(SourceKind.teamMock, text: 'Mock 성분표'),
           Text('제품 $product', style: T.t16),
           Text(
@@ -913,7 +914,13 @@ class _ResolveViewState extends State<ResolveView> {
         const SizedBox(height: 4),
         Text(hint, style: T.s(13, 19, w: FontWeight.w600, c: C.ink2)),
       ],
-      if (product == null)
+      if (labelToBuy(item)) ...[
+        const SizedBox(height: 4),
+        Text(
+          '아직 사지 않은 재료라 제품 표시를 확인할 수 없어요. 산 뒤 포장을 보고 저녁 계획을 다시 시작하거나, 이 재료를 빼 주세요.',
+          style: T.s(13, 19, w: FontWeight.w600, c: C.ink2),
+        ),
+      ] else if (product == null)
         Text('확인할 제품 표시를 특정할 수 없어요. 빼기 또는 모르겠어요를 골라 주세요.', style: T.c12m),
       const SizedBox(height: 12),
       Wrap(spacing: 8, runSpacing: 8, children: [
@@ -994,6 +1001,10 @@ bool _canConfirmMock(Json item) {
       (item['allowed'] as List? ?? const []).contains('label_checked_ok') &&
       checks.every((check) => check is Map && check['type'] == 'label_unchecked');
 }
+
+/// 장보기로 넘어간 재료인지(#429). 서버가 '표시 확인했어요'를 허용하지 않는다.
+bool labelToBuy(Json item) => (item['checks'] as List? ?? const [])
+    .any((check) => check is Map && check['type'] == 'label_unchecked' && check['to_buy'] == true);
 
 /// 성분표에서 찾아볼 알레르기 안내(R3 PR 277: label_unchecked의 check_allergens, 예: 국간장 → 밀).
 /// 제품에 따라 원재료로 들어 있을 수 있다는 안내일 뿐이라 함유로 단정하거나 확인 완료로 쓰지 않는다. 없으면 null.

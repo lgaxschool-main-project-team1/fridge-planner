@@ -179,3 +179,52 @@ def test_family_ids_never_clear_an_unknown_allergy(verified_catalog):
     result = tools.recheck_plan("C001", 1, unknown, checked)
     assert result["needs_confirmation"]
     assert all("label_checked_ok" not in item["allowed"] for item in result["needs_confirmation"])
+
+
+@pytest.mark.parametrize("forged", [False, True])
+def test_ingredient_still_to_buy_cannot_be_label_confirmed(verified_catalog, forged):
+    """#429: no package exists yet, so a parent cannot confirm its label."""
+    tools = R3MenuTools(verified_catalog)
+    conditions = _family_conditions(verified_catalog, JOB, 2, allergies=["땅콩"])
+    ids = conditions["current_product_ids"]
+    checked = confirmations(tools, conditions)
+    at_home = tools.recheck_plan("C001", 1, conditions, checked)
+    target = _label_items(at_home)[0]["ingredient_id"]
+    assert all("label_checked_ok" in item["allowed"] for item in _label_items(at_home))
+
+    presence = [
+        {**row, "present": False} if row["ingredient_id"] == target else row for row in checked
+    ]
+    result = tools.recheck_plan("C001", 1, conditions, presence)
+    items = {item["ingredient_id"]: item for item in _label_items(result)}
+    assert items[target]["allowed"] == ["exclude", "unresolved"]
+    assert items[target]["to_buy"] is True
+    assert all(
+        "label_checked_ok" in item["allowed"] and "to_buy" not in item
+        for ingredient_id, item in items.items()
+        if ingredient_id != target
+    )
+
+    proofs = {
+        decl.family_proof_id(ids[i]): {
+            "product_id": ids[i],
+            "ingredient_id": i,
+            "status": "confirmed",
+            "allergens": [],
+        }
+        for i in items
+    }
+    answers = [_answer(i, ids[i]) for i in items if forged or i != target]
+    if forged:
+        # An answer to a wait saved before this rule must not pass either.
+        with pytest.raises(ValueError):
+            tools.apply_ingredient_resolutions(
+                conditions, result, answers, current_product_ids=ids, label_proofs=proofs
+            )
+        return
+    applied = tools.apply_ingredient_resolutions(
+        conditions, result, answers, current_product_ids=ids, label_proofs=proofs
+    )
+    assert applied["unresolved_ingredient_ids"] == [target]
+    final = tools.recheck_plan("C001", 1, applied["conditions"], presence, recheck_count=1)
+    assert final["ok"] is False

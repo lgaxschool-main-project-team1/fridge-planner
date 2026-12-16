@@ -264,4 +264,38 @@ void main() {
     expect(items['oil']['proof_id'], 'family-proof:$oil');
     expect(items['sugar']['resolution'], 'unresolved');
   });
+
+  testWidgets('아직 사지 않은 재료는 표시 확인을 고를 수 없고 묶음 확인에서도 빠진다', (tester) async {
+    Json family(String id) => _item(id, 'family:00000000-0000-4000-8000-0000000000aa:$id:p2', null);
+    final toBuy = {
+      ...family('soy_sauce'),
+      'allowed': ['exclude', 'unresolved'],
+      'checks': [
+        {
+          'type': 'label_unchecked',
+          'product_id': 'family:00000000-0000-4000-8000-0000000000aa:soy_sauce:p2',
+          'to_buy': true,
+        },
+      ],
+    };
+    final (backend, _) = await _open(tester, [toBuy, family('oil'), family('sugar')]);
+
+    expect(find.textContaining('아직 사지 않은 재료라'), findsOneWidget);
+    expect(find.textContaining('제품 family:'), findsNothing);
+    expect(find.text('부모가 직접 확인'), findsNWidgets(2));
+    expect(find.text('표시 확인했어요 · 괜찮아요'), findsNWidgets(2));
+
+    await tester.tap(find.text('남은 재료 모두 표시 확인했어요 (2개)'));
+    await tester.pump();
+    // 살 재료가 미응답이면 보낼 수 없다.
+    expect(find.text('모든 재료를 골라 주세요'), findsOneWidget);
+    await tester.tap(find.text('이 재료 빼기').first);
+    await tester.pump();
+    await tester.tap(find.text('확인 보내기'));
+    await tester.pump();
+    expect(
+      [for (final item in backend.sent!['items'] as List) item['resolution']],
+      ['exclude', 'label_checked_ok', 'label_checked_ok'],
+    );
+  });
 }
