@@ -738,6 +738,17 @@ class _Top3 extends StatelessWidget {
     // 로그인 부모용은 12/14 제출 시연에서 숨긴다(#360 지훈님 결정). 스위치를 켠 빌드에서만 보인다.
     final mock = m.backend.isMock;
     final more = mock || (menuMoreLiveEnabled && m.session.isParent);
+    // '추천 메뉴 더 보기'를 켠 빌드에서도 같은 제목과 승인 조건 안내를 쓴다(#411).
+    final title = opts.every(needsFamilyCheck)
+        ? '$familyCheckLabel ${opts.length}개'
+        : opts.length >= 3
+            ? '추천 메뉴 TOP 3'
+            : '추천 메뉴 ${opts.length}개';
+    final checkHint = !opts.any(needsFamilyCheck)
+        ? null
+        : opts.every(needsFamilyCheck)
+            ? '아직 일반 추천이 없어요. 메뉴를 고르면 승인 전에 확인할 항목을 안내해 드려요.'
+            : '메뉴를 고르면 승인 전에 확인할 항목을 안내해 드려요.';
     return CardBox(
       padding: EdgeInsets.fromLTRB(20, more ? 11 : 20, 20, 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -745,7 +756,7 @@ class _Top3 extends StatelessWidget {
           Row(children: [
             // Flexible+Spacer는 남는 폭을 반씩 나눠 제목이 잘린다: 제목이 남는 폭을 모두 쓰게 Expanded로 둔다.
             Expanded(
-              child: Text(opts.length >= 3 ? '추천 메뉴 TOP 3' : '추천 메뉴 ${opts.length}개',
+              child: Text(title,
                   maxLines: 1, overflow: TextOverflow.ellipsis, style: T.s(17, 25.5, w: FontWeight.w700)),
             ),
             Tap(
@@ -770,27 +781,15 @@ class _Top3 extends StatelessWidget {
             const SizedBox(width: 6),
             SourceBadge(mock ? SourceKind.mock : SourceKind.live),
           ]),
+          if (checkHint != null) Text(checkHint, style: T.c12m),
         ] else ...[
           Row(children: [
-            Text(
-                opts.every(needsFamilyCheck)
-                    ? '$familyCheckLabel ${opts.length}개'
-                    : opts.length >= 3
-                        ? '추천 메뉴 TOP 3'
-                        : '추천 메뉴 ${opts.length}개',
-                style: T.s(17, 25.5, w: FontWeight.w700)),
+            Text(title, style: T.s(17, 25.5, w: FontWeight.w700)),
             const Spacer(),
             SourceBadge(m.backend.isMock ? SourceKind.mock : SourceKind.live),
           ]),
           if (challenge != null) ...[const SizedBox(height: 4), Text(_challengeLine(challenge), style: T.c12m)],
-          if (opts.any(needsFamilyCheck)) ...[
-            const SizedBox(height: 4),
-            Text(
-                opts.every(needsFamilyCheck)
-                    ? '아직 일반 추천이 없어요. 고른 뒤 제품 표시를 확인해야 승인할 수 있어요.'
-                    : '$familyCheckLabel는 제품 표시를 확인해야 승인할 수 있어요.',
-                style: T.c12m),
-          ],
+          if (checkHint != null) ...[const SizedBox(height: 4), Text(checkHint, style: T.c12m)],
         ],
         const SizedBox(height: 8),
         for (var i = 0; i < opts.length; i++)

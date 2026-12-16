@@ -30,6 +30,7 @@ from app.planning.menu_class import (
     CUISINES,
     MAIN_INGREDIENTS,
     ROLES,
+    ingredient_kinds,
     is_staple_soup,
     vegetable_forms,
 )
@@ -206,6 +207,20 @@ def _stock_gap(item):
     return len(item["stock"]["missing"]) + len(item["stock"]["unknown"])
 
 
+# Same food, different spelling only; wider synonyms would merge different menus (#417).
+_SEARCH_SPELLINGS = (("계란", "달걀"), ("쇠고기", "소고기"))
+# Seasonings and water/stock sit in most menus, so they would flood an ingredient search.
+_SEARCH_SKIP_KINDS = frozenset({"양념·기름", "물·육수"})
+
+
+def _search_key(text: str) -> str:
+    """Menu search ignores spaces and spelling variants of the same food (#417)."""
+    key = re.sub(r"\s+", "", text).casefold()
+    for variant, canonical in _SEARCH_SPELLINGS:
+        key = key.replace(variant, canonical)
+    return key
+
+
 class R3MenuTools:
     def __init__(
         self,
@@ -321,10 +336,8 @@ class R3MenuTools:
         are menus already shown in this job (parent refresh); ``exhausted`` is true
         when menus pass the filters but every one of them was already shown.
 
-        ``conditions["confirmed_menus"]`` (menu ID to version, #386) marks candidates
-        ``family_confirmed`` and puts them first among favorites and among new menus;
-        the favorite/new-menu slots and recent-last rule stay. It never adds or drops
-        an eligible menu; missing records mean ``False`` ("확인 필요 후보").
+        ``family_confirmed`` is ``False`` ("확인 필요 후보") only when a candidate has an
+        open check; those go after the others among favorites and among new menus.
 
         ``stock`` (#348·#351, off until the graph passes it) is the fridge as the
         parent confirmed it: rows ``{ingredient_id, present}`` with ``present`` true,
@@ -473,10 +486,9 @@ class R3MenuTools:
             # Team cooked this version (verified); False for data-reviewed menus the
             # #375 switch adds, so A4·A7 can mark them "조리 확인 전".
             "cooking_confirmed": _cooking_confirmed(combo),
-            # #386: True only for this family's valid record of this version with no
-            # open check today. Anything else is shown as "확인 필요 후보".
-            "family_confirmed": not confirm
-            and cond.confirmed_menus.get(combo["combo_id"]) == combo["version"],
+            # Only risky or unclear items (allergy unknown, unchecked ingredient) need a
+            # check; registered allergies are already filtered out, so the rest is 일반 추천.
+            "family_confirmed": not confirm,
             "photo_targets": photo_targets,
             "manual_ingredients": [row for row in targets.values() if row not in photo_targets],
             "needs_confirmation": confirm,
@@ -1210,9 +1222,18 @@ class R3MenuTools:
         ]
         if not menus:
             return {**result, "status": "no_menu"}
-        text = query.strip() if isinstance(query, str) else ""
+        text = _search_key(query) if isinstance(query, str) else ""
         if text:
-            menus = [c for c in menus if text in c["name"]]
+            menus = [
+                c
+                for c in menus
+                if text in _search_key(c["name"])
+                or any(
+                    text in _search_key(i["name"])
+                    for i in c["ingredients"]
+                    if ingredient_kinds().get(i["ingredient_id"]) not in _SEARCH_SKIP_KINDS
+                )
+            ]
         if food_group is not None:
             menus = [c for c in menus if MAIN_FOOD_GROUPS.get(c["main_category"]) == food_group]
         if child_split is not None:
@@ -1246,8 +1267,10 @@ class R3MenuTools:
             items = [item for item in items if item["favorite"]]
             if not items:
                 return {**result, "status": "not_found"}
+        # #422 R2 review: menus named after the search come before ingredient-only matches.
         items.sort(
             key=lambda item: (
+                bool(text) and text not in _search_key(item["name"]),
                 sort_by == "favorites_first" and not item["favorite"],
                 item["name"],
                 item["menu_id"],
@@ -1495,6 +1518,8 @@ class R3MenuTools:
             "adult": finishes.get("adult") or [],
             "child": finishes.get("child") or [],
             "split": split,
+            # Beginner guide next to the original steps (recipe_guides.py); null when none.
+            "guide": combo.get("guide"),
         }
         return {
             **item,

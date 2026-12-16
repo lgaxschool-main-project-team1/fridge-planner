@@ -67,11 +67,12 @@ def test_next_month_plan_offers_menus(verified_catalog):
 def test_label_check_left_is_not_reported_as_no_menu(verified_catalog):
     # No confirmed labels: the parent only has to check them to get menus.
     tools = R3MenuTools(verified_catalog)
-    plan = tools.next_month_menu_plan(base_conditions(), summary())
+    cond = base_conditions(allergies=["땅콩"])  # labels are read for what the family avoids
+    plan = tools.next_month_menu_plan(cond, summary())
     assert plan["menus"] == []
     assert plan["status"] == "needs_confirmation"
     assert plan["held"] == {"needs_confirmation": 1, "excluded": 0}
-    assert tools.next_month_menu_plan(base_conditions(), summary())["menus"] == []
+    assert tools.next_month_menu_plan(cond, summary())["menus"] == []
 
 
 def test_known_allergy_excludes_every_menu(verified_catalog):

@@ -7356,5 +7356,333 @@
   "name": "애호박",
   "kind": "채소",
   "method": "rule"
+ },
+ {
+  "ingredient_id": "fs_25d3160ff5",
+  "name": "식용 꽃",
+  "kind": "채소",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_24aad4860e",
+  "name": "석류 원액",
+  "kind": "과일",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_c4d1a2cc79",
+  "name": "레시틴가루",
+  "kind": "양념·기름",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "kimchi",
+  "name": "배추김치",
+  "kind": "채소",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_ca7f2b2aac",
+  "name": "생청국장",
+  "kind": "두부·콩",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_fbd5d8459b",
+  "name": "김밥용 김",
+  "kind": "해조류",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_1b447e31c9",
+  "name": "굵게 다진 사과",
+  "kind": "과일",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_6cfcf6cf51",
+  "name": "다진 견과류",
+  "kind": "견과·씨앗",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_39f563aa87",
+  "name": "유 자청",
+  "kind": "양념·기름",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_df42895af5",
+  "name": "바나나식초",
+  "kind": "양념·기름",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_1c8c6d39cd",
+  "name": "돼지고기(목살)",
+  "kind": "육류",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_de60bf6ebc",
+  "name": "가다랑어장국",
+  "kind": "양념·기름",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_256b36db6d",
+  "name": "콩식용유",
+  "kind": "양념·기름",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_dc7967b49c",
+  "name": "울금가루",
+  "kind": "양념·기름",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_0d6a140652",
+  "name": "건조미역줄기",
+  "kind": "해조류",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_df626acf4a",
+  "name": "토마토페스트",
+  "kind": "양념·기름",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_745d6805f9",
+  "name": "토마토소스",
+  "kind": "양념·기름",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_79163127dc",
+  "name": "동치미",
+  "kind": "채소",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_cb6ba5f69e",
+  "name": "국수",
+  "kind": "곡류·면·떡",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_e54cbf4bc7",
+  "name": "소금물",
+  "kind": "물·육수",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_19eaae54e6",
+  "name": "훈제오리 가슴살",
+  "kind": "가공육",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_1b44ba3f65",
+  "name": "찬물",
+  "kind": "물·육수",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_71deb96319",
+  "name": "냉동 곤약",
+  "kind": "곡류·면·떡",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_c4c579d4a0",
+  "name": "채 썬 양파",
+  "kind": "채소",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_189eb14b02",
+  "name": "납작 썬 마늘",
+  "kind": "채소",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_5b70dff384",
+  "name": "채소 육수",
+  "kind": "물·육수",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_1503214c38",
+  "name": "통밀가루",
+  "kind": "곡류·면·떡",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_6308e121ef",
+  "name": "간 마늘",
+  "kind": "채소",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_70c0479be8",
+  "name": "건취나물",
+  "kind": "채소",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_12562b1cd6",
+  "name": "불린 곤약쌀",
+  "kind": "곡류·면·떡",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_061db80022",
+  "name": "시판 크루통",
+  "kind": "곡류·면·떡",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_ac96603798",
+  "name": "겉절이 양념",
+  "kind": "양념·기름",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_d32c6aac2d",
+  "name": "찐 감자",
+  "kind": "채소",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_c8d5c73ffd",
+  "name": "보리된장",
+  "kind": "양념·기름",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_bb6c3b89ba",
+  "name": "소고기(홍두깨살)",
+  "kind": "육류",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_7f5cffd658",
+  "name": "요리술",
+  "kind": "양념·기름",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_c506313d45",
+  "name": "무청시래기 불린 것",
+  "kind": "채소",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_1afb021603",
+  "name": "파프리카(빨강)",
+  "kind": "채소",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_90f64c46b8",
+  "name": "파프리카(노랑)",
+  "kind": "채소",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_2527e4212b",
+  "name": "블랙타이거새우",
+  "kind": "해산물",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_86636bfadd",
+  "name": "소고기(샤브샤브용)",
+  "kind": "육류",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15"
  }
 ]

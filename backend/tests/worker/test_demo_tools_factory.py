@@ -26,6 +26,7 @@ def demo():
 
 
 def run_to_resolve(monkeypatch, tools_module, catalog, allergies):
+    # Labels are read for what the family avoids, so label-flow tests use a 땅콩 family.
     job = ClaimedJob(str(uuid4()), str(uuid4()), "dinner_plan", 2, {})
     monkeypatch.setattr(tools_module, "_dinner_catalog", lambda: catalog)
     monkeypatch.setattr(
@@ -97,7 +98,7 @@ def label_answers(pending):
 
 
 def test_demo_proofs_let_the_dinner_plan_reach_approval(monkeypatch, demo, verified_catalog):
-    record, reply = run_to_resolve(monkeypatch, demo, verified_catalog, [])
+    record, reply = run_to_resolve(monkeypatch, demo, verified_catalog, ["땅콩"])
     assert record.pending["kind"] == "resolve_ingredients"
     assert {item["ingredient_id"] for item in record.pending["items"]} <= set(
         demo.MOCK_PRODUCT_ALLERGENS
@@ -116,7 +117,7 @@ def test_demo_proofs_let_the_dinner_plan_reach_approval(monkeypatch, demo, verif
 
 
 def test_default_factory_still_holds_without_proofs(monkeypatch, demo, verified_catalog):
-    record, reply = run_to_resolve(monkeypatch, tools_factory, verified_catalog, [])
+    record, reply = run_to_resolve(monkeypatch, tools_factory, verified_catalog, ["땅콩"])
     # No current product: the label check is not offered at all (#186).
     for item in record.pending["items"]:
         assert "label_checked_ok" not in item["allowed"]
@@ -145,7 +146,7 @@ def test_registered_allergen_excludes_the_menu_before_any_proof(
 def test_allergy_registered_while_waiting_is_not_bypassed_by_demo_proofs(
     monkeypatch, demo, verified_catalog
 ):
-    allergies = []
+    allergies = ["땅콩"]
     record, reply = run_to_resolve(monkeypatch, demo, verified_catalog, allergies)
     assert record.pending["kind"] == "resolve_ingredients"
 
@@ -175,7 +176,7 @@ def test_mock_proofs_cover_every_processed_ingredient_of_the_demo_menu(demo):
 
 
 def test_demo_rejects_hash_from_an_earlier_label(monkeypatch, demo, verified_catalog):
-    record, reply = run_to_resolve(monkeypatch, demo, verified_catalog, [])
+    record, reply = run_to_resolve(monkeypatch, demo, verified_catalog, ["땅콩"])
     answers = label_answers(record.pending)
     monkeypatch.setattr(demo, "MOCK_LABEL_REVISION", 2)
 
@@ -201,7 +202,7 @@ def test_demo_products_and_proofs_share_same_mock_source(demo, verified_catalog)
 
 
 def test_demo_holds_when_displayed_hash_is_omitted(monkeypatch, demo, verified_catalog):
-    record, reply = run_to_resolve(monkeypatch, demo, verified_catalog, [])
+    record, reply = run_to_resolve(monkeypatch, demo, verified_catalog, ["땅콩"])
     answers = label_answers(record.pending)
     answers["items"][0].pop("label_hash")
 
@@ -225,7 +226,7 @@ def test_legacy_label_confirmation_still_checks_product_proof(
         return context
 
     monkeypatch.setattr(demo.DemoDinnerPlanTools, "load_label_context", load_legacy_context)
-    record, reply = run_to_resolve(monkeypatch, demo, verified_catalog, [])
+    record, reply = run_to_resolve(monkeypatch, demo, verified_catalog, ["땅콩"])
 
     assert record.pending["kind"] == "resolve_ingredients"
     assert all(

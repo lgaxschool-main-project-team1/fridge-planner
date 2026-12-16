@@ -77,8 +77,12 @@ class DemoDinnerPlanTools(DinnerPlanTools):
         product = _demo_substitute()
         return product if product["product_id"] == product_id else None
 
-    def load_label_context(self, household_id: str, ingredient_ids: list[str]) -> dict[str, Any]:
-        context = super().load_label_context(household_id, ingredient_ids)
+    def load_label_context(
+        self, household_id: str, ingredient_ids: list[str], *, profile_version: int | None = None
+    ) -> dict[str, Any]:
+        context = super().load_label_context(
+            household_id, ingredient_ids, profile_version=profile_version
+        )
         for ingredient_id in ingredient_ids:
             if ingredient_id not in MOCK_PRODUCT_ALLERGENS:
                 continue

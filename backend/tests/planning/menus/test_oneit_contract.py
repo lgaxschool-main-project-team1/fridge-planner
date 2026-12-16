@@ -152,7 +152,7 @@ def test_a8_label_must_match_current_product_and_cannot_clear_allergy_unknown(ve
     tools = R3MenuTools(verified_catalog)
     labels = all_labels(verified_catalog)
     wanted = labels.pop("soy_sauce")
-    conditions = confirmed_conditions(verified_catalog, product_labels=labels)
+    conditions = confirmed_conditions(verified_catalog, product_labels=labels, allergies=["땅콩"])
     checked = confirmations(tools, conditions)
     result = tools.recheck_plan("C001", 1, conditions, checked)
     choice = {
@@ -511,7 +511,7 @@ def test_a8_label_item_names_the_current_product(verified_catalog):
     tools = R3MenuTools(verified_catalog)
     labels = all_labels(verified_catalog)
     labels.pop("soy_sauce")
-    conditions = confirmed_conditions(verified_catalog, product_labels=labels)
+    conditions = confirmed_conditions(verified_catalog, product_labels=labels, allergies=["땅콩"])
     checked = confirmations(tools, conditions)
 
     item = tools.recheck_plan("C001", 1, conditions, checked)["needs_confirmation"][0]

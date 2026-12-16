@@ -69,7 +69,7 @@ void main() {
     expect(find.text(familyCheckLabel), findsNWidgets(3));
     expect(find.text('확인 필요 후보 1'), findsOneWidget);
     expect(find.textContaining('알레르기 확인'), findsNothing);
-    expect(find.textContaining('제품 표시를 확인해야'), findsOneWidget);
+    expect(find.text('메뉴를 고르면 승인 전에 확인할 항목을 안내해 드려요.'), findsOneWidget);
 
     await tester.tap(find.text('닭고기 채소볶음').last);
     await tester.pump(const Duration(milliseconds: 50));
@@ -84,8 +84,34 @@ void main() {
     await _pump(tester, m, const TodayScreen());
 
     expect(find.text('확인 필요 후보 2개'), findsOneWidget);
-    expect(find.textContaining('아직 일반 추천이 없어요'), findsOneWidget);
+    expect(find.text('아직 일반 추천이 없어요. 메뉴를 고르면 승인 전에 확인할 항목을 안내해 드려요.'), findsOneWidget);
     expect(find.textContaining('추천 메뉴'), findsNothing);
+  });
+
+  testWidgets('추천 메뉴 더 보기를 켠 빌드도 같은 제목과 승인 조건 안내를 쓴다(#411)', (tester) async {
+    menuMoreLiveEnabled = true;
+    addTearDown(() => menuMoreLiveEnabled = false);
+    final m = await _model('choose_menu', [_menu('c1', '칠곡석류국수', false), _menu('c2', '함초 냉이 국수'), _menu('c3', '산채쌀파스타')]);
+    addTearDown(m.dispose);
+    await _pump(tester, m, const TodayScreen());
+
+    expect(find.text('추천 메뉴 더 보기'), findsOneWidget);
+    expect(find.text('확인 필요 후보 3개'), findsOneWidget);
+    expect(find.text('추천 메뉴 TOP 3'), findsNothing);
+    expect(find.text('아직 일반 추천이 없어요. 메뉴를 고르면 승인 전에 확인할 항목을 안내해 드려요.'), findsOneWidget);
+  });
+
+  testWidgets('추천 메뉴 더 보기를 켠 빌드에서 일반 추천과 확인 필요 후보가 섞여도 같은 안내를 쓴다(#423)', (tester) async {
+    menuMoreLiveEnabled = true;
+    addTearDown(() => menuMoreLiveEnabled = false);
+    final m = await _model('choose_menu', [_menu('c1', '새우 두부 계란찜', false), _menu('c2', '닭고기 채소볶음', true), _menu('c3', '두부 채소 카레', true)]);
+    addTearDown(m.dispose);
+    await _pump(tester, m, const TodayScreen());
+
+    expect(find.text('추천 메뉴 더 보기'), findsOneWidget);
+    expect(find.text('추천 메뉴 TOP 3'), findsOneWidget);
+    expect(find.text('메뉴를 고르면 승인 전에 확인할 항목을 안내해 드려요.'), findsOneWidget);
+    expect(find.textContaining('아직 일반 추천이 없어요'), findsNothing);
   });
 
   testWidgets('대체 메뉴도 확인 필요 후보를 표시한다', (tester) async {

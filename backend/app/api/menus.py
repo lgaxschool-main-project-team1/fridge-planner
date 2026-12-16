@@ -153,11 +153,48 @@ class RecipeSplit(BaseModel):
     instruction: str
 
 
+class GuideTerm(BaseModel):
+    word: str
+    text: str
+
+
+class GuideStep(BaseModel):
+    no: int
+    title: str | None
+    text: str
+    cues: list[str]
+    terms: list[GuideTerm]
+
+
+class GuideSteps(BaseModel):
+    common: list[GuideStep]
+    adult: list[GuideStep]
+    child: list[GuideStep]
+
+
+class GuideSource(BaseModel):
+    name: str
+    url: str
+
+
+class RecipeGuide(BaseModel):
+    """Beginner guide (recipe_guides.py); the original step text stays in RecipeSteps."""
+
+    tools: list[str]
+    before_start: list[str]
+    steps: GuideSteps
+    tip: str | None
+    rewritten: bool
+    method: str
+    sources: list[GuideSource]
+
+
 class RecipeSteps(BaseModel):
     common: list[RecipeStep]
     adult: list[RecipeStep]
     child: list[RecipeStep]
     split: RecipeSplit | None
+    guide: RecipeGuide | None = None
 
 
 class ReviewedMenuDetail(ReviewedMenu):

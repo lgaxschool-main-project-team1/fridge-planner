@@ -24,6 +24,10 @@ services:
       ONEEAT_JOB_READER: ${ONEEAT_JOB_READER:-memory}
       # A0 fridge photo -> stock suggestions (#370). Off for the 12/14 demo.
       ONEEAT_STOCK_SCAN: ${ONEEAT_STOCK_SCAN:-off}
+      # #125 (가) fridge video import and stock without the 24-hour window. Default off;
+      # ONEEAT_STOCK_NO_EXPIRY must match the Worker.
+      ONEEAT_STOCK_VIDEO: ${ONEEAT_STOCK_VIDEO:-off}
+      ONEEAT_STOCK_NO_EXPIRY: ${ONEEAT_STOCK_NO_EXPIRY:-off}
       # Dinner menu pool (PM, 12/11): on adds data-reviewed main menus. Same value as Worker.
       ONEEAT_DINNER_REVIEWED_MENUS: ${ONEEAT_DINNER_REVIEWED_MENUS:-off}
       # Recipe step voice (#398): Gemini TTS of reviewed step text. Off until R5·R6 approve.

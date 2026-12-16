@@ -1674,6 +1674,15 @@
     "note": "식품안전나라 레시피에서 추가, 두 모델의 알레르기 판정 합집합"
   },
   {
+    "ingredient_id": "fs_1afb021603",
+    "name": "파프리카(빨강)",
+    "allergens": [],
+    "processed": true,
+    "food_group": "미확인",
+    "allergens_reviewed": false,
+    "note": "식품안전나라 레시피에서 추가, 이름 기반 알레르기 추정"
+  },
+  {
     "ingredient_id": "fs_1b2e1271d8",
     "name": "판젤라틴",
     "allergens": [
@@ -1684,6 +1693,25 @@
     "allergens_reviewed": false,
     "allergens_source": "ai_dual_review",
     "note": "식품안전나라 레시피에서 추가, 두 모델의 알레르기 판정 합집합"
+  },
+  {
+    "ingredient_id": "fs_1b447e31c9",
+    "name": "굵게 다진 사과",
+    "allergens": [],
+    "processed": true,
+    "food_group": "미확인",
+    "allergens_reviewed": false,
+    "allergens_source": "ai_dual_review",
+    "note": "식품안전나라 레시피에서 추가, 두 모델의 알레르기 판정 합집합"
+  },
+  {
+    "ingredient_id": "fs_1b44ba3f65",
+    "name": "찬물",
+    "allergens": [],
+    "processed": true,
+    "food_group": "미확인",
+    "allergens_reviewed": false,
+    "note": "식품안전나라 레시피에서 추가, 이름 기반 알레르기 추정"
   },
   {
     "ingredient_id": "fs_1b4bd2bb69",
@@ -1810,6 +1838,17 @@
     "allergens_reviewed": false,
     "allergens_source": "ai_dual_review",
     "note": "식품안전나라 레시피에서 추가, 두 모델의 알레르기 판정 합집합"
+  },
+  {
+    "ingredient_id": "fs_1c8c6d39cd",
+    "name": "돼지고기(목살)",
+    "allergens": [
+      "돼지고기"
+    ],
+    "processed": true,
+    "food_group": "미확인",
+    "allergens_reviewed": false,
+    "note": "식품안전나라 레시피에서 추가, 이름 기반 알레르기 추정"
   },
   {
     "ingredient_id": "fs_1c9495375d",
@@ -3401,6 +3440,16 @@
   {
     "ingredient_id": "fs_39ae95ac1f",
     "name": "라디치오",
+    "allergens": [],
+    "processed": true,
+    "food_group": "미확인",
+    "allergens_reviewed": false,
+    "allergens_source": "ai_dual_review",
+    "note": "식품안전나라 레시피에서 추가, 두 모델의 알레르기 판정 합집합"
+  },
+  {
+    "ingredient_id": "fs_39f563aa87",
+    "name": "유 자청",
     "allergens": [],
     "processed": true,
     "food_group": "미확인",
@@ -7415,6 +7464,17 @@
     "note": "식품안전나라 레시피에서 추가, 두 모델의 알레르기 판정 합집합"
   },
   {
+    "ingredient_id": "fs_86636bfadd",
+    "name": "소고기(샤브샤브용)",
+    "allergens": [
+      "쇠고기"
+    ],
+    "processed": true,
+    "food_group": "미확인",
+    "allergens_reviewed": false,
+    "note": "식품안전나라 레시피에서 추가, 이름 기반 알레르기 추정"
+  },
+  {
     "ingredient_id": "fs_86cd72e791",
     "name": "건곤드레나물",
     "allergens": [],
@@ -7921,6 +7981,15 @@
     "allergens_reviewed": false,
     "allergens_source": "ai_dual_review",
     "note": "식품안전나라 레시피에서 추가, 두 모델의 알레르기 판정 합집합"
+  },
+  {
+    "ingredient_id": "fs_90f64c46b8",
+    "name": "파프리카(노랑)",
+    "allergens": [],
+    "processed": true,
+    "food_group": "미확인",
+    "allergens_reviewed": false,
+    "note": "식품안전나라 레시피에서 추가, 이름 기반 알레르기 추정"
   },
   {
     "ingredient_id": "fs_9151baf767",
@@ -8803,16 +8872,6 @@
     "note": "식품안전나라 레시피에서 추가, 두 모델의 알레르기 판정 합집합"
   },
   {
-    "ingredient_id": "fs_a129275bd2",
-    "name": "불린 무청시래기",
-    "allergens": [],
-    "processed": true,
-    "food_group": "미확인",
-    "allergens_reviewed": false,
-    "allergens_source": "ai_dual_review",
-    "note": "식품안전나라 레시피에서 추가, 두 모델의 알레르기 판정 합집합"
-  },
-  {
     "ingredient_id": "fs_a14257bc02",
     "name": "돼지고기(삼겹살)",
     "allergens": [
@@ -9380,6 +9439,20 @@
     "ingredient_id": "fs_ac37fcae3a",
     "name": "2배 양조식초",
     "allergens": [],
+    "processed": true,
+    "food_group": "미확인",
+    "allergens_reviewed": false,
+    "allergens_source": "ai_dual_review",
+    "note": "식품안전나라 레시피에서 추가, 두 모델의 알레르기 판정 합집합"
+  },
+  {
+    "ingredient_id": "fs_ac96603798",
+    "name": "겉절이 양념",
+    "allergens": [
+      "대두",
+      "밀",
+      "새우"
+    ],
     "processed": true,
     "food_group": "미확인",
     "allergens_reviewed": false,
@@ -10207,6 +10280,17 @@
     "note": "식품안전나라 레시피에서 추가, 두 모델의 알레르기 판정 합집합"
   },
   {
+    "ingredient_id": "fs_bb6c3b89ba",
+    "name": "소고기(홍두깨살)",
+    "allergens": [
+      "쇠고기"
+    ],
+    "processed": true,
+    "food_group": "미확인",
+    "allergens_reviewed": false,
+    "note": "식품안전나라 레시피에서 추가, 이름 기반 알레르기 추정"
+  },
+  {
     "ingredient_id": "fs_bb918ef827",
     "name": "피쉬소스",
     "allergens": [],
@@ -10781,6 +10865,16 @@
     "allergens": [
       "대두"
     ],
+    "processed": true,
+    "food_group": "미확인",
+    "allergens_reviewed": false,
+    "allergens_source": "ai_dual_review",
+    "note": "식품안전나라 레시피에서 추가, 두 모델의 알레르기 판정 합집합"
+  },
+  {
+    "ingredient_id": "fs_c506313d45",
+    "name": "무청시래기 불린 것",
+    "allergens": [],
     "processed": true,
     "food_group": "미확인",
     "allergens_reviewed": false,
@@ -12360,6 +12454,18 @@
     "note": "식품안전나라 레시피에서 추가, 두 모델의 알레르기 판정 합집합"
   },
   {
+    "ingredient_id": "fs_df626acf4a",
+    "name": "토마토페스트",
+    "allergens": [
+      "토마토"
+    ],
+    "processed": true,
+    "food_group": "미확인",
+    "allergens_reviewed": false,
+    "allergens_source": "ai_dual_review",
+    "note": "식품안전나라 레시피에서 추가, 두 모델의 알레르기 판정 합집합"
+  },
+  {
     "ingredient_id": "fs_dfb363998a",
     "name": "다진마늘",
     "allergens": [],
@@ -12664,6 +12770,15 @@
     "allergens_reviewed": false,
     "allergens_source": "ai_dual_review",
     "note": "식품안전나라 레시피에서 추가, 두 모델의 알레르기 판정 합집합"
+  },
+  {
+    "ingredient_id": "fs_e54cbf4bc7",
+    "name": "소금물",
+    "allergens": [],
+    "processed": true,
+    "food_group": "미확인",
+    "allergens_reviewed": false,
+    "note": "식품안전나라 레시피에서 추가, 이름 기반 알레르기 추정"
   },
   {
     "ingredient_id": "fs_e5c05adf80",
