@@ -764,7 +764,7 @@ class _ResolveViewState extends State<ResolveView> {
     final bulk = items.where((item) {
       final (product, hash) = _labelIdentity(item);
       return hash != null && hashesByProduct[product]?.length == 1 &&
-          _canConfirmMock(item) && !_res.containsKey(item['ingredient_id']);
+          _canConfirmMock(item) && !_needsOwnLabelCheck(item) && !_res.containsKey(item['ingredient_id']);
     }).toList();
     final unanswered = items.where((item) => !_res.containsKey(item['ingredient_id']));
     final bulkChoices = [
@@ -772,7 +772,10 @@ class _ResolveViewState extends State<ResolveView> {
       (
         'label_checked_ok',
         '남은 재료 모두 표시 확인했어요',
-        unanswered.where(_canDeclareLabel).map((item) => item['ingredient_id'] as String).toList(),
+        unanswered
+            .where((item) => _canDeclareLabel(item) && !_needsOwnLabelCheck(item))
+            .map((item) => item['ingredient_id'] as String)
+            .toList(),
       ),
       for (final (value, label) in const [
         ('exclude', '남은 재료 모두 빼기'),
@@ -787,6 +790,11 @@ class _ResolveViewState extends State<ResolveView> {
               .toList(),
         ),
     ].where((choice) => choice.$3.length > 1).toList();
+    // 성분표에서 찾아볼 알레르기가 있는 재료는 묶음 표시 확인에서 빼고 하나씩 고른다(#419 R5 결정).
+    final ownCheck = [
+      for (final item in unanswered)
+        if ((_canDeclareLabel(item) || _canConfirmMock(item)) && _needsOwnLabelCheck(item)) ingredientCheckLabelOf(item),
+    ];
     final ready = items.isNotEmpty && items.every((item) => _res.containsKey(item['ingredient_id']));
     final canSendBulk = bulk.isNotEmpty &&
         _res.values.every((value) => value == 'label_checked_ok') &&
@@ -796,7 +804,8 @@ class _ResolveViewState extends State<ResolveView> {
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
           Text('마지막으로 확인해 주세요', style: T.t22),
           const SizedBox(height: 6),
-          Text('제품 포장의 표시를 직접 보고 골라 주세요. 등록된 알레르기 재료는 여기서 해제할 수 없어요.', style: T.c13m),
+          // 제품 표시 확인 안내는 화면 위에 한 번만 둔다(#419). 재료 카드에는 재료와 찾아볼 알레르기만 남긴다.
+          Text('집에 있는 제품 포장의 원재료·알레르기 표시를 보고 골라 주세요. 등록된 알레르기 재료는 여기서 해제할 수 없어요.', style: T.c13m),
           const SizedBox(height: 16),
           if (bulkChoices.isNotEmpty) ...[
             Text('아직 고르지 않은 재료에만 적용해요.', style: T.c13m),
@@ -816,6 +825,11 @@ class _ResolveViewState extends State<ResolveView> {
               ),
               const SizedBox(height: 8),
             ],
+          ],
+          if (ownCheck.isNotEmpty && (bulkChoices.isNotEmpty || bulk.isNotEmpty)) ...[
+            Text('성분표에서 찾아볼 알레르기가 있는 재료는 묶음에 넣지 않았어요. 하나씩 골라 주세요: ${ownCheck.join(' · ')}',
+                style: T.s(13, 19, w: FontWeight.w600, c: C.ink2)),
+            const SizedBox(height: 8),
           ],
           for (final group in groups.values) ...[_productCard(group), const SizedBox(height: 12)],
           if (bulk.isNotEmpty && !canSendBulk) ...[
@@ -865,17 +879,11 @@ class _ResolveViewState extends State<ResolveView> {
   Widget _productCard(List<Json> items) {
     final (product, _) = _labelIdentity(items.first);
     final mock = product?.startsWith('mock:') == true;
-    // 아직 사지 않은 재료는 볼 포장이 없어 '집에 있는 제품' 안내를 보이지 않는다(#429).
-    final family = product?.startsWith('family:') == true && !items.every(labelToBuy);
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (family) ...[
-          Text('부모가 직접 확인', style: T.s(13, 19, w: FontWeight.w600, c: C.ink2)),
-          Text('집에 있는 제품 포장의 원재료·알레르기 표시를 보고 골라 주세요.', style: T.c12m),
-          const SizedBox(height: 8),
-        ] else if (product != null && !product.startsWith('family:')) ...[
+        // 제품 ID(mock:oil 등)는 내부 값이라 보여 주지 않는다(#419). 가족 제품은 화면 위 안내 한 줄로 충분하다.
+        if (product != null && !product.startsWith('family:')) ...[
           if (mock) const SourceBadge(SourceKind.teamMock, text: 'Mock 성분표'),
-          Text('제품 $product', style: T.t16),
           Text(
             mock ? '시연용 가상 제품의 성분표예요.' : '실제 제품 성분표 증빙 등록을 준비하고 있어요.',
             style: T.c12m,
@@ -895,6 +903,7 @@ class _ResolveViewState extends State<ResolveView> {
     final name = ingredientCheckLabelOf(item);
     final allowed = item['allowed'] as List? ?? const [];
     final (product, _) = _labelIdentity(item);
+    final family = product?.startsWith('family:') == true;
     final (background, foreground) = ingredientColors(name);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
@@ -909,7 +918,9 @@ class _ResolveViewState extends State<ResolveView> {
       ]),
       const SizedBox(height: 8),
       for (final check in (item['checks'] as List? ?? const []))
-        if (check is Map) Text('· ${_checkText(check)}', style: T.c13),
+        // 가족 제품의 '아직 확인하지 않았어요'는 화면 위 안내와 겹쳐 빼고, 그 밖의 확인 사유는 그대로 보인다.
+        if (check is Map && !(family && check['type'] == 'label_unchecked'))
+          Text('· ${_checkText(check)}', style: T.c13),
       if (checkAllergensText(item) case final hint?) ...[
         const SizedBox(height: 4),
         Text(hint, style: T.s(13, 19, w: FontWeight.w600, c: C.ink2)),
@@ -993,6 +1004,10 @@ bool _canDeclareLabel(Json item) {
       (item['allowed'] as List? ?? const []).contains('label_checked_ok') &&
       checks.every((check) => check is Map && check['type'] == 'label_unchecked');
 }
+
+/// 성분표에서 찾아볼 알레르기가 있는 재료(check_allergens 있음). 제품에 들어 있을 수 있는 성분 목록이며
+/// 가족 알레르기와 비교한 값은 아니다(#426 R6 리뷰). 묶음 확인에 넣지 않는다(#419).
+bool _needsOwnLabelCheck(Json item) => checkAllergensText(item) != null;
 
 bool _canConfirmMock(Json item) {
   final (product, _) = _labelIdentity(item);
