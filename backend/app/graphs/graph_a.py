@@ -159,7 +159,9 @@ class RecheckTools(Protocol):
         Raises ``ValueError`` when a label proof does not match the current product.
         """
 
-    def load_label_context(self, household_id: str, ingredient_ids: list[str]) -> dict[str, Any]:
+    def load_label_context(
+        self, household_id: str, ingredient_ids: list[str], *, profile_version: int | None = None
+    ) -> dict[str, Any]:
         """Return current product IDs, product facts and server-verified label proofs."""
 
 
@@ -270,6 +272,7 @@ def _resolution_items(needs: list[dict[str, Any]], names: dict[str, str]) -> lis
                     "facts_doubts",
                     "check_allergens",
                     "label_hash",
+                    "to_buy",
                 )
                 if key in need
             }
@@ -434,7 +437,7 @@ def build_graph_a(tools: GraphATools, checkpointer):
             "allergy_status": latest.get("allergy_status", "unknown"),
             "allergies": list(latest.get("allergies") or []),
         }
-        for field in ("servings", "required_exclusions", "confirmed_menus"):
+        for field in ("servings", "required_exclusions", "confirmed_menus", "profile_version"):
             if field in latest:
                 conditions[field] = latest[field]
             else:
@@ -593,7 +596,12 @@ def build_graph_a(tools: GraphATools, checkpointer):
 
     def _with_products(conditions: dict[str, Any], household_id: str, ids: list[str]):
         """Use the latest server product snapshot for every recheck."""
-        ctx = tools.load_label_context(household_id, ids)
+        version = conditions.get("profile_version")
+        ctx = (
+            tools.load_label_context(household_id, ids)
+            if version is None
+            else tools.load_label_context(household_id, ids, profile_version=version)
+        )
         current = dict(ctx.get("current_product_ids") or {})
         return {
             **conditions,
@@ -919,6 +927,11 @@ def build_graph_a(tools: GraphATools, checkpointer):
             "stage": "approve_plan",
             "result": {
                 "status": "approved",
+                **(
+                    {"_profile_version": conditions["profile_version"]}
+                    if "profile_version" in conditions
+                    else {}
+                ),
                 # Graph B start input (#87, R3 #91): what this final recheck serves.
                 **served,
                 **({"side_dishes": final["side_dishes"]} if final.get("side_dishes") else {}),
@@ -972,6 +985,11 @@ def build_graph_a(tools: GraphATools, checkpointer):
             return {"status": "held", "reason": "needs_confirmation"}
         return {
             "status": "substitute",
+            **(
+                {"_profile_version": conditions["profile_version"]}
+                if "profile_version" in conditions
+                else {}
+            ),
             "accepted": True,
             "product": summary,
             "menu": {"name": checked["name"]},

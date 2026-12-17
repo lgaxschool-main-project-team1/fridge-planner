@@ -1,0 +1,264 @@
+{
+  "sources": {
+    "mfds_6": {
+      "name": "식품의약품안전처 식중독 예방 6가지 방법",
+      "url": "https://www.mfds.go.kr/brd/m_827/view.do?seq=3609",
+      "quote": "손 씻기 흐르는 물에 비누로 30초 이상 씻기 / 구분 사용하기 날음식과 조리음식 구분 칼·도마 구분 사용 / 익혀먹기 육류 중심온도 75˚C(어패류는 85˚C) 1분 이상 익히기"
+    },
+    "mfds_hand": {
+      "name": "식품의약품안전처 여름철 식중독 예방 캠페인(손 씻기)",
+      "url": "https://www.mfds.go.kr/brd/m_827/view.do?seq=3609",
+      "quote": "흐르는 물에 비누로 30초 이상 손 씻기 조리 시작 전 식재료 바뀔 때 생고기·생선류 만진 후"
+    },
+    "mfds_egg": {
+      "name": "식품의약품안전처 안전한 김밥 조리 요령",
+      "url": "https://www.mfds.go.kr/brd/m_827/view.do?seq=3609",
+      "quote": "깨끗이 손 씻기 *달걀 취급 후 반드시 손 씻고 식재료 취급"
+    },
+    "fsgov_temp": {
+      "name": "미국 FoodSafety.gov 안전 최소 조리 온도표(2024-11-21 검토)",
+      "url": "https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures",
+      "quote": "Eggs / Raw eggs: Cook until yolk and white are firm. Fish: cook until flesh is no longer translucent and separates easily with a fork. Shrimp, lobster, crab, and scallops: Cook until flesh is pearly or white, and opaque. Clams, oysters, mussels: Cook until shells open during cooking."
+    },
+    "stdict": {
+      "name": "국립국어원 표준국어대사전",
+      "url": "https://stdict.korean.go.kr/",
+      "quote": "표제어 뜻풀이(데치다, 다지기, 깍둑썰기, 송송, 어슷썰기, 채, 반달썰기, 한소끔, 졸이다, 무치다, 버무리다, 고명, 부치다, 노릇하다, 은근히)"
+    },
+    "fsdb_245": {
+      "name": "식품안전나라 조리식품 레시피 DB 245번(계만두)",
+      "url": "https://www.foodsafetykorea.go.kr/api/openApiInfo.do?svc_no=COOKRCP01",
+      "quote": "찜기에 물과 마늘, 대파를 넣고 육수를 내면서 예열하다가 김이 오르면 말아놓은 계만두를 넣고 약 8분 정도 찐다."
+    },
+    "fsdb_242": {
+      "name": "식품안전나라 조리식품 레시피 DB 242번(닭가슴살말이)",
+      "url": "https://www.foodsafetykorea.go.kr/api/openApiInfo.do?svc_no=COOKRCP01",
+      "quote": "김 오른 찜기에 넣어서 25분간 찐다."
+    },
+    "fsdb_219": {
+      "name": "식품안전나라 조리식품 레시피 DB 219번(해물볶음밥)",
+      "url": "https://www.foodsafetykorea.go.kr/api/openApiInfo.do?svc_no=COOKRCP01",
+      "quote": "문어, 새우살, 주꾸미는 끓는 물에 살짝 데쳐 작게 자른다."
+    },
+    "fsdb_435": {
+      "name": "식품안전나라 조리식품 레시피 DB 435번(크림닭)",
+      "url": "https://www.foodsafetykorea.go.kr/api/openApiInfo.do?svc_no=COOKRCP01",
+      "quote": "팬에 버터를 넣고, 버터가 녹으면, 양송이와 양파를 넣고 볶는다."
+    }
+  },
+  "before_start": [
+    {
+      "id": "hand",
+      "text": "시작하기 전에 흐르는 물에 비누로 손을 30초 이상 씻어요.",
+      "sources": [
+        "mfds_6"
+      ],
+      "when": "always"
+    },
+    {
+      "id": "raw_hand",
+      "text": "생고기나 생선을 만진 뒤에는 손을 다시 씻어요.",
+      "sources": [
+        "mfds_hand"
+      ],
+      "when": "raw_meat_fish"
+    },
+    {
+      "id": "raw_board",
+      "text": "날고기·생선과 익힌 음식은 칼과 도마를 따로 써요.",
+      "sources": [
+        "mfds_6"
+      ],
+      "when": "raw_meat_fish"
+    },
+    {
+      "id": "egg_hand",
+      "text": "달걀을 만진 뒤에는 손을 씻고 다른 재료를 만져요.",
+      "sources": [
+        "mfds_egg"
+      ],
+      "when": "raw_egg"
+    }
+  ],
+  "cues": [
+    {
+      "id": "meat",
+      "text": "고기는 속까지 완전히 익혀요. 중심온도 75℃에서 1분 이상이 기준이에요.",
+      "sources": [
+        "mfds_6"
+      ]
+    },
+    {
+      "id": "shrimp",
+      "text": "새우·게·관자는 속살이 하얗고 불투명해지면 익은 거예요.",
+      "sources": [
+        "fsgov_temp"
+      ]
+    },
+    {
+      "id": "fish",
+      "text": "생선은 속살이 더 이상 투명하지 않고 포크로 쉽게 갈라지면 익은 거예요.",
+      "sources": [
+        "fsgov_temp"
+      ]
+    },
+    {
+      "id": "shell",
+      "text": "조개·홍합은 익히는 동안 껍데기가 열리면 익은 거예요.",
+      "sources": [
+        "fsgov_temp"
+      ]
+    },
+    {
+      "id": "egg",
+      "text": "달걀은 흰자와 노른자가 모두 굳을 때까지 익혀요.",
+      "sources": [
+        "fsgov_temp"
+      ]
+    },
+    {
+      "id": "steam",
+      "text": "찜기는 물을 먼저 끓여 김이 오른 다음에 재료를 넣어요.",
+      "sources": [
+        "fsdb_245",
+        "fsdb_242"
+      ]
+    },
+    {
+      "id": "blanch",
+      "text": "데칠 때는 물을 먼저 끓인 다음 재료를 넣어요.",
+      "sources": [
+        "fsdb_219"
+      ]
+    },
+    {
+      "id": "butter",
+      "text": "버터는 팬에 넣고 다 녹으면 다음 재료를 넣어요.",
+      "sources": [
+        "fsdb_435"
+      ]
+    }
+  ],
+  "terms": [
+    {
+      "id": "blanch",
+      "word": "데치기",
+      "text": "물에 넣어 살짝 익히는 것",
+      "sources": [
+        "stdict"
+      ]
+    },
+    {
+      "id": "mince",
+      "word": "다지기",
+      "text": "여러 번 칼질하여 잘게 만드는 것",
+      "sources": [
+        "stdict"
+      ]
+    },
+    {
+      "id": "dice",
+      "word": "깍둑썰기",
+      "text": "깍두기처럼 네모반듯한 모양으로 써는 것",
+      "sources": [
+        "stdict"
+      ]
+    },
+    {
+      "id": "songsong",
+      "word": "송송",
+      "text": "연한 재료를 조금 잘게 빨리 써는 모양",
+      "sources": [
+        "stdict"
+      ]
+    },
+    {
+      "id": "bias",
+      "word": "어슷썰기",
+      "text": "한쪽으로 비스듬하게 써는 것",
+      "sources": [
+        "stdict"
+      ]
+    },
+    {
+      "id": "julienne",
+      "word": "채 썰기",
+      "text": "가늘고 길쭉하게 잘게 써는 것",
+      "sources": [
+        "stdict"
+      ]
+    },
+    {
+      "id": "halfmoon",
+      "word": "반달썰기",
+      "text": "세로로 가운데를 가르고 다시 가로로 썰어 반달 모양으로 써는 것",
+      "sources": [
+        "stdict"
+      ]
+    },
+    {
+      "id": "hansokkum",
+      "word": "한소끔",
+      "text": "한 번 끓어오르는 모양",
+      "sources": [
+        "stdict"
+      ]
+    },
+    {
+      "id": "reduce",
+      "word": "졸이기",
+      "text": "국물을 증발시켜 양을 적어지게 하는 것",
+      "sources": [
+        "stdict"
+      ]
+    },
+    {
+      "id": "season",
+      "word": "무치기",
+      "text": "나물 따위에 양념을 넣고 골고루 뒤섞는 것",
+      "sources": [
+        "stdict"
+      ]
+    },
+    {
+      "id": "toss",
+      "word": "버무리기",
+      "text": "여러 가지를 한데 뒤섞는 것",
+      "sources": [
+        "stdict"
+      ]
+    },
+    {
+      "id": "garnish",
+      "word": "고명",
+      "text": "음식의 모양과 빛깔을 돋보이게 하려고 위에 얹거나 뿌리는 것",
+      "sources": [
+        "stdict"
+      ]
+    },
+    {
+      "id": "panfry",
+      "word": "부치기",
+      "text": "프라이팬 따위에 기름을 바르고 전 따위를 익혀 만드는 것",
+      "sources": [
+        "stdict"
+      ]
+    },
+    {
+      "id": "golden",
+      "word": "노릇하게",
+      "text": "조금 노르스름하게",
+      "sources": [
+        "stdict"
+      ]
+    },
+    {
+      "id": "gently",
+      "word": "은근히",
+      "text": "요란하지 않고 꾸준하게",
+      "sources": [
+        "stdict"
+      ]
+    }
+  ]
+}

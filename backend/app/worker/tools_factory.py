@@ -12,6 +12,7 @@ from pymysql.err import MySQLError
 
 from app.db.connection import open_mysql
 from app.db.households.stock import read_stock
+from app.db.label_declarations import read_label_context
 from app.db.meal_records import enqueue_meal_photo_cleanup, refresh_dinner_balance, save_meal_record
 from app.db.school_meals import enqueue_schedule_photo_cleanup, save_school_meals
 from app.jobs.worker_claim import ClaimedJob
@@ -29,6 +30,7 @@ from app.tools.menu_planner_ai import OpenAIMenuPlanner
 from app.tools.monthly_report_demo import load_demo_report
 from app.tools.school_meal_fallback import fetch_neis_meals_with_fallback
 from app.tools.stock_scan_names import map_scanned_items
+from app.tools.stock_video import StockVideoReader
 
 ToolsBuilder = Callable[[ClaimedJob], Any]
 
@@ -40,6 +42,7 @@ def create_tools_factory(
     meal_record: ToolsBuilder | None = None,
     monthly_report: ToolsBuilder | None = None,
     stock_scan: ToolsBuilder | None = None,
+    stock_video: ToolsBuilder | None = None,
 ) -> ToolsBuilder:
     builders = {"dinner_plan": dinner_plan, "school_meal": school_meal}
     if meal_record is not None:
@@ -49,6 +52,8 @@ def create_tools_factory(
         builders["monthly_report"] = monthly_report
     if stock_scan is not None:
         builders["stock_scan"] = stock_scan
+    if stock_video is not None:
+        builders["stock_video"] = stock_video
 
     def select_tools(job: ClaimedJob) -> Any:
         builder = builders.get(job.graph)
@@ -65,6 +70,7 @@ class DinnerPlanTools(R3MenuTools):
     def __init__(self, job: ClaimedJob, catalog: Catalog):
         super().__init__(catalog)
         self.household_id = job.household_id
+        self.job_id = job.job_id
         self.skip_challenge_today = job.request_payload.get("skip_challenge_today") is True
         self.fridge_photos = FridgePhotoTools(job.household_id)
         # A6 supervisor agent (#328): None keeps the rules; on only with ONEEAT_SUPERVISOR_AI=on.
@@ -199,9 +205,29 @@ class DinnerPlanTools(R3MenuTools):
     def recognize_ingredients(self, image_id: str, required: list[dict]) -> dict[str, Any]:
         return self.fridge_photos.recognize_ingredients(image_id, required)
 
-    def load_label_context(self, household_id: str, ingredient_ids: list[str]) -> dict[str, Any]:
+    def load_label_context(
+        self, household_id: str, ingredient_ids: list[str], *, profile_version: int | None = None
+    ) -> dict[str, Any]:
+        """A8·A9 (#400): per-job family product IDs and the parent's label declarations.
+
+        There is no product data in operation, so each ingredient gets a product ID
+        for this job and the current profile version. A store error keeps the old
+        empty context: the label check then stays unanswerable and the plan holds.
+        """
         self._require_household(household_id)
-        return {"current_product_ids": {}, "product_facts": {}, "label_proofs": {}}
+        try:
+            if profile_version is None:
+                raise ValueError("Profile snapshot version is missing")
+            with open_mysql() as connection:
+                return read_label_context(
+                    connection,
+                    household_id=household_id,
+                    job_id=self.job_id,
+                    ingredient_ids=ingredient_ids,
+                    profile_version=profile_version,
+                )
+        except (MySQLError, OSError, KeyError, ValueError):
+            return {"current_product_ids": {}, "product_facts": {}, "label_proofs": {}}
 
     def load_substitute_candidates(self, household_id: str, meal_date: str) -> dict[str, Any]:
         self._require_household(household_id)
@@ -356,6 +382,40 @@ class StockScanTools:
         return map_scanned_items(items, _stock_names())
 
 
+class StockVideoTools:
+    """Stock video (#125 (가)): consent, private videos, the video agent, name mapping."""
+
+    def __init__(self, job: ClaimedJob):
+        if not job.request_payload.get("video_ids"):
+            raise ValueError("Stock video job needs video_ids")
+        self.reader = StockVideoReader(job.household_id)
+
+    def consent_ok(self) -> bool:
+        return self.reader.consent_ok()
+
+    def stock_names(self) -> dict[str, str]:
+        return _stock_names()
+
+    def read_videos(self, video_ids: list[str]) -> list[dict[str, Any]]:
+        rows: list[dict[str, Any]] = []
+        try:
+            inventory = self.reader.inventory(_stock_names())
+            for video_id in video_ids:
+                read = self.reader.read(video_id, inventory)
+                rows.append({"video_id": video_id, **read})
+        finally:
+            # An unexpected error ends the job, so the videos not read yet are deleted here.
+            if len(rows) < len(video_ids):
+                self.reader.discard(video_ids[len(rows) :])
+        return rows
+
+    def discard_videos(self, video_ids: list[str]) -> None:
+        self.reader.discard(video_ids)
+
+    def map_scanned_items(self, items: list[dict]) -> dict[str, list[dict]]:
+        return map_scanned_items(items, _stock_names())
+
+
 def tools_for_job(job: ClaimedJob) -> Any:
     """Entry point for ONEEAT_DINNER_TOOLS_FACTORY in integration environments."""
     UUID(job.household_id)
@@ -368,4 +428,5 @@ _select_tools = create_tools_factory(
     meal_record=MealRecordTools,
     monthly_report=MonthlyReportTools,
     stock_scan=StockScanTools,
+    stock_video=StockVideoTools,
 )

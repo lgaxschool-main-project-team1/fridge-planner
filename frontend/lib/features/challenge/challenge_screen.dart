@@ -1,6 +1,9 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:gal/gal.dart';
 
 import '../../app/app_model.dart';
 import '../../core/art.dart';
@@ -591,23 +594,128 @@ Widget _dishCard(VegDish d) => Container(
 
 // ───────────── 진행 중: 도장판 · 오늘 한 탭 · 접시 달력 ─────────────
 
-class _Active extends StatelessWidget {
+class _Active extends StatefulWidget {
   const _Active({required this.store, required this.kidId});
   final ChallengeStore store;
   final String? kidId;
 
   @override
+  State<_Active> createState() => _ActiveState();
+}
+
+class _ActiveState extends State<_Active> {
+  final _calendarImageKey = GlobalKey();
+  final _photoUrls = <String, Future<String>>{};
+  (String, String)? _photoMonth;
+  bool _savingCalendar = false;
+
+  Future<String> _photoUrl(String imageId) => _photoUrls.putIfAbsent(
+        imageId,
+        () => widget.store.api!.imageUrl(widget.store.hid!, imageId)..ignore(),
+      );
+
+  bool _isViewing(String kidId, String month) =>
+      widget.kidId == kidId && monthKey(widget.store.viewYear, widget.store.viewMonth) == month;
+
+  Future<bool> _loadPhoto(ImageProvider image) async {
+    if (!mounted) return false;
+    var loaded = true;
+    await precacheImage(image, context, onError: (_, _) => loaded = false);
+    return loaded;
+  }
+
+  Future<bool> _loadRemotePhoto(String imageId) async {
+    try {
+      final url = await _photoUrl(imageId);
+      return await _loadPhoto(NetworkImage(url));
+    } on Exception {
+      return false;
+    }
+  }
+
+  Future<void> _saveCalendar(String kidId, String month) async {
+    if (_savingCalendar) return;
+    final c = widget.store;
+    final views = c.live ? AppScope.of(context).mealViews : null;
+    final records = views?.freshPlate(kidId, month);
+    if (views != null && records == null) return;
+    setState(() => _savingCalendar = true);
+    try {
+      final photos = await Future.wait([
+        if (records != null)
+          for (final day in records.days)
+            if (day.imageId case final id?) _loadRemotePhoto(id),
+        if (views == null)
+          for (var day = 1; day <= DateTime(c.viewYear, c.viewMonth + 1, 0).day; day++)
+            if (c.recordOf(kidId, '$month-${day.toString().padLeft(2, '0')}').filePath case final path?)
+              _loadPhoto(FileImage(File(path))),
+      ]).timeout(const Duration(seconds: 12), onTimeout: () => [false]);
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+      if (!_isViewing(kidId, month) || records != views?.freshPlate(kidId, month)) {
+        showToast('보는 달력이 바뀌었어요. 다시 저장해 주세요');
+        return;
+      }
+      if (photos.contains(false)) {
+        _photoUrls.clear();
+        showToast('접시 사진을 모두 불러오지 못했어요. 다시 저장해 주세요');
+        return;
+      }
+      final boundary = _calendarImageKey.currentContext?.findRenderObject();
+      if (boundary is! RenderRepaintBoundary || !boundary.hasSize) {
+        showToast('접시 달력을 준비하지 못했어요. 다시 시도해 주세요');
+        return;
+      }
+      final image = await boundary.toImage(pixelRatio: 3);
+      try {
+        final png = await image.toByteData(format: ui.ImageByteFormat.png);
+        if (png == null) throw StateError('Calendar PNG encoding failed');
+        if (!mounted) return;
+        if (!_isViewing(kidId, month) || records != views?.freshPlate(kidId, month)) {
+          showToast('보는 달력이 바뀌었어요. 다시 저장해 주세요');
+          return;
+        }
+        await Gal.putImageBytes(
+          png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes),
+          name: 'oneeat-plate-calendar-$month-${DateTime.now().millisecondsSinceEpoch}',
+        );
+      } finally {
+        image.dispose();
+      }
+      if (mounted) showToast('접시 달력을 사진 앱에 저장했어요');
+    } on GalException catch (error) {
+      if (!mounted) return;
+      showToast(switch (error.type) {
+        GalExceptionType.permissionDenied => '사진 저장을 허용한 뒤 다시 시도해 주세요',
+        GalExceptionType.notEnoughSpace => '휴대폰에 저장 공간이 부족해요',
+        _ => '접시 달력을 저장하지 못했어요. 다시 시도해 주세요',
+      });
+    } catch (_) {
+      if (mounted) showToast('접시 달력을 저장하지 못했어요. 다시 시도해 주세요');
+    } finally {
+      if (mounted) setState(() => _savingCalendar = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final m = AppScope.of(context);
-    final c = store;
+    final c = widget.store;
     final v = vegFor(c.vegId!);
-    final kid = m.kids.where((k) => k.id == kidId).firstOrNull;
+    final kid = m.kids.where((k) => k.id == widget.kidId).firstOrNull;
     if (kid == null) return const SizedBox.shrink();
     final day = c.dayOfChallenge(m.today);
     final todayKey = ymd(m.today);
     final todayRec = c.recordOf(kid.id, todayKey);
     // 실연동: 맛봄은 식후 기록(그래프 B)에서 부모가 확인한 서버 기록만 센다(#114). 기기 안 기록은 시연 전용.
     final views = c.live ? m.mealViews : null;
+    final calendarMonth = monthKey(c.viewYear, c.viewMonth);
+    if (_photoMonth != (kid.id, calendarMonth)) {
+      _photoMonth = (kid.id, calendarMonth);
+      _photoUrls.clear();
+    }
+    final calendarReady = views == null || views.freshPlate(kid.id, calendarMonth) != null;
+    final calendarFailed = views?.plateError(kid.id, calendarMonth) != null;
     // 서버 기록을 아직 받지 못했거나 첫 조회가 실패하면 null: 0으로 단정하지 않고 '–'로 보여 준다(홈 카드와 같음, PR 303 후속 리뷰).
     final int? count;
     PlateDay? todayPlate;
@@ -724,7 +832,31 @@ class _Active extends StatelessWidget {
         ]),
       ),
       const SizedBox(height: 16),
-      _Calendar(store: c, kid: kid, veg: v),
+      RepaintBoundary(
+        key: _calendarImageKey,
+        child: ColoredBox(color: C.bg, child: _Calendar(store: c, kid: kid, veg: v, photoUrl: _photoUrl)),
+      ),
+      const SizedBox(height: 12),
+      Semantics(
+        liveRegion: true,
+        child: Text(
+          _savingCalendar
+              ? '접시 사진 확인 및 저장 중'
+              : calendarFailed
+                  ? '달력의 다시 시도 버튼을 눌러 불러온 뒤 저장할 수 있어요.'
+                  : '아이 별칭과 접시 사진이 담긴 이미지를 휴대폰에 저장해요. 앱에서 사진을 지우거나 탈퇴해도 저장한 이미지는 남고, 사진 앱 설정에 따라 자동 백업될 수 있어요.',
+          textAlign: TextAlign.center,
+          style: T.s(12, 17, c: C.sub),
+        ),
+      ),
+      const SizedBox(height: 6),
+      Btn(
+        '접시 달력 저장하기',
+        height: 50,
+        fontSize: 15,
+        busy: _savingCalendar,
+        onTap: calendarReady && !_savingCalendar ? () => _saveCalendar(kid.id, calendarMonth) : null,
+      ),
       const SizedBox(height: 16),
       Tap(
         label: '식단 분석 보기',
@@ -855,18 +987,10 @@ class _Active extends StatelessWidget {
       );
 }
 
-/// 달력 칸 배경의 흐린 접시 사진. 서명 URL은 칸이 처음 그려질 때 한 번 받고 기기에 저장하지 않는다.
-class _PlateThumb extends StatefulWidget {
-  const _PlateThumb({super.key, required this.store, required this.imageId});
-  final ChallengeStore store;
-  final String imageId;
-
-  @override
-  State<_PlateThumb> createState() => _PlateThumbState();
-}
-
-class _PlateThumbState extends State<_PlateThumb> {
-  late final Future<String> _url = widget.store.api!.imageUrl(widget.store.hid!, widget.imageId)..ignore();
+/// 달력 칸 배경의 흐린 접시 사진. 표시와 저장 준비가 같은 서명 URL을 쓴다.
+class _PlateThumb extends StatelessWidget {
+  const _PlateThumb({required this.url});
+  final Future<String> url;
 
   @override
   Widget build(BuildContext context) => ClipOval(
@@ -876,8 +1000,8 @@ class _PlateThumbState extends State<_PlateThumb> {
           height: 42,
           color: const Color(0xFF8F949E),
           child: FutureBuilder<String>(
-            future: _url,
-            builder: (_, s) => !s.hasData
+            future: url,
+            builder: (_, s) => s.connectionState != ConnectionState.done || !s.hasData
                 ? const SizedBox.shrink()
                 : Image.network(s.data!,
                     fit: BoxFit.cover,
@@ -895,10 +1019,11 @@ const _dateHalo = [Shadow(color: Color(0x99000000), blurRadius: 3), Shadow(color
 const _todayRing = [BoxShadow(color: C.blue, spreadRadius: 3), BoxShadow(color: Colors.white, spreadRadius: 1)];
 
 class _Calendar extends StatelessWidget {
-  const _Calendar({required this.store, required this.kid, required this.veg});
+  const _Calendar({required this.store, required this.kid, required this.veg, required this.photoUrl});
   final ChallengeStore store;
   final KidView kid;
   final Veg veg;
+  final Future<String> Function(String imageId) photoUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -917,7 +1042,7 @@ class _Calendar extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
       child: Column(children: [
-        Text(views == null ? '${veg.name} 접시 달력' : '${kid.name}의 접시 달력', style: T.s(16, 22, w: FontWeight.w700)),
+        Text('${kid.name}의 접시 달력', style: T.s(16, 22, w: FontWeight.w700)),
         Text(views == null ? '날짜를 눌러 사진과 맛봄을 기록해요' : '날짜를 누르면 그날 식후 기록을 볼 수 있어요', style: T.s(12, 16, c: C.sub)),
         if (views != null && err != null) ...[
           const SizedBox(height: 12),
@@ -1010,7 +1135,7 @@ class _Calendar extends StatelessWidget {
           ),
           child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
             // 사진이 있는 날은 흐린 배경으로 깔고 날짜를 그 위에 올린다. 받지 못해도 아래 표시는 남는다.
-            if (p?.imageId != null) _PlateThumb(key: ValueKey(p!.imageId), store: store, imageId: p.imageId!),
+            if (p?.imageId case final id?) _PlateThumb(url: photoUrl(id)),
             Text('${day.day}',
                 style: T.s(13, 16,
                         w: tasted || isToday || p?.imageId != null ? FontWeight.w700 : FontWeight.w500,

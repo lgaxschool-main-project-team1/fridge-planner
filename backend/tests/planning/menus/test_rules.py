@@ -121,7 +121,10 @@ def test_unclear_allergy_and_labels_need_confirmation(verified_catalog):
     assert "allergy_unresolved" in confirm(allergies=["모름"])
     assert "exclusion_unresolved" in confirm(required_exclusions=["땅콩버터"])
     partial = {**labels, "soy_sauce": {"status": "confirmed"}}
-    assert "label_unconfirmed" in check(verified_catalog, "C001", product_labels=partial)[1]
+    assert (
+        "label_unconfirmed"
+        in check(verified_catalog, "C001", product_labels=partial, allergies=["땅콩"])[1]
+    )
 
 
 @pytest.mark.parametrize(
@@ -272,3 +275,15 @@ def test_wheat_allergy_leaves_soup_soy_sauce_to_the_parent_label_check(seed):
 
     assert "soup_soy_sauce" in hits(["대두", "밀"])  # a label with wheat blocks it
     assert "soup_soy_sauce" not in hits(["대두"])  # a wheat-free label lets it through
+
+
+def test_labels_are_asked_only_when_the_family_avoids_something(verified_catalog):
+    # A confirmed "none" family has nothing to read a label for; "unknown" is never "none".
+    assert "label_unconfirmed" not in check(verified_catalog, "C001", product_labels={})[1]
+    for over in (
+        {"allergies": ["땅콩"]},
+        {"required_exclusions": ["양파"]},
+        {"allergy_status": "unknown"},
+        {"allergies": ["모름"]},
+    ):
+        assert "label_unconfirmed" in check(verified_catalog, "C001", product_labels={}, **over)[1]

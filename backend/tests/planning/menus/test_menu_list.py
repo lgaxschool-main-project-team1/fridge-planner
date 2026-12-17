@@ -101,6 +101,17 @@ def test_retired_latest_version_hides_the_menu(tmp_path, seed):
 def test_search_and_paging(tools):
     assert ids(tools.menu_list(cond(), query=" 국수 ")) == ["C007"]
     assert tools.menu_list(cond(), query="피자")["status"] == "not_found"
+    # #417: spaces and 계란/쇠고기 spellings are ignored; ingredient names match too.
+    assert ids(tools.menu_list(cond(), query="소고기무국")) == ["C003"]
+    assert ids(tools.menu_list(cond(), query="쇠고기 무국")) == ["C003"]
+    assert ids(tools.menu_list(cond(), query="오징어")) == ["C008"]
+    assert set(ids(tools.menu_list(cond(), query="계란"))) == {"C007", "C010"}
+    assert set(ids(tools.menu_list(cond(), query="양배추"))) == {"C008"}
+    # Name matches come before ingredient-only ones, even a favorite (C006 카레라이스).
+    pork = tools.menu_list(cond(), query="돼지고기", favorite_menu_ids=["C006"])
+    assert ids(pork) == ["C002", "C006"]
+    # Seasonings are in almost every menu, so they match by menu name only.
+    assert tools.menu_list(cond(), query="진간장")["status"] == "not_found"
     first = tools.menu_list(cond(), limit=4)
     assert first["next_offset"] == 4 and len(first["items"]) == 4
     last = tools.menu_list(cond(), offset=8, limit=4)

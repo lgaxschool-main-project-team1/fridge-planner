@@ -59,7 +59,8 @@ from app.tools.images.validation import (
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_MODEL = os.environ.get("ONEEAT_VIDEO_MODEL", "gemini-3.8-flash")
+# Compose passes an empty string when the variable is unset (#429), so empty means default too.
+DEFAULT_MODEL = os.environ.get("ONEEAT_VIDEO_MODEL", "").strip() or "gemini-3.8-flash"
 DEFAULT_KEY_FILE = Path.home() / ".config" / "oneeat" / "gemini-api-key"
 SAMPLE_FPS = 24  # Gemini accepts up to 24 fps; capped at the source rate
 MAX_DURATION_SECONDS = 30

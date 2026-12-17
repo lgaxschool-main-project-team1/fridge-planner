@@ -585,7 +585,11 @@ with open_mysql() as connection:
         household_id=household_id,
         user_id=user_id,
         expected_version=before,
-        changes={"allergies": [{"member_id": child_id, "status": "absent", "ingredients": []}]},
+        # A family that avoids something still reads labels; a confirmed "none" family
+        # skips them (#424), so this flow uses a 땅콩 family. F3065 has no 땅콩.
+        changes={
+            "allergies": [{"member_id": child_id, "status": "present", "ingredients": ["땅콩"]}]
+        },
     )
 
 home = UUID(household_id)

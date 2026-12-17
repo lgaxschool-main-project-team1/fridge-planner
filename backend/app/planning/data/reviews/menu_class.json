@@ -28993,5 +28993,1206 @@
   "stock_only_ids": [],
   "alcohol_ids": [],
   "choking_ids": []
+ },
+ {
+  "combo_id": "F0078",
+  "version": 1,
+  "content_sha256": "sha256:205dea91d13ae5f6450708fcf627119596be007010bcb42427025b0adeb0c984",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15",
+  "source_category": "반찬",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "stonecrop",
+    "form": "whole",
+    "position": "mixed",
+    "step": 6
+   },
+   {
+    "ingredient_id": "perilla_leaf",
+    "form": "whole",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_25d3160ff5",
+    "form": "whole",
+    "position": "on_top",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_d94c93a281"
+ },
+ {
+  "combo_id": "F0127",
+  "version": 1,
+  "content_sha256": "sha256:189894e56233ca7c5cf72b70146d095293fb165c0f8afd030edb5a16fe96239c",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15",
+  "source_category": "밥",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_4fdd784c12",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "kimchi",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "spinach",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_9b4bb52cd7"
+ },
+ {
+  "combo_id": "F0218",
+  "version": 1,
+  "content_sha256": "sha256:d32270ee9fd6d59a0c7dce294f103206003d21b16e38497b5eb7fe6b1a602327",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15",
+  "source_category": "밥",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "potato",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_383ba0d564",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "lotus_root",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "zucchini",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "burdock",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "spinach",
+    "form": "cut",
+    "position": "mixed",
+    "step": 6
+   },
+   {
+    "ingredient_id": "chamnamul",
+    "form": "cut",
+    "position": "mixed",
+    "step": 6
+   },
+   {
+    "ingredient_id": "perilla_leaf",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "minari",
+    "form": "cut",
+    "position": "mixed",
+    "step": 6
+   },
+   {
+    "ingredient_id": "fs_5d7e124165",
+    "form": "whole",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_8ca534dba1"
+ },
+ {
+  "combo_id": "F0220",
+  "version": 1,
+  "content_sha256": "sha256:243ac6b18999e8e0a055681d56f8ae4cf02a3501f3e384e99d54ebbcacc33d03",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15",
+  "source_category": "밥",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "potato",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "potato",
+    "form": "cut",
+    "position": "on_top",
+    "step": 4
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "on_top",
+    "step": 4
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "on_top",
+    "step": 4
+   },
+   {
+    "ingredient_id": "green_pepper",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "green_pepper",
+    "form": "cut",
+    "position": "on_top",
+    "step": 4
+   },
+   {
+    "ingredient_id": "broccoli",
+    "form": "cut",
+    "position": "on_top",
+    "step": 4
+   },
+   {
+    "ingredient_id": "cherry_tomato",
+    "form": "whole",
+    "position": "on_top",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [
+   "cherry_tomato"
+  ],
+  "main_ingredient_id": "fs_1283cbaee7"
+ },
+ {
+  "combo_id": "F0226",
+  "version": 1,
+  "content_sha256": "sha256:c2ec35198cf315ccb356c9dd84fab12d8e0ede56cafbe11a25b4b13b3c2a4e8d",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15",
+  "source_category": "밥",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_d32742ec73",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "eggplant",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_fbd5d8459b",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "kale",
+    "form": "whole",
+    "position": "separate",
+    "step": 6
+   },
+   {
+    "ingredient_id": "fs_34fe321f32",
+    "form": "whole",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "tomato",
+    "form": "ground",
+    "position": "separate",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_b8f7120511",
+    "form": "ground",
+    "position": "separate",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_99585df0fb"
+ },
+ {
+  "combo_id": "F0230",
+  "version": 1,
+  "content_sha256": "sha256:923177dfd1651a05985f727c53597bef9f964b27a8b41d43ce45458cc0912439",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15",
+  "source_category": "밥",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "cabbage",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "mung_bean_sprouts",
+    "form": "whole",
+    "position": "on_top",
+    "step": 3
+   },
+   {
+    "ingredient_id": "radish_sprouts",
+    "form": "whole",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_8ca534dba1"
+ },
+ {
+  "combo_id": "F0234",
+  "version": 1,
+  "content_sha256": "sha256:b4db076c1c83f5fa31f50b58bb00069f28329d13f5c4c8d63ac0fe0a523e5838",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15",
+  "source_category": "반찬",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_649ac3a53d",
+    "form": "cut",
+    "position": "on_top",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [
+   "fs_c827d8b0cb"
+  ],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_1f17828871"
+ },
+ {
+  "combo_id": "F0235",
+  "version": 1,
+  "content_sha256": "sha256:4fd498af06555883062537e47a78fb26b8f3216ec04c67f5865d91a0089dcaa4",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15",
+  "source_category": "반찬",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_383ba0d564",
+    "form": "ground",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "button_mushroom",
+    "form": "cut",
+    "position": "separate",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "tofu"
+ },
+ {
+  "combo_id": "F0236",
+  "version": 1,
+  "content_sha256": "sha256:7c2ff6487db72abaf225841064bd4ca2b00146bd89f10d200049097fac316b1e",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15",
+  "source_category": "반찬",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_383ba0d564",
+    "form": "ground",
+    "position": "on_top",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_b45b0e816b",
+    "form": "cut",
+    "position": "on_top",
+    "step": 2
+   },
+   {
+    "ingredient_id": "beet",
+    "form": "cut",
+    "position": "on_top",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_70fc96a3a7",
+    "form": "whole",
+    "position": "on_top",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_ef11bc657e"
+ },
+ {
+  "combo_id": "F0237",
+  "version": 1,
+  "content_sha256": "sha256:8d9dfd08bb86b84353d6eb6e3f13aa31b5c27a87833e56e11a03f67ba491659f",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15",
+  "source_category": "반찬",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "broccoli",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "cherry_tomato",
+    "form": "whole",
+    "position": "mixed",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [
+   "cherry_tomato"
+  ],
+  "main_ingredient_id": "fs_1c8c6d39cd"
+ },
+ {
+  "combo_id": "F0255",
+  "version": 1,
+  "content_sha256": "sha256:af524473e8984621238c7398162f72134a7f64a8b21f099a3b24bc24aa69430a",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15",
+  "source_category": "반찬",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "scallion",
+    "form": "cut",
+    "position": "on_top",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_88d9b16300",
+    "form": "ground",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "whole",
+    "position": "mixed",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_1f17828871"
+ },
+ {
+  "combo_id": "F0406",
+  "version": 1,
+  "content_sha256": "sha256:a8d1043d7b510866542d31813b1429f68f62d6be32191f57c2ffccb0d76d62b2",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15",
+  "source_category": "밥",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_0d6a140652",
+    "form": "whole",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_1ac051a054",
+    "form": "minced",
+    "position": "separate",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "separate",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_8ca534dba1"
+ },
+ {
+  "combo_id": "F0454",
+  "version": 1,
+  "content_sha256": "sha256:3a7f07e62d9986e80149a293842ebdfc8729919593ad861d556b7a3713ada5df",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15",
+  "source_category": "일품",
+  "cuisine": "양식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_c079d19d7c",
+    "form": "cut",
+    "position": "mixed",
+    "step": 6
+   },
+   {
+    "ingredient_id": "fs_16d0a2861e",
+    "form": "cut",
+    "position": "mixed",
+    "step": 6
+   },
+   {
+    "ingredient_id": "shiitake",
+    "form": "cut",
+    "position": "mixed",
+    "step": 6
+   },
+   {
+    "ingredient_id": "paprika",
+    "form": "cut",
+    "position": "mixed",
+    "step": 6
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "mixed",
+    "step": 6
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 6
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 6
+   },
+   {
+    "ingredient_id": "tomato",
+    "form": "cut",
+    "position": "mixed",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_64de123a65"
+ },
+ {
+  "combo_id": "F0492",
+  "version": 1,
+  "content_sha256": "sha256:185126646f34455dd23fef40f9f8d441c9beccc3621956dfa4f7e295031a2f0a",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15",
+  "source_category": "밥",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "eggplant",
+    "form": "cut",
+    "position": "on_top",
+    "step": 1
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "minced",
+    "position": "on_top",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "on_top",
+    "step": 5
+   },
+   {
+    "ingredient_id": "tomato",
+    "form": "minced",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "fs_ae1c38ae16",
+    "form": "whole",
+    "position": "on_top",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [
+   "fs_4f48154fcd"
+  ],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_8ca534dba1"
+ },
+ {
+  "combo_id": "F0494",
+  "version": 1,
+  "content_sha256": "sha256:c252adfb1db4a1b7d4075b80cc68d038ab5c3216308b5bef3988c5125e15b3fa",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15",
+  "source_category": "일품",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_79163127dc",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "cucumber",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "garlic",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_74a8c9251d",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [
+   "fs_4f48154fcd"
+  ],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_cb6ba5f69e"
+ },
+ {
+  "combo_id": "F0541",
+  "version": 1,
+  "content_sha256": "sha256:7a5323b84c9c963e337ce711f8e05d7325db2b91237030ba16a6629ef7e92828",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15",
+  "source_category": "반찬",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "red_cabbage",
+    "form": "cut",
+    "position": "separate",
+    "step": 6
+   },
+   {
+    "ingredient_id": "cabbage",
+    "form": "cut",
+    "position": "separate",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [
+   "fs_4f48154fcd"
+  ],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_ef11bc657e"
+ },
+ {
+  "combo_id": "F0641",
+  "version": 1,
+  "content_sha256": "sha256:8c00eba642c140f9a7c97af9c8c4367f152a06fbed469c891a589942562a36eb",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15",
+  "source_category": "반찬",
+  "cuisine": "양식",
+  "vegetables": [
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 6
+   },
+   {
+    "ingredient_id": "parsley",
+    "form": "whole",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "fs_b8dd162899",
+    "form": "cut",
+    "position": "mixed",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_19eaae54e6"
+ },
+ {
+  "combo_id": "F3215",
+  "version": 1,
+  "content_sha256": "sha256:98441cd56ac53a7a6d920f1c1921be1bd57efe92195e30b73f10eb2a6b633940",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15",
+  "source_category": "일품",
+  "cuisine": "일식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_c4c579d4a0",
+    "form": "cut",
+    "position": "separate",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_189eb14b02",
+    "form": "cut",
+    "position": "separate",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_6308e121ef",
+    "form": "ground",
+    "position": "mixed",
+    "step": 1
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [
+   "fs_a0be9ba253"
+  ],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_71deb96319"
+ },
+ {
+  "combo_id": "F3220",
+  "version": 1,
+  "content_sha256": "sha256:26cab7e6756c65b62bb3da592870163f009176851eccd5e22a954ac62e7a11be",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15",
+  "source_category": "일품",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_70c0479be8",
+    "form": "whole",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_ae05c2cccd",
+    "form": "minced",
+    "position": "on_top",
+    "step": 3
+   },
+   {
+    "ingredient_id": "chamnamul",
+    "form": "whole",
+    "position": "on_top",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_7e0d3138c5"
+ },
+ {
+  "combo_id": "F3240",
+  "version": 1,
+  "content_sha256": "sha256:44b2bbeb4b0e92c0a1b0a7894747fbd525aa574effa2427a7fb0257776f660ab",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15",
+  "source_category": "일품",
+  "cuisine": "양식",
+  "vegetables": [
+   {
+    "ingredient_id": "potato",
+    "form": "ground",
+    "position": "main",
+    "step": 4
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "ground",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "potato"
+ },
+ {
+  "combo_id": "F3579",
+  "version": 1,
+  "content_sha256": "sha256:933e2c74adeea75d58e7e04d8e43657f19de3b8a97c679eba976ade011dabc9f",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15",
+  "source_category": "반찬",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "baby_napa_cabbage",
+    "form": "cut",
+    "position": "main",
+    "step": 5
+   },
+   {
+    "ingredient_id": "scallion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_d32c6aac2d",
+    "form": "ground",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "radish",
+    "form": "ground",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "ground",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_8f6841cb52",
+    "form": "ground",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "ground",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "baby_napa_cabbage"
+ },
+ {
+  "combo_id": "F0140",
+  "version": 1,
+  "content_sha256": "sha256:032486da515fe4bf2197ef8b5bf7341577f95fb7bbdceaf63b7a9f3f5275e9b4",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_6fe7c1bf61",
+    "form": "whole",
+    "position": "on_top",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_8e455fb273",
+    "form": "whole",
+    "position": "main",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_5d7e124165",
+    "form": "whole",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_8e455fb273"
+ },
+ {
+  "combo_id": "F0621",
+  "version": 1,
+  "content_sha256": "sha256:ea9dd1a335f60a636262f8bc3512e328d95505a2b794c34fa499318be0e17623",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15",
+  "source_category": "반찬",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "garlic_chives",
+    "form": "cut",
+    "position": "mixed",
+    "step": 6
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 6
+   },
+   {
+    "ingredient_id": "aralia_shoot",
+    "form": "whole",
+    "position": "mixed",
+    "step": 6
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   }
+  ],
+  "stock_only_ids": [
+   "green_onion",
+   "fs_7a83acced4"
+  ],
+  "alcohol_ids": [
+   "fs_7f5cffd658"
+  ],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_bb6c3b89ba"
+ },
+ {
+  "combo_id": "F0701",
+  "version": 1,
+  "content_sha256": "sha256:6c4a88567c0dca28da8a6b8d1c7a0106acfa26ae11e129df91a7b70cf7ad9eff",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15",
+  "source_category": "밥",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_c506313d45",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "garlic",
+    "form": "minced",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_e5c05adf80",
+    "form": "ground",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_1283cbaee7"
+ },
+ {
+  "combo_id": "F0706",
+  "version": 1,
+  "content_sha256": "sha256:f1dc20f1b127f6143cb8530f62519409b0b6ccdd63ef31c1a581e1ad5259ab63",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15",
+  "source_category": "반찬",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "garlic_chives",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "shiitake",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "tofu"
+ },
+ {
+  "combo_id": "F3286",
+  "version": 1,
+  "content_sha256": "sha256:e67a85f438e7bf3f038d7389f7c0e5169a0c4a7b87b6b1c733d32b084d5e181a",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15",
+  "source_category": "밥",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "broccoli",
+    "form": "minced",
+    "position": "on_top",
+    "step": 4
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "minced",
+    "position": "on_top",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_1afb021603",
+    "form": "minced",
+    "position": "on_top",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_90f64c46b8",
+    "form": "minced",
+    "position": "on_top",
+    "step": 4
+   },
+   {
+    "ingredient_id": "scallion",
+    "form": "cut",
+    "position": "on_top",
+    "step": 6
+   },
+   {
+    "ingredient_id": "fs_88d9b16300",
+    "form": "minced",
+    "position": "on_top",
+    "step": 4
+   },
+   {
+    "ingredient_id": "garlic",
+    "form": "minced",
+    "position": "on_top",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_da2438fa56"
+ },
+ {
+  "combo_id": "F3288",
+  "version": 1,
+  "content_sha256": "sha256:74cc14e2ad5de4e8546e8644c964b1d8852875221cd36c07ae01d5e825978dba",
+  "method": "ai_estimate",
+  "model": "gpt-6.1-sol",
+  "date": "2026-12-15",
+  "source_category": "국&찌개",
+  "cuisine": "퓨전",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_2162278ee7",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "napa_cabbage",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "perilla_leaf",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "soybean_sprouts",
+    "form": "whole",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_86636bfadd"
  }
 ]

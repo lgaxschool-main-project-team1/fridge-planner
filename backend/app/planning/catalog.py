@@ -23,7 +23,7 @@ import os
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -244,6 +244,18 @@ class Catalog:
         # Unknown ingredient: treat as processed so its label must be confirmed.
         return True if item is None else bool(item["processed"])
 
+    @cached_property
+    def _exclusion_groups(self) -> dict[str, set[str]]:
+        groups: dict[str, set[str]] = {}
+        for iid, item in self.ingredients.items():
+            groups.setdefault(display_fixes.exclusion_name(item["name"]), set()).add(iid)
+        return groups
+
+    def exclusion_ids(self, value: str) -> frozenset[str]:
+        """Resolve saved IDs, original names and corrected display names together."""
+        name = self.ingredients[value]["name"] if value in self.ingredients else value
+        return frozenset(self._exclusion_groups.get(display_fixes.exclusion_name(name), ()))
+
     def id_for_name(self, name: Any) -> str | None:
         if not isinstance(name, str) or not name:
             return None
@@ -378,6 +390,10 @@ def load_catalog(
             child_split.apply_child_splits(combos, records, base_hashes)
         # Last: the reviews above match on the stored text.
         display_fixes.apply(combos[seed_count:], imported_master)
+    from app.planning import recipe_guides  # imports this module
+
+    # After display_fixes: a guide matches the step text as served.
+    recipe_guides.apply_recipe_guides(combos)
     ingredients = {}
     for item in master:
         ingredient_id = item["ingredient_id"]
