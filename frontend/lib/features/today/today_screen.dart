@@ -937,10 +937,8 @@ class _QuickMenu extends StatelessWidget {
   void _tap(BuildContext context, String what) {
     switch (what) {
       case '장보기':
-        final buy = plan?.toBuy ?? const [];
-        showToast(buy.isEmpty
-            ? '부족한 재료가 없어요. 장보기 연결은 준비 중이에요(#112)'
-            : '사야 할 재료: ${buy.join(', ')} · 장보기 연결은 준비 중이에요(#112)');
+        // 장보기 외부 연결(#112)은 준비 중이라 안내 화면으로 옮긴다. 사야 할 재료는 승인한 계획 화면에서 본다.
+        Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const _ShoppingComingSoon()));
       case '오븐 예열':
         showToast(plan == null ? '승인된 계획이 있을 때 예열할 수 있어요' : 'LG 가상 오븐 예열은 연동 준비 중이에요(#113)');
       default:
@@ -948,6 +946,24 @@ class _QuickMenu extends StatelessWidget {
             .push(MaterialPageRoute(builder: (_) => AppScope(model: AppScope.read(context), child: const LunchScreen())));
     }
   }
+}
+
+/// 홈 '장보기' 버튼으로 여는 준비 중 안내 화면(#112).
+class _ShoppingComingSoon extends StatelessWidget {
+  const _ShoppingComingSoon();
+  @override
+  Widget build(BuildContext context) => const Scaffold(
+        backgroundColor: C.bg,
+        body: SafeArea(
+          child: Column(children: [
+            SubTop('장보기'),
+            Padding(
+              padding: EdgeInsets.fromLTRB(20, 8, 20, 24),
+              child: NoticeCard(title: '장보기는 준비 중이에요'),
+            ),
+          ]),
+        ),
+      );
 }
 
 /// HTML .chal2 — 아이별 한 입 도장(가구 공통 채소, 아이별 기록)
