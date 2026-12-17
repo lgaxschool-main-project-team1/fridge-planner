@@ -110,7 +110,7 @@ class PermissionNoticeScreen extends StatelessWidget {
   static const _items = [
     (Icons.photo_camera_outlined, '카메라', '냉장고 재료, 접시, 식단표 사진을 찍을 때'),
     (Icons.photo_library_outlined, '사진', '앨범의 사진·영상을 고르거나 접시 달력을 사진 앱에 저장할 때'),
-    (Icons.mic_none_rounded, '마이크', '요리 중 \'다음\'·\'멈춰\' 음성 명령을 켤 때만 써요. 음성은 휴대폰 안에서 인식하고 저장하거나 보내지 않아요.'),
+    (Icons.mic_none_rounded, '마이크', '요리 중 \'다음\'·\'멈춰\' 음성 명령을 켤 때만 써요. 음성은 휴대폰 안에서 인식하고 저장하거나 보내지 않아요. 마이크를 허용하지 않거나 음성 인식을 쓸 수 없어도 화면 버튼으로 조리 단계를 넘길 수 있어요.'),
   ];
 
   Future<void> _confirm() async {

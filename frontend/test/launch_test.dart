@@ -32,6 +32,7 @@ void main() {
     // 마이크가 정식 앱 권한에 들어가므로, 음성 명령을 켤 때만 쓰고 기기 안에서 인식한다는 점을 미리 알린다(#447)
     expect(find.textContaining('음성 명령을 켤 때만 써요'), findsOneWidget);
     expect(find.textContaining('휴대폰 안에서 인식하고 저장하거나 보내지 않아요'), findsOneWidget);
+    expect(find.textContaining('화면 버튼으로 조리 단계를 넘길 수 있어요'), findsOneWidget);
     expect(find.byType(StartScreen), findsNothing);
 
     await tester.tap(find.text('확인'));
