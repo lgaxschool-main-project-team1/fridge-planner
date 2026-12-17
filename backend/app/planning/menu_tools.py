@@ -1348,8 +1348,7 @@ class R3MenuTools:
             )
         result = {"status": None, "main_menu_id": main_menu_id, "sides": [], "options": {}}
         # The challenge is a ranking key here, not a filter (sides need not carry it).
-        # Only a confirmed lunch filters: ``meal_mapping_failed`` is a question for the
-        # parent at A8, not a reason to drop every side.
+        # Only a confirmed lunch filters: an unmapped one is no reason to drop every side.
         lunch = conditions.get("school_meal") or {}
         lunch = lunch if lunch.get("status") in LUNCH_CONFIRMED else None
         cond = self._conditions({**conditions, "school_meal": lunch, "challenge": None}, ())

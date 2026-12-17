@@ -222,6 +222,18 @@ class LunchTools(FakeTools):
         }
 
 
+@pytest.mark.parametrize(("status", "unchecked"), [("mapping_failed", True), ("ok", False)])
+def test_a4_says_when_the_lunch_overlap_was_not_checked(status, unchecked):
+    class Tools(LunchTools):
+        def build_school_meal(self, schedules, **kw):
+            return {**super().build_school_meal(schedules, **kw), "status": status}
+
+    _, job = start(Tools())
+
+    assert job.status == "waiting"
+    assert job.pending.get("lunch_overlap_unchecked", False) is unchecked
+
+
 def test_confirmed_lunch_groups_reach_a4_and_ranking():
     tools = LunchTools()
     runner, job = start(tools)

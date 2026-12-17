@@ -390,6 +390,13 @@ def add_menu_choice_nodes(
                 ),
                 # Jobs that reached A4 before this field existed resume without it.
                 "lunch_food_groups": state.get("lunch_food_groups") or lunch_food_groups(None),
+                # #429: no lunch menu could be compared, so the screen must say so.
+                **(
+                    {"lunch_overlap_unchecked": True}
+                    if (state["conditions"].get("school_meal") or {}).get("status")
+                    == "mapping_failed"
+                    else {}
+                ),
             }
         )
         if answer.get("cannot_cook") is True:
