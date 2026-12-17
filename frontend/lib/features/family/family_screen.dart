@@ -233,10 +233,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
               ),
           ]),
         ),
-        if (!m.isDemo)
-          Center(child: Text(s.me?.kakaoLinked == true
-              ? '카카오 연동됨'
-              : s.me?.kakaoLinked == false ? '카카오 연동 안 됨' : '카카오 연동 상태 확인 중', style: T.c13m)),
+        if (!m.isDemo) ...[const SizedBox(height: 12), _kakaoCard(s.me)],
         const SizedBox(height: 4),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           TextButton(
@@ -249,6 +246,37 @@ class _FamilyScreenState extends State<FamilyScreen> {
           ),
         ]),
       ]),
+    );
+  }
+
+  /// 카카오 연동 상태만 보여 준다. 이 화면에서 계정을 연결하거나 합치지 않는다(08_API명세 `GET /me`).
+  Widget _kakaoCard(Me? me) {
+    final linked = me?.kakaoLinked;
+    final (status, sub) = switch (linked) {
+      true => ('연동됨', '카카오로 로그인하는 계정이에요'),
+      false => ('연동 안 됨', '아이디로 로그인하는 계정이에요'),
+      null => me == null ? ('확인 중', '연동 상태를 확인하고 있어요') : ('확인 안 됨', '연동 상태를 확인하지 못했어요'),
+    };
+    return CardBox(
+      child: MergeSemantics(
+        child: Row(children: [
+          Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(color: const Color(0xFFFEE500), borderRadius: BorderRadius.circular(12)),
+              child: const Center(child: SvgArt(kakaoSymbol, size: 22, viewBox: '0 0 24 24'))),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [
+                Text('카카오 연동', style: T.t16),
+                Text(status, style: T.s(13, 18, w: linked == true ? FontWeight.w600 : FontWeight.w400, c: linked == true ? C.good : C.mute)),
+              ]),
+              Text(sub, style: T.c12m),
+            ]),
+          ),
+        ]),
+      ),
     );
   }
 
