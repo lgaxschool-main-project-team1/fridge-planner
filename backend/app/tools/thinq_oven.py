@@ -143,7 +143,7 @@ def _error_code(error: HTTPError) -> str:
 def start_preheat(household_id: str) -> None:
     """Ask the oven to preheat. LG answers with an empty object: accepted, not finished.
 
-    No temperature is sent because LG's oven profile publishes it as read-only.
+    No temperature is sent: LG's example oven profile is read-only, and support varies by model.
     """
     _call(
         household_id,

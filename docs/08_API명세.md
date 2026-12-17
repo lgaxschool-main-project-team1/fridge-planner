@@ -153,7 +153,7 @@ A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `approve_substi
   - **중복·재시도:** 같은 키·같은 계획의 재요청은 오븐을 다시 부르지 않고 처음 결과를 반환한다. 실패한 요청은 저장하지 않으므로 같은 키로 다시 보낼 수 있다. 시간 초과는 명령 전달 여부를 알 수 없어 재시도 때 예열 명령이 한 번 더 갈 수 있다.
   - **오류:** 승인되지 않은 계획 `409 OVEN_PLAN_NOT_APPROVED`, 오븐을 쓰지 않는 메뉴 `409 OVEN_NOT_USED`, 다른 계획에 같은 키 `409 IDEMPOTENCY_CONFLICT`, 원격 제어 꺼짐 `409 OVEN_REMOTE_CONTROL_OFF`, 오븐 상태상 불가 `409 OVEN_STATE_CONFLICT`, 3초 안에 응답 없음 `504 OVEN_TIMEOUT`, 연결·인증 실패 `503 OVEN_UNAVAILABLE`.
   - **화면:** 앱은 계획 상세의 `oven_preheat_supported`가 `true`인 오늘 계획에서 부모에게만 예열 버튼을 보인다. 이 값은 검수 메뉴의 조리 단계에 오븐이 나오거나 선택 가전에 오븐이 있을 때만 `true`다(가전 일반 목록 `required_any_of`는 근거로 쓰지 않는다).
-  - **온도:** LG 공개 오븐 프로필에서 희망 온도는 읽기 전용이라 명령에 온도를 보내지 않는다. 부모가 레시피를 보고 오븐에서 맞춘다.
+  - **온도:** 예열 명령에 온도를 보내지 않으며, 부모가 레시피를 보고 오븐에서 맞춘다. LG 문서의 예시 오븐 프로필에서 희망 온도는 읽기 전용이지만, [LG 공식 SDK](https://github.com/thinq-connect/pythinqconnect)에는 조리 시작(`START`)과 함께 온도를 보내는 함수가 있어 지원 여부는 기종의 프로필에 따라 다를 수 있다(실제 기기 미확인).
   - **LG 가상 오븐 전환(제안, 미검증):** LG ThinQ Simulator 권한과 사용 허락을 받은 뒤 `ONEEAT_THINQ_BASE_URL`(`https://api-kic.lgthinq.com`), `ONEEAT_THINQ_DEVICE_ID`, `ONEEAT_THINQ_PAT_FILE`, `ONEEAT_THINQ_API_KEY`를 API 컨테이너에 넣으면 코드 변경 없이 호출 주소가 바뀐다. LG 문서는 개인 토큰(PAT)을 개인적·비상업적 용도로 제한하고, 그 밖의 서비스에는 LG의 서면 동의를 요구한다. 토큰은 서버에만 두고 응답·로그에 넣지 않는다.
   - **실패 시연:** API 환경 변수 `ONEEAT_THINQ_MOCK_FAULT`에 `timeout` 또는 ThinQ 오류 코드(예: `2301`)를 넣는다.
   - 근거(2026-12-17 확인): [ThinQ API](https://smartsolution.developer.lge.com/ko/apiManage/thinq_connect), [오븐 프로필](https://smartsolution.developer.lge.com/ko/apiManage/device_profile), [ThinQ Simulator](https://simulator.lgthinq.com/userLogin.do).
