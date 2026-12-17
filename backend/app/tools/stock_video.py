@@ -41,10 +41,10 @@ BASIS = "video_suggestion"  # screen: "영상에서 넣고 꺼낸 재료 · 맞�
 MAX_VIDEOS = 5
 MAX_VIDEO_BYTES = agent.MAX_FILE_BYTES
 _ID = re.compile(r"^[a-z0-9_]{1,40}$")
-# Over the agent's MAX_AUTO_COUNT (12) a count is still offered up to a 30-egg tray, but the
-# app asks the parent to count it again (``count_check``): the model sometimes answers the
-# tray size 30 instead of the eggs present (2026-12-09: 30 twice, 25 once; 2026-12-17: 25 of
-# 25 twice, R5 approved 2026-12-17).
+# Over the agent's MAX_AUTO_COUNT (12) a count up to a 30-egg tray is shown for reference
+# only (``count_check``): no total is suggested and the parent counts the stock, because the
+# model sometimes answers the tray size 30 instead of the eggs present (2026-12-09: 30 twice,
+# 25 once; 2026-12-17: 25 of 25 twice; R5 #445 review 2026-12-17).
 MAX_VIDEO_COUNT = 30
 # Presence is held back only for these. Quantity reasons only drop the count (``_clean_count``).
 _PRESENCE_REVIEW = {
@@ -64,7 +64,7 @@ def _clean_count(event: Mapping[str, Any]) -> int | None:
     """Whole 개 the agent counted with every unit visible and no review reason, else None.
 
     ``large_count`` (over ``MAX_AUTO_COUNT``) alone is accepted up to ``MAX_VIDEO_COUNT``;
-    the item then carries ``count_check`` so the parent counts again.
+    the item then carries ``count_check`` and no suggested total.
     """
     quantity = event.get("quantity")
     if (
@@ -89,11 +89,11 @@ def _count_fields(row: Mapping[str, Any], base: int | None, known: bool) -> dict
     if row["count_unclear"] or (row["counted"]["in"] == 0 and row["counted"]["out"] == 0):
         return {"counted": None, "suggested_quantity": None, "count_check": False}
     total = None
-    if known and base is not None:
+    if known and base is not None and not row["large"]:
         total = base + row["counted"]["in"] - row["counted"]["out"]
     return {
         "counted": dict(row["counted"]),
-        # Nothing left (or more taken than stored) is the parent's call, never prefilled.
+        # Nothing left (or more taken than stored) and a large count are the parent's call.
         "suggested_quantity": total if total is not None and total > 0 else None,
         "count_check": row["large"],
     }

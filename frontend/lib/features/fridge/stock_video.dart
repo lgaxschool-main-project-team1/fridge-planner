@@ -170,6 +170,16 @@ class _StockVideoReviewScreenState extends State<StockVideoReviewScreen> {
     if (!mounted || picked == null) return;
     final id = picked['ingredient_id'] as String;
     if (id == oldId) return;
+    if (_rows.containsKey(id)) {
+      // 이미 목록에 있는 재료는 부모가 고른 답과 개수를 그대로 두고, 바꾸려던 줄만 뺀다.
+      setState(() {
+        _rows.remove(oldId);
+        _answers.remove(oldId);
+        _counts.remove(oldId)?.dispose();
+      });
+      showToast('${ingredientLabelOf(picked)}은(는) 이미 목록에 있어요. 그 줄에서 확인해 주세요.');
+      return;
+    }
     setState(() {
       final answer = _answers.remove(oldId);
       _counts.remove(oldId)?.dispose();
@@ -184,15 +194,12 @@ class _StockVideoReviewScreenState extends State<StockVideoReviewScreen> {
             'suggested_quantity': null,
             'seen_as': old['seen_as'] ?? ingredientLabelOf(old),
           };
-        } else if (entry.key != id) {
+        } else {
           _rows[entry.key] = entry.value;
         }
       }
       if (answer != null) _answers[id] = answer;
-      if (old['counted'] is Map) {
-        _counts[id]?.dispose();
-        _counts[id] = TextEditingController();
-      }
+      if (old['counted'] is Map) _counts[id] = TextEditingController();
     });
   }
 
@@ -287,11 +294,12 @@ class _StockVideoReviewScreenState extends State<StockVideoReviewScreen> {
                       onChanged: (_) => setState(() {}),
                       decoration: InputDecoration(
                         labelText: '지금 남은 개수',
-                        helperText: row['suggested_quantity'] == null
-                            ? '직접 세어 적어 주세요'
-                            : row['count_check'] == true
-                                ? '많이 센 개수예요. 직접 세어 확인해 주세요'
+                        helperText: row['count_check'] == true
+                            ? '저장하기 전에 지금 남은 개수를 직접 세어 주세요'
+                            : row['suggested_quantity'] == null
+                                ? '직접 세어 적어 주세요'
                                 : '맞는지 확인해 주세요',
+                        helperMaxLines: 2,
                         suffixText: '개',
                         errorText: (_counts[row['ingredient_id']]!.text.trim().isEmpty ||
                                 stockVideoCountInput(_counts[row['ingredient_id']]!.text) != null)

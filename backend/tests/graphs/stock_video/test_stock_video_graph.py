@@ -154,14 +154,16 @@ def test_a_removal_suggests_a_total_only_from_a_counted_stock(counts, expected):
     assert only(merged) == ("out", {"in": 0, "out": 2}, expected)
 
 
-def test_a_full_tray_up_to_30_is_offered_but_the_parent_counts_again():
+def test_a_full_tray_up_to_30_is_shown_but_the_parent_counts_the_stock():
     merged = suggest_presence(
         [[counted("in", "egg", 25, review_reasons=["large_count"])]], NAMES, map_names, {}
     )
-    assert only(merged) == ("in", {"in": 25, "out": 0}, 25)
+    # Reference only: the total stays empty for the parent (R5 #445 review).
+    assert only(merged) == ("in", {"in": 25, "out": 0}, None)
     assert merged["items"][0]["count_check"] is True
     small = suggest_presence([[counted("in", "egg", 6)]], NAMES, map_names, {})
     assert small["items"][0]["count_check"] is False
+    assert small["items"][0]["suggested_quantity"] == 6
 
 
 def test_a_matched_return_counts_only_the_eggs_used():
