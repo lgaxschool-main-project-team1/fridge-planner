@@ -394,7 +394,7 @@ class _Hero extends StatelessWidget {
       return _HeroShell(
         eyebrow: unchecked ? '확인 필요 후보 ${idx + 1}' : '추천 ${idx + 1}순위',
         title: name,
-        sub: _why(o, lunch),
+        sub: lunchReason(o, lunch, overlapUnchecked: s.pending!['lunch_overlap_unchecked'] == true),
         plate: paletteFor(name),
         // '확인 필요 후보'·'○○ 중심'·'조리 확인 전' 칩은 설명이 많아 큰 카드에서는 보이지 않는다.
         // 확인 필요 여부는 위 제목('확인 필요 후보 N'), TOP 3 줄의 칩, 승인 전 확인 단계로 알린다.
@@ -466,8 +466,6 @@ class _Hero extends StatelessWidget {
     );
   }
 
-  String _why(Json o, Map? lunch) => lunchReason(o, lunch);
-
   String _stageTitle(JobSnapshot s) => switch (s.pendingType) {
         'submit_fridge_image' || 'confirm_ingredients' => '재료를 확인해 주세요',
         'choose_sides' => '곁들일 반찬을 담아 보세요',
@@ -512,8 +510,12 @@ class _SkipChallengeChip extends StatelessWidget {
 
 /// 추천 이유 한 줄. 점심 식품군 안내(lunch_food_groups)는 식품군 정보일 뿐 급식 겹침 검증 결과가 아니므로
 /// '겹치지 않아요'를 말하지 않고, 확인된 식품군 기준으로만 안내한다(state §6, PR #232 리뷰).
-String lunchReason(Json o, Map? lunch) {
+/// 급식 메뉴를 하나도 분류하지 못한 날([overlapUnchecked])은 겹침을 확인하지 못했다고 먼저 알린다(#429).
+String lunchReason(Json o, Map? lunch, {bool overlapUnchecked = false}) {
   final g = o['main_food_group'] as String?;
+  if (overlapUnchecked) {
+    return g == null ? '오늘 급식과 겹치는지 확인하지 못했어요' : '$g 식품군을 채워요 · 오늘 급식과 겹치는지는 확인하지 못했어요';
+  }
   final add = [for (final x in (lunch?['to_add'] as List? ?? const [])) '$x'];
   if (lunch?['status'] != 'ok') {
     return g == null ? '급식 정보가 없어 겹침은 확인하지 못했어요' : '$g 식품군을 채워요 · 급식 정보는 없어요';

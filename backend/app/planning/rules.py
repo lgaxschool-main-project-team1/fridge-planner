@@ -223,10 +223,9 @@ def check_combo(
             )
         )
 
-    # 5) School meal.
-    if cond.school_meal.get("status") == "mapping_failed":
-        confirm.append(_entry("meal_mapping_failed", "meal", target, "급식 메뉴 분류 확인 필요"))
-    elif meal_overlaps(cond.school_meal, combo["main_category"], combo["cooking_type"]):
+    # 5) School meal. ``mapping_failed`` (no lunch menu in the overlap dictionary) leaves
+    # nothing to compare, so no menu is dropped (#429); A4 tells the parent instead.
+    if meal_overlaps(cond.school_meal, combo["main_category"], combo["cooking_type"]):
         issues.append(_entry("meal_overlap", "meal", target, "오늘 점심 급식과 겹침"))
 
     return issues, confirm
