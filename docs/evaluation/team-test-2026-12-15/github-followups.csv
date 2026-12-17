@@ -15,7 +15,7 @@
 2026-12-17,R2,로그인 화면,운영 #439,통과,로그인 화면 수정,화면 정상. 카카오 실제 로그인과 구분,https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/429#issuecomment-7793454313
 2026-12-17,R6,영상 업로드,운영 7821c8b APK e2ea1c4 Android 에뮬레이터,통과,동의 후 Gemini 판독,3/3건 30~60초. 달걀 저장·재실행 유지. 판독 정확도 미측정,https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125#issuecomment-7793152740
 2026-12-17,R6,재료 사전,운영 7821c8b APK e2ea1c4,실패,영상 2/3건에서 이름 연결 실패,블루베리·냉동식품 저장 불가. 별도 이름 26/61개 연결. #329 재검증 대기,https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125#issuecomment-7793152740
-2026-12-17,R6,원본 삭제,운영 7821c8b,보류,삭제 경고 0/3건,저장소 직접 확인 안 함,https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125#issuecomment-7793152740
+2026-12-17,R6,원본 삭제,운영 7821c8b,통과,삭제 경고 0/3건,12/17 AWS 콘솔 확인 완료 · 이전 버전 포함 잔존 객체 0개 · 운영 영상 3건 원본 삭제 확인,https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125#issuecomment-7797799113
 2026-12-17,R6,사진 재고,운영 7821c8b APK e2ea1c4,통과,사진 한 장,토마토 저장 확인. 우유 이름 연결 실패는 사전 문제,https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125#issuecomment-7793152740
 2026-12-17,R2,재고 추천·A5,운영·로컬 대조,통과,재고 반영 순서,먼저 등록하면 호박 고구마 스프 3위→1위. 두 재료 있음 표시. 기존 추천 유지,https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125#issuecomment-7793453825
 2026-12-17,R2,성분·최종 승인,운영 7821c8b 직접 빌드,통과,알레르기 없음도 차단,#415 후 합성 가족 3개. 없음 승인·땅콩 4개 확인 후 승인·모름 보류,https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/419#issuecomment-7793453369
