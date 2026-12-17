@@ -30,6 +30,10 @@ services:
       ONEEAT_STOCK_NO_EXPIRY: ${ONEEAT_STOCK_NO_EXPIRY:-off}
       # Dinner menu pool (PM, 12/11): on adds data-reviewed main menus. Same value as Worker.
       ONEEAT_DINNER_REVIEWED_MENUS: ${ONEEAT_DINNER_REVIEWED_MENUS:-off}
+      # Recipe step voice (#398): Gemini TTS of reviewed step text. Off until R5·R6 approve.
+      # Same Gemini key file as the Worker's video analysis (#430), never a plain env value.
+      ONEEAT_RECIPE_TTS: ${ONEEAT_RECIPE_TTS:-off}
+      ONEEAT_RECIPE_TTS_KEY_FILE: /run/secrets/gemini_api_key
       REDIS_HOST: ${BACKEND_BIND_IP:?BACKEND_BIND_IP is required}
       REDIS_PASSWORD_FILE: /run/secrets/redis_password
       REDIS_CA_FILE: /run/secrets/mysql_ca
@@ -39,6 +43,7 @@ services:
       - mysql_runtime_password
       - mysql_ca
       - redis_password
+      - gemini_api_key
     logging:
       driver: json-file
       options:
@@ -56,3 +61,6 @@ secrets:
     file: ${BACKEND_AUTH_SECRETS_DIR:?Set the absolute backend auth secrets directory}/mysql-ca.crt
   redis_password:
     file: ${BACKEND_REDIS_PASSWORD_FILE:-./secrets/redis_password}
+  gemini_api_key:
+    # A blank secret keeps recipe voice unavailable; the app then reads with the phone's voice.
+    file: ${GEMINI_API_KEY_HOST_FILE:-/dev/null}

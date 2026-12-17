@@ -25,6 +25,14 @@ flutter run -d <device-id>
 
 API 주소 기본값은 `https://oneeat.duckdns.org/api`이며 `--dart-define=ONEEAT_API_BASE=...`로 바꿀 수 있습니다. 원잇 액세스 토큰(15분)은 `flutter_secure_storage`에만 두고, 토큰·ID 토큰·nonce·사진 서명 URL은 로그와 화면에 남기지 않습니다.
 
+### 오늘의 레시피 음성 모드 확인용 빌드
+
+기본 빌드는 예전 레시피 화면을 씁니다. `--dart-define=ONEEAT_RECIPE_READ_ALOUD=true`를 추가하면 음성 모드 화면(요리 전 → 조리 중 → 완료, `docs/recipe-voice/RECIPE_VOICE_SPEC.md`)이 열립니다. 이 옵션을 빼면 예전 화면으로 돌아갑니다. 시연 모드는 예시 레시피를 사용합니다. 로그인한 부모가 검수된 서버 레시피를 확인하려면 `--dart-define=ONEEAT_MENU_MORE_LIVE=true`도 추가해 홈의 ‘추천 메뉴 더 보기’에서 요리 화면을 엽니다.
+
+- 단계를 누르면 그 단계를 읽습니다(현재 단계는 그대로). 음성 모드를 켜면 요리 시작·단계 이동 때 자동으로 읽습니다. 기본 읽어주기는 기기에 설치된 한국어 음성을 씁니다.
+- 로그인한 부모의 서버 레시피에서 Gemini 단계 음성을 시험하려면 `--dart-define=ONEEAT_RECIPE_SERVER_VOICE=true`도 추가합니다. 요리 시작 전과 음성 명령 도움말에서 외부 서비스 안내를 보여 줍니다. 서버 음성을 재생할 수 없으면 기기에 설치된 한국어 음성으로 읽습니다. 앱의 서버 음성 옵션과 서버의 `ONEEAT_RECIPE_TTS`는 각각 기본값이 꺼짐입니다.
+- Android 디버그 빌드에서 음성 명령을 시험하려면 `--dart-define=ONEEAT_RECIPE_VOICE_COMMANDS=true`도 추가합니다. 음성 모드를 처음 켤 때 마이크 권한을 묻고, 조리 중 화면에서 ‘다음’, ‘이전’, ‘N단계 읽어줘’, ‘다음 단계 읽어줘’, ‘다시’, ‘그만’, ‘완료’를 기기 안 인식으로 듣습니다. 기기에 한국어 인식 언어팩이 없으면 ‘마이크가 꺼져 있어요’로 표시하고 버튼으로 계속합니다. 음성 명령 옵션의 기본값은 꺼짐입니다.
+
 ## 구조
 
 | 경로 | 맡는 일 |
