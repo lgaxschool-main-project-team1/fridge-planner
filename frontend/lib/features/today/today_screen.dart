@@ -942,7 +942,20 @@ class _QuickMenu extends StatelessWidget {
             ? '부족한 재료가 없어요. 장보기 연결은 준비 중이에요(#112)'
             : '사야 할 재료: ${buy.join(', ')} · 장보기 연결은 준비 중이에요(#112)');
       case '오븐 예열':
-        showToast(plan == null ? '승인된 계획이 있을 때 예열할 수 있어요' : 'LG 가상 오븐 예열은 연동 준비 중이에요(#113)');
+        final m = AppScope.read(context);
+        final p = plan;
+        if (m.isDemo) {
+          showToast('시연 모드에서는 오븐에 요청하지 않아요. 로그인하면 쓸 수 있어요');
+        } else if (p == null) {
+          showToast('오늘 저녁을 정하면 예열할 수 있어요');
+        } else if (!p.ovenPreheatSupported) {
+          showToast('오늘 메뉴는 오븐을 쓰지 않아요');
+        } else if (!m.session.isParent) {
+          showToast('오븐 예열은 부모만 요청할 수 있어요');
+        } else {
+          // 오븐은 계획 화면의 예열 카드에서 한 번 더 눌러야 켜진다
+          Navigator.of(context).push(MaterialPageRoute(builder: (_) => AppScope(model: m, child: PlanScreen(plan: p))));
+        }
       default:
         Navigator.of(context)
             .push(MaterialPageRoute(builder: (_) => AppScope(model: AppScope.read(context), child: const LunchScreen())));
