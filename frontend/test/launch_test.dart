@@ -1,4 +1,4 @@
-// 앱 시작 경험: 첫 설치 때 접근 권한 안내 → 로그인 화면, 첫 실행 때 하단 탭 코치마크 5단계(한 번만), 로딩 화면의 원잇 마크.
+// 앱 시작 경험: 첫 설치 때 접근 권한 안내 → 로그인 화면, 첫 실행 때 원잇 흐름 코치마크 5단계(한 번만), 로딩 화면의 원잇 마크.
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,11 +43,12 @@ void main() {
     expect(find.byType(StartScreen), findsOneWidget);
   });
 
-  testWidgets('첫 실행 때 하단 탭 코치마크 5단계를 보여 주고, 끝내면 다시 보이지 않는다', (tester) async {
+  testWidgets('첫 실행 때 원잇 흐름 코치마크 5단계를 보여 주고, 끝내면 다시 보이지 않는다', (tester) async {
     final session = await _pumpApp(tester, {permissionNoticeSeenKey: true, 'mode': 'demo'});
 
     for (final (i, step) in oneEatCoachSteps.indexed) {
       expect(find.text('${i + 1} / 5'), findsOneWidget);
+      expect(find.text(step.title), findsOneWidget);
       expect(find.text(step.body), findsOneWidget);
       await tester.tap(find.text(i == 4 ? '시작하기' : '다음'));
       await tester.pumpAndSettle();
@@ -71,15 +72,57 @@ void main() {
     expect(session.prefs.getBool(coachMarksSeenKey), isTrue);
   });
 
-  testWidgets('로딩 화면에 \'우리 아이 편식 솔루션\'과 원잇 마크·이름을 빨간 바탕 위에 보여 준다', (tester) async {
+  testWidgets('로딩 화면에 발표 문구와 원잇 마크·이름을 빨간 바탕 위에 보여 준다', (tester) async {
     await tester.pumpWidget(const SplashApp());
     final image = tester.widget<Image>(find.byType(Image));
     expect((image.image as AssetImage).assetName, oneEatLogoTileAsset);
     expect(find.text('원잇'), findsOneWidget);
-    expect(find.text('우리 아이 편식 솔루션'), findsOneWidget);
+    expect(find.text(oneEatSplashTagline), findsOneWidget);
     final scaffold = tester.widget<Scaffold>(
       find.descendant(of: find.byType(OneEatSplash), matching: find.byType(Scaffold)),
     );
     expect(scaffold.backgroundColor, oneEatSplashRed);
   });
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('작은 화면에서 로딩 문구와 코치마크 버튼이 넘치지 않는다 (글자 $scale배)', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      await tester.pumpWidget(const SplashApp());
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(find.text(oneEatSplashTagline), findsOneWidget);
+
+      // 하단 탭 5개만 있는 작은 화면에 코치마크를 띄운다(홈 화면 내용과 무관하게 코치마크만 본다).
+      final keys = List.generate(5, (_) => GlobalKey());
+      var done = false;
+      await tester.pumpWidget(MaterialApp(
+        home: Stack(children: [
+          Scaffold(
+            bottomNavigationBar: SizedBox(
+              height: 64,
+              child: Row(children: [for (final k in keys) Expanded(key: k, child: const SizedBox.expand())]),
+            ),
+          ),
+          CoachMarks(targets: keys, steps: oneEatCoachSteps, prefs: prefs, onDone: () => done = true),
+        ]),
+      ));
+      await tester.pumpAndSettle();
+      for (var i = 0; i < oneEatCoachSteps.length; i++) {
+        expect(tester.takeException(), isNull);
+        expect(find.text(oneEatCoachSteps[i].body), findsOneWidget);
+        final next = find.text(i == oneEatCoachSteps.length - 1 ? '시작하기' : '다음');
+        expect(tester.getBottomRight(next).dy, lessThanOrEqualTo(568));
+        await tester.tap(next);
+        await tester.pumpAndSettle();
+      }
+      expect(done, isTrue);
+    });
+  }
 }

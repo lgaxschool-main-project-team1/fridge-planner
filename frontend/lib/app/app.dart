@@ -228,7 +228,7 @@ class _StartScreenState extends State<StartScreen> {
               child: Form(
                 key: form,
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(signup ? '아이디로 회원가입' : '아이디로 로그인', style: T.t22),
+                  Text(signup ? '회원가입' : '아이디로 로그인', style: T.t22),
                   const SizedBox(height: 6),
                   Text(signup ? '원잇에서 쓸 아이디와 비밀번호를 정해 주세요.' : '가입할 때 정한 아이디와 비밀번호를 입력해 주세요.', style: T.c13m),
                   const SizedBox(height: 16),
@@ -343,7 +343,7 @@ class _StartScreenState extends State<StartScreen> {
               Text('원잇', style: T.s(30, 36, w: FontWeight.w800, c: C.red, ls: -0.8)),
             ]),
             const SizedBox(height: 40),
-            Text('아이 급식과 겹치지 않는\n식사, 같이 정해요', style: T.s(28, 38, w: FontWeight.w800, ls: -0.8)),
+            Text('아이 급식을 참고해\n오늘 저녁을 같이 정해요', style: T.s(28, 38, w: FontWeight.w800, ls: -0.8)),
             if (s.sessionExpired) ...[
               const SizedBox(height: 16),
               const NoticeCard(title: '로그인이 만료됐어요', body: '안전을 위해 다시 로그인해 주세요.', tone: ChipKind.warn),

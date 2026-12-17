@@ -19,7 +19,10 @@ const coachMarksSeenKey = 'launch.coachMarksSeen';
 /// 로딩 화면 바탕색(안드로이드 시스템 시작 화면과 같은 색)
 const oneEatSplashRed = Color(0xFFFF4237);
 
-/// 빨간 바탕의 로딩 화면: '우리 아이 편식 솔루션' 문구 아래 원잇 마크·이름
+/// 로딩 화면 문구(발표 문구와 같게)
+const oneEatSplashTagline = '가족에겐 입맛에 맞는 저녁,\n아이에겐 새로운 맛 한 입';
+
+/// 빨간 바탕의 로딩 화면: 발표 문구 아래 원잇 마크·이름
 class OneEatSplash extends StatelessWidget {
   const OneEatSplash({super.key});
   @override
@@ -32,12 +35,18 @@ class OneEatSplash extends StatelessWidget {
         child: Column(
           children: [
             Expanded(
-              child: Center(
-                child: Column(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                // 작은 화면·큰 글자 설정에서도 문구와 로고가 넘치지 않게 통째로 줄인다.
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      '우리 아이 편식 솔루션',
+                      oneEatSplashTagline,
+                      textAlign: TextAlign.center,
                       style: T.s(20, 28, w: FontWeight.w600, c: Colors.white, ls: -0.3),
                     ),
                     const SizedBox(height: 20),
@@ -59,6 +68,8 @@ class OneEatSplash extends StatelessWidget {
                       ],
                     ),
                   ],
+                ),
+                  ),
                 ),
               ),
             ),
@@ -98,7 +109,7 @@ class PermissionNoticeScreen extends StatelessWidget {
 
   static const _items = [
     (Icons.photo_camera_outlined, '카메라', '냉장고 재료, 접시, 식단표 사진을 찍을 때'),
-    (Icons.photo_library_outlined, '사진', '앨범의 사진을 고르거나 접시 달력을 사진 앱에 저장할 때'),
+    (Icons.photo_library_outlined, '사진', '앨범의 사진·영상을 고르거나 접시 달력을 사진 앱에 저장할 때'),
     (Icons.mic_none_rounded, '마이크', '요리 중 \'다음\'·\'멈춰\' 음성 명령을 켤 때'),
   ];
 
@@ -169,7 +180,7 @@ class PermissionNoticeScreen extends StatelessWidget {
                 const SizedBox(height: 24),
                 Text(
                   '선택 권한은 허용하지 않아도 원잇을 쓸 수 있어요. 해당 기능을 처음 쓸 때 다시 물어보고, '
-                  '휴대폰 설정 > 애플리케이션 > 원잇 > 권한에서 언제든 바꿀 수 있어요.',
+                  '휴대폰 설정에서 원잇의 권한을 바꿀 수 있어요.',
                   style: T.c12m,
                 ),
               ],
@@ -187,21 +198,21 @@ class PermissionNoticeScreen extends StatelessWidget {
 
 /// 하단 탭 코치마크 한 단계
 class CoachStep {
-  const CoachStep(this.title, this.body);
+  const CoachStep(this.tab, this.title, this.body);
+
+  /// 밝게 비출 하단 탭 번호(0 오늘 저녁, 1 냉장고, 2 도전 달력, 3 식단 분석, 4 내 가족)
+  final int tab;
   final String title;
   final String body;
 }
 
-/// 핵심 기능 코치마크: 하단 탭을 하나씩 밝게 비추고 설명한다. 끝내거나 건너뛰면 다시 보이지 않는다.
+/// 핵심 기능 코치마크: 원잇의 하루 흐름 5단계를 해당 하단 탭을 비추며 설명한다. 끝내거나 건너뛰면 다시 보이지 않는다.
 const oneEatCoachSteps = [
-  CoachStep(
-    '오늘 저녁',
-    '아이 급식과 겹치지 않게, 냉장고 재료로 만들 수 있는 저녁 메뉴를 최대 3개 추천해요. 메뉴는 부모님이 고르고 승인해요.',
-  ),
-  CoachStep('냉장고', '집에 있는 재료를 등록하고, 사진이나 있어요/없어요로 필요한 재료를 확인해요.'),
-  CoachStep('도전 달력', '아이가 스스로 맛본 채소 한 입을 기록하고, 접시 달력으로 모아 봐요.'),
-  CoachStep('식단 분석', '급식과 저녁을 나눠 이번 주 식품군 균형을 알려 드려요.'),
-  CoachStep('내 가족', '아이 정보와 알레르기, 동의를 관리해요. 알레르기 수정은 부모님만 할 수 있어요.'),
+  CoachStep(2, '급식 확인·도전 채소 설정', '급식을 확인하고, 검수된 목록에서 아이의 도전 채소를 골라요. 검수 전 채소는 잠겨 있어요.'),
+  CoachStep(0, '오늘 저녁 추천', '아이 급식과 가족 알레르기, 도전 채소를 참고해 저녁 후보를 최대 3개 추천해요.'),
+  CoachStep(1, 'Vision AI 재료 확인·부모 승인', '재료 사진은 AI가 확인하고, 흐린 사진은 다시 찍어 달라고 해요. 마지막 확정은 부모님이 해요.'),
+  CoachStep(3, '식후 자발적 한 입 확인', '아이가 어떤 채소인지 알고 스스로 맛봤는지 확인해요. 식품군 균형은 기록된 끼니 기준으로 보여 드려요.'),
+  CoachStep(2, '도전 달력 기록', '아이가 어떤 채소인지 알고 스스로 맛본 날을 부모님이 확인해 아이별로 기록해요.'),
 ];
 
 class CoachMarks extends StatefulWidget {
@@ -232,7 +243,7 @@ class _CoachMarksState extends State<CoachMarks> {
 
   void _measure() {
     if (!mounted) return;
-    final target = widget.targets[_index].currentContext?.findRenderObject();
+    final target = widget.targets[widget.steps[_index].tab].currentContext?.findRenderObject();
     final self = context.findRenderObject();
     if (target is! RenderBox || !target.hasSize || self is! RenderBox) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
@@ -299,16 +310,22 @@ class _CoachMarksState extends State<CoachMarks> {
                       Text(step.body, style: T.c13m),
                       const SizedBox(height: 16),
                       Row(
+                        mainAxisAlignment: last ? MainAxisAlignment.end : MainAxisAlignment.spaceBetween,
                         children: [
+                          // 작은 화면·큰 글자에서도 버튼 줄이 넘치지 않게 '건너뛰기'를 줄인다.
                           if (!last)
-                            TextButton(
-                              onPressed: _finish,
-                              child: Text(
-                                '건너뛰기',
-                                style: T.s(15, 22, c: C.mute),
+                            Flexible(
+                              child: TextButton(
+                                onPressed: _finish,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    '건너뛰기',
+                                    style: T.s(15, 22, c: C.mute),
+                                  ),
+                                ),
                               ),
                             ),
-                          const Spacer(),
                           SizedBox(
                             width: 120,
                             child: Btn(
