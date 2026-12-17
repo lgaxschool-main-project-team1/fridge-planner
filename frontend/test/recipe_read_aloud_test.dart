@@ -7,6 +7,7 @@ import 'package:mobile/core/widgets.dart';
 import 'package:mobile/data/recipe_guide.dart';
 import 'package:mobile/features/menu_more/menu_more_data.dart';
 import 'package:mobile/features/menu_more/menu_more_screen.dart';
+import 'package:mobile/features/menu_more/recipe_cook_view.dart' show micNotice;
 import 'package:mobile/features/menu_more/recipe_voice_parser.dart';
 
 const _tts = MethodChannel('flutter_tts');
@@ -304,6 +305,20 @@ void main() {
     expect(mic.calls.last, 'cancel');
     expect(find.text('단계를 누르면 읽어드려요'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('음성 명령 플래그가 꺼지면 음성 모드를 켜고 요리를 시작해도 마이크를 요청하지 않는다(#447)', (tester) async {
+    final device = _Device()..mock(tester);
+    final mic = _Mic(tester);
+    await _open(tester, enabled: true);
+
+    await _toggleVoiceMode(tester);
+    expect(find.text('음성 모드 켜짐'), findsOneWidget);
+    expect(find.text(micNotice), findsNothing);
+    await _tap(tester, find.text('요리 시작'));
+    expect(device.read, [_sentence(0)]);
+    await device.finish(tester);
+    expect(mic.calls, isEmpty, reason: '플래그가 꺼지면 마이크 권한 요청(prepare)도 듣기(listen)도 부르지 않는다');
   });
 
   testWidgets('마이크를 거절해도 손으로 끝까지 진행할 수 있다', (tester) async {
