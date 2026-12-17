@@ -145,8 +145,9 @@ class _Finished extends StatelessWidget {
 // ───────────────── 재료 확인(A5 사진 · A6 한 탭 확인) ─────────────────
 
 /// HTML check() 화면. 사진 요청이면 '사진으로 한 번에 확인'이 주 버튼이고,
-/// 질문(confirm_ingredients)이면 안 보인 재료만 있어요/없어요로 답한다.
-/// '모름'은 응답이 아니라 확인 위치 안내다(state §6). 빈칸이 남으면 확정할 수 없다(#199-1).
+/// 질문(confirm_ingredients)이면 안 보인 재료만 큰 버튼 있어요/없어요로 답한다.
+/// 아래 작은 '잘 모르겠어요'는 응답이 아니라 확인 위치 안내이고, 거기서 '이 재료 없이 추천받기'를 고를 수 있다
+/// (#427 R5 결정: '없어요'로 기록하지 않고 장보기에도 넣지 않는다). 빈칸이 남으면 확정할 수 없다(#199-1).
 class CheckView extends StatefulWidget {
   const CheckView({super.key, required this.flow, required this.runner, this.asTab = false});
   final DinnerFlow flow;
@@ -157,7 +158,7 @@ class CheckView extends StatefulWidget {
 }
 
 class _CheckViewState extends State<CheckView> {
-  final Map<String, String> _ans = {}; // y | n | u(모름=위치 안내) | w(이 재료 없이)
+  final Map<String, String> _ans = {}; // y(있어요) | n(없어요) | u(잘 모르겠어요=위치 안내) | w(이 재료 없이)
   bool _uploading = false;
   String? _photoError;
 
@@ -272,8 +273,8 @@ class _CheckViewState extends State<CheckView> {
             NoticeCard(
                 title: '마지막 확인이에요',
                 body: asked.any((a) => a['source'] == 'photo' && a['status'] != null)
-                    ? '사진으로 찾지 못한 재료를 직접 골라 주세요. 모르면 "이 재료 없이"를 고를 수 있어요.'
-                    : '있어요/없어요를 눌러 주세요. 모르면 "이 재료 없이"를 고를 수 있어요.'),
+                    ? '사진으로 찾지 못한 재료를 직접 골라 주세요. 바로 확인하기 어려우면 \'잘 모르겠어요\'를 눌러 주세요.'
+                    : '있어요/없어요를 눌러 주세요. 바로 확인하기 어려우면 \'잘 모르겠어요\'를 눌러 주세요.'),
             const SizedBox(height: 12),
           ],
           CardBox(
@@ -290,7 +291,7 @@ class _CheckViewState extends State<CheckView> {
               if (asking && asked.any((item) => item['pantry'] != true))
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
-                  child: Text('있는 재료를 체크하고, 없는 재료만 ‘없어요’를 골라 주세요.'),
+                  child: Text('재료마다 ‘있어요’ 또는 ‘없어요’를 눌러 주세요.'),
                 ),
               // 전체 선택(#399): 아직 답하지 않은 재료만 '있어요'로 채운다. 이미 고른 답은 바꾸지 않고 자동 제출하지 않는다.
               if (unanswered.isNotEmpty)
@@ -524,45 +525,39 @@ class _CheckViewState extends State<CheckView> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (isAsked) ...[
           Row(children: [
+            if (!compact) ...[
+              Ic(ingredientIconFor(name), color: fc, size: 20),
+              const SizedBox(width: 8),
+            ],
             Expanded(
-              child: Material(
-                color: Colors.transparent,
-                child: CheckboxListTile(
-                  key: ValueKey('ingredient-present:$id'),
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  title: Row(children: [
-                    if (!compact) ...[
-                      Ic(ingredientIconFor(name), color: fc, size: 20),
-                      const SizedBox(width: 8),
-                    ],
-                    Expanded(child: Text(name, style: T.s(compact ? 15 : 17, 24, w: FontWeight.w600))),
-                  ]),
-                  subtitle: !compact || ans == null || ans == 'u'
-                      ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          if (ans == null || ans == 'u')
-                            Text('확인 필요', style: T.s(13, 19.5, c: C.redDeep)),
-                          if (!compact) Text(status, style: T.c13m),
-                        ])
-                      : null,
-                  value: ans == 'y',
-                  onChanged: widget.runner.sending
-                      ? null
-                      : (selected) => setState(() {
-                            if (selected == true) {
-                              _ans[id] = 'y';
-                            } else {
-                              _ans.remove(id);
-                            }
-                          }),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(name, style: T.s(compact ? 15 : 17, 24, w: FontWeight.w600)),
+                if (ans == null || ans == 'u') Text('확인 필요', style: T.s(13, 19.5, c: C.redDeep)),
+                if (!compact) Text(status, style: T.c13m),
+              ]),
+            ),
+            const SizedBox(width: 6),
+            KeyedSubtree(
+              key: ValueKey('ingredient-present:$id'),
+              child: _pill('있어요', ans == 'y', widget.runner.sending ? null : () => setState(() => _ans[id] = 'y')),
+            ),
+            const SizedBox(width: 4),
+            _pill('없어요', ans == 'n', widget.runner.sending ? null : () => setState(() => _ans[id] = 'n')),
+          ]),
+          // 큰 버튼 아래 작은 보조 선택지: 누르면 확인 위치와 '이 재료 없이 추천받기'를 보여 준다.
+          if (ans != 'u' && ans != 'w')
+            Align(
+              alignment: Alignment.centerRight,
+              child: Tap(
+                label: '$name 잘 모르겠어요',
+                onTap: widget.runner.sending ? null : () => setState(() => _ans[id] = 'u'),
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text('잘 모르겠어요',
+                      style: T.s(13, 19.5, c: C.mute).copyWith(decoration: TextDecoration.underline)),
                 ),
               ),
             ),
-            const SizedBox(width: 6),
-            _pill('없어요', ans == 'n', widget.runner.sending ? null : () => setState(() => _ans[id] = 'n')),
-            const SizedBox(width: 4),
-            _pill('모름', ans == 'u' || ans == 'w', widget.runner.sending ? null : () => setState(() => _ans[id] = 'u')),
-          ]),
         ] else
           Row(children: [
             if (!compact) ...[
@@ -589,7 +584,7 @@ class _CheckViewState extends State<CheckView> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: C.blueBg, borderRadius: BorderRadius.circular(12)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(ans == 'w' ? '$name 없이 추천받을게요. \'없음\'으로 기록하지 않아요.' : whereToLook(name, it['retake_hint'] as Json?),
+              Text(ans == 'w' ? '$name 없이 추천받을게요. \'없어요\'로 기록하지 않아요.' : whereToLook(name, it['retake_hint'] as Json?),
                   style: T.s(14, 20, c: C.infoChipInk)),
               const SizedBox(height: 8),
               Tap(

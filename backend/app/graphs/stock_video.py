@@ -1,4 +1,4 @@
-"""Stock video (``stock_video``): fridge videos -> in/out presence suggestions for the parent.
+"""Stock video (``stock_video``): fridge videos -> in/out suggestions (and clean 개 counts).
 
 R6 (#125 (가), 2026-12-15). Same shape as ``stock_scan``: no wait point, the job reads
 the videos once (upload order) and ends. The parent then saves each ingredient with the
@@ -11,13 +11,23 @@ from typing import Any, Protocol
 from langgraph.graph import END, START, StateGraph
 
 from app.graphs.state import CommonState
-from app.tools.stock_video import BASIS, MAX_VIDEOS, VIDEO_CONSENT_VERSION, suggest_presence
+from app.tools.stock_video import (
+    BASIS,
+    MAX_VIDEOS,
+    VIDEO_CONSENT_VERSION,
+    StockSnapshot,
+    suggest_presence,
+)
 
 
 class StockVideoTools(Protocol):
     def consent_ok(self) -> bool: ...
 
     def stock_names(self) -> dict[str, str]: ...
+
+    def stock_snapshot(self) -> StockSnapshot | None:
+        """Counts and versions from one stock read, or None when it cannot be read."""
+        ...
 
     def read_videos(self, video_ids: list[str]) -> list[dict[str, Any]]:
         """Per video ``{"video_id", "status", "events"}``; originals are deleted."""
@@ -69,10 +79,13 @@ def build_stock_video_graph(tools: StockVideoTools, checkpointer):
                 "stage": "scan",
                 "result": {"status": status, "reason": reason, "videos": videos},
             }
+        snapshot = tools.stock_snapshot()
         merged = suggest_presence(
             [row["events"] for row in reads if row["status"] == "ok"],
             tools.stock_names(),
             tools.map_scanned_items,
+            None if snapshot is None else snapshot.counts,
+            None if snapshot is None else snapshot.versions,
         )
         return {
             "stage": "scan",

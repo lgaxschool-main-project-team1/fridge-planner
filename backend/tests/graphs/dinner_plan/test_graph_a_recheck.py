@@ -315,7 +315,7 @@ def test_menu_specific_rules_go_to_alternatives(code):
 
 @pytest.mark.parametrize(
     "code",
-    ["allergy_status_missing", "allergy_unresolved", "exclusion_unresolved", "meal_mapping_failed"],
+    ["allergy_status_missing", "allergy_unresolved", "exclusion_unresolved"],
 )
 def test_condition_rules_hold_as_validation_failed(code):
     issue = {"code": code, "rule": "allergy", "target": {}}

@@ -173,7 +173,7 @@ def parse(raw: Any, catalog: Catalog) -> Conditions:
             continue
         except allergens.UnknownAllergen:
             pass
-        ingredient_ids = catalog.exclusion_ids(value)
+        ingredient_ids = catalog.family_exclusion_ids(value)
         if ingredient_ids:
             excluded.update(ingredient_ids)
         else:

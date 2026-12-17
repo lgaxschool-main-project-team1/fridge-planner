@@ -4,6 +4,7 @@ import '../core/api.dart';
 import 'ingredient_names.dart';
 import 'models.dart';
 import 'oneeat_api.dart';
+import 'recipe_guide.dart';
 
 /// 목록 조건. 같은 묶음 안 여러 값은 OR, 묶음끼리는 AND(서버 규칙).
 class MenuQuery {
@@ -134,7 +135,7 @@ class LiveIngredient {
   }
 }
 
-/// 상세(ReviewedMenuDetail): 재료와 확인에 필요한 버전
+/// 상세(ReviewedMenuDetail): 재료·조리 단계와 확인에 필요한 버전
 class LiveMenuDetail {
   LiveMenuDetail.fromJson(Json j)
       : version = (j['version'] as num?)?.toInt() ?? 1,
@@ -146,6 +147,7 @@ class LiveMenuDetail {
           for (final x in (j['ingredients'] as List? ?? const []))
             if (x is Map) LiveIngredient.fromJson(Json.from(x)),
         ],
+        recipeGuide = RecipeGuide.fromJson(j),
         productChecks = {
           for (final x in (j['product_checks'] as List? ?? const []))
             if (x is Map) '${x['ingredient_id']}',
@@ -157,6 +159,7 @@ class LiveMenuDetail {
   final List<String> needs;
   final MenuConfirmation confirmation;
   final List<LiveIngredient> ingredients;
+  final RecipeGuide recipeGuide;
 
   /// 제품 표시를 확인해야 하는 재료 ID
   final Set<String> productChecks;
@@ -166,8 +169,8 @@ extension MenuApi on OneEatApi {
   Future<LiveMenuList> menuList(String hid, MenuQuery query) async =>
       LiveMenuList.fromJson(Json.from(await c.get('/v1/households/$hid/menus?${query.queryString}') as Map));
 
-  Future<LiveMenuDetail> menuDetail(String hid, String menuId, int version) async => LiveMenuDetail.fromJson(
-      Json.from(await c.get('/v1/households/$hid/menus/$menuId', query: {'version': '$version'}) as Map));
+  Future<LiveMenuDetail> menuDetail(String hid, String menuId, int version) async =>
+      LiveMenuDetail.fromJson(await menuRecipe(hid, menuId, version));
 
   /// 가족 확인 저장. 제품 표시 확인이 남은 메뉴는 서버가 422 MENU_CONFIRMATION_UNRESOLVED로 거절한다.
   /// 같은 확인(메뉴·버전·가족 조건 버전)의 재시도는 같은 요청 키를 쓴다.

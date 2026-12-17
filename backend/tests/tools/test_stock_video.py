@@ -96,3 +96,99 @@ def test_empty_video_model_uses_the_default(value, expected):
         check=True,
     )
     assert result.stdout.strip() == expected
+
+
+def test_stock_counts_use_only_saved_whole_counts(reader, monkeypatch):
+    from datetime import UTC, datetime, timedelta
+    from decimal import Decimal
+
+    from pymysql.err import OperationalError
+
+    from app.db.households.stock import StockEntry
+
+    now = datetime.now(UTC)
+
+    def entry(ingredient_id, present=True, quantity=None, unit=None, estimated=False):
+        return StockEntry(
+            ingredient_id=ingredient_id,
+            present=present,
+            checked_at=now,
+            version=1,
+            quantity=Decimal(quantity) if quantity is not None else None,
+            quantity_unit=unit,
+            quantity_estimated=estimated,
+            quantity_estimated_at=now if estimated else None,
+        )
+
+    entries = [
+        entry("egg", quantity="6", unit="개"),
+        entry("tofu"),
+        entry("pork", quantity="300", unit="g"),
+        entry("onion", quantity="2", unit="개", estimated=True),
+        # Re-confirmed after a recipe deduction: checked later, still an estimate.
+        StockEntry(
+            ingredient_id="carrot",
+            present=True,
+            checked_at=now,
+            version=2,
+            quantity=Decimal("3"),
+            quantity_unit="개",
+            quantity_estimated=True,
+            quantity_estimated_at=now - timedelta(hours=1),
+        ),
+        entry("milk", present=False),
+    ]
+    monkeypatch.setattr(stock_video, "open_mysql", lambda: nullcontext(Mock()))
+    monkeypatch.setattr(stock_video, "read_stock", lambda connection, hid: entries)
+    snapshot = reader[0].stock_snapshot()
+    assert snapshot.counts == {
+        "egg": 6,
+        "tofu": None,
+        "pork": None,
+        "onion": None,
+        "carrot": None,
+    }
+    # Versions cover every row, "없어요" included, so a later "없어요" save is seen as a change.
+    assert snapshot.versions == {
+        "egg": 1,
+        "tofu": 1,
+        "pork": 1,
+        "onion": 1,
+        "carrot": 2,
+        "milk": 1,
+    }
+
+    def fail(connection, hid):
+        raise OperationalError("down")
+
+    monkeypatch.setattr(stock_video, "read_stock", fail)
+    assert reader[0].stock_snapshot() is None
+
+
+def test_stock_snapshot_reads_counts_and_versions_once(reader, monkeypatch):
+    """A parent save between two reads must not pair the old count with the new version."""
+    from datetime import UTC, datetime
+    from decimal import Decimal
+
+    from app.db.households.stock import StockEntry
+
+    now = datetime.now(UTC)
+
+    def egg(quantity, version):
+        return StockEntry(
+            ingredient_id="egg",
+            present=True,
+            checked_at=now,
+            version=version,
+            quantity=Decimal(quantity),
+            quantity_unit="개",
+            quantity_estimated=False,
+            quantity_estimated_at=None,
+        )
+
+    # Each read returns newer stock: 10개 (v4), then the parent's 15개 (v5).
+    reads = iter([[egg("10", 4)], [egg("15", 5)]])
+    monkeypatch.setattr(stock_video, "open_mysql", lambda: nullcontext(Mock()))
+    monkeypatch.setattr(stock_video, "read_stock", lambda connection, hid: next(reads))
+    snapshot = reader[0].stock_snapshot()
+    assert (snapshot.counts, snapshot.versions) == ({"egg": 10}, {"egg": 4})

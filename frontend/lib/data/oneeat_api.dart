@@ -109,6 +109,16 @@ class OneEatApi {
   Future<Json> confirmRecipeStockUse(String hid, String planId) async =>
       await c.put('/v1/households/$hid/stock/recipe-use/$planId', body: {'confirmed': true}) as Json;
 
+  /// 오븐 출처(`team_mock`·`thinq_virtual`). 오븐은 부르지 않는다.
+  Future<String> ovenSource(String hid) async => '${(await c.get('/v1/households/$hid/appliances'))['oven']['source']}';
+
+  /// 오븐의 현재 상태(LG ThinQ `currentState` 값).
+  Future<String> ovenState(String hid) async => '${(await c.get('/v1/households/$hid/appliances/oven'))['state']}';
+
+  /// 예열 요청. 응답을 못 받았으면 같은 키로 다시 보내 오븐에 두 번 명령하지 않는다.
+  Future<void> preheatOven(String hid, String planId) =>
+      _once('oven-preheat:$planId', (k) => c.post('/v1/households/$hid/dinner-plans/$planId/oven-preheat', idem: k));
+
   Future<Json> menus(String hid, {required String query, required int offset, String? course}) async =>
       await c.get('/v1/households/$hid/menus', query: {
         'q': query,

@@ -67,6 +67,33 @@ String stockVideoProblem(Json result) {
   return '영상을 읽지 못했어요. 잠시 뒤 다시 시도하거나 직접 등록해 주세요.';
 }
 
+/// 영상에서 깨끗하게 센 개수(`counted`) 안내. 셀 수 없었으면 null.
+String? stockVideoCountText(Json item) {
+  final counted = item['counted'];
+  if (counted is! Map) return null;
+  final parts = [
+    if ((counted['in'] as num? ?? 0) > 0) '넣은 ${counted['in']}개',
+    if ((counted['out'] as num? ?? 0) > 0) '꺼낸 ${counted['out']}개',
+  ];
+  return parts.isEmpty ? null : '영상에서 센 개수: ${parts.join(' · ')}';
+}
+
+/// 영상 결과가 지금 재고를 기준으로 만든 것인지 확인한다. 서버는 판독할 때 본 재고 버전을
+/// `stock_version`(행이 없으면 0)으로 담는다. 그 뒤 부모가 같은 재료를 저장했으면(없어요, 같은 수량
+/// 포함) 버전이 달라지므로, 옛 결과로 답과 개수를 미리 채우지 않는다. 버전이 없는 결과도 같다.
+bool stockVideoCurrent(Json item, Json? registered) {
+  final seen = item['stock_version'];
+  return seen is int && seen == ((registered?['version'] as int?) ?? 0);
+}
+
+/// 저장할 개수. 빈칸이면 개수 없이 '있어요'만 저장하고, 1 이상 정수가 아니면 저장하지 않는다.
+int? stockVideoCountInput(String raw) {
+  final text = raw.trim();
+  if (!RegExp(r'^[0-9]{1,6}$').hasMatch(text)) return null;
+  final value = int.parse(text);
+  return value > 0 ? value : null;
+}
+
 class StockVideoReviewScreen extends StatefulWidget {
   const StockVideoReviewScreen({
     super.key,
@@ -90,6 +117,8 @@ class StockVideoReviewScreen extends StatefulWidget {
 class _StockVideoReviewScreenState extends State<StockVideoReviewScreen> {
   final _rows = <String, Json>{}; // ingredient_id → {ingredient_id, name, direction}
   final _answers = <String, bool>{}; // ingredient_id → 있어요(true)/없어요(false)
+  // 영상에서 개수를 센 재료만 개수 칸을 둔다. 서버(Tool)가 계산한 총 개수를 미리 채운다.
+  final _counts = <String, TextEditingController>{};
   bool _saving = false;
 
   List<Json> _list(String key) => ((widget.result[key] as List?) ?? const []).cast<Json>();
@@ -100,10 +129,35 @@ class _StockVideoReviewScreenState extends State<StockVideoReviewScreen> {
     for (final item in _list('items')) {
       final id = item['ingredient_id'] as String;
       _rows[id] = item;
+      final current = stockVideoCurrent(item, widget.registered[id]);
+      if (!current) _rows[id] = {...item, 'suggested_quantity': null, 'stale': true};
       // 넣은 재료만 '있어요'를 미리 고른다. 꺼낸 재료는 남았는지 부모가 고른다.
-      if (item['suggested_present'] == true) _answers[id] = true;
+      // 판독 뒤 재고가 바뀌었으면 아무것도 미리 고르지 않아 일괄 저장에 들어가지 않는다.
+      if (current && item['suggested_present'] == true) _answers[id] = true;
+      if (item['counted'] is Map) {
+        final total = item['suggested_quantity'];
+        _counts[id] = TextEditingController(text: current && total is num ? '${total.toInt()}' : '');
+      }
     }
   }
+
+  @override
+  void dispose() {
+    for (final c in _counts.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  /// '있어요'로 저장할 개수. 칸이 없거나 비었으면 null(개수 없이 저장).
+  Json? _quantity(String id) {
+    final value = stockVideoCountInput(_counts[id]?.text ?? '');
+    return value == null ? null : {'value': value, 'unit': '개'};
+  }
+
+  bool get _countsValid => _counts.entries
+      .where((e) => _answers[e.key] == true && e.value.text.trim().isNotEmpty)
+      .every((e) => stockVideoCountInput(e.value.text) != null);
 
   void _add(Json ingredient) {
     final id = ingredient['ingredient_id'] as String;
@@ -113,15 +167,73 @@ class _StockVideoReviewScreenState extends State<StockVideoReviewScreen> {
     });
   }
 
+  Future<Json?> _pick(String title) => showDialog<Json>(
+        context: context,
+        builder: (_) => _IngredientSearchDialog(api: widget.api, householdId: widget.householdId, title: title),
+      );
+
+  /// 영상이 다른 재료로 읽었을 때(예: 순두부를 두부로) 부모가 맞는 재료로 바꾼다.
+  /// 센 개수 안내는 남기고, 남은 개수는 바뀐 재료의 재고를 모르므로 직접 적게 한다.
+  Future<void> _replace(String oldId) async {
+    final old = _rows[oldId];
+    if (old == null) return;
+    final picked = await _pick('${ingredientLabelOf(old)} 대신 맞는 재료');
+    if (!mounted || picked == null) return;
+    final id = picked['ingredient_id'] as String;
+    if (id == oldId) return;
+    if (_rows.containsKey(id)) {
+      // 이미 목록에 있는 재료는 부모가 고른 답과 개수를 그대로 두고, 바꾸려던 줄만 뺀다.
+      setState(() {
+        _rows.remove(oldId);
+        _answers.remove(oldId);
+        _counts.remove(oldId)?.dispose();
+      });
+      showToast('${ingredientLabelOf(picked)}은(는) 이미 목록에 있어요. 그 줄에서 확인해 주세요.');
+      return;
+    }
+    setState(() {
+      final answer = _answers.remove(oldId);
+      _counts.remove(oldId)?.dispose();
+      final rows = _rows.entries.toList();
+      _rows.clear();
+      for (final entry in rows) {
+        if (entry.key == oldId) {
+          _rows[id] = {
+            ...old,
+            'ingredient_id': id,
+            'name': picked['name'],
+            'suggested_quantity': null,
+            'seen_as': old['seen_as'] ?? ingredientLabelOf(old),
+          };
+        } else {
+          _rows[entry.key] = entry.value;
+        }
+      }
+      if (answer != null) _answers[id] = answer;
+      if (old['counted'] is Map) _counts[id] = TextEditingController();
+    });
+  }
+
+  Future<void> _addBySearch() async {
+    final picked = await _pick('빠진 재료 추가');
+    if (mounted && picked != null) _add(picked);
+  }
+
   Future<void> _save() async {
-    if (_saving || _answers.isEmpty) return;
+    if (_saving || _answers.isEmpty || !_countsValid) return;
     setState(() => _saving = true);
     var saved = 0;
     final skipped = <String>[];
     for (final entry in _answers.entries.toList()) {
       final id = entry.key;
       try {
-        await widget.api.putStock(widget.householdId, id, entry.value, widget.registered[id]?['version'] as int? ?? 0);
+        await widget.api.putStock(
+          widget.householdId,
+          id,
+          entry.value,
+          widget.registered[id]?['version'] as int? ?? 0,
+          quantity: entry.value ? _quantity(id) : null,
+        );
         saved++;
       } on ApiException {
         skipped.add(ingredientLabel(id, _rows[id]?['name']));
@@ -153,7 +265,7 @@ class _StockVideoReviewScreenState extends State<StockVideoReviewScreen> {
         children: [
           Text('맞는지 확인해 주세요. 저장한 재료만 냉장고 재고에 반영돼요.', style: T.c13m),
           const SizedBox(height: 4),
-          Text('영상으로는 넣고 꺼낸 것만 봐요. 양이나 신선도는 판단하지 않아요.', style: T.c12m),
+          Text('영상에서 셀 수 있었던 개수만 채워 둬요. 무게나 신선도는 판단하지 않아요.', style: T.c12m),
           if (failed > 0) ...[
             const SizedBox(height: 8),
             Text('영상 $failed개는 읽지 못했어요.', style: T.c12m),
@@ -173,10 +285,42 @@ class _StockVideoReviewScreenState extends State<StockVideoReviewScreen> {
                   },
                   style: T.c12m,
                 ),
-                Wrap(spacing: 8, children: [
+                if (row['stale'] == true)
+                  Text('영상을 읽은 뒤 이 재료를 다시 저장했어요. 지금 상태로 골라 주세요', style: T.c12m),
+                if (row['seen_as'] != null) Text('영상에서는 ‘${row['seen_as']}’로 보였어요', style: T.c12m),
+                if (stockVideoCountText(row) case final count?) Text(count, style: T.c12m),
+                Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
                   _choice(row['ingredient_id'] as String, true, '있어요'),
                   _choice(row['ingredient_id'] as String, false, '없어요'),
+                  TextButton(
+                    onPressed: _saving ? null : () => _replace(row['ingredient_id'] as String),
+                    child: const Text('다른 재료로 바꾸기'),
+                  ),
                 ]),
+                if (_answers[row['ingredient_id']] == true && _counts[row['ingredient_id']] != null)
+                  SizedBox(
+                    width: 160,
+                    child: TextField(
+                      controller: _counts[row['ingredient_id']],
+                      enabled: !_saving,
+                      keyboardType: TextInputType.number,
+                      onChanged: (_) => setState(() {}),
+                      decoration: InputDecoration(
+                        labelText: '지금 남은 개수',
+                        helperText: row['count_check'] == true
+                            ? '저장하기 전에 지금 남은 개수를 직접 세어 주세요'
+                            : row['suggested_quantity'] == null
+                                ? '직접 세어 적어 주세요'
+                                : '맞는지 확인해 주세요',
+                        helperMaxLines: 2,
+                        suffixText: '개',
+                        errorText: (_counts[row['ingredient_id']]!.text.trim().isEmpty ||
+                                stockVideoCountInput(_counts[row['ingredient_id']]!.text) != null)
+                            ? null
+                            : '1 이상 숫자로 적어 주세요',
+                      ),
+                    ),
+                  ),
               ]),
             ),
           if (unmatched.isNotEmpty) ...[
@@ -196,6 +340,12 @@ class _StockVideoReviewScreenState extends State<StockVideoReviewScreen> {
                       ]),
               ),
           ],
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: _saving ? null : _addBySearch,
+            icon: const Icon(Icons.add),
+            label: const Text('빠진 재료 직접 추가'),
+          ),
           if (review.isNotEmpty) ...[
             const SizedBox(height: 16),
             const SectionHead('알아보기 어려운 장면'),
@@ -205,10 +355,82 @@ class _StockVideoReviewScreenState extends State<StockVideoReviewScreen> {
           Btn(
             _answers.isEmpty ? '저장할 재료를 골라 주세요' : '고른 재료 ${_answers.length}개 저장',
             busy: _saving,
-            onTap: _answers.isEmpty || _saving ? null : _save,
+            onTap: _answers.isEmpty || _saving || !_countsValid ? null : _save,
           ),
         ],
       ),
     );
   }
+}
+
+/// 재료 사전에서 이름으로 찾아 하나를 고른다(재고 화면과 같은 검색 API).
+class _IngredientSearchDialog extends StatefulWidget {
+  const _IngredientSearchDialog({required this.api, required this.householdId, required this.title});
+
+  final OneEatApi api;
+  final String householdId;
+  final String title;
+
+  @override
+  State<_IngredientSearchDialog> createState() => _IngredientSearchDialogState();
+}
+
+class _IngredientSearchDialogState extends State<_IngredientSearchDialog> {
+  final _query = TextEditingController();
+  Future<List<Json>>? _search;
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  void _find() {
+    final q = _query.text.trim();
+    final search = q.isEmpty ? null : widget.api.stockIngredients(widget.householdId, q);
+    setState(() {
+      _search = search;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: Text(widget.title),
+        content: SizedBox(
+          width: 320,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+              controller: _query,
+              autofocus: true,
+              maxLength: 100,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => _find(),
+              decoration: InputDecoration(
+                labelText: '재료 이름',
+                counterText: '',
+                suffixIcon: IconButton(tooltip: '재료 검색', onPressed: _find, icon: const Icon(Icons.search)),
+              ),
+            ),
+            if (_search != null)
+              Flexible(
+                child: FutureBuilder<List<Json>>(
+                  future: _search,
+                  builder: (context, matches) {
+                    if (matches.connectionState != ConnectionState.done) return const LinearProgressIndicator();
+                    if (matches.hasError) return const ListTile(title: Text('재료를 찾지 못했어요'));
+                    if (matches.requireData.isEmpty) return const ListTile(title: Text('일치하는 재료가 없어요'));
+                    return ListView(shrinkWrap: true, children: [
+                      for (final ingredient in matches.requireData)
+                        ListTile(
+                          title: Text(ingredientLabelOf(ingredient)),
+                          onTap: () => Navigator.pop(context, ingredient),
+                        ),
+                    ]);
+                  },
+                ),
+              ),
+          ]),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('취소'))],
+      );
 }

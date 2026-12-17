@@ -27,7 +27,7 @@ void _view(WidgetTester tester, Size size, {double scale = 1, double keyboard = 
 }
 
 Future<void> _pumpStart(WidgetTester tester, MockClientHandler handler) async {
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues({'launch.permissionNoticeSeen': true, 'launch.coachMarksSeen': true});
   FlutterSecureStorage.setMockInitialValues({});
   await tester.pumpWidget(OneEatApp(session: await Session.create(client: MockClient(handler))));
   await tester.pumpAndSettle();
@@ -59,16 +59,17 @@ Future<void> _pumpFamily(WidgetTester tester, {bool? linked}) async {
 }
 
 void main() {
-  testWidgets('카카오 버튼이 가장 위에 있고 아이디 로그인·회원가입, 시연 모드 순서다', (tester) async {
+  testWidgets('카카오 버튼, 시연 모드, 회원가입·아이디 로그인 순서다', (tester) async {
     _view(tester, const Size(412, 915));
     await _pumpStart(tester, (_) async => _json({}, 404));
     final kakao = tester.getCenter(find.byType(KakaoLoginButton));
     final login = tester.getCenter(find.text('아이디로 로그인'));
-    final signup = tester.getCenter(find.text('아이디로 회원가입'));
+    final signup = tester.getCenter(find.text('회원가입'));
     final demo = tester.getCenter(find.text('시연 모드로 둘러보기'));
-    expect(kakao.dy, lessThan(login.dy));
+    expect(kakao.dy, lessThan(demo.dy));
+    expect(demo.dy, lessThan(login.dy));
     expect(login.dy, signup.dy);
-    expect(login.dy, lessThan(demo.dy));
+    expect(signup.dx, lessThan(login.dx));
   });
 
   for (final signup in [false, true]) {
@@ -79,7 +80,7 @@ void main() {
         posts++;
         return _json({}, 404);
       });
-      await _openSheet(tester, signup ? '아이디로 회원가입' : '아이디로 로그인');
+      await _openSheet(tester, signup ? '회원가입' : '아이디로 로그인');
       final fields = tester.widgetList<EditableText>(find.byType(EditableText)).toList();
       expect(fields.first.autofillHints, [AutofillHints.username]);
       expect(fields.last.autofillHints, [signup ? AutofillHints.newPassword : AutofillHints.password]);
@@ -127,7 +128,7 @@ void main() {
       _view(tester, const Size(320, 568), scale: scale);
       await _pumpStart(tester, (_) async => _json({}, 404));
       expect(tester.takeException(), isNull);
-      for (final (label, submit) in [('아이디로 로그인', '로그인'), ('아이디로 회원가입', '가입하기')]) {
+      for (final (label, submit) in [('아이디로 로그인', '로그인'), ('회원가입', '가입하기')]) {
         _view(tester, const Size(320, 568), scale: scale);
         await tester.pumpAndSettle();
         await _openSheet(tester, label);

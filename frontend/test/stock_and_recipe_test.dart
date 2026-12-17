@@ -356,7 +356,7 @@ void main() {
   });
 
   testWidgets('401 이후 재고 화면과 그 위의 수량 대화상자를 닫는다', (tester) async {
-    SharedPreferences.setMockInitialValues({'mode': 'live'});
+    SharedPreferences.setMockInitialValues({'mode': 'live', 'launch.permissionNoticeSeen': true, 'launch.coachMarksSeen': true});
     final expiry = DateTime.now().add(const Duration(minutes: 10)).millisecondsSinceEpoch;
     FlutterSecureStorage.setMockInitialValues({
       'oneeat_access_token': 'test-token',

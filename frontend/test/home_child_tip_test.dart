@@ -10,6 +10,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mobile/app/app_model.dart';
 import 'package:mobile/app/session.dart';
+import 'package:mobile/core/widgets.dart';
 import 'package:mobile/features/today/today_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -362,6 +363,24 @@ void main() {
     final p = _para(tester, '아이 몫 · $_c009');
     expect(p.maxLines, isNull);
     expect(p.didExceedMaxLines, isFalse);
+  });
+
+  testWidgets('홈의 장보기를 누르면 장보기 화면으로 옮겨 "장보기는 준비 중이에요"를 보여 주고, 뒤로 가면 홈으로 돌아온다', (tester) async {
+    final m = AppModel(await _session(plan: _plan(_c009)));
+    addTearDown(m.dispose);
+    await _pumpPhone(tester, m);
+
+    final cart = find.byWidgetPredicate((w) => w is Tap && w.label == '장보기');
+    await tester.ensureVisible(cart);
+    await tester.tap(cart);
+    await tester.pumpAndSettle();
+    expect(find.text('장보기는 준비 중이에요'), findsOneWidget);
+    expect(find.text('오늘 저녁으로 정했어요'), findsNothing);
+
+    await tester.tap(find.byWidgetPredicate((w) => w is IconTap && w.label == '뒤로'));
+    await tester.pumpAndSettle();
+    expect(find.text('장보기는 준비 중이에요'), findsNothing);
+    expect(find.text('오늘 저녁으로 정했어요'), findsOneWidget);
   });
 
   testWidgets('승인 후 요약에서 child_tip이 null이면 아이 몫 줄이 없다', (tester) async {
