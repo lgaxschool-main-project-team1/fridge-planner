@@ -140,7 +140,8 @@ def test_stock_counts_use_only_saved_whole_counts(reader, monkeypatch):
     ]
     monkeypatch.setattr(stock_video, "open_mysql", lambda: nullcontext(Mock()))
     monkeypatch.setattr(stock_video, "read_stock", lambda connection, hid: entries)
-    assert reader[0].stock_counts() == {
+    snapshot = reader[0].stock_snapshot()
+    assert snapshot.counts == {
         "egg": 6,
         "tofu": None,
         "pork": None,
@@ -148,7 +149,7 @@ def test_stock_counts_use_only_saved_whole_counts(reader, monkeypatch):
         "carrot": None,
     }
     # Versions cover every row, "없어요" included, so a later "없어요" save is seen as a change.
-    assert reader[0].stock_versions() == {
+    assert snapshot.versions == {
         "egg": 1,
         "tofu": 1,
         "pork": 1,
@@ -161,5 +162,33 @@ def test_stock_counts_use_only_saved_whole_counts(reader, monkeypatch):
         raise OperationalError("down")
 
     monkeypatch.setattr(stock_video, "read_stock", fail)
-    assert reader[0].stock_counts() is None
-    assert reader[0].stock_versions() is None
+    assert reader[0].stock_snapshot() is None
+
+
+def test_stock_snapshot_reads_counts_and_versions_once(reader, monkeypatch):
+    """A parent save between two reads must not pair the old count with the new version."""
+    from datetime import UTC, datetime
+    from decimal import Decimal
+
+    from app.db.households.stock import StockEntry
+
+    now = datetime.now(UTC)
+
+    def egg(quantity, version):
+        return StockEntry(
+            ingredient_id="egg",
+            present=True,
+            checked_at=now,
+            version=version,
+            quantity=Decimal(quantity),
+            quantity_unit="개",
+            quantity_estimated=False,
+            quantity_estimated_at=None,
+        )
+
+    # Each read returns newer stock: 10개 (v4), then the parent's 15개 (v5).
+    reads = iter([[egg("10", 4)], [egg("15", 5)]])
+    monkeypatch.setattr(stock_video, "open_mysql", lambda: nullcontext(Mock()))
+    monkeypatch.setattr(stock_video, "read_stock", lambda connection, hid: next(reads))
+    snapshot = reader[0].stock_snapshot()
+    assert (snapshot.counts, snapshot.versions) == ({"egg": 10}, {"egg": 4})

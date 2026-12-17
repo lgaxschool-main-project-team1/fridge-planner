@@ -5,7 +5,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 
 from app.graphs.registry import GRAPH_BUILDERS, build_graph
 from app.graphs.stock_video import build_stock_video_graph
-from app.tools.stock_video import BASIS, suggest_presence
+from app.tools.stock_video import BASIS, StockSnapshot, suggest_presence
 
 NAMES = {"egg": "달걀", "onion": "양파", "tofu": "두부"}
 
@@ -209,11 +209,8 @@ class Tools:
     def stock_names(self):
         return NAMES
 
-    def stock_counts(self):
-        return {"egg": 3}
-
-    def stock_versions(self):
-        return {"egg": 4}
+    def stock_snapshot(self):
+        return StockSnapshot(counts={"egg": 3}, versions={"egg": 4})
 
     def read_videos(self, video_ids):
         return self.reads or [

@@ -21,6 +21,7 @@ import re
 import tempfile
 from collections.abc import Callable, Iterable, Mapping
 from contextlib import closing
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 from uuid import UUID
@@ -112,12 +113,12 @@ def suggest_presence(
     clean counts are added up over every movement. Uncertain direction, unidentified items
     and names outside the dictionary go to parent review.
 
-    ``counts`` is the current stock in 개 (``StockVideoReader.stock_counts``): an id with
+    ``counts`` is the current stock in 개 (``StockSnapshot.counts``): an id with
     ``None`` is in stock without a count, a missing id is not in stock. ``None`` means the
     stock could not be read, so no total is suggested.
 
     ``versions`` is the stock row version each suggestion was computed against
-    (``StockVideoReader.stock_versions``, 0 = no row). Each item carries it as
+    (``StockSnapshot.versions`` from the same read, 0 = no row). Each item carries it as
     ``stock_version`` so the app can tell a stale result (the parent saved that ingredient
     after the read) and then pre-fills neither the answer nor the count. Unreadable stock
     (``None``) leaves the key out, which the app treats as stale too.
@@ -202,6 +203,33 @@ def _move(
         row["large"] = row["large"] or count > agent.MAX_AUTO_COUNT
 
 
+@dataclass(frozen=True)
+class StockSnapshot:
+    """``counts``: present stock -> whole 개 the parent saved, or None when no count is known.
+    ``versions``: every stock row's version, "없어요" rows included."""
+
+    counts: dict[str, int | None]
+    versions: dict[str, int]
+
+
+def _stock_counts(entries) -> dict[str, int | None]:
+    """Grams and estimated amounts (recipe deduction) are not a base for a counted total."""
+    counts: dict[str, int | None] = {}
+    for entry in entries:
+        if not entry.present:
+            continue
+        exact = (
+            entry.quantity is not None
+            and entry.quantity_unit == "개"
+            and entry.quantity == entry.quantity.to_integral_value()
+            # The flag, not the screen state: re-confirming "있어요" without an amount
+            # refreshes checked_at but keeps the recipe-deducted estimate.
+            and not entry.quantity_estimated
+        )
+        counts[entry.ingredient_id] = int(entry.quantity) if exact else None
+    return counts
+
+
 VIDEO_CONSENT_VERSION = "video-gemini-v1"
 
 
@@ -244,40 +272,21 @@ class StockVideoReader:
         ]
         return agent.Inventory(items=items[:200])
 
-    def stock_counts(self) -> dict[str, int | None] | None:
-        """Present stock: id -> whole 개 the parent saved, or None when no count is known.
+    def stock_snapshot(self) -> StockSnapshot | None:
+        """Counts and versions from ONE ``read_stock`` call; ``None`` when it cannot be read.
 
-        Grams and estimated amounts (recipe deduction) are not a base for a counted total.
-        ``None`` when the stock cannot be read.
+        One read so a parent save between two reads can never pair an old count with a new
+        version (R2 #445 review): the app trusts a pre-filled count only when the version matches.
         """
         try:
             with open_mysql() as connection:
                 entries = read_stock(connection, self.household_id)
         except (MySQLError, OSError, KeyError, ValueError):
             return None
-        counts: dict[str, int | None] = {}
-        for entry in entries:
-            if not entry.present:
-                continue
-            exact = (
-                entry.quantity is not None
-                and entry.quantity_unit == "개"
-                and entry.quantity == entry.quantity.to_integral_value()
-                # The flag, not the screen state: re-confirming "있어요" without an amount
-                # refreshes checked_at but keeps the recipe-deducted estimate.
-                and not entry.quantity_estimated
-            )
-            counts[entry.ingredient_id] = int(entry.quantity) if exact else None
-        return counts
-
-    def stock_versions(self) -> dict[str, int] | None:
-        """Every stock row's version (present or not); ``None`` when the stock cannot be read."""
-        try:
-            with open_mysql() as connection:
-                entries = read_stock(connection, self.household_id)
-        except (MySQLError, OSError, KeyError, ValueError):
-            return None
-        return {entry.ingredient_id: int(entry.version) for entry in entries}
+        return StockSnapshot(
+            counts=_stock_counts(entries),
+            versions={entry.ingredient_id: int(entry.version) for entry in entries},
+        )
 
     def discard(self, video_ids: list[str]) -> None:
         client = photo_s3_client()

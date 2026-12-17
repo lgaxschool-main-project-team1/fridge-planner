@@ -11,7 +11,13 @@ from typing import Any, Protocol
 from langgraph.graph import END, START, StateGraph
 
 from app.graphs.state import CommonState
-from app.tools.stock_video import BASIS, MAX_VIDEOS, VIDEO_CONSENT_VERSION, suggest_presence
+from app.tools.stock_video import (
+    BASIS,
+    MAX_VIDEOS,
+    VIDEO_CONSENT_VERSION,
+    StockSnapshot,
+    suggest_presence,
+)
 
 
 class StockVideoTools(Protocol):
@@ -19,12 +25,8 @@ class StockVideoTools(Protocol):
 
     def stock_names(self) -> dict[str, str]: ...
 
-    def stock_counts(self) -> dict[str, int | None] | None:
-        """Present stock in whole 개 (None: no count), or None when it cannot be read."""
-        ...
-
-    def stock_versions(self) -> dict[str, int] | None:
-        """Stock row version per ingredient (0 = no row), or None when it cannot be read."""
+    def stock_snapshot(self) -> StockSnapshot | None:
+        """Counts and versions from one stock read, or None when it cannot be read."""
         ...
 
     def read_videos(self, video_ids: list[str]) -> list[dict[str, Any]]:
@@ -77,12 +79,13 @@ def build_stock_video_graph(tools: StockVideoTools, checkpointer):
                 "stage": "scan",
                 "result": {"status": status, "reason": reason, "videos": videos},
             }
+        snapshot = tools.stock_snapshot()
         merged = suggest_presence(
             [row["events"] for row in reads if row["status"] == "ok"],
             tools.stock_names(),
             tools.map_scanned_items,
-            tools.stock_counts(),
-            tools.stock_versions(),
+            None if snapshot is None else snapshot.counts,
+            None if snapshot is None else snapshot.versions,
         )
         return {
             "stage": "scan",
