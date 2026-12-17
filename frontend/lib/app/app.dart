@@ -14,6 +14,7 @@ import '../features/fridge/fridge_screen.dart';
 import '../features/today/today_screen.dart';
 import 'app_model.dart';
 import 'kakao_login.dart';
+import 'launch.dart';
 import 'session.dart';
 
 /// 카카오 로그인 버튼(카카오 디자인 가이드: #FEE500 배경, 검정 말풍선 심볼, 검정 85% 글자, 12 모서리)
@@ -108,6 +109,10 @@ class _RootGateState extends State<RootGate> {
     final s = SessionScope.of(context);
     if (s.mode == AppMode.none) {
       _disposeModel();
+      // 첫 설치: 로그인 전에 앱 접근 권한 안내를 한 번 보여 준다.
+      if (!(s.prefs.getBool(permissionNoticeSeenKey) ?? false)) {
+        return PermissionNoticeScreen(prefs: s.prefs, onDone: () => setState(() {}));
+      }
       return const StartScreen();
     }
     if (s.isLive && s.householdId == null && !s.onboarding) {
@@ -158,14 +163,15 @@ class _LoadingHouseholdState extends State<_LoadingHousehold> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  // 가족 정보를 불러오는 동안은 원잇 마크 로딩 화면을 보여 준다.
+  Widget build(BuildContext context) => _err == null
+      ? const OneEatSplash()
+      : Scaffold(
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Center(
-              child: _err == null
-                  ? const CircularProgressIndicator(color: C.ink)
-                  : NoticeCard(
+              child: NoticeCard(
                       title: '가족 정보를 불러오지 못했어요',
                       body: _err!.userMessage,
                       action: '다시 시도',
@@ -319,13 +325,25 @@ class _StartScreenState extends State<StartScreen> {
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: constraints.maxHeight),
             child: IntrinsicHeight(child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 40, 20, 24),
+              padding: const EdgeInsets.fromLTRB(22, 48, 22, 24),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [const Logo(size: 40), const SizedBox(width: 10), Text('원잇', style: T.s(28, 36, w: FontWeight.w800, ls: -0.8))]),
-            const SizedBox(height: 28),
-            Text('급식과 겹치지 않는\n오늘 저녁, 같이 정해요', style: T.h26),
-            const SizedBox(height: 10),
-            Text('냉장고 재료와 가족 알레르기를 확인해 저녁 메뉴를 고르고, 아이의 채소 한 입 도전을 함께 기록해요.', style: T.c13m),
+            Row(children: [
+              // 흰 원잇 로고 타일에 옅은 테두리를 둘러 밝은 바탕에서도 모양이 보이게 한다.
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: C.border),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Image.asset(oneEatLogoTileAsset, fit: BoxFit.cover, excludeFromSemantics: true),
+              ),
+              const SizedBox(width: 12),
+              Text('원잇', style: T.s(30, 36, w: FontWeight.w800, c: C.red, ls: -0.8)),
+            ]),
+            const SizedBox(height: 40),
+            Text('아이 급식과 겹치지 않는\n식사, 같이 정해요', style: T.s(28, 38, w: FontWeight.w800, ls: -0.8)),
             if (s.sessionExpired) ...[
               const SizedBox(height: 16),
               const NoticeCard(title: '로그인이 만료됐어요', body: '안전을 위해 다시 로그인해 주세요.', tone: ChipKind.warn),
@@ -337,12 +355,16 @@ class _StartScreenState extends State<StartScreen> {
               const SizedBox(height: 8),
               Text('개발 빌드에 카카오 앱 키가 없어 로그인할 수 없어요. (--dart-define=KAKAO_NATIVE_APP_KEY)', style: T.c12m),
             ],
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
+            // 로그인 중에는 시연 진입을 막는다(늦게 끝난 로그인이 모드를 바꾸지 않게, Session도 세대 검사)
+            Btn('시연 모드로 둘러보기', sec: true, onTap: _busy ? null : s.enterDemo),
+            const SizedBox(height: 16),
             Center(
               child: _idBusyText == null
-                  ? Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
+                  ? Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, spacing: 4, children: [
+                      _idLink('회원가입', signup: true),
+                      Container(width: 1, height: 14, color: C.border),
                       _idLink('아이디로 로그인', signup: false),
-                      _idLink('아이디로 회원가입', signup: true),
                     ])
                   : ConstrainedBox(
                       constraints: const BoxConstraints(minHeight: 48),
@@ -353,11 +375,6 @@ class _StartScreenState extends State<StartScreen> {
                       ]),
                     ),
             ),
-            const SizedBox(height: 10),
-            // 로그인 중에는 시연 진입을 막는다(늦게 끝난 로그인이 모드를 바꾸지 않게, Session도 세대 검사)
-            Btn('시연 모드로 둘러보기', sec: true, onTap: _busy ? null : s.enterDemo),
-            const SizedBox(height: 8),
-            Center(child: Text('시연 모드는 예시 데이터로만 움직이고 서버에 저장하지 않아요', style: T.c12m)),
               ]),
             )),
           ),
@@ -376,10 +393,14 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   late final AppLifecycleListener _life;
+  final _tabKeys = List.generate(5, (_) => GlobalKey());
+  late bool _coach;
 
   @override
   void initState() {
     super.initState();
+    // 첫 실행: 핵심 기능(하단 탭) 코치마크를 한 번 보여 준다.
+    _coach = !(SessionScope.read(context).prefs.getBool(coachMarksSeenKey) ?? false);
     // 앱이 다시 앞으로 오면 날짜가 바뀌었는지 확인한다
     _life = AppLifecycleListener(onResume: () {
       final m = AppScope.read(context);
@@ -404,7 +425,8 @@ class _MainShellState extends State<MainShell> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) m.setTab(0); // 안드로이드 뒤로 가기: 다른 탭이면 홈으로
       },
-      child: Scaffold(
+      child: Stack(children: [
+        Scaffold(
         backgroundColor: C.bg,
         body: SafeArea(
           bottom: false,
@@ -422,6 +444,7 @@ class _MainShellState extends State<MainShell> {
           child: Row(children: [
             for (var i = 0; i < _tabs.length; i++)
               Expanded(
+                key: _tabKeys[i],
                 child: Semantics(
                   selected: m.tab == i,
                   button: true,
@@ -445,6 +468,14 @@ class _MainShellState extends State<MainShell> {
           ]),
         ),
       ),
+        if (_coach)
+          CoachMarks(
+            targets: _tabKeys,
+            steps: oneEatCoachSteps,
+            prefs: SessionScope.read(context).prefs,
+            onDone: () => setState(() => _coach = false),
+          ),
+      ]),
     );
   }
 }
