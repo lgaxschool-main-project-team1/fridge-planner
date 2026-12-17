@@ -21,7 +21,6 @@ import re
 import tempfile
 from collections.abc import Callable, Iterable, Mapping
 from contextlib import closing
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from uuid import UUID
@@ -248,7 +247,6 @@ class StockVideoReader:
                 entries = read_stock(connection, self.household_id)
         except (MySQLError, OSError, KeyError, ValueError):
             return None
-        now = datetime.now(UTC)
         counts: dict[str, int | None] = {}
         for entry in entries:
             if not entry.present:
@@ -257,7 +255,9 @@ class StockVideoReader:
                 entry.quantity is not None
                 and entry.quantity_unit == "개"
                 and entry.quantity == entry.quantity.to_integral_value()
-                and entry.state_at(now) != "estimated"
+                # The flag, not the screen state: re-confirming "있어요" without an amount
+                # refreshes checked_at but keeps the recipe-deducted estimate.
+                and not entry.quantity_estimated
             )
             counts[entry.ingredient_id] = int(entry.quantity) if exact else None
         return counts

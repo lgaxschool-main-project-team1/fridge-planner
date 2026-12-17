@@ -78,6 +78,26 @@ String? stockVideoCountText(Json item) {
   return parts.isEmpty ? null : '영상에서 센 개수: ${parts.join(' · ')}';
 }
 
+/// 영상 결과의 남은 개수가 지금 재고에서 계산한 값인지 확인한다. 판독 뒤 부모가 재고를 바꿨으면
+/// 옛 제안으로 덮어쓰지 않게 null을 돌려준다(서버 계산 기준: 확정한 `개` 수량, 재고 없음은 0).
+int? stockVideoPrefill(Json item, Json? registered) {
+  final total = item['suggested_quantity'];
+  final counted = item['counted'];
+  if (total is! num || counted is! Map) return null;
+  final base = total - (counted['in'] as num? ?? 0) + (counted['out'] as num? ?? 0);
+  final num? current;
+  if (registered == null || registered['present'] != true) {
+    current = 0;
+  } else if (registered['quantity_unit'] == '개' &&
+      registered['quantity'] is num &&
+      registered['quantity_estimated'] != true) {
+    current = registered['quantity'] as num;
+  } else {
+    current = null;
+  }
+  return current != null && current == base ? total.toInt() : null;
+}
+
 /// 저장할 개수. 빈칸이면 개수 없이 '있어요'만 저장하고, 1 이상 정수가 아니면 저장하지 않는다.
 int? stockVideoCountInput(String raw) {
   final text = raw.trim();
@@ -124,8 +144,9 @@ class _StockVideoReviewScreenState extends State<StockVideoReviewScreen> {
       // 넣은 재료만 '있어요'를 미리 고른다. 꺼낸 재료는 남았는지 부모가 고른다.
       if (item['suggested_present'] == true) _answers[id] = true;
       if (item['counted'] is Map) {
-        final total = item['suggested_quantity'];
-        _counts[id] = TextEditingController(text: total is num ? '${total.toInt()}' : '');
+        final total = stockVideoPrefill(item, widget.registered[id]);
+        _counts[id] = TextEditingController(text: total == null ? '' : '$total');
+        if (total == null) _rows[id] = {...item, 'suggested_quantity': null};
       }
     }
   }

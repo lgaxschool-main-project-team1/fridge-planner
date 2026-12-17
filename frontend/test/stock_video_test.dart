@@ -223,7 +223,7 @@ void main() {
             'unmatched': [],
           },
           registered: const {
-            'egg': {'ingredient_id': 'egg', 'version': 4, 'quantity': 3, 'quantity_unit': '개'},
+            'egg': {'ingredient_id': 'egg', 'version': 4, 'present': true, 'quantity': 3, 'quantity_unit': '개'},
           },
         ),
       ),
@@ -427,6 +427,21 @@ void main() {
       },
     });
     await tester.pump(const Duration(seconds: 5));
+  });
+
+  test('판독 뒤 재고가 바뀌었으면 옛 남은 개수를 채우지 않는다', () {
+    const item = {
+      'counted': {'in': 6, 'out': 2},
+      'suggested_quantity': 7,
+    };
+    Map<String, Object?> stock(Object? quantity, {bool estimated = false}) =>
+        {'present': true, 'quantity': quantity, 'quantity_unit': '개', 'quantity_estimated': estimated};
+    expect(stockVideoPrefill(item, stock(3)), 7); // 판독 때 기준 3개 그대로
+    expect(stockVideoPrefill(item, stock(5)), isNull); // 그 사이 부모가 5개로 저장
+    expect(stockVideoPrefill(item, stock(3, estimated: true)), isNull);
+    expect(stockVideoPrefill({'counted': {'in': 4, 'out': 0}, 'suggested_quantity': 4}, null), 4);
+    expect(stockVideoPrefill({'counted': {'in': 4, 'out': 0}, 'suggested_quantity': 4}, {'present': false}), 4);
+    expect(stockVideoPrefill({'counted': null, 'suggested_quantity': 4}, null), isNull);
   });
 
   test('센 개수 안내와 입력 확인', () {

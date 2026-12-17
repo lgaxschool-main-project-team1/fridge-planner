@@ -99,7 +99,7 @@ def test_empty_video_model_uses_the_default(value, expected):
 
 
 def test_stock_counts_use_only_saved_whole_counts(reader, monkeypatch):
-    from datetime import UTC, datetime
+    from datetime import UTC, datetime, timedelta
     from decimal import Decimal
 
     from pymysql.err import OperationalError
@@ -125,11 +125,28 @@ def test_stock_counts_use_only_saved_whole_counts(reader, monkeypatch):
         entry("tofu"),
         entry("pork", quantity="300", unit="g"),
         entry("onion", quantity="2", unit="개", estimated=True),
+        # Re-confirmed after a recipe deduction: checked later, still an estimate.
+        StockEntry(
+            ingredient_id="carrot",
+            present=True,
+            checked_at=now,
+            version=2,
+            quantity=Decimal("3"),
+            quantity_unit="개",
+            quantity_estimated=True,
+            quantity_estimated_at=now - timedelta(hours=1),
+        ),
         entry("milk", present=False),
     ]
     monkeypatch.setattr(stock_video, "open_mysql", lambda: nullcontext(Mock()))
     monkeypatch.setattr(stock_video, "read_stock", lambda connection, hid: entries)
-    assert reader[0].stock_counts() == {"egg": 6, "tofu": None, "pork": None, "onion": None}
+    assert reader[0].stock_counts() == {
+        "egg": 6,
+        "tofu": None,
+        "pork": None,
+        "onion": None,
+        "carrot": None,
+    }
 
     def fail(connection, hid):
         raise OperationalError("down")
