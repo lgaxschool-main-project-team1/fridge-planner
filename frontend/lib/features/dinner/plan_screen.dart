@@ -8,6 +8,7 @@ import '../../data/demo/demo_data.dart';
 import '../../data/ingredient_names.dart';
 import '../../data/models.dart';
 import '../jobs/job_runner.dart' show ymd;
+import 'oven_preheat_card.dart';
 import 'recipe_stock_use_card.dart';
 import '../today/meal_record_card.dart';
 import 'side_basket.dart';
@@ -85,6 +86,17 @@ class PlanScreen extends StatelessWidget {
                   ],
                 ]),
               ),
+              // 오븐 사용이 확인된 오늘 메뉴에서 부모만 예열을 요청한다(#124)
+              if (!m.isDemo && m.session.isParent && plan.ovenPreheatSupported &&
+                  plan.mealDate == ymd(m.today) && householdId != null) ...[
+                const SizedBox(height: 12),
+                OvenPreheatCard(
+                  key: ValueKey('oven-${plan.planId}'),
+                  api: m.session.api,
+                  householdId: householdId,
+                  planId: plan.planId,
+                ),
+              ],
               if (!m.isDemo && m.session.isParent && plan.stockRecipeUseSupported &&
                   plan.status == 'approved' && plan.mealDate == ymd(m.today) && approvedToday &&
                   householdId != null) ...[
@@ -161,15 +173,8 @@ class PlanScreen extends StatelessWidget {
                 NoticeCard(title: '사야 할 재료', body: '${toBuy.join(', ')} · 장보기 연결은 준비 중이에요(#112)'),
               ],
               const SizedBox(height: 12),
-              Row(children: [
-                Expanded(
-                    child: Btn('오븐 예열',
-                        icon: 'oven', sec: true, height: 48, fontSize: 15, radius: 14, onTap: () => showToast('LG 가상 오븐 예열은 연동 준비 중이에요(#113)'))),
-                const SizedBox(width: 8),
-                Expanded(
-                    child: Btn('가족에게 공유',
-                        sec: true, height: 48, fontSize: 15, radius: 14, onTap: () => showToast('카카오톡 공유는 준비 중이에요. 누를 때만 보내요(#199-7)'))),
-              ]),
+              Btn('가족에게 공유',
+                  sec: true, height: 48, fontSize: 15, radius: 14, onTap: () => showToast('카카오톡 공유는 준비 중이에요. 누를 때만 보내요(#199-7)')),
             ]),
           ),
         ]),

@@ -122,7 +122,8 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 | PATCH /households/{hid}/shopping-list/{item_id} | 구매 상태 변경 · 부모 | 구매 여부·기대 버전 → 갱신 항목 |
 | POST /households/{hid}/shopping-list/{item_id}/partner-link | 제휴몰 연결 요청 · 부모 | 항목 ID → 외부 연결 정보(시연은 모의), 이동 기록 |
 | GET /households/{hid}/appliances | 연결 가전 조회 | 가구 ID → 가상 오븐 지원 여부·`source` |
-| POST /households/{hid}/dinner-plans/{plan_id}/oven-preheat | 가상 오븐 예열 · 부모 | `Idempotency-Key` 필수, `approved` 계획만(아니면 `409`) → 예열 상태·`source`(`thinq_virtual`·`team_mock`) (#113) |
+| GET /households/{hid}/appliances/oven | 오븐 현재 상태 · 활성 구성원 | 가구 ID → `state`(LG `currentState`)·`source` |
+| POST /households/{hid}/dinner-plans/{plan_id}/oven-preheat | 가상 오븐 예열 · 부모 | `Idempotency-Key` 필수, 오븐을 쓰는 `approved` 계획만(아니면 `409`) → 예열 접수·`source`(`thinq_virtual`·`team_mock`) (#113) |
 
 장보기 항목은 직접 조리 승인 때 최종 `to_buy`와 같은 재료의 `need_min`·`need_max`를 저장한다. 목록 API는 활성 구성원이 커서로 조회한다. 구매 여부는 부모만 기대 버전으로 변경할 수 있다. 제휴 링크는 부모가 버튼을 누른 시점에 서비스 이용·제휴 표시 동의를 확인하고, 요청을 기록한 뒤 `is_partner: true`와 `source: partner_mock`을 반환한다. 모의 링크는 예시 페이지이며 그 주소에 가구·재료 정보를 넣지 않는다.
 
@@ -145,7 +146,17 @@ A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `approve_substi
 - 부모는 최신 작업 조회의 `version`을 `expected_version`으로 넣어 승인 응답을 제출한다. 제출이 수락되면 `202`를 반환하며, 작업 버전이 다르면 `409 VERSION_CONFLICT`를 반환한다. Worker는 승인 확정 전에 최신 알레르기·성분을 재검사한다. 미확인 성분이나 알레르기 모름으로 확정할 수 없으면 작업 조회에서 `status: completed`, `result_status: held`, `result.reason: needs_confirmation`을 반환한다. 별도의 검증 문제가 있으면 `result.reason: validation_failed`로 보류될 수 있다. 승인 여부는 작업 조회 결과를 기준으로 판단한다.
 - 새 저녁 계획은 가구의 서비스 이용 동의가 있어야 시작한다. 미동의·철회 상태에서는 `403 SERVICE_CONSENT_REQUIRED`를 반환한다. 이미 받은 작업 ID는 같은 멱등성 키와 입력으로 재조회할 수 있다. Worker가 실행 전이나 최종 저장에 앞서 철회를 확인하면 `status: completed`, `result_status: held`, `result.reason: service_consent_required`로 끝나며 계획·장보기·식후 기록 작업은 생성하지 않는다. 민감정보 동의 조건과 알레르기 재검사는 별도로 적용한다.
 - 장보기 연결은 부모 요청 시 부족 재료 1개부터다. 제휴 표시를 끈 가구에는 제휴 연결·대체 상품을 노출하지 않는다.
-- 가상 오븐 예열은 승인된 계획에서 부모가 예열을 요청한 경우에만 서버가 호출한다(그래프 밖 별도 API, 아래 A 표 `oven-preheat`). 응답 `source`(`thinq_virtual`·`team_mock`)로 실제 호출과 팀 Mock을 구분한다. ThinQ 토큰은 서버에만 두고 응답·로그에 넣지 않는다. 현재 `GET /appliances`는 활성 구성원에게 `oven.preheat_supported: true`, `oven.source: team_mock`을 반환한다. 예열 Mock은 부모가 요청한 같은 가구의 직접 조리 승인 계획에서만 `200`과 `status: simulated`, `preheat_id`, `plan_id`, `source: team_mock`을 반환한다. 같은 요청 키로 같은 계획을 요청하면 기존 응답을 반환한다. 다른 계획에 같은 키를 쓰거나 계획의 결과 상태가 `approved`가 아니면 `409`다. 실제 예열 또는 ThinQ 호출은 이 응답에서 일어나지 않는다. 앱은 오븐을 사용하는 메뉴로 확인된 계획에서만 예열 버튼을 표시한다.
+- **가상 오븐(#113·#124, 현재 오븐은 팀 Mock):** 앱 → 원잇 API → 오븐 순서로 HTTP 요청을 보낸다. 부모가 버튼을 누른 경우에만 서버가 오븐을 호출한다(그래프 밖 별도 API). **실제 LG 서버·기기는 호출하지 않는다.** 기본 오븐은 API 프로세스 안의 팀 Mock(`/mock/thinq`, OpenAPI 제외, 프로세스 전용 토큰이 없으면 `404`)이며 LG가 공개한 ThinQ API의 경로·헤더·본문 형식을 따른다.
+  - **지원 여부:** `GET /appliances`는 활성 구성원에게 `oven.preheat_supported: true`와 `oven.source`(`team_mock`·`thinq_virtual`)를 반환하고 오븐은 호출하지 않는다. `source`는 서버 설정의 호출 주소로 정한다.
+  - **예열 요청:** `POST .../oven-preheat`는 같은 가구의 직접 조리 승인 계획이고 오븐을 쓰는 메뉴일 때만 오븐에 `PREHEATING` 명령을 보낸다. 오븐이 받으면 `200`과 `status: requested`, `preheat_id`, `plan_id`, `source`를 반환한다. `requested`는 명령 접수이며 예열 완료가 아니다. 앱 연결 전에 저장된 응답은 같은 키 재요청에서 `status: simulated`로 돌아온다.
+  - **상태:** `GET /appliances/oven`은 LG `runState.currentState` 값(`INITIAL`·`PREHEATING`·`PREHEATING_IS_DONE` 등)을 `state`로 반환한다. 앱은 이 값을 읽은 경우에만 '예열 중'·'예열 완료'로 표시한다. 팀 Mock은 요청 뒤 60초 동안 `PREHEATING`이다.
+  - **중복·재시도:** 같은 키·같은 계획의 재요청은 오븐을 다시 부르지 않고 처음 결과를 반환한다. 실패한 요청은 저장하지 않으므로 같은 키로 다시 보낼 수 있다. 시간 초과는 명령 전달 여부를 알 수 없어 재시도 때 예열 명령이 한 번 더 갈 수 있다.
+  - **오류:** 승인되지 않은 계획 `409 OVEN_PLAN_NOT_APPROVED`, 오븐을 쓰지 않는 메뉴 `409 OVEN_NOT_USED`, 다른 계획에 같은 키 `409 IDEMPOTENCY_CONFLICT`, 원격 제어 꺼짐 `409 OVEN_REMOTE_CONTROL_OFF`, 오븐 상태상 불가 `409 OVEN_STATE_CONFLICT`, 3초 안에 응답 없음 `504 OVEN_TIMEOUT`, 연결·인증 실패 `503 OVEN_UNAVAILABLE`.
+  - **화면:** 앱은 계획 상세의 `oven_preheat_supported`가 `true`인 오늘 계획에서 부모에게만 예열 버튼을 보인다. 이 값은 검수 메뉴의 조리 단계에 오븐이 나오거나 선택 가전에 오븐이 있을 때만 `true`다(가전 일반 목록 `required_any_of`는 근거로 쓰지 않는다).
+  - **온도:** 예열 명령에 온도를 보내지 않으며, 부모가 레시피를 보고 오븐에서 맞춘다. LG 문서의 예시 오븐 프로필에서 희망 온도는 읽기 전용이지만, [LG 공식 SDK](https://github.com/thinq-connect/pythinqconnect)에는 조리 시작(`START`)과 함께 온도를 보내는 함수가 있어 지원 여부는 기종의 프로필에 따라 다를 수 있다(실제 기기 미확인).
+  - **LG 가상 오븐 전환(제안, 미검증):** LG ThinQ Simulator 권한과 사용 허락을 받은 뒤 `ONEEAT_THINQ_BASE_URL`(`https://api-kic.lgthinq.com`), `ONEEAT_THINQ_DEVICE_ID`, `ONEEAT_THINQ_PAT_FILE`, `ONEEAT_THINQ_API_KEY`를 API 컨테이너에 넣으면 코드 변경 없이 호출 주소가 바뀐다. LG 문서는 개인 토큰(PAT)을 개인적·비상업적 용도로 제한하고, 그 밖의 서비스에는 LG의 서면 동의를 요구한다. 토큰은 서버에만 두고 응답·로그에 넣지 않는다.
+  - **실패 시연:** API 환경 변수 `ONEEAT_THINQ_MOCK_FAULT`에 `timeout` 또는 ThinQ 오류 코드(예: `2301`)를 넣는다.
+  - 근거(2026-12-17 확인): [ThinQ API](https://smartsolution.developer.lge.com/ko/apiManage/thinq_connect), [오븐 프로필](https://smartsolution.developer.lge.com/ko/apiManage/device_profile), [ThinQ Simulator](https://simulator.lgthinq.com/userLogin.do).
 
 ### 반찬 담기
 

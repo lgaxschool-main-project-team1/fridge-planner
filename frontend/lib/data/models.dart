@@ -241,6 +241,7 @@ class DinnerPlanDetail {
     this.checks = const [],
     this.sideDishes = const [],
     this.stockRecipeUseSupported = false,
+    this.ovenPreheatSupported = false,
     required this.childTip,
     required this.challengeVegetable,
     required this.foodGroups,
@@ -262,6 +263,8 @@ class DinnerPlanDetail {
   final List<(String, bool?, bool)> checks;
   final List<Json> sideDishes;
   final bool stockRecipeUseSupported;
+  /// 서버가 레시피로 확인한 오븐 사용 메뉴인지. 예열은 이 메뉴에서만 보인다(#124).
+  final bool ovenPreheatSupported;
   final String? childTip;
   final String? challengeVegetable;
   final List<String> foodGroups;
@@ -285,6 +288,7 @@ class DinnerPlanDetail {
       checks: [for (final c in _list(j['ingredient_checks'])) ('${c['ingredient_id']}', c['present'] as bool?, c['without'] == true)],
       sideDishes: _list(j['side_dishes']),
       stockRecipeUseSupported: j['stock_recipe_use_supported'] == true,
+      ovenPreheatSupported: j['oven_preheat_supported'] == true,
       childTip: _s(j['child_tip']),
       challengeVegetable: _s(j['challenge_vegetable']),
       foodGroups: [for (final x in (j['food_groups'] as List? ?? const [])) '$x'],
@@ -309,6 +313,7 @@ class DinnerPlanDetail {
         checks: checks,
         sideDishes: sideDishes,
         stockRecipeUseSupported: stockRecipeUseSupported,
+        ovenPreheatSupported: ovenPreheatSupported,
         childTip: childTip,
         challengeVegetable: challengeVegetable,
         foodGroups: foodGroups,
