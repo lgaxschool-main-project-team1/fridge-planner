@@ -421,7 +421,12 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     profile_allergies[0]["ingredients"].append("양파")
     assert patch_profile(1, allergies=profile_allergies)[2] == profile_allergies
     restricted_menus = reviewed_menus_for_profile(connection)
-    assert restricted_menus.catalog_scope == "seed_only" and restricted_menus.items == []
+    assert restricted_menus.catalog_scope == "reviewed" and restricted_menus.items
+    reviewed_catalog = load_catalog(include_imported=True)
+    onion_ids = reviewed_catalog.family_exclusion_ids("양파")
+    for menu in restricted_menus.items:
+        recipe = reviewed_catalog.get(menu.menu_id, menu.version)
+        assert not onion_ids.intersection(row["ingredient_id"] for row in recipe["ingredients"])
     try:
         patch_profile(2, allergies=[{**profile_allergies[0], "ingredients": ["unknown_new_value"]}])
     except UnknownProfileIngredient:

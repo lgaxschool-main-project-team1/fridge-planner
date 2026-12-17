@@ -45,7 +45,7 @@ def test_a_hidden_duplicate_is_not_listed_but_still_opens(catalog):
         menu = catalog.get(hidden, catalog.latest_version(hidden))
         if menu["menu_class"]["course"] == "main":
             # A dinner job waiting with the hidden menu can still finish.
-            assert tools._current_combo(hidden, menu["version"], base_conditions())
+            assert tools._current_combo(hidden, menu["version"])
 
 
 def test_step_text_has_no_line_break_or_doubled_period(catalog):

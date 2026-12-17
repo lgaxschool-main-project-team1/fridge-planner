@@ -246,10 +246,8 @@ class MenuConfirmationUnresolved(Exception):
 
 
 @cache
-def _list_tools(*, include_imported: bool) -> R3MenuTools:
-    catalog = load_catalog()
-    list_catalog = load_catalog(include_imported=True) if include_imported else None
-    return R3MenuTools(catalog, list_catalog=list_catalog)
+def _list_tools() -> R3MenuTools:
+    return R3MenuTools(load_catalog(), list_catalog=load_catalog(include_imported=True))
 
 
 def _household_not_found() -> JSONResponse:
@@ -290,13 +288,8 @@ def _version_conflict() -> JSONResponse:
     )
 
 
-def _can_include_imported(conditions: dict) -> bool:
-    # Imported ingredient aliases are not yet safe for ID-based family exclusions (#262).
-    return not conditions.get("required_exclusions")
-
-
 def _current_detail(conditions: dict, menu_id: str, menu_version: int | None) -> dict:
-    tools = _list_tools(include_imported=_can_include_imported(conditions))
+    tools = _list_tools()
     detail = tools.reviewed_menu_detail(conditions, menu_id)
     if detail is None:
         raise MenuNotFound
@@ -318,9 +311,8 @@ def list_reviewed_menus(
             profile_version, conditions = read_profile_menu_snapshot(
                 connection, household_id=household_id
             )
-            include_imported = _can_include_imported(conditions)
             _, favorite_menu_ids = read_favorite_menus(connection, household_id)
-            result = _list_tools(include_imported=include_imported).menu_list(
+            result = _list_tools().menu_list(
                 conditions,
                 query=query.q,
                 food_group=query.food_group,
@@ -348,9 +340,7 @@ def list_reviewed_menus(
                 profile_version,
                 blocked=bool(item["needs_confirmation"]),
             )
-        payload = ReviewedMenuList.model_validate(
-            {**result, "catalog_scope": "reviewed" if include_imported else "seed_only"}
-        )
+        payload = ReviewedMenuList.model_validate({**result, "catalog_scope": "reviewed"})
     except ProfileNotFound:
         return _household_not_found()
     except (MySQLError, OSError):

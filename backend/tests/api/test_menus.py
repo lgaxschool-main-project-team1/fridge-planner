@@ -96,13 +96,12 @@ def test_menu_endpoint_respects_known_missing_and_noncatalog_allergy_evidence(me
         "allergies": [],
         "required_exclusions": ["onion"],
     }
-    assert client.get(path).json() == {
-        "status": "no_menu",
-        "total": 0,
-        "next_offset": None,
-        "catalog_scope": "seed_only",
-        "items": [],
-    }
+    reviewed = client.get(path).json()
+    assert reviewed["catalog_scope"] == "reviewed"
+    assert reviewed["items"]
+    assert reviewed["total"] < 8
+    load_conditions.return_value["required_exclusions"] = ["미등록재료"]
+    assert client.get(path).json()["status"] == "allergy_unresolved"
 
 
 def test_requires_parent_and_rejects_invalid_queries_before_loading_profile(menu_api, monkeypatch):
