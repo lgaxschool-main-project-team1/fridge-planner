@@ -26,7 +26,7 @@ def menu_api(monkeypatch):
         frozenset({household_id}),
         (HouseholdMembership(household_id, "parent"),),
     )
-    conditions = {"allergy_status": "known", "allergies": []}
+    conditions = {"allergy_status": "known", "allergies": ["땅콩"]}  # so labels are read
     load_conditions = Mock(return_value=conditions)
     # Pin the reviewed list to the 8 batch-01 records so the API checks do not move
     # with each AI review batch (batch-02 reviews hundreds more, #254).
@@ -96,13 +96,12 @@ def test_menu_endpoint_respects_known_missing_and_noncatalog_allergy_evidence(me
         "allergies": [],
         "required_exclusions": ["onion"],
     }
-    assert client.get(path).json() == {
-        "status": "no_menu",
-        "total": 0,
-        "next_offset": None,
-        "catalog_scope": "seed_only",
-        "items": [],
-    }
+    reviewed = client.get(path).json()
+    assert reviewed["catalog_scope"] == "reviewed"
+    assert reviewed["items"]
+    assert reviewed["total"] < 8
+    load_conditions.return_value["required_exclusions"] = ["미등록재료"]
+    assert client.get(path).json()["status"] == "allergy_unresolved"
 
 
 def test_requires_parent_and_rejects_invalid_queries_before_loading_profile(menu_api, monkeypatch):
@@ -172,7 +171,7 @@ def test_confirmation_rejects_label_missing_and_unknown_without_a_saved_result(
     client, household_id, _ = menu_api
 
     def validate_before_save(*args, **kwargs):
-        kwargs["validate"]({"allergy_status": "known", "allergies": []})
+        kwargs["validate"]({"allergy_status": "known", "allergies": ["땅콩"]})
         pytest.fail("A menu with unresolved product checks must not be saved")
 
     monkeypatch.setattr(menus, "save_menu_confirmation", validate_before_save)

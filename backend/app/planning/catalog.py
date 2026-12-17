@@ -23,11 +23,103 @@ import os
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from pathlib import Path
 from typing import Any
 
 from app.planning import allergens, display_fixes
+
+# Family-only matching. These terms never merge inventory or allergen codes.
+_SCALLIONS = {
+    "파",
+    "다진파",
+    "파다진것",
+    "파채",
+    "골파",
+    "실파",
+    "다진실파",
+    "부추또는실파",
+    "대파",
+    "다진대파",
+    "깐대파",
+    "대파흰부분",
+    "대파뿌리",
+    "쪽파",
+    "다진쪽파",
+}
+# Substrings here would match unrelated foods (무염버터, 콩나물, 양송이버섯).
+_WHOLE_NAMES = {
+    "무": {
+        "무우",
+        "무말랭이",
+        "불린무말랭이",
+        "조선무",
+        "쌈무",
+        "무장아찌",
+        "무청",
+        "무순",
+        "삶은무청시래기",
+        "무청시래기불린것",
+        "불린무청시래기",
+        "열무",
+        "열무김치",
+    },
+    "물": {
+        "찬물",
+        "얼음물",
+        "미지근한물",
+        "물필요량",
+        "소금물용물",
+        "소금물",
+        "물전분",
+        "물녹말",
+        "녹말물",
+        "절임물",
+        "쌀뜨물",
+        "녹차우린물",
+        "다시마물",
+        "다시물",
+        "오미자물",
+    },
+    "갓": set(),
+    "쑥": {"쑥가루"},
+    "송이버섯": set(),
+    "밥(지은것)": {"밥", "귀리밥", "찬밥", "오곡밥", "쌀밥", "현미밥", "잡곡밥", "찹쌀현미밥"},
+    "대파": _SCALLIONS,
+    "쪽파": _SCALLIONS,
+    "파": _SCALLIONS,
+    "실파": _SCALLIONS,
+}
+_FAMILY_TERMS = {
+    "다진마늘": ("마늘",),
+    "소면(건면)": ("소면",),
+    "후추": ("후춧가루",),
+    "카레가루(순한맛)": ("카레가루", "커리가루", "커리파우더"),
+    "양송이버섯": ("양송이",),
+    "셀러리": ("샐러리",),
+    "소고기등심": ("쇠고기등심", "소등심"),
+    "양배추": ("적채",),
+    "적양배추": ("적채",),
+    "새송이버섯": ("새송이",),
+    "닭다리살": ("닭다릿살",),
+    "주키니": ("쥬키니", "돼지호박"),
+    "양파": ("레드어니언",),
+    "적양파": ("레드어니언",),
+    "표고버섯": ("표고",),
+    "느타리버섯": ("느타리",),
+    "팽이버섯": ("팽이",),
+    "배추": ("배춧잎", "김치", "묵은지"),
+    "소금": ("천일염",),
+    "돼지고기앞다리살": ("돼지고기전지",),
+    "루콜라": ("루꼴라",),
+    "비타민채": ("비타민",),
+    "머위": ("머윗대",),
+    "대추방울토마토": ("방울토마토",),
+    "배추김치": ("김치", "묵은지"),
+    "식용유": ("튀김기름", "콩기름", "식물성기름", "대두유"),
+    "진간장": ("간장",),
+    "국간장": ("간장",),
+}
 
 DATA_DIR = Path(__file__).parent / "data"
 
@@ -243,6 +335,42 @@ class Catalog:
         item = self.ingredients.get(ingredient_id)
         # Unknown ingredient: treat as processed so its label must be confirmed.
         return True if item is None else bool(item["processed"])
+
+    @cached_property
+    def _exclusion_groups(self) -> dict[str, set[str]]:
+        groups: dict[str, set[str]] = {}
+        for iid, item in self.ingredients.items():
+            groups.setdefault(display_fixes.exclusion_name(item["name"]), set()).add(iid)
+        return groups
+
+    def exclusion_ids(self, value: str) -> frozenset[str]:
+        """Resolve saved IDs, original names and corrected display names together."""
+        name = self.ingredients[value]["name"] if value in self.ingredients else value
+        return frozenset(self._exclusion_groups.get(display_fixes.exclusion_name(name), ()))
+
+    def family_exclusion_ids(self, value: str) -> frozenset[str]:
+        """Block compound ingredients too, without treating them as the same stock ID."""
+        exact = self.exclusion_ids(value)
+        if not exact:
+            # Unknown input must still cause exclusion_unresolved, never a fuzzy match.
+            return exact
+        name = self.ingredients[value]["name"] if value in self.ingredients else value
+        key = "".join(display_fixes.exclusion_name(name).split())
+        whole = _WHOLE_NAMES.get(key)
+        terms = (key, *_FAMILY_TERMS.get(key, ()))
+
+        def matches(text: str) -> bool:
+            compact = "".join(text.split())
+            if whole is not None:
+                return compact in whole
+            return any(term in compact for term in terms)
+
+        return exact.union(
+            iid
+            for other, ids in self._exclusion_groups.items()
+            for iid in ids
+            if matches(other) or matches(self.ingredients[iid]["name"])
+        )
 
     def id_for_name(self, name: Any) -> str | None:
         if not isinstance(name, str) or not name:

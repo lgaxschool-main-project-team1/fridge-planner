@@ -125,6 +125,26 @@ def _fix_typos(text: str) -> str:
     return re.sub(r"(?<![가-힣])채에", "체에", text)  # a sieve
 
 
+# Reviewed equivalents for family exclusions only. Keep recipe, stock and label IDs
+# separate. No substring matching: e.g. 사과 and 사과주스 are distinct products.
+_EXCLUSION_NAMES = {
+    "굵게 다진 사과": "사과",
+    "유 자청": "유자청",
+    "다진 브로콜리": "브로콜리",
+    "파프리카(빨강)": "빨강 파프리카",
+    "파프리카(노랑)": "노랑 파프리카",
+    "토마토페스트": "토마토페이스트",
+    "돼지고기(목살)": "돼지고기 목살",
+    "소고기(홍두깨살)": "소고기 홍두깨살",
+    "무청시래기 불린 것": "불린 무청시래기",
+}
+
+
+def exclusion_name(name: str) -> str:
+    shown = _fix_typos(name)
+    return _EXCLUSION_NAMES.get(shown, shown)
+
+
 def _clean_step(text: str) -> str:
     """One line without the source's column breaks and typos."""
     text = re.sub(r"(?<!\.)\.\.$", ".", " ".join(text.split()))

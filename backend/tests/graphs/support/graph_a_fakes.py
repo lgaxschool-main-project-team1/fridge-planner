@@ -83,7 +83,7 @@ class Tools:
         )
         return self.rechecks[min(len(self.a8_calls), len(self.rechecks)) - 1]
 
-    def load_label_context(self, household_id, ingredient_ids):
+    def load_label_context(self, household_id, ingredient_ids, *, profile_version=None):
         return {
             "current_product_ids": dict(self.product_ids),
             "label_proofs": {"proof-1": {"ingredient_id": "soy_sauce", "status": "confirmed"}},

@@ -109,6 +109,16 @@ class OneEatApi {
   Future<Json> confirmRecipeStockUse(String hid, String planId) async =>
       await c.put('/v1/households/$hid/stock/recipe-use/$planId', body: {'confirmed': true}) as Json;
 
+  /// 오븐 출처(`team_mock`·`thinq_virtual`). 오븐은 부르지 않는다.
+  Future<String> ovenSource(String hid) async => '${(await c.get('/v1/households/$hid/appliances'))['oven']['source']}';
+
+  /// 오븐의 현재 상태(LG ThinQ `currentState` 값).
+  Future<String> ovenState(String hid) async => '${(await c.get('/v1/households/$hid/appliances/oven'))['state']}';
+
+  /// 예열 요청. 응답을 못 받았으면 같은 키로 다시 보내 오븐에 두 번 명령하지 않는다.
+  Future<void> preheatOven(String hid, String planId) =>
+      _once('oven-preheat:$planId', (k) => c.post('/v1/households/$hid/dinner-plans/$planId/oven-preheat', idem: k));
+
   Future<Json> menus(String hid, {required String query, required int offset, String? course}) async =>
       await c.get('/v1/households/$hid/menus', query: {
         'q': query,
@@ -127,6 +137,25 @@ class OneEatApi {
     final j = await _once(action,
         (k) => c.upload('/v1/households/$hid/images', fields: {'image_type': type}, file: file, idem: k, contentType: ct));
     return '${j['image_id']}';
+  }
+
+  // ── 냉장고 영상 가져오기(#125 (가), LG 냉장고 카메라 연계 제안) ──
+  /// 영상 1개를 비공개로 올린다. 원본은 판독 뒤 서버가 지운다.
+  static const stockVideoConsentVersion = 'video-gemini-v1';
+
+  Future<String> uploadStockVideo(String hid, {required File file, required String action}) async {
+    final ct = file.path.toLowerCase().endsWith('.mov') ? 'video/quicktime' : 'video/mp4';
+    final j = await _once(action,
+        (k) => c.upload('/v1/households/$hid/stock/videos',
+            fields: const {'video_consent_version': stockVideoConsentVersion}, file: file, idem: k, contentType: ct, timeout: const Duration(seconds: 180)));
+    return '${j['video_id']}';
+  }
+
+  /// 올린 영상들을 올린 순서대로 읽어 넣고 꺼낸 재료를 제안하는 작업을 시작한다.
+  Future<String> startStockVideoScan(String hid, List<String> videoIds) async {
+    final j = await _once('stock-video-scan:$hid:${videoIds.join(',')}',
+        (k) => c.post('/v1/households/$hid/stock/video-scans', body: {'video_ids': videoIds, 'video_consent_version': stockVideoConsentVersion}, idem: k));
+    return '${j['job_id']}';
   }
 
   Future<String> imageUrl(String hid, String imageId) => c.signedImageUrl('/v1/households/$hid/images/$imageId/content');

@@ -8,6 +8,7 @@ import '../../core/art.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
+import '../dinner/oven_preheat_card.dart' show ovenSourceName, ovenStateText;
 import '../dinner/plan_history_screen.dart';
 import '../lunch/lunch_screen.dart';
 import '../lunch/school_meal_screens.dart';
@@ -147,8 +148,8 @@ class _FamilyScreenState extends State<FamilyScreen> {
             const SizedBox(height: 8),
             _link('cal', '지난 저녁 기록', '승인한 저녁 계획을 날짜순으로 봐요', C.subtle, C.ink,
                 () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AppScope(model: m, child: const PlanHistoryScreen())))),
-            _link('oven', 'LG ThinQ 연동', '가상 오븐 연동 준비 중 (실제 호출·팀 Mock 구분 표시)', const Color(0xFFFDECEC), C.redDeep,
-                () => showToast('LG 가상 오븐 연결은 준비 중이에요(#113)')),
+            _link('oven', 'LG ThinQ 연동', '눌러서 오븐 연결을 확인해요 (실제 호출·팀 Mock 구분 표시)', const Color(0xFFFDECEC), C.redDeep,
+                () => _checkOven(m)),
             _link('school', '아이 급식 연결', m.isDemo ? '아이별 급식 출처 정하기 체험 (팀 Mock)' : '아이마다 다니는 초등학교·유치원·어린이집', const Color(0xFFFFF4D6), const Color(0xFFB7791F),
                 () => !m.isDemo && !s.isParent ? showToast('급식 출처는 부모가 정해요') : _openMealSource(context, m)),
             _link('menu', '급식 보기·등록', 'NEIS나 식단표 사진으로 가져와 부모가 확인해요', const Color(0xFFE6F0FA), C.info,
@@ -233,10 +234,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
               ),
           ]),
         ),
-        if (!m.isDemo)
-          Center(child: Text(s.me?.kakaoLinked == true
-              ? '카카오 연동됨'
-              : s.me?.kakaoLinked == false ? '카카오 연동 안 됨' : '카카오 연동 상태 확인 중', style: T.c13m)),
+        if (!m.isDemo) ...[const SizedBox(height: 12), _kakaoCard(s.me)],
         const SizedBox(height: 4),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           TextButton(
@@ -249,6 +247,37 @@ class _FamilyScreenState extends State<FamilyScreen> {
           ),
         ]),
       ]),
+    );
+  }
+
+  /// 카카오 연동 상태만 보여 준다. 이 화면에서 계정을 연결하거나 합치지 않는다(08_API명세 `GET /me`).
+  Widget _kakaoCard(Me? me) {
+    final linked = me?.kakaoLinked;
+    final (status, sub) = switch (linked) {
+      true => ('연동됨', '카카오로 로그인하는 계정이에요'),
+      false => ('연동 안 됨', '아이디로 로그인하는 계정이에요'),
+      null => me == null ? ('확인 중', '연동 상태를 확인하고 있어요') : ('확인 안 됨', '연동 상태를 확인하지 못했어요'),
+    };
+    return CardBox(
+      child: MergeSemantics(
+        child: Row(children: [
+          Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(color: const Color(0xFFFEE500), borderRadius: BorderRadius.circular(12)),
+              child: const Center(child: SvgArt(kakaoSymbol, size: 22, viewBox: '0 0 24 24'))),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [
+                Text('카카오 연동', style: T.t16),
+                Text(status, style: T.s(13, 18, w: linked == true ? FontWeight.w600 : FontWeight.w400, c: linked == true ? C.good : C.mute)),
+              ]),
+              Text(sub, style: T.c12m),
+            ]),
+          ),
+        ]),
+      ),
     );
   }
 
@@ -475,6 +504,19 @@ class _FamilyScreenState extends State<FamilyScreen> {
     if (kid == null || !context.mounted) return;
     await Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => AppScope(model: m, child: MealSourceScreen(childId: kid.id, childName: kid.name))));
+  }
+
+  /// 오븐 상태만 읽어 연결을 확인한다. 예열은 오늘 저녁 계획 화면에서 부모가 요청한다.
+  Future<void> _checkOven(AppModel m) async {
+    final hid = m.session.householdId;
+    if (m.isDemo || hid == null) return showToast('시연 모드에서는 오븐에 연결하지 않아요');
+    try {
+      final source = await m.session.api.ovenSource(hid);
+      final state = await m.session.api.ovenState(hid);
+      showToast('${ovenSourceName(source)} 연결됨 · ${ovenStateText(state)}${source == 'team_mock' ? ' (실제 LG 오븐 아님)' : ''}');
+    } on ApiException catch (e) {
+      showToast(e.userMessage);
+    }
   }
 
   Future<void> _invite(BuildContext context, AppModel m) async {

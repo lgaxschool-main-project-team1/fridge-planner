@@ -10,6 +10,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mobile/app/app_model.dart';
 import 'package:mobile/app/session.dart';
+import 'package:mobile/core/widgets.dart';
 import 'package:mobile/features/today/today_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -164,7 +165,7 @@ void main() {
         .evaluate()
         .isNotEmpty;
 
-    testWidgets('cooking_confirmed가 false인 후보에만 "조리 확인 전"을 붙이고, 값이 없거나 true면 붙이지 않는다', (tester) async {
+    testWidgets('오늘 저녁 탭에는 "조리 확인 전"·"○○ 중심" 칩을 보이지 않는다', (tester) async {
       final m = AppModel(await _session(savedJob: 'a1', options: [
         {'candidate_id': 'c1', 'name': '새우 두부 계란찜', 'is_new': true, 'child_tip': null, 'main_food_group': '단백질', 'cooking_confirmed': false},
         {'candidate_id': 'c2', 'name': '닭고기 채소볶음', 'is_new': false, 'child_tip': null, 'main_food_group': '단백질', 'cooking_confirmed': true},
@@ -174,17 +175,14 @@ void main() {
       await _pumpPhone(tester, m);
 
       expect(tester.takeException(), isNull);
-      // 1순위(선택된 후보)라 큰 카드와 TOP 3 줄에 하나씩
-      expect(find.text('조리 확인 전'), findsNWidgets(2));
-      expect(badgeInRow('새우 두부 계란찜'), isTrue);
-      expect(badgeInRow('닭고기 채소볶음'), isFalse, reason: 'true면 표시하지 않는다');
-      expect(badgeInRow('두부 채소 카레'), isFalse, reason: '값이 없으면 표시하지 않는다');
+      expect(find.text('조리 확인 전'), findsNothing);
+      expect(badgeInRow('새우 두부 계란찜'), isFalse);
+      expect(find.textContaining(' 중심'), findsNothing);
 
-      // 조리 확인된 후보를 고르면 큰 카드의 표시는 사라지고 TOP 3 줄의 표시만 남는다
       await tester.tap(find.text('닭고기 채소볶음').last);
       await tester.pump(const Duration(milliseconds: 50));
-      expect(find.text('조리 확인 전'), findsOneWidget);
-      expect(badgeInRow('새우 두부 계란찜'), isTrue);
+      expect(find.text('조리 확인 전'), findsNothing);
+      expect(find.textContaining(' 중심'), findsNothing);
     });
 
     testWidgets('같은 아이 몫 문장이 두 후보 이상이면 그 줄은 식품군으로 바꾸고, 메뉴별 분리 안내는 그대로 보인다', (tester) async {
@@ -365,6 +363,24 @@ void main() {
     final p = _para(tester, '아이 몫 · $_c009');
     expect(p.maxLines, isNull);
     expect(p.didExceedMaxLines, isFalse);
+  });
+
+  testWidgets('홈의 장보기를 누르면 장보기 화면으로 옮겨 "장보기는 준비 중이에요"를 보여 주고, 뒤로 가면 홈으로 돌아온다', (tester) async {
+    final m = AppModel(await _session(plan: _plan(_c009)));
+    addTearDown(m.dispose);
+    await _pumpPhone(tester, m);
+
+    final cart = find.byWidgetPredicate((w) => w is Tap && w.label == '장보기');
+    await tester.ensureVisible(cart);
+    await tester.tap(cart);
+    await tester.pumpAndSettle();
+    expect(find.text('장보기는 준비 중이에요'), findsOneWidget);
+    expect(find.text('오늘 저녁으로 정했어요'), findsNothing);
+
+    await tester.tap(find.byWidgetPredicate((w) => w is IconTap && w.label == '뒤로'));
+    await tester.pumpAndSettle();
+    expect(find.text('장보기는 준비 중이에요'), findsNothing);
+    expect(find.text('오늘 저녁으로 정했어요'), findsOneWidget);
   });
 
   testWidgets('승인 후 요약에서 child_tip이 null이면 아이 몫 줄이 없다', (tester) async {

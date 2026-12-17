@@ -94,6 +94,17 @@ def row_codes(catalog: Catalog, cond: Conditions, row: dict[str, Any]) -> frozen
     return frozenset(codes)
 
 
+# Reviewed step-only ingredients (#444). Keep the source quantities and labels intact.
+# F0396 lists 백일송이 but step 5 also mentions 새송이. Check both.
+_STEP_EXCLUSIONS = {
+    ("F1073", 1): "oil",
+    ("F0386", 1): "young_radish_greens",
+    ("F0585", 1): "salt",
+    ("F0396", 1): "king_oyster_mushroom",
+    ("F3773", 1): "gochujang",
+}
+
+
 def check_combo(
     combo: dict[str, Any], cond: Conditions, catalog: Catalog
 ) -> tuple[list[dict], list[dict]]:
@@ -135,6 +146,27 @@ def check_combo(
     if cond.challenge_vegetable and challenge_option(combo, cond.challenge_vegetable) is None:
         issues.append(_entry("challenge_unavailable", "form", target, "도전 채소 검수 옵션 없음"))
 
+    # A label is read for what the family avoids; a confirmed "none" household with no
+    # exclusions has nothing to look for. "unknown"/"missing" still ask (never "none").
+    labels_needed = not (
+        cond.allergy_status == "known"
+        and not cond.avoid
+        and not cond.excluded_ids
+        and not cond.unresolved_allergies
+        and not cond.unresolved_exclusions
+        and not cond.invalid_fields
+    )
+    step_id = _STEP_EXCLUSIONS.get((combo["combo_id"], combo["version"]))
+    if step_id and step_id in cond.excluded_ids:
+        issues.append(
+            _entry(
+                "allergen_hit",
+                "allergy",
+                {**target, "ingredient_id": step_id, "allergens": [], "optional": False},
+                f"{catalog.ingredients[step_id]['name']}: 조리 단계에 포함된 가족 제외 재료",
+            )
+        )
+
     # 1) Allergy and exclusions, 2) product labels — per active row, before merging.
     for row in active_rows(combo, cond):
         iid = row["ingredient_id"]
@@ -162,7 +194,7 @@ def check_combo(
         # A product the household uses (source facts exist) needs a checked label
         # too, even if the master does not mark the ingredient as processed.
         needs_label = catalog.is_processed(iid) or row.get("processed") or iid in cond.facts
-        if needs_label and iid not in cond.labels:
+        if labels_needed and needs_label and iid not in cond.labels:
             facts = cond.facts.get(iid)
             label_target = (
                 {**rt, "product_id": facts.product_id, "facts_doubts": list(facts.doubts)}
@@ -213,10 +245,9 @@ def check_combo(
             )
         )
 
-    # 5) School meal.
-    if cond.school_meal.get("status") == "mapping_failed":
-        confirm.append(_entry("meal_mapping_failed", "meal", target, "급식 메뉴 분류 확인 필요"))
-    elif meal_overlaps(cond.school_meal, combo["main_category"], combo["cooking_type"]):
+    # 5) School meal. ``mapping_failed`` (no lunch menu in the overlap dictionary) leaves
+    # nothing to compare, so no menu is dropped (#429); A4 tells the parent instead.
+    if meal_overlaps(cond.school_meal, combo["main_category"], combo["cooking_type"]):
         issues.append(_entry("meal_overlap", "meal", target, "오늘 점심 급식과 겹침"))
 
     return issues, confirm

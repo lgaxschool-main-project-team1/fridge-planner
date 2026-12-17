@@ -1,6 +1,7 @@
 """Parent stock confirmations and recipe-use estimates."""
 
 import json
+import os
 from contextlib import closing
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
@@ -15,6 +16,18 @@ from app.db.households.profiles import ProfileForbidden, ProfileNotFound
 from app.planning.quantities import exact_recipe_stock_amounts
 
 RECENT_FOR = timedelta(hours=24)
+
+
+def stock_never_stale() -> bool:
+    """R6 decision (2026-12-15, #125 (가)): with video in/out updates (LG fridge camera
+    proposal) a parent-confirmed row stays current until the next confirmation or video.
+
+    ``ONEEAT_STOCK_NO_EXPIRY=on`` turns the 24-hour window off for the stock screen, A5
+    and ranking alike. Recipe-use estimates stay ``estimated``. Default off.
+    """
+    return os.environ.get("ONEEAT_STOCK_NO_EXPIRY", "").strip().lower() == "on"
+
+
 _SEOUL = ZoneInfo("Asia/Seoul")
 _STOCK_COLUMNS = (
     "ingredient_id, present, checked_at, version, "
@@ -40,6 +53,8 @@ class StockEntry:
             self.quantity_estimated_at is None or self.checked_at <= self.quantity_estimated_at
         ):
             return "estimated"
+        if stock_never_stale():
+            return "recent"
         age = now - self.checked_at
         return "recent" if timedelta(0) <= age < RECENT_FOR else "stale"
 

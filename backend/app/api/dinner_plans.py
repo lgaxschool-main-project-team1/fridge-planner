@@ -22,6 +22,7 @@ from app.jobs.meal_checks import (
     MealCheckNotFound,
     open_meal_check,
 )
+from app.planning.oven_menus import plan_uses_oven
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1/households/{hid}/dinner-plans", tags=["dinner plans"])
@@ -100,6 +101,7 @@ class ChallengeGuide(PlanResponseModel):
 class DinnerPlanDetail(DinnerPlanItem):
     side_dishes: list[SideDish] | None = None
     stock_recipe_use_supported: bool = True
+    oven_preheat_supported: bool = False
     approved_by: str
     child_tip: str | None = None
     challenge_vegetable: str | None = None
@@ -210,7 +212,9 @@ def get_dinner_plan(
             row = read_dinner_plan(connection, str(hid), str(plan_id))
         if row is None:
             return _not_found()
-        detail = DinnerPlanDetail.model_validate(row)
+        detail = DinnerPlanDetail.model_validate(
+            {**row, "oven_preheat_supported": plan_uses_oven(row)}
+        )
     except (InvalidDinnerPlanData, ValidationError) as error:
         return _data_error(error)
     except (MySQLError, OSError, KeyError, ValueError) as error:

@@ -7,6 +7,7 @@ coverage does not depend on any graph.
 """
 
 import copy
+from datetime import date
 
 import pytest
 from conftest import all_labels, base_conditions, make_catalog
@@ -15,6 +16,7 @@ from app.planning import rules
 from app.planning.catalog import Catalog
 from app.planning.conditions import parse
 from app.planning.menu_tools import R3MenuTools
+from app.planning.school_meal import build_school_meal
 
 
 def check(catalog, combo_id, version=1, **overrides):
@@ -121,7 +123,10 @@ def test_unclear_allergy_and_labels_need_confirmation(verified_catalog):
     assert "allergy_unresolved" in confirm(allergies=["모름"])
     assert "exclusion_unresolved" in confirm(required_exclusions=["땅콩버터"])
     partial = {**labels, "soy_sauce": {"status": "confirmed"}}
-    assert "label_unconfirmed" in check(verified_catalog, "C001", product_labels=partial)[1]
+    assert (
+        "label_unconfirmed"
+        in check(verified_catalog, "C001", product_labels=partial, allergies=["땅콩"])[1]
+    )
 
 
 @pytest.mark.parametrize(
@@ -166,13 +171,60 @@ def test_meal_rules(verified_catalog):
         [],
     )
     failed = {"status": "mapping_failed", "items": []}
-    assert check(verified_catalog, "C001", product_labels=labels, school_meal=failed) == (
-        [],
-        ["meal_mapping_failed"],
-    )
+    # None of today's lunch menus is in the overlap dictionary: nothing to compare with,
+    # so the menu stays open (#429). The waiting screen says the overlap is unchecked.
+    assert check(verified_catalog, "C001", product_labels=labels, school_meal=failed) == ([], [])
     assert check(
         verified_catalog, "C001", product_labels=labels, school_meal={"status": "none"}
     ) == ([], [])
+
+
+def test_an_unmapped_lunch_neither_empties_the_candidates_nor_blocks_approval(verified_catalog):
+    """#429: 12/17 운영에서 급식 7개가 모두 사전에 없어 추천이 0개로 보류됐다."""
+    tools = R3MenuTools(verified_catalog)
+    lunch = build_school_meal(
+        [
+            {
+                "source_id": "school-1",
+                "date": "2026-12-17",
+                "meal": "lunch",
+                "confirmed": True,
+                "items": [{"menu": m, "allergy_numbers": None} for m in ("현미밥", "소고기미역국")],
+            }
+        ],
+        source_id="school-1",
+        meal_date=date(2026, 12, 17),
+    )
+    assert lunch["status"] == "mapping_failed"
+    without = base_conditions(product_labels=all_labels(verified_catalog))
+    cond = {**without, "school_meal": lunch}
+
+    ranked = tools.rank_menus(cond)["candidates"]
+    assert ranked and ranked == tools.rank_menus(without)["candidates"]
+    menu = ranked[0]["candidate_id"]
+    present = [
+        {"ingredient_id": i["ingredient_id"], "present": True, "source": "manual"}
+        for i in verified_catalog.get(menu, 1)["ingredients"]
+    ]
+    result = tools.recheck_plan(menu, 1, cond, present)
+    assert "meal_mapping_failed" not in {i["code"] for i in result["issues"]}
+    assert result["ok"] is tools.recheck_plan(menu, 1, without, present)["ok"] is True
+
+
+def test_an_unmapped_lunch_keeps_the_allergy_rules(verified_catalog):
+    labels = all_labels(verified_catalog)
+    failed = {"status": "mapping_failed", "items": []}
+    for allergy in ({"allergies": ["닭고기"]}, {"allergy_status": "unknown"}):
+        result = check(
+            verified_catalog, "C001", product_labels=labels, school_meal=failed, **allergy
+        )
+        assert result == check(verified_catalog, "C001", product_labels=labels, **allergy)
+        assert result != ([], [])
+
+
+def test_a_malformed_lunch_is_still_invalid(verified_catalog):
+    issues, confirm = check(verified_catalog, "C001", school_meal="bad")
+    assert "conditions_invalid" in issues + confirm
 
 
 def test_appliances_and_portions_use_latest_conditions(verified_catalog):
@@ -272,3 +324,15 @@ def test_wheat_allergy_leaves_soup_soy_sauce_to_the_parent_label_check(seed):
 
     assert "soup_soy_sauce" in hits(["대두", "밀"])  # a label with wheat blocks it
     assert "soup_soy_sauce" not in hits(["대두"])  # a wheat-free label lets it through
+
+
+def test_labels_are_asked_only_when_the_family_avoids_something(verified_catalog):
+    # A confirmed "none" family has nothing to read a label for; "unknown" is never "none".
+    assert "label_unconfirmed" not in check(verified_catalog, "C001", product_labels={})[1]
+    for over in (
+        {"allergies": ["땅콩"]},
+        {"required_exclusions": ["양파"]},
+        {"allergy_status": "unknown"},
+        {"allergies": ["모름"]},
+    ):
+        assert "label_unconfirmed" in check(verified_catalog, "C001", product_labels={}, **over)[1]

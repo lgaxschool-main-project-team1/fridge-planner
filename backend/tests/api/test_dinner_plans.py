@@ -309,3 +309,21 @@ def test_late_meal_check_requires_uuid_key(meal_check, monkeypatch):
     )
     assert reply.status_code == 422
     store.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("menu", "status", "expected"),
+    [
+        ({"menu_id": "F0873", "version": 1}, "approved", True),
+        ({"menu_id": "C001", "version": 1}, "approved", False),
+        ({}, "approved", False),
+        ({"menu_id": "F0873", "version": 1}, "substitute", False),
+    ],
+)
+def test_detail_says_whether_the_menu_uses_an_oven(history, monkeypatch, menu, status, expected):
+    client, hid = history
+    row = plan(status)
+    row["menu"].update(menu)
+    monkeypatch.setattr(dinner_plans, "read_dinner_plan", Mock(return_value=row))
+    response = client.get(f"/v1/households/{hid}/dinner-plans/{row['plan_id']}")
+    assert response.json()["oven_preheat_supported"] is expected

@@ -78,7 +78,7 @@ void main() {
     });
     expect(find.text('마지막 확인이에요'), findsOneWidget);
     expect(find.textContaining('사진으로 찾지 못한'), findsNothing);
-    expect(find.text('있어요/없어요를 눌러 주세요.'), findsOneWidget);
+    expect(find.textContaining('있어요/없어요를 눌러 주세요.'), findsOneWidget);
   });
 
   testWidgets('사진 출처가 아닌 재료는 status가 있어도 사진 문구를 쓰지 않는다(#376 리뷰)', (tester) async {

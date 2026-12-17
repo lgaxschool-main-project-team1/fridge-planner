@@ -81,11 +81,10 @@ R6가 파싱만 하고 판단 없이 넘기며, R3가 판정한다. `current_pro
 | | `portion_out_of_range` | 조리 1회분 재료가 있는 메뉴에서 인원이 검수 기준 ±1 밖 |
 | | `challenge_unavailable` | 도전 채소의 검수 옵션이 없는 메뉴 |
 | | `challenge_awareness_missing` | 도전 채소가 섞이거나 다져져 안 보이는데 아이에게 알리는 방법(`awareness`)이 없음 |
-| 부모 확인 필요 | `label_unconfirmed` | 가공품 성분표 미확인(또는 `product_id`·`allergens` 누락) |
+| 부모 확인 필요 | `label_unconfirmed` | 가공품 성분표 미확인(또는 `product_id`·`allergens` 누락). 알레르기 `known`이고 피할 알레르기·제외 재료가 없는 가족에게는 묻지 않는다(피할 성분이 없어 읽을 대상이 없음). `unknown`·미등록은 그대로 묻는다 |
 | | `allergy_unknown` | 알레르기 '모름' 가족 + 알레르기 유발 재료 |
 | | `allergy_status_missing` · `allergy_status_unknown` · `allergy_unresolved` · `exclusion_unresolved` | 상태 미등록, 재료 코드가 없어도 가족 알레르기 상태 '모름', 해석 못 한 알레르기·제외 값 |
 | | `conditions_invalid` | 형식이 잘못된 조건(`target.fields`) |
-| | `meal_mapping_failed` | 급식 메뉴 분류 실패 |
 
 `recheck_plan`은 `label_unconfirmed`·`allergy_unknown`만 부모 응답 항목(`needs_confirmation`)으로 돌려주고, 나머지 확인 코드는 `issues`에 넣는다(응답으로 풀 수 없는 조건 문제). `menu_unavailable`·`presence_not_ready`는 `recheck_plan`에서만 나온다.
 
@@ -164,7 +163,7 @@ A8 결과는 `ok`, `menu_id`, `version`, `basis_servings`, `child_tip`, `ingredi
 - `needs_confirmation`은 `type`, `ingredient_id`, `allowed`를 제공한다. `allergy_unknown`에는 `allergen` 코드도 있다. `label_unchecked`에는 확인할 현재 제품 `product_id`(`current_product_ids` 값)가 항상 있다. 현재 제품이 없으면 `product_id: null`이고 `allowed`에서 `label_checked_ok`를 빼 `exclude`·`unresolved`만 준다(제품 선택 단계는 #52 R5 결정 전, #186). 원본 값이 있으면 `facts_doubts`도 함께 준다. 제품에 따라 들어 있을 수 있는 알레르기가 있으면 `check_allergens`도 준다. R6가 확인한 별칭을 `conditions.unknown_allergy_members: {"egg": ["아이1"]}`처럼 전달하면 해당 코드의 항목에 `member_alias`를 표시한다. 별칭 정보가 없으면 생략한다.
 - `label_unchecked`의 `label_checked_ok`는 성분표를 확인한 현재 제품에만 적용한다. `basis: product_label`, `product_id`, `proof_id`를 서버가 검증해 Tool에 넘긴다. `label_proofs`의 키는 증빙 ID이며, 값에는 `ingredient_id`, `product_id`, `status: confirmed`, `allergens`가 필요하다. 성분표 저장 시 확인자와 확인 시각은 R6가 기록한다. `current_product_ids`는 현재 제품 전체 스냅샷이며 제품 ID가 빠졌거나 변경되면 이전 성분표 승인을 다시 이용할 수 없다.
 - `allergy_unknown`은 `exclude`·`unresolved`만 허용한다. 이미 등록된 알레르기와 필수 제외 조건은 응답으로 바뀌지 않는다.
-- 급식 행의 `items`는 `menu`와 구조화한 `allergy_numbers`를 받는다. 예시 `쇠고기양팟국(송파) ⑤⑥⑯` 또는 `쇠고기양팟국5.6.16.`을 `쇠고기/국`으로 매핑한다. 번호 미입력은 `null`이다. 일부만 매핑되면 `partial`로 알려진 메뉴의 겹침을 적용한다. 매핑된 메뉴가 하나도 없으면 `mapping_failed`로 확인이 필요하고, 조회할 자료가 없으면 `none`으로 진행한다.
+- 급식 행의 `items`는 `menu`와 구조화한 `allergy_numbers`를 받는다. 예시 `쇠고기양팟국(송파) ⑤⑥⑯` 또는 `쇠고기양팟국5.6.16.`을 `쇠고기/국`으로 매핑한다. 번호 미입력은 `null`이다. 일부만 매핑되면 `partial`로 알려진 메뉴의 겹침을 적용한다. 매핑된 메뉴가 하나도 없으면 `mapping_failed`이며 비교할 메뉴가 없어 겹침으로 제외하지 않는다(#429, 이전에는 모든 메뉴를 보류). 이때 A4 화면이 겹침을 확인하지 못했다고 알린다(`state.md` `lunch_overlap_unchecked`). 조회할 자료가 없으면 `none`으로 진행한다.
 
 ### A4a 대체 상품 검사 — 구현됨(형식은 #112 제안)
 

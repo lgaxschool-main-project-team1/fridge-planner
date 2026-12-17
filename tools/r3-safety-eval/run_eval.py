@@ -112,7 +112,9 @@ def conditions(catalog, vegetable, **over):
         if item["processed"]
     }
     cond = {
-        "allergies": [],
+        # Labels are read for what the family avoids (a confirmed "none" family skips
+        # them), so the baseline family avoids 땅콩, which no baseline menu contains.
+        "allergies": ["땅콩"],
         "allergy_status": "known",
         "required_exclusions": [],
         "preferences": {},

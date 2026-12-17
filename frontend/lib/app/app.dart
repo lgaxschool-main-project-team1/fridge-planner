@@ -21,8 +21,6 @@ class KakaoLoginButton extends StatelessWidget {
   const KakaoLoginButton({super.key, required this.onTap, this.busy = false});
   final VoidCallback? onTap;
   final bool busy;
-  static const _symbol =
-      '<path d="M12 4C7.03 4 3 7.13 3 11c0 2.5 1.68 4.69 4.2 5.93l-.86 3.13c-.08.29.25.52.5.35l3.73-2.47c.47.05.94.08 1.43.08 4.97 0 9-3.13 9-7.02S16.97 4 12 4z" fill="#000"/>';
 
   @override
   Widget build(BuildContext context) {
@@ -42,10 +40,13 @@ class KakaoLoginButton extends StatelessWidget {
                 ? const Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Color(0xD9000000))))
                 : Row(children: [
                     const SizedBox(width: 20),
-                    const SvgArt(_symbol, size: 22, viewBox: '0 0 24 24'),
+                    const SvgArt(kakaoSymbol, size: 22, viewBox: '0 0 24 24'),
                     Expanded(
-                      child: Text('카카오로 시작하기',
-                          textAlign: TextAlign.center, style: T.s(17, 24, w: FontWeight.w600, c: const Color(0xD9000000))),
+                      // 큰 글자 설정에서도 버튼 높이를 넘지 않게 한 줄로 줄인다
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text('카카오로 시작하기', style: T.s(17, 24, w: FontWeight.w600, c: const Color(0xD9000000))),
+                      ),
                     ),
                     const SizedBox(width: 42),
                   ]),
@@ -186,6 +187,8 @@ class StartScreen extends StatefulWidget {
 
 class _StartScreenState extends State<StartScreen> {
   bool _busy = false;
+  /// 처리 중인 요청이 아이디 로그인·가입이면 안내 문구. 카카오 로그인 중에는 null이고 카카오 버튼이 진행을 표시한다.
+  String? _idBusyText;
   String? _err;
 
   Future<void> _login() async {
@@ -210,50 +213,59 @@ class _StartScreenState extends State<StartScreen> {
     final form = GlobalKey<FormState>();
     var username = '';
     var password = '';
-    final proceed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(signup ? '아이디로 회원가입' : '아이디로 로그인'),
-        content: SingleChildScrollView(
-          child: AutofillGroup(
-            child: Form(
-              key: form,
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                TextFormField(
-                  decoration: const InputDecoration(labelText: '아이디'),
-                  autofillHints: const [AutofillHints.username],
-                  autocorrect: false,
-                  onChanged: (value) => username = value.trim(),
-                  validator: (_) => RegExp(r'^[a-zA-Z0-9_]{4,32}$').hasMatch(username)
-                      ? null : '영문·숫자·밑줄 4~32자로 입력해 주세요.',
-                ),
-                TextFormField(
-                  decoration: const InputDecoration(labelText: '비밀번호'),
-                  autofillHints: [signup ? AutofillHints.newPassword : AutofillHints.password],
-                  obscureText: true,
-                  autocorrect: false,
-                  onChanged: (value) => password = value,
-                  validator: (_) => password.length >= (signup ? 12 : 1) && password.length <= 128
-                      ? null : (signup ? '비밀번호를 12~128자로 입력해 주세요.' : '비밀번호를 확인해 주세요.'),
-                ),
-              ]),
+    final proceed = await showAppSheet<bool>(
+      context,
+      builder: (sheetContext) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Flexible(
+          child: SingleChildScrollView(
+            child: AutofillGroup(
+              child: Form(
+                key: form,
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(signup ? '아이디로 회원가입' : '아이디로 로그인', style: T.t22),
+                  const SizedBox(height: 6),
+                  Text(signup ? '원잇에서 쓸 아이디와 비밀번호를 정해 주세요.' : '가입할 때 정한 아이디와 비밀번호를 입력해 주세요.', style: T.c13m),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    decoration: _authInput('아이디', helper: signup ? '영문·숫자·밑줄 4~32자' : null),
+                    autofillHints: const [AutofillHints.username],
+                    autocorrect: false,
+                    onChanged: (value) => username = value.trim(),
+                    validator: (_) => RegExp(r'^[a-zA-Z0-9_]{4,32}$').hasMatch(username)
+                        ? null : '영문·숫자·밑줄 4~32자로 입력해 주세요.',
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    decoration: _authInput('비밀번호', helper: signup ? '12~128자' : null),
+                    autofillHints: [signup ? AutofillHints.newPassword : AutofillHints.password],
+                    obscureText: true,
+                    autocorrect: false,
+                    onChanged: (value) => password = value,
+                    validator: (_) => password.length >= (signup ? 12 : 1) && password.length <= 128
+                        ? null : (signup ? '비밀번호를 12~128자로 입력해 주세요.' : '비밀번호를 확인해 주세요.'),
+                  ),
+                ]),
+              ),
             ),
           ),
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('취소')),
-          FilledButton(
-            onPressed: () {
-              if (form.currentState!.validate()) Navigator.pop(dialogContext, true);
-            },
-            child: Text(signup ? '가입하기' : '로그인'),
+        const SizedBox(height: 16),
+        Row(children: [
+          Expanded(child: Btn('취소', sec: true, onTap: () => Navigator.pop(sheetContext))),
+          const SizedBox(width: 8),
+          Expanded(
+            flex: 2,
+            child: Btn(signup ? '가입하기' : '로그인', onTap: () {
+              if (form.currentState!.validate()) Navigator.pop(sheetContext, true);
+            }),
           ),
-        ],
-      ),
+        ]),
+      ]),
     );
     if (!mounted || proceed != true) return;
     setState(() {
       _busy = true;
+      _idBusyText = signup ? '가입하고 있어요' : '로그인하고 있어요';
       _err = null;
     });
     try {
@@ -266,9 +278,37 @@ class _StartScreenState extends State<StartScreen> {
             ? '아이디 또는 비밀번호를 확인해 주세요.' : error.userMessage);
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _idBusyText = null;
+        });
+      }
     }
   }
+
+  /// 아이디 로그인·회원가입 입력란. 처음 설정의 입력란과 같은 모양이다.
+  InputDecoration _authInput(String label, {String? helper}) => InputDecoration(
+        labelText: label,
+        helperText: helper,
+        helperMaxLines: 2,
+        errorMaxLines: 3,
+        filled: true,
+        fillColor: Colors.white,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: C.border)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: C.border)),
+      );
+
+  Widget _idLink(String label, {required bool signup}) => TextButton(
+        style: TextButton.styleFrom(
+          foregroundColor: C.body,
+          disabledForegroundColor: C.disabled,
+          minimumSize: const Size(0, 48),
+          textStyle: T.s(15, 22.5, w: FontWeight.w600),
+        ),
+        onPressed: _busy ? null : () => _passwordAuth(signup: signup),
+        child: Text(label),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -292,16 +332,28 @@ class _StartScreenState extends State<StartScreen> {
             ],
             const Spacer(),
             if (_err != null) ...[Text(_err!, style: T.s(15, 22, c: C.redDeep)), const SizedBox(height: 12)],
-            KakaoLoginButton(onTap: AppConfig.kakaoReady && !_busy ? _login : null, busy: _busy),
+            KakaoLoginButton(onTap: AppConfig.kakaoReady && !_busy ? _login : null, busy: _busy && _idBusyText == null),
             if (!AppConfig.kakaoReady) ...[
               const SizedBox(height: 8),
               Text('개발 빌드에 카카오 앱 키가 없어 로그인할 수 없어요. (--dart-define=KAKAO_NATIVE_APP_KEY)', style: T.c12m),
             ],
             const SizedBox(height: 10),
-            Wrap(spacing: 8, children: [
-              TextButton(onPressed: _busy ? null : () => _passwordAuth(signup: false), child: const Text('아이디로 로그인')),
-              TextButton(onPressed: _busy ? null : () => _passwordAuth(signup: true), child: const Text('아이디로 회원가입')),
-            ]),
+            Center(
+              child: _idBusyText == null
+                  ? Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
+                      _idLink('아이디로 로그인', signup: false),
+                      _idLink('아이디로 회원가입', signup: true),
+                    ])
+                  : ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.4, color: C.body)),
+                        const SizedBox(width: 10),
+                        Flexible(child: Text(_idBusyText!, style: T.c13m)),
+                      ]),
+                    ),
+            ),
+            const SizedBox(height: 10),
             // 로그인 중에는 시연 진입을 막는다(늦게 끝난 로그인이 모드를 바꾸지 않게, Session도 세대 검사)
             Btn('시연 모드로 둘러보기', sec: true, onTap: _busy ? null : s.enterDemo),
             const SizedBox(height: 8),
