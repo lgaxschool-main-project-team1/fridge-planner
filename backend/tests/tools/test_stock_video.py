@@ -1,6 +1,9 @@
 """Worker side of the fridge video import (#125 (가)): private read, agent, deletion."""
 
 import io
+import os
+import subprocess
+import sys
 from contextlib import nullcontext
 from unittest.mock import Mock
 from uuid import uuid4
@@ -72,3 +75,24 @@ def test_discard_deletes_without_reading(reader):
     tool.discard(ids)
     s3.get_object.assert_not_called()
     assert s3.delete_object.call_count == 1
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [("", "gemini-3.8-flash"), ("  ", "gemini-3.8-flash"), ("gemini-test", "gemini-test")],
+)
+def test_empty_video_model_uses_the_default(value, expected):
+    """Compose sends ONEEAT_VIDEO_MODEL="" when it is unset (#429). The default is read at
+    import time, so a fresh interpreter starts with the value as the Worker does."""
+    code = (
+        "from app.tools.stock_video import StockVideoReader; "
+        f"print(StockVideoReader({HOME!r}).model)"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code],
+        env={**os.environ, "ONEEAT_VIDEO_MODEL": value},
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert result.stdout.strip() == expected
