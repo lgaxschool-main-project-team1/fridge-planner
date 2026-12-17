@@ -147,9 +147,19 @@ def test_stock_counts_use_only_saved_whole_counts(reader, monkeypatch):
         "onion": None,
         "carrot": None,
     }
+    # Versions cover every row, "없어요" included, so a later "없어요" save is seen as a change.
+    assert reader[0].stock_versions() == {
+        "egg": 1,
+        "tofu": 1,
+        "pork": 1,
+        "onion": 1,
+        "carrot": 2,
+        "milk": 1,
+    }
 
     def fail(connection, hid):
         raise OperationalError("down")
 
     monkeypatch.setattr(stock_video, "read_stock", fail)
     assert reader[0].stock_counts() is None
+    assert reader[0].stock_versions() is None

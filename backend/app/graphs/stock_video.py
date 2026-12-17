@@ -23,6 +23,10 @@ class StockVideoTools(Protocol):
         """Present stock in whole 개 (None: no count), or None when it cannot be read."""
         ...
 
+    def stock_versions(self) -> dict[str, int] | None:
+        """Stock row version per ingredient (0 = no row), or None when it cannot be read."""
+        ...
+
     def read_videos(self, video_ids: list[str]) -> list[dict[str, Any]]:
         """Per video ``{"video_id", "status", "events"}``; originals are deleted."""
         ...
@@ -78,6 +82,7 @@ def build_stock_video_graph(tools: StockVideoTools, checkpointer):
             tools.stock_names(),
             tools.map_scanned_items,
             tools.stock_counts(),
+            tools.stock_versions(),
         )
         return {
             "stage": "scan",

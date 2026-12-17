@@ -103,6 +103,7 @@ def suggest_presence(
     names: Mapping[str, str],
     map_names: Callable[[list[dict[str, Any]]], dict[str, list[dict]]],
     counts: Mapping[str, int | None] | None = None,
+    versions: Mapping[str, int] | None = None,
 ) -> dict[str, list[dict]]:
     """Merge validated events of the videos in upload order into presence suggestions.
 
@@ -114,6 +115,12 @@ def suggest_presence(
     ``counts`` is the current stock in 개 (``StockVideoReader.stock_counts``): an id with
     ``None`` is in stock without a count, a missing id is not in stock. ``None`` means the
     stock could not be read, so no total is suggested.
+
+    ``versions`` is the stock row version each suggestion was computed against
+    (``StockVideoReader.stock_versions``, 0 = no row). Each item carries it as
+    ``stock_version`` so the app can tell a stale result (the parent saved that ingredient
+    after the read) and then pre-fills neither the answer nor the count. Unreadable stock
+    (``None``) leaves the key out, which the app treats as stale too.
     """
     last: dict[str, dict[str, Any]] = {}
     review: list[dict[str, Any]] = []
@@ -171,6 +178,7 @@ def suggest_presence(
                 (counts or {}).get(ingredient_id, 0),
                 counts is not None,
             ),
+            **({} if versions is None else {"stock_version": versions.get(ingredient_id, 0)}),
         }
         for ingredient_id, row in sorted(last.items(), key=lambda pair: pair[1]["o"])
     ]
@@ -261,6 +269,15 @@ class StockVideoReader:
             )
             counts[entry.ingredient_id] = int(entry.quantity) if exact else None
         return counts
+
+    def stock_versions(self) -> dict[str, int] | None:
+        """Every stock row's version (present or not); ``None`` when the stock cannot be read."""
+        try:
+            with open_mysql() as connection:
+                entries = read_stock(connection, self.household_id)
+        except (MySQLError, OSError, KeyError, ValueError):
+            return None
+        return {entry.ingredient_id: int(entry.version) for entry in entries}
 
     def discard(self, video_ids: list[str]) -> None:
         client = photo_s3_client()

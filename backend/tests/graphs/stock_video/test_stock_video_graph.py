@@ -212,6 +212,9 @@ class Tools:
     def stock_counts(self):
         return {"egg": 3}
 
+    def stock_versions(self):
+        return {"egg": 4}
+
     def read_videos(self, video_ids):
         return self.reads or [
             {"video_id": video_id, "status": "ok", "events": [event("in", "egg")]}
@@ -281,3 +284,18 @@ def test_old_job_without_video_consent_is_discarded_without_reading():
     result = run(tools, consent=None)["result"]
     assert result["status"] == "unavailable"
     assert tools.discarded == ["v1", "v2"]
+
+
+def test_items_carry_the_stock_version_they_were_computed_against():
+    merged = suggest_presence(
+        [[counted("in", "egg", 2), counted("in", "tofu", 1)]],
+        NAMES,
+        map_names,
+        {"egg": 10},
+        {"egg": 7},
+    )
+    versions = {item["ingredient_id"]: item["stock_version"] for item in merged["items"]}
+    # No row for tofu yet: 0, the same version the app sends for a first save.
+    assert versions == {"egg": 7, "tofu": 0}
+    unread = suggest_presence([[counted("in", "egg", 2)]], NAMES, map_names, None, None)
+    assert "stock_version" not in unread["items"][0]

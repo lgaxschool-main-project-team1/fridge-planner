@@ -78,24 +78,12 @@ String? stockVideoCountText(Json item) {
   return parts.isEmpty ? null : '영상에서 센 개수: ${parts.join(' · ')}';
 }
 
-/// 영상 결과의 남은 개수가 지금 재고에서 계산한 값인지 확인한다. 판독 뒤 부모가 재고를 바꿨으면
-/// 옛 제안으로 덮어쓰지 않게 null을 돌려준다(서버 계산 기준: 확정한 `개` 수량, 재고 없음은 0).
-int? stockVideoPrefill(Json item, Json? registered) {
-  final total = item['suggested_quantity'];
-  final counted = item['counted'];
-  if (total is! num || counted is! Map) return null;
-  final base = total - (counted['in'] as num? ?? 0) + (counted['out'] as num? ?? 0);
-  final num? current;
-  if (registered == null || registered['present'] != true) {
-    current = 0;
-  } else if (registered['quantity_unit'] == '개' &&
-      registered['quantity'] is num &&
-      registered['quantity_estimated'] != true) {
-    current = registered['quantity'] as num;
-  } else {
-    current = null;
-  }
-  return current != null && current == base ? total.toInt() : null;
+/// 영상 결과가 지금 재고를 기준으로 만든 것인지 확인한다. 서버는 판독할 때 본 재고 버전을
+/// `stock_version`(행이 없으면 0)으로 담는다. 그 뒤 부모가 같은 재료를 저장했으면(없어요, 같은 수량
+/// 포함) 버전이 달라지므로, 옛 결과로 답과 개수를 미리 채우지 않는다. 버전이 없는 결과도 같다.
+bool stockVideoCurrent(Json item, Json? registered) {
+  final seen = item['stock_version'];
+  return seen is int && seen == ((registered?['version'] as int?) ?? 0);
 }
 
 /// 저장할 개수. 빈칸이면 개수 없이 '있어요'만 저장하고, 1 이상 정수가 아니면 저장하지 않는다.
@@ -141,12 +129,14 @@ class _StockVideoReviewScreenState extends State<StockVideoReviewScreen> {
     for (final item in _list('items')) {
       final id = item['ingredient_id'] as String;
       _rows[id] = item;
+      final current = stockVideoCurrent(item, widget.registered[id]);
+      if (!current) _rows[id] = {...item, 'suggested_quantity': null, 'stale': true};
       // 넣은 재료만 '있어요'를 미리 고른다. 꺼낸 재료는 남았는지 부모가 고른다.
-      if (item['suggested_present'] == true) _answers[id] = true;
+      // 판독 뒤 재고가 바뀌었으면 아무것도 미리 고르지 않아 일괄 저장에 들어가지 않는다.
+      if (current && item['suggested_present'] == true) _answers[id] = true;
       if (item['counted'] is Map) {
-        final total = stockVideoPrefill(item, widget.registered[id]);
-        _counts[id] = TextEditingController(text: total == null ? '' : '$total');
-        if (total == null) _rows[id] = {...item, 'suggested_quantity': null};
+        final total = item['suggested_quantity'];
+        _counts[id] = TextEditingController(text: current && total is num ? '${total.toInt()}' : '');
       }
     }
   }
@@ -295,6 +285,8 @@ class _StockVideoReviewScreenState extends State<StockVideoReviewScreen> {
                   },
                   style: T.c12m,
                 ),
+                if (row['stale'] == true)
+                  Text('영상을 읽은 뒤 이 재료를 다시 저장했어요. 지금 상태로 골라 주세요', style: T.c12m),
                 if (row['seen_as'] != null) Text('영상에서는 ‘${row['seen_as']}’로 보였어요', style: T.c12m),
                 if (stockVideoCountText(row) case final count?) Text(count, style: T.c12m),
                 Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [

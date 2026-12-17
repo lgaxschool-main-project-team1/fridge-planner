@@ -29,8 +29,8 @@ const _result = {
     {'video_id': 'v2', 'status': 'too_long'},
   ],
   'items': [
-    {'ingredient_id': 'egg', 'name': '달걀', 'direction': 'in', 'suggested_present': true},
-    {'ingredient_id': 'tofu', 'name': '두부', 'direction': 'out', 'suggested_present': null},
+    {'ingredient_id': 'egg', 'name': '달걀', 'direction': 'in', 'suggested_present': true, 'stock_version': 0},
+    {'ingredient_id': 'tofu', 'name': '두부', 'direction': 'out', 'suggested_present': null, 'stock_version': 3},
   ],
   'review': [
     {'name': null, 'reason': 'direction_uncertain', 'video_index': 0},
@@ -181,7 +181,7 @@ void main() {
                 'ingredient_id': 'egg',
                 'name': '달걀',
                 'direction': 'in',
-                'suggested_present': true,
+                'suggested_present': true, 'stock_version': 4,
                 'counted': {'in': 6, 'out': 0},
                 'suggested_quantity': 9,
               },
@@ -189,7 +189,7 @@ void main() {
                 'ingredient_id': 'apple',
                 'name': '사과',
                 'direction': 'in',
-                'suggested_present': true,
+                'suggested_present': true, 'stock_version': 0,
                 'counted': {'in': 2, 'out': 0},
                 'suggested_quantity': null,
               },
@@ -197,7 +197,7 @@ void main() {
                 'ingredient_id': 'tofu',
                 'name': '두부',
                 'direction': 'in',
-                'suggested_present': true,
+                'suggested_present': true, 'stock_version': 0,
                 'counted': null,
                 'suggested_quantity': null,
               },
@@ -205,7 +205,7 @@ void main() {
                 'ingredient_id': 'tofu',
                 'name': '두부',
                 'direction': 'in',
-                'suggested_present': true,
+                'suggested_present': true, 'stock_version': 0,
                 'counted': null,
                 'suggested_quantity': null,
               },
@@ -213,7 +213,7 @@ void main() {
                 'ingredient_id': 'egg_tray',
                 'name': '달걀판',
                 'direction': 'in',
-                'suggested_present': null,
+                'suggested_present': null, 'stock_version': 0,
                 'counted': {'in': 25, 'out': 0},
                 'suggested_quantity': null,
                 'count_check': true,
@@ -305,7 +305,7 @@ void main() {
                 'ingredient_id': 'tofu',
                 'name': '두부',
                 'direction': 'in',
-                'suggested_present': true,
+                'suggested_present': true, 'stock_version': 0,
                 'counted': null,
                 'suggested_quantity': null,
               },
@@ -382,7 +382,7 @@ void main() {
                 'ingredient_id': 'egg',
                 'name': '달걀',
                 'direction': 'in',
-                'suggested_present': true,
+                'suggested_present': true, 'stock_version': 0,
                 'counted': {'in': 2, 'out': 0},
                 'suggested_quantity': 5,
               },
@@ -390,7 +390,7 @@ void main() {
                 'ingredient_id': 'tofu',
                 'name': '두부',
                 'direction': 'in',
-                'suggested_present': true,
+                'suggested_present': true, 'stock_version': 0,
                 'counted': null,
                 'suggested_quantity': null,
               },
@@ -429,19 +429,124 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
-  test('판독 뒤 재고가 바뀌었으면 옛 남은 개수를 채우지 않는다', () {
-    const item = {
-      'counted': {'in': 6, 'out': 2},
-      'suggested_quantity': 7,
-    };
-    Map<String, Object?> stock(Object? quantity, {bool estimated = false}) =>
-        {'present': true, 'quantity': quantity, 'quantity_unit': '개', 'quantity_estimated': estimated};
-    expect(stockVideoPrefill(item, stock(3)), 7); // 판독 때 기준 3개 그대로
-    expect(stockVideoPrefill(item, stock(5)), isNull); // 그 사이 부모가 5개로 저장
-    expect(stockVideoPrefill(item, stock(3, estimated: true)), isNull);
-    expect(stockVideoPrefill({'counted': {'in': 4, 'out': 0}, 'suggested_quantity': 4}, null), 4);
-    expect(stockVideoPrefill({'counted': {'in': 4, 'out': 0}, 'suggested_quantity': 4}, {'present': false}), 4);
-    expect(stockVideoPrefill({'counted': null, 'suggested_quantity': 4}, null), isNull);
+  testWidgets('판독 뒤 \'없어요\'로 저장한 재료는 미리 고르지 않아 일괄 저장에서 빠진다', (tester) async {
+    final puts = <String, Object?>{};
+    final api = await _api(
+      MockClient((request) async {
+        if (request.method == 'PUT') {
+          final id = request.url.pathSegments.last;
+          puts[id] = jsonDecode(request.body);
+          return _json({'ingredient_id': id, 'name': id, 'present': true, 'version': 2, 'state': 'recent'});
+        }
+        return _json({}, 404);
+      }),
+    );
+    tester.view.physicalSize = const Size(800, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StockVideoReviewScreen(
+          api: api,
+          householdId: 'home',
+          result: const {
+            'status': 'ok',
+            'videos': [
+              {'video_id': 'v1', 'status': 'ok'},
+            ],
+            'items': [
+              // 판독 때 달걀 행이 없어(0) 넣은 2개를 그대로 제안했다.
+              {
+                'ingredient_id': 'egg',
+                'name': '달걀',
+                'direction': 'in',
+                'suggested_present': true,
+                'stock_version': 0,
+                'counted': {'in': 2, 'out': 0},
+                'suggested_quantity': 2,
+              },
+              {
+                'ingredient_id': 'tofu',
+                'name': '두부',
+                'direction': 'in',
+                'suggested_present': true,
+                'stock_version': 0,
+                'counted': null,
+                'suggested_quantity': null,
+              },
+            ],
+            'review': [],
+            'unmatched': [],
+          },
+          // 그 뒤 부모가 재고 화면에서 달걀을 '없어요'로 저장했다.
+          registered: const {
+            'egg': {'ingredient_id': 'egg', 'version': 1, 'present': false},
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('영상을 읽은 뒤 이 재료를 다시 저장했어요. 지금 상태로 골라 주세요'), findsOneWidget);
+    expect(find.text('고른 재료 1개 저장'), findsOneWidget); // 두부만 미리 골라짐
+    await tester.tap(find.text('고른 재료 1개 저장'));
+    await tester.pumpAndSettle();
+    expect(puts.keys, ['tofu']);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('판독 뒤 바뀐 재료를 직접 고르면 개수 칸은 비어 있다', (tester) async {
+    final api = await _api(MockClient((request) async => _json({}, 404)));
+    tester.view.physicalSize = const Size(800, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StockVideoReviewScreen(
+          api: api,
+          householdId: 'home',
+          result: const {
+            'status': 'ok',
+            'videos': [
+              {'video_id': 'v1', 'status': 'ok'},
+            ],
+            'items': [
+              {
+                'ingredient_id': 'egg',
+                'name': '달걀',
+                'direction': 'in',
+                'suggested_present': true,
+                'stock_version': 4,
+                'counted': {'in': 2, 'out': 0},
+                'suggested_quantity': 12,
+              },
+            ],
+            'review': [],
+            'unmatched': [],
+          },
+          // 같은 수량으로 다시 저장해 버전만 올라간 경우도 옛 제안을 쓰지 않는다.
+          registered: const {
+            'egg': {'ingredient_id': 'egg', 'version': 5, 'present': true, 'quantity': 10, 'quantity_unit': '개'},
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    await tester.tap(find.text('있어요'));
+    await tester.pumpAndSettle();
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.controller!.text, isEmpty);
+    expect(find.text('직접 세어 적어 주세요'), findsOneWidget);
+    expect(find.text('영상에서 센 개수: 넣은 2개'), findsOneWidget);
+  });
+
+  test('판독 때 본 재고 버전과 같을 때만 영상 결과로 미리 채운다', () {
+    expect(stockVideoCurrent({'stock_version': 4}, {'version': 4}), isTrue);
+    expect(stockVideoCurrent({'stock_version': 4}, {'version': 5}), isFalse); // 그 사이 저장(같은 수량 포함)
+    expect(stockVideoCurrent({'stock_version': 0}, null), isTrue); // 그때도 지금도 등록 안 됨
+    expect(stockVideoCurrent({'stock_version': 0}, {'version': 1, 'present': false}), isFalse); // 판독 뒤 '없어요'
+    expect(stockVideoCurrent({}, null), isFalse); // 버전을 모르는 결과
   });
 
   test('센 개수 안내와 입력 확인', () {
