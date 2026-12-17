@@ -64,7 +64,7 @@ void main() {
     await _pumpStart(tester, (_) async => _json({}, 404));
     final kakao = tester.getCenter(find.byType(KakaoLoginButton));
     final login = tester.getCenter(find.text('아이디로 로그인'));
-    final signup = tester.getCenter(find.text('아이디로 회원가입'));
+    final signup = tester.getCenter(find.text('회원가입'));
     final demo = tester.getCenter(find.text('시연 모드로 둘러보기'));
     expect(kakao.dy, lessThan(login.dy));
     expect(login.dy, signup.dy);
@@ -79,7 +79,7 @@ void main() {
         posts++;
         return _json({}, 404);
       });
-      await _openSheet(tester, signup ? '아이디로 회원가입' : '아이디로 로그인');
+      await _openSheet(tester, signup ? '회원가입' : '아이디로 로그인');
       final fields = tester.widgetList<EditableText>(find.byType(EditableText)).toList();
       expect(fields.first.autofillHints, [AutofillHints.username]);
       expect(fields.last.autofillHints, [signup ? AutofillHints.newPassword : AutofillHints.password]);
@@ -127,7 +127,7 @@ void main() {
       _view(tester, const Size(320, 568), scale: scale);
       await _pumpStart(tester, (_) async => _json({}, 404));
       expect(tester.takeException(), isNull);
-      for (final (label, submit) in [('아이디로 로그인', '로그인'), ('아이디로 회원가입', '가입하기')]) {
+      for (final (label, submit) in [('아이디로 로그인', '로그인'), ('회원가입', '가입하기')]) {
         _view(tester, const Size(320, 568), scale: scale);
         await tester.pumpAndSettle();
         await _openSheet(tester, label);

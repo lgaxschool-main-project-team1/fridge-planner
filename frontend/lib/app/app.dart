@@ -222,7 +222,7 @@ class _StartScreenState extends State<StartScreen> {
               child: Form(
                 key: form,
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(signup ? '아이디로 회원가입' : '아이디로 로그인', style: T.t22),
+                  Text(signup ? '회원가입' : '아이디로 로그인', style: T.t22),
                   const SizedBox(height: 6),
                   Text(signup ? '원잇에서 쓸 아이디와 비밀번호를 정해 주세요.' : '가입할 때 정한 아이디와 비밀번호를 입력해 주세요.', style: T.c13m),
                   const SizedBox(height: 16),
@@ -342,7 +342,7 @@ class _StartScreenState extends State<StartScreen> {
               child: _idBusyText == null
                   ? Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
                       _idLink('아이디로 로그인', signup: false),
-                      _idLink('아이디로 회원가입', signup: true),
+                      _idLink('회원가입', signup: true),
                     ])
                   : ConstrainedBox(
                       constraints: const BoxConstraints(minHeight: 48),
