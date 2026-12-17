@@ -19,7 +19,12 @@ def _response(parts):
 
 @pytest.fixture
 def voice_env(monkeypatch, tmp_path):
-    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    # The key file sits outside the cache folder (tests count the .wav files there).
+    (tmp_path / "secrets").mkdir()
+    key_file = tmp_path / "secrets" / "gemini_api_key"
+    key_file.write_text("test-key\n", encoding="utf-8")
+    monkeypatch.setenv("ONEEAT_RECIPE_TTS_KEY_FILE", str(key_file))
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.setenv("ONEEAT_RECIPE_TTS_CACHE_DIR", str(tmp_path))
     monkeypatch.setenv("ONEEAT_RECIPE_TTS", "on")
     monkeypatch.delenv("ONEEAT_RECIPE_TTS_MODEL", raising=False)
@@ -120,9 +125,19 @@ def test_missing_key_or_switch_off_never_calls_the_service(voice_env, monkeypatc
         with pytest.raises(RecipeVoiceUnavailable):
             recipe_tts.step_voice("일단계. 썰어요.")
     monkeypatch.setenv("ONEEAT_RECIPE_TTS", "on")
-    monkeypatch.delenv("GEMINI_API_KEY")
-    with pytest.raises(RecipeVoiceUnavailable):
-        recipe_tts.step_voice("일단계. 썰어요.")
+    key_file = voice_env / "secrets" / "gemini_api_key"
+    # No key file setting, a missing file, an empty file, or an OpenAI key: never call Google.
+    for setup in ("unset", "missing", "empty", "openai"):
+        if setup == "unset":
+            monkeypatch.delenv("ONEEAT_RECIPE_TTS_KEY_FILE")
+        else:
+            monkeypatch.setenv("ONEEAT_RECIPE_TTS_KEY_FILE", str(key_file))
+            if setup == "missing":
+                key_file.unlink(missing_ok=True)
+            else:
+                key_file.write_text("" if setup == "empty" else "sk-test", encoding="utf-8")
+        with pytest.raises(RecipeVoiceUnavailable):
+            recipe_tts.step_voice("일단계. 썰어요.")
 
 
 def test_service_errors_become_unavailable_without_the_key_in_logs(voice_env, monkeypatch, caplog):

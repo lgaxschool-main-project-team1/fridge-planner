@@ -2,7 +2,7 @@
 
 The sentence is built here from the reviewed steps, in the same order as the app's
 RecipeGuide.fromJson, so a client can never send its own text to the speech model.
-The API key is read from the server environment only and is never logged.
+The API key is read from a server-only key file (Docker secret) and is never logged.
 """
 
 import base64
@@ -20,7 +20,7 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_MODEL = "gemini-3.8-flash-tts"
+DEFAULT_MODEL = "gemini-3.8-flash-lite-tts"
 DEFAULT_VOICE = "Jori"
 _ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 _TIMEOUT_SECONDS = 30
@@ -111,9 +111,19 @@ def _api_key() -> str:
     # Off unless the server says on (same rule as ONEEAT_STOCK_SCAN): an external call.
     if os.environ.get("ONEEAT_RECIPE_TTS", "").strip().lower() != "on":
         raise RecipeVoiceUnavailable("recipe voice is switched off")
-    key = os.environ.get("GEMINI_API_KEY", "").strip()
+    # Same Gemini key file as fridge video analysis (#430), mounted as a Docker secret.
+    path = os.environ.get("ONEEAT_RECIPE_TTS_KEY_FILE", "").strip()
+    if not path:
+        raise RecipeVoiceUnavailable("ONEEAT_RECIPE_TTS_KEY_FILE is not set")
+    try:
+        key = Path(path).read_text(encoding="utf-8").strip()
+    except OSError:
+        raise RecipeVoiceUnavailable("speech key file is unreadable") from None
     if not key:
-        raise RecipeVoiceUnavailable("GEMINI_API_KEY is not set")
+        raise RecipeVoiceUnavailable("speech key file is empty")
+    # An OpenAI-style key must never be sent to Google.
+    if key.startswith("sk-"):
+        raise RecipeVoiceUnavailable("speech key is not a Gemini key")
     return key
 
 
