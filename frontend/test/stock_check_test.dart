@@ -113,7 +113,7 @@ void main() {
     expect(find.text('사진 확인 전'), findsNothing);
     expect(find.text('냉장고 사진을 먼저 확인해 주세요'), findsNothing, reason: '사진 없이 바로 진행');
 
-    final yes = find.byType(CheckboxListTile);
+    final yes = find.byWidgetPredicate((w) => '${w.key}'.contains('ingredient-present:'));
     expect(yes, findsNWidgets(4));
     for (var i = 0; i < 3; i++) {
       await tester.ensureVisible(yes.at(i));
@@ -143,7 +143,7 @@ void main() {
   testWidgets('사진 확인은 보조 선택지이고 use_photo만 보낸다(R2 #330)', (tester) async {
     final (backend, runner, flow) = await _pump(tester, _stockPending());
     // 하나 답해 둬도 사진 선택 응답에는 섞지 않는다
-    final yes = find.byType(CheckboxListTile);
+    final yes = find.byWidgetPredicate((w) => '${w.key}'.contains('ingredient-present:'));
     await tester.ensureVisible(yes.first);
     await tester.tap(yes.first);
     await tester.pump();
