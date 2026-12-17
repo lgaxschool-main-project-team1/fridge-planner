@@ -98,7 +98,7 @@ void main() {
   });
 
   testWidgets('앱 기본 문구는 기기 언어와 상관없이 한국어다', (tester) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'launch.permissionNoticeSeen': true, 'launch.coachMarksSeen': true});
     FlutterSecureStorage.setMockInitialValues({});
     final session = await Session.create(client: MockClient((_) async => http.Response('{}', 404)));
     await tester.pumpWidget(OneEatApp(session: session));
