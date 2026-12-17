@@ -1,0 +1,26 @@
+댓글일,담당,기능,환경·빌드,상태,문제·조건,확인결과·후속,근거
+2026-12-15,R6,재료 사진,운영 c466015,통과,합성 사진에서 5개 확인,Vision 7.4초. 10:08~11 A6 호출 0회. R1 F03-A와 별개,https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125#issuecomment-7721214998
+2026-12-15,R2,승인 후 홈·식후,격리 c466015 C001 Mock,통과,운영 최종 승인 제한,격리 복구 후 승인·오늘 점심 유지·식후 기록 확인. 기기 12/17로 변경,https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125#issuecomment-7721835590
+2026-12-15,R2,기록 수정,격리 c466015 C001,통과,맛봄 응답 정정,안 맛봤어요로 수정 후 도장 1/8→0/8. 버튼 위치 이동 관찰,https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125#issuecomment-7721954913
+2026-12-15,R6,재료 재진입,운영 12/15 서버,보류,재진입 때 5/7→0/2,서버에 5개 유지. 화면 복구 재검증 대기,https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/405#issuecomment-7722216666
+2026-12-15,R4,반찬 필터,로컬 Flutter,통과,목록 5개와 버튼 4개 불일치,표시 개수 기준 통일. 테스트 294개 통과. 운영 미확인,https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/406#issuecomment-7726625927
+2026-12-16,R3,양념 묶음,develop 45b3c87,보류,기본 양념이 사진 대상에 포함,#425 간장 A8 회귀 검사 추가. 사진 제외는 후속,https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/410#issuecomment-7764174227
+2026-12-15,R4,후보 제목,#423 위젯,통과,모두 확인 필요해도 TOP 3 표시,조건 통일 후 앱 테스트 295개 통과. 운영 재확인 대기,https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/411#issuecomment-7728077542
+2026-12-16,R2,메뉴 상세,제안,미실행,성분 안내 위치,레시피 위에 확인 재료 안내 제안. 수정 후 결과 없음,https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/413#issuecomment-7767633219
+2026-12-15,R5,메뉴 검색,기획 검토,보류,익숙한 메뉴 누락,아이용 변형은 별도 검수 예정. 검색 회귀 결과 필요,https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/417#issuecomment-7727724064
+2026-12-15,R2,달력·홈,격리 C001,보류,당근 가능 여부 불일치,Worker만 카탈로그 변경. 같은 가족·날짜 재검증 대기,https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/418#issuecomment-7728854804
+2026-12-17,R2,미구매 성분,격리 22f54f6 Android,통과,구매 전에도 확인 가능,#431 연관. 국간장 제외 5/6 묶음. 미구매 확인 버튼 없음. 모두 확인 후 승인,https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/426#issuecomment-7790661717
+2026-12-17,R2,카레 가루,격리 22f54f6,미실행,대상 메뉴 없음,같은 가족 앱 확인 불가,https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/426#issuecomment-7790661717
+2026-12-17,R6,배포,운영 7821c8b,통과,API·Worker 버전 일치 확인,동일 이미지 기동. HTTPS·DB TLS 정상,https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/429#issuecomment-7792868447
+2026-12-17,R2,로그인 화면,운영 #439,통과,로그인 화면 수정,화면 정상. 카카오 실제 로그인과 구분,https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/429#issuecomment-7793454313
+2026-12-17,R6,영상 업로드,운영 7821c8b APK e2ea1c4 Android 에뮬레이터,통과,동의 후 Gemini 판독,3/3건 30~60초. 달걀 저장·재실행 유지. 판독 정확도 미측정,https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125#issuecomment-7793152740
+2026-12-17,R6,재료 사전,운영 7821c8b APK e2ea1c4,실패,영상 2/3건에서 이름 연결 실패,블루베리·냉동식품 저장 불가. 별도 이름 26/61개 연결. #329 재검증 대기,https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125#issuecomment-7793152740
+2026-12-17,R6,원본 삭제,운영 7821c8b,보류,삭제 경고 0/3건,저장소 직접 확인 안 함,https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125#issuecomment-7793152740
+2026-12-17,R6,사진 재고,운영 7821c8b APK e2ea1c4,통과,사진 한 장,토마토 저장 확인. 우유 이름 연결 실패는 사전 문제,https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125#issuecomment-7793152740
+2026-12-17,R2,재고 추천·A5,운영·로컬 대조,통과,재고 반영 순서,먼저 등록하면 호박 고구마 스프 3위→1위. 두 재료 있음 표시. 기존 추천 유지,https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/125#issuecomment-7793453825
+2026-12-17,R2,성분·최종 승인,운영 7821c8b 직접 빌드,통과,알레르기 없음도 차단,#415 후 합성 가족 3개. 없음 승인·땅콩 4개 확인 후 승인·모름 보류,https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/419#issuecomment-7793453369
+2026-12-17,R2,성분·승인,운영 APK e2ea1c4 Android 에뮬레이터,통과,배포 APK 재확인,없음은 승인 화면까지. 땅콩 승인·모름 보류. 가족 수정 후 적용,https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/419#issuecomment-7796544379
+2026-12-17,R2,실기기·카카오,APK e2ea1c4,미실행,실제 폰·덮어 설치,해당 기록에서 미확인,https://github.com/lgaxschool-main-project-team1/fridge-planner/issues/419#issuecomment-7796544379
+2026-12-17,R6·R2,급식 분류,운영 7821c8b,실패,급식 미분류 시 472개 전부 제외,한 학교 12/17일 해당. 급식 조건 제거 시 3개. R2 재현. 재검증 대기,https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/429#issuecomment-7793152350
+2026-12-17,R6·R2,알레르기 추천,운영 Worker 7821c8b,실패,19종 외 재료 등록 시 후보 0개,#436과 별개로 선차단. 변형 재료 제외 검증 필요. APK 전달 보류,https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/429#issuecomment-7793152350
+2026-12-17,R2,추천 재현,운영,보류,위 두 문제 재현,수정 후 재검증 필요. 실제 알레르기 등록 유지,https://github.com/lgaxschool-main-project-team1/fridge-planner/pull/429#issuecomment-7793454313
