@@ -14,7 +14,7 @@ enum RecipeMic {
   blocked,
 }
 
-/// 기기 안 음성 인식(Android)으로 짧은 명령을 듣는다. 녹음은 저장하지 않는다.
+/// 기기 안 음성 인식(Android·iOS)으로 짧은 명령을 듣는다. 녹음은 저장하지 않는다.
 /// 명령 해석은 recipe_voice_parser.dart, 화면 동작은 화면 코드가 맡는다.
 class RecipeVoiceCommands extends ChangeNotifier {
   static const _device = MethodChannel('com.oneeat.mobile/recipe_voice_commands');

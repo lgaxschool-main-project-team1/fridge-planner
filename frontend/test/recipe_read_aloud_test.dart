@@ -259,6 +259,26 @@ void main() {
     expect(find.text('요리 시작'), findsOneWidget);
   });
 
+  testWidgets('음성 명령은 Android와 iOS에서 똑같이 마이크를 확인하고 다음으로 넘어간다(#447)', (tester) async {
+    final device = _Device()..mock(tester);
+    final mic = _Mic(tester);
+    await _open(tester, enabled: true, voiceCommands: true);
+
+    await _toggleVoiceMode(tester);
+    expect(mic.calls, ['prepare']);
+    await _tap(tester, find.text('요리 시작'));
+    expect(mic.calls.last, 'listen');
+    expect(device.read, [_sentence(0)]);
+    await device.finish(tester);
+
+    await mic.say(tester, '다음');
+    expect(find.text(_count(1)), findsOneWidget);
+    expect(device.read.last, _sentence(1));
+    await device.finish(tester);
+    // 마이크 안내(토스트)가 사라질 때까지 기다린다.
+    await tester.pump(const Duration(seconds: 6));
+  }, variant: const TargetPlatformVariant({TargetPlatform.android, TargetPlatform.iOS}));
+
   testWidgets('음성 명령: 다음은 넘어가고, 1단계 읽어줘는 현재 단계를 두고 읽으며, 앱 목소리는 무시한다', (tester) async {
     final device = _Device()..mock(tester);
     final mic = _Mic(tester);

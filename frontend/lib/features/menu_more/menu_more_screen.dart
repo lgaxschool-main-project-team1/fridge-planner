@@ -1172,7 +1172,8 @@ class _MoreCookScreenState extends State<MoreCookScreen> {
         (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS)) {
       _narration = RecipeNarration();
       // 음성 명령은 빌드 플래그(ONEEAT_RECIPE_VOICE_COMMANDS)로만 켜고 끈다. 꺼져 있으면 마이크를 요청하지 않는다(#447).
-      if (widget.voiceCommands && defaultTargetPlatform == TargetPlatform.android) {
+      // Android·iOS 모두 같은 채널로 기기 안 인식을 쓴다(iOS: AppDelegate.swift의 RecipeVoiceRecognizer).
+      if (widget.voiceCommands) {
         _voice = RecipeVoiceCommands();
       }
       _foreground = WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
