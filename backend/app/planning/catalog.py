@@ -256,6 +256,25 @@ class Catalog:
         name = self.ingredients[value]["name"] if value in self.ingredients else value
         return frozenset(self._exclusion_groups.get(display_fixes.exclusion_name(name), ()))
 
+    def family_exclusion_ids(self, value: str) -> frozenset[str]:
+        """Block compound ingredients too, without treating them as the same stock ID."""
+        exact = self.exclusion_ids(value)
+        if not exact:
+            # Unknown input must still cause exclusion_unresolved, never a fuzzy match.
+            return exact
+        name = self.ingredients[value]["name"] if value in self.ingredients else value
+        key = "".join(display_fixes.exclusion_name(name).split())
+        # Prepared names in the original catalog can be written differently in recipes.
+        key = {"다진마늘": "마늘", "소면(건면)": "소면", "밥(지은것)": "밥"}.get(key, key)
+        # Also check the master spelling: canonicalising a name can remove a word.
+        return exact.union(
+            iid
+            for other, ids in self._exclusion_groups.items()
+            for iid in ids
+            if key in "".join(other.split())
+            or key in "".join(self.ingredients[iid]["name"].split())
+        )
+
     def id_for_name(self, name: Any) -> str | None:
         if not isinstance(name, str) or not name:
             return None

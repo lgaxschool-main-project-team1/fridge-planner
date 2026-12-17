@@ -46,7 +46,20 @@ def test_saved_exclusion_blocks_reviewed_recipes(catalog, name, menus):
 
 def test_exclusion_is_exact_and_accepts_saved_ids(catalog):
     for value in ("사과", "fs_1380d9145e", "굵게 다진 사과"):
+        ids = catalog.exclusion_ids(value)
+        assert {"fs_1380d9145e", "fs_1b447e31c9"} <= ids
+        assert catalog.id_for_name("사과주스") not in ids
+        assert "fs_26a98879be" not in ids
+
+
+def test_family_filter_also_blocks_compound_ingredients(catalog):
+    for name in ("양파", "파프리카", "표고버섯", "브로콜리", "사과", "오이"):
+        cond = parse(base_conditions(required_exclusions=[name]), catalog)
+        for iid, item in catalog.ingredients.items():
+            if name in item["name"].replace(" ", ""):
+                assert iid in cond.excluded_ids, item["name"]
+    for value in ("양파", "onion"):
         cond = parse(base_conditions(required_exclusions=[value]), catalog)
-        assert {"fs_1380d9145e", "fs_1b447e31c9"} <= cond.excluded_ids
-        assert catalog.id_for_name("사과주스") not in cond.excluded_ids
-        assert "fs_26a98879be" not in cond.excluded_ids
+        for variant in ("다진 양파", "양파가루", "채 썬 양파"):
+            assert catalog.id_for_name(variant) in cond.excluded_ids
+        assert catalog.id_for_name("대파") not in cond.excluded_ids

@@ -163,22 +163,34 @@ def test_switch_off_still_refuses_a_data_reviewed_menu_at_recheck(monkeypatch):
     assert [item["code"] for item in plan["issues"]] == ["menu_unavailable"]
 
 
-def test_family_exclusion_keeps_converted_menus_out(monkeypatch):
-    _, tools = _real_tools(monkeypatch)
-    plain = base_conditions(challenge=None)
+def test_exclusions_filter_individual_recipes_at_ranking_and_recheck(monkeypatch):
+    catalog, tools = _real_tools(monkeypatch)
+    for value in ("양파", "onion", "사과", "브로콜리", "오이", "파프리카", "표고버섯"):
+        cond = base_conditions(
+            challenge=None,
+            required_exclusions=[value],
+        )
+        candidates = tools.rank_menus(cond)["candidates"]
+        assert len(candidates) == 3, value
+        assert all(c["menu_id"].startswith("F") for c in candidates)
+        assert tools.recheck_candidates(cond, candidates)["candidates"]
+        assert any(
+            check["code"] == "label_unconfirmed"
+            for candidate in candidates
+            for check in candidate["needs_confirmation"]
+        )
     onion = base_conditions(challenge=None, required_exclusions=["onion"])
-
-    assert "F0224" in {c["combo_id"] for c in tools._offerable(plain)}
-    # 다진 양파 is another ingredient ID, so converted menus cannot be checked (#262).
-    assert not any(c["combo_id"].startswith("F") for c in tools._offerable(onion))
-    assert not any(
-        item["menu_id"].startswith("F") for item in tools.rank_menus(onion)["candidates"]
-    )
-    # An exclusion added while waiting sends the chosen converted menu to A7.
-    plan = tools.recheck_plan("F0224", 1, onion, [])
-    assert [item["code"] for item in plan["issues"]] == ["menu_unavailable"]
-    restored = tools.recheck_candidates(onion, [{"menu_id": "F0224", "version": 1}])
-    assert restored["candidates"] == []
+    version = catalog.latest_version("F0224")
+    ids = {i["ingredient_id"] for i in catalog.get("F0224", version)["ingredients"]}
+    presence = [{"ingredient_id": iid, "present": True} for iid in sorted(ids)]
+    assert tools.reviewed_menu_detail(onion, "F0224") is None
+    assert tools.reviewed_menu_detail(onion, "F0028") is not None
+    plan = tools.recheck_plan("F0224", version, onion, presence)
+    assert "allergen_hit" in {i["code"] for i in plan["issues"]}
+    restored = tools.recheck_candidates(onion, [{"menu_id": "F0224", "version": version}])
+    assert not restored["candidates"]
+    unknown = base_conditions(challenge=None, required_exclusions=["미등록재료"])
+    assert not tools.rank_menus(unknown)["candidates"]
 
 
 def test_absent_ingredients_do_not_block_converted_alternatives(monkeypatch):
