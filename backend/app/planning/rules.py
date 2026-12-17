@@ -94,6 +94,17 @@ def row_codes(catalog: Catalog, cond: Conditions, row: dict[str, Any]) -> frozen
     return frozenset(codes)
 
 
+# Reviewed step-only ingredients (#444). Keep the source quantities and labels intact.
+# F0396 lists 백일송이 but step 5 also mentions 새송이. Check both.
+_STEP_EXCLUSIONS = {
+    ("F1073", 1): "oil",
+    ("F0386", 1): "young_radish_greens",
+    ("F0585", 1): "salt",
+    ("F0396", 1): "king_oyster_mushroom",
+    ("F3773", 1): "gochujang",
+}
+
+
 def check_combo(
     combo: dict[str, Any], cond: Conditions, catalog: Catalog
 ) -> tuple[list[dict], list[dict]]:
@@ -145,6 +156,17 @@ def check_combo(
         and not cond.unresolved_exclusions
         and not cond.invalid_fields
     )
+    step_id = _STEP_EXCLUSIONS.get((combo["combo_id"], combo["version"]))
+    if step_id and step_id in cond.excluded_ids:
+        issues.append(
+            _entry(
+                "allergen_hit",
+                "allergy",
+                {**target, "ingredient_id": step_id, "allergens": [], "optional": False},
+                f"{catalog.ingredients[step_id]['name']}: 조리 단계에 포함된 가족 제외 재료",
+            )
+        )
+
     # 1) Allergy and exclusions, 2) product labels — per active row, before merging.
     for row in active_rows(combo, cond):
         iid = row["ingredient_id"]
