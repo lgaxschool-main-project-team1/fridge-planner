@@ -1,4 +1,4 @@
-"""Stock video (``stock_video``): fridge videos -> in/out presence suggestions for the parent.
+"""Stock video (``stock_video``): fridge videos -> in/out suggestions (and clean 개 counts).
 
 R6 (#125 (가), 2026-12-15). Same shape as ``stock_scan``: no wait point, the job reads
 the videos once (upload order) and ends. The parent then saves each ingredient with the
@@ -18,6 +18,10 @@ class StockVideoTools(Protocol):
     def consent_ok(self) -> bool: ...
 
     def stock_names(self) -> dict[str, str]: ...
+
+    def stock_counts(self) -> dict[str, int | None] | None:
+        """Present stock in whole 개 (None: no count), or None when it cannot be read."""
+        ...
 
     def read_videos(self, video_ids: list[str]) -> list[dict[str, Any]]:
         """Per video ``{"video_id", "status", "events"}``; originals are deleted."""
@@ -73,6 +77,7 @@ def build_stock_video_graph(tools: StockVideoTools, checkpointer):
             [row["events"] for row in reads if row["status"] == "ok"],
             tools.stock_names(),
             tools.map_scanned_items,
+            tools.stock_counts(),
         )
         return {
             "stage": "scan",

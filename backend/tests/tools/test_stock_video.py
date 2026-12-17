@@ -96,3 +96,43 @@ def test_empty_video_model_uses_the_default(value, expected):
         check=True,
     )
     assert result.stdout.strip() == expected
+
+
+def test_stock_counts_use_only_saved_whole_counts(reader, monkeypatch):
+    from datetime import UTC, datetime
+    from decimal import Decimal
+
+    from pymysql.err import OperationalError
+
+    from app.db.households.stock import StockEntry
+
+    now = datetime.now(UTC)
+
+    def entry(ingredient_id, present=True, quantity=None, unit=None, estimated=False):
+        return StockEntry(
+            ingredient_id=ingredient_id,
+            present=present,
+            checked_at=now,
+            version=1,
+            quantity=Decimal(quantity) if quantity is not None else None,
+            quantity_unit=unit,
+            quantity_estimated=estimated,
+            quantity_estimated_at=now if estimated else None,
+        )
+
+    entries = [
+        entry("egg", quantity="6", unit="개"),
+        entry("tofu"),
+        entry("pork", quantity="300", unit="g"),
+        entry("onion", quantity="2", unit="개", estimated=True),
+        entry("milk", present=False),
+    ]
+    monkeypatch.setattr(stock_video, "open_mysql", lambda: nullcontext(Mock()))
+    monkeypatch.setattr(stock_video, "read_stock", lambda connection, hid: entries)
+    assert reader[0].stock_counts() == {"egg": 6, "tofu": None, "pork": None, "onion": None}
+
+    def fail(connection, hid):
+        raise OperationalError("down")
+
+    monkeypatch.setattr(stock_video, "read_stock", fail)
+    assert reader[0].stock_counts() is None

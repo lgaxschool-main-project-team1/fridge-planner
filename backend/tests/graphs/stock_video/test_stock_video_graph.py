@@ -52,11 +52,123 @@ def test_last_movement_wins_and_out_is_asked_without_a_default():
         NAMES,
         map_names,
     )
+    no_count = {"counted": None, "suggested_quantity": None, "count_check": False}
     assert merged["items"] == [
-        {"ingredient_id": "onion", "name": "양파", "direction": "in", "suggested_present": True},
-        {"ingredient_id": "egg", "name": "달걀", "direction": "out", "suggested_present": None},
+        {
+            "ingredient_id": "onion",
+            "name": "양파",
+            "direction": "in",
+            "suggested_present": True,
+            **no_count,
+        },
+        {
+            "ingredient_id": "egg",
+            "name": "달걀",
+            "direction": "out",
+            "suggested_present": None,
+            **no_count,
+        },
     ]
     assert merged["review"] == merged["unmatched"] == []
+
+
+def counted(direction, ingredient_id=None, quantity=2, **extra):
+    extra.setdefault("unit", "개")
+    extra.setdefault("all_units_visible", True)
+    return event(direction, ingredient_id, quantity=quantity, quantity_source="counted", **extra)
+
+
+def only(merged, ingredient_id="egg"):
+    (item,) = [row for row in merged["items"] if row["ingredient_id"] == ingredient_id]
+    return item["direction"], item["counted"], item["suggested_quantity"]
+
+
+def test_clean_counts_add_up_across_videos_and_the_tool_suggests_the_total():
+    merged = suggest_presence(
+        [[counted("in", "egg", 6)], [counted("out", "egg", 2, t=3)]],
+        NAMES,
+        map_names,
+        {"egg": 3},
+    )
+    # The last movement sets the direction; the counts of both are kept (3 + 6 - 2).
+    assert only(merged) == ("out", {"in": 6, "out": 2}, 7)
+
+
+def test_new_stock_starts_from_zero_and_a_mapped_name_counts_too():
+    merged = suggest_presence(
+        [[counted("in", "egg", 4), counted("in", name="두부", quantity=1, t=2)]],
+        NAMES,
+        map_names,
+        {},
+    )
+    assert only(merged) == ("in", {"in": 4, "out": 0}, 4)
+    assert only(merged, "tofu") == ("in", {"in": 1, "out": 0}, 1)
+
+
+@pytest.mark.parametrize(
+    "unclear",
+    [
+        {"all_units_visible": False},
+        {"unit": "팩"},
+        {"quantity": 1.5},
+        {"quantity": 31, "review_reasons": ["large_count"]},
+        {"quantity": 25, "review_reasons": ["large_count", "partial_count"]},
+        {"review_reasons": ["possible_duplicate"]},
+        {"quantity_source": "unknown", "quantity": None, "unit": None},
+    ],
+)
+def test_an_unclear_count_drops_the_count_but_keeps_presence(unclear):
+    second = {"t": 2, **unclear}
+    source = second.pop("quantity_source", "counted")
+    quantity = second.pop("quantity", 2)
+    second.setdefault("unit", "개")
+    second.setdefault("all_units_visible", True)
+    merged = suggest_presence(
+        [
+            [
+                counted("in", "egg", 6),
+                event("in", "egg", quantity=quantity, quantity_source=source, **second),
+            ]
+        ],
+        NAMES,
+        map_names,
+        {"egg": 3},
+    )
+    item = merged["items"][0]
+    assert item["suggested_present"] is True
+    assert (item["counted"], item["suggested_quantity"]) == (None, None)
+
+
+@pytest.mark.parametrize(
+    ("counts", "expected"),
+    [
+        ({"egg": None}, None),  # in stock without a count: no base
+        ({}, None),  # not in stock: a removal cannot be checked
+        ({"egg": 2}, None),  # nothing would be left: the parent decides
+        ({"egg": 5}, 3),
+        (None, None),  # the stock could not be read
+    ],
+)
+def test_a_removal_suggests_a_total_only_from_a_counted_stock(counts, expected):
+    merged = suggest_presence([[counted("out", "egg", 2)]], NAMES, map_names, counts)
+    assert only(merged) == ("out", {"in": 0, "out": 2}, expected)
+
+
+def test_a_full_tray_up_to_30_is_offered_but_the_parent_counts_again():
+    merged = suggest_presence(
+        [[counted("in", "egg", 25, review_reasons=["large_count"])]], NAMES, map_names, {}
+    )
+    assert only(merged) == ("in", {"in": 25, "out": 0}, 25)
+    assert merged["items"][0]["count_check"] is True
+    small = suggest_presence([[counted("in", "egg", 6)]], NAMES, map_names, {})
+    assert small["items"][0]["count_check"] is False
+
+
+def test_a_matched_return_counts_only_the_eggs_used():
+    used = counted("out", "egg", 2, return_observations={"removed": {}, "returned": {}})
+    used.pop("all_units_visible")
+    merged = suggest_presence([[used]], NAMES, map_names, {"egg": 10})
+    assert only(merged) == ("out", {"in": 0, "out": 2}, 8)
 
 
 def test_new_names_map_to_the_dictionary_and_unclear_events_go_to_review():
@@ -94,6 +206,9 @@ class Tools:
 
     def stock_names(self):
         return NAMES
+
+    def stock_counts(self):
+        return {"egg": 3}
 
     def read_videos(self, video_ids):
         return self.reads or [

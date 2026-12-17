@@ -396,6 +396,9 @@ class StockVideoTools:
     def stock_names(self) -> dict[str, str]:
         return _stock_names()
 
+    def stock_counts(self) -> dict[str, int | None] | None:
+        return self.reader.stock_counts()
+
     def read_videos(self, video_ids: list[str]) -> list[dict[str, Any]]:
         rows: list[dict[str, Any]] = []
         try:

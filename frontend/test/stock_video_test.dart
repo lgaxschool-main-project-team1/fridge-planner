@@ -151,6 +151,211 @@ void main() {
     await tester.pump(const Duration(seconds: 5)); // 안내 토스트가 사라질 때까지
   });
 
+  testWidgets('영상에서 센 개수는 계산된 총 개수로 채우고 부모가 고친 값으로 저장한다', (tester) async {
+    final puts = <String, Object?>{};
+    final api = await _api(
+      MockClient((request) async {
+        if (request.method == 'PUT') {
+          final id = request.url.pathSegments.last;
+          puts[id] = jsonDecode(request.body);
+          return _json({'ingredient_id': id, 'name': id, 'present': true, 'version': 2, 'state': 'recent'});
+        }
+        return _json({}, 404);
+      }),
+    );
+    tester.view.physicalSize = const Size(800, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StockVideoReviewScreen(
+          api: api,
+          householdId: 'home',
+          result: const {
+            'status': 'ok',
+            'videos': [
+              {'video_id': 'v1', 'status': 'ok'},
+            ],
+            'items': [
+              {
+                'ingredient_id': 'egg',
+                'name': '달걀',
+                'direction': 'in',
+                'suggested_present': true,
+                'counted': {'in': 6, 'out': 0},
+                'suggested_quantity': 9,
+              },
+              {
+                'ingredient_id': 'apple',
+                'name': '사과',
+                'direction': 'in',
+                'suggested_present': true,
+                'counted': {'in': 2, 'out': 0},
+                'suggested_quantity': null,
+              },
+              {
+                'ingredient_id': 'tofu',
+                'name': '두부',
+                'direction': 'in',
+                'suggested_present': true,
+                'counted': null,
+                'suggested_quantity': null,
+              },
+              {
+                'ingredient_id': 'tofu',
+                'name': '두부',
+                'direction': 'in',
+                'suggested_present': true,
+                'counted': null,
+                'suggested_quantity': null,
+              },
+              {
+                'ingredient_id': 'egg_tray',
+                'name': '달걀판',
+                'direction': 'in',
+                'suggested_present': null,
+                'counted': {'in': 25, 'out': 0},
+                'suggested_quantity': 25,
+                'count_check': true,
+              },
+            ],
+            'review': [],
+            'unmatched': [],
+          },
+          registered: const {
+            'egg': {'ingredient_id': 'egg', 'version': 4, 'quantity': 3, 'quantity_unit': '개'},
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('영상에서 센 개수: 넣은 6개'), findsOneWidget);
+    expect(find.text('영상에서 센 개수: 넣은 2개'), findsOneWidget);
+    // 개수를 센 재료만 개수 칸이 있다. 기존 개수를 모르면 비워 두고 직접 세게 한다.
+    expect(find.byType(TextField), findsNWidgets(2));
+    // 25개처럼 많이 센 개수는 있어요를 고르면 다시 세어 보라고 알린다.
+    await tester.tap(find.text('있어요').last);
+    await tester.pump();
+    expect(find.text('많이 센 개수예요. 직접 세어 확인해 주세요'), findsOneWidget);
+    await tester.tap(find.text('있어요').last);
+    await tester.pump();
+    expect(find.text('9'), findsOneWidget);
+    expect(find.text('직접 세어 적어 주세요'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).first, '0');
+    await tester.pump();
+    expect(find.text('1 이상 숫자로 적어 주세요'), findsOneWidget);
+    await tester.tap(find.text('고른 재료 3개 저장'));
+    await tester.pump();
+    expect(puts, isEmpty);
+
+    await tester.enterText(find.byType(TextField).first, '8');
+    await tester.pump();
+    await tester.tap(find.text('고른 재료 3개 저장'));
+    await tester.pumpAndSettle();
+
+    expect(puts, {
+      'egg': {
+        'present': true,
+        'expected_version': 4,
+        'quantity': {'value': 8, 'unit': '개'},
+      },
+      'apple': {'present': true, 'expected_version': 0},
+      'tofu': {'present': true, 'expected_version': 0},
+    });
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('부모가 영상이 읽은 재료를 바꾸고 빠진 재료를 직접 더해 저장한다', (tester) async {
+    final puts = <String, Object?>{};
+    final api = await _api(
+      MockClient((request) async {
+        if (request.method == 'GET' && request.url.path.endsWith('/stock/ingredients')) {
+          final q = request.url.queryParameters['q'];
+          return _json([
+            if (q == '순두부') {'ingredient_id': 'soft_tofu', 'name': '순두부'},
+            if (q == '대파') {'ingredient_id': 'green_onion', 'name': '대파'},
+          ]);
+        }
+        if (request.method == 'PUT') {
+          final id = request.url.pathSegments.last;
+          puts[id] = jsonDecode(request.body);
+          return _json({'ingredient_id': id, 'name': id, 'present': true, 'version': 2, 'state': 'recent'});
+        }
+        return _json({}, 404);
+      }),
+    );
+    tester.view.physicalSize = const Size(800, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StockVideoReviewScreen(
+          api: api,
+          householdId: 'home',
+          result: const {
+            'status': 'ok',
+            'videos': [
+              {'video_id': 'v1', 'status': 'ok'},
+            ],
+            'items': [
+              {
+                'ingredient_id': 'tofu',
+                'name': '두부',
+                'direction': 'in',
+                'suggested_present': true,
+                'counted': null,
+                'suggested_quantity': null,
+              },
+            ],
+            'review': [],
+            'unmatched': [],
+          },
+          registered: const {
+            'soft_tofu': {'ingredient_id': 'soft_tofu', 'version': 5},
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('다른 재료로 바꾸기'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '순두부');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, '순두부'));
+    await tester.pumpAndSettle();
+    expect(find.text('영상에서는 ‘두부’로 보였어요'), findsOneWidget);
+
+    await tester.tap(find.text('빠진 재료 직접 추가'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '대파');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, '대파'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('고른 재료 2개 저장'));
+    await tester.pumpAndSettle();
+    expect(puts, {
+      'soft_tofu': {'present': true, 'expected_version': 5},
+      'green_onion': {'present': true, 'expected_version': 0},
+    });
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  test('센 개수 안내와 입력 확인', () {
+    expect(stockVideoCountText({'counted': {'in': 6, 'out': 2}}), '영상에서 센 개수: 넣은 6개 · 꺼낸 2개');
+    expect(stockVideoCountText({'counted': null}), isNull);
+    expect(stockVideoCountText({}), isNull);
+    expect(stockVideoCountInput(' 12 '), 12);
+    for (final raw in ['', '0', '1.5', '-1', 'abc']) {
+      expect(stockVideoCountInput(raw), isNull);
+    }
+  });
+
   test('영상 안내는 신선도·양을 말하지 않는다', () {
     for (final result in [
       {'status': 'retake', 'reason': 'unreadable'},
