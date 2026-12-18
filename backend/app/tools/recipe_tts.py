@@ -20,8 +20,10 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_MODEL = "gemini-3.8-flash-lite-tts"
-DEFAULT_VOICE = "Jori"
+# R4 voice choice (12/18): Erinome on the full TTS model, tried in AI Studio.
+DEFAULT_MODEL = "gemini-3.8-flash-tts"
+DEFAULT_VOICE = "Erinome"
+TEMPERATURE = 1.75
 _ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 _TIMEOUT_SECONDS = 30
 _MAX_SENTENCE = 600
@@ -144,7 +146,7 @@ def _synthesize(sentence: str, key: str) -> bytes:
     body = {
         "contents": [{"role": "user", "parts": [{"text": f"## Transcript:\n{sentence}"}]}],
         "generationConfig": {
-            "temperature": 1.25,
+            "temperature": TEMPERATURE,
             "responseModalities": ["AUDIO"],
             "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},
         },
