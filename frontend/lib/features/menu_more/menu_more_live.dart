@@ -89,6 +89,13 @@ class LiveMenuStore extends MenuMoreStore {
   }
 
   @override
+  List<String> get sideMethods => _legacy ? const [] : _liveMethods['side']!;
+
+  @override
+  bool get emptyBySearch =>
+      _error == null && !const {'allergy_status_missing', 'allergy_unresolved', 'conditions_invalid'}.contains(_status);
+
+  @override
   String get emptyText {
     if (_loading) return '메뉴를 불러오고 있어요';
     if (_error != null) return _error!;
