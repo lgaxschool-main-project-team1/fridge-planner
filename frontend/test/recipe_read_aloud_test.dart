@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,7 @@ import 'package:mobile/data/recipe_guide.dart';
 import 'package:mobile/features/menu_more/menu_more_data.dart';
 import 'package:mobile/features/menu_more/menu_more_screen.dart';
 import 'package:mobile/features/menu_more/recipe_cook_view.dart' show micNotice;
+import 'package:mobile/features/menu_more/recipe_voice_commands.dart';
 import 'package:mobile/features/menu_more/recipe_voice_parser.dart';
 
 const _tts = MethodChannel('flutter_tts');
@@ -340,6 +342,19 @@ void main() {
     await device.finish(tester);
     expect(mic.calls, isEmpty, reason: '플래그가 꺼지면 마이크 권한 요청(prepare)도 듣기(listen)도 부르지 않는다');
   });
+
+  testWidgets('마이크 거절 안내는 iOS에서 음성 인식 권한도 함께 말한다(#453 리뷰)', (tester) async {
+    _Mic(tester, prepareError: 'microphone_denied');
+    final v = RecipeVoiceCommands();
+    addTearDown(v.dispose);
+    expect(await v.prepare(), isFalse);
+    expect(
+      v.message,
+      defaultTargetPlatform == TargetPlatform.iOS
+          ? '화면 버튼으로 계속할 수 있어요. 음성 명령을 쓰려면 휴대폰 설정에서 마이크와 음성 인식을 허용해 주세요.'
+          : '화면 버튼으로 계속할 수 있어요. 음성 명령을 쓰려면 휴대폰 설정에서 마이크를 허용해 주세요.',
+    );
+  }, variant: const TargetPlatformVariant({TargetPlatform.android, TargetPlatform.iOS}));
 
   testWidgets('마이크를 거절해도 손으로 끝까지 진행할 수 있다', (tester) async {
     final device = _Device()..mock(tester);
