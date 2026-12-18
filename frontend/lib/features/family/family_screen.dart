@@ -14,6 +14,7 @@ import '../lunch/lunch_screen.dart';
 import '../lunch/school_meal_screens.dart';
 import 'allergy_editor.dart';
 import 'docs.dart';
+import 'onboarding_steps.dart' show KidRegisterStep;
 
 /// HTML fam() — 내 가족. 실연동은 가족 프로필·동의·가구 API(#208·#214)에 연결한다.
 class FamilyScreen extends StatefulWidget {
@@ -586,8 +587,37 @@ class _FamilyScreenState extends State<FamilyScreen> {
           ]),
         ]));
     if (kind == null || !context.mounted) return;
+    if (kind == 'child') return _addChild(context, m);
     final mem = ProfileMember(memberId: newUuidV4(), kind: kind, nickname: '', age: kind == 'child' ? 5 : null, affiliation: kind == 'child' ? 'kindergarten' : null);
     await _edit(context, m, mem, isNew: true);
+  }
+
+  /// 아이 등록: 가입 때 '아이 등록' 화면과 같은 입력(이름·나이·알레르기·학교/기관 검색·급식 정보 가져오기)을 시트로 연다.
+  Future<void> _addChild(BuildContext context, AppModel m) async {
+    final s = m.session;
+    await showAppSheet<void>(
+      context,
+      builder: (sheet) => AppScope(
+        model: m,
+        child: SessionScope(
+          session: s,
+          child: KidRegisterStep(
+            inSheet: true,
+            sensitive: s.consents?.allergySensitiveData ?? false,
+            onDone: (_) async {
+              try {
+                await s.refreshFamily();
+              } on ApiException {
+                // 저장은 끝났다: 목록은 당겨서 새로 고칠 수 있다
+              }
+              if (sheet.mounted) Navigator.pop(sheet);
+              showToast('저장했어요');
+            },
+          ),
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
   }
 
   Future<void> _edit(BuildContext context, AppModel m, ProfileMember mem, {bool isNew = false}) async {

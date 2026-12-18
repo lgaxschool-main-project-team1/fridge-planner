@@ -8,6 +8,7 @@ import '../../core/widgets.dart';
 import '../../data/models.dart';
 import 'allergy_editor.dart';
 import 'docs.dart';
+import 'onboarding_steps.dart';
 
 /// 실연동 처음 설정(HTML onboard). 가구가 없으면 새로 만들거나 초대 코드로 참여한다.
 class OnboardingScreen extends StatelessWidget {
@@ -15,7 +16,8 @@ class OnboardingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = SessionScope.of(context);
-    return s.householdId == null ? const _HouseholdStep() : const OnboardingForm(demo: false);
+    // 가구가 생기면 2단계 온보딩(약관 동의 → 아이 등록)으로 간다. 예전 한 화면 설정(OnboardingForm)은 남겨 둔다.
+    return s.householdId == null ? const _HouseholdStep() : const OnboardingFlow();
   }
 }
 
@@ -23,7 +25,7 @@ class OnboardingScreen extends StatelessWidget {
 class OnboardingPreviewHost extends StatelessWidget {
   const OnboardingPreviewHost({super.key});
   @override
-  Widget build(BuildContext context) => const OnboardingForm(demo: true);
+  Widget build(BuildContext context) => const OnboardingFlow(demo: true);
 }
 
 class _HouseholdStep extends StatefulWidget {

@@ -1,4 +1,4 @@
-// 앱 시작 경험: 첫 설치 때 접근 권한 안내 → 로그인 화면, 첫 실행 때 원잇 흐름 코치마크 5단계(한 번만), 로딩 화면의 원잇 마크.
+// 앱 시작 경험: 첫 설치 때 접근 권한 안내 → 로그인 화면, 첫 실행 때 코치마크(냉장고·도전 채소는 필수, 한 번만), 로딩 화면의 원잇 마크.
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 import 'package:mobile/app/app.dart';
 import 'package:mobile/app/launch.dart';
 import 'package:mobile/app/session.dart';
+import 'package:mobile/core/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<Session> _pumpApp(WidgetTester tester, Map<String, Object> prefs) async {
@@ -47,33 +48,125 @@ void main() {
     expect(find.byType(StartScreen), findsOneWidget);
   });
 
-  testWidgets('첫 실행 때 원잇 흐름 코치마크 5단계를 보여 주고, 끝내면 다시 보이지 않는다', (tester) async {
+  testWidgets('코치마크는 가구마다 기록한다: 기기에서 예전 코치마크를 봤어도 새 코치마크는 나온다', (tester) async {
+    await _pumpApp(tester, {permissionNoticeSeenKey: true, 'mode': 'demo', coachMarksSeenKey: true, coachSeenKey('other-household'): true});
+    expect(find.text('1 / ${oneEatCoachSteps.length}'), findsOneWidget);
+    expect(find.text(oneEatCoachSteps.first.title), findsOneWidget);
+  });
+
+  testWidgets('첫 실행 코치마크: 시연에서는 냉장고 단계를 설명만 하고, 끝까지 보면 다시 보이지 않는다', (tester) async {
     final session = await _pumpApp(tester, {permissionNoticeSeenKey: true, 'mode': 'demo'});
+    final n = oneEatCoachSteps.length;
 
     for (final (i, step) in oneEatCoachSteps.indexed) {
-      expect(find.text('${i + 1} / 5'), findsOneWidget);
+      expect(find.text('${i + 1} / $n'), findsOneWidget);
       expect(find.text(step.title), findsOneWidget);
       expect(find.text(step.body), findsOneWidget);
-      await tester.tap(find.text(i == 4 ? '시작하기' : '다음'));
+      // 시연 냉장고 단계는 재고를 저장하지 않아 설명만, 시연 도전 채소는 이미 골라 둔 상태다.
+      await tester.tap(find.text(i == n - 1 ? '시작하기' : '다음'));
       await tester.pumpAndSettle();
     }
-    expect(find.text('5 / 5'), findsNothing);
-    expect(session.prefs.getBool(coachMarksSeenKey), isTrue);
+    expect(find.text('$n / $n'), findsNothing);
+    expect(session.prefs.getBool(coachSeenKey('demo')), isTrue);
 
     // 다시 열어도 코치마크는 나오지 않는다.
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(OneEatApp(session: session));
     await tester.pumpAndSettle();
-    expect(find.text('1 / 5'), findsNothing);
+    expect(find.text('1 / $n'), findsNothing);
   });
 
-  testWidgets('코치마크는 건너뛰기로 바로 끝낼 수 있다', (tester) async {
-    final session = await _pumpApp(tester, {permissionNoticeSeenKey: true, 'mode': 'demo'});
-    expect(find.text('1 / 5'), findsOneWidget);
-    await tester.tap(find.text('건너뛰기'));
+  testWidgets('도전 채소 단계는 고르면 다음 안내로 넘어가고, 고르기 전에는 다음·건너뛰기가 없다', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final keys = List.generate(5, (_) => GlobalKey());
+    final stock = ValueNotifier(false);
+    var acted = 0;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Stack(children: [
+          Align(alignment: Alignment.bottomCenter, child: Row(children: [for (final k in keys) Expanded(key: k, child: const SizedBox(height: 50))])),
+          CoachMarks(
+            targets: keys,
+            steps: oneEatCoachSteps,
+            prefs: prefs,
+            onDone: () {},
+            watch: stock,
+            isDone: (s) => oneEatCoachSteps.indexOf(s) == coachChallengeStep ? stock.value : true,
+            canAct: (s) => true,
+            onAction: (s) => acted++,
+            content: (s) => s.required ? const Text('채소 고르기 칸') : null,
+          ),
+        ]),
+      ),
+    ));
     await tester.pumpAndSettle();
-    expect(find.text('1 / 5'), findsNothing);
-    expect(session.prefs.getBool(coachMarksSeenKey), isTrue);
+    // 하단 탭 순서: 1 오늘 저녁 → 2 냉장고(안내만, 필수 아님) → 3 도전 채소(바로 고르거나 나중에)
+    expect(find.text('오늘 저녁 추천'), findsOneWidget);
+    await tester.tap(find.text('다음'));
+    await tester.pumpAndSettle();
+    expect(find.text('냉장고 재료 등록'), findsOneWidget);
+    expect(find.text('다음'), findsOneWidget);
+    await tester.tap(find.text('다음'));
+    await tester.pumpAndSettle();
+    // 도전 채소: 카드 안에서 바로 고르거나 '나중에 고를게요'로 미룬다. 다음·건너뛰기는 없다(위쪽 띠 말풍선도 없다)
+    expect(find.text('3 / ${oneEatCoachSteps.length}'), findsOneWidget);
+    expect(find.text('채소 고르기 칸'), findsOneWidget);
+    expect(find.text('건너뛰기'), findsNothing);
+    expect(find.text('다음'), findsNothing);
+    expect(find.text('나중에 고를게요'), findsOneWidget);
+    stock.value = true; // 카드 안에서 도전 채소를 고름
+    await tester.pumpAndSettle();
+    expect(acted, 0);
+    expect(find.text('4 / ${oneEatCoachSteps.length}'), findsOneWidget);
+    expect(find.text('도전 달력 기록'), findsOneWidget);
+    expect(find.text('채소 고르기 칸'), findsNothing);
+  });
+
+  testWidgets("도전 채소는 '나중에 고를게요'로 미룰 수 있고, 도전 달력에서 고르면 된다고 알린다(#463 지훈님 결정)", (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final keys = List.generate(5, (_) => GlobalKey());
+    final picked = ValueNotifier(false);
+    await tester.pumpWidget(MaterialApp(
+      home: ToastHost(
+        child: Scaffold(
+          body: Stack(children: [
+            Align(alignment: Alignment.bottomCenter, child: Row(children: [for (final k in keys) Expanded(key: k, child: const SizedBox(height: 50))])),
+            CoachMarks(
+              targets: keys,
+              steps: oneEatCoachSteps,
+              prefs: prefs,
+              onDone: () {},
+              watch: picked,
+              isDone: (s) => oneEatCoachSteps.indexOf(s) == coachChallengeStep ? picked.value : true,
+              canAct: (s) => true,
+              content: (s) => s.required ? const Text('채소 고르기 칸') : null,
+            ),
+          ]),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('다음'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('다음'));
+    await tester.pumpAndSettle();
+    expect(find.text('채소 고르기 칸'), findsOneWidget);
+    await tester.tap(find.text('나중에 고를게요'));
+    await tester.pump();
+    expect(find.text(coachChallengeLaterNote), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(picked.value, isFalse, reason: '고르지 않고 넘어간다');
+    expect(find.text('4 / ${oneEatCoachSteps.length}'), findsOneWidget);
+    expect(find.text('도전 달력 기록'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3)); // 토스트 타이머 정리
   });
 
   testWidgets('로딩 화면에 발표 문구와 원잇 마크·이름을 빨간 바탕 위에 보여 준다', (tester) async {
@@ -114,7 +207,8 @@ void main() {
               child: Row(children: [for (final k in keys) Expanded(key: k, child: const SizedBox.expand())]),
             ),
           ),
-          CoachMarks(targets: keys, steps: oneEatCoachSteps, prefs: prefs, onDone: () => done = true),
+          // 필수 단계(도전 채소)는 이미 끝낸 상태로 두고 버튼 줄만 본다
+          CoachMarks(targets: keys, steps: oneEatCoachSteps, prefs: prefs, onDone: () => done = true, isDone: (_) => true),
         ]),
       ));
       await tester.pumpAndSettle();

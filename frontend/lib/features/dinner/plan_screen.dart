@@ -117,6 +117,7 @@ class PlanScreen extends StatelessWidget {
                   api: m.session.api,
                   householdId: householdId,
                   plan: plan,
+                  onApplied: () => m.stockList?.load(),
                 ),
               ],
               if (plan.checks.isNotEmpty) ...[
