@@ -63,6 +63,7 @@ class MenuListQuery(BaseModel):
     child_split: ChildSplit | None = None
     role: MenuRole | None = None
     cuisine: Cuisine | None = None
+    category: Literal["one_dish", "main", "soup", "side"] | None = None
     # #316 메인/사이드 tab and filters; repeat a key for OR.
     course: Course | None = None
     cooking_method: list[CookMethod] = []
@@ -153,11 +154,48 @@ class RecipeSplit(BaseModel):
     instruction: str
 
 
+class GuideTerm(BaseModel):
+    word: str
+    text: str
+
+
+class GuideStep(BaseModel):
+    no: int
+    title: str | None
+    text: str
+    cues: list[str]
+    terms: list[GuideTerm]
+
+
+class GuideSteps(BaseModel):
+    common: list[GuideStep]
+    adult: list[GuideStep]
+    child: list[GuideStep]
+
+
+class GuideSource(BaseModel):
+    name: str
+    url: str
+
+
+class RecipeGuide(BaseModel):
+    """Beginner guide (recipe_guides.py); the original step text stays in RecipeSteps."""
+
+    tools: list[str]
+    before_start: list[str]
+    steps: GuideSteps
+    tip: str | None
+    rewritten: bool
+    method: str
+    sources: list[GuideSource]
+
+
 class RecipeSteps(BaseModel):
     common: list[RecipeStep]
     adult: list[RecipeStep]
     child: list[RecipeStep]
     split: RecipeSplit | None
+    guide: RecipeGuide | None = None
 
 
 class ReviewedMenuDetail(ReviewedMenu):
@@ -209,10 +247,8 @@ class MenuConfirmationUnresolved(Exception):
 
 
 @cache
-def _list_tools(*, include_imported: bool) -> R3MenuTools:
-    catalog = load_catalog()
-    list_catalog = load_catalog(include_imported=True) if include_imported else None
-    return R3MenuTools(catalog, list_catalog=list_catalog)
+def _list_tools() -> R3MenuTools:
+    return R3MenuTools(load_catalog(), list_catalog=load_catalog(include_imported=True))
 
 
 def _household_not_found() -> JSONResponse:
@@ -253,13 +289,8 @@ def _version_conflict() -> JSONResponse:
     )
 
 
-def _can_include_imported(conditions: dict) -> bool:
-    # Imported ingredient aliases are not yet safe for ID-based family exclusions (#262).
-    return not conditions.get("required_exclusions")
-
-
 def _current_detail(conditions: dict, menu_id: str, menu_version: int | None) -> dict:
-    tools = _list_tools(include_imported=_can_include_imported(conditions))
+    tools = _list_tools()
     detail = tools.reviewed_menu_detail(conditions, menu_id)
     if detail is None:
         raise MenuNotFound
@@ -281,9 +312,8 @@ def list_reviewed_menus(
             profile_version, conditions = read_profile_menu_snapshot(
                 connection, household_id=household_id
             )
-            include_imported = _can_include_imported(conditions)
             _, favorite_menu_ids = read_favorite_menus(connection, household_id)
-            result = _list_tools(include_imported=include_imported).menu_list(
+            result = _list_tools().menu_list(
                 conditions,
                 query=query.q,
                 food_group=query.food_group,
@@ -294,6 +324,7 @@ def list_reviewed_menus(
                 sort_by=query.sort,
                 child_split=query.child_split,
                 role=query.role,
+                category=query.category,
                 cuisine=query.cuisine,
                 course=query.course,
                 cooking_methods=query.cooking_method,
@@ -311,9 +342,7 @@ def list_reviewed_menus(
                 profile_version,
                 blocked=bool(item["needs_confirmation"]),
             )
-        payload = ReviewedMenuList.model_validate(
-            {**result, "catalog_scope": "reviewed" if include_imported else "seed_only"}
-        )
+        payload = ReviewedMenuList.model_validate({**result, "catalog_scope": "reviewed"})
     except ProfileNotFound:
         return _household_not_found()
     except (MySQLError, OSError):

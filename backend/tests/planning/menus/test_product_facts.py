@@ -11,6 +11,7 @@ from app.planning.planner import active_rows
 def conditions(catalog, facts=None, **over):
     labels = all_labels(catalog)
     labels.pop("oil")  # the household has not checked the oil label yet
+    over.setdefault("allergies", ["땅콩"])  # labels are read for what the family avoids
     cond = base_conditions(
         product_labels=labels,
         current_product_ids={iid: f"prod-{iid}" for iid in [*labels, "oil"]},

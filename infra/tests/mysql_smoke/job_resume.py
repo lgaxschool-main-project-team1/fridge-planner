@@ -47,6 +47,15 @@ def main() -> None:
                 (household, revoked, "parent", now.replace(tzinfo=None)),
             ],
         )
+        cursor.execute(
+            """
+            INSERT INTO household_consent_history
+                (household_id, version, service_use, allergy_sensitive_data, product_improvement,
+                 partner_display, changed_by, changed_at, policy_version)
+            VALUES (%s, 1, 1, 0, 0, 0, %s, UTC_TIMESTAMP(6), 'ci')
+            """,
+            (household, parent),
+        )
         cursor.executemany(
             """
             INSERT INTO agent_job (

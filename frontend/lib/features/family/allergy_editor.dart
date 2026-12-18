@@ -80,13 +80,32 @@ class _AllergyEditorState extends State<AllergyEditor> {
       );
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      // '있어요/없어요'를 크게, '아직 몰라요'는 작은 보조 선택지로 둔다(#424 (가)). 저장값 'unknown'은 그대로다.
       Row(children: [
-        for (final (v, t) in const [('present', '있어요'), ('absent', '없어요'), ('unknown', '아직 몰라요')]) ...[
+        for (final (v, t) in const [('present', '있어요'), ('absent', '없어요')]) ...[
           Expanded(child: OptBtn(t, selected: d.status == v, onTap: () => _set(() => d.status = v))),
-          if (v != 'unknown') const SizedBox(width: 6),
+          if (v == 'present') const SizedBox(width: 6),
         ],
       ]),
-      const SizedBox(height: 6),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: Tap(
+          label: '아직 몰라요',
+          selected: d.status == 'unknown',
+          excludeChild: true,
+          onTap: () => _set(() => d.status = 'unknown'),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(d.status == 'unknown' ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                  size: 18, color: d.status == 'unknown' ? C.ink : C.disabled),
+              const SizedBox(width: 6),
+              Text('아직 몰라요',
+                  style: T.s(14, 20, w: d.status == 'unknown' ? FontWeight.w700 : FontWeight.w500, c: d.status == 'unknown' ? C.ink : C.body)),
+            ]),
+          ),
+        ),
+      ),
       Text(
         switch (d.status) {
           'unknown' => '모르면 "아직 몰라요"로 두세요. 없음으로 처리하지 않고, 저녁 승인 전에 제품 표시를 확인해 달라고 물어봐요.',

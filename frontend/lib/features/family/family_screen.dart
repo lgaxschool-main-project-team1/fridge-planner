@@ -8,6 +8,7 @@ import '../../core/art.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
+import '../dinner/oven_preheat_card.dart' show ovenSourceName, ovenStateText;
 import '../dinner/plan_history_screen.dart';
 import '../lunch/lunch_screen.dart';
 import '../lunch/school_meal_screens.dart';
@@ -33,6 +34,8 @@ class _FamilyScreenState extends State<FamilyScreen> {
   HouseholdDetail? _household;
   ApiException? _err;
   bool _demoSen = true;
+  bool _demoPartner = false;
+  bool _savingPartner = false;
 
   @override
   void initState() {
@@ -95,6 +98,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
     final s = m.session;
     final people = _people(m);
     final senOn = m.isDemo ? _demoSen : (s.consents?.allergySensitiveData ?? false);
+    final partnerOn = m.isDemo ? _demoPartner : (s.consents?.partnerDisplay ?? false);
     final parent = m.isDemo || s.isParent;
     return RefreshIndicator(
       color: C.ink,
@@ -145,8 +149,8 @@ class _FamilyScreenState extends State<FamilyScreen> {
             const SizedBox(height: 8),
             _link('cal', '지난 저녁 기록', '승인한 저녁 계획을 날짜순으로 봐요', C.subtle, C.ink,
                 () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AppScope(model: m, child: const PlanHistoryScreen())))),
-            _link('oven', 'LG ThinQ 연동', '가상 오븐 연동 준비 중 (실제 호출·팀 Mock 구분 표시)', const Color(0xFFFDECEC), C.redDeep,
-                () => showToast('LG 가상 오븐 연결은 준비 중이에요(#113)')),
+            _link('oven', 'LG ThinQ 연동', '눌러서 오븐 연결을 확인해요 (실제 호출·팀 Mock 구분 표시)', const Color(0xFFFDECEC), C.redDeep,
+                () => _checkOven(m)),
             _link('school', '아이 급식 연결', m.isDemo ? '아이별 급식 출처 정하기 체험 (팀 Mock)' : '아이마다 다니는 초등학교·유치원·어린이집', const Color(0xFFFFF4D6), const Color(0xFFB7791F),
                 () => !m.isDemo && !s.isParent ? showToast('급식 출처는 부모가 정해요') : _openMealSource(context, m)),
             _link('menu', '급식 보기·등록', 'NEIS나 식단표 사진으로 가져와 부모가 확인해요', const Color(0xFFE6F0FA), C.info,
@@ -200,6 +204,21 @@ class _FamilyScreenState extends State<FamilyScreen> {
                   ]),
                 ),
               ),
+            // 선택 동의: 제휴 상품·대체 상품 표시(partner_display). 끄면 서버가 제휴 연결·대체 상품을 보여 주지 않는다(#386)
+            Tap(
+              label: '제휴 상품 표시 동의',
+              onTap: _savingPartner ? null : () => _togglePartner(context, m),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 52),
+                decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
+                child: Row(children: [
+                  Expanded(child: Text('제휴 상품 표시 동의 (선택)', style: T.c13)),
+                  Text(partnerOn ? '동의함 ' : '동의 안 함 ',
+                      style: T.s(13, 18, w: partnerOn ? FontWeight.w600 : FontWeight.w400, c: partnerOn ? C.good : C.disabled)),
+                  const Ic('chev', size: 16, color: Color(0xFFB0B5BC)),
+                ]),
+              ),
+            ),
             Container(
               height: 52,
               decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
@@ -216,6 +235,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
               ),
           ]),
         ),
+        if (!m.isDemo) ...[const SizedBox(height: 12), _kakaoCard(s.me)],
         const SizedBox(height: 4),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           TextButton(
@@ -228,6 +248,37 @@ class _FamilyScreenState extends State<FamilyScreen> {
           ),
         ]),
       ]),
+    );
+  }
+
+  /// 카카오 연동 상태만 보여 준다. 이 화면에서 계정을 연결하거나 합치지 않는다(08_API명세 `GET /me`).
+  Widget _kakaoCard(Me? me) {
+    final linked = me?.kakaoLinked;
+    final (status, sub) = switch (linked) {
+      true => ('연동됨', '카카오로 로그인하는 계정이에요'),
+      false => ('연동 안 됨', '아이디로 로그인하는 계정이에요'),
+      null => me == null ? ('확인 중', '연동 상태를 확인하고 있어요') : ('확인 안 됨', '연동 상태를 확인하지 못했어요'),
+    };
+    return CardBox(
+      child: MergeSemantics(
+        child: Row(children: [
+          Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(color: const Color(0xFFFEE500), borderRadius: BorderRadius.circular(12)),
+              child: const Center(child: SvgArt(kakaoSymbol, size: 22, viewBox: '0 0 24 24'))),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [
+                Text('카카오 연동', style: T.t16),
+                Text(status, style: T.s(13, 18, w: linked == true ? FontWeight.w600 : FontWeight.w400, c: linked == true ? C.good : C.mute)),
+              ]),
+              Text(sub, style: T.c12m),
+            ]),
+          ),
+        ]),
+      ),
     );
   }
 
@@ -353,6 +404,73 @@ class _FamilyScreenState extends State<FamilyScreen> {
     if (mounted) setState(() {});
   }
 
+  /// 제휴 상품 표시 동의(선택, partner_display). 부모만 바꾼다. 켜야 '요리 못 해요'·재료 없음에서 제휴·대체 상품이 보인다(#386).
+  Future<void> _togglePartner(BuildContext ctx, AppModel m) async {
+    final s = m.session;
+    if (!m.isDemo && !s.isParent) {
+      showToast('동의 변경은 부모만 할 수 있어요');
+      return;
+    }
+    final cons = s.consents;
+    if (!m.isDemo && cons == null) {
+      showToast('동의 정보를 불러오지 못했어요. 화면을 당겨 다시 불러와 주세요');
+      return;
+    }
+    final on = m.isDemo ? _demoPartner : cons!.partnerDisplay;
+    final ok = await showAppSheet<bool>(ctx, builder: (c) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(on ? '제휴 상품 표시를 끌까요?' : '제휴 상품 표시에 동의할까요?', style: T.t22),
+              const SizedBox(height: 6),
+              Text(
+                  on
+                      ? '끄면 재료가 없거나 요리하기 어려울 때 제휴 상품과 대체 상품을 보여 드리지 않아요. 다른 기능은 그대로 쓸 수 있어요.'
+                      : '동의하면 재료가 없거나 요리하기 어려울 때 제휴 상품과 대체 상품을 보여 드려요. 지금은 시연용 상품(Mock)이에요. '
+                          '이번 베타의 시연용 상품을 표시할 때는 제휴사에 가족 정보를 보내지 않아요. '
+                          '동의하지 않아도 다른 기능은 그대로 쓸 수 있고, 아이 정보는 판매·광고 타깃팅에 쓰지 않아요.',
+                  style: T.c13m),
+              const SizedBox(height: 16),
+              Row(children: [
+                Expanded(child: OptBtn('취소', onTap: () => Navigator.pop(c, false))),
+                const SizedBox(width: 8),
+                Expanded(child: OptBtn(on ? '끄기' : '동의하기', selected: true, onTap: () => Navigator.pop(c, true))),
+              ]),
+            ])) ??
+        false;
+    if (!ok) return;
+    if (m.isDemo) {
+      setState(() => _demoPartner = !on);
+      showToast(!on ? '제휴 상품 표시에 동의했어요 (시연)' : '제휴 상품 표시를 껐어요 (시연)');
+      return;
+    }
+    if (!cons!.serviceUse) {
+      // 서비스 이용 동의 없이 다른 동의를 켜면 서버가 422로 거절한다(#227)
+      showToast('서비스 이용 동의가 필요해요');
+      return;
+    }
+    setState(() => _savingPartner = true);
+    try {
+      s.consents = await s.api.putConsents(s.householdId!, cons.toUpdate(partner: !on));
+      showToast(!on ? '제휴 상품 표시에 동의했어요' : '제휴 상품 표시를 껐어요');
+      try {
+        await s.refreshFamily();
+      } on ApiException {
+        showToast('제휴 상품 표시 설정을 저장했어요. 가족 정보를 새로 불러오지 못했어요');
+      }
+    } on ApiException catch (e) {
+      if (e.code == 'VERSION_CONFLICT') {
+        try {
+          await s.refreshFamily();
+          showToast('다른 곳에서 먼저 바뀌었어요. 최신 값을 확인하고 다시 눌러 주세요');
+        } on ApiException {
+          showToast('다른 곳에서 먼저 바뀌었는데 최신 값을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요');
+        }
+      } else {
+        showToast(e.userMessage);
+      }
+    } finally {
+      if (mounted) setState(() => _savingPartner = false);
+    }
+  }
+
   /// 급식 출처는 아이마다 따로 정한다. 아이가 한 명이면 바로, 여럿이면 고른 아이의 설정으로 간다.
   Future<void> _openMealSource(BuildContext context, AppModel m) async {
     final kids = m.kids;
@@ -398,6 +516,19 @@ class _FamilyScreenState extends State<FamilyScreen> {
     }
     final source = m.isDemo ? DemoFavoriteMenus() : LiveFavoriteMenus(s.api, s.householdId!);
     Navigator.of(context).push(MaterialPageRoute<bool>(builder: (_) => FavoriteMenusScreen(source: source)));
+  }
+
+  /// 오븐 상태만 읽어 연결을 확인한다. 예열은 오늘 저녁 계획 화면에서 부모가 요청한다.
+  Future<void> _checkOven(AppModel m) async {
+    final hid = m.session.householdId;
+    if (m.isDemo || hid == null) return showToast('시연 모드에서는 오븐에 연결하지 않아요');
+    try {
+      final source = await m.session.api.ovenSource(hid);
+      final state = await m.session.api.ovenState(hid);
+      showToast('${ovenSourceName(source)} 연결됨 · ${ovenStateText(state)}${source == 'team_mock' ? ' (실제 LG 오븐 아님)' : ''}');
+    } on ApiException catch (e) {
+      showToast(e.userMessage);
+    }
   }
 
   Future<void> _invite(BuildContext context, AppModel m) async {

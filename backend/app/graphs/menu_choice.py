@@ -48,7 +48,23 @@ from app.graphs.state import CommonState
 
 # Fields shown on the A4 screen. Photo targets stay in state for A5; the parent
 # sees only what is needed to choose (R4 screen, proposal).
-CHOICE_FIELDS = ("candidate_id", "name", "is_new", "child_tip", "main_food_group")
+CHOICE_FIELDS = (
+    "candidate_id",
+    "name",
+    "is_new",
+    "child_tip",
+    "main_food_group",
+    "cooking_confirmed",
+    "family_confirmed",
+    "stock_summary",
+)
+
+
+def stock_tier(candidate: dict[str, Any]) -> int:
+    """Use R3's request-local stock priority, or tier 0 for legacy candidates (#459)."""
+    tier = candidate.get("stock_tier")
+    return tier if type(tier) is int and tier >= 0 else 0
+
 
 # Food groups used for the A4 guide (R3 school-menu rules, #80), in screen order.
 FOOD_GROUPS = ("곡류", "단백질", "채소", "과일", "유제품")
@@ -183,12 +199,18 @@ class MenuChoiceTools(Protocol):
         recent_menu_ids: list[str],
         food_group_counts: dict[str, int],
         tried_menu_ids: list[str],
+        stock: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
-        """R3 ``R3MenuTools.rank_menus``: {"candidates": [...], "rejected": [...]}."""
+        """R3 ``R3MenuTools.rank_menus``: {"candidates": [...], "rejected": [...]}.
+
+        ``stock`` (#351, optional): parent-confirmed ``[{ingredient_id, present}]``;
+        P2 reorders the same passed candidates, nothing is added or removed."""
 
 
 class MenuChoiceState(CommonState, total=False):
     include_sides: bool
+    # #329·#351: how many recent stock rows reordered the candidates (None: not used).
+    ranking_stock_count: int | None
     # Input: the dinner date as ISO text (kept as text so the checkpoint stays plain).
     meal_date: str
     conditions: dict[str, Any]
@@ -312,15 +334,27 @@ def add_menu_choice_nodes(
         }
 
     def propose_candidates(state: MenuChoiceState) -> dict:
+        # Registered stock (#329, ONEEAT_STOCK_RANKING, default off): still one
+        # rank_menus call; stock only reorders the candidates that passed the filters.
+        # Stock is only an ordering hint: any failure here ranks as without stock.
+        load_stock = getattr(tools, "load_ranking_stock", None)
+        try:
+            stock = load_stock() if load_stock is not None else None
+        except Exception:  # noqa: BLE001
+            stock = None
         ranked = tools.rank_menus(
             state["conditions"],
             favorite_menu_ids=state["favorite_menu_ids"],
             recent_menu_ids=state["recent_menu_ids"],
             food_group_counts=state["food_group_counts"],
             tried_menu_ids=state.get("tried_menu_ids", []),
+            **({"stock": stock} if stock else {}),
         )
         candidates = ranked["candidates"]
-        update: dict = {"stage": "propose_candidates"}
+        update: dict = {
+            "stage": "propose_candidates",
+            "ranking_stock_count": len(stock) if stock else None,
+        }
         planner = getattr(tools, "menu_planner", None)
         entry = None
         if planner is not None and candidates:
@@ -331,6 +365,11 @@ def add_menu_choice_nodes(
             candidates, entry = menu_planner.plan_order(planner, candidates, context)
             if entry is not None:
                 update["planner_decisions"] = [*(state.get("planner_decisions") or []), entry]
+        # #386: family-confirmed menus stay first. #459: use R3's stock tier whether
+        # or not A3 ran. A stable sort keeps R3's (or the AI's) order within ties.
+        candidates = sorted(
+            candidates, key=lambda c: (not c.get("family_confirmed"), stock_tier(c))
+        )
         update["agent_messages"] = agent_log.appended(
             state, *agent_log.a3_messages(candidates, entry)
         )
@@ -353,7 +392,14 @@ def add_menu_choice_nodes(
                     if state.get("challenge_status")
                     else {}
                 ),
-                "options": [{key: c.get(key) for key in CHOICE_FIELDS} for c in candidates],
+                "options": [
+                    {
+                        key: c.get(key)
+                        for key in CHOICE_FIELDS
+                        if key != "stock_summary" or isinstance(c.get(key), dict)
+                    }
+                    for c in candidates
+                ],
                 "cannot_cook_option": True,
                 **(
                     {"side_selection": True}
@@ -362,6 +408,13 @@ def add_menu_choice_nodes(
                 ),
                 # Jobs that reached A4 before this field existed resume without it.
                 "lunch_food_groups": state.get("lunch_food_groups") or lunch_food_groups(None),
+                # #429: no lunch menu could be compared, so the screen must say so.
+                **(
+                    {"lunch_overlap_unchecked": True}
+                    if (state["conditions"].get("school_meal") or {}).get("status")
+                    == "mapping_failed"
+                    else {}
+                ),
             }
         )
         if answer.get("cannot_cook") is True:

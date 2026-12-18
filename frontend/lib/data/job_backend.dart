@@ -206,6 +206,7 @@ String holdText(String? reason) => switch (reason) {
       'needs_confirmation' => '아직 확인이 필요한 성분이나 알레르기가 있어서 승인하지 않았어요. 제품 표시를 확인한 뒤 새로 시작해 주세요.',
       'validation_failed' => '안전 확인을 통과하지 못해 보류했어요. 가족 조건을 확인한 뒤 새로 시작해 주세요.',
       'alternative_declined' => '대체 메뉴를 고르지 않아 오늘 계획을 멈췄어요.',
+      'service_consent_required' => '저녁 계획을 이용하려면 서비스 이용에 동의해 주세요.',
       'no_safe_menu' => '확인된 재료만으로 만들 수 있는 메뉴가 없어요. 장을 본 뒤 새로 시작해 주세요.',
       'no_substitute' => '지금 고를 수 있는 대체 상품이 없어요.',
       'next_step_not_built' => '이 단계는 아직 준비 중이에요.',

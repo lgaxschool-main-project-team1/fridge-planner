@@ -1,6 +1,7 @@
 """Parent stock confirmations and recipe-use estimates."""
 
 import json
+import os
 from contextlib import closing
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
@@ -15,6 +16,18 @@ from app.db.households.profiles import ProfileForbidden, ProfileNotFound
 from app.planning.quantities import exact_recipe_stock_amounts
 
 RECENT_FOR = timedelta(hours=24)
+
+
+def stock_never_stale() -> bool:
+    """R6 decision (2026-12-15, #125 (가)): with video in/out updates (LG fridge camera
+    proposal) a parent-confirmed row stays current until the next confirmation or video.
+
+    ``ONEEAT_STOCK_NO_EXPIRY=on`` turns the 24-hour window off for the stock screen, A5
+    and ranking alike. Recipe-use estimates stay ``estimated``. Default off.
+    """
+    return os.environ.get("ONEEAT_STOCK_NO_EXPIRY", "").strip().lower() == "on"
+
+
 _SEOUL = ZoneInfo("Asia/Seoul")
 _STOCK_COLUMNS = (
     "ingredient_id, present, checked_at, version, "
@@ -40,6 +53,8 @@ class StockEntry:
             self.quantity_estimated_at is None or self.checked_at <= self.quantity_estimated_at
         ):
             return "estimated"
+        if stock_never_stale():
+            return "recent"
         age = now - self.checked_at
         return "recent" if timedelta(0) <= age < RECENT_FOR else "stale"
 
@@ -69,7 +84,7 @@ def _entry(row: tuple) -> StockEntry:
     )
 
 
-def _lock_parent_household(cursor, household_id: str, user_id: str) -> None:
+def lock_parent_household(cursor, household_id: str, user_id: str) -> None:
     cursor.execute(
         "SELECT role FROM household_membership "
         "WHERE household_id = %s AND user_id = %s AND revoked_at IS NULL FOR SHARE",
@@ -107,7 +122,7 @@ def write_stock(
     connection.begin()
     try:
         with closing(connection.cursor()) as cursor:
-            _lock_parent_household(cursor, household_id, user_id)
+            lock_parent_household(cursor, household_id, user_id)
             cursor.execute(
                 "SELECT version FROM household_ingredient_stock "
                 "WHERE household_id = %s AND ingredient_id = %s",
@@ -144,6 +159,17 @@ def write_stock(
                 """,
                 (household_id, ingredient_id, present, version + 1, quantity, unit, quantity),
             )
+            if not present:
+                # #368: a parent's "없어요" ends every package of this ingredient, so
+                # their printed dates must not come back when it is bought again. The
+                # rows stay as ended (no label) so a late retry of an old package PUT
+                # is refused instead of recreating it.
+                cursor.execute(
+                    "UPDATE household_stock_package "
+                    "SET ended_at = UTC_TIMESTAMP(6), label_kind = NULL, label_date = NULL "
+                    "WHERE household_id = %s AND ingredient_id = %s AND ended_at IS NULL",
+                    (household_id, ingredient_id),
+                )
             cursor.execute(
                 f"SELECT {_STOCK_COLUMNS} FROM household_ingredient_stock "
                 "WHERE household_id = %s AND ingredient_id = %s",
@@ -178,7 +204,7 @@ def apply_recipe_stock_use(
     connection.begin()
     try:
         with closing(connection.cursor()) as cursor:
-            _lock_parent_household(cursor, household_id, user_id)
+            lock_parent_household(cursor, household_id, user_id)
             previous = read_recipe_stock_use(connection, household_id, plan_id)
             if previous is not None:
                 result = previous

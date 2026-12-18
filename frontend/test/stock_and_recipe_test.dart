@@ -38,6 +38,69 @@ Future<OneEatApi> _api(MockClient client) async {
 }
 
 void main() {
+  testWidgets('사진 재고 등록 버튼은 스위치를 켰을 때만 보인다', (tester) async {
+    final api = await _api(
+      MockClient((request) async {
+        if (request.method == 'GET' && request.url.path == '$_household/stock') {
+          return _json({'items': []});
+        }
+        throw StateError('Unexpected request ${request.url}');
+      }),
+    );
+    addTearDown(() => showStockScan = false);
+
+    for (final on in [false, true]) {
+      showStockScan = on;
+      await tester.pumpWidget(
+        MaterialApp(
+          key: ValueKey(on),
+          home: StockScreen(api: api, householdId: 'home'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('냉장고 사진으로 등록'), on ? findsOneWidget : findsNothing);
+    }
+  });
+
+  testWidgets('등록 재고가 있어도 사진 등록을 선택할 수 있다', (tester) async {
+    var items = <Object>[];
+    final api = await _api(
+      MockClient((request) async {
+        if (request.method == 'GET' && request.url.path == '$_household/stock') {
+          return _json({'items': items});
+        }
+        throw StateError('Unexpected request ${request.url}');
+      }),
+    );
+    addTearDown(() {
+      showStockScan = false;
+      showStockVideo = false;
+    });
+    showStockScan = true;
+    showStockVideo = true;
+    await tester.pumpWidget(MaterialApp(key: const ValueKey('empty'), home: StockScreen(api: api, householdId: 'home')));
+    await tester.pumpAndSettle();
+    expect(find.text('냉장고 사진으로 등록'), findsOneWidget);
+    expect(find.text('냉장고 영상 가져오기'), findsNWidgets(2)); // 제목과 버튼
+    expect(find.text('LG 연계 제안'), findsOneWidget);
+
+    items = [
+      {'ingredient_id': 'egg', 'name': '달걀', 'present': true, 'state': 'recent', 'origin': 'parent', 'version': 1, 'checked_at': '2026-12-15T00:00:00Z'},
+    ];
+    for (final videoOn in [true, false]) {
+      showStockVideo = videoOn;
+      await tester.pumpWidget(
+        MaterialApp(
+          key: ValueKey(videoOn),
+          home: StockScreen(api: api, householdId: 'home'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('냉장고 사진으로 등록'), findsOneWidget);
+      expect(find.text('냉장고 영상 가져오기'), videoOn ? findsNWidgets(2) : findsNothing);
+    }
+  });
+
   testWidgets('새로 산 두부의 남은 양만 사진 없이 재고에 기록한다', (tester) async {
     final writes = <Object?>[];
     Map<String, dynamic>? registered;
@@ -293,7 +356,7 @@ void main() {
   });
 
   testWidgets('401 이후 재고 화면과 그 위의 수량 대화상자를 닫는다', (tester) async {
-    SharedPreferences.setMockInitialValues({'mode': 'live'});
+    SharedPreferences.setMockInitialValues({'mode': 'live', 'launch.permissionNoticeSeen': true, 'launch.coachMarksSeen': true});
     final expiry = DateTime.now().add(const Duration(minutes: 10)).millisecondsSinceEpoch;
     FlutterSecureStorage.setMockInitialValues({
       'oneeat_access_token': 'test-token',

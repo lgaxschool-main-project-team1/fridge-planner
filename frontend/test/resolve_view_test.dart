@@ -6,12 +6,12 @@ import 'package:mobile/data/models.dart';
 import 'package:mobile/features/dinner/dinner_flow_screen.dart';
 import 'package:mobile/features/jobs/job_runner.dart';
 
-Json _item(String id, String? product, String? hash, {String? otherCheck}) => {
+Json _item(String id, String? product, String? hash, {String? otherCheck, List<String>? allergens}) => {
   'ingredient_id': id,
   'name': id,
   'allowed': ['label_checked_ok', 'exclude', 'unresolved'],
   'checks': [
-    {'type': 'label_unchecked', 'product_id': product, 'label_hash': hash},
+    {'type': 'label_unchecked', 'product_id': product, 'label_hash': hash, 'check_allergens': ?allergens},
     if (otherCheck != null) {'type': otherCheck},
   ],
 };
@@ -81,7 +81,9 @@ void main() {
     ]);
 
     expect(find.byType(CardBox), findsNWidgets(3));
-    expect(find.text('제품 mock:p'), findsNWidgets(3));
+    // 내부 제품 ID는 보이지 않고, 시연용 표시만 남는다(#419).
+    expect(find.textContaining('mock:p'), findsNothing);
+    expect(find.text('Mock 성분표'), findsNWidgets(3));
     final grouped = find.ancestor(
       of: find.text('간장'),
       matching: find.byType(CardBox),
@@ -222,5 +224,120 @@ void main() {
       'unresolved',
     ]);
     expect(sent.first['label_hash'], 'h1');
+  });
+
+  // #400: 운영 제품 자료가 없는 가족 제품은 부모가 포장 표시를 보고 고르고, 묶음으로 고를 수 있다.
+  testWidgets('가족 제품은 표시 확인을 재료별·묶음으로 고르고 family-proof로 보낸다', (tester) async {
+    const soy = 'family:00000000-0000-4000-8000-0000000000aa:soy_sauce:p2';
+    const oil = 'family:00000000-0000-4000-8000-0000000000aa:oil:p2';
+    const sugar = 'family:00000000-0000-4000-8000-0000000000aa:sugar:p2';
+    final (backend, _) = await _open(tester, [
+      _item('soy_sauce', soy, null),
+      _item('oil', oil, null),
+      _item('sugar', sugar, null),
+    ]);
+
+    // 안내는 화면 위에 한 번만, 재료 카드에는 반복하지 않는다(#419).
+    expect(find.textContaining('집에 있는 제품 포장의 원재료·알레르기 표시를 보고 골라 주세요.'), findsOneWidget);
+    expect(find.text('부모가 직접 확인'), findsNothing);
+    expect(find.textContaining('제품 표시(성분표)를 아직 확인하지 않았어요'), findsNothing);
+    expect(find.textContaining('family:'), findsNothing);
+    expect(find.text('표시 확인했어요 · 괜찮아요'), findsNWidgets(3));
+
+    // 한 재료는 먼저 '모르겠어요'로 고른다. 묶음 확인은 그 답을 바꾸지 않는다.
+    await tester.tap(find.text('모르겠어요').last);
+    await tester.pump();
+    final bulk = find.text('남은 재료 모두 표시 확인했어요 (2개)');
+    expect(bulk, findsOneWidget);
+    await tester.tap(bulk);
+    await tester.pump();
+    expect(backend.sent, isNull);
+
+    await tester.tap(find.text('확인 보내기'));
+    await tester.pump();
+    final items = {
+      for (final item in backend.sent!['items'] as List)
+        item['ingredient_id']: item,
+    };
+    expect(items['soy_sauce'], {
+      'ingredient_id': 'soy_sauce',
+      'resolution': 'label_checked_ok',
+      'basis': 'product_label',
+      'product_id': soy,
+      'proof_id': 'family-proof:$soy',
+    });
+    expect(items['oil']['proof_id'], 'family-proof:$oil');
+    expect(items['sugar']['resolution'], 'unresolved');
+  });
+
+  // #419 R5 결정: 성분표에서 찾아볼 알레르기가 있는 재료(간장 → 밀)는 묶음에서 빼고 하나씩 고른다.
+  testWidgets('알레르기 성분을 찾아봐야 하는 가족 제품은 묶음 표시 확인에 들어가지 않는다', (tester) async {
+    const soy = 'family:00000000-0000-4000-8000-0000000000aa:soy_sauce:p2';
+    const oil = 'family:00000000-0000-4000-8000-0000000000aa:oil:p2';
+    const sugar = 'family:00000000-0000-4000-8000-0000000000aa:sugar:p2';
+    final wheatSoy = _item('soy_sauce', soy, null, allergens: ['밀']);
+    final (backend, _) = await _open(tester, [wheatSoy, _item('oil', oil, null), _item('sugar', sugar, null)]);
+
+    expect(find.textContaining('묶음에 넣지 않았어요. 하나씩 골라 주세요'), findsOneWidget);
+    final bulk = find.text('남은 재료 모두 표시 확인했어요 (2개)');
+    expect(bulk, findsOneWidget, reason: '간장은 묶음 수에서 빠진다');
+    await tester.tap(bulk);
+    await tester.pump();
+    expect(find.text('모든 재료를 골라 주세요'), findsOneWidget, reason: '묶음으로 골라도 간장 답은 비어 있다');
+
+    // 간장은 성분표를 보고 따로 고른다
+    await tester.tap(find.text('표시 확인했어요 · 괜찮아요').first);
+    await tester.pump();
+    await tester.tap(find.text('확인 보내기'));
+    await tester.pump();
+    final items = {for (final item in backend.sent!['items'] as List) item['ingredient_id']: item};
+    expect(items.keys.toSet(), {'soy_sauce', 'oil', 'sugar'});
+    expect(items.values.every((item) => item['resolution'] == 'label_checked_ok'), isTrue);
+  });
+
+  testWidgets('시연 Mock 묶음 확인도 알레르기 성분을 찾아봐야 하는 재료는 채우지 않는다', (tester) async {
+    final wheatSoy = _item('soy_sauce', 'mock:soy_sauce', 'h1', allergens: ['밀']);
+    final (backend, _) = await _open(tester, [wheatSoy, _item('oil', 'mock:oil', 'h2')]);
+
+    final demoBulk = find.text('위 시연용 성분표를 모두 확인했어요');
+    expect(demoBulk, findsOneWidget);
+    await tester.tap(demoBulk);
+    await tester.pump();
+    expect(find.text('모든 재료를 골라 주세요'), findsOneWidget);
+    expect(backend.sent, isNull);
+  });
+
+  testWidgets('아직 사지 않은 재료는 표시 확인을 고를 수 없고 묶음 확인에서도 빠진다', (tester) async {
+    Json family(String id) => _item(id, 'family:00000000-0000-4000-8000-0000000000aa:$id:p2', null);
+    final toBuy = {
+      ...family('soy_sauce'),
+      'allowed': ['exclude', 'unresolved'],
+      'checks': [
+        {
+          'type': 'label_unchecked',
+          'product_id': 'family:00000000-0000-4000-8000-0000000000aa:soy_sauce:p2',
+          'to_buy': true,
+        },
+      ],
+    };
+    final (backend, _) = await _open(tester, [toBuy, family('oil'), family('sugar')]);
+
+    expect(find.textContaining('이번 계획은 보류될 수 있어요'), findsOneWidget);
+    expect(find.textContaining('제품 family:'), findsNothing);
+    expect(find.textContaining('증빙 등록을 준비하고'), findsNothing);
+    expect(find.text('표시 확인했어요 · 괜찮아요'), findsNWidgets(2));
+
+    await tester.tap(find.text('남은 재료 모두 표시 확인했어요 (2개)'));
+    await tester.pump();
+    // 살 재료가 미응답이면 보낼 수 없다.
+    expect(find.text('모든 재료를 골라 주세요'), findsOneWidget);
+    await tester.tap(find.text('이 재료 빼기').first);
+    await tester.pump();
+    await tester.tap(find.text('확인 보내기'));
+    await tester.pump();
+    expect(
+      [for (final item in backend.sent!['items'] as List) item['resolution']],
+      ['exclude', 'label_checked_ok', 'label_checked_ok'],
+    );
   });
 }

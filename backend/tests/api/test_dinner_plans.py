@@ -79,7 +79,7 @@ def test_detail_exposes_only_public_fields(history, monkeypatch, status):
             }
         ]
         row["ingredient_checks"] = [
-            {"ingredient_id": "onion", "present": True, "confirmed_by": "hidden"}
+            {"ingredient_id": "onion", "name": "양파", "present": True, "confirmed_by": "hidden"}
         ]
         row["ingredients"] = [
             {
@@ -113,7 +113,12 @@ def test_detail_exposes_only_public_fields(history, monkeypatch, status):
         assert response.json()["side_dishes"] == [
             {"menu_id": "S01", "version": 4, "name": "두부국", "place": "soup", "child_tip": None}
         ]
-        assert response.json()["ingredient_checks"][0]["present"] is True
+        assert response.json()["ingredient_checks"][0] == {
+            "ingredient_id": "onion",
+            "name": "양파",
+            "present": True,
+            "without": None,
+        }
         ingredient = response.json()["ingredients"][0]
         assert ingredient["need_min"] is None and ingredient["need_max"] is None
     else:
@@ -304,3 +309,21 @@ def test_late_meal_check_requires_uuid_key(meal_check, monkeypatch):
     )
     assert reply.status_code == 422
     store.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("menu", "status", "expected"),
+    [
+        ({"menu_id": "F0873", "version": 1}, "approved", True),
+        ({"menu_id": "C001", "version": 1}, "approved", False),
+        ({}, "approved", False),
+        ({"menu_id": "F0873", "version": 1}, "substitute", False),
+    ],
+)
+def test_detail_says_whether_the_menu_uses_an_oven(history, monkeypatch, menu, status, expected):
+    client, hid = history
+    row = plan(status)
+    row["menu"].update(menu)
+    monkeypatch.setattr(dinner_plans, "read_dinner_plan", Mock(return_value=row))
+    response = client.get(f"/v1/households/{hid}/dinner-plans/{row['plan_id']}")
+    assert response.json()["oven_preheat_supported"] is expected

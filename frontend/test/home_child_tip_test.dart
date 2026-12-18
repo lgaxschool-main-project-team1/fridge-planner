@@ -10,6 +10,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mobile/app/app_model.dart';
 import 'package:mobile/app/session.dart';
+import 'package:mobile/core/widgets.dart';
 import 'package:mobile/features/today/today_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -29,6 +30,7 @@ String _kstToday() {
 Future<Session> _session({
   String? savedJob,
   Map<String, Object?>? plan,
+  List<Map<String, Object?>>? options,
   http.Response? Function(http.Request)? handleExtraRequest,
 }) async {
   final exp = DateTime.now().add(const Duration(minutes: 10)).millisecondsSinceEpoch;
@@ -82,11 +84,12 @@ Future<Session> _session({
           'version': 2,
           'pending_input': {
             'type': 'choose_menu',
-            'options': [
-              {'candidate_id': 'c1', 'name': '닭고기 채소볶음', 'is_new': false, 'child_tip': _c001, 'main_food_group': '단백질'},
-              {'candidate_id': 'c2', 'name': '소고기 채소 꼬치구이', 'is_new': false, 'child_tip': _c009, 'main_food_group': '단백질'},
-              {'candidate_id': 'c3', 'name': '두부 채소 카레', 'is_new': true, 'child_tip': null, 'main_food_group': '채소'},
-            ],
+            'options': options ??
+                [
+                  {'candidate_id': 'c1', 'name': '닭고기 채소볶음', 'is_new': false, 'child_tip': _c001, 'main_food_group': '단백질', 'family_confirmed': true},
+                  {'candidate_id': 'c2', 'name': '소고기 채소 꼬치구이', 'is_new': false, 'child_tip': _c009, 'main_food_group': '단백질', 'family_confirmed': true},
+                  {'candidate_id': 'c3', 'name': '두부 채소 카레', 'is_new': true, 'child_tip': null, 'main_food_group': '채소', 'family_confirmed': true},
+                ],
           },
           'result_status': null,
           'result': null,
@@ -148,9 +151,136 @@ void main() {
     }
   });
 
+  group('#375 TOP 3 표시(R6·R5 조리 확인 전, R3 같은 팁)', () {
+    // 공통 기본 문구(팁이 따로 없는 메뉴 321개가 같은 문장, #375 R4 집계)와 메뉴별 분리 안내
+    const common = '다 익으면 아이 몫을 먼저 덜어 아이 그릇에 담아요';
+    const split = '고추는 어른 그릇에만 넣어요';
+
+    /// [name] 후보 줄(TOP 3)에 '조리 확인 전'이 있는지
+    bool badgeInRow(String name) => find
+        .descendant(
+          of: find.ancestor(of: find.text(name).last, matching: find.byType(Column)).first,
+          matching: find.text('조리 확인 전'),
+        )
+        .evaluate()
+        .isNotEmpty;
+
+    testWidgets('오늘 저녁 탭에는 "조리 확인 전"·"○○ 중심" 칩을 보이지 않는다', (tester) async {
+      final m = AppModel(await _session(savedJob: 'a1', options: [
+        {'candidate_id': 'c1', 'name': '새우 두부 계란찜', 'is_new': true, 'child_tip': null, 'main_food_group': '단백질', 'cooking_confirmed': false},
+        {'candidate_id': 'c2', 'name': '닭고기 채소볶음', 'is_new': false, 'child_tip': null, 'main_food_group': '단백질', 'cooking_confirmed': true},
+        {'candidate_id': 'c3', 'name': '두부 채소 카레', 'is_new': true, 'child_tip': null, 'main_food_group': '채소'},
+      ]));
+      addTearDown(m.dispose);
+      await _pumpPhone(tester, m);
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('조리 확인 전'), findsNothing);
+      expect(badgeInRow('새우 두부 계란찜'), isFalse);
+      expect(find.textContaining(' 중심'), findsNothing);
+
+      await tester.tap(find.text('닭고기 채소볶음').last);
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('조리 확인 전'), findsNothing);
+      expect(find.textContaining(' 중심'), findsNothing);
+    });
+
+    testWidgets('같은 아이 몫 문장이 두 후보 이상이면 그 줄은 식품군으로 바꾸고, 메뉴별 분리 안내는 그대로 보인다', (tester) async {
+      final m = AppModel(await _session(savedJob: 'a1', options: [
+        {'candidate_id': 'c1', 'name': '새우 두부 계란찜', 'is_new': true, 'child_tip': common, 'main_food_group': '단백질'},
+        {'candidate_id': 'c2', 'name': '호박 고구마 스프', 'is_new': true, 'child_tip': '$common ', 'main_food_group': '채소'},
+        {'candidate_id': 'c3', 'name': '고추잡채', 'is_new': true, 'child_tip': split, 'main_food_group': '채소'},
+      ]));
+      addTearDown(m.dispose);
+      await _pumpPhone(tester, m);
+
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining(common), findsNothing, reason: '같은 문장(앞뒤 공백 무시)이 두 번이면 TOP 3에서 숨긴다');
+      expect(find.text('단백질 식품군'), findsOneWidget);
+      expect(find.text('채소 식품군'), findsOneWidget);
+      expect(find.text(split), findsOneWidget, reason: '분리 안내는 한 번뿐이라 그대로');
+    });
+
+    test('repeatedChildTips는 두 번 이상 나온 문장만 고른다', () {
+      expect(
+          repeatedChildTips([
+            {'child_tip': common},
+            {'child_tip': split},
+            {'child_tip': null},
+          ]),
+          isEmpty);
+      expect(
+          repeatedChildTips([
+            {'child_tip': common},
+            {'child_tip': ' $common'},
+            {'child_tip': ''},
+            {'child_tip': ''},
+          ]),
+          {common});
+    });
+
+    test('top3SubLine: 겹친 팁이라도 식품군이 없으면 팁을 두고, 팁도 식품군도 없으면 줄을 비운다(#385 리뷰)', () {
+      final rep = {common};
+      expect(top3SubLine({'child_tip': split, 'main_food_group': '채소'}, rep), (split, true));
+      expect(top3SubLine({'child_tip': common, 'main_food_group': '단백질'}, rep), ('단백질 식품군', false));
+      expect(top3SubLine({'child_tip': common, 'main_food_group': null}, rep), (common, true));
+      expect(top3SubLine({'child_tip': common, 'main_food_group': ' '}, rep), (common, true));
+      expect(top3SubLine({'child_tip': null, 'main_food_group': '채소'}, rep), ('채소 식품군', false));
+      expect(top3SubLine({'child_tip': null, 'main_food_group': null}, rep), isNull);
+      expect(top3SubLine({'child_tip': '', 'main_food_group': ''}, rep), isNull);
+      expect(top3SubLine({'child_tip': null, 'main_food_group': 0}, rep), isNull);
+      expect(top3SubLine({'child_tip': common, 'main_food_group': 0}, rep), (common, true));
+    });
+
+    testWidgets('식품군이 없는 후보 줄에 빈 "식품군"만 보이지 않는다(#385 리뷰)', (tester) async {
+      final m = AppModel(await _session(savedJob: 'a1', options: [
+        {'candidate_id': 'c1', 'name': '새우 두부 계란찜', 'is_new': true, 'child_tip': common, 'main_food_group': '단백질'},
+        {'candidate_id': 'c2', 'name': '호박 고구마 스프', 'is_new': true, 'child_tip': common, 'main_food_group': null},
+        {'candidate_id': 'c3', 'name': '두부 채소 카레', 'is_new': true, 'child_tip': null},
+      ]));
+      addTearDown(m.dispose);
+      await _pumpPhone(tester, m);
+
+      expect(tester.takeException(), isNull);
+      expect(find.text(' 식품군'), findsNothing);
+      expect(find.text('식품군'), findsNothing);
+      expect(find.text('단백질 식품군'), findsOneWidget); // 겹친 팁 → 식품군
+      expect(find.text(common), findsOneWidget, reason: '식품군이 없는 c2는 겹친 팁이라도 그대로 둔다');
+    });
+  });
+
+  testWidgets('기본값에서는 부모 홈에 \'+ 반찬 찾기\'를 숨긴다(#354, 12/14 제출 시연)', (tester) async {
+    expect(recipeSearchEnabled, isFalse);
+    final model = AppModel(await _session(savedJob: 'a1'));
+    addTearDown(model.dispose);
+    await _pumpPhone(tester, model);
+    expect(find.text('소고기 채소 꼬치구이'), findsOneWidget);
+    expect(find.text('+ 반찬 찾기'), findsNothing);
+  });
+
+  testWidgets('로그인 부모 홈의 \'추천 메뉴 더 보기\'는 스위치를 켠 빌드에서만 보인다(#360, 12/14 제출 시연)', (tester) async {
+    expect(menuMoreLiveEnabled, isFalse);
+    final model = AppModel(await _session(savedJob: 'a1'));
+    addTearDown(model.dispose);
+    await _pumpPhone(tester, model);
+    expect(find.text('소고기 채소 꼬치구이'), findsOneWidget);
+    expect(find.text('추천 메뉴 더 보기'), findsNothing);
+  });
+
+  testWidgets('스위치를 켜면 로그인 부모 홈에 \'추천 메뉴 더 보기\'가 보인다(제출 이후 격리 앱 확인용)', (tester) async {
+    menuMoreLiveEnabled = true;
+    addTearDown(() => menuMoreLiveEnabled = false);
+    final model = AppModel(await _session(savedJob: 'a1'));
+    addTearDown(model.dispose);
+    await _pumpPhone(tester, model);
+    expect(find.text('추천 메뉴 더 보기'), findsOneWidget);
+  });
 
   for (final outcome in ['detail', 'empty', 'error']) {
     testWidgets('레시피 검색 $outcome 후에도 A4 후보 순서와 선택을 유지한다', (tester) async {
+      // 제출 이후 격리 앱 확인용 스위치를 켠 경우
+      recipeSearchEnabled = true;
+      addTearDown(() => recipeSearchEnabled = false);
       var submissions = 0;
       final session = await _session(
         savedJob: 'a1',
@@ -233,6 +363,24 @@ void main() {
     final p = _para(tester, '아이 몫 · $_c009');
     expect(p.maxLines, isNull);
     expect(p.didExceedMaxLines, isFalse);
+  });
+
+  testWidgets('홈의 장보기를 누르면 장보기 화면으로 옮겨 "장보기는 준비 중이에요"를 보여 주고, 뒤로 가면 홈으로 돌아온다', (tester) async {
+    final m = AppModel(await _session(plan: _plan(_c009)));
+    addTearDown(m.dispose);
+    await _pumpPhone(tester, m);
+
+    final cart = find.byWidgetPredicate((w) => w is Tap && w.label == '장보기');
+    await tester.ensureVisible(cart);
+    await tester.tap(cart);
+    await tester.pumpAndSettle();
+    expect(find.text('장보기는 준비 중이에요'), findsOneWidget);
+    expect(find.text('오늘 저녁으로 정했어요'), findsNothing);
+
+    await tester.tap(find.byWidgetPredicate((w) => w is IconTap && w.label == '뒤로'));
+    await tester.pumpAndSettle();
+    expect(find.text('장보기는 준비 중이에요'), findsNothing);
+    expect(find.text('오늘 저녁으로 정했어요'), findsOneWidget);
   });
 
   testWidgets('승인 후 요약에서 child_tip이 null이면 아이 몫 줄이 없다', (tester) async {

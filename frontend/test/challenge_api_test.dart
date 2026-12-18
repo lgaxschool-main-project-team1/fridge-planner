@@ -140,6 +140,28 @@ void main() {
       expect(c.picking, isFalse);
     });
 
+    // 시작한 날(KST)에는 잘못 고른 채소를 바꿀 수 있다(R5 승인 2026-12-14). 서버도 같은 날만 허용한다.
+    test('keep이어도 오늘 시작한 도전이면 채소를 바꿀 수 있다', () async {
+      final now = DateTime.now().toUtc().add(const Duration(hours: 9));
+      final today = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+      final api = apiWith(MockClient((req) async => _json(_overview(
+            current: {'vegetable': '브로콜리', 'start_date': today, 'previous_vegetables': <String>[], 'version': 3},
+            version: 3,
+            status: 'keep',
+            statusVeg: '브로콜리',
+          ))));
+      final c = ChallengeStore(demo: false, api: api, hid: 'hid');
+      await c.load();
+      expect(c.startedToday, isTrue);
+      expect(c.canRepick, isTrue);
+      c.beginRepick();
+      expect(c.picking, isTrue);
+      final byId = {for (final v in c.liveVeggies) v.id: v};
+      expect(byId['broccoli']!.selectable, isFalse);
+      c.cancelRepick();
+      expect(c.picking, isFalse);
+    });
+
     test('current_invalid면 다시 고르기에서 지금 채소는 고를 수 없게 표시한다', () async {
       final api = apiWith(MockClient((req) async => _json(_overview(
             current: {'vegetable': '브로콜리', 'start_date': '2026-11-30', 'previous_vegetables': <String>[], 'version': 3},

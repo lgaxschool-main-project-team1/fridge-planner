@@ -2,6 +2,9 @@ from contextlib import nullcontext
 from datetime import date
 from unittest.mock import Mock
 
+import pytest
+
+from app.db.households.consents import ServiceConsentRequired
 from app.db.households.meal_source import MealSource
 from app.tools import menu_context
 
@@ -11,18 +14,46 @@ SOURCE = "neis:B10:1234567"
 TODAY = "2026-12-01"
 
 
+@pytest.fixture(autouse=True)
+def service_consent(monkeypatch):
+    guard = Mock()
+    monkeypatch.setattr(menu_context, "require_service_consent", guard)
+    monkeypatch.setattr(menu_context, "read_confirmed_menus", Mock(return_value={"C001": 3}))
+    return guard
+
+
+def test_context_does_not_read_profile_or_child_ids_after_revocation(monkeypatch, service_consent):
+    connection = Mock()
+    monkeypatch.setattr(menu_context, "open_mysql", lambda: nullcontext(connection))
+    service_consent.side_effect = ServiceConsentRequired
+    profile = Mock()
+    children = Mock()
+    monkeypatch.setattr(menu_context, "read_profile_menu_snapshot", profile)
+    monkeypatch.setattr(menu_context, "read_recommendation_child_ids", children)
+
+    with pytest.raises(ServiceConsentRequired):
+        menu_context.build_menu_context(HOUSEHOLD, TODAY, conditions={})
+
+    service_consent.assert_called_once_with(connection.cursor.return_value, HOUSEHOLD, lock=True)
+    profile.assert_not_called()
+    children.assert_not_called()
+
+
 def test_menu_context_refreshes_allergies_and_excludes_today_from_history(monkeypatch):
-    connection = object()
+    connection = Mock()
     monkeypatch.setattr(menu_context, "open_mysql", lambda: nullcontext(connection))
 
     profile = Mock(
-        return_value={
-            "allergy_status": "unknown",
-            "allergies": [],
-            "servings": {"adults": 1, "children": 2},
-        }
+        return_value=(
+            7,
+            {
+                "allergy_status": "unknown",
+                "allergies": [],
+                "servings": {"adults": 1, "children": 2},
+            },
+        )
     )
-    monkeypatch.setattr(menu_context, "read_profile_menu_conditions", profile)
+    monkeypatch.setattr(menu_context, "read_profile_menu_snapshot", profile)
 
     today_lunch = {
         "source_id": SOURCE,
@@ -84,7 +115,11 @@ def test_menu_context_refreshes_allergies_and_excludes_today_from_history(monkey
         start=date(2026, 11, 24),
         end=date(2026, 12, 1),
     )
-    assert result["conditions"] == profile.return_value
+    assert result["conditions"] == {
+        **profile.return_value[1],
+        "confirmed_menus": {"C001": 3},
+        "profile_version": 7,
+    }
     assert result["school_schedules"] == [today_lunch]
     assert result["food_group_counts"] == {"곡류": 1, "채소": 1}
     assert result["favorite_menu_ids"] == ["favorite-1"]
@@ -126,10 +161,10 @@ def test_profile_ingredient_excludes_reviewed_menu(monkeypatch, verified_catalog
 
 
 def test_menu_context_uses_the_saved_photo_source(monkeypatch):
-    connection = object()
+    connection = Mock()
     monkeypatch.setattr(menu_context, "open_mysql", lambda: nullcontext(connection))
     monkeypatch.setattr(
-        menu_context, "read_profile_menu_conditions", lambda *_args, **_kwargs: {"allergies": []}
+        menu_context, "read_profile_menu_snapshot", lambda *_args, **_kwargs: (7, {"allergies": []})
     )
     source = MealSource("daycare", "우리집 어린이집", "photo:우리집 어린이집")
     monkeypatch.setattr(menu_context, "read_recommendation_child_ids", Mock(return_value=[CHILD]))
@@ -161,10 +196,10 @@ def test_menu_context_uses_the_saved_photo_source(monkeypatch):
 
 
 def test_menu_context_loads_every_childs_lunch_for_today(monkeypatch):
-    connection = object()
+    connection = Mock()
     monkeypatch.setattr(menu_context, "open_mysql", lambda: nullcontext(connection))
     monkeypatch.setattr(
-        menu_context, "read_profile_menu_conditions", lambda *_args, **_kwargs: {"allergies": []}
+        menu_context, "read_profile_menu_snapshot", lambda *_args, **_kwargs: (7, {"allergies": []})
     )
     school, daycare = "neis:B10:1234567", "photo:우리 어린이집"
     sibling, cousin = "child-2", "child-3"
@@ -227,12 +262,12 @@ def test_menu_context_loads_every_childs_lunch_for_today(monkeypatch):
 
 
 def test_menu_context_loads_saved_favorites_when_adapter_has_no_override(monkeypatch):
-    connection = object()
+    connection = Mock()
     monkeypatch.setattr(menu_context, "open_mysql", lambda: nullcontext(connection))
     monkeypatch.setattr(
         menu_context,
-        "read_profile_menu_conditions",
-        Mock(return_value={"allergy_status": "unknown", "allergies": []}),
+        "read_profile_menu_snapshot",
+        Mock(return_value=(7, {"allergy_status": "unknown", "allergies": []})),
     )
     monkeypatch.setattr(menu_context, "read_recommendation_child_ids", Mock(return_value=[CHILD]))
     monkeypatch.setattr(menu_context, "read_child_meal_source_ids", Mock(return_value={}))
@@ -247,9 +282,9 @@ def test_menu_context_loads_saved_favorites_when_adapter_has_no_override(monkeyp
 
 
 def test_menu_context_reads_registered_child_history(monkeypatch):
-    connection = object()
+    connection = Mock()
     monkeypatch.setattr(menu_context, "open_mysql", lambda: nullcontext(connection))
-    monkeypatch.setattr(menu_context, "read_profile_menu_conditions", Mock(return_value={}))
+    monkeypatch.setattr(menu_context, "read_profile_menu_snapshot", Mock(return_value=(7, {})))
     monkeypatch.setattr(menu_context, "read_favorite_menus", Mock(return_value=(0, [])))
     monkeypatch.setattr(menu_context, "read_child_meal_source_ids", Mock(return_value={}))
     children = Mock(return_value=[CHILD, "child-2"])
@@ -283,8 +318,8 @@ def test_menu_context_reads_registered_child_history(monkeypatch):
 
 
 def test_menu_context_does_not_read_dinners_without_a_registered_child(monkeypatch):
-    monkeypatch.setattr(menu_context, "open_mysql", lambda: nullcontext(object()))
-    monkeypatch.setattr(menu_context, "read_profile_menu_conditions", Mock(return_value={}))
+    monkeypatch.setattr(menu_context, "open_mysql", lambda: nullcontext(Mock()))
+    monkeypatch.setattr(menu_context, "read_profile_menu_snapshot", Mock(return_value=(7, {})))
     monkeypatch.setattr(menu_context, "read_favorite_menus", Mock(return_value=(0, [])))
     monkeypatch.setattr(menu_context, "read_child_meal_source_ids", Mock(return_value={}))
     monkeypatch.setattr(menu_context, "read_recommendation_child_ids", Mock(return_value=[]))

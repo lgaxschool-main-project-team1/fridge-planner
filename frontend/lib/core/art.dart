@@ -182,6 +182,10 @@ class FoodGroupIcon extends StatelessWidget {
       height: size);
 }
 
+/// 카카오 말풍선 심볼(24×24). 로그인 버튼과 내 가족의 카카오 연동 표시에 쓴다.
+const kakaoSymbol =
+    '<path d="M12 4C7.03 4 3 7.13 3 11c0 2.5 1.68 4.69 4.2 5.93l-.86 3.13c-.08.29.25.52.5.35l3.73-2.47c.47.05.94.08 1.43.08 4.97 0 9-3.13 9-7.02S16.97 4 12 4z" fill="#000"/>';
+
 /// 도전 달력의 채소 그림(40 viewBox).
 class SvgArt extends StatelessWidget {
   const SvgArt(this.inner, {super.key, this.size = 32, this.viewBox = '0 0 40 40'});

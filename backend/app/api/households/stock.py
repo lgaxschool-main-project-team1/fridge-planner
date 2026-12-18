@@ -1,15 +1,18 @@
 """Parent-facing registration for current ingredient availability."""
 
 import logging
+import os
+from contextlib import closing
 from datetime import UTC, datetime
 from decimal import Decimal
 from functools import cache
 from typing import Annotated, Literal
 from unicodedata import normalize
-from uuid import UUID
+from uuid import UUID, uuid5
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, Path, Query, Response
+from botocore.exceptions import BotoCoreError, ClientError
+from fastapi import APIRouter, Depends, File, Form, Header, Path, Query, Response, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pymysql.err import MySQLError
@@ -17,6 +20,8 @@ from pymysql.err import MySQLError
 from app.api.auth import AuthenticatedUser, get_authenticated_user
 from app.api.errors import api_error, documented_errors
 from app.db.connection import open_mysql
+from app.db.households.consents import ServiceConsentRequired, require_service_consent
+from app.db.households.images import read_stored_fridge_key
 from app.db.households.profiles import ProfileForbidden, ProfileNotFound
 from app.db.households.stock import (
     RecipeStockUseUnavailable,
@@ -27,7 +32,16 @@ from app.db.households.stock import (
     read_stock,
     write_stock,
 )
+from app.jobs.creation import IdempotencyConflict, create_job_once
+from app.jobs.dispatch import publish_job
 from app.planning.catalog import load_catalog
+from app.tools.images.storage import photo_s3_client
+from app.tools.stock_video import (
+    MAX_VIDEO_BYTES,
+    MAX_VIDEOS,
+    VIDEO_CONSENT_VERSION,
+    video_object_key,
+)
 
 router = APIRouter(prefix="/v1/households/{hid}/stock", tags=["households"])
 logger = logging.getLogger(__name__)
@@ -104,6 +118,35 @@ class RecipeUseConfirm(BaseModel):
 class RecipeUseReceipt(BaseModel):
     plan_id: UUID
     deductions: list[StockDeduction]
+
+
+class StockScanRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    image_id: UUID
+
+
+class StockScanAccepted(BaseModel):
+    job_id: UUID
+    status: Literal["queued"] = "queued"
+
+
+class StockVideoUploaded(BaseModel):
+    video_id: UUID
+    status: Literal["stored"] = "stored"
+
+
+class StockVideoScanRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    video_ids: Annotated[list[UUID], Field(min_length=1, max_length=MAX_VIDEOS)]
+    video_consent_version: str | None = None
+
+    @model_validator(mode="after")
+    def unique(self):
+        if len(set(self.video_ids)) != len(self.video_ids):
+            raise ValueError("video_ids must be unique")
+        return self
 
 
 class StockList(BaseModel):
@@ -305,3 +348,287 @@ def update_stock(
         return _unavailable()
     response.headers["Cache-Control"] = "no-store"
     return _item(entry, names, datetime.now(UTC))
+
+
+STOCK_SCAN_ROUTE = "/v1/households/{hid}/stock/scans"
+
+
+@router.post(
+    "/scans",
+    status_code=202,
+    response_model=StockScanAccepted,
+    responses=documented_errors(401, 403, 404, 409, 503),
+)
+def start_stock_scan(
+    hid: UUID,
+    request: StockScanRequest,
+    response: Response,
+    user: User,
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+) -> StockScanAccepted | JSONResponse:
+    """Read one stored fridge photo for ingredient suggestions (#329, parent only).
+
+    The job only suggests names; stock changes when the parent saves each
+    ingredient with ``PUT /stock/{ingredient_id}``.
+    """
+    if error := _access_error(str(hid), user):
+        return error
+    assert user is not None
+    # A0 photo registration is off for the 12/14 demo (#352, #338 p.38). Off reads as
+    # "no such route" so the app hides nothing it can still reach.
+    if os.environ.get("ONEEAT_STOCK_SCAN", "").strip().lower() != "on":
+        return api_error(404, "NOT_FOUND", "요청한 경로를 찾을 수 없습니다.", no_store=True)
+    try:
+        request_key = UUID(idempotency_key or "")
+    except ValueError:
+        return api_error(
+            422, "INVALID_IDEMPOTENCY_KEY", "요청 키는 UUID여야 합니다.", no_store=True
+        )
+    if os.environ.get("ONEEAT_JOB_READER") != "mysql":
+        return api_error(
+            503, "JOB_STORE_UNAVAILABLE", "작업 저장소를 사용할 수 없습니다.", no_store=True
+        )
+    payload = {"image_id": str(request.image_id)}
+
+    def prepare_new_job(connection):
+        # Same gate as the dinner plan start: no new photo job without service consent
+        # (#362). The Worker checks again before reading the photo.
+        with closing(connection.cursor()) as cursor:
+            require_service_consent(cursor, str(hid), lock=True)
+        return payload
+
+    try:
+        with open_mysql() as connection:
+            if (
+                read_stored_fridge_key(connection, household_id=hid, image_id=request.image_id)
+                is None
+            ):
+                return api_error(
+                    404, "IMAGE_NOT_FOUND", "냉장고 사진을 찾을 수 없습니다.", no_store=True
+                )
+            job_id, created = create_job_once(
+                connection,
+                household_id=str(hid),
+                created_by=user.user_id,
+                request_path=STOCK_SCAN_ROUTE,
+                idempotency_key=request_key,
+                graph="stock_scan",
+                request_payload=payload,
+                prepare_new_job=prepare_new_job,
+            )
+    except ServiceConsentRequired:
+        return api_error(
+            403, "SERVICE_CONSENT_REQUIRED", "서비스 이용 동의가 필요합니다.", no_store=True
+        )
+    except IdempotencyConflict:
+        return api_error(
+            409,
+            "IDEMPOTENCY_CONFLICT",
+            "같은 요청 키에 다른 입력을 사용할 수 없습니다.",
+            no_store=True,
+        )
+    except (MySQLError, OSError):
+        logger.exception("Stock scan job store unavailable")
+        return api_error(503, "JOB_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True)
+    if created:
+        try:
+            publish_job(job_id)
+        except Exception as error:
+            # The queued job is committed; dispatch recovery republishes it.
+            logger.warning(
+                "stock scan dispatch deferred job_id=%s exception_type=%s",
+                job_id,
+                type(error).__name__,
+            )
+    response.headers["Cache-Control"] = "no-store"
+    return StockScanAccepted(job_id=UUID(job_id))
+
+
+STOCK_VIDEO_ROUTE = "/v1/households/{hid}/stock/video-scans"
+_VIDEO_NAMESPACE = UUID("6f1d4a52-5c3e-4b8e-9d0a-2b7c1e5f8a31")
+
+
+def _video_enabled() -> bool:
+    # #125 (가) fridge video import; off reads as "no such route" like the photo scan.
+    return os.environ.get("ONEEAT_STOCK_VIDEO", "").strip().lower() == "on"
+
+
+def _looks_like_video(head: bytes) -> bool:
+    """MP4/MOV (ISO base media): the first box is ``ftyp``. Decoding happens in the Worker."""
+    return len(head) >= 12 and head[4:8] == b"ftyp"
+
+
+def _video_consent_required() -> JSONResponse:
+    return api_error(
+        403,
+        "VIDEO_CONSENT_REQUIRED",
+        "영상 외부 처리 안내를 확인하고 동의해 주세요.",
+        no_store=True,
+    )
+
+
+@router.post(
+    "/videos",
+    status_code=201,
+    response_model=StockVideoUploaded,
+    responses=documented_errors(401, 403, 404, 413, 415, 503),
+)
+def upload_stock_video(
+    hid: UUID,
+    response: Response,
+    user: User,
+    file: Annotated[UploadFile, File()],
+    video_consent_version: Annotated[str | None, Form()] = None,
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+) -> StockVideoUploaded | JSONResponse:
+    """Store one fridge video privately for ``POST /stock/video-scans`` (#125 (가), parent only).
+
+    The original is deleted by the Worker after the read. The same key stores the same
+    ``video_id`` again, so a retried upload does not leave a second copy.
+    """
+    if error := _access_error(str(hid), user):
+        return error
+    assert user is not None
+    if not _video_enabled():
+        return api_error(404, "NOT_FOUND", "요청한 경로를 찾을 수 없습니다.", no_store=True)
+    try:
+        request_key = UUID(idempotency_key or "")
+    except ValueError:
+        return api_error(
+            422, "INVALID_IDEMPOTENCY_KEY", "요청 키는 UUID여야 합니다.", no_store=True
+        )
+    bucket = os.environ.get("ONEEAT_PHOTO_BUCKET", "").strip()
+    if not bucket:
+        return api_error(
+            503, "VIDEO_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True
+        )
+    if video_consent_version != VIDEO_CONSENT_VERSION:
+        return _video_consent_required()
+    data = file.file.read(MAX_VIDEO_BYTES + 1)
+    if len(data) > MAX_VIDEO_BYTES:
+        return api_error(413, "VIDEO_TOO_LARGE", "영상은 50MB까지 올릴 수 있어요.", no_store=True)
+    if not _looks_like_video(data[:12]):
+        return api_error(415, "UNSUPPORTED_VIDEO", "mp4·mov 영상만 올릴 수 있어요.", no_store=True)
+    try:
+        with open_mysql() as connection, closing(connection.cursor()) as cursor:
+            require_service_consent(cursor, str(hid))
+    except ServiceConsentRequired:
+        return api_error(
+            403, "SERVICE_CONSENT_REQUIRED", "서비스 이용 동의가 필요합니다.", no_store=True
+        )
+    except (MySQLError, OSError):
+        return _unavailable()
+    video_id = uuid5(_VIDEO_NAMESPACE, f"{hid}:{request_key}")
+    try:
+        photo_s3_client().put_object(
+            Bucket=bucket,
+            Key=video_object_key(str(hid), str(video_id)),
+            Body=data,
+            ContentType="video/mp4",
+            CacheControl="private, no-store",
+        )
+    except (BotoCoreError, ClientError, OSError) as error:
+        logger.error("stock video upload unavailable exception_type=%s", type(error).__name__)
+        return api_error(
+            503, "VIDEO_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True
+        )
+    response.headers["Cache-Control"] = "no-store"
+    return StockVideoUploaded(video_id=video_id)
+
+
+@router.post(
+    "/video-scans",
+    status_code=202,
+    response_model=StockScanAccepted,
+    responses=documented_errors(401, 403, 404, 409, 503),
+)
+def start_stock_video_scan(
+    hid: UUID,
+    request: StockVideoScanRequest,
+    response: Response,
+    user: User,
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+) -> StockScanAccepted | JSONResponse:
+    """Read the uploaded videos in order for in/out suggestions (#125 (가), parent only).
+
+    The job only suggests; stock changes when the parent saves each ingredient with
+    ``PUT /stock/{ingredient_id}``.
+    """
+    if error := _access_error(str(hid), user):
+        return error
+    assert user is not None
+    if not _video_enabled():
+        return api_error(404, "NOT_FOUND", "요청한 경로를 찾을 수 없습니다.", no_store=True)
+    try:
+        request_key = UUID(idempotency_key or "")
+    except ValueError:
+        return api_error(
+            422, "INVALID_IDEMPOTENCY_KEY", "요청 키는 UUID여야 합니다.", no_store=True
+        )
+    if os.environ.get("ONEEAT_JOB_READER") != "mysql":
+        return api_error(
+            503, "JOB_STORE_UNAVAILABLE", "작업 저장소를 사용할 수 없습니다.", no_store=True
+        )
+    bucket = os.environ.get("ONEEAT_PHOTO_BUCKET", "").strip()
+    video_ids = [str(video_id) for video_id in request.video_ids]
+    if request.video_consent_version != VIDEO_CONSENT_VERSION:
+        return _video_consent_required()
+    payload = {"video_ids": video_ids, "video_consent_version": VIDEO_CONSENT_VERSION}
+
+    def prepare_new_job(connection):
+        with closing(connection.cursor()) as cursor:
+            require_service_consent(cursor, str(hid), lock=True)
+        client = photo_s3_client()
+        for video_id in video_ids:
+            client.head_object(Bucket=bucket, Key=video_object_key(str(hid), video_id))
+        return payload
+
+    try:
+        with open_mysql() as connection:
+            job_id, created = create_job_once(
+                connection,
+                household_id=str(hid),
+                created_by=user.user_id,
+                request_path=STOCK_VIDEO_ROUTE,
+                idempotency_key=request_key,
+                graph="stock_video",
+                request_payload=payload,
+                prepare_new_job=prepare_new_job,
+            )
+    except ServiceConsentRequired:
+        return api_error(
+            403, "SERVICE_CONSENT_REQUIRED", "서비스 이용 동의가 필요합니다.", no_store=True
+        )
+    except IdempotencyConflict:
+        return api_error(
+            409,
+            "IDEMPOTENCY_CONFLICT",
+            "같은 요청 키에 다른 입력을 사용할 수 없습니다.",
+            no_store=True,
+        )
+    except ClientError as error:
+        if error.response.get("ResponseMetadata", {}).get("HTTPStatusCode") == 404:
+            return api_error(
+                404, "VIDEO_NOT_FOUND", "냉장고 영상을 찾을 수 없습니다.", no_store=True
+            )
+        return api_error(
+            503, "VIDEO_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True
+        )
+    except BotoCoreError:
+        return api_error(
+            503, "VIDEO_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True
+        )
+    except (MySQLError, OSError):
+        logger.exception("Stock video job store unavailable")
+        return api_error(503, "JOB_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True)
+    if created:
+        try:
+            publish_job(job_id)
+        except Exception as error:
+            logger.warning(
+                "stock video dispatch deferred job_id=%s exception_type=%s",
+                job_id,
+                type(error).__name__,
+            )
+    response.headers["Cache-Control"] = "no-store"
+    return StockScanAccepted(job_id=UUID(job_id))

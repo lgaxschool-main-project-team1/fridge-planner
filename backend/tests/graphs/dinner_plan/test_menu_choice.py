@@ -25,6 +25,8 @@ CANDIDATE = {
     "is_new": False,
     "main_food_group": "grain",
     "child_tip": "카레 가루 넣기 전 아이 몫을 덜어 주세요.",
+    "cooking_confirmed": False,
+    "family_confirmed": True,
     "photo_targets": [{"ingredient_id": "tofu", "name": "두부"}],
     "manual_ingredients": [{"ingredient_id": "soy_sauce", "name": "간장"}],
     "needs_confirmation": [],
@@ -92,6 +94,8 @@ def test_waits_for_menu_choice_with_screen_fields_only():
                 "is_new": False,
                 "child_tip": "카레 가루 넣기 전 아이 몫을 덜어 주세요.",
                 "main_food_group": "grain",
+                "cooking_confirmed": False,
+                "family_confirmed": True,
             }
         ],
         "cannot_cook_option": True,
@@ -216,6 +220,18 @@ class LunchTools(FakeTools):
                 {"menu": "쇠고기양팟국", "food_groups": ["단백질", "채소"]},
             ],
         }
+
+
+@pytest.mark.parametrize(("status", "unchecked"), [("mapping_failed", True), ("ok", False)])
+def test_a4_says_when_the_lunch_overlap_was_not_checked(status, unchecked):
+    class Tools(LunchTools):
+        def build_school_meal(self, schedules, **kw):
+            return {**super().build_school_meal(schedules, **kw), "status": status}
+
+    _, job = start(Tools())
+
+    assert job.status == "waiting"
+    assert job.pending.get("lunch_overlap_unchecked", False) is unchecked
 
 
 def test_confirmed_lunch_groups_reach_a4_and_ranking():

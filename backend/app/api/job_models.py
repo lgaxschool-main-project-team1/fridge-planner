@@ -6,7 +6,9 @@ from typing import Any, Literal
 from pydantic import BaseModel
 
 JobStatus = Literal["queued", "running", "needs_input", "completed", "failed", "expired"]
-JobGraph = Literal["dinner_plan", "meal_record", "school_meal", "monthly_report"]
+JobGraph = Literal[
+    "dinner_plan", "meal_record", "school_meal", "monthly_report", "stock_scan", "stock_video"
+]
 
 
 class JobHistoryItem(BaseModel):

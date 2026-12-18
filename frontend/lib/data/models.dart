@@ -1,5 +1,7 @@
 // 운영 OpenAPI(#222·#223) 스키마를 따른 모델. 알 수 없는 필드는 무시하고 빠진 선택 필드는 null로 둔다.
 
+import 'ingredient_names.dart';
+
 typedef Json = Map<String, dynamic>;
 
 String? _s(Object? v) => v is String ? v : null;
@@ -14,11 +16,13 @@ class MeHousehold {
 }
 
 class Me {
-  Me(this.userId, this.households);
+  Me(this.userId, this.households, {this.kakaoLinked});
   final String userId;
   final List<MeHousehold> households;
+  final bool? kakaoLinked;
   factory Me.fromJson(Json j) => Me('${j['user_id']}',
-      [for (final h in _list(j['households'])) MeHousehold('${h['household_id']}', '${h['role']}')]);
+      [for (final h in _list(j['households'])) MeHousehold('${h['household_id']}', '${h['role']}')],
+      kakaoLinked: j['kakao_linked'] as bool?);
 }
 
 class HouseholdMember {
@@ -202,7 +206,7 @@ class PlanIngredient {
   final num? needMax;
   final bool? presence;
   final bool toBuy;
-  factory PlanIngredient.fromJson(Json j) => PlanIngredient('${j['ingredient_id']}', '${j['name'] ?? j['ingredient_id']}',
+  factory PlanIngredient.fromJson(Json j) => PlanIngredient('${j['ingredient_id']}', ingredientLabel(j['ingredient_id'], j['name']),
       '${j['unit'] ?? ''}', j['need_min'] as num?, j['need_max'] as num?, j['presence'] as bool?, j['to_buy'] == true);
 
   /// 수량이 null이면('약간'·'적당량') 숫자 대신 안내 문구(#211).
@@ -232,11 +236,14 @@ class DinnerPlanDetail {
     required this.version,
     required this.status,
     required this.menuName,
+    this.menuId,
+    this.menuVersion,
     required this.approvedAt,
     this.approvedBy,
     this.checks = const [],
     this.sideDishes = const [],
     this.stockRecipeUseSupported = false,
+    this.ovenPreheatSupported = false,
     required this.childTip,
     required this.challengeVegetable,
     required this.foodGroups,
@@ -252,12 +259,17 @@ class DinnerPlanDetail {
   final int version;
   final String status; // approved | substitute
   final String menuName;
+  /// 승인한 메뉴의 ID·레시피 버전. 대체 상품과 이전 계획에는 없을 수 있다(#457).
+  final String? menuId;
+  final int? menuVersion;
   final DateTime? approvedAt;
   final String? approvedBy;
   /// 재료 확인 결과: (재료 ID, present, without)
   final List<(String, bool?, bool)> checks;
   final List<Json> sideDishes;
   final bool stockRecipeUseSupported;
+  /// 서버가 레시피로 확인한 오븐 사용 메뉴인지. 예열은 이 메뉴에서만 보인다(#124).
+  final bool ovenPreheatSupported;
   final String? childTip;
   final String? challengeVegetable;
   final List<String> foodGroups;
@@ -276,11 +288,14 @@ class DinnerPlanDetail {
       version: _i(j['version']),
       status: '${j['status']}',
       menuName: '${(j['menu'] as Map?)?['name'] ?? ''}',
+      menuId: _s((j['menu'] as Map?)?['menu_id']),
+      menuVersion: ((j['menu'] as Map?)?['version'] as num?)?.toInt(),
       approvedAt: DateTime.tryParse('${j['approved_at']}'),
       approvedBy: _s(j['approved_by']),
       checks: [for (final c in _list(j['ingredient_checks'])) ('${c['ingredient_id']}', c['present'] as bool?, c['without'] == true)],
       sideDishes: _list(j['side_dishes']),
       stockRecipeUseSupported: j['stock_recipe_use_supported'] == true,
+      ovenPreheatSupported: j['oven_preheat_supported'] == true,
       childTip: _s(j['child_tip']),
       challengeVegetable: _s(j['challenge_vegetable']),
       foodGroups: [for (final x in (j['food_groups'] as List? ?? const [])) '$x'],
@@ -300,11 +315,14 @@ class DinnerPlanDetail {
         version: version,
         status: status,
         menuName: menuName,
+        menuId: menuId,
+        menuVersion: menuVersion,
         approvedAt: approvedAt,
         approvedBy: approvedBy,
         checks: checks,
         sideDishes: sideDishes,
         stockRecipeUseSupported: stockRecipeUseSupported,
+        ovenPreheatSupported: ovenPreheatSupported,
         childTip: childTip,
         challengeVegetable: challengeVegetable,
         foodGroups: foodGroups,
@@ -345,6 +363,12 @@ class ChallengeShareCard {
 
   String get progress => '$vegetable · 한 입 맛본 날 $tastedDays일';
   String get message => '$title\n$progress';
+
+  /// 카드를 누르면 여는 웹 페이지. 채소 이름과 맛본 날 수만 담는다(아이 이름·가구 ID 없음).
+  Uri get shareLink => Uri.https('oneeat.duckdns.org', '/share/challenge', {
+        'v': vegetable,
+        'd': '$tastedDays',
+      });
 
   factory ChallengeShareCard.fromJson(Json j) => ChallengeShareCard(
         j['title'] as String,

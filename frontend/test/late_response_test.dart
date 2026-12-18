@@ -364,6 +364,11 @@ void main() {
         }
       }
     });
+    test('급식 메뉴를 분류하지 못한 날은 겹침을 확인하지 못했다고 알린다(#429)', () {
+      expect(lunchReason({'main_food_group': '단백질'}, ok, overlapUnchecked: true),
+          '단백질 식품군을 채워요 · 오늘 급식과 겹치는지는 확인하지 못했어요');
+      expect(lunchReason({'main_food_group': null}, null, overlapUnchecked: true), '오늘 급식과 겹치는지 확인하지 못했어요');
+    });
     test('확인된 식품군 기준으로 안내한다', () {
       expect(lunchReason({'main_food_group': '유제품'}, ok), '점심에 없던 유제품을 채워요');
       expect(lunchReason({'main_food_group': '단백질'}, ok), '단백질 식품군을 채워요 · 저녁엔 유제품도 더해 보세요');

@@ -15,12 +15,23 @@ import '../dinner/plan_screen.dart';
 import '../lunch/lunch_screen.dart';
 import '../family/onboarding_screen.dart';
 import '../jobs/job_runner.dart' show ymd;
+import '../menu_more/menu_more_live.dart';
 import '../menu_more/menu_more_screen.dart';
 import '../recipes/recipe_search_screen.dart';
 import 'home_lunch.dart';
 import 'meal_record_card.dart';
 
 const _wd = ['', '월', '화', '수', '목', '금', '토', '일'];
+
+/// '+ 반찬 찾기' 공개 스위치(#354, 기획서 36쪽). 12/14 제출 시연에서는 숨긴다.
+/// 제출 이후 격리 앱에서 부모 계정으로 확인할 때만 `--dart-define=ONEEAT_RECIPE_SEARCH=true`로 켠다.
+/// 위젯 시험은 이 값을 바꿔 진입 흐름을 검사한다.
+bool recipeSearchEnabled = const bool.fromEnvironment('ONEEAT_RECIPE_SEARCH');
+
+/// 로그인 부모의 '추천 메뉴 더 보기'(서버 메뉴 API) 공개 스위치(#360 지훈님 결정). 12/14 제출 시연에서는 숨긴다.
+/// 제출 이후 격리 앱에서 부모 계정으로 확인할 때만 `--dart-define=ONEEAT_MENU_MORE_LIVE=true`로 켠다.
+/// 시연 모드의 '추천 메뉴 더 보기'는 이 값과 상관없이 그대로 보인다. 위젯 시험은 이 값을 바꿔 검사한다.
+bool menuMoreLiveEnabled = const bool.fromEnvironment('ONEEAT_MENU_MORE_LIVE');
 
 class TodayScreen extends StatelessWidget {
   const TodayScreen({super.key});
@@ -75,7 +86,8 @@ class TodayScreen extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             children: [
-              _LunchCarousel(tomorrow: plan != null),
+              // 오늘 저녁은 오늘 점심과 겹치지 않게 정하므로 늘 오늘(한국 날짜) 점심을 보인다. 날이 바뀌면 그날 점심(12/11 R4 결정)
+              const _LunchCarousel(),
               const SizedBox(height: 16),
               if (d.yesterdayPlan != null && d.yesterdayPlan!.mealRecordJobs.isNotEmpty) ...[
                 SectionHead('어제 저녁 기록 · 오늘 12시까지', size: 17),
@@ -105,7 +117,7 @@ class TodayScreen extends StatelessWidget {
                 if (d.snap?.pendingType == 'choose_menu') ...[const SizedBox(height: 16), const _Top3()],
               ],
               const SizedBox(height: 16),
-              if (!m.isDemo && m.session.isParent && hid != null) ...[
+              if (recipeSearchEnabled && !m.isDemo && m.session.isParent && hid != null) ...[
                 Btn('+ 반찬 찾기',
                     sec: true, height: 48, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                         builder: (_) => RecipeSearchScreen(api: m.session.api, householdId: hid)))),
@@ -166,8 +178,7 @@ class TodayScreen extends StatelessWidget {
 
 /// HTML .lcard — 아이별 점심 급식 캐러셀(무한 넘기기, 점 표시)
 class _LunchCarousel extends StatefulWidget {
-  const _LunchCarousel({required this.tomorrow});
-  final bool tomorrow;
+  const _LunchCarousel();
   @override
   State<_LunchCarousel> createState() => _LunchCarouselState();
 }
@@ -192,7 +203,7 @@ class _LunchCarouselState extends State<_LunchCarousel> {
   Widget _card(BuildContext context, HomeLunch? hl) {
     final m = AppScope.of(context);
     final kids = m.kids;
-    final day = m.today.add(Duration(days: widget.tomorrow ? 1 : 0));
+    final day = m.today;
     final date = ymd(day);
     // 넘겨 보기 전에 모든 아이 급식을 미리 받아 둔다(아이마다 기관이 다를 수 있다)
     if (hl != null) {
@@ -208,11 +219,11 @@ class _LunchCarouselState extends State<_LunchCarousel> {
       child: Column(children: [
         Tap(
           label: '급식 보기',
-          onTap: () => _openLunch(context, kids.isEmpty ? null : kids[cur].id),
+          onTap: () => _openLunch(context, kids.isEmpty ? null : kids[cur].id, day),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(children: [
-              Text('${widget.tomorrow ? '내일' : '오늘'} 점심 급식', style: T.s(15, 22, w: FontWeight.w700)),
+              Text('오늘 점심 급식', style: T.s(15, 22, w: FontWeight.w700)),
               const SizedBox(width: 8),
               SourceBadge(m.isDemo ? SourceKind.mock : SourceKind.live),
               const Spacer(),
@@ -238,7 +249,7 @@ class _LunchCarouselState extends State<_LunchCarousel> {
                     final live = hl?.day(k.id, date);
                     return Tap(
                       label: '${k.name} 급식 보기',
-                      onTap: () => _openLunch(context, k.id),
+                      onTap: () => _openLunch(context, k.id, day),
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
                         child: Row(children: [
@@ -319,9 +330,11 @@ class _LunchCarouselState extends State<_LunchCarousel> {
     );
   }
 
-  Future<void> _openLunch(BuildContext context, String? kidId) async {
+  /// 카드가 보여 준 아이·날짜 그대로 급식 탭을 연다.
+  Future<void> _openLunch(BuildContext context, String? kidId, DateTime day) async {
     final m = AppScope.read(context);
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => AppScope(model: m, child: LunchScreen(kidId: kidId))));
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => AppScope(model: m, child: LunchScreen(kidId: kidId, initialDate: day))));
     // 급식 화면에서 출처를 정하거나 급식을 확인·저장했을 수 있다
     m.homeLunch?.refresh();
   }
@@ -374,16 +387,21 @@ class _Hero extends StatelessWidget {
       final name = '${o['name']}';
       final lunch = s.pending!['lunch_food_groups'] as Map?;
       final lunchOk = lunch?['status'] == 'ok';
+      final unchecked = needsFamilyCheck(o);
+      final lunchChip = unchecked
+          ? (lunchOk ? '오늘 점심 반영' : '급식 정보 없음')
+          : (lunchOk ? '오늘 점심 반영 · 알레르기 확인' : '알레르기 확인 · 급식 정보 없음');
       return _HeroShell(
-        eyebrow: '추천 ${idx + 1}순위',
+        eyebrow: unchecked ? '확인 필요 후보 ${idx + 1}' : '추천 ${idx + 1}순위',
         title: name,
-        sub: _why(o, lunch),
+        sub: lunchReason(o, lunch, overlapUnchecked: s.pending!['lunch_overlap_unchecked'] == true),
         plate: paletteFor(name),
+        // '확인 필요 후보'·'○○ 중심'·'조리 확인 전' 칩은 설명이 많아 큰 카드에서는 보이지 않는다.
+        // 확인 필요 여부는 위 제목('확인 필요 후보 N'), TOP 3 줄의 칩, 승인 전 확인 단계로 알린다.
         chips: [
-          if (o['main_food_group'] != null) Pill('${o['main_food_group']} 중심', kind: ChipKind.fresh, height: 24, fontSize: 11),
           Pill(o['is_new'] == true ? '새 메뉴' : '익숙한 메뉴', kind: ChipKind.white, height: 24, fontSize: 11),
           // 급식 비교는 확인된 점심이 있을 때만 말한다(실제·미확인 구분)
-          Pill(lunchOk ? '오늘 점심 반영 · 알레르기 확인' : '알레르기 확인 · 급식 정보 없음', kind: ChipKind.white, height: 24, fontSize: 11),
+          Pill(lunchChip, kind: ChipKind.white, height: 24, fontSize: 11),
         ],
         stepper: true,
         cta: s.pending!['side_selection'] == true ? '이 메뉴 고르고 반찬 담기' : '이 메뉴로 준비하기',
@@ -448,8 +466,6 @@ class _Hero extends StatelessWidget {
     );
   }
 
-  String _why(Json o, Map? lunch) => lunchReason(o, lunch);
-
   String _stageTitle(JobSnapshot s) => switch (s.pendingType) {
         'submit_fridge_image' || 'confirm_ingredients' => '재료를 확인해 주세요',
         'choose_sides' => '곁들일 반찬을 담아 보세요',
@@ -494,8 +510,12 @@ class _SkipChallengeChip extends StatelessWidget {
 
 /// 추천 이유 한 줄. 점심 식품군 안내(lunch_food_groups)는 식품군 정보일 뿐 급식 겹침 검증 결과가 아니므로
 /// '겹치지 않아요'를 말하지 않고, 확인된 식품군 기준으로만 안내한다(state §6, PR #232 리뷰).
-String lunchReason(Json o, Map? lunch) {
+/// 급식 메뉴를 하나도 분류하지 못한 날([overlapUnchecked])은 겹침을 확인하지 못했다고 먼저 알린다(#429).
+String lunchReason(Json o, Map? lunch, {bool overlapUnchecked = false}) {
   final g = o['main_food_group'] as String?;
+  if (overlapUnchecked) {
+    return g == null ? '오늘 급식과 겹치는지 확인하지 못했어요' : '$g 식품군을 채워요 · 오늘 급식과 겹치는지는 확인하지 못했어요';
+  }
   final add = [for (final x in (lunch?['to_add'] as List? ?? const [])) '$x'];
   if (lunch?['status'] != 'ok') {
     return g == null ? '급식 정보가 없어 겹침은 확인하지 못했어요' : '$g 식품군을 채워요 · 급식 정보는 없어요';
@@ -525,6 +545,41 @@ int visibleCandidateIndex(List<Json> opts, String? selected) {
 
 /// 아이 몫 안내(child_tip)가 있는지. 분리 판단 대기 메뉴·아이 없는 가구는 null로 온다(#309).
 bool _hasTip(Object? tip) => tip != null && '$tip'.trim().isNotEmpty;
+
+/// 팀 데이터 검수만 마치고 실제 조리 확인은 아직인 후보. 서버가 `cooking_confirmed: false`로 줄 때만 표시한다.
+/// 값이 없으면(배포 전부터 기다리던 작업 등) 표시하지 않는다(#375 R6·R5).
+bool cookingUnconfirmed(Map o) => o['cooking_confirmed'] == false;
+
+/// 이 가구의 확인을 마치지 않은 '확인 필요 후보'(#386). [cookingUnconfirmed]와 달리 `family_confirmed`가
+/// `true`일 때만 일반 추천이고, `false`이거나 값이 없어도 확인 필요로 표시한다(API 명세).
+bool needsFamilyCheck(Map o) => o['family_confirmed'] != true;
+
+const familyCheckLabel = '확인 필요 후보';
+
+/// TOP 3에서 두 후보 이상이 같은 아이 몫 문장을 쓰면 그 문장들. 공통 기본 문구라 후보를 구분하지 못하므로
+/// 그 후보 줄은 식품군 한 줄로 보이고, 문장은 메뉴를 고른 뒤 계획 화면에서 보인다(#375 R3 제안).
+/// 메뉴마다 다른 분리 안내(예: 고추는 어른 그릇에만)는 겹치지 않으므로 그대로 보인다.
+Set<String> repeatedChildTips(List<Map> opts) {
+  final count = <String, int>{};
+  for (final o in opts) {
+    if (_hasTip(o['child_tip'])) count.update('${o['child_tip']}'.trim(), (n) => n + 1, ifAbsent: () => 1);
+  }
+  return {for (final e in count.entries) if (e.value >= 2) e.key};
+}
+
+/// TOP 3 후보 이름 아래 한 줄: (문장, 아이 몫 안내인지). 보일 것이 없으면 null(줄을 비운다).
+/// - 다른 후보와 겹치지 않는 아이 몫 안내는 그대로 보인다.
+/// - 안내가 없거나 겹치면 '{식품군} 식품군'. 겹쳤는데 식품군이 없으면 안내를 그대로 둔다(빈 '식품군'만 보이지 않게, #385 리뷰).
+(String, bool)? top3SubLine(Map o, Set<String> repeated) {
+  final tip = o['child_tip'];
+  // 문자열이 아닌 값(예전에 저장된 대기 화면의 0 등)은 식품군이 없는 것으로 본다(#388 R6 리뷰).
+  final g = o['main_food_group'];
+  final group = g is String ? g.trim() : '';
+  final hasTip = _hasTip(tip);
+  if (hasTip && (!repeated.contains('$tip'.trim()) || group.isEmpty)) return ('$tip', true);
+  if (group.isNotEmpty) return ('$group 식품군', false);
+  return null;
+}
 
 void openFlow(BuildContext context) => Navigator.of(context)
     .push(MaterialPageRoute(builder: (_) => AppScope(model: AppScope.read(context), child: const DinnerFlowScreen())));
@@ -678,8 +733,23 @@ class _Top3 extends StatelessWidget {
     final opts = [for (final o in (s.pending!['options'] as List? ?? const [])) Json.from(o as Map)];
     final sel = opts.isEmpty ? null : '${opts[visibleCandidateIndex(opts, d.selectedCandidate)]['candidate_id']}';
     final challenge = s.pending!['challenge_status'] as Map?;
-    // 시연 모드: 새 화면 디자인 v12의 '추천 메뉴 더 보기'(메뉴 담기 흐름). 배지는 도전 안내 줄 오른쪽으로 옮긴다.
-    final more = m.backend.isMock;
+    final repeated = repeatedChildTips(opts);
+    // 새 화면 디자인 v12의 '추천 메뉴 더 보기'(메뉴 담기 흐름). 배지는 도전 안내 줄 오른쪽으로 옮긴다.
+    // 시연은 가상 메뉴, 로그인은 서버 메뉴 API(#336, 부모만 조회 가능하므로 구성원에게는 숨긴다).
+    // 로그인 부모용은 12/14 제출 시연에서 숨긴다(#360 지훈님 결정). 스위치를 켠 빌드에서만 보인다.
+    final mock = m.backend.isMock;
+    final more = mock || (menuMoreLiveEnabled && m.session.isParent);
+    // '추천 메뉴 더 보기'를 켠 빌드에서도 같은 제목과 승인 조건 안내를 쓴다(#411).
+    final title = opts.every(needsFamilyCheck)
+        ? '$familyCheckLabel ${opts.length}개'
+        : opts.length >= 3
+            ? '추천 메뉴 TOP 3'
+            : '추천 메뉴 ${opts.length}개';
+    final checkHint = !opts.any(needsFamilyCheck)
+        ? null
+        : opts.every(needsFamilyCheck)
+            ? '아직 일반 추천이 없어요. 메뉴를 고르면 승인 전에 확인할 항목을 안내해 드려요.'
+            : '메뉴를 고르면 승인 전에 확인할 항목을 안내해 드려요.';
     return CardBox(
       padding: EdgeInsets.fromLTRB(20, more ? 11 : 20, 20, 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -687,13 +757,14 @@ class _Top3 extends StatelessWidget {
           Row(children: [
             // Flexible+Spacer는 남는 폭을 반씩 나눠 제목이 잘린다: 제목이 남는 폭을 모두 쓰게 Expanded로 둔다.
             Expanded(
-              child: Text(opts.length >= 3 ? '추천 메뉴 TOP 3' : '추천 메뉴 ${opts.length}개',
+              child: Text(title,
                   maxLines: 1, overflow: TextOverflow.ellipsis, style: T.s(17, 25.5, w: FontWeight.w700)),
             ),
             Tap(
               label: '추천 메뉴 더 보기',
               excludeChild: true,
-              onTap: () => openMenuMore(context),
+              onTap: () => openMenuMore(context,
+                  create: mock ? null : () => LiveMenuStore(m.session.api, m.session.householdId!)),
               child: SizedBox(
                 height: 44,
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -709,15 +780,17 @@ class _Top3 extends StatelessWidget {
                   maxLines: 1, overflow: TextOverflow.ellipsis, style: T.c12m),
             ),
             const SizedBox(width: 6),
-            const SourceBadge(SourceKind.mock),
+            SourceBadge(mock ? SourceKind.mock : SourceKind.live),
           ]),
+          if (checkHint != null) Text(checkHint, style: T.c12m),
         ] else ...[
           Row(children: [
-            Text(opts.length >= 3 ? '추천 메뉴 TOP 3' : '추천 메뉴 ${opts.length}개', style: T.s(17, 25.5, w: FontWeight.w700)),
+            Text(title, style: T.s(17, 25.5, w: FontWeight.w700)),
             const Spacer(),
             SourceBadge(m.backend.isMock ? SourceKind.mock : SourceKind.live),
           ]),
           if (challenge != null) ...[const SizedBox(height: 4), Text(_challengeLine(challenge), style: T.c12m)],
+          if (checkHint != null) ...[const SizedBox(height: 4), Text(checkHint, style: T.c12m)],
         ],
         const SizedBox(height: 8),
         for (var i = 0; i < opts.length; i++)
@@ -739,11 +812,19 @@ class _Top3 extends StatelessWidget {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('${opts[i]['name']}', style: T.s(17, 25, w: FontWeight.w600)),
+                    // 일반 추천과 확인 필요 후보를 목록에서도 구분한다(#386). '조리 확인 전'은 보이지 않는다.
+                    if (needsFamilyCheck(opts[i]))
+                      const Padding(
+                        padding: EdgeInsets.only(top: 2, bottom: 4),
+                        child: Pill(familyCheckLabel, kind: ChipKind.warn, height: 22, fontSize: 11),
+                      ),
                     // 아이 몫 안내는 덜어 낼 시점을 알려 주는 문장이라 자르지 않는다(승인 화면과 같은 문장, #309 R2 확인).
-                    // 안내가 없을 때의 식품군 표시만 한 줄로 둔다.
-                    _hasTip(opts[i]['child_tip'])
-                        ? Text('${opts[i]['child_tip']}', style: T.c13m)
-                        : Text('${opts[i]['main_food_group'] ?? ''} 식품군', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.c13m),
+                    // 식품군 표시만 한 줄로 둔다. 보일 것이 없으면 줄을 비운다(#385 리뷰).
+                    ...switch (top3SubLine(opts[i], repeated)) {
+                      (final text, true) => [Text(text, style: T.c13m)],
+                      (final text, false) => [Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.c13m)],
+                      null => const <Widget>[],
+                    },
                   ]),
                 ),
                 const SizedBox(width: 8),
@@ -858,17 +939,46 @@ class _QuickMenu extends StatelessWidget {
   void _tap(BuildContext context, String what) {
     switch (what) {
       case '장보기':
-        final buy = plan?.toBuy ?? const [];
-        showToast(buy.isEmpty
-            ? '부족한 재료가 없어요. 장보기 연결은 준비 중이에요(#112)'
-            : '사야 할 재료: ${buy.join(', ')} · 장보기 연결은 준비 중이에요(#112)');
+        // 장보기 외부 연결(#112)은 준비 중이라 안내 화면으로 옮긴다. 사야 할 재료는 승인한 계획 화면에서 본다.
+        Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const _ShoppingComingSoon()));
       case '오븐 예열':
-        showToast(plan == null ? '승인된 계획이 있을 때 예열할 수 있어요' : 'LG 가상 오븐 예열은 연동 준비 중이에요(#113)');
+        final m = AppScope.read(context);
+        final p = plan;
+        if (m.isDemo) {
+          showToast('시연 모드에서는 오븐에 요청하지 않아요. 로그인하면 쓸 수 있어요');
+        } else if (p == null) {
+          showToast('오늘 저녁을 정하면 예열할 수 있어요');
+        } else if (!p.ovenPreheatSupported) {
+          showToast('오늘 메뉴는 오븐을 쓰지 않아요');
+        } else if (!m.session.isParent) {
+          showToast('오븐 예열은 부모만 요청할 수 있어요');
+        } else {
+          // 오븐은 계획 화면의 예열 카드에서 한 번 더 눌러야 켜진다
+          Navigator.of(context).push(MaterialPageRoute(builder: (_) => AppScope(model: m, child: PlanScreen(plan: p))));
+        }
       default:
         Navigator.of(context)
             .push(MaterialPageRoute(builder: (_) => AppScope(model: AppScope.read(context), child: const LunchScreen())));
     }
   }
+}
+
+/// 홈 '장보기' 버튼으로 여는 준비 중 안내 화면(#112).
+class _ShoppingComingSoon extends StatelessWidget {
+  const _ShoppingComingSoon();
+  @override
+  Widget build(BuildContext context) => const Scaffold(
+        backgroundColor: C.bg,
+        body: SafeArea(
+          child: Column(children: [
+            SubTop('장보기'),
+            Padding(
+              padding: EdgeInsets.fromLTRB(20, 8, 20, 24),
+              child: NoticeCard(title: '장보기는 준비 중이에요'),
+            ),
+          ]),
+        ),
+      );
 }
 
 /// HTML .chal2 — 아이별 한 입 도장(가구 공통 채소, 아이별 기록)

@@ -1,12 +1,21 @@
 // '추천 메뉴 더 보기' 시연 데이터와 상태(새 화면 디자인 v12 HTML의 메뉴 담기 흐름).
-// 시연 모드 전용 가상 데이터다. 서버 메뉴 API(#336)와 연결되기 전까지 화면 흐름만 보여 준다.
+// 시연 모드는 이 가상 데이터를, 로그인(부모)은 서버 메뉴 API(#336)를 쓴다(menu_more_live.dart).
 import 'package:flutter/foundation.dart';
+
+import '../../data/recipe_guide.dart';
+import 'recipe_voice_audio.dart';
 
 /// 재료 한 개. [pantry]는 기본 양념(한 번에 묶어 확인).
 class MoreIng {
-  const MoreIng(this.name, {this.pantry = false});
+  const MoreIng(this.name, {this.pantry = false, this.amount, this.check = const []});
   final String name;
   final bool pantry;
+
+  /// 서버 분량(예: '1~2개'). 시연 데이터에는 없다.
+  final String? amount;
+
+  /// 제품 표시에서 확인할 알레르기 재료(서버 check_allergens)
+  final List<String> check;
 }
 
 class MoreMenu {
@@ -33,7 +42,9 @@ class MoreMenu {
   final String role;
   final String method;
   final String group;
-  final List<MoreIng> ingredients;
+
+  /// 서버 메뉴는 상세를 받은 뒤 채운다(목록에는 재료가 없다).
+  List<MoreIng> ingredients;
 
   /// before(검수 전) | done(검수 완료) | ex(검수 제외). 부모가 검수하면 바뀐다.
   String status;
@@ -57,6 +68,8 @@ class MoreMenu {
   List<(String, bool)> get cookSteps => [
         for (final s in steps) (s, false),
         if (split == 'split' && spicy != null) ('아이 몫을 먼저 덜고, 어른 몫에만 $spicy${_eul(spicy!)} 넣어요', true),
+        // 서버 메뉴는 무엇을 빼는지까지는 아직 모른다: 덜어 두기만 안내한다
+        if (split == 'split' && spicy == null) ('간을 세게 하기 전에 아이 몫을 먼저 덜어 두세요', true),
       ];
 }
 
@@ -184,6 +197,48 @@ class MenuMoreStore extends ChangeNotifier {
 
   final List<MoreMenu> menus;
 
+  /// 서버 메뉴 API를 쓰는지(로그인 부모). 시연이면 false.
+  bool get live => false;
+
+  /// 조리법 칩과 필터 묶음(서버는 서버 분류 값을 쓴다)
+  List<String> get methods => moreMethods[tab]!;
+  Map<String, List<String>> get filterGroups => moreFilterGroups[tab]!;
+
+  /// 목록 위 한 줄 안내(서버: 기본 메뉴만·분류 전 서버 등)
+  String? get notice => null;
+  bool get loading => false;
+  bool get canLoadMore => false;
+  Future<void> loadMore() async {}
+  Future<void> retry() async {}
+
+  /// 메뉴가 없을 때 문구(서버: 알레르기 미입력 등 상태별)
+  String get emptyText => searching ? '조건에 맞는 메뉴가 없어요' : '메뉴가 없어요';
+  String get countText => '${shown.length}개 메뉴${hiddenCount > 0 ? ' · 아이 몫 분리 판정 전 $hiddenCount개는 숨겼어요' : ''}';
+
+  /// 위 묶음(시연: 추천 이유가 있는 검수 메뉴, 서버: 가족 확인을 마친 메뉴)
+  bool isTop(MoreMenu x) => x.isRecommended;
+  (String, String) get topHead => ('추천 메뉴', '전에 검수한 메뉴 중에서 골랐어요');
+
+  /// 상세(재료) 준비. 시연 데이터는 이미 있다.
+  Future<void> ensureDetail(MoreMenu x) async {}
+
+  RecipeGuide recipeGuide(MoreMenu menu) => RecipeGuide(
+        steps: [for (final step in menu.steps) RecipeGuideStep(step)],
+      );
+
+  /// 서버가 만든 단계 음성. 시연 메뉴는 없다(기기 목소리로 읽는다).
+  RecipeStepAudio? stepAudio(MoreMenu menu) => null;
+
+  /// 검수를 저장한다. 실패하면 안내 문구, 성공하면 null.
+  Future<String?> confirm(MoreMenu x) async {
+    markReviewed(x);
+    return null;
+  }
+
+  /// 조건이 바뀌었다(서버는 목록을 다시 받는다)
+  @protected
+  void conditionsChanged() => notifyListeners();
+
   /// 메인을 담을 때 '어울리는 사이드' 시트를 자동으로 열지. 기본은 끔:
   /// 12/14 제출 시연에서 반찬 담기는 후속으로 둔다(#339 R5 결정 3번). 제출 뒤 #349 흐름에 맞춰 다시 켠다.
   final bool sideSheet;
@@ -212,34 +267,65 @@ class MenuMoreStore extends ChangeNotifier {
     method = null;
     filters.clear();
     query = '';
-    notifyListeners();
+    conditionsChanged();
   }
 
   void setQuery(String q) {
     query = q;
-    notifyListeners();
+    conditionsChanged();
+  }
+
+  /// 메인 탭 결과가 없을 때 사이드 탭으로 옮기는 안내(#456). 검색어·조리법·같은 이름의 필터는 그대로 둔다.
+  /// 결과가 없는 이유가 가족 조건·오류면(두 탭 모두 같음) 안내하지 않는다.
+  String? get sideHint {
+    if (tab != 'main' || loading || shown.isNotEmpty || !searching || !emptyBySearch) return null;
+    final m = method;
+    if (m == null) return '사이드 탭에서도 찾아볼 수 있어요';
+    // 사이드 탭에 같은 조리법이 없으면 옮겨도 찾을 수 없다
+    return sideMethods.contains(m) ? '사이드 탭에서 $m${_eul(m)} 찾아볼 수 있어요' : null;
+  }
+
+  /// 사이드 탭의 조리법 목록
+  List<String> get sideMethods => moreMethods['side']!;
+
+  /// 결과가 없는 이유가 검색 조건뿐인지(서버 오류·가족 조건이 아님)
+  bool get emptyBySearch => true;
+
+  /// 검색 조건을 들고 다른 탭으로 옮긴다
+  void moveTab(String t) {
+    if (t == tab) return;
+    final keepMethod = method;
+    final keep = [for (final vs in filters.values) ...vs];
+    tab = t;
+    method = keepMethod != null && methods.contains(keepMethod) ? keepMethod : null;
+    filters.clear();
+    for (final e in filterGroups.entries) {
+      final vs = [for (final v in e.value) if (keep.contains(v)) v];
+      if (vs.isNotEmpty) filters[e.key] = vs;
+    }
+    conditionsChanged();
   }
 
   void toggleMethod(String? v) {
     method = v != null && method == v ? null : v;
-    notifyListeners();
+    conditionsChanged();
   }
 
   void toggleFilter(String group, String v) {
     final s = filters[group] ??= [];
     s.contains(v) ? s.remove(v) : s.add(v);
-    notifyListeners();
+    conditionsChanged();
   }
 
   void clearFilters() {
     filters.clear();
-    notifyListeners();
+    conditionsChanged();
   }
 
   /// 한 묶음(예: 주재료)만 비운다: 묶음별 필터 시트의 '초기화'
   void clearGroup(String group) {
     filters.remove(group);
-    notifyListeners();
+    conditionsChanged();
   }
 
   bool _match(MoreMenu x) {

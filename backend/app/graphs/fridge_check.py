@@ -438,6 +438,9 @@ def add_fridge_check_nodes(builder: StateGraph, tools: FridgeCheckTools, exit_to
         reasons = dict(state["presence_reason"])
         without = list(state["without_ingredient_ids"])
         checks = list(state["ingredient_checks"])
+        # Kept with each check: after A7 the plan lists the new menu's ingredients,
+        # so the screen cannot look the earlier menu's names up there (#328 V1).
+        names = {i["ingredient_id"]: i.get("name") for i in state["required_ingredients"]}
         for item in answer["items"]:
             ingredient_id = item["ingredient_id"]
             if item.get("without") is True:
@@ -456,6 +459,7 @@ def add_fridge_check_nodes(builder: StateGraph, tools: FridgeCheckTools, exit_to
             checks.append(
                 {
                     "ingredient_id": ingredient_id,
+                    **({"name": names[ingredient_id]} if names.get(ingredient_id) else {}),
                     **outcome,
                     "confirmed_by": answer["confirmed_by"],
                     "confirmed_at": answer["confirmed_at"],

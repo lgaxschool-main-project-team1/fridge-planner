@@ -57,6 +57,15 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
         (household_id,),
     )
     cursor.execute(
+        """
+        INSERT INTO household_consent_history
+            (household_id, version, service_use, allergy_sensitive_data, product_improvement,
+             partner_display, changed_by, changed_at, policy_version)
+        VALUES (%s, 1, 1, 0, 0, 0, %s, UTC_TIMESTAMP(6), 'ci')
+        """,
+        (household_id, user_id),
+    )
+    cursor.execute(
         "INSERT INTO household_profile (household_id, version, profile) VALUES (%s, 1, %s)",
         (
             household_id,
@@ -325,6 +334,15 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     cursor.execute(
         "INSERT INTO household (id, display_name) VALUES (%s, 'Approval without children')",
         (empty_household,),
+    )
+    cursor.execute(
+        """
+        INSERT INTO household_consent_history
+            (household_id, version, service_use, allergy_sensitive_data, product_improvement,
+             partner_display, changed_by, changed_at, policy_version)
+        VALUES (%s, 1, 1, 0, 0, 0, %s, UTC_TIMESTAMP(6), 'ci')
+        """,
+        (empty_household, user_id),
     )
 
 substitute_id, invalid_id = str(uuid4()), str(uuid4())
@@ -825,7 +843,7 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
     cursor.execute(
         "INSERT INTO household_consent_history (household_id, version, service_use, allergy_sensitive_data, "
         "product_improvement, partner_display, changed_by, changed_at, policy_version) "
-        "VALUES (%s, 1, 1, 0, 0, 1, %s, UTC_TIMESTAMP(6), 'ci')",
+        "VALUES (%s, 2, 1, 0, 0, 1, %s, UTC_TIMESTAMP(6), 'ci')",
         (household_id, user_id),
     )
     event_id = shopping.request_partner_link(connection, household_id, item["item_id"])

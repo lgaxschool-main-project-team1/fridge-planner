@@ -51,6 +51,8 @@ class Conditions:
     labels: dict[str, frozenset[str]] = field(default_factory=dict)  # valid confirmed only
     invalid_fields: tuple[str, ...] = ()
     facts: dict[str, ProductFacts] = field(default_factory=dict)
+    # Menu ID -> version this family confirmed under its current profile (#386).
+    confirmed_menus: dict[str, int] = field(default_factory=dict)
 
 
 def _label_codes(label: Any) -> frozenset[str] | None:
@@ -171,9 +173,9 @@ def parse(raw: Any, catalog: Catalog) -> Conditions:
             continue
         except allergens.UnknownAllergen:
             pass
-        ingredient_id = catalog.id_for_name(value)
-        if ingredient_id:
-            excluded.add(ingredient_id)
+        ingredient_ids = catalog.family_exclusion_ids(value)
+        if ingredient_ids:
+            excluded.update(ingredient_ids)
         else:
             unresolved_exclusions.append(value)
 
@@ -248,6 +250,7 @@ def parse(raw: Any, catalog: Catalog) -> Conditions:
             else:
                 facts[ingredient_id] = parsed_fact
 
+    confirmed = raw.get("confirmed_menus")  # any other shape counts as no record
     return Conditions(
         avoid=frozenset(avoid),
         excluded_ids=frozenset(excluded),
@@ -262,4 +265,5 @@ def parse(raw: Any, catalog: Catalog) -> Conditions:
         labels=labels,
         invalid_fields=tuple(invalid),
         facts=facts,
+        confirmed_menus=dict(confirmed) if isinstance(confirmed, dict) else {},
     )

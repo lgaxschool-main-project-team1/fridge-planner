@@ -179,6 +179,15 @@ def verify_photo_import() -> None:
             (household, actor),
         )
         cursor.execute(
+            """
+            INSERT INTO household_consent_history
+                (household_id, version, service_use, allergy_sensitive_data, product_improvement,
+                 partner_display, changed_by, changed_at, policy_version)
+            VALUES (%s, 1, 1, 0, 0, 0, %s, UTC_TIMESTAMP(6), 'ci')
+            """,
+            (household, actor),
+        )
+        cursor.execute(
             "INSERT INTO household_profile (household_id, version, profile) VALUES (%s, 1, %s)",
             (
                 household,

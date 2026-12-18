@@ -1,4 +1,6 @@
+import hmac
 from datetime import UTC, datetime, timedelta
+from hashlib import sha256
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -9,6 +11,7 @@ ACCESS_TOKEN_TTL_SECONDS = 900
 _ALGORITHM = "HS256"
 _AUDIENCE = "oneeat-api"
 _TOKEN_TYPE = "at+jwt"
+_REFRESH_ROTATION_LABEL = b"oneeat-refresh-rotation-v1"
 
 
 class InvalidAccessToken(ValueError):
@@ -27,6 +30,10 @@ class AccessTokenService:
     @classmethod
     def from_key_file(cls, path: Path, *, issuer: str) -> "AccessTokenService":
         return cls(path.read_bytes(), issuer=issuer)
+
+    def refresh_rotation_key(self) -> bytes:
+        """A key separate from the JWT signing key, used to derive refresh-token successors."""
+        return hmac.new(self._signing_key, _REFRESH_ROTATION_LABEL, sha256).digest()
 
     def issue(self, user_id: str) -> str:
         user_id = str(UUID(user_id))

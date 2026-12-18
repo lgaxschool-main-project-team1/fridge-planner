@@ -3,9 +3,22 @@ import 'package:flutter/material.dart';
 import '../../core/api.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../../data/ingredient_names.dart';
 import '../../data/models.dart';
 import '../../data/oneeat_api.dart';
 import '../../data/stock_check.dart';
+import '../dinner/photo_picker.dart';
+import 'stock_scan.dart';
+import 'stock_video.dart';
+
+/// '냉장고 사진으로 등록'(A0, #370) 노출 여부. 12/14 제출 시연에서는 끈다(#352, #338 38쪽).
+/// 격리 확인 때만 `--dart-define=ONEEAT_STOCK_SCAN=true`로 켜고 서버도 `ONEEAT_STOCK_SCAN=on`이어야 한다.
+/// 테스트에서는 이 값을 바꿔 확인한다.
+bool showStockScan = const bool.fromEnvironment('ONEEAT_STOCK_SCAN');
+
+/// '냉장고 영상 가져오기'(#125 (가)) 노출 여부. 서버도 `ONEEAT_STOCK_VIDEO=on`이어야 한다.
+/// 격리 확인 때 `--dart-define=ONEEAT_STOCK_VIDEO=true`로 켠다. 테스트에서는 이 값을 바꿔 확인한다.
+bool showStockVideo = const bool.fromEnvironment('ONEEAT_STOCK_VIDEO');
 
 class StockScreen extends StatefulWidget {
   const StockScreen({super.key, required this.api, required this.householdId});
@@ -22,6 +35,10 @@ class _StockScreenState extends State<StockScreen> {
   late Future<List<Json>> _stock;
   Future<List<Json>>? _search;
   bool _saving = false;
+  bool _scanning = false;
+  String? _pendingScanJob; // 제한 시간 안에 끝나지 않은 사진 인식 작업
+  bool _importing = false;
+  String? _pendingVideoJob; // 제한 시간 안에 끝나지 않은 영상 판독 작업
 
   @override
   void initState() {
@@ -55,7 +72,7 @@ class _StockScreenState extends State<StockScreen> {
   Future<void> _mark(Json ingredient, bool present, {Json? quantity}) async {
     if (_saving) return;
     final id = ingredient['ingredient_id'] as String;
-    final name = ingredient['name'] as String;
+    final name = ingredientLabelOf(ingredient);
     setState(() => _saving = true);
     try {
       await widget.api.putStock(
@@ -94,7 +111,7 @@ class _StockScreenState extends State<StockScreen> {
   }
 
   Widget _actions(Json ingredient) {
-    final name = ingredient['name'] as String;
+    final name = ingredientLabelOf(ingredient);
     return Wrap(
       spacing: 8,
       children: [
@@ -114,6 +131,127 @@ class _StockScreenState extends State<StockScreen> {
       ],
     );
   }
+
+  /// 냉장고 사진 1장 → 재료 제안 → 부모가 고른 재료만 등록(#329).
+  Future<void> _scan(Map<String, Json> registered) async {
+    if (_saving || _scanning) return;
+    final file = await pickPhoto(
+      context,
+      note: '냉장고 안이 잘 보이게 찍어 주세요. 사람 얼굴은 나오지 않게 해 주세요.',
+    );
+    if (file == null || !mounted) return;
+    await _runScan(registered, () => scanFridgePhoto(widget.api, widget.householdId, file));
+  }
+
+  /// 오래 걸린 사진 인식 작업의 결과를 같은 작업으로 다시 확인한다(새 Vision 호출 없음).
+  Future<void> _resumeScan(Map<String, Json> registered) async {
+    final jobId = _pendingScanJob;
+    if (jobId == null || _saving || _scanning) return;
+    await _runScan(registered, () => waitStockScan(widget.api, widget.householdId, jobId));
+  }
+
+  Future<void> _runScan(Map<String, Json> registered, Future<Json> Function() scan) async {
+    setState(() => _scanning = true);
+    Json result;
+    try {
+      result = await scan();
+    } on ApiException catch (error) {
+      if (mounted) {
+        setState(() => _scanning = false);
+        _notify(error.userMessage);
+      }
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _scanning = false;
+      _pendingScanJob = result['status'] == 'pending' ? result['job_id'] as String? : null;
+    });
+    if (result['status'] != 'ok') {
+      _notify(stockScanProblem(result));
+      return;
+    }
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => StockScanReviewScreen(
+          api: widget.api,
+          householdId: widget.householdId,
+          result: result,
+          registered: registered,
+        ),
+      ),
+    );
+    if (mounted && saved == true) _reload();
+  }
+
+  /// 냉장고 영상 여러 개 → 넣고 꺼낸 재료 제안 → 부모가 고른 재료만 저장(#125 (가)).
+  Future<void> _importVideos(Map<String, Json> registered) async {
+    if (_busy) return;
+    final files = await pickFridgeVideos();
+    if (files.isEmpty || !mounted) return;
+    final approved = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: const Text('냉장고 영상 분석에 동의하시나요?'),
+        content: const Text(
+          '선택한 영상 원본은 비공개 저장소에 올려요. 소리와 얼굴이 감지된 장면을 제외한 영상은 '
+          '재료의 반입·반출 판독을 위해 Google Gemini에 전송해요. '
+          '이때 영상에 나오지 않은 재료를 포함해 재고에 등록된 재료 이름도 함께 보내요. 양은 보내지 않아요. '
+          '부모가 저장한 항목만 재고에 반영돼요. 원본은 분석 후 삭제를 시도하고, '
+          '남은 원본에는 업로드 후 1일 만료 정책이 적용돼요.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('동의하고 분석하기')),
+        ],
+      ),
+    );
+    if (!mounted || approved != true) return;
+    await _runVideos(registered, () => importFridgeVideos(widget.api, widget.householdId, files));
+  }
+
+  Future<void> _resumeVideos(Map<String, Json> registered) async {
+    final jobId = _pendingVideoJob;
+    if (jobId == null || _busy) return;
+    await _runVideos(registered, () => waitStockScan(widget.api, widget.householdId, jobId, maxPolls: 150));
+  }
+
+  Future<void> _runVideos(Map<String, Json> registered, Future<Json> Function() read) async {
+    setState(() => _importing = true);
+    Json result;
+    try {
+      result = await read();
+    } on ApiException catch (error) {
+      if (mounted) {
+        setState(() => _importing = false);
+        _notify(error.userMessage);
+      }
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _importing = false;
+      _pendingVideoJob = result['status'] == 'pending' ? result['job_id'] as String? : null;
+    });
+    if (result['status'] != 'ok') {
+      _notify(stockVideoProblem(result));
+      return;
+    }
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => StockVideoReviewScreen(
+          api: widget.api,
+          householdId: widget.householdId,
+          result: result,
+          registered: registered,
+        ),
+      ),
+    );
+    if (mounted && saved == true) _reload();
+  }
+
+  bool get _busy => _saving || _scanning || _importing;
 
   void _notify(String message) {
     ScaffoldMessenger.of(context)
@@ -149,6 +287,58 @@ class _StockScreenState extends State<StockScreen> {
         return ListView(
           padding: const EdgeInsets.all(20),
           children: [
+            if (showStockVideo) ...[
+              CardBox(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Expanded(child: Text('냉장고 영상 가져오기', style: T.t18)),
+                    const SourceBadge(SourceKind.pending, text: 'LG 연계 제안'),
+                  ]),
+                  const SizedBox(height: 4),
+                  Text('냉장고에 넣고 꺼내는 영상을 골라 주세요(최대 5개, 30초 이내). 넣은 재료와 꺼낸 재료를 찾아 드려요.', style: T.c13m),
+                  const SizedBox(height: 4),
+                  Text('냉장고에 카메라가 있다면 영상이 자동으로 들어와 이 버튼은 필요 없어요. 지금은 휴대폰 영상으로 보여 드려요.', style: T.c12m),
+                  const SizedBox(height: 12),
+                  Btn(
+                    _importing ? '영상에서 재료를 찾고 있어요' : '냉장고 영상 가져오기',
+                    busy: _importing,
+                    height: 48,
+                    fontSize: 15,
+                    radius: 14,
+                    onTap: _busy ? null : () => _importVideos(registered),
+                  ),
+                  if (_pendingVideoJob != null && !_importing)
+                    TextButton.icon(
+                      onPressed: _busy ? null : () => _resumeVideos(registered),
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('영상 결과 다시 보기'),
+                    ),
+                ]),
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (showStockScan) ...[
+              OutlinedButton.icon(
+                onPressed: _busy ? null : () => _scan(registered),
+                icon: _scanning
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.photo_camera_outlined),
+                label: Text(_scanning ? '사진에서 재료를 찾고 있어요' : '냉장고 사진으로 등록'),
+              ),
+              if (_pendingScanJob != null && !_scanning)
+                TextButton.icon(
+                  onPressed: _busy ? null : () => _resumeScan(registered),
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('사진 결과 다시 보기'),
+                ),
+              const SizedBox(height: 4),
+              Text('필요할 때 사진으로 재료를 추가할 수 있어요. 고른 재료만 저장돼요.', style: T.c12m),
+              const SizedBox(height: 12),
+            ],
             TextField(
               controller: _query,
               maxLength: 100,
@@ -186,7 +376,7 @@ class _StockScreenState extends State<StockScreen> {
                     children: [
                       for (final ingredient in matches.requireData)
                         ListTile(
-                          title: Text(ingredient['name'] as String),
+                          title: Text(ingredientLabelOf(ingredient)),
                           subtitle: _actions(
                             registered[ingredient['ingredient_id']] ??
                                 ingredient,
@@ -202,7 +392,7 @@ class _StockScreenState extends State<StockScreen> {
             if (items.isEmpty) const ListTile(title: Text('등록한 재료가 없어요')),
             for (final item in items)
               ListTile(
-                title: Text(item['name'] as String),
+                title: Text(ingredientLabelOf(item)),
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -270,7 +460,7 @@ class _QuantityDialogState extends State<_QuantityDialog> {
         : r'^[0-9]{1,10}(\.[0-9]{1,2})?$';
     final valid = value != null && value > 0 && RegExp(pattern).hasMatch(raw);
     return AlertDialog(
-      title: Text('${widget.ingredient['name']} 남은 양'),
+      title: Text('${ingredientLabelOf(widget.ingredient)} 남은 양'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

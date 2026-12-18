@@ -7,8 +7,9 @@ that must not leave a job stuck or redispatched forever.
 
 import datetime
 import json
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from types import SimpleNamespace
+from unittest.mock import Mock
 from uuid import UUID
 
 import pytest
@@ -90,6 +91,8 @@ def test_graph_start_input_includes_request_payload(monkeypatch):
     def fake_saver():
         yield object()
 
+    monkeypatch.setattr(worker_tasks, "open_mysql", lambda: nullcontext(Mock()))
+    monkeypatch.setattr(worker_tasks, "require_service_consent", Mock())
     monkeypatch.setattr(worker_tasks, "open_mysql_checkpointer", fake_saver)
     monkeypatch.setattr(worker_tasks, "build_graph", lambda name, tools, checkpointer: Graph())
 

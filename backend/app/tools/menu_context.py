@@ -8,9 +8,11 @@ from typing import Any
 from app.db.connection import open_mysql
 from app.db.dinner_plans import read_recent_confirmed_menu_ids
 from app.db.households.challenge import read_challenge
+from app.db.households.consents import require_service_consent
 from app.db.households.favorite_menus import read_favorite_menus
 from app.db.households.meal_source import read_child_meal_source_ids
-from app.db.households.profiles import read_profile_menu_conditions, read_recommendation_child_ids
+from app.db.households.menu_confirmations import read_confirmed_menus
+from app.db.households.profiles import read_profile_menu_snapshot, read_recommendation_child_ids
 from app.db.meal_records import read_meal_records
 from app.db.school_meal_reader import read_confirmed_school_meals
 from app.planning.meal_records import weekly_balance
@@ -43,7 +45,14 @@ def build_menu_context(
     week_start = day - timedelta(days=7)
 
     with open_mysql() as connection:
-        allergy_conditions = read_profile_menu_conditions(connection, household_id=household_id)
+        # Hold the household row until the profile and history reads finish.
+        connection.begin()
+        with closing(connection.cursor()) as cursor:
+            require_service_consent(cursor, household_id, lock=True)
+        profile_version, allergy_conditions = read_profile_menu_snapshot(
+            connection, household_id=household_id
+        )
+        confirmed_menus = read_confirmed_menus(connection, household_id)
         child_ids = []
         if child_id is None or recent_menu_ids is None or school_source_id is None:
             child_ids = read_recommendation_child_ids(connection, household_id=household_id)
@@ -91,7 +100,14 @@ def build_menu_context(
                     connection, household_id=household_id, source_id=source_id, start=day, end=day
                 )
 
-    current_conditions = {**conditions, **allergy_conditions}
+        connection.commit()
+
+    current_conditions = {
+        **conditions,
+        **allergy_conditions,
+        "confirmed_menus": confirmed_menus,
+        "profile_version": profile_version,
+    }
     today = [row for row in schedules if row["date"] == day.isoformat()]
     historical_lunches = (
         [

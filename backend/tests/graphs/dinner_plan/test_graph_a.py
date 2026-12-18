@@ -19,7 +19,7 @@ from graph_a_fakes import (
 )
 from langgraph.checkpoint.memory import InMemorySaver
 
-from app.graphs.graph_a import build_graph_a
+from app.graphs.graph_a import build_graph_a, with_names
 from app.graphs.runner import GraphRunner, InMemoryJobLedger, InvalidAnswer
 from app.planning.menu_tools import R3MenuTools, _presence_index
 
@@ -178,11 +178,26 @@ def test_alternative_screen_offers_menus_and_shopping():
                 "is_new": True,
                 "child_tip": None,
                 "main_food_group": "grain",
+                "cooking_confirmed": True,
+                "family_confirmed": False,
                 "ask_count": 1,
             },
-            {"id": "shop", "type": "shopping", "items": [TOFU_TO_BUY]},
+            # The name comes from the original menu's ingredients (#328 V1: "garlic를").
+            {"id": "shop", "type": "shopping", "items": [{**TOFU_TO_BUY, "name": "두부"}]},
         ],
     }
+
+
+def test_shopping_rows_leave_out_an_unknown_name():
+    rows = [{"ingredient_id": "tofu", "unit": "g"}, {"ingredient_id": "mystery", "name": None}]
+
+    named = with_names(rows, [{"ingredient_id": "tofu", "name": "두부"}])
+
+    # state.md section 6: a name that is not known is omitted, never sent as null.
+    assert named == [
+        {"ingredient_id": "tofu", "unit": "g", "name": "두부"},
+        {"ingredient_id": "mystery"},
+    ]
 
 
 def test_replacement_menu_asks_only_its_new_ingredient_without_photo():
@@ -205,6 +220,13 @@ def test_replacement_menu_asks_only_its_new_ingredient_without_photo():
         "egg": True,
     }
     assert len(tools.a7_calls) == 1
+    # Each check keeps its name: the plan now lists only the new menu's ingredients,
+    # so the earlier menu's tofu would show as an ID (#328 V1: "garlic", "sugar").
+    checks = runner._graph.get_state({"configurable": {"thread_id": job.job_id}}).values[
+        "ingredient_checks"
+    ]
+    names = [(c["ingredient_id"], c.get("name")) for c in checks]
+    assert names == [("tofu", "두부"), ("egg", "달걀")]
 
 
 def test_replacement_menu_keeps_pantry_flag_on_recheck():

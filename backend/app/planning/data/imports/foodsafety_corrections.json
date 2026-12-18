@@ -626,7 +626,7 @@
   },
   "F0078": {
    "fixable": true,
-   "reason": "깻잎 3장 복원, 단계의 물 추가(레시틴가루는 원문 단위 없음)",
+   "reason": "재검수 보정(#406): 단계에 명시된 물 100ml를 반영하고, 단위 없는 레시틴가루는 적당량으로 유지함.",
    "ingredients": [
     {
      "name": "돌나물",
@@ -685,7 +685,10 @@
     },
     {
      "name": "물",
-     "amount": null,
+     "amount": {
+      "value": 100,
+      "unit": "ml"
+     },
      "source_quote": "물(100ml)"
     }
    ]
@@ -1589,7 +1592,7 @@
   },
   "F0127": {
    "fixable": true,
-   "reason": "변경 없음",
+   "reason": "재검수 보정(#406): 원문에 새우나 새우젓 사용 근거가 없어 배추김치의 새우 코드 누락 지적은 반영하지 않음.",
    "ingredients": [
     {
      "name": "쌀밥",
@@ -1670,6 +1673,11 @@
       "unit": "g"
      },
      "source_quote": "마늘 6g(1작은술)"
+    },
+    {
+     "name": "물",
+     "amount": null,
+     "source_quote": "끓는 물에 데쳐"
     }
    ]
   },
@@ -1999,7 +2007,7 @@
   },
   "F0140": {
    "fixable": true,
-   "reason": "단계의 물 추가",
+   "reason": "재검수 보정(#406): 홍합에 누락된 조개류 코드를 추가함.",
    "ingredients": [
     {
      "name": "풋고추",
@@ -2059,8 +2067,11 @@
     },
     {
      "name": "물",
-     "amount": null,
-     "source_quote": "물 250g에 다시마"
+     "amount": {
+      "value": 250,
+      "unit": "g"
+     },
+     "source_quote": "물 250g"
     }
    ]
   },
@@ -2938,7 +2949,7 @@
   },
   "F0218": {
    "fixable": true,
-   "reason": "재료명에 붙은 소제목 '재료'·'육수'·'양념' 제거, 단계의 물 추가",
+   "reason": "재검수 보정(#406): 소제목을 제거하고 청국장소스용 물 50g을 반영함.",
    "ingredients": [
     {
      "name": "쌀",
@@ -3094,8 +3105,11 @@
     },
     {
      "name": "물",
-     "amount": null,
-     "source_quote": "물(50g)에 다시마를"
+     "amount": {
+      "value": 50,
+      "unit": "g"
+     },
+     "source_quote": "물(50g)"
     }
    ]
   },
@@ -3207,7 +3221,7 @@
   },
   "F0220": {
    "fixable": true,
-   "reason": "표제(재료·양념·소스 등) 제거, 단계의 식용유·물 추가",
+   "reason": "재검수 보정(#406): 식용유는 합산하지 않고 두 단계의 15g을 각각 반영하고 카레용 물 300g을 반영함.",
    "ingredients": [
     {
      "name": "감자",
@@ -3315,12 +3329,26 @@
     },
     {
      "name": "식용유",
-     "amount": null,
-     "source_quote": "식용유(15g)"
+     "amount": {
+      "value": 15,
+      "unit": "g"
+     },
+     "source_quote": "팬에 식용유(15g)를 두른 뒤"
+    },
+    {
+     "name": "식용유",
+     "amount": {
+      "value": 15,
+      "unit": "g"
+     },
+     "source_quote": "식용유(15g)를 두른 팬에 닭고기를"
     },
     {
      "name": "물",
-     "amount": null,
+     "amount": {
+      "value": 300,
+      "unit": "g"
+     },
      "source_quote": "물(300g)"
     }
    ]
@@ -3975,7 +4003,7 @@
   },
   "F0226": {
    "fixable": true,
-   "reason": "표제(재료·양념·소스 등) 제거",
+   "reason": "재검수 보정(#406): 참치의 대두 코드는 누락 지적이 아니며 기존 추가 코드는 제거하지 않는 규칙에 따라 유지함. 소제목을 제거하고 원문 재료명을 복원함.",
    "ingredients": [
     {
      "name": "멥쌀",
@@ -4074,7 +4102,7 @@
      "source_quote": "식초(3g)"
     },
     {
-     "name": "사과",
+     "name": "굵게 다진 사과",
      "amount": {
       "value": 8,
       "unit": "g"
@@ -4112,6 +4140,11 @@
       "unit": "g"
      },
      "source_quote": "고추(5g)"
+    },
+    {
+     "name": "물",
+     "amount": null,
+     "source_quote": "쌀을 물에 불린 뒤 완두콩을 함께\n넣고 밥을 짓는다."
     }
    ]
   },
@@ -4468,7 +4501,7 @@
   },
   "F0230": {
    "fixable": true,
-   "reason": "표제(재료·양념·소스 등) 제거, 단계의 삶는 물 추가",
+   "reason": "재검수 보정(#406): 닭고기 삶는 물 100g을 반영하고 분량 없는 밥 짓는 물은 적당량으로 구분함.",
    "ingredients": [
     {
      "name": "닭가슴살",
@@ -4576,8 +4609,16 @@
     },
     {
      "name": "물",
-     "amount": null,
+     "amount": {
+      "value": 100,
+      "unit": "g"
+     },
      "source_quote": "물(100g)"
+    },
+    {
+     "name": "물",
+     "amount": null,
+     "source_quote": "쌀에 물을 붓고 밥을 짓는다."
     }
    ]
   },
@@ -4800,7 +4841,7 @@
   },
   "F0234": {
    "fixable": true,
-   "reason": "표제(재료·양념·소스 등) 제거, 단계의 식용유 추가",
+   "reason": "재검수 보정(#406): 마늘 튀김과 동태 굽기에 쓰는 식용유 15g을 각각 반영함.",
    "ingredients": [
     {
      "name": "동태포",
@@ -4836,14 +4877,25 @@
     },
     {
      "name": "식용유",
-     "amount": null,
-     "source_quote": "식용유(15g)"
+     "amount": {
+      "value": 15,
+      "unit": "g"
+     },
+     "source_quote": "식용유(15g)에 노릇하게 튀긴다."
+    },
+    {
+     "name": "식용유",
+     "amount": {
+      "value": 15,
+      "unit": "g"
+     },
+     "source_quote": "식용유(15g)를 두른 팬에 동태살을"
     }
    ]
   },
   "F0235": {
    "fixable": true,
-   "reason": "표제(재료·양념·소스 등) 제거, '유 자청' 띄어쓰기 수정, 단계의 식용유 추가",
+   "reason": "재검수 보정(#406): 식용유 5g과 15g을 각각 반영하고 재료명 '유 자청'을 원문대로 유지함.",
    "ingredients": [
     {
      "name": "두부",
@@ -4926,7 +4978,7 @@
      "source_quote": "청국장(15g)"
     },
     {
-     "name": "유자청",
+     "name": "유 자청",
      "amount": {
       "value": 10,
       "unit": "g"
@@ -4943,14 +4995,25 @@
     },
     {
      "name": "식용유",
-     "amount": null,
+     "amount": {
+      "value": 5,
+      "unit": "g"
+     },
      "source_quote": "식용유(5g)"
+    },
+    {
+     "name": "식용유",
+     "amount": {
+      "value": 15,
+      "unit": "g"
+     },
+     "source_quote": "식용유(15g)"
     }
    ]
   },
   "F0236": {
    "fixable": true,
-   "reason": "표제(재료·양념·소스 등) 제거, 단계의 식용유 추가",
+   "reason": "재검수 보정(#406): 닭가슴살을 굽는 식용유 15g을 반영함.",
    "ingredients": [
     {
      "name": "고구마",
@@ -5018,17 +5081,20 @@
     },
     {
      "name": "식용유",
-     "amount": null,
+     "amount": {
+      "value": 15,
+      "unit": "g"
+     },
      "source_quote": "식용유(15g)"
     }
    ]
   },
   "F0237": {
    "fixable": true,
-   "reason": "표제(재료·양념·소스 등) 제거, 목살 표기 복원, 단계의 식용유 추가",
+   "reason": "재검수 보정(#406): 소제목을 제거하고 돼지고기를 굽는 식용유 5g을 반영함.",
    "ingredients": [
     {
-     "name": "돼지고기 목살",
+     "name": "돼지고기(목살)",
      "amount": {
       "value": 120,
       "unit": "g"
@@ -5093,8 +5159,16 @@
     },
     {
      "name": "식용유",
-     "amount": null,
+     "amount": {
+      "value": 5,
+      "unit": "g"
+     },
      "source_quote": "식용유(5g)"
+    },
+    {
+     "name": "물",
+     "amount": null,
+     "source_quote": "끓는 물에 살짝 데친다."
     }
    ]
   },
@@ -7229,7 +7303,7 @@
   },
   "F0255": {
    "fixable": true,
-   "reason": "표제(재료·양념·소스 등) 제거, 단계의 콩식용유 추가",
+   "reason": "재검수 보정(#406): 피시볼을 익히는 콩식용유 5g을 반영함.",
    "ingredients": [
     {
      "name": "검은콩",
@@ -7345,7 +7419,10 @@
     },
     {
      "name": "콩식용유",
-     "amount": null,
+     "amount": {
+      "value": 5,
+      "unit": "g"
+     },
      "source_quote": "콩식용유(5g)"
     }
    ]
@@ -21237,7 +21314,7 @@
   },
   "F0406": {
    "fixable": true,
-   "reason": "원문과 일치, 변경 없음(3단계 쌈장은 일본된장 맛장으로 보임)",
+   "reason": "재검수 보정(#406): 쌈장을 일본된장과 동일시할 근거가 없으므로 별도 재료로 추가하고 단계에 명시된 물도 분량 없이 추가함.",
    "ingredients": [
     {
      "name": "울금가루",
@@ -21318,6 +21395,16 @@
       "unit": "g"
      },
      "source_quote": "참기름 15g"
+    },
+    {
+     "name": "쌈장",
+     "amount": null,
+     "source_quote": "쌈장을 맛장으로 만들어준다."
+    },
+    {
+     "name": "물",
+     "amount": null,
+     "source_quote": "나온 물을 이용해 밥을 한다."
     }
    ]
   },
@@ -25999,7 +26086,7 @@
   },
   "F0454": {
    "fixable": true,
-   "reason": "브로콜리·토마토페이스트 이름 정리, 면 삶는 소금 추가",
+   "reason": "재검수 보정(#406): 합집합의 추가 알레르겐 코드는 오류가 아니므로 검토 의견은 수정 대상이 아님. 원문 이름을 복원하고 면 삶는 소금과 물 추가.",
    "ingredients": [
     {
      "name": "닭고기살",
@@ -26034,7 +26121,7 @@
      "source_quote": "올리브유(3g)"
     },
     {
-     "name": "브로콜리",
+     "name": "브로컬리",
      "amount": {
       "value": 20,
       "unit": "g"
@@ -26098,7 +26185,7 @@
      "source_quote": "토마토(20g)"
     },
     {
-     "name": "토마토페이스트",
+     "name": "토마토페스트",
      "amount": {
       "value": 20,
       "unit": "g"
@@ -26140,7 +26227,12 @@
     {
      "name": "소금",
      "amount": null,
-     "source_quote": "끓는 물에 소금을 넣고 약"
+     "source_quote": "끓는 물에 소금을 넣고"
+    },
+    {
+     "name": "물",
+     "amount": null,
+     "source_quote": "끓는 물에 소금을 넣고"
     }
    ]
   },
@@ -29115,7 +29207,7 @@
   },
   "F0492": {
    "fixable": true,
-   "reason": "4단계 새우 데침용 정종 추가",
+   "reason": "재검수 보정(#406): 합집합의 추가 알레르겐 코드는 오류가 아니므로 검토 의견은 수정 대상이 아님. 단계에 쓰인 정종과 물 추가.",
    "ingredients": [
     {
      "name": "쌀",
@@ -29209,6 +29301,11 @@
      "name": "정종",
      "amount": null,
      "source_quote": "새우는 정종을 넣어 데쳐"
+    },
+    {
+     "name": "물",
+     "amount": null,
+     "source_quote": "쌀은 물에 불려 밥을 짓고"
     }
    ]
   },
@@ -29300,7 +29397,7 @@
   },
   "F0494": {
    "fixable": true,
-   "reason": "원문 끝 7행(오이~저염간장)이 앞 행의 그대로 반복이라 제거, 2단계 절임용 소금 추가",
+   "reason": "재검수 보정(#406): 원문에 반복된 7행을 삭제하거나 합산하지 않고 복원. 절임용 소금물과 국수 삶는 물 추가.",
    "ingredients": [
     {
      "name": "동치미",
@@ -29447,9 +29544,70 @@
      "source_quote": "식용유(5g)"
     },
     {
-     "name": "소금",
+     "name": "오이",
+     "amount": {
+      "value": 20,
+      "unit": "g"
+     },
+     "source_quote": "오이(20g)"
+    },
+    {
+     "name": "당근",
+     "amount": {
+      "value": 20,
+      "unit": "g"
+     },
+     "source_quote": "당근(20g)"
+    },
+    {
+     "name": "양파",
+     "amount": {
+      "value": 10,
+      "unit": "g"
+     },
+     "source_quote": "양파(10g)"
+    },
+    {
+     "name": "후춧가루",
+     "amount": {
+      "value": 0.2,
+      "unit": "g"
+     },
+     "source_quote": "후춧가루(0.2g)"
+    },
+    {
+     "name": "정종",
+     "amount": {
+      "value": 2,
+      "unit": "g"
+     },
+     "source_quote": "정종(2g)"
+    },
+    {
+     "name": "설탕",
+     "amount": {
+      "value": 10,
+      "unit": "g"
+     },
+     "source_quote": "설탕(10g)"
+    },
+    {
+     "name": "저염간장",
+     "amount": {
+      "value": 5,
+      "unit": "g"
+     },
+     "source_quote": "저염간장(5g)"
+    },
+    {
+     "name": "소금물",
      "amount": null,
-     "source_quote": "소금물에 살짝 절여"
+     "source_quote": "소금물에 살짝 절여 준비한다."
+    },
+    {
+     "name": "물",
+     "amount": null,
+     "source_quote": "끓는 물에 국수를 삶아"
     }
    ]
   },
@@ -33409,7 +33567,7 @@
   },
   "F0541": {
    "fixable": true,
-   "reason": "원문 그대로 유지",
+   "reason": "재검수 보정(#406): 단계에 쓰인 물을 추가함. 추가 알레르겐 코드에 대한 검토 지적은 합집합의 추가 코드를 오류로 보지 않는 규칙에 해당함.",
    "ingredients": [
     {
      "name": "닭가슴살",
@@ -33482,6 +33640,11 @@
       "unit": "g"
      },
      "source_quote": "양배추(20g)"
+    },
+    {
+     "name": "물",
+     "amount": null,
+     "source_quote": "현미쌀은 물에 충분히 불려"
     }
    ]
   },
@@ -38892,10 +39055,10 @@
   },
   "F0621": {
    "fixable": true,
-   "reason": "홍두깨살 표기, 단계의 물·요리술 추가",
+   "reason": "재검수 보정(#406): 소고기 재료명에 지정 부위인 홍두깨살을 반영함.",
    "ingredients": [
     {
-     "name": "소고기 홍두깨살",
+     "name": "소고기(홍두깨살)",
      "amount": {
       "value": 100,
       "unit": "g"
@@ -40168,7 +40331,7 @@
   },
   "F0641": {
    "fixable": true,
-   "reason": "훈제오리 가슴살 표기 복원",
+   "reason": "재검수 보정(#406): 레디쉬 표기를 유지하고 찬물을 추가함. 기존 알레르기 코드의 과잉 부여는 삭제 대상이 아님.",
    "ingredients": [
     {
      "name": "훈제오리 가슴살",
@@ -40217,6 +40380,11 @@
       "unit": "개"
      },
      "source_quote": "레디쉬(1개)"
+    },
+    {
+     "name": "찬물",
+     "amount": null,
+     "source_quote": "양파는 채썰고 찬물에 담근 뒤 건진다."
     }
    ]
   },
@@ -43557,10 +43725,10 @@
   },
   "F0701": {
    "fixable": true,
-   "reason": "나뉜 '포도씨유'+'12g'을 포도씨유 12g으로 합치고 쓰레기 행 '1' 삭제 / 검증: 인용에 단위·수치가 없어 적당량으로 둠(포도씨유)",
+   "reason": "재검수 보정(#406): 별도 줄의 12g을 포도씨유 수량으로 반영함.",
    "ingredients": [
     {
-     "name": "불린 무청시래기",
+     "name": "무청시래기 불린 것",
      "amount": {
       "value": 50,
       "unit": "g"
@@ -43605,7 +43773,7 @@
       "value": 12,
       "unit": "g"
      },
-     "source_quote": "포도씨유, 12g"
+     "source_quote": "12g"
     },
     {
      "name": "생크림",
@@ -43622,6 +43790,11 @@
       "unit": "g"
      },
      "source_quote": "버터 3g"
+    },
+    {
+     "name": "찬물",
+     "amount": null,
+     "source_quote": "무청을 찬물에 담궈 잡냄새를 제거한다."
     }
    ]
   },
@@ -70974,7 +71147,7 @@
   },
   "F3215": {
    "fixable": true,
-   "reason": "채소 육수 100ml·식용유 5ml 정량 복원, 단계의 물 추가",
+   "reason": "재검수 보정(#406): 조림용과 반죽용 물을 원문에 명시된 각각 40ml로 분리함.",
    "ingredients": [
     {
      "name": "냉동 곤약",
@@ -71098,8 +71271,19 @@
     },
     {
      "name": "물",
-     "amount": null,
-     "source_quote": "물(40㎖)"
+     "amount": {
+      "value": 40,
+      "unit": "ml"
+     },
+     "source_quote": "냉동 곤약에 칼집을 낸 뒤 냄비에 조림 양념과 물(40㎖)을 함께 넣고 5분간 조린다."
+    },
+    {
+     "name": "물",
+     "amount": {
+      "value": 40,
+      "unit": "ml"
+     },
+     "source_quote": "조린 곤약에 통밀가루(45g)와 물(40㎖)을 섞은 반죽을 입힌 뒤 잘게 다진 견과류를 묻힌다."
     }
    ]
   },
@@ -71402,7 +71586,7 @@
   },
   "F3220": {
    "fixable": true,
-   "reason": "식용유 3ml 정량 복원, 밥 짓는 물 추가",
+   "reason": "재검수 보정(#406): 밥 짓는 물 100ml와 불림·데침에 사용하는 물의 명시 분량을 추가함.",
    "ingredients": [
     {
      "name": "건취나물",
@@ -71494,8 +71678,27 @@
     },
     {
      "name": "물",
-     "amount": null,
+     "amount": {
+      "value": 200,
+      "unit": "ml"
+     },
+     "source_quote": "물(200㎖)"
+    },
+    {
+     "name": "물",
+     "amount": {
+      "value": 100,
+      "unit": "ml"
+     },
      "source_quote": "물(100㎖)"
+    },
+    {
+     "name": "물",
+     "amount": {
+      "value": 300,
+      "unit": "ml"
+     },
+     "source_quote": "물(300㎖)"
     }
    ]
   },
@@ -72416,7 +72619,7 @@
   },
   "F3240": {
    "fixable": true,
-   "reason": "변경 없음",
+   "reason": "재검수 보정(#406): 기존 합집합의 추가 알레르겐 코드는 오류로 보지 않으므로 검토 의견을 적용하지 않음. 단계의 물 5컵을 추가함.",
    "ingredients": [
     {
      "name": "감자",
@@ -72481,6 +72684,14 @@
       "unit": "g"
      },
      "source_quote": "후춧가루(0.3g)"
+    },
+    {
+     "name": "물",
+     "amount": {
+      "value": 5,
+      "unit": "컵"
+     },
+     "source_quote": "물(5컵)"
     }
    ]
   },
@@ -75515,7 +75726,7 @@
   },
   "F3286": {
    "fixable": true,
-   "reason": "파프리카 두 색 각 ¼개로 분리, 쪽파 2대·새우 8마리 복원, 현미밥 2공기는 허용 단위 없어 null, 식용유 추가",
+   "reason": "재검수 보정(#406): 현미밥 2공기는 기존 수정안에 정확히 반영되어 있어 유지합니다.",
    "ingredients": [
     {
      "name": "브로콜리",
@@ -75534,7 +75745,7 @@
      "source_quote": "양파(¼개)"
     },
     {
-     "name": "빨강 파프리카",
+     "name": "파프리카(빨강)",
      "amount": {
       "value": 0.25,
       "unit": "개"
@@ -75542,7 +75753,7 @@
      "source_quote": "파프리카(빨강, 노랑 각 ¼개)"
     },
     {
-     "name": "노랑 파프리카",
+     "name": "파프리카(노랑)",
      "amount": {
       "value": 0.25,
       "unit": "개"
@@ -75567,7 +75778,10 @@
     },
     {
      "name": "현미밥",
-     "amount": null,
+     "amount": {
+      "value": 2,
+      "unit": "공기"
+     },
      "source_quote": "현미밥(2공기)"
     },
     {
@@ -75611,11 +75825,14 @@
   },
   "F3288": {
    "fixable": true,
-   "reason": "배추 6장, 깻잎 10장 복원, 묵은지 ¼포기는 허용 단위 없어 null, 물 3컵 추가",
+   "reason": "재검수 보정(#406): 묵은지 ¼포기는 기존 수정안에 정확히 반영되어 있어 유지합니다.",
    "ingredients": [
     {
      "name": "묵은지",
-     "amount": null,
+     "amount": {
+      "value": 0.25,
+      "unit": "포기"
+     },
      "source_quote": "묵은지(¼포기)"
     },
     {
@@ -75635,7 +75852,7 @@
      "source_quote": "깻잎(10장)"
     },
     {
-     "name": "소고기",
+     "name": "소고기(샤브샤브용)",
      "amount": {
       "value": 150,
       "unit": "g"
@@ -78481,7 +78698,7 @@
   },
   "F3579": {
    "fixable": true,
-   "reason": "구성 재료로 직접 만드는 '겉절이 양념' 행 제거(구성 재료는 모두 유지)",
+   "reason": "재검수 보정(#406): 겉절이 양념 15g은 단순 소제목이 아니라 단계에서 사용하는 분량이므로 구성 재료와 함께 복원했습니다.",
    "ingredients": [
     {
      "name": "알배추",
@@ -78506,6 +78723,14 @@
       "unit": "g"
      },
      "source_quote": "통깨(2g)"
+    },
+    {
+     "name": "겉절이 양념",
+     "amount": {
+      "value": 15,
+      "unit": "g"
+     },
+     "source_quote": "겉절이 양념(15g)"
     },
     {
      "name": "찐 감자",

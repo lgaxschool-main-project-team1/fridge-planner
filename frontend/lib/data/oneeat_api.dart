@@ -5,6 +5,23 @@ import 'meal_record_models.dart';
 import 'models.dart';
 import 'school_meal_models.dart';
 
+/// 로그인·갱신 응답. 갱신 토큰이 없는 이전 서버 응답이면 [refreshToken]은 null이다.
+class AuthTokens {
+  AuthTokens(this.accessToken, this.expiresIn, this.refreshToken);
+  factory AuthTokens.fromJson(dynamic j) {
+    final access = j is Map ? j['access_token'] : null;
+    // 액세스 토큰이 없거나 문자열이 아니면 'null' 같은 값을 토큰으로 저장하지 않는다(#379 리뷰).
+    if (access is! String || access.isEmpty) {
+      throw ApiException(0, code: invalidTokenResponseCode, message: '로그인 응답을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    }
+    final refresh = j['refresh_token'];
+    return AuthTokens(access, (j['expires_in'] as num?)?.toInt() ?? 900, refresh is String ? refresh : null);
+  }
+  final String accessToken;
+  final int expiresIn;
+  final String? refreshToken;
+}
+
 /// 운영 OpenAPI의 업무 경로. 기본 URL은 `https://oneeat.duckdns.org/api`(Nginx가 `/api`를 떼고 FastAPI `/v1`로 전달).
 class OneEatApi {
   OneEatApi(this.c, this.keys);
@@ -13,10 +30,22 @@ class OneEatApi {
 
   // ── 인증(#215) ──
   Future<String> kakaoChallenge() async => '${(await c.post('/v1/auth/kakao/challenge', auth: false))['nonce']}';
-  Future<(String token, int expiresIn)> kakaoLogin(String idToken, String nonce) async {
-    final j = await c.post('/v1/auth/kakao', body: {'id_token': idToken, 'nonce': nonce}, auth: false);
-    return ('${j['access_token']}', (j['expires_in'] as num?)?.toInt() ?? 900);
+  Future<AuthTokens> kakaoLogin(String idToken, String nonce) async =>
+      AuthTokens.fromJson(await c.post('/v1/auth/kakao', body: {'id_token': idToken, 'nonce': nonce}, auth: false));
+
+  Future<AuthTokens> passwordAuth(String username, String password, {required bool signup}) async {
+    final action = signup ? 'signup' : 'login';
+    return AuthTokens.fromJson(await c.post('/v1/auth/password/$action',
+        body: {'username': username, 'password': password}, auth: false));
   }
+
+  /// 기기의 갱신 토큰으로 새 토큰 쌍을 받는다. 갱신 토큰은 한 번 쓰면 바뀐다.
+  Future<AuthTokens> refreshLogin(String refreshToken) async =>
+      AuthTokens.fromJson(await c.post('/v1/auth/refresh', body: {'refresh_token': refreshToken}, auth: false));
+
+  /// 이 기기의 로그인 유지를 서버에서 끝낸다.
+  Future<void> logout(String refreshToken) async => c.post('/v1/auth/logout',
+      body: {'refresh_token': refreshToken}, auth: false, timeout: const Duration(seconds: 5));
 
   Future<Me> me() async => Me.fromJson(await c.get('/v1/me'));
 
@@ -66,11 +95,29 @@ class OneEatApi {
         body: {'present': present, 'expected_version': expectedVersion, 'quantity': ?quantity});
   }
 
+  /// 냉장고 사진 1장으로 재료 이름을 제안받는 작업을 시작한다(#329). 같은 사진의 재시도는 같은 키.
+  /// 재고는 바뀌지 않고, 부모가 고른 재료만 [putStock]으로 저장한다.
+  Future<String> startStockScan(String hid, String imageId) async {
+    final j = await _once('stock-scan:$hid:$imageId',
+        (k) => c.post('/v1/households/$hid/stock/scans', body: {'image_id': imageId}, idem: k));
+    return '${j['job_id']}';
+  }
+
   Future<Json?> recipeStockUse(String hid, String planId) async =>
       await c.get('/v1/households/$hid/stock/recipe-use/$planId') as Json?;
 
   Future<Json> confirmRecipeStockUse(String hid, String planId) async =>
       await c.put('/v1/households/$hid/stock/recipe-use/$planId', body: {'confirmed': true}) as Json;
+
+  /// 오븐 출처(`team_mock`·`thinq_virtual`). 오븐은 부르지 않는다.
+  Future<String> ovenSource(String hid) async => '${(await c.get('/v1/households/$hid/appliances'))['oven']['source']}';
+
+  /// 오븐의 현재 상태(LG ThinQ `currentState` 값).
+  Future<String> ovenState(String hid) async => '${(await c.get('/v1/households/$hid/appliances/oven'))['state']}';
+
+  /// 예열 요청. 응답을 못 받았으면 같은 키로 다시 보내 오븐에 두 번 명령하지 않는다.
+  Future<void> preheatOven(String hid, String planId) =>
+      _once('oven-preheat:$planId', (k) => c.post('/v1/households/$hid/dinner-plans/$planId/oven-preheat', idem: k));
 
   Future<Json> menus(String hid, {required String query, required int offset, String? course}) async =>
       await c.get('/v1/households/$hid/menus', query: {
@@ -108,6 +155,25 @@ class OneEatApi {
     final j = await _once(action,
         (k) => c.upload('/v1/households/$hid/images', fields: {'image_type': type}, file: file, idem: k, contentType: ct));
     return '${j['image_id']}';
+  }
+
+  // ── 냉장고 영상 가져오기(#125 (가), LG 냉장고 카메라 연계 제안) ──
+  /// 영상 1개를 비공개로 올린다. 원본은 판독 뒤 서버가 지운다.
+  static const stockVideoConsentVersion = 'video-gemini-v1';
+
+  Future<String> uploadStockVideo(String hid, {required File file, required String action}) async {
+    final ct = file.path.toLowerCase().endsWith('.mov') ? 'video/quicktime' : 'video/mp4';
+    final j = await _once(action,
+        (k) => c.upload('/v1/households/$hid/stock/videos',
+            fields: const {'video_consent_version': stockVideoConsentVersion}, file: file, idem: k, contentType: ct, timeout: const Duration(seconds: 180)));
+    return '${j['video_id']}';
+  }
+
+  /// 올린 영상들을 올린 순서대로 읽어 넣고 꺼낸 재료를 제안하는 작업을 시작한다.
+  Future<String> startStockVideoScan(String hid, List<String> videoIds) async {
+    final j = await _once('stock-video-scan:$hid:${videoIds.join(',')}',
+        (k) => c.post('/v1/households/$hid/stock/video-scans', body: {'video_ids': videoIds, 'video_consent_version': stockVideoConsentVersion}, idem: k));
+    return '${j['job_id']}';
   }
 
   Future<String> imageUrl(String hid, String imageId) => c.signedImageUrl('/v1/households/$hid/images/$imageId/content');

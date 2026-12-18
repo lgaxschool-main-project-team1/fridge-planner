@@ -26,7 +26,7 @@ def menu_api(monkeypatch):
         frozenset({household_id}),
         (HouseholdMembership(household_id, "parent"),),
     )
-    conditions = {"allergy_status": "known", "allergies": []}
+    conditions = {"allergy_status": "known", "allergies": ["땅콩"]}  # so labels are read
     load_conditions = Mock(return_value=conditions)
     # Pin the reviewed list to the 8 batch-01 records so the API checks do not move
     # with each AI review batch (batch-02 reviews hundreds more, #254).
@@ -96,13 +96,12 @@ def test_menu_endpoint_respects_known_missing_and_noncatalog_allergy_evidence(me
         "allergies": [],
         "required_exclusions": ["onion"],
     }
-    assert client.get(path).json() == {
-        "status": "no_menu",
-        "total": 0,
-        "next_offset": None,
-        "catalog_scope": "seed_only",
-        "items": [],
-    }
+    reviewed = client.get(path).json()
+    assert reviewed["catalog_scope"] == "reviewed"
+    assert reviewed["items"]
+    assert reviewed["total"] < 8
+    load_conditions.return_value["required_exclusions"] = ["미등록재료"]
+    assert client.get(path).json()["status"] == "allergy_unresolved"
 
 
 def test_requires_parent_and_rejects_invalid_queries_before_loading_profile(menu_api, monkeypatch):
@@ -172,7 +171,7 @@ def test_confirmation_rejects_label_missing_and_unknown_without_a_saved_result(
     client, household_id, _ = menu_api
 
     def validate_before_save(*args, **kwargs):
-        kwargs["validate"]({"allergy_status": "known", "allergies": []})
+        kwargs["validate"]({"allergy_status": "known", "allergies": ["땅콩"]})
         pytest.fail("A menu with unresolved product checks must not be saved")
 
     monkeypatch.setattr(menus, "save_menu_confirmation", validate_before_save)
@@ -225,6 +224,18 @@ def test_saved_favorites_sort_and_filter_before_paging(menu_api, monkeypatch):
     assert detail["favorite"] is True
 
 
+def test_search_category_reaches_the_reviewed_list(menu_api):
+    client, household_id, _ = menu_api
+    path = f"/v1/households/{household_id}/menus"
+    items = client.get(path).json()["items"]
+    for category in ("one_dish", "main", "soup", "side"):
+        roles = {"side", "kimchi"} if category == "side" else {category}
+        result = client.get(path, params={"category": category})
+        assert result.status_code == 200
+        assert result.json()["items"] == [item for item in items if item["role"] in roles]
+    assert client.get(path, params={"category": "dessert"}).status_code == 422
+
+
 def test_child_split_query_and_fields_reach_the_api(menu_api):
     # #315 review (R6): the field is required, so a Tool item without it would be a 500.
     client, household_id, _ = menu_api
@@ -248,8 +259,13 @@ def test_reviewed_menu_detail_includes_versioned_recipe_steps(menu_api):
 
     assert result.status_code == 200
     detail = result.json()
-    assert set(detail["steps"]) == {"common", "adult", "child", "split"}
+    assert set(detail["steps"]) == {"common", "adult", "child", "split", "guide"}
     steps = detail["steps"]["common"] + detail["steps"]["adult"] + detail["steps"]["child"]
     assert steps
     assert all(set(step) == {"no", "text"} and step["text"] for step in steps)
+    guide = detail["steps"]["guide"]
+    assert [s["no"] for s in guide["steps"]["common"]] == [
+        s["no"] for s in detail["steps"]["common"]
+    ]
+    assert guide["before_start"] and guide["sources"]
     assert detail["cooking_confirmed"] == menu["cooking_confirmed"]

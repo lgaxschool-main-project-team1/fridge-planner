@@ -315,7 +315,7 @@ def test_menu_specific_rules_go_to_alternatives(code):
 
 @pytest.mark.parametrize(
     "code",
-    ["allergy_status_missing", "allergy_unresolved", "exclusion_unresolved", "meal_mapping_failed"],
+    ["allergy_status_missing", "allergy_unresolved", "exclusion_unresolved"],
 )
 def test_condition_rules_hold_as_validation_failed(code):
     issue = {"code": code, "rule": "allergy", "target": {}}
@@ -495,6 +495,29 @@ def test_approved_result_uses_final_recheck_for_graph_b(challenge_vegetable, foo
 
 
 @pytest.mark.parametrize(
+    ("vegetable", "guide", "expected"),
+    [
+        (
+            "브로콜리",
+            {"form": "데친 송이 2~3개", "prep": "2~3분 데친다", "serve": "따로 놓는다", "x": "y"},
+            {"form": "데친 송이 2~3개", "prep": "2~3분 데친다", "serve": "따로 놓는다"},
+        ),
+        ("브로콜리", {"form": " ", "prep": 3}, None),
+        ("브로콜리", "데친다", None),
+        (None, {"form": "데친 송이 2~3개"}, None),
+    ],
+)
+def test_approved_result_carries_only_a_valid_challenge_guide(vegetable, guide, expected):
+    # #375 R3 review: the parent sees how to prepare the challenge piece after approval.
+    final = {**plan_ok(), "challenge_vegetable": vegetable, "challenge_guide": guide}
+    _, runner, job = at_approval(rechecks=[plan_ok(), final])
+
+    job = reply(runner, job, {"approved": True})
+
+    assert job.result["challenge_guide"] == expected
+
+
+@pytest.mark.parametrize(
     ("served", "vegetable", "groups"),
     [
         ({"name": None, "challenge_vegetable": " ", "food_groups": None}, None, []),
@@ -590,7 +613,7 @@ class R3Tools(R3MenuTools):
         results = [seen(item["ingredient_id"]) for item in required]
         return {"photo_quality": "ok", "photo_issues": [], "ingredient_results": results}
 
-    def load_label_context(self, household_id, ingredient_ids):
+    def load_label_context(self, household_id, ingredient_ids, *, profile_version=None):
         return {
             "current_product_ids": dict(self._products),
             "product_facts": self.product_facts,
@@ -637,7 +660,7 @@ def test_real_r3_recheck_checks_current_label_hash(verified_catalog, label_state
     if label_state != "legacy":
         for label in labels.values():
             label["label_hash"] = "sha256:original"
-    tools = R3Tools(verified_catalog, base_conditions(product_labels=labels))
+    tools = R3Tools(verified_catalog, base_conditions(product_labels=labels, allergies=["땅콩"]))
     if label_state != "legacy":
         tools.product_facts = {
             ingredient_id: {
@@ -710,7 +733,7 @@ def test_real_r3_resolution_checks_hash_seen_by_parent(
         for item in verified_catalog.combos[0]["ingredients"]
         if item["ingredient_id"] in labels
     )
-    tools = R3Tools(verified_catalog, base_conditions(product_labels=labels))
+    tools = R3Tools(verified_catalog, base_conditions(product_labels=labels, allergies=["땅콩"]))
     original_product = labels[ingredient_id]["product_id"]
     tools.product_facts = {
         ingredient_id: {
@@ -781,6 +804,7 @@ def test_a7_uses_latest_household_allergies(monkeypatch, through_a8):
                 **base_conditions(),
                 "allergy_status": "known",
                 "allergies": next(snapshots),
+                "confirmed_menus": {"C002": len(lookups)},
             },
             "school_source_id": None,
         }
@@ -803,6 +827,7 @@ def test_a7_uses_latest_household_allergies(monkeypatch, through_a8):
     assert job.result["reason"] == "no_safe_menu"
     (alternative,) = tools.a7_calls
     assert alternative["conditions"]["allergies"] == ["대두"]
+    assert alternative["conditions"]["confirmed_menus"] == {"C002": len(lookups)}
     if through_a8:
         (recheck,) = tools.a8_calls
         assert recheck["conditions"]["allergies"] == ["밀"]
@@ -886,3 +911,88 @@ def test_a9_keeps_only_the_vegetable_the_menu_was_chosen_for(monkeypatch, at_a1,
     assert (job.status, job.result_status) == ("done", "approved")
     assert tools.a8_calls[-1]["conditions"].get("challenge", {}).get("vegetable") == served
     assert job.result["challenge_vegetable"] == served
+
+
+def test_data_reviewed_menu_reaches_approval_with_the_switch_on(monkeypatch, tmp_path, seed):
+    """#375 review: a data-reviewed main chosen at A1 passes A8 and A9 (switch on)."""
+    import copy
+
+    from conftest import make_catalog
+    from test_menu_list import REVIEW
+
+    combos = copy.deepcopy(list(seed.combos))
+    for combo in combos:
+        combo["data_review"] = copy.deepcopy(REVIEW)
+        combo["menu_class"] = {**(combo.get("menu_class") or {}), "course": "main"}
+    catalog = make_catalog(tmp_path, combos)
+    assert not catalog.published(("verified",))
+    monkeypatch.setenv("ONEEAT_DINNER_REVIEWED_MENUS", "on")
+    tools = R3Tools(catalog, base_conditions(product_labels=all_labels(catalog)))
+
+    runner, job = real_recheck(tools)
+    assert job.pending["kind"] == "approve_plan"
+    job = reply(runner, job, {"approved": True})
+
+    assert (job.status, job.result_status) == ("done", "approved")
+    assert job.result["challenge_vegetable"] == "브로콜리"
+
+
+# --- #410: pantry grouping does not skip allergy and label checks -----------
+
+
+def _through_pantry_tap(tools):
+    """C001 -> photo -> one-tap '모두 있어요' for the grouped seasonings."""
+    runner = GraphRunner(build_graph_a(tools, InMemorySaver()), "dinner_plan", InMemoryJobLedger())
+    job = runner.start("job-1", HOUSEHOLD, {"meal_date": "2026-12-01"})
+    job = reply(runner, job, {"candidate_id": "C001"})
+    job = reply(runner, job, {"image_id": "img-1"})
+    assert job.pending["kind"] == "confirm_ingredients"
+    by_id = {item["ingredient_id"]: item for item in job.pending["items"]}
+    # Soy sauce is grouped under '모두 있어요' (pantry), not a photo target.
+    assert (by_id["soy_sauce"]["source"], by_id["soy_sauce"]["pantry"]) == ("manual", True)
+    items = [{"ingredient_id": iid, "present": True} for iid in by_id]
+    return runner, reply(runner, job, {"items": items})
+
+
+def test_pantry_soy_sauce_still_needs_its_label_at_a8(verified_catalog):
+    labels = {k: v for k, v in all_labels(verified_catalog).items() if k != "soy_sauce"}
+    # A family that avoids something (peanut is not in C001), so labels are still read (#424).
+    conditions = base_conditions(allergies=["땅콩"], product_labels=labels)
+    tools = R3Tools(verified_catalog, conditions)
+    tools._products.pop("soy_sauce")
+
+    _, job = _through_pantry_tap(tools)
+
+    assert job.pending["kind"] == "resolve_ingredients"
+    (item,) = job.pending["items"]
+    assert item["ingredient_id"] == "soy_sauce"
+    assert [check["type"] for check in item["checks"]] == ["label_unchecked"]
+    # No product is chosen, so the parent cannot confirm the label here (#419).
+    assert "label_checked_ok" not in item["allowed"]
+
+
+def test_pantry_soy_sauce_is_checked_for_unknown_allergy_at_a8(verified_catalog):
+    conditions = base_conditions(
+        allergy_status="unknown", allergies=[], product_labels=all_labels(verified_catalog)
+    )
+    tools = R3Tools(verified_catalog, conditions)
+
+    _, job = _through_pantry_tap(tools)
+
+    assert job.pending["kind"] == "resolve_ingredients"
+    soy = next(i for i in job.pending["items"] if i["ingredient_id"] == "soy_sauce")
+    assert {check["type"] for check in soy["checks"]} == {"allergy_unknown"}
+    assert "label_checked_ok" not in soy["allowed"]
+
+
+def test_soy_allergy_drops_the_soy_sauce_menu_before_the_pantry_question(verified_catalog):
+    conditions = base_conditions(allergies=["대두"], product_labels=all_labels(verified_catalog))
+    tools = R3Tools(verified_catalog, conditions)
+    runner = GraphRunner(build_graph_a(tools, InMemorySaver()), "dinner_plan", InMemoryJobLedger())
+
+    job = runner.start("job-1", HOUSEHOLD, {"meal_date": "2026-12-01"})
+
+    # Known 대두 allergy: C001 (soy sauce, gochujang) never reaches the parent.
+    assert job.pending is None
+    assert (job.result["status"], job.result["reason"]) == ("held", "no_candidate")
+    assert "allergen_hit" in job.result["details"]["rejected_codes"]

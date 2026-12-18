@@ -54,6 +54,29 @@ jobs:
       - name: Test deployment recovery logic
         run: python -m unittest discover -s ../infra/tests -v
 
+  frontend:
+    name: Flutter checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v6
+      # Same Flutter as the team's local builds; bump together with frontend/pubspec.lock.
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze
+      # Runs from the full checkout so tests that read backend/ catalogs also run here.
+      - name: Test
+        run: flutter test
+
   docker:
     name: Docker build and smoke test
     permissions:
@@ -169,6 +192,7 @@ jobs:
           mysql_check=$("${worker[@]}" exec -T worker python -m app.db.connection check)
           [[ "$mysql_check" == 'MySQL connection ok (TLS: yes).' ]]
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/jobs.py
+          "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/dinner_consent.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/running_recovery.py
           resume_status=0
           dinner_status=0
@@ -189,8 +213,11 @@ jobs:
           (( dinner_status == 0 )) || exit "$dinner_status"
           (( report_status == 0 )) || exit "$report_status"
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/kakao_auth.py
+          "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/refresh_tokens.py
+          "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/password_auth.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/households.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/recipe_stock_use.py
+          "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/stock_packages.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/challenge_requests.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/meal_correction.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/challenge_share.py
@@ -199,6 +226,7 @@ jobs:
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/school_meals.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/monthly_reports.py
           "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/school_meal_fallback.py
+          "${worker[@]}" exec -T worker python - < infra/tests/mysql_smoke/purge_households.py
           backup_config="$DATA_SECRETS_DIR/backup-config"
           mkdir -p "$backup_config"
           cp infra/compose.data.yaml infra/compose.data.tls.yaml "$backup_config/"
@@ -410,6 +438,7 @@ jobs:
             compose.front.https.yaml
             nginx/default.conf
             nginx/https.conf
+            nginx/share.html
           )
 
           changed=false

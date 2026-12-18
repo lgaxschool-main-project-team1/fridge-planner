@@ -6,8 +6,9 @@ from typing import Any, Literal
 
 from pymysql.connections import Connection
 
+from app.db.households.consents import ServiceConsentRequired
 from app.jobs.dinner_approval import save_dinner_approval
-from app.jobs.outcome import fail_unreadable_job, save_job_outcome
+from app.jobs.outcome import fail_unreadable_job, save_job_outcome, service_consent_hold
 from app.jobs.worker_claim import ClaimedJob, take_queued_job
 from app.jobs.worker_resume import take_resuming_job
 from app.jobs.writer import WorkerClaim
@@ -73,6 +74,8 @@ def run_pending_job(
 
     try:
         outcome = _build_outcome(invoke_graph(job, response))
+    except ServiceConsentRequired:
+        outcome = service_consent_hold()
     except Exception:
         logger.exception("graph execution failed for job %s", job_id)
         outcome = {"status": "failed", "error_code": GRAPH_EXECUTION_FAILED}

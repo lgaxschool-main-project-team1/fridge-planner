@@ -1,33 +1,45 @@
 // '추천 메뉴 더 보기' 흐름(새 화면 디자인 v12 HTML): 메뉴 담기 → 검수(사이드 시트는 기본 끔) → 레시피 바구니 → 레시피(필요한 재료·조리 순서).
-// 시연 모드 전용이다. 가상 데이터로 화면만 보여 주며 저녁 계획 작업(A4~A9)에 응답하지 않는다.
+// 시연 모드는 가상 데이터, 로그인 부모는 서버 메뉴 API(LiveMenuStore)를 쓴다. 저녁 계획 작업(A4~A9)에는 응답하지 않는다.
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../core/art.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../../data/recipe_guide.dart';
 import 'menu_more_data.dart';
+import 'menu_more_live.dart';
+import 'recipe_cook_view.dart';
+import 'recipe_narration.dart';
+import 'recipe_voice_commands.dart';
 
 const _recBg = Color(0xFFFFE4E0);
 const _splitBg = Color(0xFFF1EBFF);
 const _splitInk = Color(0xFF6B3FD1);
 const _soft = Color(0xFFFFF0EE);
 
-/// 홈 '추천 메뉴 더 보기'로 여는 화면을 띄운다.
-void openMenuMore(BuildContext context) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MenuMoreScreen()));
+/// 홈 '추천 메뉴 더 보기'로 여는 화면을 띄운다. [create]가 있으면 그 저장소(서버 메뉴)를 쓴다.
+void openMenuMore(BuildContext context, {MenuMoreStore Function()? create}) =>
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => MenuMoreScreen(create: create)));
 
 class MenuMoreScreen extends StatefulWidget {
-  const MenuMoreScreen({super.key, this.store});
+  const MenuMoreScreen({super.key, this.store, this.create});
 
-  /// 테스트에서 상태를 넣을 때만 쓴다. 없으면 시연 데이터로 새로 만든다.
+  /// 테스트에서 상태를 넣을 때만 쓴다(화면이 닫혀도 지우지 않는다).
   final MenuMoreStore? store;
+
+  /// 화면이 만들고 닫힐 때 지우는 저장소. 둘 다 없으면 시연 데이터로 새로 만든다.
+  final MenuMoreStore Function()? create;
 
   @override
   State<MenuMoreScreen> createState() => _MenuMoreScreenState();
 }
 
 class _MenuMoreScreenState extends State<MenuMoreScreen> {
-  late final MenuMoreStore s = widget.store ?? MenuMoreStore();
+  late final MenuMoreStore s = widget.store ?? widget.create?.call() ?? MenuMoreStore();
   final _q = TextEditingController();
 
   @override
@@ -52,11 +64,13 @@ class _MenuMoreScreenState extends State<MenuMoreScreen> {
           children: [
             Column(
               children: [
-                const SubTop(
+                SubTop(
                   '오늘 저녁 메뉴 담기',
                   trailing: SizedBox(
                     width: 44,
-                    child: Center(child: SourceBadge(SourceKind.mock, text: '시연')),
+                    child: Center(
+                      child: s.live ? const SourceBadge(SourceKind.live, text: '서버') : const SourceBadge(SourceKind.mock, text: '시연'),
+                    ),
                   ),
                 ),
                 _tabs(),
@@ -70,11 +84,13 @@ class _MenuMoreScreenState extends State<MenuMoreScreen> {
                       _filterBar(),
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          '${s.shown.length}개 메뉴${s.hiddenCount > 0 ? ' · 아이 몫 분리 판정 전 ${s.hiddenCount}개는 숨겼어요' : ''}',
-                          style: T.c12m,
-                        ),
+                        child: Text(s.countText, style: T.c12m),
                       ),
+                      if (s.notice != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(s.notice!, style: T.s(12, 17, c: C.orange)),
+                        ),
                       ..._list(),
                     ],
                   ),
@@ -211,11 +227,11 @@ class _MenuMoreScreenState extends State<MenuMoreScreen> {
     ),
   );
 
-  Widget _methodChips() => SingleChildScrollView(
+  Widget _methodChips() => s.methods.isEmpty ? const SizedBox.shrink() : SingleChildScrollView(
     scrollDirection: Axis.horizontal,
     child: Row(
       children: [
-        for (final v in <String?>[null, ...moreMethods[s.tab]!]) ...[
+        for (final v in <String?>[null, ...s.methods]) ...[
           _pill(v ?? '전체', s.method == v, () => s.toggleMethod(v)),
           const SizedBox(width: 8),
         ],
@@ -226,7 +242,7 @@ class _MenuMoreScreenState extends State<MenuMoreScreen> {
   // 필터: 쇼핑 앱식 한 줄 칩. [필터 아이콘(전체 시트)] [조건 토글 칩] [묶음 칩 ∨(그 묶음만 시트)]
   // 적용 중이면 아래 줄에 '값 ×'와 오른쪽 '초기화'를 보인다.
   Widget _filterBar() {
-    final groups = moreFilterGroups[s.tab]!;
+    final groups = s.filterGroups;
     final n = s.filterCount;
     final tabName = s.tab == 'main' ? '메인' : '사이드';
     return Column(
@@ -400,7 +416,7 @@ class _MenuMoreScreenState extends State<MenuMoreScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (final g in moreFilterGroups[s.tab]!.entries)
+                    for (final g in s.filterGroups.entries)
                       if (only == null || g.key == only) ...[
                         if (only == null)
                           Padding(
@@ -442,16 +458,44 @@ class _MenuMoreScreenState extends State<MenuMoreScreen> {
 
   List<Widget> _list() {
     final shown = s.shown;
-    final rec = shown.where((x) => x.isRecommended).toList();
-    final cand = shown.where((x) => !x.isRecommended).toList();
+    final rec = shown.where(s.isTop).toList();
+    final cand = shown.where((x) => !s.isTop(x)).toList();
+    final (topTitle, topSub) = s.topHead;
     return [
-      if (shown.isEmpty)
+      if (shown.isEmpty) ...[
         Padding(
           padding: const EdgeInsets.only(top: 48),
-          child: Text(s.searching ? '조건에 맞는 메뉴가 없어요' : '메뉴가 없어요', textAlign: TextAlign.center, style: T.c13m),
+          child: s.loading
+              ? const Center(child: SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 2.4)))
+              : Text(s.emptyText, textAlign: TextAlign.center, style: T.c13m),
         ),
-      if (rec.isNotEmpty) ...[_sectionHead('추천 메뉴', '전에 검수한 메뉴 중에서 골랐어요'), for (final x in rec) _card(x, true)],
+        if (s.sideHint case final hint?) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: Text(hint, textAlign: TextAlign.center, style: T.s(15, 22, w: FontWeight.w600)),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Center(child: _smallBtn('사이드 탭에서 찾기', _Sb.primary, () => s.moveTab('side'))),
+          ),
+        ] else if (s.live && !s.loading)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Center(child: _smallBtn('다시 불러오기', _Sb.outline, s.retry)),
+          ),
+      ],
+      if (rec.isNotEmpty) ...[_sectionHead(topTitle, topSub), for (final x in rec) _card(x, true)],
       if (cand.isNotEmpty) ...[_sectionHead('후보 메뉴', '부모님이 레시피를 확인해야 담을 수 있어요'), for (final x in cand) _card(x, false)],
+      if (s.canLoadMore)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Btn('메뉴 더 불러오기', sec: true, height: 48, onTap: s.loadMore),
+        )
+      else if (s.loading && shown.isNotEmpty)
+        const Padding(
+          padding: EdgeInsets.only(top: 12),
+          child: Center(child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.2))),
+        ),
     ];
   }
 
@@ -474,9 +518,9 @@ class _MenuMoreScreenState extends State<MenuMoreScreen> {
   );
 
   Widget _card(MoreMenu x, bool rec) {
-    final sub = rec ? x.why! : x.ingredients.where((i) => !i.pantry).take(3).map((i) => i.name).join(' · ');
+    final sub = rec && x.why != null ? x.why! : _sub(x);
     final r = s.reviews[x.id];
-    final meta = x.status == 'done' && r != null ? '${r.when} 검수 · 내역 보기 ›' : null;
+    final meta = x.status == 'done' && r != null ? (r.when.isEmpty ? '검수 내역 보기 ›' : '${r.when} 검수 · 내역 보기 ›') : null;
     final badges = moreBadges(x);
     final inB = s.inBasket(x);
     return Container(
@@ -510,7 +554,7 @@ class _MenuMoreScreenState extends State<MenuMoreScreen> {
                         const SizedBox(height: 3),
                         Row(
                           children: [
-                            rec ? const MoreBadge('추천', _recBg, C.redDeep) : statusBadge(x.status),
+                            rec && !s.live ? const MoreBadge('추천', _recBg, C.redDeep) : statusBadge(x.status),
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.c12m),
@@ -544,6 +588,16 @@ class _MenuMoreScreenState extends State<MenuMoreScreen> {
       ),
     );
   }
+
+  /// 카드 둘째 줄: 재료 세 개. 서버 목록에는 재료가 없어 조리법·주재료를 보인다.
+  String _sub(MoreMenu x) {
+    final ings = x.ingredients.where((i) => !i.pantry).take(3).map((i) => i.name).join(' · ');
+    if (ings.isNotEmpty) return ings;
+    return [x.method, x.group].where((v) => v.isNotEmpty).join(' · ');
+  }
+
+  /// 시트 본문: 시연은 조리 순서, 서버 메뉴는 상세(재료·확인할 제품 표시)를 받아 보인다.
+  Widget _recipe(MoreMenu x) => s.live ? LiveRecipe(store: s as LiveMenuStore, menu: x) : MoreRecipe(x);
 
   Widget _fab() => Tap(
     label: '레시피 바구니, ${s.basket.length}개 담김',
@@ -617,13 +671,13 @@ class _MenuMoreScreenState extends State<MenuMoreScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '✅ 검수 완료 · 부모 · ${r.when}',
+                            r.when.isEmpty ? '✅ 검수 완료 · 부모' : '✅ 검수 완료 · 부모 · ${r.when}',
                             style: T.s(14, 19, w: FontWeight.w700, c: C.goodText),
                           ),
                         ],
                       ),
                     ),
-                  MoreRecipe(x),
+                  _recipe(x),
                 ],
               ),
             ),
@@ -637,65 +691,104 @@ class _MenuMoreScreenState extends State<MenuMoreScreen> {
 
   /// 레시피 검수 시트. [fromSide]가 있으면 사이드 시트에서 연 것이라 끝나면 사이드 시트로 돌아간다.
   void _openReview(MoreMenu x, {MoreMenu? fromSide}) {
+    var checked = false; // 서버 메뉴: 부모가 제품 표시를 직접 확인했는지
     showAppSheet(
       context,
-      builder: (ctx) => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(x.name, style: T.s(20, 29, w: FontWeight.w700, ls: -0.3)),
-          Flexible(child: SingleChildScrollView(child: MoreRecipe(x))),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                flex: 13,
-                child: Tap(
-                  label: '오늘은 제외하기',
-                  excludeChild: true,
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    s.exclude(x);
-                    showToast('오늘은 이 메뉴를 제외했어요');
-                  },
-                  child: Container(
-                    height: 56,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      border: Border.all(color: C.red),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Text(
-                      '오늘은 제외하기',
-                      style: T.s(16, 22, w: FontWeight.w600, c: C.redDeep),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => ListenableBuilder(
+          listenable: s,
+          builder: (ctx, _) {
+            final live = s.live ? s as LiveMenuStore : null;
+            final ready = live == null || live.hasDetail(x);
+            final save = live == null || live.canSave(x);
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(x.name, style: T.s(20, 29, w: FontWeight.w700, ls: -0.3)),
+                Flexible(child: SingleChildScrollView(child: _recipe(x))),
+                if (live != null && ready && !save)
+                  Tap(
+                    label: '제품 표시를 직접 확인했어요',
+                    selected: checked,
+                    excludeChild: true,
+                    onTap: () => setSheet(() => checked = !checked),
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Row(
+                        children: [
+                          Icon(checked ? Icons.check_box : Icons.check_box_outline_blank, color: checked ? C.ink : C.mute, size: 24),
+                          const SizedBox(width: 8),
+                          Expanded(child: Text('제품 표시를 직접 확인했어요', style: T.s(15, 21, w: FontWeight.w600))),
+                        ],
+                      ),
                     ),
                   ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 13,
+                      child: Tap(
+                        label: '오늘은 제외하기',
+                        excludeChild: true,
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          s.exclude(x);
+                          showToast('오늘은 이 메뉴를 제외했어요');
+                        },
+                        child: Container(
+                          height: 56,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            border: Border.all(color: C.red),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Text(
+                            '오늘은 제외하기',
+                            style: T.s(16, 22, w: FontWeight.w600, c: C.redDeep),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      flex: 20,
+                      child: Btn(
+                        !ready ? '재료 확인 중' : save ? '검수 완료 · 담기' : '이번만 확인 · 담기',
+                        fontSize: 16,
+                        onTap: !ready || (!save && !checked)
+                            ? null
+                            : () async {
+                                Navigator.pop(ctx);
+                                if (live != null && !save) {
+                                  live.confirmHere(x);
+                                } else {
+                                  final err = await s.confirm(x);
+                                  if (err != null) {
+                                    showToast(err);
+                                    return;
+                                  }
+                                }
+                                if (!mounted) return;
+                                if (fromSide != null) {
+                                  s.add(x);
+                                  showToast('${x.name}${moreEul(x.name)} 바구니에 담았어요');
+                                  Future.delayed(const Duration(milliseconds: 250), () {
+                                    if (mounted) _openSides(fromSide);
+                                  });
+                                } else {
+                                  _toggle(x);
+                                }
+                              },
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                flex: 20,
-                child: Btn(
-                  '검수 완료 · 담기',
-                  fontSize: 16,
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    s.markReviewed(x);
-                    if (fromSide != null) {
-                      s.add(x);
-                      showToast('${x.name}${moreEul(x.name)} 바구니에 담았어요');
-                      Future.delayed(const Duration(milliseconds: 250), () {
-                        if (mounted) _openSides(fromSide);
-                      });
-                    } else {
-                      _toggle(x);
-                    }
-                  },
-                ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -1054,22 +1147,129 @@ class MoreChip extends StatelessWidget {
 // ───────────────── 오늘의 레시피 ─────────────────
 
 class MoreCookScreen extends StatefulWidget {
-  const MoreCookScreen({super.key, required this.store});
+  const MoreCookScreen({
+    super.key,
+    required this.store,
+    this.readAloud = const bool.fromEnvironment('ONEEAT_RECIPE_READ_ALOUD'),
+    this.voiceCommands = const bool.fromEnvironment('ONEEAT_RECIPE_VOICE_COMMANDS'),
+    this.serverVoice = const bool.fromEnvironment('ONEEAT_RECIPE_SERVER_VOICE'),
+  });
   final MenuMoreStore store;
+  final bool readAloud;
+  final bool voiceCommands;
+  final bool serverVoice;
   @override
   State<MoreCookScreen> createState() => _MoreCookScreenState();
 }
 
 class _MoreCookScreenState extends State<MoreCookScreen> {
   int i = 0;
+  RecipeNarration? _narration;
+  RecipeVoiceCommands? _voice;
+  AppLifecycleListener? _lifecycle;
+  bool _foreground = false;
+  bool _currentRoute = false;
+  bool _keepAwake = false;
+  final _visible = ValueNotifier<bool>(false);
+  Future<void> _wakeCommand = Future.value();
 
-  void _go(int next) {
-    final n = widget.store.basket.length;
-    if (next >= 0 && next < n) setState(() => i = next);
+  @override
+  void initState() {
+    super.initState();
+    if (widget.readAloud &&
+        !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS)) {
+      _narration = RecipeNarration();
+      // 음성 명령은 빌드 플래그(ONEEAT_RECIPE_VOICE_COMMANDS)로만 켜고 끈다. 꺼져 있으면 마이크를 요청하지 않는다(#447).
+      // Android·iOS 모두 같은 채널로 기기 안 인식을 쓴다(iOS: AppDelegate.swift의 RecipeVoiceRecognizer).
+      if (widget.voiceCommands) {
+        _voice = RecipeVoiceCommands();
+      }
+      _foreground = WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+      _lifecycle = AppLifecycleListener(onStateChange: (state) {
+        _foreground = state == AppLifecycleState.resumed;
+        _updateVisibility();
+      });
+    }
   }
 
   @override
-  Widget build(BuildContext context) {
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_narration == null) return;
+    _currentRoute = ModalRoute.isCurrentOf(context) ?? true;
+    _updateVisibility();
+  }
+
+  void _updateVisibility() {
+    final visible = _currentRoute && _foreground;
+    if (!visible) {
+      _voice?.stop();
+      _narration?.stop();
+    }
+    _visible.value = visible;
+    _setScreenAwake(visible);
+  }
+
+  void _setScreenAwake(bool enable) {
+    if (enable == _keepAwake) return;
+    _keepAwake = enable;
+    _wakeCommand = _wakeCommand.then((_) async {
+      if (_keepAwake != enable) return;
+      try {
+        await WakelockPlus.toggle(enable: enable);
+      } on PlatformException {
+        // 화면 켜짐 요청을 거절해도 조리 단계는 계속 표시한다.
+      } on MissingPluginException {
+        // 네이티브 구현이 없는 실행 환경에서도 조리 단계를 볼 수 있다.
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _lifecycle?.dispose();
+    _voice?.dispose();
+    _narration?.dispose();
+    _visible.dispose();
+    _setScreenAwake(false);
+    super.dispose();
+  }
+
+  /// 서버 메뉴는 담은 메뉴의 재료(상세)를 먼저 받는다. 하나가 실패해도 나머지는 보인다.
+  late final Future<void> _prep = widget.store.live
+      ? Future.wait([
+          for (final x in widget.store.basketItems) widget.store.ensureDetail(x).catchError((Object _) {}),
+        ])
+      : Future.value();
+
+  void _go(int next) {
+    final n = widget.store.basket.length;
+    if (next < 0 || next >= n || next == i) return;
+    _voice?.stop();
+    _narration?.stop();
+    setState(() => i = next);
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<void>(
+    future: _prep,
+    builder: (context, snap) => snap.connectionState == ConnectionState.done
+        ? _body(context)
+        : const Scaffold(
+            backgroundColor: C.bg,
+            body: SafeArea(
+              child: Column(
+                children: [
+                  SubTop('오늘의 레시피'),
+                  Expanded(child: Center(child: CircularProgressIndicator(strokeWidth: 2.4))),
+                ],
+              ),
+            ),
+          ),
+  );
+
+  Widget _body(BuildContext context) {
     final items = widget.store.basketItems;
     if (items.isEmpty) {
       return const Scaffold(
@@ -1078,6 +1278,18 @@ class _MoreCookScreenState extends State<MoreCookScreen> {
       );
     }
     final x = items[i];
+    final narration = _narration;
+    if (narration != null) {
+      return RecipeVoiceCook(
+        store: widget.store,
+        menu: x,
+        narration: narration,
+        voice: _voice,
+        serverVoice: widget.serverVoice,
+        visible: _visible,
+        menuTabs: items.length > 1 ? _menuTabs(items) : null,
+      );
+    }
     final last = i == items.length - 1;
     final ings = x.ingredients.where((g) => !g.pantry).toList();
     final pantry = x.ingredients.where((g) => g.pantry).toList();
@@ -1087,57 +1299,7 @@ class _MoreCookScreenState extends State<MoreCookScreen> {
         child: Column(
           children: [
             const SubTop('오늘의 레시피'),
-            Container(
-              decoration: const BoxDecoration(
-                border: Border(bottom: BorderSide(color: C.line)),
-              ),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                child: Row(
-                  children: [
-                    for (final (k, m) in items.indexed) ...[
-                      Tap(
-                        label: '${m.isMain ? '메인' : '사이드'} ${m.name}',
-                        selected: k == i,
-                        excludeChild: true,
-                        onTap: () => setState(() => i = k),
-                        child: Container(
-                          height: 48,
-                          padding: const EdgeInsets.only(left: 6, right: 14),
-                          decoration: BoxDecoration(
-                            color: k == i ? C.ink : Colors.white,
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: k == i ? C.ink : C.border),
-                          ),
-                          child: Row(
-                            children: [
-                              Plate(paletteFor(m.name), size: 36),
-                              const SizedBox(width: 8),
-                              Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    m.isMain ? '메인' : '사이드',
-                                    style: T.s(11, 16, w: FontWeight.w700, c: k == i ? C.dashed : C.disabled, ls: 0),
-                                  ),
-                                  Text(
-                                    m.name,
-                                    style: T.s(14, 16, w: FontWeight.w600, c: k == i ? Colors.white : C.body2),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                    ],
-                  ],
-                ),
-              ),
-            ),
+            _menuTabs(items),
             Expanded(
               child: GestureDetector(
                 // 본문을 좌우로 밀면 이전·다음 메뉴
@@ -1158,7 +1320,10 @@ class _MoreCookScreenState extends State<MoreCookScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('${x.isMain ? '메인' : '사이드'} · ${x.method} · ${i + 1}/${items.length}', style: T.c12m),
+                              Text(
+                                [x.isMain ? '메인' : '사이드', if (x.method.isNotEmpty) x.method, '${i + 1}/${items.length}'].join(' · '),
+                                style: T.c12m,
+                              ),
                               Text(x.name, style: T.t22),
                             ],
                           ),
@@ -1172,7 +1337,13 @@ class _MoreCookScreenState extends State<MoreCookScreen> {
                         children: [
                           Text('필요한 재료', style: T.s(15, 22, w: FontWeight.w700)),
                           const SizedBox(height: 8),
-                          Wrap(spacing: 6, runSpacing: 6, children: [for (final g in ings) MoreChip(g.name)]),
+                          if (ings.isEmpty && widget.store.live)
+                            Text('재료를 불러오지 못했어요. 메뉴 담기 화면에서 다시 열어 주세요', style: T.s(14, 20, c: C.mute)),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [for (final g in ings) MoreChip(g.amount == null ? g.name : '${g.name} ${g.amount}')],
+                          ),
                           if (pantry.isNotEmpty) ...[
                             const SizedBox(height: 8),
                             Text('양념', style: T.s(15, 22, w: FontWeight.w700)),
@@ -1187,61 +1358,12 @@ class _MoreCookScreenState extends State<MoreCookScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    CardBox(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('조리 순서', style: T.s(15, 22, w: FontWeight.w700)),
-                          const SizedBox(height: 8),
-                          for (final (k, (step, kid)) in x.cookSteps.indexed)
-                            Container(
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              decoration: const BoxDecoration(
-                                border: Border(top: BorderSide(color: C.line)),
-                              ),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Container(
-                                    width: 28,
-                                    height: 28,
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(color: kid ? _splitBg : C.subtle, shape: BoxShape.circle),
-                                    child: Text(
-                                      '${k + 1}',
-                                      style: T.s(14, 18, w: FontWeight.w700, c: kid ? _splitInk : C.ink),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Padding(
-                                      padding: const EdgeInsets.only(top: 2),
-                                      child: Text.rich(
-                                        TextSpan(
-                                          children: [
-                                            if (kid)
-                                              TextSpan(
-                                                text: '아이 몫 · ',
-                                                style: T.s(16, 24, w: FontWeight.w700, c: _splitInk),
-                                              ),
-                                            TextSpan(
-                                              text: step,
-                                              style: T.s(16, 24, c: C.ink2),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
+                    _stepsCard(x),
                     const SizedBox(height: 12),
-                    const Align(alignment: Alignment.centerLeft, child: SourceBadge(SourceKind.mock)),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: SourceBadge(widget.store.live ? SourceKind.live : SourceKind.mock),
+                    ),
                   ],
                 ),
               ),
@@ -1252,7 +1374,7 @@ class _MoreCookScreenState extends State<MoreCookScreen> {
                 last ? '요리 마치기' : '다음 레시피 · ${items[i + 1].name}',
                 onTap: () {
                   if (!last) {
-                    setState(() => i++);
+                    _go(i + 1);
                     return;
                   }
                   Navigator.of(context).popUntil((r) => r.isFirst);
@@ -1265,6 +1387,146 @@ class _MoreCookScreenState extends State<MoreCookScreen> {
       ),
     );
   }
+
+  Widget _menuTabs(List<MoreMenu> items) => Container(
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: C.line)),
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+        child: Row(
+          children: [
+            for (final (k, m) in items.indexed) ...[
+              Tap(
+                label: '${m.isMain ? '메인' : '사이드'} ${m.name}',
+                selected: k == i,
+                excludeChild: true,
+                onTap: () => _go(k),
+                child: Container(
+                  height: 48,
+                  padding: const EdgeInsets.only(left: 6, right: 14),
+                  decoration: BoxDecoration(
+                    color: k == i ? C.ink : Colors.white,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: k == i ? C.ink : C.border),
+                  ),
+                  child: Row(
+                    children: [
+                      Plate(paletteFor(m.name), size: 36),
+                      const SizedBox(width: 8),
+                      Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            m.isMain ? '메인' : '사이드',
+                            style: T.s(11, 16, w: FontWeight.w700, c: k == i ? C.dashed : C.disabled, ls: 0),
+                          ),
+                          Text(
+                            m.name,
+                            style: T.s(14, 16, w: FontWeight.w600, c: k == i ? Colors.white : C.body2),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+            ],
+          ],
+        ),
+      ),
+    );
+
+  // 서버 메뉴는 상세 API의 검수된 조리 단계를 쓴다(#457). 시연 메뉴는 예시 단계 그대로.
+  Widget _stepsCard(MoreMenu menu) {
+    if (widget.store.live) {
+      final guide = widget.store.recipeGuide(menu);
+      final steps = guide.steps;
+      return _CookingStepsCard(steps: steps, empty: steps.isEmpty, unconfirmed: steps.isNotEmpty && !guide.cookingConfirmed);
+    }
+    return _CookingStepsCard(
+      steps: [
+        for (final (step, kid) in menu.cookSteps) RecipeGuideStep(step, label: kid ? '아이 몫' : null),
+      ],
+      empty: menu.steps.isEmpty,
+    );
+  }
+}
+
+class _CookingStepsCard extends StatelessWidget {
+  const _CookingStepsCard({
+    required this.steps,
+    required this.empty,
+    this.unconfirmed = false,
+  });
+
+  final List<RecipeGuideStep> steps;
+  final bool empty;
+
+  /// 팀이 아직 실제 조리로 확인하지 않은 레시피(음성 모드 화면과 같은 표시)
+  final bool unconfirmed;
+
+  @override
+  Widget build(BuildContext context) => CardBox(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('조리 순서', style: T.s(15, 22, w: FontWeight.w700)),
+            const SizedBox(height: 8),
+            if (unconfirmed) ...[
+              const Pill('조리 확인 전', kind: ChipKind.pend, height: 24, fontSize: 11),
+              const SizedBox(height: 8),
+            ],
+            if (empty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Text('조리 순서는 아직 준비 중이에요', style: T.s(15, 22, c: C.mute)),
+              ),
+            for (final (index, step) in steps.indexed) _stepRow(index, step),
+          ],
+        ),
+      );
+
+  Widget _stepRow(int index, RecipeGuideStep step) {
+    final label = step.label;
+    final tagged = label != null;
+    return Container(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 28,
+              height: 28,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: tagged ? _splitBg : C.subtle,
+                shape: BoxShape.circle,
+              ),
+              child: Text(
+                '${index + 1}',
+                style: T.s(14, 18, w: FontWeight.w700, c: tagged ? _splitInk : C.ink),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text.rich(TextSpan(children: [
+                  if (label != null) TextSpan(text: '$label · ', style: T.s(16, 24, w: FontWeight.w700, c: _splitInk)),
+                  TextSpan(text: step.text, style: T.s(16, 24, c: C.ink2)),
+                ])),
+              ),
+            ),
+          ],
+        ),
+      );
+  }
 }
 
 /// 필터 아이콘(가로 막대 두 줄과 조절 손잡이). 공용 아이콘 모음은 건드리지 않고 이 화면에만 둔다.
@@ -1276,5 +1538,125 @@ class _FilterIcon extends StatelessWidget {
     'stroke-linecap="round"><path d="M4 8h8M16 8h4M4 16h3M11 16h9"/><circle cx="14" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg>',
     width: 20,
     height: 20,
+  );
+}
+
+/// 서버 메뉴 시트 본문: 상세를 받아 재료·분량, 확인할 제품 표시, 조리 순서 준비 중 안내를 보인다.
+class LiveRecipe extends StatefulWidget {
+  const LiveRecipe({super.key, required this.store, required this.menu});
+  final LiveMenuStore store;
+  final MoreMenu menu;
+  @override
+  State<LiveRecipe> createState() => _LiveRecipeState();
+}
+
+class _LiveRecipeState extends State<LiveRecipe> {
+  late Future<void> _f = _load();
+
+  Future<void> _load() {
+    final f = widget.store.ensureDetail(widget.menu);
+    f.ignore(); // 오류는 FutureBuilder가 보여 준다
+    return f;
+  }
+
+  static String _need(String code) => switch (code) {
+    'label_unconfirmed' => '제품마다 알레르기 재료가 다를 수 있어요. 아래 재료는 제품 표시를 확인해 주세요',
+    'allergy_unknown' => '알레르기를 \'모름\'으로 둔 가족이 있어요. 재료를 꼭 확인해 주세요',
+    'allergy_status_unknown' => '알레르기 정보를 아직 입력하지 않은 가족이 있어요. 재료를 꼭 확인해 주세요',
+    _ => '확인이 필요한 재료가 있어요',
+  };
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<void>(
+    future: _f,
+    builder: (context, snap) {
+      if (snap.connectionState != ConnectionState.done) {
+        return const Padding(
+          padding: EdgeInsets.symmetric(vertical: 28),
+          child: Center(child: SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.4))),
+        );
+      }
+      if (snap.hasError) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Column(
+            children: [
+              Text('재료를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요', textAlign: TextAlign.center, style: T.c13m),
+              const SizedBox(height: 10),
+              Btn('다시 불러오기', sec: true, height: 44, onTap: () => setState(() => _f = _load())),
+            ],
+          ),
+        );
+      }
+      final x = widget.menu;
+      final needs = widget.store.needsOf(x);
+      final ings = x.ingredients.where((g) => !g.pantry).toList();
+      final pantry = x.ingredients.where((g) => g.pantry).toList();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (needs.isNotEmpty)
+            Container(
+              margin: const EdgeInsets.only(top: 6),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: C.orangeBg, borderRadius: BorderRadius.circular(12)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [for (final n in needs.toSet()) Text(_need(n), style: T.s(13, 19, c: C.orange))],
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.only(top: 10, bottom: 4),
+            child: Text('필요한 재료', style: T.s(14, 20, w: FontWeight.w700, c: C.body2)),
+          ),
+          for (final g in ings)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: Text(g.name, style: T.s(16, 22, c: C.body))),
+                      if (g.amount != null) Text(g.amount!, style: T.s(14, 20, c: C.mute)),
+                    ],
+                  ),
+                  if (g.check.isNotEmpty)
+                    Text('제품 표시에서 ${g.check.join('·')} 확인', style: T.s(12, 17, c: C.orange)),
+                ],
+              ),
+            ),
+          if (pantry.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 10, bottom: 6),
+              child: Text('양념', style: T.s(14, 20, w: FontWeight.w700, c: C.body2)),
+            ),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [for (final g in pantry) MoreChip(g.check.isEmpty ? g.name : '${g.name} · ${g.check.join('·')} 확인', bg: C.beige, fg: C.mute)],
+            ),
+          ],
+          Padding(
+            padding: const EdgeInsets.only(top: 12, bottom: 4),
+            child: Text('조리 순서', style: T.s(14, 20, w: FontWeight.w700, c: C.body2)),
+          ),
+          // 상세 API가 검수 단계를 주면 그대로 보여 준다(#398). 없을 때만 준비 중으로 안내한다.
+          ...switch (widget.store.recipeGuide(widget.menu).steps) {
+            final steps when steps.isNotEmpty => [
+                for (var i = 0; i < steps.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      '${i + 1}. ${steps[i].label == null ? '' : '${steps[i].label} · '}${steps[i].text}',
+                      style: T.s(14, 20, c: C.body2),
+                    ),
+                  ),
+              ],
+            _ => [Text('조리 순서는 아직 준비 중이에요. 재료와 분량을 먼저 확인해 주세요', style: T.s(14, 20, c: C.mute))],
+          },
+        ],
+      );
+    },
   );
 }

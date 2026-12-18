@@ -99,7 +99,15 @@ SIDE_FIELDS = ("menu_id", "version", "name", "place")
 # A8 next step -> outcome word in ``agent_messages`` (#328 rehearsal record).
 RECHECK_OUTCOMES = {"A9": "ok", "A7": "menu_issue", "resolve": "needs_confirmation"}
 # Fields of a replacement menu shown on the A7 screen (R4, proposal).
-ALTERNATIVE_FIELDS = ("menu_id", "name", "is_new", "child_tip", "main_food_group")
+ALTERNATIVE_FIELDS = (
+    "menu_id",
+    "name",
+    "is_new",
+    "child_tip",
+    "main_food_group",
+    "cooking_confirmed",
+    "family_confirmed",
+)
 
 
 class AlternativeTools(Protocol):
@@ -151,7 +159,9 @@ class RecheckTools(Protocol):
         Raises ``ValueError`` when a label proof does not match the current product.
         """
 
-    def load_label_context(self, household_id: str, ingredient_ids: list[str]) -> dict[str, Any]:
+    def load_label_context(
+        self, household_id: str, ingredient_ids: list[str], *, profile_version: int | None = None
+    ) -> dict[str, Any]:
         """Return current product IDs, product facts and server-verified label proofs."""
 
 
@@ -220,6 +230,20 @@ def to_r3_presence_rows(state: GraphAState) -> list[dict[str, Any]]:
     ]
 
 
+def with_names(items: list[dict], ingredients: list[dict]) -> list[dict]:
+    """Add each row's ingredient name, leaving the field out when it is unknown.
+
+    R3 shopping rows carry IDs and amounts only; the screen needs the name (#328 V1).
+    """
+    names = {i["ingredient_id"]: i.get("name") for i in ingredients}
+    named = []
+    for item in items:
+        name = item.get("name") or names.get(item["ingredient_id"])
+        rest = {key: value for key, value in item.items() if key != "name"}
+        named.append({**rest, "name": name} if name else rest)
+    return named
+
+
 def _issue_codes(result: dict[str, Any]) -> set[str]:
     return {issue["code"] for issue in result.get("issues") or []}
 
@@ -248,6 +272,7 @@ def _resolution_items(needs: list[dict[str, Any]], names: dict[str, str]) -> lis
                     "facts_doubts",
                     "check_allergens",
                     "label_hash",
+                    "to_buy",
                 )
                 if key in need
             }
@@ -308,11 +333,20 @@ def _served(final: dict[str, Any], menu: dict[str, Any]) -> dict[str, Any]:
     no taste question) and unknown food groups are left out, never guessed.
     """
     name = final.get("name") if _text(final.get("name")) else menu.get("name")
-    vegetable = final.get("challenge_vegetable")
+    vegetable = (
+        final.get("challenge_vegetable") if _text(final.get("challenge_vegetable")) else None
+    )
     groups = final.get("food_groups")
+    guide = final.get("challenge_guide")
     return {
         "menu": {"menu_id": menu["menu_id"], "version": menu["version"], "name": name},
-        "challenge_vegetable": vegetable if _text(vegetable) else None,
+        "challenge_vegetable": vegetable,
+        # Form·prep·serve of the challenge piece for the parent (#375); text fields only.
+        "challenge_guide": (
+            {k: v for k, v in guide.items() if k in ("form", "prep", "serve") and _text(v)} or None
+        )
+        if vegetable and isinstance(guide, dict)
+        else None,
         "food_groups": list(
             dict.fromkeys(g for g in groups if _text(g)) if isinstance(groups, list) else ()
         ),
@@ -403,7 +437,7 @@ def build_graph_a(tools: GraphATools, checkpointer):
             "allergy_status": latest.get("allergy_status", "unknown"),
             "allergies": list(latest.get("allergies") or []),
         }
-        for field in ("servings", "required_exclusions"):
+        for field in ("servings", "required_exclusions", "confirmed_menus", "profile_version"):
             if field in latest:
                 conditions[field] = latest[field]
             else:
@@ -499,7 +533,7 @@ def build_graph_a(tools: GraphATools, checkpointer):
                 {
                     "id": SHOP_OPTION_ID,
                     "type": "shopping",
-                    "items": list(shopping),
+                    "items": with_names(shopping, state["required_ingredients"]),
                 }
             )
         order = state.get("alternative_order")
@@ -562,7 +596,12 @@ def build_graph_a(tools: GraphATools, checkpointer):
 
     def _with_products(conditions: dict[str, Any], household_id: str, ids: list[str]):
         """Use the latest server product snapshot for every recheck."""
-        ctx = tools.load_label_context(household_id, ids)
+        version = conditions.get("profile_version")
+        ctx = (
+            tools.load_label_context(household_id, ids)
+            if version is None
+            else tools.load_label_context(household_id, ids, profile_version=version)
+        )
         current = dict(ctx.get("current_product_ids") or {})
         return {
             **conditions,
@@ -888,6 +927,11 @@ def build_graph_a(tools: GraphATools, checkpointer):
             "stage": "approve_plan",
             "result": {
                 "status": "approved",
+                **(
+                    {"_profile_version": conditions["profile_version"]}
+                    if "profile_version" in conditions
+                    else {}
+                ),
                 # Graph B start input (#87, R3 #91): what this final recheck serves.
                 **served,
                 **({"side_dishes": final["side_dishes"]} if final.get("side_dishes") else {}),
@@ -941,6 +985,11 @@ def build_graph_a(tools: GraphATools, checkpointer):
             return {"status": "held", "reason": "needs_confirmation"}
         return {
             "status": "substitute",
+            **(
+                {"_profile_version": conditions["profile_version"]}
+                if "profile_version" in conditions
+                else {}
+            ),
             "accepted": True,
             "product": summary,
             "menu": {"name": checked["name"]},

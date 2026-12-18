@@ -5,6 +5,7 @@ import '../../core/api.dart';
 import '../../core/art.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../../data/ingredient_names.dart';
 import '../../data/job_backend.dart';
 import '../../data/models.dart';
 import '../../data/stock_check.dart';
@@ -12,6 +13,7 @@ import '../jobs/job_runner.dart';
 import 'photo_picker.dart';
 import 'plan_screen.dart';
 import 'side_basket.dart';
+import '../today/today_screen.dart' show cookingUnconfirmed, familyCheckLabel, needsFamilyCheck;
 
 /// 저녁 계획 작업(그래프 A)의 확인 화면. 서버의 대기 종류(pending_input.type)에 따라 화면을 고른다.
 class DinnerFlowScreen extends StatelessWidget {
@@ -143,8 +145,9 @@ class _Finished extends StatelessWidget {
 // ───────────────── 재료 확인(A5 사진 · A6 한 탭 확인) ─────────────────
 
 /// HTML check() 화면. 사진 요청이면 '사진으로 한 번에 확인'이 주 버튼이고,
-/// 질문(confirm_ingredients)이면 안 보인 재료만 있어요/없어요로 답한다.
-/// '모름'은 응답이 아니라 확인 위치 안내다(state §6). 빈칸이 남으면 확정할 수 없다(#199-1).
+/// 질문(confirm_ingredients)이면 안 보인 재료만 큰 버튼 있어요/없어요로 답한다.
+/// 아래 작은 '잘 모르겠어요'는 응답이 아니라 확인 위치 안내이고, 거기서 '이 재료 없이 추천받기'를 고를 수 있다
+/// (#427 R5 결정: '없어요'로 기록하지 않고 장보기에도 넣지 않는다). 빈칸이 남으면 확정할 수 없다(#199-1).
 class CheckView extends StatefulWidget {
   const CheckView({super.key, required this.flow, required this.runner, this.asTab = false});
   final DinnerFlow flow;
@@ -155,7 +158,7 @@ class CheckView extends StatefulWidget {
 }
 
 class _CheckViewState extends State<CheckView> {
-  final Map<String, String> _ans = {}; // y | n | u(모름=위치 안내) | w(이 재료 없이)
+  final Map<String, String> _ans = {}; // y(있어요) | n(없어요) | u(잘 모르겠어요=위치 안내) | w(이 재료 없이)
   bool _uploading = false;
   String? _photoError;
 
@@ -186,16 +189,21 @@ class _CheckViewState extends State<CheckView> {
     final total = all.length;
     final need = total - settled;
     final pantry = [for (final a in asked) if (a['pantry'] == true) a];
+    final unanswered = [
+      for (final item in asked)
+        if (!_ans.containsKey('${item['ingredient_id']}'))
+          '${item['ingredient_id']}',
+    ];
     final reasonNote = asking ? confirmReasonText(s.pending!['reason']) : null;
     final ready = asking && asked.isNotEmpty &&
         asked.every((a) => const {'y', 'n', 'w'}.contains(_ans['${a['ingredient_id']}']));
     final missingNames = [
       for (final item in asked)
-        if (_ans['${item['ingredient_id']}'] == 'n') '${item['name']}',
+        if (_ans['${item['ingredient_id']}'] == 'n') ingredientLabelOf(item),
     ];
     final omittedNames = [
       for (final item in asked)
-        if (_ans['${item['ingredient_id']}'] == 'w') '${item['name']}',
+        if (_ans['${item['ingredient_id']}'] == 'w') ingredientLabelOf(item),
     ];
     final continueLabel = switch ((ready, missingNames.isNotEmpty, omittedNames.isNotEmpty)) {
       (false, _, _) => '확인이 필요한 재료가 남았어요',
@@ -222,7 +230,16 @@ class _CheckViewState extends State<CheckView> {
                   ]),
                 ),
               ]),
-              const SizedBox(height: 16),
+              // 서버에 '처음 목록으로'(restore_initial)가 없어 새 추천으로 같은 후보 목록을 다시 받는다.
+              // 이전 작업은 대기로 남았다가 기한에 만료된다(R5 승인, 12/14).
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: widget.runner.sending ? null : () => _chooseAgain(context),
+                  child: const Text('다른 메뉴 고르기'),
+                ),
+              ),
+              const SizedBox(height: 4),
               ProgressBar(value: total == 0 ? 0 : settled / total, bg: C.beige),
               const SizedBox(height: 16),
               Container(
@@ -252,7 +269,12 @@ class _CheckViewState extends State<CheckView> {
             NoticeCard(title: reasonNote.$1, body: reasonNote.$2),
             const SizedBox(height: 12),
           ] else if (asking && s.pending!['final'] == true) ...[
-            const NoticeCard(title: '마지막 확인이에요', body: '사진으로 찾지 못한 재료를 직접 골라 주세요. 모르면 "이 재료 없이"를 고를 수 있어요.'),
+            // 사진 판독 결과가 있는 재료가 하나도 없으면(사진 없이 확인하는 대체 메뉴 재료 등) 사진 문구를 쓰지 않는다(#328 R2 V1)
+            NoticeCard(
+                title: '마지막 확인이에요',
+                body: asked.any((a) => a['source'] == 'photo' && a['status'] != null)
+                    ? '사진으로 찾지 못한 재료를 직접 골라 주세요. 바로 확인하기 어려우면 \'잘 모르겠어요\'를 눌러 주세요.'
+                    : '있어요/없어요를 눌러 주세요. 바로 확인하기 어려우면 \'잘 모르겠어요\'를 눌러 주세요.'),
             const SizedBox(height: 12),
           ],
           CardBox(
@@ -269,7 +291,22 @@ class _CheckViewState extends State<CheckView> {
               if (asking && asked.any((item) => item['pantry'] != true))
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
-                  child: Text('있는 재료를 체크하고, 없는 재료만 ‘없어요’를 골라 주세요.'),
+                  child: Text('재료마다 ‘있어요’ 또는 ‘없어요’를 눌러 주세요.'),
+                ),
+              // 전체 선택(#399): 아직 답하지 않은 재료만 '있어요'로 채운다. 이미 고른 답은 바꾸지 않고 자동 제출하지 않는다.
+              if (unanswered.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4, bottom: 8),
+                  child: Btn(
+                    '남은 재료 모두 있어요 (${unanswered.length}개)',
+                    sec: true,
+                    fontSize: 15,
+                    onTap: widget.runner.sending ? null : () => setState(() {
+                      for (final id in unanswered) {
+                        _ans.putIfAbsent(id, () => 'y');
+                      }
+                    }),
+                  ),
                 ),
               for (final it in all)
                 if (it['pantry'] != true || !asking || knownIds.contains('${it['ingredient_id']}'))
@@ -284,6 +321,8 @@ class _CheckViewState extends State<CheckView> {
                 Text('기본 양념', style: T.t18),
                 Text('집에 늘 있는 양념은 한 번에 확인해요', style: T.c13m),
                 const SizedBox(height: 8),
+                // 양념이 하나면 묶음 줄이 아래 재료 줄과 같은 이름이라 숨긴다(#401).
+                if (pantry.length > 1)
                 Container(
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
@@ -345,13 +384,11 @@ class _CheckViewState extends State<CheckView> {
       padding: const EdgeInsets.only(bottom: 12),
       child: CardBox(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(retake ? '사진을 한 번 더 찍어 주세요' : '사진으로 한 번에 확인', style: T.t18),
-          const SizedBox(height: 4),
-          Text(
-              retake
-                  ? fridgeRetakeText(p['reason'], p['retake_target'])
-                  : '냉장고 문을 열고 한 장에 담아 주세요. 사진은 재료가 있는지만 봐요.',
-              style: T.c13m),
+          if (retake) ...[
+            Text('사진을 한 번 더 찍어 주세요', style: T.t18),
+            const SizedBox(height: 4),
+            Text(fridgeRetakeText(p['reason'], p['retake_target']), style: T.c13m),
+          ],
           if (_photoError != null) ...[
             const SizedBox(height: 10),
             Container(
@@ -360,7 +397,7 @@ class _CheckViewState extends State<CheckView> {
               child: Text(_photoError!, style: T.s(14, 20, c: C.redDeep)),
             ),
           ],
-          const SizedBox(height: 16),
+          if (retake || _photoError != null) const SizedBox(height: 16),
           Row(children: [
             Expanded(child: Btn('재료 사진 확인', icon: 'cam', height: 48, fontSize: 15, radius: 14, busy: _uploading, onTap: () => _photo(m, sample: false))),
             const SizedBox(width: 8),
@@ -426,15 +463,46 @@ class _CheckViewState extends State<CheckView> {
     await widget.runner.respond('confirm_ingredients', {'items': items}, onlyVersion: version);
   }
 
+  Future<void> _chooseAgain(BuildContext context) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('다른 메뉴를 고를까요?'),
+        content: const Text('지금까지 확인한 재료는 저장되지 않아요. 추천 목록에서 다시 고를 수 있어요.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('계속 확인하기')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('다시 고르기')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    // '오늘은 도전 쉬기'로 시작했으면 다시 받을 때도 유지한다
+    final skip = widget.flow.skipChallenge;
+    await widget.flow.reset();
+    await widget.flow.start(skipChallenge: skip);
+    if (context.mounted) Navigator.of(context).maybePop();
+  }
+
   Widget _row(Json it, bool asking, Set<String> photoConfirmed, {bool compact = false, Set<String> known = const {}}) {
     final id = '${it['ingredient_id']}';
-    final name = '${it['name'] ?? id}';
+    final name = ingredientLabelOf(it);
     final isAsked = asking && asked.any((a) => a['ingredient_id'] == id);
     final ans = _ans[id];
     final (fb, fc) = ingredientColors(name);
     final stock = StockInfo.from(it['stock']);
+    // 부모가 이미 고른 재료는 고른 답으로 안내한다('아직 확인하지 않았어요'가 남지 않게, #328 R2 V1)
+    final answered = isAsked
+        ? switch (ans) {
+            'y' => '있어요로 확인했어요',
+            'n' => '없어요로 답했어요',
+            'w' => '이 재료 없이 추천받아요',
+            _ => null,
+          }
+        : null;
     final String status;
-    if (known.contains(id)) {
+    if (answered != null) {
+      status = answered;
+    } else if (known.contains(id)) {
       status = stockKnownText(stock, DateTime.now());
     } else if (photoConfirmed.contains(id)) {
       status = '사진에서 확인했어요';
@@ -457,45 +525,39 @@ class _CheckViewState extends State<CheckView> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (isAsked) ...[
           Row(children: [
+            if (!compact) ...[
+              Ic(ingredientIconFor(name), color: fc, size: 20),
+              const SizedBox(width: 8),
+            ],
             Expanded(
-              child: Material(
-                color: Colors.transparent,
-                child: CheckboxListTile(
-                  key: ValueKey('ingredient-present:$id'),
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  title: Row(children: [
-                    if (!compact) ...[
-                      Ic(ingredientIconFor(name), color: fc, size: 20),
-                      const SizedBox(width: 8),
-                    ],
-                    Expanded(child: Text(name, style: T.s(compact ? 15 : 17, 24, w: FontWeight.w600))),
-                  ]),
-                  subtitle: !compact || ans == null || ans == 'u'
-                      ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          if (ans == null || ans == 'u')
-                            Text('확인 필요', style: T.s(13, 19.5, c: C.redDeep)),
-                          if (!compact) Text(status, style: T.c13m),
-                        ])
-                      : null,
-                  value: ans == 'y',
-                  onChanged: widget.runner.sending
-                      ? null
-                      : (selected) => setState(() {
-                            if (selected == true) {
-                              _ans[id] = 'y';
-                            } else {
-                              _ans.remove(id);
-                            }
-                          }),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(name, style: T.s(compact ? 15 : 17, 24, w: FontWeight.w600)),
+                if (ans == null || ans == 'u') Text('확인 필요', style: T.s(13, 19.5, c: C.redDeep)),
+                if (!compact) Text(status, style: T.c13m),
+              ]),
+            ),
+            const SizedBox(width: 6),
+            KeyedSubtree(
+              key: ValueKey('ingredient-present:$id'),
+              child: _pill('있어요', ans == 'y', widget.runner.sending ? null : () => setState(() => _ans[id] = 'y')),
+            ),
+            const SizedBox(width: 4),
+            _pill('없어요', ans == 'n', widget.runner.sending ? null : () => setState(() => _ans[id] = 'n')),
+          ]),
+          // 큰 버튼 아래 작은 보조 선택지: 누르면 확인 위치와 '이 재료 없이 추천받기'를 보여 준다.
+          if (ans != 'u' && ans != 'w')
+            Align(
+              alignment: Alignment.centerRight,
+              child: Tap(
+                label: '$name 잘 모르겠어요',
+                onTap: widget.runner.sending ? null : () => setState(() => _ans[id] = 'u'),
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text('잘 모르겠어요',
+                      style: T.s(13, 19.5, c: C.mute).copyWith(decoration: TextDecoration.underline)),
                 ),
               ),
             ),
-            const SizedBox(width: 6),
-            _pill('없어요', ans == 'n', widget.runner.sending ? null : () => setState(() => _ans[id] = 'n')),
-            const SizedBox(width: 4),
-            _pill('모름', ans == 'u' || ans == 'w', widget.runner.sending ? null : () => setState(() => _ans[id] = 'u')),
-          ]),
         ] else
           Row(children: [
             if (!compact) ...[
@@ -522,7 +584,7 @@ class _CheckViewState extends State<CheckView> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: C.blueBg, borderRadius: BorderRadius.circular(12)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(ans == 'w' ? '$name 없이 추천받을게요. \'없음\'으로 기록하지 않아요.' : whereToLook(name, it['retake_hint'] as Json?),
+              Text(ans == 'w' ? '$name 없이 추천받을게요. \'없어요\'로 기록하지 않아요.' : whereToLook(name, it['retake_hint'] as Json?),
                   style: T.s(14, 20, c: C.infoChipInk)),
               const SizedBox(height: 8),
               Tap(
@@ -556,6 +618,10 @@ class _CheckViewState extends State<CheckView> {
 
 // ───────────────── A7 대체 메뉴·장보기 ─────────────────
 
+/// 장보기 선택지 설명: 마지막 재료 이름의 받침에 맞춰 '을/를'을 붙인다(#328 R2 V1, 예: '다진 마늘을 사서 원래 메뉴로').
+String alternativeBuyLine(List<String> names) =>
+    names.isEmpty ? '필요한 재료를 사서 원래 메뉴로' : '${names.join(', ')}${josaEulReul(names.last)} 사서 원래 메뉴로';
+
 class _AlternativeView extends StatefulWidget {
   const _AlternativeView({super.key, required this.flow, required this.runner});
   final DinnerFlow flow;
@@ -576,7 +642,7 @@ class _AlternativeViewState extends State<_AlternativeView> {
   Widget build(BuildContext context) {
     final s = widget.runner.snap!;
     final opts = [for (final o in (s.pending!['options'] as List)) Json.from(o as Map)];
-    final names = {for (final r in widget.flow.fridgeRequired) '${r['ingredient_id']}': '${r['name']}'};
+    final names = {for (final r in widget.flow.fridgeRequired) '${r['ingredient_id']}': ingredientLabelOf(r)};
     return Column(children: [
       Expanded(
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
@@ -611,12 +677,19 @@ class _AlternativeViewState extends State<_AlternativeView> {
                       Text(o['type'] == 'shopping' ? '사 올게요' : '${o['name']}', style: T.t16),
                       Text(
                         o['type'] == 'shopping'
-                            ? '${[for (final i in (o['items'] as List? ?? const [])) i is Map ? i['name'] ?? names[i['ingredient_id']] ?? i['ingredient_id'] : names['$i'] ?? '$i'].join(', ')}를 사서 원래 메뉴로'
+                            ? alternativeBuyLine([for (final i in (o['items'] as List? ?? const [])) i is Map ? ingredientLabel(i['ingredient_id'], i['name'] ?? names[i['ingredient_id']]) : names['$i'] ?? ingredientLabel(i)])
                             : o['drops_sides'] == true
                                 ? '메인을 바꾸면 담아 둔 반찬은 빠져요.'
                                 : '${o['child_tip'] ?? ''}',
                         style: T.c13m,
                       ),
+                      if (o['type'] == 'menu' && (needsFamilyCheck(o) || cookingUnconfirmed(o))) ...[
+                        const SizedBox(height: 6),
+                        Wrap(spacing: 4, runSpacing: 4, children: [
+                          if (needsFamilyCheck(o)) const Pill(familyCheckLabel, kind: ChipKind.warn, height: 24, fontSize: 12),
+                          if (cookingUnconfirmed(o)) const Pill('조리 확인 전', kind: ChipKind.pend, height: 24, fontSize: 12),
+                        ]),
+                      ],
                       if (o['type'] == 'menu' && (o['ask_count'] as num? ?? 0) > 0) ...[
                         const SizedBox(height: 6),
                         Pill('재료 ${o['ask_count']}개 더 확인해요', height: 24, fontSize: 12),
@@ -686,10 +759,19 @@ class _ResolveViewState extends State<ResolveView> {
     final bulk = items.where((item) {
       final (product, hash) = _labelIdentity(item);
       return hash != null && hashesByProduct[product]?.length == 1 &&
-          _canConfirmMock(item) && !_res.containsKey(item['ingredient_id']);
+          _canConfirmMock(item) && !_needsOwnLabelCheck(item) && !_res.containsKey(item['ingredient_id']);
     }).toList();
     final unanswered = items.where((item) => !_res.containsKey(item['ingredient_id']));
     final bulkChoices = [
+      // 부모가 집에 있는 제품 표시를 보고 고르는 확인(#400). 아직 고르지 않은 재료에만 적용하고 자동 제출하지 않는다.
+      (
+        'label_checked_ok',
+        '남은 재료 모두 표시 확인했어요',
+        unanswered
+            .where((item) => _canDeclareLabel(item) && !_needsOwnLabelCheck(item))
+            .map((item) => item['ingredient_id'] as String)
+            .toList(),
+      ),
       for (final (value, label) in const [
         ('exclude', '남은 재료 모두 빼기'),
         ('unresolved', '남은 재료 모두 모르겠어요'),
@@ -703,6 +785,11 @@ class _ResolveViewState extends State<ResolveView> {
               .toList(),
         ),
     ].where((choice) => choice.$3.length > 1).toList();
+    // 성분표에서 찾아볼 알레르기가 있는 재료는 묶음 표시 확인에서 빼고 하나씩 고른다(#419 R5 결정).
+    final ownCheck = [
+      for (final item in unanswered)
+        if ((_canDeclareLabel(item) || _canConfirmMock(item)) && _needsOwnLabelCheck(item)) ingredientCheckLabelOf(item),
+    ];
     final ready = items.isNotEmpty && items.every((item) => _res.containsKey(item['ingredient_id']));
     final canSendBulk = bulk.isNotEmpty &&
         _res.values.every((value) => value == 'label_checked_ok') &&
@@ -712,7 +799,8 @@ class _ResolveViewState extends State<ResolveView> {
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
           Text('마지막으로 확인해 주세요', style: T.t22),
           const SizedBox(height: 6),
-          Text('제품 포장의 표시를 직접 보고 골라 주세요. 등록된 알레르기 재료는 여기서 해제할 수 없어요.', style: T.c13m),
+          // 제품 표시 확인 안내는 화면 위에 한 번만 둔다(#419). 재료 카드에는 재료와 찾아볼 알레르기만 남긴다.
+          Text('집에 있는 제품 포장의 원재료·알레르기 표시를 보고 골라 주세요. 등록된 알레르기 재료는 여기서 해제할 수 없어요.', style: T.c13m),
           const SizedBox(height: 16),
           if (bulkChoices.isNotEmpty) ...[
             Text('아직 고르지 않은 재료에만 적용해요.', style: T.c13m),
@@ -733,10 +821,15 @@ class _ResolveViewState extends State<ResolveView> {
               const SizedBox(height: 8),
             ],
           ],
+          if (ownCheck.isNotEmpty && (bulkChoices.isNotEmpty || bulk.isNotEmpty)) ...[
+            Text('성분표에서 찾아볼 알레르기가 있는 재료는 묶음에 넣지 않았어요. 하나씩 골라 주세요: ${ownCheck.join(' · ')}',
+                style: T.s(13, 19, w: FontWeight.w600, c: C.ink2)),
+            const SizedBox(height: 8),
+          ],
           for (final group in groups.values) ...[_productCard(group), const SizedBox(height: 12)],
           if (bulk.isNotEmpty && !canSendBulk) ...[
             Text(
-              '묶어서 확인할 재료: ${bulk.map((item) => item['name'] ?? item['ingredient_id']).join(' · ')}',
+              '묶어서 확인할 재료: ${bulk.map(ingredientCheckLabelOf).join(' · ')}',
               style: T.c13m,
             ),
             const SizedBox(height: 8),
@@ -783,9 +876,9 @@ class _ResolveViewState extends State<ResolveView> {
     final mock = product?.startsWith('mock:') == true;
     return CardBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (product != null) ...[
+        // 제품 ID(mock:oil 등)는 내부 값이라 보여 주지 않는다(#419). 가족 제품은 화면 위 안내 한 줄로 충분하다.
+        if (product != null && !product.startsWith('family:')) ...[
           if (mock) const SourceBadge(SourceKind.teamMock, text: 'Mock 성분표'),
-          Text('제품 $product', style: T.t16),
           Text(
             mock ? '시연용 가상 제품의 성분표예요.' : '실제 제품 성분표 증빙 등록을 준비하고 있어요.',
             style: T.c12m,
@@ -802,9 +895,10 @@ class _ResolveViewState extends State<ResolveView> {
 
   Widget _ingredient(Json item) {
     final id = item['ingredient_id'] as String;
-    final name = '${item['name'] ?? id}';
+    final name = ingredientCheckLabelOf(item);
     final allowed = item['allowed'] as List? ?? const [];
     final (product, _) = _labelIdentity(item);
+    final family = product?.startsWith('family:') == true;
     final (background, foreground) = ingredientColors(name);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
@@ -819,16 +913,24 @@ class _ResolveViewState extends State<ResolveView> {
       ]),
       const SizedBox(height: 8),
       for (final check in (item['checks'] as List? ?? const []))
-        if (check is Map) Text('· ${_checkText(check)}', style: T.c13),
+        // 가족 제품의 '아직 확인하지 않았어요'는 화면 위 안내와 겹쳐 빼고, 그 밖의 확인 사유는 그대로 보인다.
+        if (check is Map && !(family && check['type'] == 'label_unchecked'))
+          Text('· ${_checkText(check)}', style: T.c13),
       if (checkAllergensText(item) case final hint?) ...[
         const SizedBox(height: 4),
         Text(hint, style: T.s(13, 19, w: FontWeight.w600, c: C.ink2)),
       ],
-      if (product == null)
+      if (labelToBuy(item)) ...[
+        const SizedBox(height: 4),
+        Text(
+          '아직 사지 않은 재료라 제품 표시를 확인할 수 없어요. 이번 계획은 보류될 수 있어요. 재료를 산 뒤 포장을 보고 저녁 계획을 다시 시작해 주세요.',
+          style: T.s(13, 19, w: FontWeight.w600, c: C.ink2),
+        ),
+      ] else if (product == null)
         Text('확인할 제품 표시를 특정할 수 없어요. 빼기 또는 모르겠어요를 골라 주세요.', style: T.c12m),
       const SizedBox(height: 12),
       Wrap(spacing: 8, runSpacing: 8, children: [
-        if (_canConfirmMock(item)) _choice(id, 'label_checked_ok', '표시 확인했어요 · 괜찮아요'),
+        if (_canConfirmMock(item) || _canDeclareLabel(item)) _choice(id, 'label_checked_ok', '표시 확인했어요 · 괜찮아요'),
         if (allowed.contains('exclude')) _choice(id, 'exclude', '이 재료 빼기'),
         if (allowed.contains('unresolved')) _choice(id, 'unresolved', '모르겠어요'),
       ]),
@@ -888,6 +990,20 @@ class _ResolveViewState extends State<ResolveView> {
   return identities.length == 1 ? identities.single : (null, null);
 }
 
+/// 운영 제품 자료가 없을 때 서버가 이번 작업에만 붙이는 가족 제품(#400, `family:`).
+/// 부모가 포장 표시를 보고 답하며, 표시 해시는 없다.
+bool _canDeclareLabel(Json item) {
+  final (product, _) = _labelIdentity(item);
+  final checks = item['checks'] as List? ?? const [];
+  return product?.startsWith('family:') == true &&
+      (item['allowed'] as List? ?? const []).contains('label_checked_ok') &&
+      checks.every((check) => check is Map && check['type'] == 'label_unchecked');
+}
+
+/// 성분표에서 찾아볼 알레르기가 있는 재료(check_allergens 있음). 제품에 들어 있을 수 있는 성분 목록이며
+/// 가족 알레르기와 비교한 값은 아니다(#426 R6 리뷰). 묶음 확인에 넣지 않는다(#419).
+bool _needsOwnLabelCheck(Json item) => checkAllergensText(item) != null;
+
 bool _canConfirmMock(Json item) {
   final (product, _) = _labelIdentity(item);
   final checks = item['checks'] as List? ?? const [];
@@ -895,6 +1011,10 @@ bool _canConfirmMock(Json item) {
       (item['allowed'] as List? ?? const []).contains('label_checked_ok') &&
       checks.every((check) => check is Map && check['type'] == 'label_unchecked');
 }
+
+/// 장보기로 넘어간 재료인지(#429). 서버가 '표시 확인했어요'를 허용하지 않는다.
+bool labelToBuy(Json item) => (item['checks'] as List? ?? const [])
+    .any((check) => check is Map && check['type'] == 'label_unchecked' && check['to_buy'] == true);
 
 /// 성분표에서 찾아볼 알레르기 안내(R3 PR 277: label_unchecked의 check_allergens, 예: 국간장 → 밀).
 /// 제품에 따라 원재료로 들어 있을 수 있다는 안내일 뿐이라 함유로 단정하거나 확인 완료로 쓰지 않는다. 없으면 null.
@@ -912,7 +1032,7 @@ String? checkAllergensText(Json item) {
 }
 
 /// A8 성분 확인 응답 한 항목(state §6). 확인함은 화면의 product_id·label_hash를 그대로 담는다(#186·#230).
-/// proof_id는 발급 API가 없어 시연 Mock 규칙(mock-proof:<재료ID>)만 쓴다.
+/// proof_id: 가족 제품은 서버가 응답과 함께 저장하는 `family-proof:<product_id>`(#400), 시연 Mock은 `mock-proof:<재료ID>`.
 Json resolutionAnswer(Json item, String resolution) {
   final (productId, labelHash) = _labelIdentity(item);
   return {
@@ -921,7 +1041,9 @@ Json resolutionAnswer(Json item, String resolution) {
     if (resolution == 'label_checked_ok') ...{
       'basis': 'product_label',
       'product_id': productId,
-      'proof_id': 'mock-proof:${item['ingredient_id']}',
+      'proof_id': productId != null && productId.startsWith('family:')
+          ? 'family-proof:$productId'
+          : 'mock-proof:${item['ingredient_id']}',
       'label_hash': ?labelHash,
     },
   };

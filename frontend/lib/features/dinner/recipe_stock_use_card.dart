@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/api.dart';
 import '../../core/widgets.dart';
+import '../../data/ingredient_names.dart';
 import '../../data/models.dart';
 import '../../data/oneeat_api.dart';
 import '../../data/stock_check.dart';
@@ -79,7 +80,7 @@ class _RecipeStockUseCardState extends State<RecipeStockUseCard> {
         title: '조리 사용량을 재고에 반영했어요',
         body: [
           for (final row in deductions)
-            '${names[row['ingredient_id']] ?? row['ingredient_id']} · 예상 잔량 ${stockQuantityText(row['remaining'], row['unit'])}',
+            '${names[row['ingredient_id']] ?? ingredientLabel(row['ingredient_id'])} · 예상 잔량 ${stockQuantityText(row['remaining'], row['unit'])}',
         ].join('\n'),
       );
     }
