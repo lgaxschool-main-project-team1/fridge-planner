@@ -5,6 +5,13 @@ import '../job_backend.dart';
 import '../models.dart';
 import 'demo_data.dart';
 
+/// 시연 후보의 냉장고 재고 요약(서버 `stock_summary` 형식, #464).
+const _demoStock = [
+  {'have': 3, 'total': 3, 'missing_names': <String>[], 'unknown_count': 0},
+  {'have': 4, 'total': 5, 'missing_names': ['브로콜리'], 'unknown_count': 0},
+  {'have': 2, 'total': 4, 'missing_names': ['두부'], 'unknown_count': 1},
+];
+
 /// 시연 모드 작업 시뮬레이터. 서버 계약(state §5~7)의 대기 종류·필드·버전·오류를 그대로 흉내 낸다.
 /// 결과는 Mock이며 서버에 저장되지 않는다(화면에 '시연용 예시' 표시).
 class DemoJobBackend implements JobBackend, ChallengeSkipStart {
@@ -43,6 +50,8 @@ class DemoJobBackend implements JobBackend, ChallengeSkipStart {
                 'child_tip': demoMenus[i].childTip,
                 'main_food_group': demoMenus[i].group,
                 'family_confirmed': true,
+                // 시연용 냉장고 재고 요약(#459): 1순위는 모두 있고, 나머지는 사야 할 재료·확인 안 한 재료를 보인다.
+                if (i < _demoStock.length) 'stock_summary': _demoStock[i],
               }
           ],
           'cannot_cook_option': true,
