@@ -7,7 +7,7 @@ import logging
 
 import pytest
 from langgraph.checkpoint.memory import InMemorySaver
-from test_graph_b import CROP, INPUT, PLAN, Tools, reply, start
+from test_graph_b import BROCCOLI, CROP, INPUT, LATE_INPUT, PLAN, Tools, reply, start
 
 from app.graphs.graph_b import deadline_record
 from app.graphs.registry import build_graph
@@ -226,3 +226,21 @@ def test_deadline_record_drops_a_malformed_crop():
 
     assert (out["plate_image_id"], out["calendar_crop"]) == ("plate-1", None)
     assert deadline_record("submit_plate_image", state)["calendar_crop"] is None
+
+
+def test_taste_deadline_keeps_a_late_challenge_vegetable():
+    # #452/#454: a day the taste was asked keeps ``vegetable`` even when nobody answers.
+    tools = Tools(challenge=BROCCOLI)
+    runner, job = start(tools, LATE_INPUT)
+    job = reply(runner, job, {"ate": True})
+    job = reply(runner, job, {"image_id": None})
+    assert job.pending["kind"] == "confirm_taste"
+
+    done = close(runner, job, tools)
+    assert (done.status, done.result_status) == ("done", "approved")
+    record = saved(tools)
+    assert (record["status"], record["vegetable"], record["tasted_knowingly"]) == (
+        "confirmed",
+        "브로콜리",
+        None,
+    )
