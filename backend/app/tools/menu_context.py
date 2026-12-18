@@ -28,6 +28,7 @@ def build_menu_context(
     dinners: list[dict[str, Any]] | None = None,
     favorite_menu_ids: list[str] | None = None,
     recent_menu_ids: list[str] | None = None,
+    yesterday_menu_ids: list[str] | None = None,
     conditions: dict[str, Any],
     include_challenge: bool = False,
 ) -> dict[str, Any]:
@@ -42,6 +43,7 @@ def build_menu_context(
     default) and that child's source. Passing ``school_source_id`` uses only it.
     """
     day = date.fromisoformat(meal_date)
+    yesterday = day - timedelta(days=1)
     week_start = day - timedelta(days=7)
 
     with open_mysql() as connection:
@@ -54,17 +56,24 @@ def build_menu_context(
         )
         confirmed_menus = read_confirmed_menus(connection, household_id)
         child_ids = []
-        if child_id is None or recent_menu_ids is None or school_source_id is None:
+        if (
+            child_id is None
+            or recent_menu_ids is None
+            or yesterday_menu_ids is None
+            or school_source_id is None
+        ):
             child_ids = read_recommendation_child_ids(connection, household_id=household_id)
         if child_id is None:
             child_id = next(iter(child_ids), None)
         if dinners is None and child_id:
-            dinners = read_meal_records(
-                connection, household_id, child_id, week_start, day - timedelta(days=1)
-            )
+            dinners = read_meal_records(connection, household_id, child_id, week_start, yesterday)
         if recent_menu_ids is None and child_ids:
             recent_menu_ids = read_recent_confirmed_menu_ids(
                 connection, household_id, child_ids, week_start, day
+            )
+        if yesterday_menu_ids is None and child_ids:
+            yesterday_menu_ids = read_recent_confirmed_menu_ids(
+                connection, household_id, child_ids, yesterday, day
             )
         if favorite_menu_ids is None:
             _, favorite_menu_ids = read_favorite_menus(connection, household_id)
@@ -139,6 +148,7 @@ def build_menu_context(
         "conditions": current_conditions,
         "favorite_menu_ids": list(favorite_menu_ids),
         "recent_menu_ids": list(recent_menu_ids or []),
+        "yesterday_menu_ids": list(dict.fromkeys(yesterday_menu_ids or [])),
         "food_group_counts": dict(counts),
         "school_source_id": school_source_id,
         "school_schedules": today,

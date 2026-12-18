@@ -236,6 +236,8 @@ class DinnerPlanDetail {
     required this.version,
     required this.status,
     required this.menuName,
+    this.menuId,
+    this.menuVersion,
     required this.approvedAt,
     this.approvedBy,
     this.checks = const [],
@@ -257,6 +259,9 @@ class DinnerPlanDetail {
   final int version;
   final String status; // approved | substitute
   final String menuName;
+  /// 승인한 메뉴의 ID·레시피 버전. 대체 상품과 이전 계획에는 없을 수 있다(#457).
+  final String? menuId;
+  final int? menuVersion;
   final DateTime? approvedAt;
   final String? approvedBy;
   /// 재료 확인 결과: (재료 ID, present, without)
@@ -283,6 +288,8 @@ class DinnerPlanDetail {
       version: _i(j['version']),
       status: '${j['status']}',
       menuName: '${(j['menu'] as Map?)?['name'] ?? ''}',
+      menuId: _s((j['menu'] as Map?)?['menu_id']),
+      menuVersion: ((j['menu'] as Map?)?['version'] as num?)?.toInt(),
       approvedAt: DateTime.tryParse('${j['approved_at']}'),
       approvedBy: _s(j['approved_by']),
       checks: [for (final c in _list(j['ingredient_checks'])) ('${c['ingredient_id']}', c['present'] as bool?, c['without'] == true)],
@@ -308,6 +315,8 @@ class DinnerPlanDetail {
         version: version,
         status: status,
         menuName: menuName,
+        menuId: menuId,
+        menuVersion: menuVersion,
         approvedAt: approvedAt,
         approvedBy: approvedBy,
         checks: checks,
@@ -354,6 +363,12 @@ class ChallengeShareCard {
 
   String get progress => '$vegetable · 한 입 맛본 날 $tastedDays일';
   String get message => '$title\n$progress';
+
+  /// 카드를 누르면 여는 웹 페이지. 채소 이름과 맛본 날 수만 담는다(아이 이름·가구 ID 없음).
+  Uri get shareLink => Uri.https('oneeat.duckdns.org', '/share/challenge', {
+        'v': vegetable,
+        'd': '$tastedDays',
+      });
 
   factory ChallengeShareCard.fromJson(Json j) => ChallengeShareCard(
         j['title'] as String,

@@ -224,6 +224,18 @@ def test_saved_favorites_sort_and_filter_before_paging(menu_api, monkeypatch):
     assert detail["favorite"] is True
 
 
+def test_search_category_reaches_the_reviewed_list(menu_api):
+    client, household_id, _ = menu_api
+    path = f"/v1/households/{household_id}/menus"
+    items = client.get(path).json()["items"]
+    for category in ("one_dish", "main", "soup", "side"):
+        roles = {"side", "kimchi"} if category == "side" else {category}
+        result = client.get(path, params={"category": category})
+        assert result.status_code == 200
+        assert result.json()["items"] == [item for item in items if item["role"] in roles]
+    assert client.get(path, params={"category": "dessert"}).status_code == 422
+
+
 def test_child_split_query_and_fields_reach_the_api(menu_api):
     # #315 review (R6): the field is required, so a Tool item without it would be a 500.
     client, household_id, _ = menu_api

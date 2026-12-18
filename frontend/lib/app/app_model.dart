@@ -6,6 +6,7 @@ import '../data/demo/demo_school_meal.dart';
 import '../data/job_backend.dart';
 import '../data/school_meal_backend.dart';
 import '../features/challenge/challenge_store.dart';
+import '../features/fridge/stock_list.dart';
 import '../features/today/home_lunch.dart';
 import '../features/jobs/job_runner.dart';
 import '../features/meal_views/meal_views.dart';
@@ -54,6 +55,9 @@ class AppModel extends ChangeNotifier {
   /// 급식(그래프 C): 실연동은 가구 API, 시연은 팀 Mock 시뮬레이터
   late final SchoolMealBackend schoolMeals =
       isDemo ? DemoSchoolMealBackend() : LiveSchoolMealBackend(session.api, session.householdId!, backend);
+
+  /// 냉장고 탭·코치마크의 등록 재고(부모만 조회). 시연·구성원은 null.
+  late final StockList? stockList = isDemo || !session.isParent ? null : (StockList(session.api, session.householdId!)..load());
 
   /// 실연동 홈 급식 카드(#125). 시연 모드는 시연 데이터를 그대로 쓴다.
   late final HomeLunch? homeLunch = isDemo ? null : HomeLunch(schoolMeals.meals);
@@ -164,6 +168,7 @@ class AppModel extends ChangeNotifier {
     challenge.dispose();
     mealViews?.dispose();
     homeLunch?.dispose();
+    stockList?.dispose();
     super.dispose();
   }
 }

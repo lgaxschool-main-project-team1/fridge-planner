@@ -294,6 +294,118 @@ def test_lookup_feeds_school_meal_and_history_into_ranking():
     assert ranked["tried_menu_ids"] == []
 
 
+class YesterdayTools(FakeTools):
+    """R6 context with ``yesterday_menu_ids`` (#464)."""
+
+    def __init__(self, yesterday, **kw):
+        super().__init__(**kw)
+        self.yesterday = yesterday
+
+    def load_menu_context(self, household_id, meal_date):
+        ctx = super().load_menu_context(household_id, meal_date)
+        if self.yesterday is not None:
+            ctx["yesterday_menu_ids"] = self.yesterday
+        return ctx
+
+
+def test_yesterday_dinner_reaches_ranking():
+    tools = YesterdayTools(["C007"])
+    runner, job = start(tools)
+
+    assert dict(tools.calls)["rank_menus"]["yesterday_menu_ids"] == ["C007"]
+    state = runner._graph.get_state({"configurable": {"thread_id": job.job_id}}).values
+    assert state["yesterday_menu_ids"] == ["C007"]
+    job = answer(runner, job, {"candidate_id": "C001"})
+    state = runner._graph.get_state({"configurable": {"thread_id": job.job_id}}).values
+    assert state["yesterday_menu_ids"] == ["C007"]  # kept in the checkpoint after A4
+
+
+@pytest.mark.parametrize("yesterday", [None, [], [None, ""]])
+def test_without_yesterday_the_ranking_call_is_unchanged(yesterday):
+    # Missing, empty or blank: no argument, so Tools and jobs from before #464 still work.
+    tools = YesterdayTools(yesterday)
+    start(tools)
+
+    assert "yesterday_menu_ids" not in dict(tools.calls)["rank_menus"]
+
+
+def ranked(menu_id, *, confirmed=True, tier=None):
+    item = {**CANDIDATE, "candidate_id": menu_id, "menu_id": menu_id}
+    item["family_confirmed"] = confirmed
+    if tier is not None:
+        item["stock_tier"] = tier
+    return item
+
+
+@pytest.mark.parametrize("with_stock", [True, False])
+def test_yesterday_stays_behind_an_unconfirmed_menu(with_stock):
+    # R3 used yesterday's family-confirmed dinner to fill the third place. The family
+    # re-sort must not lift it above the menus still waiting for a family check.
+    tiers = (0, 1, 2) if with_stock else (None, None, None)
+    tools = YesterdayTools(
+        ["C007"],
+        candidates=[
+            ranked("C001", tier=tiers[0]),
+            ranked("C002", confirmed=False, tier=tiers[1]),
+            ranked("C007", tier=tiers[2]),
+        ],
+    )
+    runner, job = start(tools)
+
+    shown = [option["candidate_id"] for option in job.pending["options"]]
+    assert shown == ["C001", "C002", "C007"]
+    # The order is kept in the checkpoint: A4 shows the same list after a resume.
+    state = runner._graph.get_state({"configurable": {"thread_id": job.job_id}}).values
+    assert [c["menu_id"] for c in state["candidates"]] == shown
+
+
+def test_yesterday_with_real_r3_goes_last(tmp_path, seed):
+    import copy
+
+    from conftest import VERIFIED_EVIDENCE, make_catalog
+
+    combos = [copy.deepcopy(c) for c in seed.combos]
+    for combo in combos:
+        if combo["combo_id"] in ("C001", "C007"):
+            combo["status"] = "verified"
+            combo["verification"] = dict(VERIFIED_EVIDENCE)
+            combo["time"]["measured"] = True
+    verified_catalog = make_catalog(tmp_path, combos)
+
+    class R3Yesterday(R3Tools):
+        yesterday: list[str] = []
+
+        def load_menu_context(self, household_id, meal_date):
+            return {
+                **super().load_menu_context(household_id, meal_date),
+                "yesterday_menu_ids": self.yesterday,
+            }
+
+    # 당근 fits both menus (브로콜리, the default challenge, would hold C007 back).
+    conditions = base_conditions(
+        product_labels=all_labels(verified_catalog), challenge={"vegetable": "당근"}
+    )
+    tools = R3Yesterday(verified_catalog, conditions)
+    _, job = start(tools)
+    before = [option["candidate_id"] for option in job.pending["options"]]
+    assert len(before) >= 2
+
+    tools.yesterday = [before[0]]
+    _, job = start(tools)
+    after = [option["candidate_id"] for option in job.pending["options"]]
+    # Yesterday's dinner is out of the list or behind every other menu.
+    assert before[0] not in after[:-1]
+    assert after[0] != before[0]
+
+
+def test_a_job_from_before_the_field_ranks_without_it():
+    from app.graphs.menu_choice import yesterday_of
+
+    assert yesterday_of({}) == []
+    assert yesterday_of({"yesterday_menu_ids": None}) == []
+    assert yesterday_of({"yesterday_menu_ids": ["C007"]}) == ["C007"]
+
+
 def test_no_registered_school_continues_without_lunch_info():
     tools = FakeTools(source_id=None)
     runner, job = start(tools)

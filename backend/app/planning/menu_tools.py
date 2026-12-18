@@ -6,6 +6,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from datetime import date, timedelta
 from fractions import Fraction
+from itertools import groupby
 from typing import Any
 
 from app.planning import allergens, child_notes
@@ -35,7 +36,7 @@ from app.planning.menu_class import (
 )
 from app.planning.planner import active_rows
 from app.planning.quantities import merge_amounts
-from app.planning.rules import _entry, check_combo, row_codes
+from app.planning.rules import _STEP_EXCLUSIONS, _entry, check_combo, row_codes
 
 PHOTO_LIMIT = 6
 VEGETABLE_NAME = re.compile(r"[가-힣A-Za-z ]{1,20}")
@@ -143,6 +144,16 @@ def _served(combo, cond) -> dict[str, Any]:
     }
 
 
+def _unavailable_in(combo, cond, unavailable) -> list[str]:
+    """Tonight-missing ingredients this menu uses, steps included (#448)."""
+    if not unavailable:
+        return []
+    used = {row["ingredient_id"] for row in active_rows(combo, cond)}
+    if step_id := _STEP_EXCLUSIONS.get((combo["combo_id"], combo["version"])):
+        used.add(step_id)
+    return sorted(used & unavailable)
+
+
 def _presence_index(rows):
     present = {}
     for row in rows:
@@ -199,6 +210,63 @@ def _stock_share(item):
     total = len(stock["have"]) + len(stock["missing"]) + len(stock["unknown"])
     # Nothing to count (seasoning only) is ready, so it ranks as fully stocked (#351 R6).
     return Fraction(len(stock["have"]), total) if total else Fraction(1)
+
+
+def _slot_order(eligible, recent):
+    """Reserve room for a new menu, then fill remaining places with repeats."""
+    not_recent = [item for item in eligible if item["menu_id"] not in recent]
+    repeats = [item for item in eligible if item["menu_id"] in recent]
+    favorites_not_recent = [item for item in not_recent if not item["is_new"]]
+    fresh = [item for item in not_recent if item["is_new"]]
+    if fresh:
+        selected = (
+            favorites_not_recent[: CANDIDATE_LIMIT - 1]
+            + fresh
+            + favorites_not_recent[CANDIDATE_LIMIT - 1 :]
+        )
+    else:
+        selected = not_recent
+    selected += repeats
+    return selected
+
+
+def _stock_priority(item):
+    stock = item["stock"]
+    return -_stock_share(item), len(stock["missing"]), len(stock["unknown"])
+
+
+def _stock_order(eligible, recent, ingredients, yesterday=frozenset()):
+    """Apply preference slots only within equal family and stock groups (#459).
+
+    Yesterday's dinner (#464) comes after every other menu whatever its stock, and its
+    ``stock_tier`` is above all the others'. The graph keeps it last by sorting on
+    yesterday first (R2 #475), since its family re-sort would otherwise lift it.
+    """
+    priorities = sorted({_stock_priority(item) for item in eligible})
+    tiers = {priority: i for i, priority in enumerate(priorities)}
+    for item in eligible:
+        item["stock_tier"] = tiers[_stock_priority(item)] + (
+            len(priorities) if item["menu_id"] in yesterday else 0
+        )
+
+    def key(item):
+        return item["menu_id"] in yesterday, not item["family_confirmed"], item["stock_tier"]
+
+    eligible.sort(key=key)
+    selected = []
+    for _, group in groupby(eligible, key):
+        selected.extend(_slot_order(list(group), recent))
+        if len(selected) >= CANDIDATE_LIMIT:
+            break
+    for item in selected[:CANDIDATE_LIMIT]:
+        stock = item["stock"]
+        item["stock_summary"] = {
+            "have": len(stock["have"]),
+            "total": sum(map(len, stock.values())),
+            "missing_names": [ingredients[iid]["name"] for iid in stock["missing"]],
+            "unknown_count": len(stock["unknown"]),
+        }
+    return selected
 
 
 def _stock_gap(item):
@@ -306,6 +374,8 @@ class R3MenuTools:
         score_version: str | None = None,
         stock: Iterable[Mapping[str, Any]] | None = None,
         stock_mode: str = "bonus",
+        unavailable_ingredient_ids: Iterable[str] = (),
+        yesterday_menu_ids: Iterable[str] = (),
     ) -> dict[str, Any]:
         """Return latest reviewed menu candidates before asking for photos.
 
@@ -331,9 +401,9 @@ class R3MenuTools:
         and ``stock_ready`` (every counted ingredient confirmed: "필요 재료 확인됨").
         ``stock_mode`` (``STOCK_MODES``):
 
-        - ``bonus`` (P2, default): the same candidates as without ``stock``, the menus
-          using a larger share of confirmed ingredients first; the order above breaks
-          ties. Missing or unknown rows never lower a menu or drop it.
+        - ``bonus`` (default): family confirmation, higher confirmed share, fewer missing
+          then fewer unknown ingredients. Apply preference slots within ties only.
+          Return a request-local stock_tier and a stock_summary for each candidate.
         - ``ready_only`` (comparison arm): only ``stock_ready`` menus are candidates;
           when none is, ``almost`` lists up to ``CANDIDATE_LIMIT`` menus short by
           1~``ALMOST_GAP`` ingredients, fewest first.
@@ -341,6 +411,17 @@ class R3MenuTools:
         In both modes the filters, the favorite/new-menu slots and the limit stay.
         With no row confirmed true or false the stock is ignored and the result is
         the one without ``stock``. An ingredient not listed is unknown, never missing.
+
+        ``unavailable_ingredient_ids`` (#448) are ingredients missing only tonight
+        (A7: "없어요", "이 재료 없이", or not on hand after the question budget). A menu
+        using one is rejected (``ingredient_unavailable``), but unlike
+        ``excluded_ingredient_ids`` they are not family exclusions, so they alone never
+        make product labels necessary.
+
+        ``yesterday_menu_ids`` (#464, R5 2026-12-18: the day before only) are the menus
+        of yesterday's confirmed dinner. Whatever their stock or preference, they only
+        fill places the other candidates leave empty; with ``stock`` they get a
+        ``stock_tier`` above every other candidate's.
         """
         if score_version is not None and score_version != SCORE_VERSION:
             raise ValueError(f"unsupported score_version {score_version!r}")
@@ -348,10 +429,14 @@ class R3MenuTools:
             raise ValueError(f"unknown stock_mode {stock_mode!r}")
         scored = score_version is not None
         cond = self._conditions(conditions, excluded_ingredient_ids)
+        unavailable = frozenset(unavailable_ingredient_ids)
+        if unavailable - self.catalog.ingredients.keys():
+            raise ValueError("unknown unavailable ingredient")
         fridge = None if stock is None else _stock_index(stock)
         if fridge is not None and not any(v is not None for v in fridge.values()):
             fridge = None  # nothing confirmed either way: keep today's order (#351 R5)
         recent_list = list(recent_menu_ids)
+        yesterday = frozenset(yesterday_menu_ids)
         favorites, recent, tried, shown = (
             set(favorite_menu_ids),
             set(recent_list),
@@ -369,6 +454,15 @@ class R3MenuTools:
         for combo in self._offerable():
             menu_id = combo["combo_id"]
             if menu_id in tried:
+                continue
+            if lacking := _unavailable_in(combo, cond, unavailable):
+                target = {
+                    "combination_id": menu_id,
+                    "combination_version": combo["version"],
+                    "ingredient_ids": lacking,
+                }
+                issue = _entry("ingredient_unavailable", "stock", target, "오늘 없는 재료")
+                rejected.append({"menu_id": menu_id, "issues": [issue], "needs_confirmation": []})
                 continue
             issues, confirm = self._eligibility(combo, cond)
             if issues or any(item["code"] not in allowed for item in confirm):
@@ -416,31 +510,22 @@ class R3MenuTools:
             eligible.sort(key=_legacy_order(Counter(recent_list), counts))
         any_eligible = bool(eligible)
         almost = []
-        if fridge is not None and stock_mode == "bonus":
-            eligible.sort(key=lambda item: -_stock_share(item))  # stable: ties keep order
-        elif fridge is not None:
+        if fridge is not None and stock_mode == "ready_only":
             # Comparison arm: unconfirmed rows keep a menu out of the candidates.
             almost = sorted(
                 (item for item in eligible if 0 < _stock_gap(item) <= ALMOST_GAP),
                 key=_stock_gap,
             )
             eligible = [item for item in eligible if not _stock_gap(item)]
-        # #386: family-confirmed menus (일반 추천) go first inside each slot group,
-        # so the favorite/new-menu slots below stay as they were (#392 R6 review).
-        eligible.sort(key=lambda item: not item["family_confirmed"])  # stable
-        not_recent = [item for item in eligible if item["menu_id"] not in recent]
-        repeats = [item for item in eligible if item["menu_id"] in recent]
-        favorites_not_recent = [item for item in not_recent if not item["is_new"]]
-        fresh = [item for item in not_recent if item["is_new"]]
-        if fresh:
-            selected = (
-                favorites_not_recent[: CANDIDATE_LIMIT - 1]
-                + fresh
-                + favorites_not_recent[CANDIDATE_LIMIT - 1 :]
-            )
+        if fridge is not None and stock_mode == "bonus":
+            selected = _stock_order(eligible, recent, self.catalog.ingredients, yesterday)
         else:
-            selected = not_recent
-        selected += repeats
+            # #392: without stock priority, preserve family order inside each slot.
+            eligible.sort(key=lambda item: not item["family_confirmed"])
+            # #464: yesterday's dinner only fills places the others leave empty.
+            selected = _slot_order(
+                [item for item in eligible if item["menu_id"] not in yesterday], recent
+            ) + _slot_order([item for item in eligible if item["menu_id"] in yesterday], recent)
         result = {
             "candidates": selected[:CANDIDATE_LIMIT],
             "rejected": rejected,
@@ -911,12 +996,15 @@ class R3MenuTools:
             ingredient_id for ingredient_id, (present, _) in checked.items() if present is False
         }
         missing = selected_ids & absent
-        unavailable = excluded | absent | without
+        # Tonight only (#448): kept apart from family exclusions so they alone do not
+        # require product labels on every replacement.
+        unavailable = absent | without
         if confirmation_budget_exhausted:
             unavailable |= self.catalog.ingredients.keys() - on_hand
         replacements = self.rank_menus(
             conditions,
-            excluded_ingredient_ids=unavailable,
+            excluded_ingredient_ids=excluded,
+            unavailable_ingredient_ids=unavailable - excluded,
             recent_menu_ids=recent_menu_ids,
             tried_menu_ids=(*tried_menu_ids, menu_id),
             require_resolved_labels=True,
@@ -1121,6 +1209,7 @@ class R3MenuTools:
         sort_by="favorites_first",
         child_split=None,
         role=None,
+        category=None,
         cuisine=None,
         course=None,
         cooking_methods=(),
@@ -1164,6 +1253,7 @@ class R3MenuTools:
                 sort_by=sort_by,
                 child_split=child_split,
                 role=role,
+                category=category,
                 cuisine=cuisine,
                 course=course,
                 cooking_methods=cooking_methods,
@@ -1183,6 +1273,8 @@ class R3MenuTools:
             raise ValueError("unknown menu list sort")
         if child_split is not None and child_split not in CHILD_SPLIT_STATUSES:
             raise ValueError("unknown child split status")
+        if category is not None and category not in ("one_dish", "main", "soup", "side"):
+            raise ValueError("unknown search category")
         if role is not None and role not in ROLES:
             raise ValueError("unknown menu role")
         if cuisine is not None and cuisine not in CUISINES:
@@ -1228,6 +1320,10 @@ class R3MenuTools:
             menus = [c for c in menus if MAIN_FOOD_GROUPS.get(c["main_category"]) == food_group]
         if child_split is not None:
             menus = [c for c in menus if child_split_status(c) == child_split]
+        if category is not None:
+            # #456: browse across courses without changing the role used to plan a meal.
+            roles = ("side", "kimchi") if category == "side" else (category,)
+            menus = [c for c in menus if (c.get("menu_class") or {}).get("role") in roles]
         for key, value in (
             ("role", role),
             ("cuisine", cuisine),

@@ -56,7 +56,20 @@ CHOICE_FIELDS = (
     "main_food_group",
     "cooking_confirmed",
     "family_confirmed",
+    "stock_summary",
 )
+
+
+def yesterday_of(state: dict[str, Any]) -> list[str]:
+    """Yesterday's confirmed dinner menu IDs kept at A1 (#464); empty for older jobs."""
+    return list(state.get("yesterday_menu_ids") or [])
+
+
+def stock_tier(candidate: dict[str, Any]) -> int:
+    """Use R3's request-local stock priority, or tier 0 for legacy candidates (#459)."""
+    tier = candidate.get("stock_tier")
+    return tier if type(tier) is int and tier >= 0 else 0
+
 
 # Food groups used for the A4 guide (R3 school-menu rules, #80), in screen order.
 FOOD_GROUPS = ("곡류", "단백질", "채소", "과일", "유제품")
@@ -166,6 +179,10 @@ class MenuChoiceTools(Protocol):
 
         ``food_group_counts``: meals per food group over the 7 days before
         ``meal_date`` (today excluded, option 1 in #86).
+
+        ``yesterday_menu_ids`` (optional, #464): menu IDs of the dinner on the day
+        before ``meal_date`` that a current child was confirmed to have eaten;
+        unconfirmed meals are left out. Missing means none.
         """
 
     def suggest_next_challenge(
@@ -192,11 +209,14 @@ class MenuChoiceTools(Protocol):
         food_group_counts: dict[str, int],
         tried_menu_ids: list[str],
         stock: list[dict[str, Any]] | None = None,
+        yesterday_menu_ids: list[str] = (),
     ) -> dict[str, Any]:
         """R3 ``R3MenuTools.rank_menus``: {"candidates": [...], "rejected": [...]}.
 
         ``stock`` (#351, optional): parent-confirmed ``[{ingredient_id, present}]``;
-        P2 reorders the same passed candidates, nothing is added or removed."""
+        P2 reorders the same passed candidates, nothing is added or removed.
+        ``yesterday_menu_ids`` (#464, optional): yesterday's dinner only fills
+        places the other candidates leave empty, whatever its stock."""
 
 
 class MenuChoiceState(CommonState, total=False):
@@ -209,6 +229,8 @@ class MenuChoiceState(CommonState, total=False):
     challenge_status: dict[str, Any]
     favorite_menu_ids: list[str]
     recent_menu_ids: list[str]
+    # #464: yesterday's confirmed dinner, passed to R3 so it only fills empty places.
+    yesterday_menu_ids: list[str]
     # Ranking input: R6 counts up to yesterday plus today's confirmed lunch.
     food_group_counts: dict[str, int]
     # A4 guide from today's confirmed lunch (see ``lunch_food_groups``).
@@ -319,6 +341,9 @@ def add_menu_choice_nodes(
             "conditions": conditions,
             "favorite_menu_ids": list(ctx.get("favorite_menu_ids") or []),
             "recent_menu_ids": list(ctx.get("recent_menu_ids") or []),
+            "yesterday_menu_ids": [
+                str(menu_id) for menu_id in ctx.get("yesterday_menu_ids") or [] if menu_id
+            ],
             "food_group_counts": with_today_lunch(ctx.get("food_group_counts"), guide),
             "lunch_food_groups": guide,
             "tried_menu_ids": [],
@@ -341,6 +366,9 @@ def add_menu_choice_nodes(
             food_group_counts=state["food_group_counts"],
             tried_menu_ids=state.get("tried_menu_ids", []),
             **({"stock": stock} if stock else {}),
+            # #464: only when there is one, like ``stock``: jobs from before this field
+            # and Tools without the argument keep the old call.
+            **({"yesterday_menu_ids": yesterday} if (yesterday := yesterday_of(state)) else {}),
         )
         candidates = ranked["candidates"]
         update: dict = {
@@ -355,10 +383,21 @@ def add_menu_choice_nodes(
             # A3 planning agent (#328): reorders R3's passed list only, R3 order on failure.
             context = menu_planner.planner_context(state["conditions"], state)
             candidates, entry = menu_planner.plan_order(planner, candidates, context)
-            # #386: the AI orders within each group; family-confirmed menus stay first.
-            candidates = sorted(candidates, key=lambda c: not c.get("family_confirmed"))
             if entry is not None:
                 update["planner_decisions"] = [*(state.get("planner_decisions") or []), entry]
+        # #464: yesterday's dinner only fills empty places, so it stays behind every
+        # other menu, family-confirmed or not. #386: then family-confirmed menus first.
+        # #459: then R3's stock tier, whether or not A3 ran. A stable sort keeps R3's
+        # (or the AI's) order within ties.
+        ate_yesterday = set(yesterday_of(state))
+        candidates = sorted(
+            candidates,
+            key=lambda c: (
+                c.get("menu_id") in ate_yesterday,
+                not c.get("family_confirmed"),
+                stock_tier(c),
+            ),
+        )
         update["agent_messages"] = agent_log.appended(
             state, *agent_log.a3_messages(candidates, entry)
         )
@@ -381,7 +420,14 @@ def add_menu_choice_nodes(
                     if state.get("challenge_status")
                     else {}
                 ),
-                "options": [{key: c.get(key) for key in CHOICE_FIELDS} for c in candidates],
+                "options": [
+                    {
+                        key: c.get(key)
+                        for key in CHOICE_FIELDS
+                        if key != "stock_summary" or isinstance(c.get(key), dict)
+                    }
+                    for c in candidates
+                ],
                 "cannot_cook_option": True,
                 **(
                     {"side_selection": True}

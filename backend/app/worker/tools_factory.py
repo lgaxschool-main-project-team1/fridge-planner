@@ -1,5 +1,6 @@
 """Worker adapters for dinner planning and NEIS school meal registration."""
 
+import json
 import os
 from collections.abc import Callable
 from contextlib import closing
@@ -11,6 +12,7 @@ from uuid import UUID
 from pymysql.err import MySQLError
 
 from app.db.connection import open_mysql
+from app.db.households.challenge import read_challenge
 from app.db.households.stock import read_stock
 from app.db.label_declarations import read_label_context
 from app.db.meal_records import enqueue_meal_photo_cleanup, refresh_dinner_balance, save_meal_record
@@ -300,6 +302,41 @@ class MealRecordTools:
         )
 
     refresh_balance = staticmethod(refresh_dinner_balance)
+
+    def load_current_challenge(self, meal_date: str) -> dict[str, Any] | None:
+        """Challenge running on ``meal_date`` for a plan approved before it began (#452).
+
+        ``None`` when the parent chose "오늘은 도전 쉬기" for the dinner job that made
+        this plan (#233): that choice is kept even though the plan does not record it.
+        """
+        plan_id = (self.job.request_payload.get("plan") or {}).get("plan_id")
+        with open_mysql() as connection, closing(connection.cursor()) as cursor:
+            cursor.execute(
+                """
+                SELECT j.request_payload FROM dinner_plan AS p
+                JOIN agent_job AS j ON j.id = p.source_job_id
+                WHERE p.id = %s AND p.household_id = %s
+                """,
+                (plan_id, self.job.household_id),
+            )
+            row = cursor.fetchone()
+            current = read_challenge(cursor, self.job.household_id)
+        source = json.loads(row[0]) if row and row[0] else None
+        if not isinstance(source, dict) or source.get("skip_challenge_today") is True:
+            return None
+        if current is None or current["start_date"] > meal_date:
+            return None
+        item = next(
+            (
+                i
+                for i in _dinner_catalog().ingredients.values()
+                if i.get("challenge") is True and i["name"] == current["vegetable"]
+            ),
+            None,
+        )
+        if item is None:
+            return None
+        return {"vegetable": current["vegetable"], "ingredient_id": item["ingredient_id"]}
 
     def check_plate_photo(self, image_id: str) -> dict[str, Any]:
         return self.plate_photos.check_plate_photo(image_id)

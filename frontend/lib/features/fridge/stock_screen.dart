@@ -20,11 +20,15 @@ bool showStockScan = const bool.fromEnvironment('ONEEAT_STOCK_SCAN');
 /// 격리 확인 때 `--dart-define=ONEEAT_STOCK_VIDEO=true`로 켠다. 테스트에서는 이 값을 바꿔 확인한다.
 bool showStockVideo = const bool.fromEnvironment('ONEEAT_STOCK_VIDEO');
 
+/// 재고 화면을 열 때 바로 시작할 일: 사진 등록(냉장고 사진 찍기) 또는 직접 추가(재료 이름 입력)
+enum StockStart { none, photo, manual }
+
 class StockScreen extends StatefulWidget {
-  const StockScreen({super.key, required this.api, required this.householdId});
+  const StockScreen({super.key, required this.api, required this.householdId, this.start = StockStart.none});
 
   final OneEatApi api;
   final String householdId;
+  final StockStart start;
 
   @override
   State<StockScreen> createState() => _StockScreenState();
@@ -39,6 +43,7 @@ class _StockScreenState extends State<StockScreen> {
   String? _pendingScanJob; // 제한 시간 안에 끝나지 않은 사진 인식 작업
   bool _importing = false;
   String? _pendingVideoJob; // 제한 시간 안에 끝나지 않은 영상 판독 작업
+  bool _autoStarted = false; // 사진 등록은 처음 한 번만 자동으로 연다
 
   @override
   void initState() {
@@ -284,6 +289,12 @@ class _StockScreenState extends State<StockScreen> {
         final registered = {
           for (final item in items) item['ingredient_id'] as String: item,
         };
+        if (widget.start == StockStart.photo && showStockScan && !_autoStarted) {
+          _autoStarted = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _scan(registered);
+          });
+        }
         return ListView(
           padding: const EdgeInsets.all(20),
           children: [
@@ -343,6 +354,7 @@ class _StockScreenState extends State<StockScreen> {
               controller: _query,
               maxLength: 100,
               enabled: !_saving,
+              autofocus: widget.start == StockStart.manual,
               textInputAction: TextInputAction.search,
               onSubmitted: (_) => _findIngredients(),
               decoration: InputDecoration(

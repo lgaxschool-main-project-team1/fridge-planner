@@ -469,7 +469,16 @@ class _MenuMoreScreenState extends State<MenuMoreScreen> {
               ? const Center(child: SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 2.4)))
               : Text(s.emptyText, textAlign: TextAlign.center, style: T.c13m),
         ),
-        if (s.live && !s.loading)
+        if (s.sideHint case final hint?) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: Text(hint, textAlign: TextAlign.center, style: T.s(15, 22, w: FontWeight.w600)),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Center(child: _smallBtn('사이드 탭에서 찾기', _Sb.primary, () => s.moveTab('side'))),
+          ),
+        ] else if (s.live && !s.loading)
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: Center(child: _smallBtn('다시 불러오기', _Sb.outline, s.retry)),
@@ -1172,7 +1181,8 @@ class _MoreCookScreenState extends State<MoreCookScreen> {
         (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS)) {
       _narration = RecipeNarration();
       // 음성 명령은 빌드 플래그(ONEEAT_RECIPE_VOICE_COMMANDS)로만 켜고 끈다. 꺼져 있으면 마이크를 요청하지 않는다(#447).
-      if (widget.voiceCommands && defaultTargetPlatform == TargetPlatform.android) {
+      // Android·iOS 모두 같은 채널로 기기 안 인식을 쓴다(iOS: AppDelegate.swift의 RecipeVoiceRecognizer).
+      if (widget.voiceCommands) {
         _voice = RecipeVoiceCommands();
       }
       _foreground = WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
@@ -1430,22 +1440,34 @@ class _MoreCookScreenState extends State<MoreCookScreen> {
       ),
     );
 
-  Widget _stepsCard(MoreMenu menu) => _CookingStepsCard(
-        steps: [
-          for (final (step, kid) in menu.cookSteps) RecipeGuideStep(step, label: kid ? '아이 몫' : null),
-        ],
-        empty: menu.steps.isEmpty,
-      );
+  // 서버 메뉴는 상세 API의 검수된 조리 단계를 쓴다(#457). 시연 메뉴는 예시 단계 그대로.
+  Widget _stepsCard(MoreMenu menu) {
+    if (widget.store.live) {
+      final guide = widget.store.recipeGuide(menu);
+      final steps = guide.steps;
+      return _CookingStepsCard(steps: steps, empty: steps.isEmpty, unconfirmed: steps.isNotEmpty && !guide.cookingConfirmed);
+    }
+    return _CookingStepsCard(
+      steps: [
+        for (final (step, kid) in menu.cookSteps) RecipeGuideStep(step, label: kid ? '아이 몫' : null),
+      ],
+      empty: menu.steps.isEmpty,
+    );
+  }
 }
 
 class _CookingStepsCard extends StatelessWidget {
   const _CookingStepsCard({
     required this.steps,
     required this.empty,
+    this.unconfirmed = false,
   });
 
   final List<RecipeGuideStep> steps;
   final bool empty;
+
+  /// 팀이 아직 실제 조리로 확인하지 않은 레시피(음성 모드 화면과 같은 표시)
+  final bool unconfirmed;
 
   @override
   Widget build(BuildContext context) => CardBox(
@@ -1455,6 +1477,10 @@ class _CookingStepsCard extends StatelessWidget {
           children: [
             Text('조리 순서', style: T.s(15, 22, w: FontWeight.w700)),
             const SizedBox(height: 8),
+            if (unconfirmed) ...[
+              const Pill('조리 확인 전', kind: ChipKind.pend, height: 24, fontSize: 11),
+              const SizedBox(height: 8),
+            ],
             if (empty)
               Padding(
                 padding: const EdgeInsets.only(bottom: 14),
