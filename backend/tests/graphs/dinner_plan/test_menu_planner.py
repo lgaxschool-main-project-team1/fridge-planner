@@ -94,6 +94,22 @@ def test_family_confirmed_still_comes_before_stock():
     assert offered(job) == ["C003", "C002", "C001"]
 
 
+@pytest.mark.parametrize("tools_class", [FakeTools, PlannedTools])
+def test_stock_order_applies_with_the_planner_off(tools_class):
+    # #459 R6 review: production runs with A3 off (ONEEAT_PLANNER_AI=off), and R3's
+    # slot filling can put a low-stock menu first. The reorder runs without A3 too.
+    one_short = _stocked(B, ["chicken"], missing=["onion"])
+    ready = _stocked(A, ["tofu", "carrot"])
+    unconfirmed_ready = {**_stocked(C, ["mackerel"]), "family_confirmed": False}
+    _, job = start(tools_class(candidates=[unconfirmed_ready, one_short, ready]))
+    assert offered(job) == ["C001", "C002", "C003"]
+
+
+def test_without_stock_the_planner_off_order_is_r3s():
+    _, job = start(FakeTools(candidates=[C, A, B]))
+    assert offered(job) == ["C003", "C001", "C002"]
+
+
 def test_stock_tier_counts_missing_and_unknown_only():
     from app.graphs.menu_choice import stock_tier
 

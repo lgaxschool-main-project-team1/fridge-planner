@@ -371,14 +371,15 @@ def add_menu_choice_nodes(
             # A3 planning agent (#328): reorders R3's passed list only, R3 order on failure.
             context = menu_planner.planner_context(state["conditions"], state)
             candidates, entry = menu_planner.plan_order(planner, candidates, context)
-            # #386: the AI orders within each group; family-confirmed menus stay first.
-            # #459: inside that, R3's stock tier wins, so the AI only reorders menus
-            # with the same number of ingredients not confirmed in the fridge.
-            candidates = sorted(
-                candidates, key=lambda c: (not c.get("family_confirmed"), stock_tier(c))
-            )
             if entry is not None:
                 update["planner_decisions"] = [*(state.get("planner_decisions") or []), entry]
+        # #386: family-confirmed menus stay first. #459: inside that, fewer ingredients
+        # not confirmed in the fridge first, whether or not A3 ran (production runs
+        # with A3 off and R3's slot filling can put a low-stock menu in the top 3).
+        # A stable sort: same group and tier keep R3's (or the AI's) order.
+        candidates = sorted(
+            candidates, key=lambda c: (not c.get("family_confirmed"), stock_tier(c))
+        )
         update["agent_messages"] = agent_log.appended(
             state, *agent_log.a3_messages(candidates, entry)
         )
