@@ -119,6 +119,8 @@ def test_stock_tier_uses_r3_value_and_defaults_to_zero():
     assert stock_tier({**A, "stock": {"have": [], "missing": None}}) == 0
     assert stock_tier({**A, "stock_tier": None}) == 0
     assert stock_tier({**A, "stock_tier": "2"}) == 0
+    for bad in (True, 1.0, -1):  # bool is an int subclass; only non-negative ints count
+        assert stock_tier({**A, "stock_tier": bad}) == 0
 
 
 @pytest.mark.parametrize("planner_enabled", [False, True])
@@ -132,9 +134,7 @@ def test_r3_stock_tier_preserves_higher_share_and_exposes_summary(planner_enable
     lower = _stocked(B, ["chicken"], ["onion"], tier=1)
     # Present the worse candidate first, both with and without A3.
     planner = (
-        ScriptedPlanner([{"order": ["menu_1", "menu_2"], "note": ""}])
-        if planner_enabled
-        else None
+        ScriptedPlanner([{"order": ["menu_1", "menu_2"], "note": ""}]) if planner_enabled else None
     )
     runner, job = start(PlannedTools(planner, candidates=[lower, higher]))
     assert offered(job) == ["C001", "C002"]
