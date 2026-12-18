@@ -402,7 +402,7 @@ class _Hero extends StatelessWidget {
           Pill(o['is_new'] == true ? '새 메뉴' : '익숙한 메뉴', kind: ChipKind.white, height: 24, fontSize: 11),
           // 급식 비교는 확인된 점심이 있을 때만 말한다(실제·미확인 구분)
           Pill(lunchChip, kind: ChipKind.white, height: 24, fontSize: 11),
-          // 냉장고 재고 요약이 있을 때만 보유 수를 짧게 보인다(사야 할 재료는 아래 TOP 3 줄에서, #459)
+          // 냉장고 재고 요약이 있을 때만 보유 수를 짧게 보인다(냉장고에 없는 재료는 아래 TOP 3 줄에서, #459)
           if (stockSummaryOf(o) case final st?) Pill('냉장고 재료 ${st.have}/${st.total}', kind: ChipKind.white, height: 24, fontSize: 11),
         ],
         stepper: true,
@@ -560,7 +560,7 @@ const familyCheckLabel = '확인 필요 후보';
 
 /// 후보의 냉장고 재고 요약(#459·#464). 서버(R3)가 계산한 `stock_summary`가 있을 때만 보인다.
 /// 재고를 등록하지 않았거나 모두 미확인이면 서버가 생략하므로 줄도 비운다. 앱은 다시 계산하지 않는다.
-/// 미확인 재료는 '사야 할 재료'에 넣지 않고 '확인 안 한 재료'로 따로 센다.
+/// 미확인 재료는 '냉장고에 없는 재료'에 넣지 않고 '확인 안 한 재료'로 따로 센다.
 ({int have, int total, List<String> missing, int unknown})? stockSummaryOf(Map o) {
   final s = o['stock_summary'];
   if (s is! Map) return null;
@@ -576,14 +576,14 @@ const familyCheckLabel = '확인 필요 후보';
   );
 }
 
-/// TOP 3 후보 줄의 재고 한 줄: '냉장고 재료 3/5 · 사야 할 재료: 두부 · 확인 안 한 재료 1개'. 요약이 없으면 null.
+/// TOP 3 후보 줄의 재고 한 줄: '냉장고 재료 3/5 · 냉장고에 없는 재료: 두부 · 확인 안 한 재료 1개'. 요약이 없으면 null.
 String? stockSummaryLine(Map o) {
   final s = stockSummaryOf(o);
   if (s == null) return null;
   final buy = s.missing.length > 2 ? '${s.missing.take(2).join(', ')} 외 ${s.missing.length - 2}개' : s.missing.join(', ');
   return [
     '냉장고 재료 ${s.have}/${s.total}',
-    if (s.missing.isNotEmpty) '사야 할 재료: $buy',
+    if (s.missing.isNotEmpty) '냉장고에 없는 재료: $buy',
     if (s.unknown > 0) '확인 안 한 재료 ${s.unknown}개',
   ].join(' · ');
 }
@@ -857,7 +857,7 @@ class _Top3 extends StatelessWidget {
                       (final text, false) => [Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.c13m)],
                       null => const <Widget>[],
                     },
-                    // 냉장고 재고 요약(#459): 보유 수·사야 할 재료·확인 안 한 재료. 재고를 등록하지 않은 가족은 비운다.
+                    // 냉장고 재고 요약(#459): 보유 수·냉장고에 없는 재료·확인 안 한 재료. 재고를 등록하지 않은 가족은 비운다.
                     if (stockSummaryLine(opts[i]) case final line?)
                       Padding(
                         padding: const EdgeInsets.only(top: 2),

@@ -57,13 +57,13 @@ Map<String, Object?> _menu(String id, String name, [Map<String, Object?>? stock]
     };
 
 void main() {
-  test('재고 요약 한 줄은 보유 수·사야 할 재료·확인 안 한 재료를 구분한다', () {
+  test('재고 요약 한 줄은 보유 수·냉장고에 없는 재료·확인 안 한 재료를 구분한다', () {
     expect(stockSummaryLine({'stock_summary': {'have': 3, 'total': 5, 'missing_names': ['두부'], 'unknown_count': 1}}),
-        '냉장고 재료 3/5 · 사야 할 재료: 두부 · 확인 안 한 재료 1개');
+        '냉장고 재료 3/5 · 냉장고에 없는 재료: 두부 · 확인 안 한 재료 1개');
     expect(stockSummaryLine({'stock_summary': {'have': 3, 'total': 3, 'missing_names': [], 'unknown_count': 0}}), '냉장고 재료 3/3');
     expect(stockSummaryLine({'stock_summary': {'have': 1, 'total': 5, 'missing_names': ['두부', '애호박', '대파'], 'unknown_count': 0}}),
-        '냉장고 재료 1/5 · 사야 할 재료: 두부, 애호박 외 1개');
-    // 미확인만 있으면 사야 할 재료로 말하지 않는다
+        '냉장고 재료 1/5 · 냉장고에 없는 재료: 두부, 애호박 외 1개');
+    // 미확인만 있으면 냉장고에 없는 재료로 말하지 않는다
     expect(stockSummaryLine({'stock_summary': {'have': 2, 'total': 4, 'missing_names': [], 'unknown_count': 2}}),
         '냉장고 재료 2/4 · 확인 안 한 재료 2개');
     // 재고 미등록(필드 없음)·잘못된 값은 표시하지 않는다
@@ -84,7 +84,7 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('냉장고 재료 3/3'), findsNWidgets(2), reason: '큰 카드 칩과 TOP 3 줄');
-    expect(find.text('냉장고 재료 3/5 · 사야 할 재료: 두부 · 확인 안 한 재료 1개'), findsOneWidget);
+    expect(find.text('냉장고 재료 3/5 · 냉장고에 없는 재료: 두부 · 확인 안 한 재료 1개'), findsOneWidget);
     expect(find.textContaining('냉장고 재료'), findsNWidgets(3), reason: '요약 없는 감자 달걀국은 표시하지 않는다');
 
     await tester.tap(find.text('두부조림').last);

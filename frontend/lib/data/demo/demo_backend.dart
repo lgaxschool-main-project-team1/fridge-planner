@@ -50,7 +50,7 @@ class DemoJobBackend implements JobBackend, ChallengeSkipStart {
                 'child_tip': demoMenus[i].childTip,
                 'main_food_group': demoMenus[i].group,
                 'family_confirmed': true,
-                // 시연용 냉장고 재고 요약(#459): 1순위는 모두 있고, 나머지는 사야 할 재료·확인 안 한 재료를 보인다.
+                // 시연용 냉장고 재고 요약(#459): 1순위는 모두 있고, 나머지는 냉장고에 없는 재료·확인 안 한 재료를 보인다.
                 if (i < _demoStock.length) 'stock_summary': _demoStock[i],
               }
           ],
