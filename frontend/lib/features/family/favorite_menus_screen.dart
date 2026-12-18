@@ -275,7 +275,13 @@ class _FavoriteMenusScreenState extends State<FavoriteMenusScreen> {
         await _load();
       } else if (e.code == 'FAVORITE_MENU_UNAVAILABLE') {
         showToast(e.message ?? '검수된 메뉴를 다시 선택해 주세요.');
+        final before = _version;
         await _load(keepPicked: true);
+        // 그사이 다른 부모가 단골을 바꿨으면, 고르던 내용을 새 버전으로 저장해 덮어쓰지 않게 최신 단골을 보여 준다(#373 리뷰).
+        if (mounted && _version != before) {
+          setState(() => _picked = [..._initial]);
+          showToast('다른 곳에서 단골이 먼저 바뀌었어요. 최신 목록을 확인하고 다시 저장해 주세요');
+        }
       } else {
         showToast(e.userMessage);
       }

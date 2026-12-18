@@ -23,6 +23,8 @@ class _Server {
     this.saved = const [],
     this.version = 0,
     this.conflictOnce = false,
+    this.unavailableOnce = false,
+    this.changedMeanwhile = false,
     this.saveGate,
     this.searchGates = const {},
   });
@@ -30,6 +32,10 @@ class _Server {
   List<String> saved;
   int version;
   bool conflictOnce;
+
+  /// 한 번은 검수되지 않은 메뉴라며 422를 돌려준다. [changedMeanwhile]이면 그사이 다른 부모가 단골을 바꾼 것으로 한다.
+  bool unavailableOnce;
+  final bool changedMeanwhile;
   final Future<void>? saveGate;
   final Map<String, Future<void>> searchGates;
   final puts = <Map<String, dynamic>>[];
@@ -44,6 +50,14 @@ class _Server {
       final body = jsonDecode(r.body) as Map<String, dynamic>;
       puts.add(body);
       if (saveGate case final wait?) await wait;
+      if (unavailableOnce) {
+        unavailableOnce = false;
+        if (changedMeanwhile) {
+          saved = ['m2'];
+          version += 1;
+        }
+        return _json({'error': {'code': 'FAVORITE_MENU_UNAVAILABLE', 'message': '검수된 메뉴를 다시 선택해 주세요.'}}, 422);
+      }
       if (conflictOnce) {
         conflictOnce = false;
         saved = ['m2'];
@@ -181,6 +195,37 @@ void main() {
     expect(popped, isEmpty);
     expect(find.widgetWithText(InputChip, '두부조림'), findsOneWidget);
     expect(find.widgetWithText(InputChip, '카레라이스'), findsNothing);
+    await _drain(tester);
+  });
+
+  testWidgets('검수되지 않은 메뉴(422)면 고르던 단골을 그대로 두고 같은 버전으로 다시 저장한다', (tester) async {
+    final server = _Server(menus: [_menu('m1', '카레라이스'), _menu('m2', '두부조림')], version: 2, unavailableOnce: true);
+    final popped = await _open(tester, LiveFavoriteMenus(await _api(server), 'home'));
+    await tester.tap(find.widgetWithText(FilterChip, '카레라이스'));
+    await tester.pump();
+    await tester.tap(find.text('저장하기'));
+    await tester.pumpAndSettle();
+    expect(popped, isEmpty);
+    expect(find.widgetWithText(InputChip, '카레라이스'), findsOneWidget, reason: '고르던 내용 유지');
+    await tester.tap(find.text('저장하기'));
+    await tester.pumpAndSettle();
+    expect(server.puts.last, {'expected_version': 2, 'menu_ids': ['m1']});
+    expect(popped, [true]);
+    await _drain(tester);
+  });
+
+  testWidgets('422 뒤 다시 읽을 때 다른 부모가 바꿨으면 덮어쓰지 않고 최신 단골을 보여 준다(#373 리뷰)', (tester) async {
+    final server = _Server(
+        menus: [_menu('m1', '카레라이스'), _menu('m2', '두부조림')], version: 2, unavailableOnce: true, changedMeanwhile: true);
+    final popped = await _open(tester, LiveFavoriteMenus(await _api(server), 'home'));
+    await tester.tap(find.widgetWithText(FilterChip, '카레라이스'));
+    await tester.pump();
+    await tester.tap(find.text('저장하기'));
+    await tester.pumpAndSettle();
+    expect(popped, isEmpty);
+    expect(find.widgetWithText(InputChip, '두부조림'), findsOneWidget);
+    expect(find.widgetWithText(InputChip, '카레라이스'), findsNothing);
+    expect(server.puts, hasLength(1), reason: '최신 버전으로 몰래 다시 저장하지 않는다');
     await _drain(tester);
   });
 
