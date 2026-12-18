@@ -288,9 +288,15 @@ assert {row["plan_id"] for row in records.values()} == {plan["plan_id"]}
 # Recommendations use the first registered child and only prior confirmed meals.
 today_context = build_menu_context(household_id, meal_date, conditions={})
 assert today_context["recent_menu_ids"] == []
+assert today_context["yesterday_menu_ids"] == []
 tomorrow = (date.fromisoformat(meal_date) + timedelta(days=1)).isoformat()
 tomorrow_context = build_menu_context(household_id, tomorrow, conditions={})
 assert tomorrow_context["recent_menu_ids"] == ["C001"]
+assert tomorrow_context["yesterday_menu_ids"] == ["C001"]
+day_after = (date.fromisoformat(meal_date) + timedelta(days=2)).isoformat()
+older_context = build_menu_context(household_id, day_after, conditions={})
+assert older_context["recent_menu_ids"] == ["C001"]
+assert older_context["yesterday_menu_ids"] == []
 assert tomorrow_context["food_group_counts"] == {"채소": 1}
 second_context = build_menu_context(household_id, tomorrow, child_id=second, conditions={})
 assert second_context["recent_menu_ids"] == ["C001"]
@@ -310,6 +316,7 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
         cursor.execute(update_status, ("not_eaten", household_id, first, meal_date))
         only_second = build_menu_context(household_id, tomorrow, conditions={})
         assert only_second["recent_menu_ids"] == ["C001"]
+        assert only_second["yesterday_menu_ids"] == ["C001"]
         assert only_second["food_group_counts"] == {}
     finally:
         cursor.execute(update_status, ("confirmed", household_id, first, meal_date))
