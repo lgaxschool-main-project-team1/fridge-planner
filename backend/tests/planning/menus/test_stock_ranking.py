@@ -72,11 +72,52 @@ def test_bonus_marks_menus_with_everything_confirmed(two_menus):
     assert [c["stock_ready"] for c in result["candidates"]] == [True, False]
 
 
-def test_bonus_never_lowers_a_menu_for_missing_or_unknown(two_menus):
+def test_bonus_breaks_equal_share_by_explicit_missing_count(two_menus):
     # C001 known to lack two rows, C007 all unknown: neither has confirmed stock.
     result = rank(two_menus, fridge("chicken_thigh", "onion", present=False))
-    assert ids(result["candidates"]) == ["C001", "C007"]
-    assert result["candidates"][0]["stock"]["missing"] == ["chicken_thigh", "onion"]
+    assert ids(result["candidates"]) == ["C007", "C001"]
+    assert result["candidates"][1]["stock"]["missing"] == ["chicken_thigh", "onion"]
+
+
+@pytest.mark.parametrize("prefs", [{"favorite_menu_ids": ["C001"]}, {"recent_menu_ids": ["C007"]}])
+def test_stock_precedes_preferences_and_splits_missing_from_unknown(two_menus, prefs):
+    stock = fridge("noodle_wheat", "anchovy_stock") + fridge("egg", present=False)
+    first, second = rank(two_menus, stock, **prefs)["candidates"]
+    assert first["menu_id"] == "C007"
+    assert (first["stock_tier"], second["stock_tier"]) == (0, 1)
+    assert first["stock_summary"] == {
+        "have": 2,
+        "total": 4,
+        "missing_names": [two_menus.ingredients["egg"]["name"]],
+        "unknown_count": 1,
+    }
+
+
+def test_equal_tiers_keep_preferences(two_menus):
+    items = rank(two_menus, fridge(*BOTH), favorite_menu_ids=["C007"])["candidates"]
+    assert ids(items) == ["C007", "C001"]
+    assert [item["stock_tier"] for item in items] == [0, 0]
+
+
+def test_family_then_share_before_top_three():
+    from app.planning.menu_tools import _stock_order
+
+    def candidate(name, have, unknown, confirmed=True):
+        return {
+            "menu_id": name,
+            "family_confirmed": confirmed,
+            "is_new": name != "favorite",
+            "stock": {"have": list(range(have)), "unknown": list(range(unknown)), "missing": []},
+        }
+
+    items = [
+        candidate("favorite", 1, 2),
+        candidate("unconfirmed", 3, 0, False),
+        candidate("half", 1, 1),
+        candidate("two-thirds", 4, 2),
+        candidate("half-more-unknown", 2, 2),
+    ]
+    assert ids(_stock_order(items, set(), {})[:3]) == ["two-thirds", "half", "half-more-unknown"]
 
 
 def test_bonus_with_the_score_order(two_menus):
