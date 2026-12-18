@@ -17,7 +17,7 @@ http.Response _json(Object body, [int status = 200]) =>
     http.Response.bytes(utf8.encode(jsonEncode(body)), status, headers: {'content-type': 'application/json'});
 
 Map<String, Object?> _menu(String id, String name, String course,
-        {String status = 'not_confirmed', String split = 'together', List<String> needs = const [], bool keep = false}) =>
+        {String status = 'not_confirmed', String split = 'together', List<String> needs = const [], bool keep = false, String method = '조림'}) =>
     {
       'menu_id': id,
       'version': 3,
@@ -29,7 +29,7 @@ Map<String, Object?> _menu(String id, String name, String course,
       'child_split': split,
       'course': course,
       'role': course,
-      'cooking_method': '조림',
+      'cooking_method': method,
       'main_ingredient': '달걀·두부',
       'keep': keep,
       'cuisine': '한식',
@@ -44,6 +44,8 @@ final _menus = [
   _menu('M4', '제육덮밥', 'main', split: 'pending'),
   _menu('S1', '시금치나물', 'side', keep: true),
   _menu('S2', '애호박볶음', 'side'),
+  // 서버는 찌개를 사이드로 분류한다(#339). 메인 탭의 찌개·전골은 0개(#456)
+  _menu('S3', '된장찌개', 'side', method: '찌개·전골'),
 ];
 
 Map<String, Object?> _detail(String id) {
@@ -121,6 +123,10 @@ class _Server {
   final puts = <(Map<String, dynamic>, String?)>[];
   final details = <String>[];
 
+  /// 목록 응답의 status('ok' 밖: 알레르기 미입력 등)와 서버 오류(500) 흉내
+  String listStatus = 'ok';
+  bool listFails = false;
+
   late final api = OneEatApi(
     ApiClient(baseUrl: 'https://x/api', token: () async => 'T', onUnauthorized: (_) {}, client: MockClient(_handle)),
     IdempotencyKeys(_prefs!),
@@ -137,11 +143,19 @@ class _Server {
           'error': {'code': 'VALIDATION_ERROR', 'message': null},
         }, 422);
       }
+      if (listFails) return _json({'error': {'code': 'INTERNAL', 'message': null}}, 500);
+      if (listStatus != 'ok') return _json({'status': listStatus, 'total': 0, 'next_offset': null, 'catalog_scope': 'reviewed', 'items': []});
       final course = q['course']?.first;
       final keep = q['keep']?.first == 'true';
+      final methods = q['cooking_method'];
+      final text = q['q']?.first;
       final items = [
         for (final m in _menus)
-          if ((course == null || m['course'] == course) && (!keep || m['keep'] == true)) m,
+          if ((course == null || m['course'] == course) &&
+              (!keep || m['keep'] == true) &&
+              (methods == null || methods.contains(m['cooking_method'])) &&
+              (text == null || '${m['name']}'.contains(text)))
+            m,
       ];
       return _json({'status': 'ok', 'total': items.length, 'next_offset': null, 'catalog_scope': 'reviewed', 'items': items});
     }
@@ -304,6 +318,51 @@ void main() {
     expect(find.text('조리 순서는 아직 준비 중이에요'), findsNothing);
     expect(find.text('조리 확인 전'), findsOneWidget);
     expect(find.text('서버 연동'), findsOneWidget);
+  });
+
+  _t('메인 탭에 찌개·전골이 없으면 사이드 탭으로 안내하고, 검색어·조리법을 그대로 들고 옮긴다(#456)', (tester) async {
+    final (server, store) = await _pump(tester);
+    await _tap(tester, find.text('찌개·전골'));
+    expect(server.lists.last['course'], ['main']);
+    expect(find.text('사이드 탭에서 찌개·전골을 찾아볼 수 있어요'), findsOneWidget);
+    expect(find.text('다시 불러오기'), findsNothing);
+
+    await _tap(tester, find.text('사이드 탭에서 찾기'));
+    expect(store.tab, 'side');
+    expect(store.method, '찌개·전골');
+    expect(server.lists.last['course'], ['side']);
+    expect(server.lists.last['cooking_method'], ['찌개·전골']);
+    expect(find.text('된장찌개'), findsOneWidget);
+    expect(find.text('사이드 탭에서 찌개·전골을 찾아볼 수 있어요'), findsNothing);
+  });
+
+  _t('알레르기 미입력·서버 오류로 비었으면 사이드 탭 안내 대신 원래 안내와 다시 불러오기를 보인다(#467 리뷰)', (tester) async {
+    final (server, store) = await _pump(tester);
+    server.listStatus = 'allergy_status_missing';
+    await _tap(tester, find.text('찌개·전골'));
+    expect(find.textContaining('알레르기 정보를 먼저 입력해 주세요'), findsOneWidget);
+    expect(find.textContaining('사이드 탭에서'), findsNothing);
+    expect(find.text('사이드 탭에서 찾기'), findsNothing);
+
+    server.listStatus = 'ok';
+    server.listFails = true;
+    await _tap(tester, find.text('전체'));
+    expect(find.text('다시 불러오기'), findsOneWidget);
+    expect(find.text('사이드 탭에서 찾기'), findsNothing);
+    expect(store.tab, 'main');
+  });
+
+  _t('검색어만으로 메인 탭이 비었으면 검색어를 유지한 채 사이드 탭으로 옮긴다(#456)', (tester) async {
+    final (server, store) = await _pump(tester);
+    await tester.enterText(find.byType(TextField), '된장');
+    await _frames(tester);
+    expect(find.text('사이드 탭에서도 찾아볼 수 있어요'), findsOneWidget);
+    await _tap(tester, find.text('사이드 탭에서 찾기'));
+    expect(store.tab, 'side');
+    expect(store.query, '된장');
+    expect(server.lists.last['q'], ['된장']);
+    expect(find.text('된장찌개'), findsOneWidget);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '된장', reason: '검색칸 글자도 남는다');
   });
 
   _t('분류 조건을 모르는 이전 서버(422)면 검색어로만 다시 받고 안내한다', (tester) async {

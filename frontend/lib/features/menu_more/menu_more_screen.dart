@@ -469,7 +469,16 @@ class _MenuMoreScreenState extends State<MenuMoreScreen> {
               ? const Center(child: SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 2.4)))
               : Text(s.emptyText, textAlign: TextAlign.center, style: T.c13m),
         ),
-        if (s.live && !s.loading)
+        if (s.sideHint case final hint?) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: Text(hint, textAlign: TextAlign.center, style: T.s(15, 22, w: FontWeight.w600)),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Center(child: _smallBtn('사이드 탭에서 찾기', _Sb.primary, () => s.moveTab('side'))),
+          ),
+        ] else if (s.live && !s.loading)
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: Center(child: _smallBtn('다시 불러오기', _Sb.outline, s.retry)),

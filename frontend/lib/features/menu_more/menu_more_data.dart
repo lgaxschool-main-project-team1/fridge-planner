@@ -275,6 +275,37 @@ class MenuMoreStore extends ChangeNotifier {
     conditionsChanged();
   }
 
+  /// 메인 탭 결과가 없을 때 사이드 탭으로 옮기는 안내(#456). 검색어·조리법·같은 이름의 필터는 그대로 둔다.
+  /// 결과가 없는 이유가 가족 조건·오류면(두 탭 모두 같음) 안내하지 않는다.
+  String? get sideHint {
+    if (tab != 'main' || loading || shown.isNotEmpty || !searching || !emptyBySearch) return null;
+    final m = method;
+    if (m == null) return '사이드 탭에서도 찾아볼 수 있어요';
+    // 사이드 탭에 같은 조리법이 없으면 옮겨도 찾을 수 없다
+    return sideMethods.contains(m) ? '사이드 탭에서 $m${_eul(m)} 찾아볼 수 있어요' : null;
+  }
+
+  /// 사이드 탭의 조리법 목록
+  List<String> get sideMethods => moreMethods['side']!;
+
+  /// 결과가 없는 이유가 검색 조건뿐인지(서버 오류·가족 조건이 아님)
+  bool get emptyBySearch => true;
+
+  /// 검색 조건을 들고 다른 탭으로 옮긴다
+  void moveTab(String t) {
+    if (t == tab) return;
+    final keepMethod = method;
+    final keep = [for (final vs in filters.values) ...vs];
+    tab = t;
+    method = keepMethod != null && methods.contains(keepMethod) ? keepMethod : null;
+    filters.clear();
+    for (final e in filterGroups.entries) {
+      final vs = [for (final v in e.value) if (keep.contains(v)) v];
+      if (vs.isNotEmpty) filters[e.key] = vs;
+    }
+    conditionsChanged();
+  }
+
   void toggleMethod(String? v) {
     method = v != null && method == v ? null : v;
     conditionsChanged();
