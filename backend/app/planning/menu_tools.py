@@ -1121,6 +1121,7 @@ class R3MenuTools:
         sort_by="favorites_first",
         child_split=None,
         role=None,
+        category=None,
         cuisine=None,
         course=None,
         cooking_methods=(),
@@ -1164,6 +1165,7 @@ class R3MenuTools:
                 sort_by=sort_by,
                 child_split=child_split,
                 role=role,
+                category=category,
                 cuisine=cuisine,
                 course=course,
                 cooking_methods=cooking_methods,
@@ -1183,6 +1185,8 @@ class R3MenuTools:
             raise ValueError("unknown menu list sort")
         if child_split is not None and child_split not in CHILD_SPLIT_STATUSES:
             raise ValueError("unknown child split status")
+        if category is not None and category not in ("one_dish", "main", "soup", "side"):
+            raise ValueError("unknown search category")
         if role is not None and role not in ROLES:
             raise ValueError("unknown menu role")
         if cuisine is not None and cuisine not in CUISINES:
@@ -1228,6 +1232,10 @@ class R3MenuTools:
             menus = [c for c in menus if MAIN_FOOD_GROUPS.get(c["main_category"]) == food_group]
         if child_split is not None:
             menus = [c for c in menus if child_split_status(c) == child_split]
+        if category is not None:
+            # #456: browse across courses without changing the role used to plan a meal.
+            roles = ("side", "kimchi") if category == "side" else (category,)
+            menus = [c for c in menus if (c.get("menu_class") or {}).get("role") in roles]
         for key, value in (
             ("role", role),
             ("cuisine", cuisine),

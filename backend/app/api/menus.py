@@ -63,6 +63,7 @@ class MenuListQuery(BaseModel):
     child_split: ChildSplit | None = None
     role: MenuRole | None = None
     cuisine: Cuisine | None = None
+    category: Literal["one_dish", "main", "soup", "side"] | None = None
     # #316 메인/사이드 tab and filters; repeat a key for OR.
     course: Course | None = None
     cooking_method: list[CookMethod] = []
@@ -323,6 +324,7 @@ def list_reviewed_menus(
                 sort_by=query.sort,
                 child_split=query.child_split,
                 role=query.role,
+                category=query.category,
                 cuisine=query.cuisine,
                 course=query.course,
                 cooking_methods=query.cooking_method,
