@@ -102,7 +102,11 @@ class _HouseholdStepState extends State<_HouseholdStep> {
                       ),
                     ),
                   ),
-                  Text('부모가 가족 공간을 만들고, 다른 가족은 초대 코드로 참여해요.', textAlign: TextAlign.center, style: T.c13m),
+                  // 한 줄로 보이게 글자를 줄이고, 좁은 화면에서는 더 줄인다
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text('부모가 가족 공간을 만들고, 다른 가족은 초대 코드로 참여해요.', maxLines: 1, style: T.c13m.copyWith(fontSize: 12)),
+                  ),
                   const SizedBox(height: 14),
                   Btn('우리 가족 등록하기', color: onboardRed, busy: _busy && !_invite, onTap: _busy
                       ? null

@@ -23,8 +23,17 @@ Future<Session> _pumpApp(WidgetTester tester, Map<String, Object> prefs) async {
 }
 
 void main() {
-  testWidgets('첫 설치 때는 로그인 전에 접근 권한 안내를 보여 주고, 확인하면 로그인 화면으로 간다', (tester) async {
-    final session = await _pumpApp(tester, {});
+  testWidgets('첫 설치의 첫 화면은 로그인 화면이고, 권한 안내는 로그인 전에 나오지 않는다', (tester) async {
+    await _pumpApp(tester, {});
+    expect(find.byType(StartScreen), findsOneWidget);
+    expect(find.text('카카오로 시작하기'), findsOneWidget);
+    expect(find.text('회원가입'), findsOneWidget);
+    expect(find.text('아이디로 로그인'), findsOneWidget);
+    expect(find.textContaining('앱 접근 권한 안내'), findsNothing);
+  });
+
+  testWidgets('로그인과 처음 설정을 마치고 앱에 들어가기 전에 접근 권한 안내를 한 번 보여 준다', (tester) async {
+    final session = await _pumpApp(tester, {'mode': 'demo', coachMarksSeenKey: true, coachSeenKey('demo'): true});
 
     expect(find.textContaining('앱 접근 권한 안내'), findsOneWidget);
     expect(find.text('카메라 (선택)'), findsOneWidget);
@@ -34,18 +43,12 @@ void main() {
     expect(find.textContaining('음성 명령을 켤 때만 써요'), findsOneWidget);
     expect(find.textContaining('휴대폰 안에서 인식하고 저장하거나 보내지 않아요'), findsOneWidget);
     expect(find.textContaining('화면 버튼으로 조리 단계를 넘길 수 있어요'), findsOneWidget);
-    expect(find.byType(StartScreen), findsNothing);
+    expect(find.byType(MainShell), findsNothing);
 
     await tester.tap(find.text('확인'));
     await tester.pumpAndSettle();
-    expect(find.byType(StartScreen), findsOneWidget);
+    expect(find.byType(MainShell), findsOneWidget);
     expect(session.prefs.getBool(permissionNoticeSeenKey), isTrue);
-  });
-
-  testWidgets('안내를 이미 봤으면 바로 로그인 화면을 보여 준다', (tester) async {
-    await _pumpApp(tester, {permissionNoticeSeenKey: true});
-    expect(find.textContaining('앱 접근 권한 안내'), findsNothing);
-    expect(find.byType(StartScreen), findsOneWidget);
   });
 
   testWidgets('코치마크는 가구마다 기록한다: 기기에서 예전 코치마크를 봤어도 새 코치마크는 나온다', (tester) async {
@@ -104,7 +107,6 @@ void main() {
             isDone: (s) => oneEatCoachSteps.indexOf(s) == coachChallengeStep ? stock.value : true,
             canAct: (s) => true,
             onAction: (s) => acted++,
-            content: (s) => s.required ? const Text('채소 고르기 칸') : null,
           ),
         ]),
       ),
@@ -118,18 +120,110 @@ void main() {
     expect(find.text('다음'), findsOneWidget);
     await tester.tap(find.text('다음'));
     await tester.pumpAndSettle();
-    // 도전 채소는 필수: 카드 안에서 바로 고르고, 고르기 전에는 다음·건너뛰기·나중에가 없다(위쪽 띠 말풍선도 없다)
+    // 도전 채소는 필수: 카드 안에서 고르지 않고 도전 달력 탭으로 안내한다. 고르기 전에는 다음·건너뛰기·나중에가 없다.
     expect(find.text('3 / ${oneEatCoachSteps.length}'), findsOneWidget);
-    expect(find.text('채소 고르기 칸'), findsOneWidget);
     expect(find.text('건너뛰기'), findsNothing);
     expect(find.text('다음'), findsNothing);
     expect(find.text('나중에 고를게요'), findsNothing, reason: '필수 단계');
-    stock.value = true; // 카드 안에서 도전 채소를 고름
+    await tester.tap(find.text('도전 채소 고르러 가기'));
     await tester.pumpAndSettle();
-    expect(acted, 0);
+    expect(acted, 1, reason: '도전 달력 탭으로 옮긴다');
+    // 탭에서 고르는 동안에는 화면을 가리지 않고 위쪽 띠만 보인다
+    expect(find.text('아래 목록에서 채소를 하나 골라 주세요(검색도 돼요)'), findsOneWidget);
+    expect(find.text('3 / ${oneEatCoachSteps.length}'), findsNothing);
+    stock.value = true; // 도전 달력 탭에서 채소를 골라 저장함
+    await tester.pumpAndSettle();
     expect(find.text('4 / ${oneEatCoachSteps.length}'), findsOneWidget);
     expect(find.text('도전 달력 기록'), findsOneWidget);
-    expect(find.text('채소 고르기 칸'), findsNothing);
+  });
+
+  testWidgets('도전 채소 단계는 버튼만 비춰 안내한다: 고르기 버튼 → 채소 고르기 → 시작 버튼 → 다음 안내', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final keys = List.generate(5, (_) => GlobalKey());
+    final pick = GlobalKey();
+    final start = GlobalKey();
+    final draft = ValueNotifier(false); // 채소를 골랐는지
+    final chosen = ValueNotifier(false); // 도전을 저장했는지
+    var pressed = 0, started = 0;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Stack(children: [
+          Align(
+            alignment: const Alignment(0, -0.5),
+            child: KeyedSubtree(key: pick, child: ElevatedButton(onPressed: () => pressed++, child: const Text('도전할 채소 고르기'))),
+          ),
+          Align(
+            alignment: const Alignment(0, 0.1),
+            child: TextButton(onPressed: () => draft.value = true, child: const Text('브로콜리')),
+          ),
+          Align(
+            alignment: const Alignment(0, 0.7),
+            child: KeyedSubtree(
+              key: start,
+              child: ElevatedButton(
+                onPressed: () {
+                  started++;
+                  chosen.value = true;
+                },
+                child: const Text('브로콜리로 2주 도전 시작하기'),
+              ),
+            ),
+          ),
+          Align(alignment: Alignment.bottomCenter, child: Row(children: [for (final k in keys) Expanded(key: k, child: const SizedBox(height: 50))])),
+          CoachMarks(
+            targets: keys,
+            steps: oneEatCoachSteps,
+            prefs: prefs,
+            onDone: () {},
+            watch: Listenable.merge([draft, chosen]),
+            isDone: (s) => oneEatCoachSteps.indexOf(s) == coachChallengeStep ? chosen.value : true,
+            canAct: (s) => true,
+            onAction: (s) {},
+            spot: (s) => oneEatCoachSteps.indexOf(s) != coachChallengeStep
+                ? null
+                : draft.value
+                    ? (start, '밝게 표시된 버튼을 눌러 등록을 마쳐 주세요!')
+                    : (pick, '아이 도전 채소를 등록하세요!'),
+          ),
+        ]),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < coachChallengeStep; i++) {
+      await tester.tap(find.text('다음'));
+      await tester.pumpAndSettle();
+    }
+    // ① 도전 달력: '도전할 채소 고르기' 버튼만 비춘다
+    expect(find.text('3 / ${oneEatCoachSteps.length}'), findsOneWidget);
+    expect(find.text('아이 도전 채소를 등록하세요!'), findsOneWidget);
+    expect(find.text('도전 채소 고르러 가기'), findsNothing, reason: '비춘 버튼을 직접 누른다');
+    expect(find.text('다음'), findsNothing);
+    expect(find.text('건너뛰기'), findsNothing);
+    // 비춘 곳 밖(다른 버튼)은 눌러도 반응하지 않는다
+    await tester.tap(find.text('브로콜리 '.trim()), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(draft.value, isFalse);
+    // ② 비춘 버튼을 누르면 그 버튼이 동작하고, 위쪽 안내 띠만 남아 화면에서 채소를 고른다
+    await tester.tap(find.text('도전할 채소 고르기'));
+    await tester.pumpAndSettle();
+    expect(pressed, 1);
+    expect(find.text('3 / ${oneEatCoachSteps.length}'), findsNothing);
+    expect(find.text('아래 목록에서 채소를 하나 골라 주세요(검색도 돼요)'), findsOneWidget);
+    await tester.tap(find.text('브로콜리'));
+    await tester.pumpAndSettle();
+    // ③ 채소를 고르면 '도전 시작하기' 버튼을 비춘다
+    expect(find.text('3 / ${oneEatCoachSteps.length}'), findsOneWidget);
+    expect(find.text('밝게 표시된 버튼을 눌러 등록을 마쳐 주세요!'), findsOneWidget);
+    expect(find.text('다른 채소 고르기'), findsOneWidget);
+    // ④ 시작 버튼을 누르면 저장되고 다음 안내로 넘어간다
+    await tester.tap(find.text('브로콜리로 2주 도전 시작하기'));
+    await tester.pumpAndSettle();
+    expect(started, 1);
+    expect(find.text('4 / ${oneEatCoachSteps.length}'), findsOneWidget);
   });
 
   testWidgets('로딩 화면에 발표 문구와 원잇 마크·이름을 빨간 바탕 위에 보여 준다', (tester) async {

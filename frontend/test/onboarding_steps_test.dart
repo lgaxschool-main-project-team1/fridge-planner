@@ -180,6 +180,29 @@ void main() {
     expect(d.allergy.ingredients, ['새우']);
   });
 
+  test('알레르기 분류는 서버가 받는 식약처 표시 대상 22개를 모두 담는다(조개류는 굴·전복·홍합 포함)', () {
+    final all = [for (final (_, items) in allergenCategories) ...items];
+    expect(all.toSet().length, all.length, reason: '같은 재료를 두 분류에 넣지 않는다');
+    expect(all.toSet(), {
+      '달걀', '우유', '메밀', '땅콩', '대두', '밀', '고등어', '게', '새우', '돼지고기', '복숭아',
+      '토마토', '아황산류', '호두', '닭고기', '소고기', '오징어', '조개류', '굴', '전복', '홍합', '잣',
+    });
+    expect(allergenChipLabel('조개류'), '조개류 전체');
+  });
+
+  testWidgets('조개류 분류에서 굴을 고르면 굴로 저장한다', (tester) async {
+    final d = AdultDraft();
+    addTearDown(d.dispose);
+    await _pump(tester, AdultRegisterStep(draft: d, demo: true, onDone: () {}));
+    await _show(tester, find.text('조개류'));
+    await tester.tap(find.text('조개류'));
+    await tester.pump();
+    expect(find.text('조개류 전체'), findsOneWidget);
+    await tester.tap(find.text('굴'));
+    await tester.pump();
+    expect(d.allergy.ingredients, ['굴']);
+  });
+
   testWidgets('알레르기 모름·없어요는 고르면 재료 칩과 같은 다홍이다', (tester) async {
     await _pump(tester, KidRegisterStep(demo: true, onDone: (_) {}));
     Color? bg(String t) => (tester.widget<Container>(find.descendant(of: find.widgetWithText(Tap, t), matching: find.byType(Container)).first).decoration! as BoxDecoration).color;
@@ -261,6 +284,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: OnboardingCelebration(kidNames: const ['민준'], onStart: () async => started++)));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(Confetti), findsOneWidget);
+    expect(tester.widget<Confetti>(find.byType(Confetti)).duration, const Duration(milliseconds: 1600), reason: '짧고 빠르게 터진다');
     expect(find.text('준비가 끝났어요!'), findsOneWidget);
     await tester.pumpAndSettle();
     await tester.tap(find.text('원잇 시작하기'));

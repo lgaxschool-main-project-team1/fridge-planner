@@ -511,17 +511,23 @@ Widget allergyOffNote() => Container(
     );
 
 /// 알레르기 재료 분류(식약처 19개 표시 품목을 묶음별로). 분류 칩으로 고르고, 그 안의 재료를 고른다.
+/// 식약처 알레르기 표시 대상 22개(서버 `allergens.py`가 받는 이름)를 화면에서만 묶는다.
+/// 분류 이름(갑각류 등)은 저장하지 않고, 고른 재료 이름을 그대로 저장한다.
 const allergenCategories = <(String, List<String>)>[
   ('알·유제품', ['달걀', '우유']),
-  ('곡류·콩', ['밀', '메밀', '대두']),
-  ('견과류', ['땅콩', '호두', '잣']),
+  ('곡류', ['밀', '메밀']),
+  ('콩·견과류', ['대두', '땅콩', '호두', '잣']),
   ('육류', ['돼지고기', '닭고기', '소고기']),
   ('생선', ['고등어']),
   ('갑각류', ['게', '새우']),
-  ('조개·오징어', ['조개류', '오징어']),
+  ('조개류', ['조개류', '굴', '전복', '홍합']),
+  ('오징어류', ['오징어']),
   ('과일·채소', ['복숭아', '토마토']),
-  ('기타', ['아황산류']),
+  ('첨가물', ['아황산류']),
 ];
+
+/// 칩에 보일 이름(조개류는 굴·전복·홍합까지 모두 피한다)
+String allergenChipLabel(String a) => a == '조개류' ? '조개류 전체' : a;
 
 /// 알레르기 입력: ① 상태(모름·없어요) → ② 직접 입력 → ③ 피해야 할 재료 칩.
 /// 상태 칩은 재료 칩과 성질이 달라 모양(각진 칩)을 다르게 하고, 고르면 같은 다홍으로 표시한다.
@@ -653,7 +659,7 @@ class _MemberAllergyPickerState extends State<MemberAllergyPicker> {
       ),
       const SizedBox(height: 10),
       Wrap(spacing: 6, runSpacing: 8, children: [
-        for (final a in allergenCategories[_cat].$2) onboardChip(a, d.ingredients.contains(a), () => _toggle(a), small: true),
+        for (final a in allergenCategories[_cat].$2) onboardChip(allergenChipLabel(a), d.ingredients.contains(a), () => _toggle(a), small: true),
       ]),
       if (d.ingredients.isNotEmpty) ...[
         const SizedBox(height: 12),
@@ -1048,7 +1054,7 @@ class _KidRegisterStepState extends State<KidRegisterStep> {
       if (k.hasPlace) ...[
         const SizedBox(height: 10),
         Btn(
-          k.mealsFetched ? '급식 정보 가져오기 완료 ✓' : '급식 정보 가져오기',
+          k.mealsFetched ? '급식 정보 가져오기 완료' : '급식 정보 가져오기',
           color: _navy,
           height: 50,
           fontSize: 16,
@@ -1321,8 +1327,11 @@ class _KidRegisterStepState extends State<KidRegisterStep> {
         await m.session.prefs.setString(schoolMealJobKey(m.session.householdId!), jobId); // 화면이 닫혀도 이어서 확인
         if (!mounted) return;
         final done = await Navigator.of(context)
-            .push<bool>(MaterialPageRoute(builder: (_) => AppScope(model: m, child: SchoolMealJobScreen(jobId: jobId))));
-        if (done == true && mounted) setState(() => k.mealsFetched = true);
+            .push<bool>(MaterialPageRoute(builder: (_) => AppScope(model: m, child: SchoolMealJobScreen(jobId: jobId, closeWhenSaved: true))));
+        if (done == true && mounted) {
+          setState(() => k.mealsFetched = true);
+          showToast('급식 등록을 완료했어요');
+        }
       } else {
         await Navigator.of(context)
             .push<void>(MaterialPageRoute(builder: (_) => AppScope(model: m, child: LunchScreen(kidId: k.id))));
@@ -1435,8 +1444,9 @@ class _StartBtnState extends State<_StartBtn> {
 }
 
 /// 한 번 터지는 폭죽: 화면 아래 양쪽에서 색종이·리본이 솟았다가 떨어진다.
+/// 화면 중간쯤(높이의 약 15~35%)까지만 짧게 솟고, 1.6초 안에 끝난다.
 class Confetti extends StatefulWidget {
-  const Confetti({super.key, this.count = 110, this.duration = const Duration(milliseconds: 2600)});
+  const Confetti({super.key, this.count = 110, this.duration = const Duration(milliseconds: 1600)});
   final int count;
   final Duration duration;
   @override
@@ -1459,12 +1469,12 @@ class _ConfettiState extends State<Confetti> with SingleTickerProviderStateMixin
           left: i.isEven,
           // 위쪽 안쪽으로 비스듬히 쏜다(왼쪽 조각은 오른쪽으로, 오른쪽 조각은 왼쪽으로)
           angle: (i.isEven ? 1 : -1) * (0.25 + r.nextDouble() * 0.55),
-          speed: 0.95 + r.nextDouble() * 0.75,
+          speed: 0.8 + r.nextDouble() * 0.45,
           spin: (r.nextDouble() - .5) * 14,
           size: 5 + r.nextDouble() * 6,
           kind: r.nextInt(3), // 0 동그라미, 1 네모, 2 리본
           color: _colors[r.nextInt(_colors.length)],
-          delay: r.nextDouble() * 0.18,
+          delay: r.nextDouble() * 0.12,
         ),
     ];
   }
@@ -1504,9 +1514,10 @@ class _ConfettiPainter extends CustomPainter {
       if (lt <= 0) continue;
       final origin = Offset(p.left ? size.width * .08 : size.width * .92, h * .9);
       // 위로(-y) 쏘고 중력으로 떨어진다(화면 높이 기준)
-      final v = p.speed * h * 1.25;
+      // 가장 높이 솟는 높이 = (v·cos)² / (2·중력) ≈ 화면 높이의 0.15~0.35
+      final v = p.speed * h;
       final dx = math.sin(p.angle) * v * lt * 0.55;
-      final dy = -math.cos(p.angle) * v * lt + 0.5 * (h * 1.9) * lt * lt;
+      final dy = -math.cos(p.angle) * v * lt + 0.5 * (h * 2.2) * lt * lt;
       final pos = origin + Offset(dx, dy);
       final alpha = lt > .75 ? (1 - lt) / .25 : 1.0;
       final paint = Paint()..color = p.color.withValues(alpha: alpha);
