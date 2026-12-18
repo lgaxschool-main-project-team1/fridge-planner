@@ -128,6 +128,11 @@ def test_menu_merge_only_converts_compatible_units():
     rows, conflicts = combine_dinner_ingredients([item("물", "g", 20), item("물", "적당량", None)])
     assert not conflicts and rows[0]["need_min"] is None
     assert not exact_recipe_stock_amounts(rows)
+    # Buying any part keeps the merged row on the shopping list and out of the deduction.
+    rows, _ = combine_dinner_ingredients(
+        [item("물", "ml", 40), {**item("물", "g", 50), "to_buy": True}]
+    )
+    assert rows[0]["to_buy"] and not exact_recipe_stock_amounts(rows)
 
 
 def test_stock_count_matches_animals_but_not_packs(seed):
