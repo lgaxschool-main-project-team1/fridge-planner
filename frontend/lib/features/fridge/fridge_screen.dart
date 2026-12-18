@@ -222,7 +222,8 @@ class _InventoryCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(0, 16, 0, 4),
             child: Row(children: [
-              Text('지금 냉장고에 있는 재료', style: T.t18),
+              // 좁은 화면에서 배지와 겹치면 제목을 줄인다
+              Flexible(child: Text('지금 냉장고에 있는 재료', style: T.t18, maxLines: 1, overflow: TextOverflow.ellipsis)),
               const SizedBox(width: 6),
               Text('$count', style: T.s(16, 22, w: FontWeight.w800, c: _red)),
               const Spacer(),

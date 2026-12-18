@@ -1,4 +1,5 @@
-// 처음 설치한 부모의 온보딩 2단계: ① 약관 동의(필수 2개 + 민감정보 선택) → ② 아이 등록(학교·기관과 급식 가져오기) → 완료 축하(폭죽).
+// 처음 설치한 부모의 온보딩 3단계: ① 약관 동의(필수 2개 + 민감정보 선택) → ② 보호자 등록(이름·알레르기)
+// → ③ 아이 등록(이름·나이·알레르기·학교/기관과 급식 가져오기) → 완료 축하(폭죽). 보호자·아이는 같은 입력 틀을 쓴다.
 // 진행 노드로 지금 단계와 끝낸 단계를 보여 준다. 끝나면 코치마크로 이어진다.
 import 'dart:math' as math;
 
@@ -23,6 +24,9 @@ const onboardRed = Color(0xFFFF4237);
 const _navy = Color(0xFF1B2333);
 const consentHeroAsset = 'assets/brand/consent_hero.png';
 
+/// 첫 화면(우리 가족 등록하기)의 가족 얼굴 그림
+const familyFacesAsset = 'assets/brand/family_faces.png';
+
 /// 민감정보(알레르기) 동의 안내: 알릴 네 가지(목적·항목·보관 기간·거부할 권리와 불이익)
 const sensitiveNotice = [
   ('목적', '추천 메뉴에서 가족 알레르기 재료를 빼고, 양념·제품 성분을 확인해요'),
@@ -36,12 +40,12 @@ const guardianNotice = '만 14세 미만 아이의 정보는 법정대리인인 
 
 // ───────────────────────── 진행 노드 ─────────────────────────
 
-/// 2단계 진행 노드. [step] 0=약관 동의, 1=아이 등록, 2=모두 끝남. 끝낸 노드는 체크로 바뀐다.
+/// 3단계 진행 노드. [step] 0=약관 동의, 1=보호자 등록, 2=아이 등록, 3=모두 끝남. 끝낸 노드는 체크로 바뀐다.
 class OnboardingNodes extends StatelessWidget {
   const OnboardingNodes({super.key, required this.step});
   final int step;
 
-  static const labels = ['약관 동의', '아이 등록'];
+  static const labels = ['약관 동의', '보호자 등록', '아이 등록'];
 
   @override
   Widget build(BuildContext context) {
@@ -51,50 +55,54 @@ class OnboardingNodes extends StatelessWidget {
       return Semantics(
         label: '${i + 1}단계 ${labels[i]}${done ? ' 완료' : now ? ' 진행 중' : ''}',
         child: ExcludeSemantics(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 250),
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: done ? onboardRed : Colors.white,
-                border: done ? null : Border.all(color: now ? onboardRed : C.dashed, width: now ? 2.4 : 1.5),
-                // 진행 중인 단계는 옅은 고리로 '지금 여기'를 보여 준다
-                boxShadow: now ? const [BoxShadow(color: Color(0x33FF4237), spreadRadius: 5)] : null,
+          child: SizedBox(
+            width: 76,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: done ? onboardRed : Colors.white,
+                  border: done ? null : Border.all(color: now ? onboardRed : C.dashed, width: now ? 2.4 : 1.5),
+                  // 진행 중인 단계는 옅은 고리로 '지금 여기'를 보여 준다
+                  boxShadow: now ? const [BoxShadow(color: Color(0x33FF4237), spreadRadius: 5)] : null,
+                ),
+                alignment: Alignment.center,
+                child: done
+                    ? const Ic('check', size: 16, color: Colors.white, stroke: 3)
+                    : Text('${i + 1}', style: T.s(14, 18, w: FontWeight.w800, c: now ? onboardRed : C.disabled)),
               ),
-              alignment: Alignment.center,
-              child: done
-                  ? const Ic('check', size: 16, color: Colors.white, stroke: 3)
-                  : Text('${i + 1}', style: T.s(14, 18, w: FontWeight.w800, c: now ? onboardRed : C.disabled)),
-            ),
-            const SizedBox(height: 6),
-            Text(done ? '${labels[i]} 완료' : now ? '${labels[i]} 중' : labels[i],
-                style: T.s(12.5, 16, w: done || now ? FontWeight.w700 : FontWeight.w500, c: done ? onboardRed : now ? C.ink : C.disabled)),
-          ]),
+              const SizedBox(height: 6),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(done ? '${labels[i]} 완료' : now ? '${labels[i]} 중' : labels[i],
+                    style: T.s(12.5, 16, w: done || now ? FontWeight.w700 : FontWeight.w500, c: done ? onboardRed : now ? C.ink : C.disabled)),
+              ),
+            ]),
+          ),
         ),
       );
     }
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 36),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        node(0),
-        Expanded(
+    Widget line(int i) => Expanded(
           child: Padding(
-            padding: const EdgeInsets.only(top: 14, left: 6, right: 6),
+            padding: const EdgeInsets.only(top: 14),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(2),
-              child: LinearProgressIndicator(
-                value: step >= 1 ? 1 : 0,
-                minHeight: 3,
-                color: onboardRed,
-                backgroundColor: C.line,
-              ),
+              child: LinearProgressIndicator(value: step > i ? 1 : 0, minHeight: 3, color: onboardRed, backgroundColor: C.line),
             ),
           ),
-        ),
-        node(1),
+        );
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        for (var i = 0; i < labels.length; i++) ...[
+          if (i > 0) line(i - 1),
+          node(i),
+        ],
       ]),
     );
   }
@@ -115,32 +123,62 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   bool _sen = false;
   List<String> _kidNames = const [];
 
+  /// ② 보호자 등록에서 받은 값. 저장은 ③ 아이 등록에서 아이와 함께 한 번에 한다.
+  final _adult = AdultDraft();
+
+  @override
+  void dispose() {
+    _adult.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
     final c = SessionScope.read(context).consents;
-    // 동의를 이미 마쳤으면(앱을 닫았다 연 경우) 아이 등록부터 이어 간다
+    // 동의를 이미 마쳤으면(앱을 닫았다 연 경우) 보호자 등록부터 이어 간다
     _step = !widget.demo && c != null && c.serviceUse ? 1 : 0;
     _sen = !widget.demo && (c?.allergySensitiveData ?? false);
   }
 
+  /// 한 번 연 단계. 뒤로 갔다 와도 입력한 값(아이 ID 포함)이 그대로 남도록 화면을 지우지 않는다.
+  final _opened = <int>{};
+
+  void _go(int step) => setState(() => _step = step);
+
   @override
-  Widget build(BuildContext context) => AnimatedSwitcher(
-        duration: const Duration(milliseconds: 280),
-        child: switch (_step) {
-          0 => ConsentStep(key: const ValueKey('consent'), demo: widget.demo, onDone: _afterConsent),
-          1 => KidRegisterStep(key: const ValueKey('kids'), demo: widget.demo, sensitive: _sen, onDone: (names) => setState(() {
-                _kidNames = names;
-                _step = 2;
-              })),
-          _ => OnboardingCelebration(key: const ValueKey('done'), kidNames: _kidNames, onStart: _start),
-        },
-      );
+  Widget build(BuildContext context) {
+    if (_step == 3) return OnboardingCelebration(key: const ValueKey('done'), kidNames: _kidNames, onStart: _start);
+    _opened.add(_step);
+    Widget page(int i, Widget Function() make) => _opened.contains(i) ? make() : const SizedBox.shrink();
+    // 휴대폰 뒤로 가기도 한 단계 뒤로(약관 동의에서는 그대로)
+    return PopScope(
+      canPop: _step == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _step > 0) _go(_step - 1);
+      },
+      child: IndexedStack(index: _step, children: [
+        page(0, () => ConsentStep(key: const ValueKey('consent'), demo: widget.demo, onDone: _afterConsent)),
+        page(1, () => AdultRegisterStep(
+            key: const ValueKey('adult'), draft: _adult, sensitive: _sen, demo: widget.demo, onBack: () => _go(0), onDone: () => _go(2))),
+        page(2, () => KidRegisterStep(
+            key: const ValueKey('kids'),
+            demo: widget.demo,
+            sensitive: _sen,
+            adult: _adult,
+            onBack: () => _go(1),
+            onDone: (names) => setState(() {
+              _kidNames = names;
+              _step = 3;
+            }))),
+      ]),
+    );
+  }
 
   Future<void> _afterConsent(bool sen) async {
-    _sen = sen;
+    setState(() => _sen = sen);
     final s = SessionScope.read(context);
-    // 이미 가족 구성원이 있는 가구(동의만 다시 받는 경우)는 아이 등록을 건너뛴다(기존 구성원을 덮어쓰지 않는다).
+    // 이미 가족 구성원이 있는 가구(동의만 다시 받는 경우)는 보호자·아이 등록을 건너뛴다(기존 구성원을 덮어쓰지 않는다).
     if (!widget.demo && (s.profile?.members.isNotEmpty ?? false)) {
       await s.refreshFamily();
       s.finishOnboarding();
@@ -395,7 +433,363 @@ class _TailPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-// ───────────────────────── ② 아이 등록 ─────────────────────────
+// ───────────────────────── 보호자·아이 공통 입력 틀 ─────────────────────────
+
+/// 입력 칸 모양(보호자·아이 등록이 함께 쓴다)
+InputDecoration onboardInput(String hint) => InputDecoration(
+      hintText: hint,
+      hintStyle: T.s(15, 20, c: C.faint),
+      counterText: '',
+      filled: true,
+      fillColor: Colors.white,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: C.border)),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: C.border)),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: onboardRed, width: 1.6)),
+    );
+
+/// 고르는 칩(나이·알레르기 재료). 고르면 다홍 바탕.
+Widget onboardChip(String label, bool on, VoidCallback? onTap, {bool small = false}) => Tap(
+      label: label,
+      selected: on,
+      onTap: onTap,
+      child: Container(
+        height: small ? 34 : 38,
+        padding: EdgeInsets.symmetric(horizontal: small ? 12 : 16),
+        decoration: BoxDecoration(
+          color: on ? onboardRed : Colors.white,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: on ? onboardRed : C.border),
+        ),
+        child: Center(widthFactor: 1, child: Text(label, style: T.s(small ? 13.5 : 14.5, 19, w: FontWeight.w600, c: on ? Colors.white : C.ink))),
+      ),
+    );
+
+/// 설정 중 이전 단계로 돌아가기
+Widget onboardBack(VoidCallback onTap) => Align(
+      alignment: Alignment.centerLeft,
+      child: IconButton(
+        tooltip: '이전 단계',
+        onPressed: onTap,
+        style: IconButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(40, 40)),
+        icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20, color: C.ink),
+      ),
+    );
+
+/// 입력 칸 이름
+Widget onboardLabel(String t) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(t, style: T.s(14, 20, w: FontWeight.w700)));
+
+/// 구성원 칩(나, 첫째·둘째). 지금 입력 중인 사람은 검은 바탕.
+Widget memberChip(String text, bool on, VoidCallback? onTap) => Tap(
+      label: text,
+      selected: on,
+      onTap: onTap,
+      child: Container(
+        height: 38,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(color: on ? C.ink : C.subtle, borderRadius: BorderRadius.circular(999)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Text(text, style: T.s(14, 20, w: FontWeight.w700, c: on ? Colors.white : C.body)),
+          if (on) ...[
+            const SizedBox(width: 4),
+            const Icon(Icons.edit_rounded, size: 15, color: Colors.white),
+          ],
+        ]),
+      ),
+    );
+
+/// 민감정보에 동의하지 않았을 때: 알레르기는 받지 않고 이유와 바꾸는 곳을 알려 준다.
+Widget allergyOffNote() => Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: C.subtle, borderRadius: BorderRadius.circular(12)),
+      child: Text(
+        '민감정보(알레르기)에 동의하지 않아 알레르기는 "모름"으로 둬요. 저녁을 승인하기 전에 재료를 한 번 더 확인해요. '
+        '동의는 내 가족 탭에서 켤 수 있어요.',
+        style: T.s(13.5, 20, c: C.ink),
+      ),
+    );
+
+/// 알레르기 재료 분류(식약처 19개 표시 품목을 묶음별로). 분류 칩으로 고르고, 그 안의 재료를 고른다.
+const allergenCategories = <(String, List<String>)>[
+  ('알·유제품', ['달걀', '우유']),
+  ('곡류·콩', ['밀', '메밀', '대두']),
+  ('견과류', ['땅콩', '호두', '잣']),
+  ('육류', ['돼지고기', '닭고기', '소고기']),
+  ('생선', ['고등어']),
+  ('갑각류', ['게', '새우']),
+  ('조개·오징어', ['조개류', '오징어']),
+  ('과일·채소', ['복숭아', '토마토']),
+  ('기타', ['아황산류']),
+];
+
+/// 알레르기 입력: ① 상태(모름·없어요) → ② 직접 입력 → ③ 피해야 할 재료 칩.
+/// 상태 칩은 재료 칩과 성질이 달라 모양(각진 칩)을 다르게 하고, 고르면 같은 다홍으로 표시한다.
+class MemberAllergyPicker extends StatefulWidget {
+  const MemberAllergyPicker({super.key, required this.draft, this.onChanged});
+  final AllergyDraft draft;
+  final VoidCallback? onChanged;
+  @override
+  State<MemberAllergyPicker> createState() => _MemberAllergyPickerState();
+}
+
+class _MemberAllergyPickerState extends State<MemberAllergyPicker> {
+  final _custom = TextEditingController();
+
+  /// 지금 펼친 분류
+  int _cat = 0;
+
+  @override
+  void dispose() {
+    _custom.dispose();
+    super.dispose();
+  }
+
+  AllergyDraft get d => widget.draft;
+
+  void _change(VoidCallback f) {
+    setState(() {
+      d.invalid.clear();
+      f();
+      if (d.status != 'absent' || d.ingredients.isNotEmpty) d.status = d.ingredients.isEmpty ? 'unknown' : 'present';
+    });
+    widget.onChanged?.call();
+  }
+
+  void _toggle(String a) => _change(() => d.ingredients.contains(a) ? d.ingredients.remove(a) : d.ingredients.add(a));
+
+  void _addCustom() {
+    final t = _custom.text.trim();
+    if (t.isEmpty) return;
+    if (!d.ingredients.contains(t)) _toggle(t);
+    _custom.clear();
+  }
+
+  Widget _status(String label, bool on, VoidCallback onTap) => Tap(
+        label: label,
+        selected: on,
+        onTap: onTap,
+        child: Container(
+          height: 36,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(color: on ? onboardRed : C.subtle, borderRadius: BorderRadius.circular(10)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (on) ...[const Ic('check', size: 14, color: Colors.white, stroke: 3), const SizedBox(width: 5)],
+            Text(label, style: T.s(14, 19, w: FontWeight.w700, c: on ? Colors.white : C.body)),
+          ]),
+        ),
+      );
+
+  Widget _category(int i) {
+    final (name, items) = allergenCategories[i];
+    final on = i == _cat;
+    final n = items.where(d.ingredients.contains).length;
+    return Tap(
+      label: n > 0 ? '$name $n개 고름' : name,
+      selected: on,
+      excludeChild: true,
+      onTap: () => setState(() => _cat = i),
+      child: Container(
+        height: 34,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: on ? Colors.white : C.subtle,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: on ? C.ink : C.subtle, width: 1.4),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Text(name, style: T.s(13.5, 19, w: on ? FontWeight.w700 : FontWeight.w500, c: on ? C.ink : C.body)),
+          if (n > 0) ...[
+            const SizedBox(width: 5),
+            Container(
+              width: 18,
+              height: 18,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(color: onboardRed, shape: BoxShape.circle),
+              child: Text('$n', style: T.s(11, 14, w: FontWeight.w800, c: Colors.white)),
+            ),
+          ],
+        ]),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        _status('모름', d.status == 'unknown', () => _change(() {
+              d.ingredients.clear();
+              d.status = 'unknown';
+            })),
+        const SizedBox(width: 8),
+        _status('없어요', d.status == 'absent', () => _change(() {
+              d.ingredients.clear();
+              d.status = d.status == 'absent' ? 'unknown' : 'absent';
+            })),
+      ]),
+      const SizedBox(height: 10),
+      TextField(
+        controller: _custom,
+        maxLength: 30,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => _addCustom(),
+        decoration: onboardInput('다른 재료 직접 입력 (예: 브로콜리)').copyWith(
+          suffixIcon: TextButton(onPressed: _addCustom, child: Text('추가', style: T.s(14, 20, w: FontWeight.w700))),
+        ),
+      ),
+      const SizedBox(height: 14),
+      Text('피해야 할 재료', style: T.s(13, 18, w: FontWeight.w700, c: C.body)),
+      const SizedBox(height: 8),
+      // 분류 칩(필터): 고른 재료 수를 함께 보여 준다
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(children: [
+          for (var i = 0; i < allergenCategories.length; i++) ...[
+            _category(i),
+            const SizedBox(width: 6),
+          ],
+        ]),
+      ),
+      const SizedBox(height: 10),
+      Wrap(spacing: 6, runSpacing: 8, children: [
+        for (final a in allergenCategories[_cat].$2) onboardChip(a, d.ingredients.contains(a), () => _toggle(a), small: true),
+      ]),
+      if (d.ingredients.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        Text('고른 재료 ${d.ingredients.length}개', style: T.s(13, 18, w: FontWeight.w700, c: C.body)),
+        const SizedBox(height: 6),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final a in d.ingredients)
+            Tap(
+              label: '$a 빼기',
+              onTap: () => _toggle(a),
+              excludeChild: true,
+              child: Container(
+                height: 30,
+                padding: const EdgeInsets.only(left: 12, right: 8),
+                decoration: BoxDecoration(color: const Color(0xFFFFEDEB), borderRadius: BorderRadius.circular(999)),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text(a, style: T.s(13, 18, w: FontWeight.w600, c: onboardRed)),
+                  const SizedBox(width: 2),
+                  const Icon(Icons.close_rounded, size: 15, color: onboardRed),
+                ]),
+              ),
+            ),
+        ]),
+      ],
+      if (d.status != 'unknown') ...[
+        const SizedBox(height: 8),
+        Text(
+          d.status == 'absent' ? '알레르기가 없다고 저장해요.' : '고른 재료와 그 재료가 든 양념(간장→대두·밀)까지 저녁 계획에서 빼요.',
+          style: T.c12m,
+        ),
+      ],
+      if (d.invalid.isNotEmpty) ...[
+        const SizedBox(height: 4),
+        Text('등록할 수 없는 재료가 있어요. 빨간 재료를 빼고 다시 저장해 주세요.', style: T.s(13, 19, c: C.redDeep)),
+      ],
+    ]);
+  }
+}
+
+// ───────────────────────── ② 보호자 등록 ─────────────────────────
+
+/// 보호자 연령대
+const adultAgeBands = ['20대', '30대', '40대', '50대', '60대 이상'];
+
+/// 등록 중인 보호자(나). 저장은 아이 등록에서 아이와 함께 한다.
+class AdultDraft {
+  final name = TextEditingController();
+
+  /// 연령대(20대~60대 이상). 서버가 어른 나이를 아직 받지 않아(아이만 만 4~8세) 지금은 화면에만 둔다.
+  String? ageBand;
+  final allergy = AllergyDraft('unknown', const []);
+  void dispose() => name.dispose();
+}
+
+/// 보호자 등록: 아이 등록과 같은 틀(구성원 칩 → 정보 입력)에 이름·나이(연령대)·알레르기를 받는다.
+/// 어른은 나이 폭이 넓어 한 살 단위 대신 연령대 칩으로 고른다.
+class AdultRegisterStep extends StatefulWidget {
+  const AdultRegisterStep({super.key, required this.draft, required this.onDone, this.sensitive = true, this.demo = false, this.onBack});
+  final AdultDraft draft;
+  final VoidCallback onDone;
+  final VoidCallback? onBack;
+  final bool sensitive;
+  final bool demo;
+  @override
+  State<AdultRegisterStep> createState() => _AdultRegisterStepState();
+}
+
+class _AdultRegisterStepState extends State<AdultRegisterStep> {
+  @override
+  Widget build(BuildContext context) {
+    final d = widget.draft;
+    final name = d.name.text.trim();
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Column(children: [
+          Expanded(
+            child: ListView(padding: const EdgeInsets.fromLTRB(20, 20, 20, 16), children: [
+              if (widget.onBack != null) onboardBack(widget.onBack!),
+              const OnboardingNodes(step: 1),
+              const SizedBox(height: 20),
+              Text('보호자 등록', style: T.s(24, 33, w: FontWeight.w800, ls: -0.4)),
+              const SizedBox(height: 12),
+              Align(alignment: Alignment.centerLeft, child: memberChip(name.isEmpty ? '나' : '나 $name', true, null)),
+              const SizedBox(height: 18),
+              Text('보호자 정보 입력', style: T.s(18, 26, w: FontWeight.w800)),
+              const SizedBox(height: 12),
+              onboardLabel('이름(별명)'),
+              TextField(
+                controller: d.name,
+                maxLength: 20,
+                onChanged: (_) => setState(() {}),
+                decoration: onboardInput('별명을 입력해도 돼요').copyWith(
+                  suffixIcon: d.name.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: '이름 지우기',
+                          onPressed: () => setState(d.name.clear),
+                          icon: const Icon(Icons.close_rounded, size: 20, color: C.body),
+                        ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              onboardLabel('나이'),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(children: [
+                  for (final a in adultAgeBands) ...[
+                    onboardChip(a, d.ageBand == a, () => setState(() => d.ageBand = d.ageBand == a ? null : a)),
+                    const SizedBox(width: 8),
+                  ],
+                ]),
+              ),
+              const SizedBox(height: 19),
+              onboardLabel('알레르기'),
+              if (widget.sensitive) MemberAllergyPicker(draft: d.allergy, onChanged: () => setState(() {})) else allergyOffNote(),
+            ]),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+            child: Btn('보호자 등록 완료', color: onboardRed, onTap: () {
+              FocusManager.instance.primaryFocus?.unfocus();
+              widget.onDone();
+            }),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Text('다른 보호자는 나중에 내 가족에서 초대할 수 있어요', style: T.c12m),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+// ───────────────────────── ③ 아이 등록 ─────────────────────────
 
 /// 등록 중인 아이 한 명
 class KidDraft {
@@ -426,9 +820,15 @@ class KidDraft {
 const _order = ['첫째', '둘째', '셋째', '넷째'];
 
 class KidRegisterStep extends StatefulWidget {
-  const KidRegisterStep({super.key, required this.onDone, this.demo = false, this.sensitive = true, this.inSheet = false});
+  const KidRegisterStep({super.key, required this.onDone, this.demo = false, this.sensitive = true, this.inSheet = false, this.adult, this.onBack});
   final void Function(List<String> kidNames) onDone;
   final bool demo;
+
+  /// ② 보호자 등록에서 받은 보호자(나). 아이와 함께 저장한다.
+  final AdultDraft? adult;
+
+  /// 보호자 등록으로 돌아가기(입력한 아이는 그대로 남는다)
+  final VoidCallback? onBack;
 
   /// 내 가족 탭의 '가족 등록 → 아이' 시트. 같은 입력 화면을 쓰되 진행 노드·여러 아이 칩 없이 한 명만 받고,
   /// 기존 가족 구성원은 그대로 둔 채 이 아이만 더한다.
@@ -446,11 +846,6 @@ class _KidRegisterStepState extends State<KidRegisterStep> {
   bool _busy = false;
   bool _searching = false;
   String? _err;
-  final _custom = TextEditingController();
-
-  /// 보호자(나) 알레르기. 도전 채소는 가족 모두의 알레르기가 정해져야 고를 수 있다(서버 allergy_unconfirmed).
-  final _parentAllergy = AllergyDraft('unknown', const []);
-  final _parentCustom = TextEditingController();
 
   /// 서버에 아이를 저장했는지(급식 출처는 저장된 아이에게만 정할 수 있다)
   bool _profileSaved = false;
@@ -463,8 +858,6 @@ class _KidRegisterStepState extends State<KidRegisterStep> {
     for (final k in _kids) {
       k.dispose();
     }
-    _custom.dispose();
-    _parentCustom.dispose();
     super.dispose();
   }
 
@@ -494,14 +887,12 @@ class _KidRegisterStepState extends State<KidRegisterStep> {
         const SizedBox(height: 16),
         _label('나이'),
         _ageChips(),
-        const SizedBox(height: 16),
+        const SizedBox(height: 19),
         _label('알레르기'),
-        if (widget.sensitive) ...[
-          Text('피해야 할 재료를 골라 주세요', style: T.c12m),
-          const SizedBox(height: 8),
-          _allergyChips(_k.allergy, _custom),
-        ] else
-          _allergyOff(),
+        if (widget.sensitive)
+          MemberAllergyPicker(key: ValueKey('allergy:${_k.id}'), draft: _k.allergy, onChanged: () => setState(() {}))
+        else
+          allergyOffNote(),
         const SizedBox(height: 20),
         _label('학교 / 기관 등록'),
         _place(),
@@ -513,8 +904,8 @@ class _KidRegisterStepState extends State<KidRegisterStep> {
           child: Column(children: [
             Expanded(
               child: ListView(padding: const EdgeInsets.fromLTRB(20, 20, 20, 16), children: [
-                if (widget.demo) const SubTop('처음 설정 (시연)'),
-                const OnboardingNodes(step: 1),
+                if (widget.onBack != null) onboardBack(_busy ? () {} : widget.onBack!) else if (widget.demo) const SubTop('처음 설정 (시연)'),
+                const OnboardingNodes(step: 2),
                 const SizedBox(height: 20),
                 Text('아이 등록', style: T.s(24, 33, w: FontWeight.w800, ls: -0.4)),
                 const SizedBox(height: 12),
@@ -523,17 +914,6 @@ class _KidRegisterStepState extends State<KidRegisterStep> {
                 Text('아이 정보 입력', style: T.s(18, 26, w: FontWeight.w800)),
                 const SizedBox(height: 12),
                 ..._fields(),
-                if (widget.sensitive) ...[
-                  const SizedBox(height: 24),
-                  const Divider(height: 1, color: C.line),
-                  const SizedBox(height: 20),
-                  Text('보호자(나) 알레르기', style: T.s(18, 26, w: FontWeight.w800)),
-                  const SizedBox(height: 4),
-                  Text('도전 채소는 가족 모두의 알레르기를 정해야 고를 수 있어요. 아직 모르면 "모름"으로 두고 내 가족에서 바꿀 수 있어요.',
-                      style: T.c12m),
-                  const SizedBox(height: 10),
-                  _allergyChips(_parentAllergy, _parentCustom),
-                ],
               ]),
             ),
             if (_err != null)
@@ -553,37 +933,19 @@ class _KidRegisterStepState extends State<KidRegisterStep> {
         ),
       );
 
-  Widget _label(String t) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(t, style: T.s(14, 20, w: FontWeight.w700)));
+  Widget _label(String t) => onboardLabel(t);
 
   Widget _kidChips() => SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(children: [
           for (var i = 0; i < _kids.length; i++) ...[
-            Tap(
-              label: '${_order[i]} ${_kids[i].name.text.trim()}',
-              selected: i == _sel,
-              onTap: () => setState(() {
+            memberChip(
+              _kids[i].name.text.trim().isEmpty ? _order[i] : '${_order[i]} ${_kids[i].name.text.trim()}',
+              i == _sel,
+              () => setState(() {
                 _sel = i;
                 _err = null;
               }),
-              child: Container(
-                height: 38,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(
-                  color: i == _sel ? onboardRed : C.subtle,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text(
-                    _kids[i].name.text.trim().isEmpty ? _order[i] : '${_order[i]} ${_kids[i].name.text.trim()}',
-                    style: T.s(14, 20, w: FontWeight.w700, c: i == _sel ? Colors.white : C.body),
-                  ),
-                  if (i == _sel) ...[
-                    const SizedBox(width: 4),
-                    const Icon(Icons.edit_rounded, size: 15, color: Colors.white),
-                  ],
-                ]),
-              ),
             ),
             const SizedBox(width: 8),
           ],
@@ -628,7 +990,7 @@ class _KidRegisterStepState extends State<KidRegisterStep> {
         controller: _k.name,
         maxLength: 20,
         onChanged: (_) => setState(() {}),
-        decoration: _input('실명 대신 별명으로 적어 주세요 (예: 서연)').copyWith(
+        decoration: _input('별명을 입력해도 돼요').copyWith(
           suffixIcon: _k.name.text.isEmpty
               ? null
               : IconButton(
@@ -648,77 +1010,6 @@ class _KidRegisterStepState extends State<KidRegisterStep> {
           ],
         ]),
       );
-
-  /// 민감정보에 동의하지 않았을 때: 알레르기는 받지 않고 이유와 바꾸는 곳을 알려 준다.
-  Widget _allergyOff() => Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: C.subtle, borderRadius: BorderRadius.circular(12)),
-        child: Text(
-          '민감정보(알레르기)에 동의하지 않아 알레르기는 "모름"으로 둬요. 저녁을 승인하기 전에 재료를 한 번 더 확인해요. '
-          '동의는 내 가족 탭에서 켤 수 있어요.',
-          style: T.s(13.5, 20, c: C.ink),
-        ),
-      );
-
-  Widget _allergyChips(AllergyDraft d, TextEditingController customField) {
-    void toggle(String a) => setState(() {
-          d.invalid.clear();
-          if (d.ingredients.contains(a)) {
-            d.ingredients.remove(a);
-          } else {
-            d.ingredients.add(a);
-          }
-          d.status = d.ingredients.isEmpty ? 'unknown' : 'present';
-        });
-    void addCustom() {
-      final t = customField.text.trim();
-      if (t.isEmpty) return;
-      if (!d.ingredients.contains(t)) toggle(t);
-      customField.clear();
-    }
-
-    final custom = [for (final x in d.ingredients) if (!standardAllergens.contains(x)) x];
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Wrap(spacing: 6, runSpacing: 8, children: [
-        // 아직 모르면 '모름'을 고른다(기본값). 모름은 저녁 승인 전에 한 번 더 확인한다.
-        _chip('모름', d.status == 'unknown', () => setState(() {
-              d.ingredients.clear();
-              d.invalid.clear();
-              d.status = 'unknown';
-            }), small: true),
-        _chip('없어요', d.status == 'absent', () => setState(() {
-              d.ingredients.clear();
-              d.invalid.clear();
-              d.status = d.status == 'absent' ? 'unknown' : 'absent';
-            }), small: true),
-        for (final a in [...standardAllergens, ...custom]) _chip(a, d.ingredients.contains(a), () => toggle(a), small: true),
-      ]),
-      const SizedBox(height: 10),
-      TextField(
-        controller: customField,
-        maxLength: 30,
-        textInputAction: TextInputAction.done,
-        onSubmitted: (_) => addCustom(),
-        decoration: _input('다른 재료 직접 입력 (예: 브로콜리)').copyWith(
-          suffixIcon: TextButton(onPressed: addCustom, child: Text('추가', style: T.s(14, 20, w: FontWeight.w700))),
-        ),
-      ),
-      const SizedBox(height: 6),
-      Text(
-        switch (d.status) {
-          'absent' => '알레르기가 없다고 저장해요.',
-          'present' => '고른 재료와 그 재료가 든 양념(간장→대두·밀)까지 저녁 계획에서 빼요.',
-          _ => '아직 모르면 "모름"으로 저장하고, 저녁 승인 전에 한 번 더 확인해요.',
-        },
-        style: T.c12m,
-      ),
-      if (d.invalid.isNotEmpty) ...[
-        const SizedBox(height: 4),
-        Text('등록할 수 없는 재료가 있어요. 빨간 재료를 빼고 다시 저장해 주세요.', style: T.s(13, 19, c: C.redDeep)),
-      ],
-    ]);
-  }
 
   Widget _place() {
     const kinds = ['elementary_school', 'kindergarten', 'daycare'];
@@ -843,33 +1134,9 @@ class _KidRegisterStepState extends State<KidRegisterStep> {
     ];
   }
 
-  Widget _chip(String label, bool on, VoidCallback onTap, {bool small = false}) => Tap(
-        label: label,
-        selected: on,
-        onTap: onTap,
-        child: Container(
-          height: small ? 34 : 38,
-          padding: EdgeInsets.symmetric(horizontal: small ? 12 : 16),
-          decoration: BoxDecoration(
-            color: on ? onboardRed : Colors.white,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: on ? onboardRed : C.border),
-          ),
-          child: Center(widthFactor: 1, child: Text(label, style: T.s(small ? 13.5 : 14.5, 19, w: FontWeight.w600, c: on ? Colors.white : C.ink))),
-        ),
-      );
+  Widget _chip(String label, bool on, VoidCallback onTap, {bool small = false}) => onboardChip(label, on, onTap, small: small);
 
-  InputDecoration _input(String hint) => InputDecoration(
-        hintText: hint,
-        hintStyle: T.s(15, 20, c: C.faint),
-        counterText: '',
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: C.border)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: C.border)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: onboardRed, width: 1.6)),
-      );
+  InputDecoration _input(String hint) => onboardInput(hint);
 
   // ── 동작 ──
 
@@ -914,7 +1181,8 @@ class _KidRegisterStepState extends State<KidRegisterStep> {
 
   /// 가족 구성원과 알레르기를 저장한다. 목록 PATCH는 전체 교체라, 저장 직전 최신 프로필을 읽어
   /// 이미 있는 다른 구성원(다른 기기에서 먼저 등록한 보호자·아이)과 그 알레르기는 그대로 두고 이번에 입력한 아이만 더하거나 바꾼다.
-  /// 보호자가 없으면 '보호자' 한 명을 만든다. 보호자 알레르기는 이번에 정했을 때만 바꾸고, '모름'이면 저장된 값을 그대로 둔다.
+  /// 보호자가 없으면 ② 보호자 등록에서 받은 이름(없으면 '보호자')으로 한 명을 만들고, 있으면 이름을 적었을 때만 바꾼다.
+  /// 보호자 알레르기는 이번에 정했을 때만 바꾸고, '모름'이면 저장된 값을 그대로 둔다.
   /// 저장 뒤에도 온보딩을 끝내지 않도록 가족 정보 새로 고침(refreshFamily)은 완료 화면에서 한다.
   Future<void> _saveProfile() async {
     if (widget.inSheet) return _addToFamily();
@@ -928,10 +1196,13 @@ class _KidRegisterStepState extends State<KidRegisterStep> {
       for (final k in _kids)
         ProfileMember(memberId: k.id, kind: 'child', nickname: k.name.text.trim(), age: k.age, affiliation: k.kind),
     ];
+    final me = widget.adult;
+    final myName = me?.name.text.trim() ?? '';
     final members = [
-      if (adult == null) ProfileMember(memberId: _parentId!, kind: 'adult', nickname: '보호자'),
+      if (adult == null) ProfileMember(memberId: _parentId!, kind: 'adult', nickname: myName.isEmpty ? '보호자' : myName),
       for (final x in prof.members)
-        if (!kidIds.contains(x.memberId)) x,
+        if (!kidIds.contains(x.memberId))
+          x.memberId == _parentId && myName.isNotEmpty ? ProfileMember(memberId: x.memberId, kind: x.kind, nickname: myName) : x,
       ...kids,
     ];
     ProfileAllergy allergyFor(ProfileMember x) {
@@ -939,8 +1210,8 @@ class _KidRegisterStepState extends State<KidRegisterStep> {
         if (k.id == x.memberId) return ProfileAllergy(k.id, k.allergy.status, [...k.allergy.ingredients]);
       }
       final saved = prof.allergyOf(x.memberId);
-      if (x.memberId == _parentId && _parentAllergy.status != 'unknown') {
-        return ProfileAllergy(x.memberId, _parentAllergy.status, [..._parentAllergy.ingredients]);
+      if (x.memberId == _parentId && me != null && me.allergy.status != 'unknown') {
+        return ProfileAllergy(x.memberId, me.allergy.status, [...me.allergy.ingredients]);
       }
       return saved;
     }
@@ -960,14 +1231,16 @@ class _KidRegisterStepState extends State<KidRegisterStep> {
           if (i < 0 || i >= members.length) continue;
           final id = members[i].memberId;
           if (id == _parentId) {
-            _parentAllergy.invalid.add(j);
+            me?.allergy.invalid.add(j);
           } else {
             for (final k in _kids) {
               if (k.id == id) k.allergy.invalid.add(j);
             }
           }
         }
-        throw ApiException(422, message: '등록할 수 없는 알레르기 재료가 있어요. 빨간 재료를 고쳐 주세요.');
+        final adultBad = locs.any((l) => l.$1 >= 0 && l.$1 < members.length && members[l.$1].memberId == _parentId);
+        throw ApiException(422,
+            message: adultBad ? '보호자 알레르기에 등록할 수 없는 재료가 있어요. 보호자 등록으로 돌아가 고쳐 주세요.' : '등록할 수 없는 알레르기 재료가 있어요. 빨간 재료를 고쳐 주세요.');
       }
       if (e.code == 'VERSION_CONFLICT') throw ApiException(409, message: '다른 곳에서 가족 정보가 먼저 바뀌었어요. 다시 눌러 주세요.');
       rethrow;
@@ -1104,14 +1377,13 @@ class OnboardingCelebration extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final who = kidNames.isEmpty ? '우리 아이' : kidNames.join('·');
     return Scaffold(
       backgroundColor: Colors.white,
       body: Stack(children: [
         SafeArea(
           child: Column(children: [
             const SizedBox(height: 20),
-            const OnboardingNodes(step: 2),
+            const OnboardingNodes(step: 3),
             Expanded(
               child: Center(
                 child: Padding(
@@ -1126,7 +1398,7 @@ class OnboardingCelebration extends StatelessWidget {
                     const SizedBox(height: 24),
                     Text('준비가 끝났어요!', textAlign: TextAlign.center, style: T.s(26, 34, w: FontWeight.w800, ls: -0.4)),
                     const SizedBox(height: 10),
-                    Text('$who의 저녁을\n원잇과 함께 정해 볼까요?', textAlign: TextAlign.center, style: T.s(16, 24, c: C.body)),
+                    Text('우리 가족 저녁을\n원잇과 함께 정해 볼까요?', textAlign: TextAlign.center, style: T.s(16, 24, c: C.body)),
                   ]),
                 ),
               ),

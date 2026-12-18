@@ -13,6 +13,7 @@ import 'package:mobile/app/coach_challenge_picker.dart';
 import 'package:mobile/app/session.dart';
 import 'package:mobile/core/widgets.dart';
 import 'package:mobile/data/models.dart';
+import 'package:mobile/features/family/onboarding_screen.dart';
 import 'package:mobile/features/family/onboarding_steps.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -41,8 +42,9 @@ final _existing = _profile(3, [
 ]);
 
 class _Server {
-  _Server(this.profile, {this.challenge});
+  _Server(this.profile, {this.challenge, this.noHousehold = false});
   Map<String, Object?> profile;
+  final bool noHousehold;
   final http.Response Function()? challenge;
   final patches = <Map<String, dynamic>>[];
 
@@ -52,7 +54,7 @@ class _Server {
       return _json({
         'user_id': 'u',
         'households': [
-          {'household_id': 'H', 'role': 'parent'}
+          if (!noHousehold) {'household_id': 'H', 'role': 'parent'}
         ]
       });
     }
@@ -82,12 +84,12 @@ Future<(Session, AppModel)> _live(_Server server) async {
   return (s, m);
 }
 
-Future<void> _pumpKid(WidgetTester tester, Session s, AppModel m, void Function(List<String>) onDone) async {
+Future<void> _pumpKid(WidgetTester tester, Session s, AppModel m, void Function(List<String>) onDone, {AdultDraft? adult}) async {
   tester.view.physicalSize = const Size(412, 4000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(MaterialApp(
-    home: SessionScope(session: s, child: AppScope(model: m, child: ToastHost(child: KidRegisterStep(onDone: onDone)))),
+    home: SessionScope(session: s, child: AppScope(model: m, child: ToastHost(child: KidRegisterStep(onDone: onDone, adult: adult)))),
   ));
   await tester.pump();
 }
@@ -99,6 +101,27 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('첫 화면: 환영 문구·가족 그림·우리 가족 등록하기, 초대 코드는 펼쳐서 입력한다', (tester) async {
+    final exp = DateTime.now().add(const Duration(minutes: 10)).millisecondsSinceEpoch;
+    SharedPreferences.setMockInitialValues({'mode': 'live'});
+    FlutterSecureStorage.setMockInitialValues({'oneeat_access_token': 'T1', 'oneeat_access_token_exp': '$exp'});
+    final s = await Session.create(client: MockClient(_Server(_profile(1, [], []), noHousehold: true).call));
+    expect(s.householdId, isNull);
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(home: SessionScope(session: s, child: const OnboardingScreen())));
+    await tester.pump();
+    expect(find.text('환영해요!\n우리 가족만의 공간을\n만들어 볼까요?'), findsOneWidget);
+    expect(find.bySemanticsLabel('함께 웃는 우리 가족 그림'), findsOneWidget);
+    expect(find.text('우리 가족 등록하기'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing, reason: '초대 코드는 접혀 있다');
+    await tester.tap(find.text('초대 코드로 참여'));
+    await tester.pump();
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.text('참여하기'), findsOneWidget);
+  });
+
   testWidgets('이미 등록된 보호자·아이와 그 알레르기는 그대로 두고 이번 아이만 더한다', (tester) async {
     final server = _Server(_existing);
     final (s, m) = await _live(server);
@@ -124,15 +147,17 @@ void main() {
     expect(allergies[members.last]!['status'], 'absent');
   });
 
-  testWidgets('새 가족: 보호자 알레르기도 정하면 가족 알레르기가 모두 정해진다(도전 채소를 고를 수 있다)', (tester) async {
+  testWidgets('새 가족: 보호자 등록에서 받은 이름·알레르기를 아이와 함께 저장해 가족 알레르기가 모두 정해진다', (tester) async {
     final server = _Server(_profile(1, [], []));
     final (s, m) = await _live(server);
-    await _pumpKid(tester, s, m, (_) {});
-    expect(find.text('보호자(나) 알레르기'), findsOneWidget);
+    final adult = AdultDraft()..allergy.status = 'absent';
+    adult.name.text = '엄마';
+    addTearDown(adult.dispose);
+    await _pumpKid(tester, s, m, (_) {}, adult: adult);
+    expect(find.text('보호자(나) 알레르기'), findsNothing, reason: '보호자 알레르기는 ② 보호자 등록에서 받는다');
 
     await tester.enterText(find.byType(TextField).first, '하린');
-    await tester.tap(find.text('없어요').at(0)); // 아이
-    await tester.tap(find.text('없어요').at(1)); // 보호자
+    await tester.tap(find.text('없어요').first); // 아이
     await tester.pump();
     await tester.tap(find.text('아이 등록 완료'));
     await _settle(tester);
@@ -140,6 +165,7 @@ void main() {
     final body = server.patches.single;
     final members = body['members'] as List;
     expect([for (final x in members) (x as Map)['kind']], ['adult', 'child']);
+    expect((members.first as Map)['nickname'], '엄마', reason: '보호자 등록에서 적은 이름');
     expect([for (final a in body['allergies'] as List) (a as Map)['status']], ['absent', 'absent']);
     expect(s.profile!.allergyKnown, isTrue);
   });

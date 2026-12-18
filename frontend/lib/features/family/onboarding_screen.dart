@@ -75,48 +75,81 @@ class _HouseholdStepState extends State<_HouseholdStep> {
     }
   }
 
+  /// '초대 코드로 참여'를 펼쳤는지
+  bool _invite = false;
+
   @override
   Widget build(BuildContext context) {
     final s = SessionScope.of(context);
     return Scaffold(
+      backgroundColor: C.bg,
       body: SafeArea(
-        child: ListView(padding: const EdgeInsets.fromLTRB(20, 28, 20, 24), children: [
-          Row(children: [const Logo(size: 36), const SizedBox(width: 8), Text('원잇', style: T.s(24, 32, w: FontWeight.w800))]),
-          const SizedBox(height: 24),
-          Text('우리 가족 공간을\n만들어 주세요', style: T.h26),
-          const SizedBox(height: 8),
-          Text('부모가 가족 공간을 만들고, 다른 가족은 초대 코드로 참여해요.', style: T.c13m),
-          const SizedBox(height: 24),
-          Btn('새 가족 만들기', busy: _busy, onTap: () => _run(() async {
-                _createdHid ??= await s.api.createHousehold('우리 가족');
-                await s.loadHousehold();
-              })),
-          const SizedBox(height: 24),
-          Text('초대 코드로 참여', style: T.t18),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _code,
-            decoration: InputDecoration(
-              hintText: '받은 초대 코드를 붙여 넣어 주세요',
-              filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: C.border)),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: C.border)),
+        child: LayoutBuilder(
+          builder: (context, box) => SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 28, 20, 16),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: box.maxHeight - 44),
+              child: IntrinsicHeight(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Row(children: [const Logo(size: 36), const SizedBox(width: 10), Text('원잇', style: T.s(24, 32, w: FontWeight.w800))]),
+                  const SizedBox(height: 32),
+                  Text('환영해요!\n우리 가족만의 공간을\n만들어 볼까요?', style: T.s(26, 36, w: FontWeight.w800, ls: -0.4)),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 24),
+                      child: Center(
+                        child: Image.asset(familyFacesAsset, width: 250, semanticLabel: '함께 웃는 우리 가족 그림'),
+                      ),
+                    ),
+                  ),
+                  Text('부모가 가족 공간을 만들고, 다른 가족은 초대 코드로 참여해요.', textAlign: TextAlign.center, style: T.c13m),
+                  const SizedBox(height: 14),
+                  Btn('우리 가족 등록하기', color: onboardRed, busy: _busy && !_invite, onTap: _busy
+                      ? null
+                      : () => _run(() async {
+                            _createdHid ??= await s.api.createHousehold('우리 가족');
+                            await s.loadHousehold();
+                          })),
+                  const SizedBox(height: 6),
+                  Center(
+                    child: TextButton(
+                      onPressed: () => setState(() => _invite = !_invite),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Text('초대 코드로 참여', style: T.s(15, 21, w: FontWeight.w700, c: C.ink)),
+                        const SizedBox(width: 4),
+                        Icon(_invite ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded, size: 20, color: C.ink),
+                      ]),
+                    ),
+                  ),
+                  if (_invite) ...[
+                    const SizedBox(height: 4),
+                    TextField(
+                      controller: _code,
+                      decoration: InputDecoration(
+                        hintText: '받은 초대 코드를 붙여 넣어 주세요',
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: C.border)),
+                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: C.border)),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Btn('참여하기', sec: true, busy: _busy && _invite, onTap: _busy
+                        ? null
+                        : () => _run(() async {
+                              final t = _code.text.trim();
+                              if (t.isEmpty) throw ApiException(0, message: '초대 코드를 입력해 주세요.');
+                              await s.api.acceptInvitation(t);
+                              await s.loadHousehold();
+                            })),
+                    Center(child: TextButton(onPressed: s.signOut, child: Text('다른 계정으로 로그인', style: T.c13m))),
+                  ],
+                  if (_err != null) ...[const SizedBox(height: 8), Text(_err!, textAlign: TextAlign.center, style: T.s(15, 22, c: C.redDeep))],
+                ]),
+              ),
             ),
           ),
-          const SizedBox(height: 8),
-          Btn('참여하기', sec: true, onTap: _busy
-              ? null
-              : () => _run(() async {
-                    final t = _code.text.trim();
-                    if (t.isEmpty) throw ApiException(0, message: '초대 코드를 입력해 주세요.');
-                    await s.api.acceptInvitation(t);
-                    await s.loadHousehold();
-                  })),
-          if (_err != null) ...[const SizedBox(height: 12), Text(_err!, style: T.s(15, 22, c: C.redDeep))],
-          const SizedBox(height: 24),
-          Center(child: TextButton(onPressed: s.signOut, child: Text('로그아웃', style: T.c13m))),
-        ]),
+        ),
       ),
     );
   }

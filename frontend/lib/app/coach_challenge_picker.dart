@@ -1,4 +1,4 @@
-// 코치마크 '아이 도전 채소 고르기' 단계 안에서 바로 채소를 고르고 2주 도전을 시작한다('나중에 고를게요'로 미룰 수 있다).
+// 코치마크 '아이 도전 채소 고르기'(필수) 단계 안에서 바로 채소를 고르고 2주 도전을 시작한다.
 // 도전 달력 화면과 같은 저장(ChallengeStore.save, 시연은 start)을 쓴다. 고르면 코치마크가 다음 안내로 넘어간다.
 import 'package:flutter/material.dart';
 
@@ -59,10 +59,8 @@ class _CoachChallengePickerState extends State<CoachChallengePicker> {
     if (!m.isDemo && !m.session.isParent) {
       return Text('도전 채소는 부모님이 골라요.', style: T.c13m);
     }
-    if (challengeBlockedByAllergy(m)) {
-      return Text('가족 알레르기를 아직 "모름"으로 둔 분이 있어 지금은 고를 수 없어요. 내 가족 탭에서 알레르기를 정한 뒤 도전 달력에서 골라 주세요.',
-          style: T.s(13, 19, c: C.redDeep));
-    }
+    // 가족 알레르기가 '모름'이면 고를 수 없다(서버 allergy_unconfirmed). 따로 안내하지 않고 다음으로 넘어간다.
+    if (challengeBlockedByAllergy(m)) return const SizedBox.shrink();
     final list = _choicesOf(c);
     if (list.isEmpty) {
       final msg = c.loading || (!c.loaded && c.error == null)

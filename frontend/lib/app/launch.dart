@@ -233,15 +233,15 @@ const coachChallengeStep = 2;
 /// 첫 실행 코치마크: 하단 탭 순서(오늘 저녁 → 냉장고 → 도전 달력 → 식단 분석 → 내 가족)로 보여 준다.
 /// 도전 달력에서는 도전 채소를 코치마크 안에서 고르는 필수 단계가 먼저 나온다.
 /// 냉장고 재료 등록은 필수로 막지 않고, 재고가 없으면 냉장고 탭 위 말풍선으로 권한다.
-/// 도전 채소는 바로 고르거나 '나중에 고를게요'로 미룰 수 있다(도전 달력에서 다시 고름). 끝까지 보면 다시 보이지 않는다.
+/// 도전 채소는 필수: 고를 수 있으면 코치마크 안에서 고를 때까지 넘어가지 않는다. 끝까지 보면 다시 보이지 않는다.
 const oneEatCoachSteps = [
-  CoachStep(0, '오늘 저녁 추천', '아이 급식과 가족 알레르기, 냉장고 재료, 도전 채소를 참고해 저녁 후보를 최대 3개 추천해요. 마지막 확정은 부모님이 해요.'),
+  CoachStep(0, '오늘 저녁 추천', '아이 급식과 가족 알레르기, 냉장고 재료, 도전 채소를 참고해 저녁 후보를 최대 3개 추천해요.'),
   CoachStep(1, '냉장고 재료 등록', '원잇은 냉장고에 있는 재료를 알아야 저녁을 잘 추천해요. 냉장고 탭 오른쪽 위 \'재고 추가\'에서 재료를 등록해 주세요.'),
-  CoachStep(2, '아이 도전 채소 고르기', '아이가 도전할 채소를 골라 주세요. 2주 동안 저녁 추천에 도전 채소를 넣어 드려요. 지금 정하기 어려우면 나중에 도전 달력에서 골라도 돼요.',
-      required: true, later: '나중에 고를게요'),
-  CoachStep(2, '도전 달력 기록', '아이가 어떤 채소인지 알고 스스로 맛본 날을 부모님이 확인해 아이별 달력에 기록해요. 달력은 사진으로 저장하거나 카카오톡으로 가족·지인에게 공유할 수 있어요.'),
-  CoachStep(3, '식품군 균형 분석', '급식과 확인된 저녁을 모아 식품군 균형을 보여 드려요. 기록된 끼니 기준이에요.'),
-  CoachStep(4, '가족 추가·알레르기 설정', '내 가족 탭에서 가족을 초대하고 보호자 알레르기를 등록해요. 알레르기를 "모름"으로 두면 저녁 승인 전에 한 번 더 확인해요.'),
+  // 도전 채소는 필수(R4 결정, 12/18): 고를 수 있으면 고를 때까지 넘어가지 않는다. 고를 수 없으면(목록 없음·알레르기 모름) 이유를 보이고 넘어간다.
+  CoachStep(2, '아이 도전 채소 고르기 [필수]', '아이가 도전할 채소를 골라 주세요. 2주 동안 저녁 추천에 선택한 채소를 넣어드려요!', required: true),
+  CoachStep(2, '도전 달력 기록', '달력은 사진으로 저장하거나 카톡으로 지인과 공유할 수 있어요.'),
+  CoachStep(3, '식단 분석', '가족 전체와 가족 구성원별 식단을 분석해 줘요.'),
+  CoachStep(4, '내 가족', '내 가족 정보를 관리할 수 있어요.'),
 ];
 
 class CoachMarks extends StatefulWidget {
@@ -257,8 +257,12 @@ class CoachMarks extends StatefulWidget {
     this.canAct,
     this.onAction,
     this.content,
+    this.onShow,
   });
   final List<GlobalKey> targets;
+
+  /// 단계를 보여 줄 때마다 부른다(그 단계의 탭으로 화면을 옮긴다)
+  final void Function(CoachStep step)? onShow;
   final List<CoachStep> steps;
   final SharedPreferences prefs;
   final VoidCallback onDone;
@@ -287,11 +291,23 @@ class _CoachMarksState extends State<CoachMarks> {
   /// 필수 행동을 하는 중: 화면을 가리지 않고 위쪽 띠만 보여 준다
   var _acting = false;
 
+  /// 단계를 보여 줄 때 이미 끝나 있었는지(탭을 옮기며 다시 불러온 신호로 그 단계를 건너뛰지 않게)
+  var _doneAtShow = false;
+
+  void _show() {
+    final step = widget.steps[_index];
+    _doneAtShow = _done(step);
+    widget.onShow?.call(step);
+  }
+
   @override
   void initState() {
     super.initState();
     widget.watch?.addListener(_onWatch);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _show();
+      _measure();
+    });
   }
 
   @override
@@ -307,7 +323,7 @@ class _CoachMarksState extends State<CoachMarks> {
   void _onWatch() {
     if (!mounted) return;
     final step = widget.steps[_index];
-    if ((_acting || step.required) && _done(step)) {
+    if ((_acting || step.required) && !_doneAtShow && _done(step)) {
       // 행동을 끝냈다(코치마크 안에서 고른 경우 포함): 다음 안내로
       setState(() => _acting = false);
       _next();
@@ -353,6 +369,7 @@ class _CoachMarksState extends State<CoachMarks> {
       _index++;
       _hole = null;
     });
+    _show();
     WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
   }
 

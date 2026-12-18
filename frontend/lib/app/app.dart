@@ -527,7 +527,13 @@ class _MainShellState extends State<MainShell> {
             steps: oneEatCoachSteps,
             prefs: SessionScope.read(context).prefs,
             seenKey: _coachKey,
-            onDone: () => setState(() => _coach = false),
+            // 코치마크가 끝나면 첫 탭(오늘 저녁)으로 돌아온다
+            onDone: () {
+              m.setTab(0);
+              setState(() => _coach = false);
+            },
+            // 각 탭을 설명할 때 그 탭으로 화면을 옮긴다
+            onShow: (step) => m.setTab(step.tab),
             watch: _coachWatch,
             isDone: (step) => switch (oneEatCoachSteps.indexOf(step)) {
               coachChallengeStep => m.challenge.active,
