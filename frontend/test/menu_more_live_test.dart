@@ -123,6 +123,10 @@ class _Server {
   final puts = <(Map<String, dynamic>, String?)>[];
   final details = <String>[];
 
+  /// 목록 응답의 status('ok' 밖: 알레르기 미입력 등)와 서버 오류(500) 흉내
+  String listStatus = 'ok';
+  bool listFails = false;
+
   late final api = OneEatApi(
     ApiClient(baseUrl: 'https://x/api', token: () async => 'T', onUnauthorized: (_) {}, client: MockClient(_handle)),
     IdempotencyKeys(_prefs!),
@@ -139,6 +143,8 @@ class _Server {
           'error': {'code': 'VALIDATION_ERROR', 'message': null},
         }, 422);
       }
+      if (listFails) return _json({'error': {'code': 'INTERNAL', 'message': null}}, 500);
+      if (listStatus != 'ok') return _json({'status': listStatus, 'total': 0, 'next_offset': null, 'catalog_scope': 'reviewed', 'items': []});
       final course = q['course']?.first;
       final keep = q['keep']?.first == 'true';
       final methods = q['cooking_method'];
@@ -315,7 +321,7 @@ void main() {
     final (server, store) = await _pump(tester);
     await _tap(tester, find.text('찌개·전골'));
     expect(server.lists.last['course'], ['main']);
-    expect(find.text('사이드 탭에서 찌개·전골을 찾을 수 있어요'), findsOneWidget);
+    expect(find.text('사이드 탭에서 찌개·전골을 찾아볼 수 있어요'), findsOneWidget);
     expect(find.text('다시 불러오기'), findsNothing);
 
     await _tap(tester, find.text('사이드 탭에서 찾기'));
@@ -324,7 +330,23 @@ void main() {
     expect(server.lists.last['course'], ['side']);
     expect(server.lists.last['cooking_method'], ['찌개·전골']);
     expect(find.text('된장찌개'), findsOneWidget);
-    expect(find.text('사이드 탭에서 찌개·전골을 찾을 수 있어요'), findsNothing);
+    expect(find.text('사이드 탭에서 찌개·전골을 찾아볼 수 있어요'), findsNothing);
+  });
+
+  _t('알레르기 미입력·서버 오류로 비었으면 사이드 탭 안내 대신 원래 안내와 다시 불러오기를 보인다(#467 리뷰)', (tester) async {
+    final (server, store) = await _pump(tester);
+    server.listStatus = 'allergy_status_missing';
+    await _tap(tester, find.text('찌개·전골'));
+    expect(find.textContaining('알레르기 정보를 먼저 입력해 주세요'), findsOneWidget);
+    expect(find.textContaining('사이드 탭에서'), findsNothing);
+    expect(find.text('사이드 탭에서 찾기'), findsNothing);
+
+    server.listStatus = 'ok';
+    server.listFails = true;
+    await _tap(tester, find.text('전체'));
+    expect(find.text('다시 불러오기'), findsOneWidget);
+    expect(find.text('사이드 탭에서 찾기'), findsNothing);
+    expect(store.tab, 'main');
   });
 
   _t('검색어만으로 메인 탭이 비었으면 검색어를 유지한 채 사이드 탭으로 옮긴다(#456)', (tester) async {

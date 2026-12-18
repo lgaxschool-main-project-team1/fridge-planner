@@ -278,7 +278,7 @@ class MenuMoreStore extends ChangeNotifier {
     final m = method;
     if (m == null) return '사이드 탭에서도 찾아볼 수 있어요';
     // 사이드 탭에 같은 조리법이 없으면 옮겨도 찾을 수 없다
-    return sideMethods.contains(m) ? '사이드 탭에서 $m${_eul(m)} 찾을 수 있어요' : null;
+    return sideMethods.contains(m) ? '사이드 탭에서 $m${_eul(m)} 찾아볼 수 있어요' : null;
   }
 
   /// 사이드 탭의 조리법 목록
