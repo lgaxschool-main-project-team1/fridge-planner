@@ -76,6 +76,25 @@ class MealViews extends ChangeNotifier {
 
   final Set<String> _expiredJobs = {};
 
+  Timer? _photoTimer;
+
+  /// 식후 기록에 접시 사진을 올린 뒤: 서버는 달력용 사진을 따로 정리하는 작업(약 5분마다, 실패하면 10분 뒤 재시도)이
+  /// 끝나야 달력에 사진을 보낸다. 기록이 끝난 순간에는 아직 사진이 없으므로, 그 날 칸에 사진이 보일 때까지
+  /// [every]마다 [times]번 더 받는다. [mealDate]를 모르면 정해진 횟수만 받는다.
+  void refreshForPlatePhoto(String childId, String? mealDate,
+      {Duration every = const Duration(minutes: 1), int times = 15}) {
+    _photoTimer?.cancel();
+    var left = times;
+    _photoTimer = Timer.periodic(every, (t) {
+      final day = mealDate == null || mealDate.length < 7 ? null : plate(childId, mealDate.substring(0, 7))?.day(mealDate);
+      if (_disposed || (day?.hasPhoto ?? false) || left-- <= 0) {
+        t.cancel();
+        return;
+      }
+      refresh();
+    });
+  }
+
   /// 식후 기록 작업의 만료를 처음 봤을 때 한 번만 [refresh]한다. 카드가 다시 올라와도 같은 작업으로는 다시 받지 않는다(PR 303 후속 리뷰).
   /// 처음 본 만료는 다시 받아야 만료 전에 받아 둔 달력 값으로 끼니를 말하지 않는다(PR 303 리뷰).
   void refreshOnExpired(String jobId) {
@@ -123,6 +142,7 @@ class MealViews extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _photoTimer?.cancel();
     super.dispose();
   }
 }

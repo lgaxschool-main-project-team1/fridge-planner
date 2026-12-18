@@ -429,6 +429,8 @@ class _MainShellState extends State<MainShell> {
       final m = AppScope.read(context);
       m.ensureToday();
       m.dinner.runner?.refresh(); // 재접속 직후 즉시 조회(#231)
+      // 다른 앱에 다녀온 사이 접시 사진 정리·식후 기록이 끝났을 수 있다: 보이는 달력·도장판·균형을 다시 받는다
+      m.mealViews?.refresh();
     });
   }
 
