@@ -105,24 +105,34 @@ void main() {
     expect(names, ['민준', '서연']);
   });
 
-  testWidgets('아이 알레르기: 아무것도 고르지 않으면 모름, 없어요를 고르면 없음으로 안내한다', (tester) async {
+  testWidgets('아이 알레르기: 아무것도 고르지 않으면 모름, 없어요를 고르면 없음으로 안내한다(보호자 알레르기 칸도 같은 칩)', (tester) async {
     await _pump(tester, KidRegisterStep(demo: true, onDone: (_) {}));
-    expect(find.textContaining('"모름"으로 저장하고'), findsOneWidget);
-    // '모름'을 직접 고를 수도 있다(기본 선택)
-    expect(find.text('모름'), findsOneWidget);
-    expect(tester.widget<Tap>(find.widgetWithText(Tap, '모름')).selected, isTrue);
-    final none = find.text('없어요');
+    tester.view.physicalSize = const Size(412, 3000); // 아이 칸과 보호자 칸을 한 화면에
+    await tester.pumpAndSettle();
+    // 아이 칸과 보호자(나) 칸 모두 기본은 '모름'
+    expect(find.text('보호자(나) 알레르기'), findsOneWidget);
+    expect(find.textContaining('"모름"으로 저장하고'), findsNWidgets(2));
+    expect(find.text('모름'), findsNWidgets(2));
+    Tap kidUnknown() => tester.widget<Tap>(find.widgetWithText(Tap, '모름').first);
+    expect(kidUnknown().selected, isTrue);
+    final none = find.text('없어요').first;
     await _show(tester, none);
     await tester.tap(none);
     await tester.pump();
     expect(find.text('알레르기가 없다고 저장해요.'), findsOneWidget);
-    await tester.tap(find.text('우유'));
+    expect(find.textContaining('"모름"으로 저장하고'), findsOneWidget, reason: '보호자 칸은 그대로 모름');
+    await tester.tap(find.text('우유').first);
     await tester.pump();
     expect(find.textContaining('저녁 계획에서 빼요'), findsOneWidget);
-    expect(tester.widget<Tap>(find.widgetWithText(Tap, '모름')).selected, isFalse);
-    await tester.tap(find.text('모름'));
+    expect(kidUnknown().selected, isFalse);
+    await tester.tap(find.text('모름').first);
     await tester.pump();
-    expect(find.textContaining('"모름"으로 저장하고'), findsOneWidget, reason: '모름을 누르면 고른 재료를 비우고 모름으로 돌아간다');
+    expect(find.textContaining('"모름"으로 저장하고'), findsNWidgets(2), reason: '모름을 누르면 고른 재료를 비우고 모름으로 돌아간다');
+  });
+
+  testWidgets('민감정보에 동의하지 않았으면 보호자 알레르기 칸도 없다', (tester) async {
+    await _pump(tester, KidRegisterStep(demo: true, sensitive: false, onDone: (_) {}));
+    expect(find.text('보호자(나) 알레르기'), findsNothing);
   });
 
   testWidgets('내 가족 시트: 가입 때와 같은 입력 칸을 한 아이만 보여 주고(노드·아이 추가 없음), 기관을 적으면 급식 정보 가져오기가 생긴다', (tester) async {

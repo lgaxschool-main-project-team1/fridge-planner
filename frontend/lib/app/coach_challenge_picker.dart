@@ -14,6 +14,22 @@ const _red = Color(0xFFFF4237);
 /// 실연동에서 가족 알레르기가 '모름'이면 도전 채소를 고를 수 없다(도전 달력 화면과 같은 조건).
 bool challengeBlockedByAllergy(AppModel m) => !m.isDemo && m.session.profile != null && !m.session.profile!.allergyKnown;
 
+/// 코치마크에서 지금 채소를 고를 수 있는지. 고를 수 없으면(부모가 아님·알레르기 모름·목록 없음·조회 실패)
+/// 필수 단계로 막지 않고 이유를 보여 준 뒤 다음으로 넘긴다. 목록을 불러오는 중에는 기다린다.
+bool coachChallengeCanPick(AppModel m) {
+  if (m.isDemo) return true;
+  if (!m.session.isParent || challengeBlockedByAllergy(m)) return false;
+  final c = m.challenge;
+  if (c.loading || (!c.loaded && c.error == null)) return true;
+  return c.error == null && _choicesOf(c).isNotEmpty;
+}
+
+/// 고를 수 있는 채소(실연동은 서버가 가족 알레르기·제외 재료를 뺀 목록)
+List<Veg> _choicesOf(ChallengeStore c) {
+  if (c.live) return [for (final v in c.liveVeggies) if (v.selectable) v].take(8).toList();
+  return [for (final id in vegOrder) if (!c.hiddenByAllergy.contains(id)) veggies[id]!].take(8).toList();
+}
+
 class CoachChallengePicker extends StatefulWidget {
   const CoachChallengePicker({super.key, required this.model});
   final AppModel model;
@@ -22,6 +38,18 @@ class CoachChallengePicker extends StatefulWidget {
 }
 
 class _CoachChallengePickerState extends State<CoachChallengePicker> {
+  @override
+  void initState() {
+    super.initState();
+    // 가입 직후에는 가족 알레르기를 막 저장했으니 목록을 새로 받는다(가입 전 목록은 '알레르기 확인 전'이라 비어 있다)
+    final m = widget.model;
+    if (!m.isDemo && m.session.isParent && !challengeBlockedByAllergy(m) && !m.challenge.loading) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) m.challenge.load();
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(listenable: widget.model.challenge, builder: (context, _) => _body());
 
@@ -35,11 +63,16 @@ class _CoachChallengePickerState extends State<CoachChallengePicker> {
       return Text('가족 알레르기를 아직 "모름"으로 둔 분이 있어 지금은 고를 수 없어요. 내 가족 탭에서 알레르기를 정한 뒤 도전 달력에서 골라 주세요.',
           style: T.s(13, 19, c: C.redDeep));
     }
-    final list = _choices(c);
+    final list = _choicesOf(c);
     if (list.isEmpty) {
+      final msg = c.loading || (!c.loaded && c.error == null)
+          ? '채소 목록을 불러오는 중이에요'
+          : c.error != null
+              ? '채소 목록을 불러오지 못했어요. 다음으로 넘어가고 도전 달력에서 골라도 돼요.'
+              : '지금 고를 수 있는 채소가 없어요. 도전 달력에서 나중에 골라 주세요.';
       return Row(children: [
-        Expanded(child: Text(c.loading ? '채소 목록을 불러오는 중이에요' : '채소 목록을 불러오지 못했어요', style: T.c13m)),
-        if (!c.loading) TextButton(onPressed: c.load, child: const Text('다시 불러오기')),
+        Expanded(child: Text(msg, style: T.c13m)),
+        if (!c.loading && c.error != null) TextButton(onPressed: c.load, child: const Text('다시 불러오기')),
       ]);
     }
     final sel = c.draft.isEmpty ? null : vegOf(c, c.draft.first);
@@ -77,12 +110,6 @@ class _CoachChallengePickerState extends State<CoachChallengePicker> {
         onTap: sel == null || !sel.selectable || c.saving ? null : () => _start(c, sel.id, sel.name),
       ),
     ]);
-  }
-
-  /// 고를 수 있는 채소(실연동은 서버가 가족 알레르기·제외 재료를 뺀 목록)
-  List<Veg> _choices(ChallengeStore c) {
-    if (c.live) return [for (final v in c.liveVeggies) if (v.selectable) v].take(8).toList();
-    return [for (final id in vegOrder) if (!c.hiddenByAllergy.contains(id)) veggies[id]!].take(8).toList();
   }
 
   Future<void> _start(ChallengeStore c, String id, String name) async {

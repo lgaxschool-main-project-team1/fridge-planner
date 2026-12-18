@@ -13,11 +13,15 @@ class RecipeStockUseCard extends StatefulWidget {
     required this.api,
     required this.householdId,
     required this.plan,
+    this.onApplied,
   });
 
   final OneEatApi api;
   final String householdId;
   final DinnerPlanDetail plan;
+
+  /// 사용량을 재고에 반영한 뒤(냉장고 탭 목록을 새로 받는다)
+  final VoidCallback? onApplied;
 
   @override
   State<RecipeStockUseCard> createState() => _RecipeStockUseCardState();
@@ -50,6 +54,7 @@ class _RecipeStockUseCardState extends State<RecipeStockUseCard> {
               widget.householdId,
               widget.plan.planId,
             );
+      if (apply) widget.onApplied?.call();
       if (!mounted) return;
       setState(() {
         _receipt = receipt;

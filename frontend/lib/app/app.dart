@@ -417,7 +417,7 @@ class _MainShellState extends State<MainShell> {
     super.initState();
     final model = AppScope.read(context);
     // 코치마크 필수 단계: 재고·도전 채소가 바뀌면 끝났는지 다시 본다
-    _coachWatch = Listenable.merge([model, ?model.stockList]);
+    _coachWatch = Listenable.merge([model, model.challenge, ?model.stockList]);
     // 첫 실행: 핵심 기능(하단 탭) 코치마크를 한 번 보여 준다.
     // 봤는지는 가구(계정)마다 기록한다: 같은 기기에서 시연을 봤거나 다른 계정으로 쓴 적이 있어도 새로 가입한 가구에는 나온다.
     final s = SessionScope.read(context);
@@ -537,8 +537,8 @@ class _MainShellState extends State<MainShell> {
             content: (step) => oneEatCoachSteps.indexOf(step) == coachChallengeStep ? CoachChallengePicker(model: m) : null,
             // 도전 채소는 부모(시연 포함)만 고른다. 그 밖에는 설명만 한다(냉장고 재료는 냉장고 탭 말풍선으로 권한다).
             canAct: (step) => switch (oneEatCoachSteps.indexOf(step)) {
-              // 가족 알레르기가 '모름'이면 도전 채소를 고를 수 없으니 필수로 막지 않는다(카드에 이유를 보여 준다)
-              coachChallengeStep => (m.isDemo || m.session.isParent) && !challengeBlockedByAllergy(m),
+              // 고를 수 없으면(알레르기 '모름'·목록 없음·조회 실패) 필수로 막지 않는다(카드에 이유를 보여 준다)
+              coachChallengeStep => coachChallengeCanPick(m),
               _ => false,
             },
             onAction: (step) => m.setTab(step.tab),

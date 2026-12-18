@@ -448,6 +448,10 @@ class _KidRegisterStepState extends State<KidRegisterStep> {
   String? _err;
   final _custom = TextEditingController();
 
+  /// 보호자(나) 알레르기. 도전 채소는 가족 모두의 알레르기가 정해져야 고를 수 있다(서버 allergy_unconfirmed).
+  final _parentAllergy = AllergyDraft('unknown', const []);
+  final _parentCustom = TextEditingController();
+
   /// 서버에 아이를 저장했는지(급식 출처는 저장된 아이에게만 정할 수 있다)
   bool _profileSaved = false;
   String? _parentId;
@@ -460,6 +464,7 @@ class _KidRegisterStepState extends State<KidRegisterStep> {
       k.dispose();
     }
     _custom.dispose();
+    _parentCustom.dispose();
     super.dispose();
   }
 
@@ -494,7 +499,7 @@ class _KidRegisterStepState extends State<KidRegisterStep> {
         if (widget.sensitive) ...[
           Text('피해야 할 재료를 골라 주세요', style: T.c12m),
           const SizedBox(height: 8),
-          _allergyChips(),
+          _allergyChips(_k.allergy, _custom),
         ] else
           _allergyOff(),
         const SizedBox(height: 20),
@@ -518,6 +523,17 @@ class _KidRegisterStepState extends State<KidRegisterStep> {
                 Text('아이 정보 입력', style: T.s(18, 26, w: FontWeight.w800)),
                 const SizedBox(height: 12),
                 ..._fields(),
+                if (widget.sensitive) ...[
+                  const SizedBox(height: 24),
+                  const Divider(height: 1, color: C.line),
+                  const SizedBox(height: 20),
+                  Text('보호자(나) 알레르기', style: T.s(18, 26, w: FontWeight.w800)),
+                  const SizedBox(height: 4),
+                  Text('도전 채소는 가족 모두의 알레르기를 정해야 고를 수 있어요. 아직 모르면 "모름"으로 두고 내 가족에서 바꿀 수 있어요.',
+                      style: T.c12m),
+                  const SizedBox(height: 10),
+                  _allergyChips(_parentAllergy, _parentCustom),
+                ],
               ]),
             ),
             if (_err != null)
@@ -645,8 +661,7 @@ class _KidRegisterStepState extends State<KidRegisterStep> {
         ),
       );
 
-  Widget _allergyChips() {
-    final d = _k.allergy;
+  Widget _allergyChips(AllergyDraft d, TextEditingController customField) {
     void toggle(String a) => setState(() {
           d.invalid.clear();
           if (d.ingredients.contains(a)) {
@@ -657,10 +672,10 @@ class _KidRegisterStepState extends State<KidRegisterStep> {
           d.status = d.ingredients.isEmpty ? 'unknown' : 'present';
         });
     void addCustom() {
-      final t = _custom.text.trim();
+      final t = customField.text.trim();
       if (t.isEmpty) return;
       if (!d.ingredients.contains(t)) toggle(t);
-      _custom.clear();
+      customField.clear();
     }
 
     final custom = [for (final x in d.ingredients) if (!standardAllergens.contains(x)) x];
@@ -681,7 +696,7 @@ class _KidRegisterStepState extends State<KidRegisterStep> {
       ]),
       const SizedBox(height: 10),
       TextField(
-        controller: _custom,
+        controller: customField,
         maxLength: 30,
         textInputAction: TextInputAction.done,
         onSubmitted: (_) => addCustom(),
@@ -897,7 +912,9 @@ class _KidRegisterStepState extends State<KidRegisterStep> {
     return true;
   }
 
-  /// 가족 구성원(보호자 1명 + 아이들)과 아이 알레르기를 저장한다. 목록 PATCH는 전체 교체라 매번 모두 보낸다.
+  /// 가족 구성원과 알레르기를 저장한다. 목록 PATCH는 전체 교체라, 저장 직전 최신 프로필을 읽어
+  /// 이미 있는 다른 구성원(다른 기기에서 먼저 등록한 보호자·아이)과 그 알레르기는 그대로 두고 이번에 입력한 아이만 더하거나 바꾼다.
+  /// 보호자가 없으면 '보호자' 한 명을 만든다. 보호자 알레르기는 이번에 정했을 때만 바꾸고, '모름'이면 저장된 값을 그대로 둔다.
   /// 저장 뒤에도 온보딩을 끝내지 않도록 가족 정보 새로 고침(refreshFamily)은 완료 화면에서 한다.
   Future<void> _saveProfile() async {
     if (widget.inSheet) return _addToFamily();
@@ -906,33 +923,53 @@ class _KidRegisterStepState extends State<KidRegisterStep> {
     final prof = await s.api.profile(hid);
     final adult = prof.members.where((x) => !x.isChild).firstOrNull;
     _parentId ??= adult?.memberId ?? newUuidV4();
-    final parent = adult ?? ProfileMember(memberId: _parentId!, kind: 'adult', nickname: '보호자');
-    final parentAllergy = prof.allergies.where((a) => a.memberId == parent.memberId).firstOrNull ??
-        ProfileAllergy(parent.memberId, 'unknown', const []); // 보호자 알레르기는 내 가족에서 정한다('모름' 유지)
+    final kidIds = {for (final k in _kids) k.id};
     final kids = [
       for (final k in _kids)
         ProfileMember(memberId: k.id, kind: 'child', nickname: k.name.text.trim(), age: k.age, affiliation: k.kind),
     ];
+    final members = [
+      if (adult == null) ProfileMember(memberId: _parentId!, kind: 'adult', nickname: '보호자'),
+      for (final x in prof.members)
+        if (!kidIds.contains(x.memberId)) x,
+      ...kids,
+    ];
+    ProfileAllergy allergyFor(ProfileMember x) {
+      for (final k in _kids) {
+        if (k.id == x.memberId) return ProfileAllergy(k.id, k.allergy.status, [...k.allergy.ingredients]);
+      }
+      final saved = prof.allergyOf(x.memberId);
+      if (x.memberId == _parentId && _parentAllergy.status != 'unknown') {
+        return ProfileAllergy(x.memberId, _parentAllergy.status, [..._parentAllergy.ingredients]);
+      }
+      return saved;
+    }
+
     try {
       s.profile = await s.api.patchProfile(hid, {
         'expected_version': prof.version,
-        'members': [parent.toJson(), for (final k in kids) k.toJson()],
+        'members': [for (final x in members) x.toJson()],
         // 알레르기는 민감정보 동의가 있을 때만 보낸다(없으면 서버가 '모름'으로 둔다).
-        if (widget.sensitive)
-          'allergies': [
-            parentAllergy.toJson(),
-            for (final k in _kids) ProfileAllergy(k.id, k.allergy.status, [...k.allergy.ingredients]).toJson(),
-          ],
+        if (widget.sensitive) 'allergies': [for (final x in members) allergyFor(x).toJson()],
       });
     } on ApiException catch (e) {
       final locs = invalidAllergyLocs(e);
       if (locs.isNotEmpty) {
-        // allergies[0]은 보호자, 1부터 아이 순서
+        // allergies[i]는 members[i]와 같은 순서
         for (final (i, j) in locs) {
-          if (i >= 1 && i - 1 < _kids.length) _kids[i - 1].allergy.invalid.add(j);
+          if (i < 0 || i >= members.length) continue;
+          final id = members[i].memberId;
+          if (id == _parentId) {
+            _parentAllergy.invalid.add(j);
+          } else {
+            for (final k in _kids) {
+              if (k.id == id) k.allergy.invalid.add(j);
+            }
+          }
         }
         throw ApiException(422, message: '등록할 수 없는 알레르기 재료가 있어요. 빨간 재료를 고쳐 주세요.');
       }
+      if (e.code == 'VERSION_CONFLICT') throw ApiException(409, message: '다른 곳에서 가족 정보가 먼저 바뀌었어요. 다시 눌러 주세요.');
       rethrow;
     }
     _profileSaved = true;
@@ -1016,7 +1053,10 @@ class _KidRegisterStepState extends State<KidRegisterStep> {
       } else {
         await Navigator.of(context)
             .push<void>(MaterialPageRoute(builder: (_) => AppScope(model: m, child: LunchScreen(kidId: k.id))));
-        if (mounted) setState(() => k.mealsFetched = true);
+        // 식단표를 실제로 등록해 부모가 확인·저장한 급식이 있을 때만 완료로 표시한다(뒤로만 돌아오면 그대로)
+        final t = m.today;
+        final (_, saved) = await m.schoolMeals.meals(k.id, ymd(DateTime(t.year, t.month, 1)), ymd(DateTime(t.year, t.month + 2, 0)));
+        if (mounted) setState(() => k.mealsFetched = saved.isNotEmpty);
       }
     } on ApiException catch (e) {
       if (mounted) {
