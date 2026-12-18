@@ -510,7 +510,7 @@ def load_catalog(
             records = json.loads(child_split.CHILD_SPLIT_REVIEWS.read_text("utf-8"))
             child_split.apply_child_splits(combos, records, base_hashes)
         # Last: the reviews above match on the stored text.
-        display_fixes.apply(combos[seed_count:], imported_master)
+        display_fixes.apply(combos[seed_count:], imported_master, master)
     from app.planning import recipe_guides  # imports this module
 
     # After display_fixes: a guide matches the step text as served.

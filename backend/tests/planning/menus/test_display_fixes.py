@@ -1,16 +1,18 @@
 """Display fixes of converted menus (#386): names, duplicates, step text, allergens."""
 
+import json
 from collections import Counter
 
 import pytest
 from conftest import base_conditions
 
-from app.planning.catalog import is_data_reviewed, load_catalog
+from app.planning.catalog import DATA_DIR, is_data_reviewed, load_catalog
 from app.planning.display_fixes import (
     CUT_WORDS,
     DUPLICATES,
     HELD,
     NAMES,
+    REPAIRS,
     STEP_FIXES,
     TYPOS,
     _fix_typos,
@@ -74,6 +76,39 @@ def test_a_step_fix_shows_in_the_recipe_and_its_guide(catalog):
         text = " ".join(s["text"] for s in steps)
         assert all(right in text for _, right in fixes), combo_id
         assert menu["guide"], combo_id
+
+
+def test_every_repair_shows_in_the_menu_and_loses_no_allergen(catalog):
+    master = {i["ingredient_id"]: i for i in catalog.ingredients.values()}
+    stored = {}
+    for name in ("foodsafety_combos.json", "mafra_combos.json"):
+        for combo in json.loads((DATA_DIR / name).read_text("utf-8")):
+            stored[combo["combo_id"]] = combo
+
+    def codes(rows):
+        return {
+            a for r in rows for a in (*r["allergens"], *master[r["ingredient_id"]]["allergens"])
+        }
+
+    for repair in json.loads(REPAIRS.read_text("utf-8")):
+        menu = catalog.get(repair["combo_id"], catalog.latest_version(repair["combo_id"]))
+        rows, key = menu["ingredients"], repair["combo_id"]
+        assert repair["why"] and repair["evidence"], key
+        assert not {r["name"] for r in rows} & set(repair.get("drop", [])), key
+        assert {a["name"] for a in repair.get("add", [])} <= {r["name"] for r in rows}, key
+        for fix in repair.get("steps", []):
+            assert fix["version"] == menu["version"], key
+            scope = (
+                menu["common_steps"] if fix["scope"] == "common" else menu["finishes"][fix["scope"]]
+            )
+            assert fix["text"] in [s["text"] for s in scope], key
+        assert codes(stored[key]["ingredients"]) <= codes(rows), key
+
+
+def test_unit_less_source_amounts_are_grams(catalog):
+    menu = catalog.get("F0759", catalog.latest_version("F0759"))  # 원문 "떡볶이 떡 80"
+    rice_cake = next(r for r in menu["ingredients"] if r["name"] == "떡볶이 떡")
+    assert rice_cake["amount"] == {"unit": "g", "fixed": {"min": 80.0, "max": 80.0}}
 
 
 def test_step_text_has_no_line_break_or_doubled_period(catalog):
