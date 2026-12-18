@@ -9,6 +9,7 @@ import '../../data/ingredient_names.dart';
 import '../../data/models.dart';
 import '../jobs/job_runner.dart' show ymd;
 import 'oven_preheat_card.dart';
+import 'plan_recipe.dart';
 import 'recipe_stock_use_card.dart';
 import '../today/meal_record_card.dart';
 import 'side_basket.dart';
@@ -86,6 +87,16 @@ class PlanScreen extends StatelessWidget {
                   ],
                 ]),
               ),
+              // 실제 계정은 승인한 메뉴의 검수된 레시피를 보여 주고 같은 요리 화면(음성 모드)을 연다(#457)
+              if (!m.isDemo && householdId != null) ...[
+                const SizedBox(height: 12),
+                PlanRecipeCard(
+                  key: ValueKey('recipe-${plan.planId}'),
+                  api: m.session.api,
+                  householdId: householdId,
+                  plan: plan,
+                ),
+              ],
               // 오븐 사용이 확인된 오늘 메뉴에서 부모만 예열을 요청한다(#124)
               if (!m.isDemo && m.session.isParent && plan.ovenPreheatSupported &&
                   plan.mealDate == ymd(m.today) && householdId != null) ...[

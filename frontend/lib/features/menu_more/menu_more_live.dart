@@ -142,6 +142,7 @@ class LiveMenuStore extends MenuMoreStore {
   final Map<String, RecipeStepAudio> _stepAudio = {};
 
   /// 서버가 Gemini로 만든 단계 음성(상세를 받은 메뉴만). 같은 메뉴·버전은 한 번 만든 것을 다시 쓴다.
+  @override
   RecipeStepAudio? stepAudio(MoreMenu menu) {
     final detail = _meta[menu.id]?.detail;
     if (detail == null || detail.recipeGuide.steps.isEmpty) return null;

@@ -3,6 +3,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../data/recipe_guide.dart';
+import 'recipe_voice_audio.dart';
 
 /// 재료 한 개. [pantry]는 기본 양념(한 번에 묶어 확인).
 class MoreIng {
@@ -224,6 +225,9 @@ class MenuMoreStore extends ChangeNotifier {
   RecipeGuide recipeGuide(MoreMenu menu) => RecipeGuide(
         steps: [for (final step in menu.steps) RecipeGuideStep(step)],
       );
+
+  /// 서버가 만든 단계 음성. 시연 메뉴는 없다(기기 목소리로 읽는다).
+  RecipeStepAudio? stepAudio(MoreMenu menu) => null;
 
   /// 검수를 저장한다. 실패하면 안내 문구, 성공하면 null.
   Future<String?> confirm(MoreMenu x) async {

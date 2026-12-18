@@ -291,7 +291,7 @@ void main() {
     expect(server.puts, isEmpty);
   });
 
-  _t('레시피는 담은 메뉴의 재료·분량을 서버에서 받고, 조리 순서는 준비 중으로 보인다', (tester) async {
+  _t('레시피는 담은 메뉴의 재료·분량과 검수된 조리 순서를 서버에서 받는다', (tester) async {
     final (server, _) = await _pump(tester);
     await _tap(tester, _cardBtn('두부조림', '담기'));
     expect(server.details, isEmpty);
@@ -299,7 +299,10 @@ void main() {
     await _tap(tester, find.text('1개 메뉴로 요리 시작하기'));
     expect(server.details, ['M1']);
     expect(find.text('두부 1모'), findsOneWidget);
-    expect(find.text('조리 순서는 아직 준비 중이에요'), findsOneWidget);
+    // 상세 API의 조리 단계를 그대로 보여 주고, 조리 확인 전이면 표시한다(#457)
+    expect(find.textContaining('팀이 확인한 조리 문장'), findsOneWidget);
+    expect(find.text('조리 순서는 아직 준비 중이에요'), findsNothing);
+    expect(find.text('조리 확인 전'), findsOneWidget);
     expect(find.text('서버 연동'), findsOneWidget);
   });
 
