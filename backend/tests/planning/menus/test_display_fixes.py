@@ -6,7 +6,15 @@ import pytest
 from conftest import base_conditions
 
 from app.planning.catalog import is_data_reviewed, load_catalog
-from app.planning.display_fixes import CUT_WORDS, DUPLICATES, NAMES, TYPOS, _fix_typos
+from app.planning.display_fixes import (
+    CUT_WORDS,
+    DUPLICATES,
+    HELD,
+    NAMES,
+    STEP_FIXES,
+    TYPOS,
+    _fix_typos,
+)
 from app.planning.menu_tools import R3MenuTools
 
 STATUSES = ("candidate", "testing", "verified")
@@ -46,6 +54,26 @@ def test_a_hidden_duplicate_is_not_listed_but_still_opens(catalog):
         if menu["menu_class"]["course"] == "main":
             # A dinner job waiting with the hidden menu can still finish.
             assert tools._current_combo(hidden, menu["version"])
+
+
+def test_a_recipe_that_cannot_be_finished_is_not_listed_but_still_opens(catalog):
+    listed = {m["combo_id"] for m in _reviewed(catalog)}
+    tools = R3MenuTools(catalog, reviewed_menus=True)
+    for held in HELD:
+        assert held not in listed
+        menu = catalog.get(held, catalog.latest_version(held))
+        if menu["menu_class"]["course"] == "main":
+            assert tools._current_combo(held, menu["version"])
+
+
+def test_a_step_fix_shows_in_the_recipe_and_its_guide(catalog):
+    """A fix that matches nothing, or a guide left on the old text, is a stale record."""
+    for combo_id, fixes in STEP_FIXES.items():
+        menu = catalog.get(combo_id, catalog.latest_version(combo_id))
+        steps = menu["common_steps"] + menu["finishes"]["adult"] + menu["finishes"]["child"]
+        text = " ".join(s["text"] for s in steps)
+        assert all(right in text for _, right in fixes), combo_id
+        assert menu["guide"], combo_id
 
 
 def test_step_text_has_no_line_break_or_doubled_period(catalog):

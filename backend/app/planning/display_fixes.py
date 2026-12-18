@@ -116,6 +116,46 @@ DUPLICATES = {
     "F2957": "F3064",  # 바지락 맑은국: the kept one has the water amount
 }
 
+# combo_id -> (wrong, right) in its steps only: the recipe itself shows the right word
+# (its ingredient list, another step, or the step number that made the thing named).
+STEP_FIXES = {
+    "F0144": [("원문대로 중탕해", "뜨거운 물 3g에 중탕해")],
+    "F0319": [("오리 가슴살", "닭가슴살")],
+    "F0339": [("채소와 안심을", "채소와 채끝살을")],
+    "F0393": [("참치", "삼치")],
+    "F0559": [("쪄낸 양배추", "데친 양상추")],
+    "F0694": [("3의 반죽", "4의 반죽")],
+    "F0696": [("4의 재료", "5의 재료")],
+    "F0699": [("2, 3의 재료", "2, 3, 4의 재료")],
+    "F0722": [("원문 기준 ", "")],
+    "F0738": [("1,2의 재료", "2,3의 재료")],
+    "F0752": [("원문 기준 ", "")],
+    "F0762": [("냄비에 1을", "냄비에 2를")],
+    "F0804": [("4에 끼얹어", "5에 끼얹어")],
+    "F0889": [("2, 3의 재료", "2, 3, 4의 재료"), ("4의 오징어", "5의 오징어")],
+    "F0923": [("2를 믹서", "1을 믹서")],
+    "F0932": [("2의 검은깨", "4의 검은깨")],
+    "F2959": [("계란노른자, 밀가루, 물을", "1의 소고기에 계란노른자, 밀가루, 물을")],
+    "F3364": [("게살을", "크래미를")],
+    "F3772": [("원문 조리 시간", "조리 시간")],
+    "M00053": [("③을 뚝배기", "④를 뚝배기")],
+    "M00289": [("①의 떡볶이를", "①의 떡볶이 양념장을")],
+    "M00310": [("②의 쇠고기", "③의 쇠고기")],
+    "M00336": [("③에 물녹말", "④에 물녹말")],
+}
+
+# Menu left out of the list -> why the source recipe cannot be cooked as written. Saved
+# plans still find it. Nothing is made up to complete it (2026-12-18 catalog audit).
+HELD = {
+    "F0289": "쇠고기가 든 육수를 찬물에 우리기만 하고 끓이지 않음",
+    "F0330": "볶은 열무김치를 면과 합치는 단계가 없음",
+    "F0402": "볶은 닭가슴살·채소를 토마토 국물에 넣는 단계가 없음",
+    "F0800": "속에 올린 달걀을 익히는 단계가 없음",
+    "F0863": "돼지고기를 가운데가 분홍빛일 때까지만 익힘 (식약처 기준 중심온도 75℃ 1분)",
+    "F1006": "재료의 밥을 주먹밥에 넣는 단계가 없음",
+}
+HIDDEN = DUPLICATES.keys() | HELD.keys()
+
 
 def _fix_typos(text: str) -> str:
     for wrong, right in TYPOS.items():
@@ -163,6 +203,8 @@ def apply(combos: list[dict[str, Any]], ingredients: list[dict[str, Any]]) -> No
         for steps in (combo["common_steps"], *combo["finishes"].values()):
             for step in steps:
                 step["text"] = _clean_step(step["text"])
+                for wrong, right in STEP_FIXES.get(combo["combo_id"], ()):
+                    step["text"] = step["text"].replace(wrong, right)
     # 칵테일새우 and 칵테일 새우 are one food judged twice: both get every code found.
     codes: dict[str, set[str]] = {}
     for item in ingredients:

@@ -301,10 +301,11 @@ class Catalog:
     def published(
         self, statuses: Iterable[str], *, include_duplicates: bool = False
     ) -> list[dict[str, Any]]:
-        """Latest versions in ``statuses``. A second copy of the same recipe is left out
-        (``display_fixes``); ``get`` still finds it for saved plans and waiting jobs."""
+        """Latest versions in ``statuses``. A second copy of the same recipe and a recipe
+        that cannot be cooked as written are left out (``display_fixes``);
+        ``get`` still finds them for saved plans and waiting jobs."""
         allowed = set(statuses)
-        hidden = () if include_duplicates else display_fixes.DUPLICATES
+        hidden = () if include_duplicates else display_fixes.HIDDEN
         latest: dict[str, dict[str, Any]] = {}
         for combo in self.combos:
             current = latest.get(combo["combo_id"])
