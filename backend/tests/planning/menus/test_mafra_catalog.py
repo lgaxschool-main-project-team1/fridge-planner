@@ -54,3 +54,14 @@ def test_packaged_products_carry_the_allergens_of_the_same_kind(home):
                     seen.add(name)
                     assert codes <= set(row["allergens"]), (combo["combo_id"], row["name"])
     assert seen == set(kinds)
+
+
+def test_amounts_missing_from_the_source_cite_a_public_recipe_or_stay_open(home):
+    basis = json.loads(
+        IMPORTED_HOME[0].with_name("imports").joinpath("mafra_amount_basis.json").read_text("utf-8")
+    )
+    assert all(w["records"] >= 2 and w["examples"] for w in basis["unit_weights"].values())
+    menus = {c["combo_id"]: c for c in home}
+    for item in basis["amounts_not_in_source"]:
+        row = next(r for r in menus[item["combo_id"]]["ingredients"] if r["name"] == item["name"])
+        assert row["amount"] == item["amount"] and item["basis"]
