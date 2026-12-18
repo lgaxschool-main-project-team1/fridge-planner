@@ -36,6 +36,9 @@ final class RecipeVoiceRecognizer: NSObject, FlutterPlugin {
   private var run = 0
   private var timeoutItem: DispatchWorkItem?
   private var silenceItem: DispatchWorkItem?
+  private var navigateItem: DispatchWorkItem?
+  private static let stop = "그만|멈춰|멈춤|정지|스톱"
+  private static let navigate = "다음|이전|뒤로"
   private var tapInstalled = false
 
   static func register(with registrar: FlutterPluginRegistrar) {
@@ -156,10 +159,21 @@ final class RecipeVoiceRecognizer: NSObject, FlutterPlugin {
         DispatchQueue.main.async {
           guard let self = self, self.run == current, self.recognitionResult != nil else { return }
           if let recognition = recognition {
-            self.heard = recognition.bestTranscription.formattedString
+            let text = recognition.bestTranscription.formattedString
+            let navigatedBefore = self.heard.map { self.matches($0, Self.navigate) } ?? false
+            self.heard = text
             if recognition.isFinal {
               self.finish(command: self.heard, code: nil)
               return
+            }
+            // 앱이 읽는 동안에는 스피커 소리 때문에 말이 끝난 것을 늦게 알아챈다(Android와 같게).
+            // 멈춤 말이 들리면 바로, 다음·이전이 들리면 1초 뒤(뒤따르는 '읽어줘'까지) 돌려준다.
+            if self.matches(text, Self.stop) {
+              self.finish(command: text, code: nil)
+              return
+            }
+            if !navigatedBefore && self.matches(text, Self.navigate) {
+              self.navigateItem = self.later(1.0, run: current) { self.finish(command: self.heard, code: nil) }
             }
             // Android처럼 말이 끝나면 한 번에 돌려준다: 새 글자가 0.9초 없으면 끝난 것으로 본다.
             self.silenceItem?.cancel()
@@ -191,6 +205,8 @@ final class RecipeVoiceRecognizer: NSObject, FlutterPlugin {
     timeoutItem = nil
     silenceItem?.cancel()
     silenceItem = nil
+    navigateItem?.cancel()
+    navigateItem = nil
     if audioEngine.isRunning {
       audioEngine.stop()
     }
@@ -211,6 +227,10 @@ final class RecipeVoiceRecognizer: NSObject, FlutterPlugin {
     }
     let text = command?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     result(text.isEmpty ? nil : text)
+  }
+
+  private func matches(_ text: String, _ pattern: String) -> Bool {
+    text.range(of: pattern, options: .regularExpression) != nil
   }
 
   /// 음성 모드를 끄거나 화면을 떠나면 다른 화면의 소리 설정을 기본으로 되돌린다.

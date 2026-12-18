@@ -59,4 +59,14 @@ void main() {
     expect(looksLikeEcho('그만', spoken), isFalse);
     expect(looksLikeEcho('1단계 읽어줘', spoken), isFalse);
   });
+
+  test('읽는 도중 스피커 소리와 섞여 들어온 말에서 앱이 읽은 낱말을 빼고 명령만 남긴다', () {
+    final spoken = normalizeSpeech(spokenText(stepSentence(0, '고등어 물기를 닦고 소금을 살짝 뿌려요')));
+    expect(withoutEcho('물기를 닦고 소금을 멈춰', spoken), '멈춰');
+    expect(parseRecipeCommand(withoutEcho('물기를 닦고 소금을 멈춰', spoken))!.kind, RecipeCommandKind.stop);
+    expect(parseRecipeCommand(withoutEcho('고등어 물기를 그만', spoken))!.kind, RecipeCommandKind.stop);
+    expect(parseRecipeCommand(withoutEcho('소금을 살짝 다음', spoken))!.kind, RecipeCommandKind.next);
+    expect(parseRecipeCommand(withoutEcho('닦고 이전', spoken))!.kind, RecipeCommandKind.prev);
+    expect(withoutEcho('고등어 물기를 닦고', spoken), '', reason: '앱 목소리만 들리면 남는 말이 없다');
+  });
 }
