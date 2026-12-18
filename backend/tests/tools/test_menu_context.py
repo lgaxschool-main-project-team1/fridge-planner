@@ -1,6 +1,6 @@
 from contextlib import nullcontext
 from datetime import date
-from unittest.mock import Mock
+from unittest.mock import Mock, call
 
 import pytest
 
@@ -104,6 +104,7 @@ def test_menu_context_refreshes_allergies_and_excludes_today_from_history(monkey
         ],
         favorite_menu_ids=["favorite-1"],
         recent_menu_ids=["recent-1"],
+        yesterday_menu_ids=[],
         conditions={"allergy_status": "known", "allergies": ["대두"]},
     )
 
@@ -149,6 +150,7 @@ def test_profile_ingredient_excludes_reviewed_menu(monkeypatch, verified_catalog
         dinners=[],
         favorite_menu_ids=[],
         recent_menu_ids=[],
+        yesterday_menu_ids=[],
         conditions={},
     )
 
@@ -181,6 +183,7 @@ def test_menu_context_uses_the_saved_photo_source(monkeypatch):
         dinners=[],
         favorite_menu_ids=[],
         recent_menu_ids=[],
+        yesterday_menu_ids=[],
         conditions={},
     )
 
@@ -232,7 +235,13 @@ def test_menu_context_loads_every_childs_lunch_for_today(monkeypatch):
     monkeypatch.setattr(menu_context, "read_confirmed_school_meals", read_lunch)
 
     context = menu_context.build_menu_context(
-        HOUSEHOLD, TODAY, dinners=[], favorite_menu_ids=[], recent_menu_ids=[], conditions={}
+        HOUSEHOLD,
+        TODAY,
+        dinners=[],
+        favorite_menu_ids=[],
+        recent_menu_ids=[],
+        yesterday_menu_ids=[],
+        conditions={},
     )
 
     # The weekly counts follow the first child; other schools are read for today only.
@@ -275,7 +284,13 @@ def test_menu_context_loads_saved_favorites_when_adapter_has_no_override(monkeyp
     monkeypatch.setattr(menu_context, "read_favorite_menus", read)
 
     result = menu_context.build_menu_context(
-        HOUSEHOLD, TODAY, child_id=CHILD, dinners=[], recent_menu_ids=[], conditions={}
+        HOUSEHOLD,
+        TODAY,
+        child_id=CHILD,
+        dinners=[],
+        recent_menu_ids=[],
+        yesterday_menu_ids=[],
+        conditions={},
     )
     assert result["favorite_menu_ids"] == ["F3065", "F0673"]
     read.assert_called_once_with(connection, HOUSEHOLD)
@@ -300,7 +315,7 @@ def test_menu_context_reads_registered_child_history(monkeypatch):
         "tasted_knowingly": None,
     }
     read_dinners = Mock(return_value=[dinner])
-    read_menus = Mock(return_value=["C002", "C001", "C002"])
+    read_menus = Mock(side_effect=[["C002", "C001", "C002"], ["C002", "C002"]])
     monkeypatch.setattr(menu_context, "read_meal_records", read_dinners)
     monkeypatch.setattr(menu_context, "read_recent_confirmed_menu_ids", read_menus)
 
@@ -310,10 +325,12 @@ def test_menu_context_reads_registered_child_history(monkeypatch):
     read_dinners.assert_called_once_with(
         connection, HOUSEHOLD, CHILD, date(2026, 11, 24), date(2026, 11, 30)
     )
-    read_menus.assert_called_once_with(
-        connection, HOUSEHOLD, [CHILD, "child-2"], date(2026, 11, 24), date(2026, 12, 1)
-    )
+    assert read_menus.call_args_list == [
+        call(connection, HOUSEHOLD, [CHILD, "child-2"], date(2026, 11, 24), date(2026, 12, 1)),
+        call(connection, HOUSEHOLD, [CHILD, "child-2"], date(2026, 11, 30), date(2026, 12, 1)),
+    ]
     assert context["recent_menu_ids"] == ["C002", "C001", "C002"]
+    assert context["yesterday_menu_ids"] == ["C002"]
     assert context["food_group_counts"] == {"채소": 1}
 
 
@@ -331,4 +348,5 @@ def test_menu_context_does_not_read_dinners_without_a_registered_child(monkeypat
 
     read.assert_not_called()
     assert context["recent_menu_ids"] == []
+    assert context["yesterday_menu_ids"] == []
     assert context["food_group_counts"] == {}
