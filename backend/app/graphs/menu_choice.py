@@ -56,22 +56,14 @@ CHOICE_FIELDS = (
     "main_food_group",
     "cooking_confirmed",
     "family_confirmed",
+    "stock_summary",
 )
 
 
 def stock_tier(candidate: dict[str, Any]) -> int:
-    """Ingredients of this candidate not confirmed in the fridge (#459).
-
-    R3 ``rank_menus`` adds ``stock`` (``have``/``missing``/``unknown`` IDs) only when
-    the household's stock was used; without it every candidate is in tier 0, so the
-    order is unchanged. Temporary R2 key until R3 publishes its stock tier.
-    """
-    stock = candidate.get("stock")
-    if not isinstance(stock, dict):
-        return 0
-    return sum(
-        len(stock[key]) for key in ("missing", "unknown") if isinstance(stock.get(key), list)
-    )
+    """Use R3's request-local stock priority, or tier 0 for legacy candidates (#459)."""
+    tier = candidate.get("stock_tier")
+    return tier if type(tier) is int and tier >= 0 else 0
 
 
 # Food groups used for the A4 guide (R3 school-menu rules, #80), in screen order.
@@ -373,10 +365,8 @@ def add_menu_choice_nodes(
             candidates, entry = menu_planner.plan_order(planner, candidates, context)
             if entry is not None:
                 update["planner_decisions"] = [*(state.get("planner_decisions") or []), entry]
-        # #386: family-confirmed menus stay first. #459: inside that, fewer ingredients
-        # not confirmed in the fridge first, whether or not A3 ran (production runs
-        # with A3 off and R3's slot filling can put a low-stock menu in the top 3).
-        # A stable sort: same group and tier keep R3's (or the AI's) order.
+        # #386: family-confirmed menus stay first. #459: use R3's stock tier whether
+        # or not A3 ran. A stable sort keeps R3's (or the AI's) order within ties.
         candidates = sorted(
             candidates, key=lambda c: (not c.get("family_confirmed"), stock_tier(c))
         )
@@ -402,7 +392,14 @@ def add_menu_choice_nodes(
                     if state.get("challenge_status")
                     else {}
                 ),
-                "options": [{key: c.get(key) for key in CHOICE_FIELDS} for c in candidates],
+                "options": [
+                    {
+                        key: c.get(key)
+                        for key in CHOICE_FIELDS
+                        if key != "stock_summary" or isinstance(c.get(key), dict)
+                    }
+                    for c in candidates
+                ],
                 "cannot_cook_option": True,
                 **(
                     {"side_selection": True}

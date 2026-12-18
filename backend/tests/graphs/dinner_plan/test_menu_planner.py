@@ -66,28 +66,29 @@ def test_ai_order_never_puts_an_unconfirmed_menu_above_a_family_confirmed_one():
     assert offered(job) == ["C001", "C003", "C002"]
 
 
-def _stocked(menu, have, missing=(), unknown=()):
+def _stocked(menu, have, missing=(), unknown=(), *, tier):
     return {
         **menu,
         "stock": {"have": list(have), "missing": list(missing), "unknown": list(unknown)},
+        "stock_tier": tier,
     }
 
 
 def test_ai_order_never_puts_a_less_stocked_menu_above_a_more_stocked_one():
     # #459: R3 ranked by stock; the AI may reorder only menus in the same stock tier.
     planner = ScriptedPlanner([{"order": ["menu_3", "menu_2", "menu_1"], "note": ""}])
-    ready = _stocked(A, ["tofu", "carrot"])
-    one_short = _stocked(B, ["chicken"], missing=["onion"])
-    also_short = _stocked(C, ["mackerel"], unknown=["radish"])
+    ready = _stocked(A, ["tofu", "carrot"], tier=0)
+    one_short = _stocked(B, ["chicken"], missing=["onion"], tier=1)
+    also_short = _stocked(C, ["mackerel"], missing=["radish"], tier=1)
     _, job = start(PlannedTools(planner, candidates=[ready, one_short, also_short]))
     assert offered(job) == ["C001", "C003", "C002"]
 
 
 def test_family_confirmed_still_comes_before_stock():
     planner = ScriptedPlanner([{"order": ["menu_1", "menu_2", "menu_3"], "note": ""}])
-    unconfirmed_ready = {**_stocked(A, ["tofu"]), "family_confirmed": False}
-    confirmed_short = _stocked(B, [], missing=["chicken", "onion"])
-    confirmed_ready = _stocked(C, ["mackerel"])
+    unconfirmed_ready = {**_stocked(A, ["tofu"], tier=0), "family_confirmed": False}
+    confirmed_short = _stocked(B, [], missing=["chicken", "onion"], tier=1)
+    confirmed_ready = _stocked(C, ["mackerel"], tier=0)
     _, job = start(
         PlannedTools(planner, candidates=[unconfirmed_ready, confirmed_short, confirmed_ready])
     )
@@ -98,9 +99,9 @@ def test_family_confirmed_still_comes_before_stock():
 def test_stock_order_applies_with_the_planner_off(tools_class):
     # #459 R6 review: production runs with A3 off (ONEEAT_PLANNER_AI=off), and R3's
     # slot filling can put a low-stock menu first. The reorder runs without A3 too.
-    one_short = _stocked(B, ["chicken"], missing=["onion"])
-    ready = _stocked(A, ["tofu", "carrot"])
-    unconfirmed_ready = {**_stocked(C, ["mackerel"]), "family_confirmed": False}
+    one_short = _stocked(B, ["chicken"], missing=["onion"], tier=1)
+    ready = _stocked(A, ["tofu", "carrot"], tier=0)
+    unconfirmed_ready = {**_stocked(C, ["mackerel"], tier=0), "family_confirmed": False}
     _, job = start(tools_class(candidates=[unconfirmed_ready, one_short, ready]))
     assert offered(job) == ["C001", "C002", "C003"]
 
@@ -110,12 +111,39 @@ def test_without_stock_the_planner_off_order_is_r3s():
     assert offered(job) == ["C003", "C001", "C002"]
 
 
-def test_stock_tier_counts_missing_and_unknown_only():
+def test_stock_tier_uses_r3_value_and_defaults_to_zero():
     from app.graphs.menu_choice import stock_tier
 
     assert stock_tier(A) == 0  # no stock used: order unchanged
-    assert stock_tier(_stocked(A, ["tofu"], ["onion"], ["carrot", "egg"])) == 3
+    assert stock_tier(_stocked(A, ["tofu"], ["onion"], ["carrot", "egg"], tier=1)) == 1
     assert stock_tier({**A, "stock": {"have": [], "missing": None}}) == 0
+    assert stock_tier({**A, "stock_tier": None}) == 0
+    assert stock_tier({**A, "stock_tier": "2"}) == 0
+
+
+@pytest.mark.parametrize("planner_enabled", [False, True])
+def test_r3_stock_tier_preserves_higher_share_and_exposes_summary(planner_enabled):
+    # 4/6 outranks 1/2 even though it has more unconfirmed ingredients.
+    summary = {"have": 4, "total": 6, "missing_names": ["당근"], "unknown_count": 1}
+    higher = {
+        **_stocked(A, ["tofu", "egg", "onion", "potato"], ["carrot"], ["cabbage"], tier=0),
+        "stock_summary": summary,
+    }
+    lower = _stocked(B, ["chicken"], ["onion"], tier=1)
+    # Present the worse candidate first, both with and without A3.
+    planner = (
+        ScriptedPlanner([{"order": ["menu_1", "menu_2"], "note": ""}])
+        if planner_enabled
+        else None
+    )
+    runner, job = start(PlannedTools(planner, candidates=[lower, higher]))
+    assert offered(job) == ["C001", "C002"]
+    better_option, legacy_option = job.pending["options"]
+    assert better_option["stock_summary"] == summary
+    assert "stock_summary" not in legacy_option
+    assert "stock" not in better_option
+    assert "stock_tier" not in better_option
+    assert graph_state(runner, job)["candidates"][0] == higher
 
 
 def test_chosen_menu_is_the_r3_candidate_unchanged():
