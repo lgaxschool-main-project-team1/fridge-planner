@@ -35,7 +35,7 @@ from app.planning.menu_class import (
 )
 from app.planning.planner import active_rows
 from app.planning.quantities import merge_amounts
-from app.planning.rules import _entry, check_combo, row_codes
+from app.planning.rules import _STEP_EXCLUSIONS, _entry, check_combo, row_codes
 
 PHOTO_LIMIT = 6
 VEGETABLE_NAME = re.compile(r"[가-힣A-Za-z ]{1,20}")
@@ -141,6 +141,16 @@ def _served(combo, cond) -> dict[str, Any]:
         "challenge_guide": guide or None,
         "food_groups": [group for group in FOOD_GROUP_ORDER if group in groups],
     }
+
+
+def _unavailable_in(combo, cond, unavailable) -> list[str]:
+    """Tonight-missing ingredients this menu uses, steps included (#448)."""
+    if not unavailable:
+        return []
+    used = {row["ingredient_id"] for row in active_rows(combo, cond)}
+    if step_id := _STEP_EXCLUSIONS.get((combo["combo_id"], combo["version"])):
+        used.add(step_id)
+    return sorted(used & unavailable)
 
 
 def _presence_index(rows):
@@ -306,6 +316,7 @@ class R3MenuTools:
         score_version: str | None = None,
         stock: Iterable[Mapping[str, Any]] | None = None,
         stock_mode: str = "bonus",
+        unavailable_ingredient_ids: Iterable[str] = (),
     ) -> dict[str, Any]:
         """Return latest reviewed menu candidates before asking for photos.
 
@@ -341,6 +352,12 @@ class R3MenuTools:
         In both modes the filters, the favorite/new-menu slots and the limit stay.
         With no row confirmed true or false the stock is ignored and the result is
         the one without ``stock``. An ingredient not listed is unknown, never missing.
+
+        ``unavailable_ingredient_ids`` (#448) are ingredients missing only tonight
+        (A7: "없어요", "이 재료 없이", or not on hand after the question budget). A menu
+        using one is rejected (``ingredient_unavailable``), but unlike
+        ``excluded_ingredient_ids`` they are not family exclusions, so they alone never
+        make product labels necessary.
         """
         if score_version is not None and score_version != SCORE_VERSION:
             raise ValueError(f"unsupported score_version {score_version!r}")
@@ -348,6 +365,9 @@ class R3MenuTools:
             raise ValueError(f"unknown stock_mode {stock_mode!r}")
         scored = score_version is not None
         cond = self._conditions(conditions, excluded_ingredient_ids)
+        unavailable = frozenset(unavailable_ingredient_ids)
+        if unavailable - self.catalog.ingredients.keys():
+            raise ValueError("unknown unavailable ingredient")
         fridge = None if stock is None else _stock_index(stock)
         if fridge is not None and not any(v is not None for v in fridge.values()):
             fridge = None  # nothing confirmed either way: keep today's order (#351 R5)
@@ -369,6 +389,15 @@ class R3MenuTools:
         for combo in self._offerable():
             menu_id = combo["combo_id"]
             if menu_id in tried:
+                continue
+            if lacking := _unavailable_in(combo, cond, unavailable):
+                target = {
+                    "combination_id": menu_id,
+                    "combination_version": combo["version"],
+                    "ingredient_ids": lacking,
+                }
+                issue = _entry("ingredient_unavailable", "stock", target, "오늘 없는 재료")
+                rejected.append({"menu_id": menu_id, "issues": [issue], "needs_confirmation": []})
                 continue
             issues, confirm = self._eligibility(combo, cond)
             if issues or any(item["code"] not in allowed for item in confirm):
@@ -911,12 +940,15 @@ class R3MenuTools:
             ingredient_id for ingredient_id, (present, _) in checked.items() if present is False
         }
         missing = selected_ids & absent
-        unavailable = excluded | absent | without
+        # Tonight only (#448): kept apart from family exclusions so they alone do not
+        # require product labels on every replacement.
+        unavailable = absent | without
         if confirmation_budget_exhausted:
             unavailable |= self.catalog.ingredients.keys() - on_hand
         replacements = self.rank_menus(
             conditions,
-            excluded_ingredient_ids=unavailable,
+            excluded_ingredient_ids=excluded,
+            unavailable_ingredient_ids=unavailable - excluded,
             recent_menu_ids=recent_menu_ids,
             tried_menu_ids=(*tried_menu_ids, menu_id),
             require_resolved_labels=True,
