@@ -10,18 +10,6 @@
     "note": "집밥 레시피 변환에서 추가. 작성 모델과 규칙 표의 알레르기 합집합(astra 1차 판정이 있으면 포함). astra 최종 판정이 더 넣은 코드가 있으면 그 메뉴는 보류"
   },
   {
-    "ingredient_id": "hr_08205a89a4",
-    "name": "쇠고기 양",
-    "allergens": [
-      "쇠고기"
-    ],
-    "processed": true,
-    "food_group": "미확인",
-    "allergens_reviewed": false,
-    "allergens_source": "ai_dual_review",
-    "note": "집밥 레시피 변환에서 추가. 작성 모델과 규칙 표의 알레르기 합집합(astra 1차 판정이 있으면 포함). astra 최종 판정이 더 넣은 코드가 있으면 그 메뉴는 보류"
-  },
-  {
     "ingredient_id": "hr_0bd080fa02",
     "name": "냉면",
     "allergens": [
@@ -87,18 +75,6 @@
     "note": "집밥 레시피 변환에서 추가. 작성 모델과 규칙 표의 알레르기 합집합(astra 1차 판정이 있으면 포함). astra 최종 판정이 더 넣은 코드가 있으면 그 메뉴는 보류"
   },
   {
-    "ingredient_id": "hr_2788acca6b",
-    "name": "밤콩",
-    "allergens": [
-      "대두"
-    ],
-    "processed": true,
-    "food_group": "미확인",
-    "allergens_reviewed": false,
-    "allergens_source": "ai_dual_review",
-    "note": "집밥 레시피 변환에서 추가. 작성 모델과 규칙 표의 알레르기 합집합(astra 1차 판정이 있으면 포함). astra 최종 판정이 더 넣은 코드가 있으면 그 메뉴는 보류"
-  },
-  {
     "ingredient_id": "hr_304c5e2238",
     "name": "카레",
     "allergens": [
@@ -117,18 +93,6 @@
     "name": "쫄면",
     "allergens": [
       "밀"
-    ],
-    "processed": true,
-    "food_group": "미확인",
-    "allergens_reviewed": false,
-    "allergens_source": "ai_dual_review",
-    "note": "집밥 레시피 변환에서 추가. 작성 모델과 규칙 표의 알레르기 합집합(astra 1차 판정이 있으면 포함). astra 최종 판정이 더 넣은 코드가 있으면 그 메뉴는 보류"
-  },
-  {
-    "ingredient_id": "hr_3c136bdc8e",
-    "name": "쇠고기 곱창",
-    "allergens": [
-      "쇠고기"
     ],
     "processed": true,
     "food_group": "미확인",
@@ -175,34 +139,6 @@
     "name": "쇠고기 육수",
     "allergens": [
       "쇠고기"
-    ],
-    "processed": true,
-    "food_group": "미확인",
-    "allergens_reviewed": false,
-    "allergens_source": "ai_dual_review",
-    "note": "집밥 레시피 변환에서 추가. 작성 모델과 규칙 표의 알레르기 합집합(astra 1차 판정이 있으면 포함). astra 최종 판정이 더 넣은 코드가 있으면 그 메뉴는 보류"
-  },
-  {
-    "ingredient_id": "hr_67440efc98",
-    "name": "푸른콩",
-    "allergens": [
-      "대두"
-    ],
-    "processed": true,
-    "food_group": "미확인",
-    "allergens_reviewed": false,
-    "allergens_source": "ai_dual_review",
-    "note": "집밥 레시피 변환에서 추가. 작성 모델과 규칙 표의 알레르기 합집합(astra 1차 판정이 있으면 포함). astra 최종 판정이 더 넣은 코드가 있으면 그 메뉴는 보류"
-  },
-  {
-    "ingredient_id": "hr_6aca64555a",
-    "name": "청정원 맛선생",
-    "allergens": [
-      "대두",
-      "밀",
-      "새우",
-      "쇠고기",
-      "우유"
     ],
     "processed": true,
     "food_group": "미확인",

@@ -7734,14 +7734,6 @@
   "date": "2026-12-18"
  },
  {
-  "ingredient_id": "hr_08205a89a4",
-  "name": "쇠고기 양",
-  "kind": "육류",
-  "method": "ai_estimate",
-  "model": "claude-opus-5-5",
-  "date": "2026-12-18"
- },
- {
   "ingredient_id": "hr_0bd080fa02",
   "name": "냉면",
   "kind": "곡류·면·떡",
@@ -7782,14 +7774,6 @@
   "date": "2026-12-18"
  },
  {
-  "ingredient_id": "hr_2788acca6b",
-  "name": "밤콩",
-  "kind": "두부·콩",
-  "method": "ai_estimate",
-  "model": "claude-opus-5-5",
-  "date": "2026-12-18"
- },
- {
   "ingredient_id": "hr_304c5e2238",
   "name": "카레",
   "kind": "양념·기름",
@@ -7801,14 +7785,6 @@
   "ingredient_id": "hr_3083cb767b",
   "name": "쫄면",
   "kind": "곡류·면·떡",
-  "method": "ai_estimate",
-  "model": "claude-opus-5-5",
-  "date": "2026-12-18"
- },
- {
-  "ingredient_id": "hr_3c136bdc8e",
-  "name": "쇠고기 곱창",
-  "kind": "육류",
   "method": "ai_estimate",
   "model": "claude-opus-5-5",
   "date": "2026-12-18"
@@ -7841,22 +7817,6 @@
   "ingredient_id": "hr_5b13087bd7",
   "name": "쇠고기 육수",
   "kind": "물·육수",
-  "method": "ai_estimate",
-  "model": "claude-opus-5-5",
-  "date": "2026-12-18"
- },
- {
-  "ingredient_id": "hr_67440efc98",
-  "name": "푸른콩",
-  "kind": "두부·콩",
-  "method": "ai_estimate",
-  "model": "claude-opus-5-5",
-  "date": "2026-12-18"
- },
- {
-  "ingredient_id": "hr_6aca64555a",
-  "name": "청정원 맛선생",
-  "kind": "양념·기름",
   "method": "ai_estimate",
   "model": "claude-opus-5-5",
   "date": "2026-12-18"

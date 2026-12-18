@@ -97,10 +97,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 15,
-            "max": 15
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -138,10 +138,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 60,
-            "max": 60
+            "min": 4,
+            "max": 4
           }
         }
       },
@@ -295,10 +295,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 15,
-            "max": 15
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -332,10 +332,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 30,
-            "max": 30
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -346,10 +346,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 30,
-            "max": 30
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -916,10 +916,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "작은술",
           "fixed": {
-            "min": 5,
-            "max": 5
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -930,10 +930,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 15,
-            "max": 15
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -944,10 +944,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 15,
-            "max": 15
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -958,10 +958,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "작은술",
           "fixed": {
-            "min": 5,
-            "max": 5
+            "min": 1,
+            "max": 1
           }
         }
       }
@@ -1035,387 +1035,6 @@
     "verification": {
       "cooked": false,
       "notes": "농림수산식품교육문화정보원 레시피 ID 145 변환(원문 2인분). 활동 시간은 원문 총시간으로 임시 표기. 단위 환산 일부는 AI 추정(unit_estimate). 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-145."
-    }
-  },
-  {
-    "combo_id": "M00146",
-    "version": 1,
-    "name": "곱창전골",
-    "status": "candidate",
-    "main_category": "쇠고기",
-    "cooking_type": "찌개",
-    "servings_basis": {
-      "adults": 2,
-      "children": 1
-    },
-    "time": {
-      "total_min": 60,
-      "active_min": 60,
-      "measured": false
-    },
-    "ingredients": [
-      {
-        "ingredient_id": "hr_3c136bdc8e",
-        "name": "쇠고기 곱창",
-        "role": "common",
-        "allergens": [
-          "쇠고기"
-        ],
-        "processed": false,
-        "amount": {
-          "unit": "g",
-          "fixed": {
-            "min": 300,
-            "max": 300
-          }
-        }
-      },
-      {
-        "ingredient_id": "hr_08205a89a4",
-        "name": "쇠고기 양",
-        "role": "common",
-        "allergens": [
-          "쇠고기"
-        ],
-        "processed": false,
-        "amount": {
-          "unit": "g",
-          "fixed": {
-            "min": 150,
-            "max": 150
-          }
-        }
-      },
-      {
-        "ingredient_id": "green_onion",
-        "name": "대파",
-        "role": "common",
-        "allergens": [],
-        "processed": false,
-        "amount": {
-          "unit": "뿌리",
-          "fixed": {
-            "min": 1,
-            "max": 1
-          }
-        }
-      },
-      {
-        "ingredient_id": "fs_7a83acced4",
-        "name": "마늘",
-        "role": "common",
-        "allergens": [],
-        "processed": true,
-        "amount": {
-          "unit": "g",
-          "fixed": {
-            "min": 6,
-            "max": 6
-          }
-        }
-      },
-      {
-        "ingredient_id": "fs_8f6841cb52",
-        "name": "생강",
-        "role": "common",
-        "allergens": [],
-        "processed": true,
-        "amount": {
-          "unit": "톨",
-          "fixed": {
-            "min": 1,
-            "max": 1
-          }
-        }
-      },
-      {
-        "ingredient_id": "water",
-        "name": "물",
-        "role": "common",
-        "allergens": [],
-        "processed": false,
-        "amount": {
-          "unit": "ml",
-          "fixed": {
-            "min": 1200,
-            "max": 1200
-          }
-        }
-      },
-      {
-        "ingredient_id": "carrot",
-        "name": "당근",
-        "role": "common",
-        "allergens": [],
-        "processed": false,
-        "amount": {
-          "unit": "g",
-          "fixed": {
-            "min": 50,
-            "max": 50
-          }
-        }
-      },
-      {
-        "ingredient_id": "cabbage",
-        "name": "양배추",
-        "role": "common",
-        "allergens": [],
-        "processed": false,
-        "amount": {
-          "unit": "g",
-          "fixed": {
-            "min": 100,
-            "max": 100
-          }
-        }
-      },
-      {
-        "ingredient_id": "onion",
-        "name": "양파",
-        "role": "common",
-        "allergens": [],
-        "processed": false,
-        "amount": {
-          "unit": "g",
-          "fixed": {
-            "min": 160,
-            "max": 160
-          }
-        }
-      },
-      {
-        "ingredient_id": "shiitake",
-        "name": "표고버섯",
-        "role": "common",
-        "allergens": [],
-        "processed": false,
-        "amount": {
-          "unit": "장",
-          "fixed": {
-            "min": 4,
-            "max": 4
-          }
-        }
-      },
-      {
-        "ingredient_id": "minari",
-        "name": "미나리",
-        "role": "common",
-        "allergens": [],
-        "processed": false,
-        "amount": {
-          "unit": "g",
-          "fixed": {
-            "min": 60,
-            "max": 60
-          }
-        }
-      },
-      {
-        "ingredient_id": "fs_4774d62c7c",
-        "name": "우동면",
-        "role": "common",
-        "allergens": [
-          "밀"
-        ],
-        "processed": true,
-        "amount": {
-          "unit": "g",
-          "fixed": {
-            "min": 100,
-            "max": 100
-          }
-        }
-      },
-      {
-        "ingredient_id": "crown_daisy",
-        "name": "쑥갓",
-        "role": "common",
-        "allergens": [],
-        "processed": false,
-        "amount": {
-          "unit": "적당량"
-        }
-      },
-      {
-        "ingredient_id": "salt",
-        "name": "소금",
-        "role": "common",
-        "allergens": [],
-        "processed": true,
-        "amount": {
-          "unit": "적당량"
-        }
-      },
-      {
-        "ingredient_id": "pepper",
-        "name": "후추",
-        "role": "common",
-        "allergens": [],
-        "processed": true,
-        "amount": {
-          "unit": "적당량"
-        }
-      },
-      {
-        "ingredient_id": "gochugaru",
-        "name": "고춧가루",
-        "role": "common",
-        "allergens": [],
-        "processed": true,
-        "amount": {
-          "unit": "큰술",
-          "fixed": {
-            "min": 1,
-            "max": 1
-          }
-        }
-      },
-      {
-        "ingredient_id": "gochujang",
-        "name": "고추장",
-        "role": "common",
-        "allergens": [
-          "대두",
-          "밀"
-        ],
-        "processed": true,
-        "amount": {
-          "unit": "g",
-          "fixed": {
-            "min": 15,
-            "max": 15
-          }
-        }
-      },
-      {
-        "ingredient_id": "fs_152e3c8c93",
-        "name": "간장",
-        "role": "common",
-        "allergens": [
-          "대두",
-          "밀"
-        ],
-        "processed": true,
-        "amount": {
-          "unit": "ml",
-          "fixed": {
-            "min": 15,
-            "max": 15
-          }
-        }
-      },
-      {
-        "ingredient_id": "fs_00ca01814f",
-        "name": "다진파",
-        "role": "common",
-        "allergens": [],
-        "processed": true,
-        "amount": {
-          "unit": "g",
-          "fixed": {
-            "min": 30,
-            "max": 30
-          }
-        }
-      },
-      {
-        "ingredient_id": "fs_1b56910e17",
-        "name": "밀가루",
-        "role": "common",
-        "allergens": [
-          "밀"
-        ],
-        "processed": true,
-        "amount": {
-          "unit": "적당량"
-        }
-      },
-      {
-        "ingredient_id": "fs_00dab71f9d",
-        "name": "굵은 소금",
-        "role": "common",
-        "allergens": [],
-        "processed": true,
-        "amount": {
-          "unit": "적당량"
-        }
-      }
-    ],
-    "common_steps": [
-      {
-        "no": 1,
-        "text": "곱창 겉에 붙어 있는 기름을 떼어 낸 뒤 굵은 소금으로 세게 주무른 뒤 속을 훑어 내리며 물로 씻는다.",
-        "minutes": 0
-      },
-      {
-        "no": 2,
-        "text": "양은 굵은 소금과 밀가루로 문질러 씻은 뒤 끓는 물에 넣었다 꺼내어 검은 껍질과 안쪽의 얇은 막을 벗겨 낸다.",
-        "minutes": 0,
-        "appliance": "가스레인지_인덕션"
-      },
-      {
-        "no": 3,
-        "text": "대파는 10cm 길이로 썰고 생강은 껍질을 벗긴 후 얇게 저민다. 냄비에 물을 넣고 양과 곱창을 끓이다가, 곱창과 양을 건져놓고 육수는 식혀 기름기를 걷어낸다.",
-        "minutes": 0,
-        "appliance": "가스레인지_인덕션"
-      },
-      {
-        "no": 4,
-        "text": "당근, 양배추, 양파는 채썬다. 표고버섯은 미지근한 물에 불린 뒤 기둥을 떼어내고 채썬다.",
-        "minutes": 0
-      },
-      {
-        "no": 5,
-        "text": "미나리는 다듬어 4cm 길이로 썬다.",
-        "minutes": 0
-      },
-      {
-        "no": 6,
-        "text": "곱창과 양은 한 입 크기로 썰어 놓는다. 분량의 양념을 섞어 양념장을 만든다. 함께 버무려 전골냄비 가운데에 담고 썰어 놓은 야채를 돌려 담는다.",
-        "minutes": 0
-      }
-    ],
-    "split": null,
-    "finishes": {
-      "adult": [],
-      "child": []
-    },
-    "child_tip": "다 익으면 아이 몫을 먼저 덜어 아이 그릇에 담아요",
-    "challenge_slot": {
-      "recognizable": true,
-      "options": []
-    },
-    "appliances": {
-      "required": [
-        "가스레인지_인덕션"
-      ]
-    },
-    "allergens": {
-      "contains": [
-        "대두",
-        "밀",
-        "쇠고기"
-      ],
-      "optional_adds": {},
-      "may_contain_via_processed": [
-        "fs_00ca01814f",
-        "fs_00dab71f9d",
-        "fs_152e3c8c93",
-        "fs_1b56910e17",
-        "fs_4774d62c7c",
-        "fs_7a83acced4",
-        "fs_8f6841cb52",
-        "gochugaru",
-        "gochujang",
-        "pepper",
-        "salt"
-      ]
-    },
-    "verification": {
-      "cooked": false,
-      "notes": "농림수산식품교육문화정보원 레시피 ID 146 변환(원문 2인분). 활동 시간은 원문 총시간으로 임시 표기. 단위 환산 일부는 AI 추정(unit_estimate). 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-146."
     }
   },
   {
@@ -1678,10 +1297,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 15,
-            "max": 15
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -1765,10 +1384,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 30,
-            "max": 30
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -1796,10 +1415,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 15,
-            "max": 15
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -1810,10 +1429,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 7.5,
-            "max": 7.5
+            "min": 0.5,
+            "max": 0.5
           }
         }
       },
@@ -1834,10 +1453,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "작은술",
           "fixed": {
-            "min": 5,
-            "max": 5
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -2026,10 +1645,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 45,
-            "max": 45
+            "min": 3,
+            "max": 3
           }
         }
       },
@@ -2290,10 +1909,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 15,
-            "max": 15
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -2304,10 +1923,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "작은술",
           "fixed": {
-            "min": 7.5,
-            "max": 7.5
+            "min": 1.5,
+            "max": 1.5
           }
         }
       },
@@ -2332,10 +1951,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 15,
-            "max": 15
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -2490,10 +2109,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 60,
-            "max": 60
+            "min": 4,
+            "max": 4
           }
         }
       },
@@ -2504,10 +2123,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 30,
-            "max": 30
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -2681,10 +2300,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 15,
-            "max": 15
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -2695,10 +2314,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 7.5,
-            "max": 7.5
+            "min": 0.5,
+            "max": 0.5
           }
         }
       },
@@ -2737,10 +2356,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 15,
-            "max": 15
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -2884,10 +2503,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 75,
-            "max": 75
+            "min": 5,
+            "max": 5
           }
         }
       },
@@ -2901,10 +2520,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 30,
-            "max": 30
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -2957,10 +2576,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 15,
-            "max": 15
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -3145,10 +2764,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 60,
-            "max": 60
+            "min": 4,
+            "max": 4
           }
         }
       },
@@ -3176,10 +2795,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 15,
-            "max": 15
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -3353,10 +2972,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "컵",
           "fixed": {
-            "min": 1600,
-            "max": 1600
+            "min": 8,
+            "max": 8
           }
         }
       },
@@ -3426,10 +3045,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 15,
-            "max": 15
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -3440,10 +3059,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 7.5,
-            "max": 7.5
+            "min": 0.5,
+            "max": 0.5
           }
         }
       },
@@ -3454,10 +3073,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "작은술",
           "fixed": {
-            "min": 10,
-            "max": 10
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -3468,10 +3087,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "작은술",
           "fixed": {
-            "min": 5,
-            "max": 5
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -3496,10 +3115,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "작은술",
           "fixed": {
-            "min": 5,
-            "max": 5
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -3854,10 +3473,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 30,
-            "max": 30
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -3868,10 +3487,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 30,
-            "max": 30
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -3885,10 +3504,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 75,
-            "max": 75
+            "min": 5,
+            "max": 5
           }
         }
       },
@@ -3899,10 +3518,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 30,
-            "max": 30
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -3913,10 +3532,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 15,
-            "max": 15
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -3941,10 +3560,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 30,
-            "max": 30
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -4741,10 +4360,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 60,
-            "max": 60
+            "min": 4,
+            "max": 4
           }
         }
       },
@@ -4964,10 +4583,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "작은술",
           "fixed": {
-            "min": 5,
-            "max": 5
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -5006,10 +4625,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "작은술",
           "fixed": {
-            "min": 2.5,
-            "max": 2.5
+            "min": 0.5,
+            "max": 0.5
           }
         }
       },
@@ -5034,10 +4653,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 0,
-            "max": 7.5
+            "min": 0.5,
+            "max": 0.5
           }
         },
         "optional": true
@@ -5250,10 +4869,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 45,
-            "max": 45
+            "min": 3,
+            "max": 3
           }
         }
       },
@@ -5278,10 +4897,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 7.5,
-            "max": 7.5
+            "min": 0.5,
+            "max": 0.5
           }
         }
       },
@@ -5504,10 +5123,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 15,
-            "max": 15
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -5521,10 +5140,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 45,
-            "max": 45
+            "min": 3,
+            "max": 3
           }
         }
       },
@@ -5535,10 +5154,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 15,
-            "max": 15
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -5636,279 +5255,6 @@
     "verification": {
       "cooked": false,
       "notes": "농림수산식품교육문화정보원 레시피 ID 64 변환(원문 4인분). 단위 환산 일부는 AI 추정(unit_estimate). 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-64."
-    }
-  },
-  {
-    "combo_id": "M00071",
-    "version": 1,
-    "name": "감자탕",
-    "status": "candidate",
-    "main_category": "돼지고기",
-    "cooking_type": "국",
-    "servings_basis": {
-      "adults": 2,
-      "children": 1
-    },
-    "time": {
-      "total_min": 60,
-      "active_min": 60,
-      "measured": false
-    },
-    "ingredients": [
-      {
-        "ingredient_id": "fs_68e53dd432",
-        "name": "돼지고기",
-        "role": "common",
-        "allergens": [
-          "돼지고기"
-        ],
-        "processed": true,
-        "amount": {
-          "unit": "g",
-          "fixed": {
-            "min": 1000,
-            "max": 1000
-          }
-        }
-      },
-      {
-        "ingredient_id": "potato",
-        "name": "감자",
-        "role": "common",
-        "allergens": [],
-        "processed": false,
-        "amount": {
-          "unit": "g",
-          "fixed": {
-            "min": 640,
-            "max": 640
-          }
-        }
-      },
-      {
-        "ingredient_id": "green_onion",
-        "name": "대파",
-        "role": "common",
-        "allergens": [],
-        "processed": false,
-        "amount": {
-          "unit": "뿌리",
-          "fixed": {
-            "min": 2,
-            "max": 2
-          }
-        }
-      },
-      {
-        "ingredient_id": "water",
-        "name": "물",
-        "role": "common",
-        "allergens": [],
-        "processed": false,
-        "amount": {
-          "unit": "ml",
-          "fixed": {
-            "min": 1200,
-            "max": 1200
-          }
-        }
-      },
-      {
-        "ingredient_id": "fs_7a83acced4",
-        "name": "마늘",
-        "role": "common",
-        "allergens": [],
-        "processed": true,
-        "amount": {
-          "unit": "g",
-          "fixed": {
-            "min": 12,
-            "max": 12
-          }
-        }
-      },
-      {
-        "ingredient_id": "fs_8f6841cb52",
-        "name": "생강",
-        "role": "common",
-        "allergens": [],
-        "processed": true,
-        "amount": {
-          "unit": "쪽",
-          "fixed": {
-            "min": 1,
-            "max": 1
-          }
-        }
-      },
-      {
-        "ingredient_id": "fs_152e3c8c93",
-        "name": "간장",
-        "role": "common",
-        "allergens": [
-          "대두",
-          "밀"
-        ],
-        "processed": true,
-        "amount": {
-          "unit": "g",
-          "fixed": {
-            "min": 15,
-            "max": 15
-          }
-        }
-      },
-      {
-        "ingredient_id": "gochugaru",
-        "name": "고춧가루",
-        "role": "common",
-        "allergens": [],
-        "processed": true,
-        "amount": {
-          "unit": "큰술",
-          "fixed": {
-            "min": 1,
-            "max": 1
-          }
-        }
-      },
-      {
-        "ingredient_id": "hr_803d2c6865",
-        "name": "술",
-        "role": "common",
-        "allergens": [],
-        "processed": true,
-        "amount": {
-          "unit": "ml",
-          "fixed": {
-            "min": 7.5,
-            "max": 7.5
-          }
-        }
-      },
-      {
-        "ingredient_id": "salt",
-        "name": "소금",
-        "role": "common",
-        "allergens": [],
-        "processed": true,
-        "amount": {
-          "unit": "적당량"
-        }
-      },
-      {
-        "ingredient_id": "fs_a305125e39",
-        "name": "후춧가루",
-        "role": "common",
-        "allergens": [],
-        "processed": true,
-        "amount": {
-          "unit": "적당량"
-        }
-      },
-      {
-        "ingredient_id": "hr_6aca64555a",
-        "name": "청정원 맛선생",
-        "role": "common",
-        "allergens": [
-          "대두",
-          "밀",
-          "새우",
-          "쇠고기",
-          "우유"
-        ],
-        "processed": true,
-        "amount": {
-          "unit": "적당량"
-        }
-      },
-      {
-        "ingredient_id": "fs_bb4cce714a",
-        "name": "들깨가루",
-        "role": "common",
-        "allergens": [],
-        "processed": true,
-        "amount": {
-          "unit": "적당량"
-        },
-        "optional": true
-      }
-    ],
-    "common_steps": [
-      {
-        "no": 1,
-        "text": "돼지등뼈는 큼직하게 토막내 하룻 밤 정도 찬물에 담갔다가 핏물이 빠지면 건진다.",
-        "minutes": 0
-      },
-      {
-        "no": 2,
-        "text": "냄비에 물을 넉넉히 붓고 돼지등뼈를 넣어 끓이다가 도중에 물을 한 번 따라버리고 다시 물을 부어 끓인다.",
-        "minutes": 0,
-        "appliance": "가스레인지_인덕션"
-      },
-      {
-        "no": 3,
-        "text": "감자는 껍질을 벗긴 뒤 2등분하여 냉수에 담갔다가 건져 물기를 빼놓는다.",
-        "minutes": 0
-      },
-      {
-        "no": 4,
-        "text": "굵은 파는 길이대로 길게 자르고 마늘, 생강은 곱게 다진다.",
-        "minutes": 0
-      },
-      {
-        "no": 5,
-        "text": "냄비에 물을 넉넉히 붓고 손질해 놓은 감자를 넣어 삶는다. 너무 푹 익지 않았을 때 체에 밭쳐 건져낸다.",
-        "minutes": 0,
-        "appliance": "가스레인지_인덕션"
-      },
-      {
-        "no": 6,
-        "text": "청정원 맛선생을 비롯한 분량의 양념장을 넣어 양념을 준비한다.",
-        "minutes": 0
-      }
-    ],
-    "split": null,
-    "finishes": {
-      "adult": [],
-      "child": []
-    },
-    "child_tip": "다 익으면 아이 몫을 먼저 덜어 아이 그릇에 담아요",
-    "challenge_slot": {
-      "recognizable": true,
-      "options": []
-    },
-    "appliances": {
-      "required": [
-        "가스레인지_인덕션"
-      ]
-    },
-    "allergens": {
-      "contains": [
-        "대두",
-        "돼지고기",
-        "밀",
-        "새우",
-        "쇠고기",
-        "우유"
-      ],
-      "optional_adds": {},
-      "may_contain_via_processed": [
-        "fs_152e3c8c93",
-        "fs_68e53dd432",
-        "fs_7a83acced4",
-        "fs_8f6841cb52",
-        "fs_a305125e39",
-        "fs_bb4cce714a",
-        "gochugaru",
-        "hr_6aca64555a",
-        "hr_803d2c6865",
-        "salt"
-      ]
-    },
-    "verification": {
-      "cooked": false,
-      "notes": "농림수산식품교육문화정보원 레시피 ID 71 변환(원문 4인분). 단위 환산 일부는 AI 추정(unit_estimate). 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-71."
     }
   },
   {
@@ -6211,10 +5557,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 45,
-            "max": 45
+            "min": 3,
+            "max": 3
           }
         }
       },
@@ -6253,10 +5599,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "작은술",
           "fixed": {
-            "min": 5,
-            "max": 5
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -6452,45 +5798,6 @@
         "amount": {
           "unit": "적당량"
         }
-      },
-      {
-        "ingredient_id": "hr_d6be171fbc",
-        "name": "흰콩",
-        "role": "common",
-        "allergens": [
-          "대두"
-        ],
-        "processed": false,
-        "amount": {
-          "unit": "적당량"
-        },
-        "optional": true
-      },
-      {
-        "ingredient_id": "hr_2788acca6b",
-        "name": "밤콩",
-        "role": "common",
-        "allergens": [
-          "대두"
-        ],
-        "processed": false,
-        "amount": {
-          "unit": "적당량"
-        },
-        "optional": true
-      },
-      {
-        "ingredient_id": "hr_67440efc98",
-        "name": "푸른콩",
-        "role": "common",
-        "allergens": [
-          "대두"
-        ],
-        "processed": false,
-        "amount": {
-          "unit": "적당량"
-        },
-        "optional": true
       }
     ],
     "common_steps": [
@@ -6865,10 +6172,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 30,
-            "max": 30
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -6896,10 +6203,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 45,
-            "max": 45
+            "min": 3,
+            "max": 3
           }
         }
       },
@@ -6910,10 +6217,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 15,
-            "max": 15
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -6924,10 +6231,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 15,
-            "max": 15
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -6938,10 +6245,10 @@
         "allergens": [],
         "processed": false,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 75,
-            "max": 75
+            "min": 5,
+            "max": 5
           }
         }
       }
@@ -6949,7 +6256,7 @@
     "common_steps": [
       {
         "no": 1,
-        "text": "연근은 씻어 위 아래는 잘라내고 껍질을 두껍게 벗겨내 5cm 두께로 통썰기한다.",
+        "text": "연근은 씻어 위 아래는 잘라내고 껍질을 두껍게 벗겨내 통썰기한다.",
         "minutes": 0
       },
       {
@@ -7008,244 +6315,6 @@
     "verification": {
       "cooked": false,
       "notes": "농림수산식품교육문화정보원 레시피 ID 93 변환(원문 4인분). 단위 환산 일부는 AI 추정(unit_estimate). 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-93."
-    }
-  },
-  {
-    "combo_id": "M00094",
-    "version": 1,
-    "name": "해물파전",
-    "status": "candidate",
-    "main_category": "해산물",
-    "cooking_type": "구이",
-    "servings_basis": {
-      "adults": 2,
-      "children": 1
-    },
-    "time": {
-      "total_min": 40,
-      "active_min": 40,
-      "measured": false
-    },
-    "ingredients": [
-      {
-        "ingredient_id": "fs_4e3319d7ac",
-        "name": "실파",
-        "role": "common",
-        "allergens": [],
-        "processed": true,
-        "amount": {
-          "unit": "단",
-          "fixed": {
-            "min": 1,
-            "max": 1
-          }
-        }
-      },
-      {
-        "ingredient_id": "fs_566e86a7a7",
-        "name": "굴",
-        "role": "common",
-        "allergens": [
-          "굴",
-          "조개류"
-        ],
-        "processed": true,
-        "amount": {
-          "unit": "컵",
-          "fixed": {
-            "min": 0.5,
-            "max": 0.5
-          }
-        }
-      },
-      {
-        "ingredient_id": "fs_ea463ad41b",
-        "name": "홍합",
-        "role": "common",
-        "allergens": [
-          "조개류",
-          "홍합"
-        ],
-        "processed": true,
-        "amount": {
-          "unit": "컵",
-          "fixed": {
-            "min": 0.5,
-            "max": 0.5
-          }
-        }
-      },
-      {
-        "ingredient_id": "fs_c645a2a7e0",
-        "name": "조갯살",
-        "role": "common",
-        "allergens": [
-          "조개류"
-        ],
-        "processed": true,
-        "amount": {
-          "unit": "컵",
-          "fixed": {
-            "min": 0.5,
-            "max": 0.5
-          }
-        }
-      },
-      {
-        "ingredient_id": "fs_1b56910e17",
-        "name": "밀가루",
-        "role": "common",
-        "allergens": [
-          "밀"
-        ],
-        "processed": true,
-        "amount": {
-          "unit": "컵",
-          "fixed": {
-            "min": 1,
-            "max": 1
-          }
-        }
-      },
-      {
-        "ingredient_id": "fs_01622928ec",
-        "name": "계란",
-        "role": "common",
-        "allergens": [
-          "알류"
-        ],
-        "processed": true,
-        "amount": {
-          "unit": "개",
-          "fixed": {
-            "min": 2,
-            "max": 2
-          }
-        }
-      },
-      {
-        "ingredient_id": "oil",
-        "name": "식용유",
-        "role": "common",
-        "allergens": [],
-        "processed": true,
-        "amount": {
-          "unit": "적당량"
-        }
-      },
-      {
-        "ingredient_id": "salt",
-        "name": "소금",
-        "role": "common",
-        "allergens": [],
-        "processed": true,
-        "amount": {
-          "unit": "적당량"
-        }
-      },
-      {
-        "ingredient_id": "fs_99585df0fb",
-        "name": "멥쌀",
-        "role": "common",
-        "allergens": [],
-        "processed": true,
-        "amount": {
-          "unit": "컵",
-          "fixed": {
-            "min": 1,
-            "max": 1
-          }
-        }
-      },
-      {
-        "ingredient_id": "water",
-        "name": "물",
-        "role": "common",
-        "allergens": [],
-        "processed": false,
-        "amount": {
-          "unit": "ml",
-          "fixed": {
-            "min": 400,
-            "max": 400
-          }
-        }
-      }
-    ],
-    "common_steps": [
-      {
-        "no": 1,
-        "text": "실파는 깨끗이 손질한 후 가지런히 모아잡고 길이로 반을 자른다. 뿌리는 칼등으로 두드린다.",
-        "minutes": 0
-      },
-      {
-        "no": 2,
-        "text": "굴과 홍합, 조갯살은 연한 소금물에 씻어 물기를 뺀 후 굵게 다진다.",
-        "minutes": 0
-      },
-      {
-        "no": 3,
-        "text": "멥쌀은 불려서 물1컵을 붓고 곱게 갈아 밀가루와 물1컵을 부어 훌훌하게 반죽하고 소금으로 간한다.",
-        "minutes": 0
-      },
-      {
-        "no": 4,
-        "text": "실파는 한줌씩 쥐어 반죽에 담갔다가 기름두른 팬에 가지런히 놓는다.",
-        "minutes": 0,
-        "appliance": "가스레인지_인덕션"
-      },
-      {
-        "no": 5,
-        "text": "그 위에 해물을 펴서 고루 얹는다.",
-        "minutes": 0,
-        "appliance": "가스레인지_인덕션"
-      },
-      {
-        "no": 6,
-        "text": "밑이 노릇하게 되면 푼 달걀을 위에 끼얹은 후 뒤집는다.",
-        "minutes": 0,
-        "appliance": "가스레인지_인덕션"
-      }
-    ],
-    "split": null,
-    "finishes": {
-      "adult": [],
-      "child": []
-    },
-    "child_tip": "완성한 전은 아이가 집기 편한 크기로 나눠요.",
-    "challenge_slot": {
-      "recognizable": true,
-      "options": []
-    },
-    "appliances": {
-      "required": [
-        "가스레인지_인덕션"
-      ]
-    },
-    "allergens": {
-      "contains": [
-        "조개류",
-        "굴",
-        "홍합",
-        "밀",
-        "알류"
-      ],
-      "optional_adds": {},
-      "may_contain_via_processed": [
-        "fs_01622928ec",
-        "fs_1b56910e17",
-        "fs_4e3319d7ac",
-        "fs_566e86a7a7",
-        "fs_99585df0fb",
-        "fs_c645a2a7e0",
-        "fs_ea463ad41b",
-        "oil",
-        "salt"
-      ]
-    },
-    "verification": {
-      "cooked": false,
-      "notes": "농림수산식품교육문화정보원 레시피 ID 94 변환(원문 4인분). 단위 환산 일부는 AI 추정(unit_estimate). 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-94."
     }
   },
   {
@@ -7354,10 +6423,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 30,
-            "max": 30
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -7507,10 +6576,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 45,
-            "max": 45
+            "min": 3,
+            "max": 3
           }
         }
       },
@@ -7524,10 +6593,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 45,
-            "max": 45
+            "min": 3,
+            "max": 3
           }
         }
       },
@@ -7538,10 +6607,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 15,
-            "max": 15
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -7552,10 +6621,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 15,
-            "max": 15
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -7733,10 +6802,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 15,
-            "max": 15
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -7747,10 +6816,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "작은술",
           "fixed": {
-            "min": 5,
-            "max": 5
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -7771,10 +6840,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 45,
-            "max": 45
+            "min": 3,
+            "max": 3
           }
         }
       }
@@ -7902,10 +6971,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 15.0,
-            "max": 15.0
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -7933,10 +7002,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 45.0,
-            "max": 45.0
+            "min": 3,
+            "max": 3
           }
         }
       },
@@ -7947,10 +7016,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 30.0,
-            "max": 30.0
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -7961,10 +7030,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 45.0,
-            "max": 45.0
+            "min": 3,
+            "max": 3
           }
         }
       },
@@ -7975,10 +7044,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 45.0,
-            "max": 45.0
+            "min": 3,
+            "max": 3
           }
         }
       },
@@ -7989,10 +7058,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 30.0,
-            "max": 30.0
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -8102,10 +7171,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 60.0,
-            "max": 60.0
+            "min": 4,
+            "max": 4
           }
         }
       },
@@ -8329,10 +7398,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 30.0,
-            "max": 30.0
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -8346,10 +7415,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 60.0,
-            "max": 60.0
+            "min": 4,
+            "max": 4
           }
         }
       },
@@ -8374,10 +7443,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 15.0,
-            "max": 15.0
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -8388,10 +7457,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "작은술",
           "fixed": {
-            "min": 5.0,
-            "max": 5.0
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -8415,10 +7484,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "작은술",
           "fixed": {
-            "min": 2.5,
-            "max": 2.5
+            "min": 0.5,
+            "max": 0.5
           }
         }
       },
@@ -8429,10 +7498,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "작은술",
           "fixed": {
-            "min": 2.5,
-            "max": 2.5
+            "min": 0.5,
+            "max": 0.5
           }
         }
       },
@@ -8443,10 +7512,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "작은술",
           "fixed": {
-            "min": 2.5,
-            "max": 2.5
+            "min": 0.5,
+            "max": 0.5
           }
         }
       },
@@ -8610,10 +7679,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 30.0,
-            "max": 30.0
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -8624,10 +7693,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 30.0,
-            "max": 30.0
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -8658,10 +7727,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "작은술",
           "fixed": {
-            "min": 2.5,
-            "max": 2.5
+            "min": 0.5,
+            "max": 0.5
           }
         }
       },
@@ -8692,10 +7761,10 @@
         "allergens": [],
         "processed": false,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 45.0,
-            "max": 45.0
+            "min": 3,
+            "max": 3
           }
         }
       },
@@ -8895,10 +7964,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 30.0,
-            "max": 30.0
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -8923,10 +7992,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 30.0,
-            "max": 30.0
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -8940,10 +8009,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 30.0,
-            "max": 30.0
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -8968,10 +8037,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 15.0,
-            "max": 15.0
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -9121,10 +8190,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 37.5,
-            "max": 37.5
+            "min": 2.5,
+            "max": 2.5
           }
         }
       },
@@ -9175,10 +8244,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 7.5,
-            "max": 7.5
+            "min": 0.5,
+            "max": 0.5
           }
         }
       },
@@ -9557,10 +8626,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 30.0,
-            "max": 30.0
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -9571,10 +8640,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 15.0,
-            "max": 15.0
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -9605,10 +8674,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "작은술",
           "fixed": {
-            "min": 1.25,
-            "max": 1.25
+            "min": 0.25,
+            "max": 0.25
           }
         }
       },
@@ -9636,18 +8705,6 @@
           "새우",
           "쇠고기",
           "우유"
-        ],
-        "processed": true,
-        "amount": {
-          "unit": "적당량"
-        }
-      },
-      {
-        "ingredient_id": "fs_7d680dc67a",
-        "name": "새우",
-        "role": "common",
-        "allergens": [
-          "새우"
         ],
         "processed": true,
         "amount": {
@@ -9724,7 +8781,6 @@
       "may_contain_via_processed": [
         "fs_00ca01814f",
         "fs_01622928ec",
-        "fs_7d680dc67a",
         "fs_a305125e39",
         "fs_cad4955b26",
         "hr_6fc78db26d",
@@ -9790,10 +8846,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 22.5,
-            "max": 22.5
+            "min": 1.5,
+            "max": 1.5
           }
         }
       },
@@ -9804,10 +8860,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 25.0,
-            "max": 25.0
+            "min": 1.67,
+            "max": 1.67
           }
         }
       },
@@ -9838,10 +8894,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "작은술",
           "fixed": {
-            "min": 5.0,
-            "max": 5.0
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -9852,10 +8908,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "작은술",
           "fixed": {
-            "min": 2.5,
-            "max": 2.5
+            "min": 0.5,
+            "max": 0.5
           }
         }
       },
@@ -10025,10 +9081,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 3.75,
-            "max": 3.75
+            "min": 0.25,
+            "max": 0.25
           }
         }
       },
@@ -10039,10 +9095,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 7.5,
-            "max": 7.5
+            "min": 0.5,
+            "max": 0.5
           }
         }
       },
@@ -10073,10 +9129,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 15,
-            "max": 15
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -10178,257 +9234,6 @@
     }
   },
   {
-    "combo_id": "M00399",
-    "version": 1,
-    "name": "참치김치찌개",
-    "status": "candidate",
-    "main_category": "해산물",
-    "cooking_type": "찌개",
-    "servings_basis": {
-      "adults": 2,
-      "children": 1
-    },
-    "time": {
-      "total_min": 30,
-      "active_min": 30,
-      "measured": false
-    },
-    "ingredients": [
-      {
-        "ingredient_id": "fs_b933922e49",
-        "name": "김치",
-        "role": "common",
-        "allergens": [
-          "새우"
-        ],
-        "processed": true,
-        "amount": {
-          "unit": "포기",
-          "fixed": {
-            "min": 0.25,
-            "max": 0.25
-          }
-        }
-      },
-      {
-        "ingredient_id": "fs_b6555d8ecf",
-        "name": "참치",
-        "role": "common",
-        "allergens": [
-          "대두"
-        ],
-        "processed": true,
-        "amount": {
-          "unit": "캔",
-          "fixed": {
-            "min": 1,
-            "max": 1
-          }
-        }
-      },
-      {
-        "ingredient_id": "onion",
-        "name": "양파",
-        "role": "common",
-        "allergens": [],
-        "processed": false,
-        "amount": {
-          "unit": "g",
-          "fixed": {
-            "min": 80,
-            "max": 80
-          }
-        }
-      },
-      {
-        "ingredient_id": "green_onion",
-        "name": "대파",
-        "role": "common",
-        "allergens": [],
-        "processed": false,
-        "amount": {
-          "unit": "뿌리",
-          "fixed": {
-            "min": 1,
-            "max": 1
-          }
-        }
-      },
-      {
-        "ingredient_id": "fs_d27663cb37",
-        "name": "홍고추",
-        "role": "common",
-        "allergens": [],
-        "processed": true,
-        "amount": {
-          "unit": "g",
-          "fixed": {
-            "min": 5,
-            "max": 5
-          }
-        }
-      },
-      {
-        "ingredient_id": "enoki",
-        "name": "팽이버섯",
-        "role": "common",
-        "allergens": [],
-        "processed": false,
-        "amount": {
-          "unit": "봉지",
-          "fixed": {
-            "min": 0.5,
-            "max": 0.5
-          }
-        }
-      },
-      {
-        "ingredient_id": "tofu",
-        "name": "두부",
-        "role": "common",
-        "allergens": [
-          "대두"
-        ],
-        "processed": true,
-        "amount": {
-          "unit": "모",
-          "fixed": {
-            "min": 0.25,
-            "max": 0.25
-          }
-        }
-      },
-      {
-        "ingredient_id": "gochugaru",
-        "name": "고춧가루",
-        "role": "common",
-        "allergens": [],
-        "processed": true,
-        "amount": {
-          "unit": "작은술",
-          "fixed": {
-            "min": 1,
-            "max": 1
-          }
-        }
-      },
-      {
-        "ingredient_id": "salt",
-        "name": "소금",
-        "role": "common",
-        "allergens": [],
-        "processed": true,
-        "amount": {
-          "unit": "적당량"
-        }
-      },
-      {
-        "ingredient_id": "sesame_oil",
-        "name": "참기름",
-        "role": "common",
-        "allergens": [],
-        "processed": true,
-        "amount": {
-          "unit": "적당량"
-        }
-      },
-      {
-        "ingredient_id": "fs_1cceba0f0f",
-        "name": "청고추",
-        "role": "common",
-        "allergens": [],
-        "processed": true,
-        "amount": {
-          "unit": "개",
-          "fixed": {
-            "min": 0.5,
-            "max": 0.5
-          }
-        }
-      },
-      {
-        "ingredient_id": "water",
-        "name": "물",
-        "role": "common",
-        "allergens": [],
-        "processed": false,
-        "amount": {
-          "unit": "적당량"
-        }
-      }
-    ],
-    "common_steps": [
-      {
-        "no": 1,
-        "text": "김치는 속을 털어내고 4cm 길이 정도로 썬다.",
-        "minutes": 0
-      },
-      {
-        "no": 2,
-        "text": "참치는 체에 밭쳐 기름기를 제거한다.",
-        "minutes": 0
-      },
-      {
-        "no": 3,
-        "text": "양파, 대파, 홍고추, 청고추는 적당하게 어슷썬다.",
-        "minutes": 0
-      },
-      {
-        "no": 4,
-        "text": "두부는 0.5cm 두께로 져며낸다.",
-        "minutes": 0
-      },
-      {
-        "no": 5,
-        "text": "냄비에 참기름을 두르고 김치, 양파를 볶다가 물을 넣는다.",
-        "minutes": 0,
-        "appliance": "가스레인지_인덕션"
-      },
-      {
-        "no": 6,
-        "text": "⑤가 한소끔 끓으면 참치를 넣어준다.",
-        "minutes": 0,
-        "appliance": "가스레인지_인덕션"
-      }
-    ],
-    "split": null,
-    "finishes": {
-      "adult": [],
-      "child": []
-    },
-    "child_tip": "다 익으면 아이 몫을 먼저 덜어 아이 그릇에 담아요",
-    "challenge_slot": {
-      "recognizable": true,
-      "options": []
-    },
-    "appliances": {
-      "required": [
-        "가스레인지_인덕션"
-      ]
-    },
-    "allergens": {
-      "contains": [
-        "대두",
-        "새우"
-      ],
-      "optional_adds": {},
-      "may_contain_via_processed": [
-        "fs_1cceba0f0f",
-        "fs_b6555d8ecf",
-        "fs_b933922e49",
-        "fs_d27663cb37",
-        "gochugaru",
-        "salt",
-        "sesame_oil",
-        "tofu"
-      ]
-    },
-    "verification": {
-      "cooked": false,
-      "notes": "농림수산식품교육문화정보원 레시피 ID 399 변환(원문 2인분). 단위 환산 일부는 AI 추정(unit_estimate). 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-399."
-    }
-  },
-  {
     "combo_id": "M00407",
     "version": 1,
     "name": "돼지불고기",
@@ -10471,10 +9276,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 30.0,
-            "max": 30.0
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -10502,10 +9307,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 7.5,
-            "max": 7.5
+            "min": 0.5,
+            "max": 0.5
           }
         }
       },
@@ -10550,10 +9355,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 7.5,
-            "max": 7.5
+            "min": 0.5,
+            "max": 0.5
           }
         }
       },
@@ -10564,10 +9369,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "작은술",
           "fixed": {
-            "min": 5.0,
-            "max": 5.0
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -10778,10 +9583,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 30.0,
-            "max": 30.0
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -10792,10 +9597,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 15.0,
-            "max": 15.0
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -10806,10 +9611,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 10.0,
-            "max": 10.0
+            "min": 0.67,
+            "max": 0.67
           }
         }
       },
@@ -10973,10 +9778,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "컵",
           "fixed": {
-            "min": 400.0,
-            "max": 400.0
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -10987,10 +9792,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 15.0,
-            "max": 15.0
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -11001,10 +9806,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 15.0,
-            "max": 15.0
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -11018,10 +9823,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 15.0,
-            "max": 15.0
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -11035,10 +9840,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 15.0,
-            "max": 15.0
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -11063,10 +9868,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 15.0,
-            "max": 15.0
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -11091,10 +9896,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 30.0,
-            "max": 30.0
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -11327,10 +10132,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 30.0,
-            "max": 30.0
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -11369,10 +10174,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 15.0,
-            "max": 15.0
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -11383,10 +10188,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 30.0,
-            "max": 30.0
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -11397,10 +10202,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "작은술",
           "fixed": {
-            "min": 10.0,
-            "max": 10.0
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -11411,10 +10216,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 15.0,
-            "max": 15.0
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -11425,10 +10230,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 15.0,
-            "max": 15.0
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -11442,10 +10247,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 30.0,
-            "max": 30.0
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -11576,10 +10381,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "작은술",
           "fixed": {
-            "min": 5.0,
-            "max": 5.0
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -11843,10 +10648,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 15.0,
-            "max": 15.0
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -11857,10 +10662,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "작은술",
           "fixed": {
-            "min": 10.0,
-            "max": 10.0
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -11871,10 +10676,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 15.0,
-            "max": 15.0
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -11885,10 +10690,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 15.0,
-            "max": 15.0
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -11902,10 +10707,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "작은술",
           "fixed": {
-            "min": 10.0,
-            "max": 10.0
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -11939,10 +10744,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 30.0,
-            "max": 30.0
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -11953,10 +10758,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 30.0,
-            "max": 30.0
+            "min": 2,
+            "max": 2
           }
         }
       }
@@ -12183,10 +10988,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "작은술",
           "fixed": {
-            "min": 5.0,
-            "max": 5.0
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -12358,10 +11163,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "작은술",
           "fixed": {
-            "min": 10.0,
-            "max": 10.0
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -12590,10 +11395,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 45.0,
-            "max": 45.0
+            "min": 3,
+            "max": 3
           }
         }
       },
@@ -12734,10 +11539,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "작은술",
           "fixed": {
-            "min": 5.0,
-            "max": 5.0
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -12752,10 +11557,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 60.0,
-            "max": 60.0
+            "min": 4,
+            "max": 4
           }
         }
       },
@@ -12981,10 +11786,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 30.0,
-            "max": 30.0
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -12995,10 +11800,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 60.0,
-            "max": 60.0
+            "min": 4,
+            "max": 4
           }
         }
       },
@@ -13009,10 +11814,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 15.0,
-            "max": 15.0
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -13026,10 +11831,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "작은술",
           "fixed": {
-            "min": 5.0,
-            "max": 5.0
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -13050,10 +11855,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "작은술",
           "fixed": {
-            "min": 5.0,
-            "max": 5.0
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -13064,10 +11869,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "작은술",
           "fixed": {
-            "min": 5.0,
-            "max": 5.0
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -13245,10 +12050,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "작은술",
           "fixed": {
-            "min": 10.0,
-            "max": 10.0
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -13259,10 +12064,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 45.0,
-            "max": 45.0
+            "min": 3,
+            "max": 3
           }
         }
       },
@@ -13273,10 +12078,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 45.0,
-            "max": 45.0
+            "min": 3,
+            "max": 3
           }
         }
       },
@@ -13300,10 +12105,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "작은술",
           "fixed": {
-            "min": 2.5,
-            "max": 2.5
+            "min": 0.5,
+            "max": 0.5
           }
         }
       },
@@ -13317,10 +12122,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "작은술",
           "fixed": {
-            "min": 7.5,
-            "max": 7.5
+            "min": 1.5,
+            "max": 1.5
           }
         }
       },
@@ -13331,10 +12136,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 7.5,
-            "max": 7.5
+            "min": 0.5,
+            "max": 0.5
           }
         }
       },
@@ -13345,10 +12150,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "작은술",
           "fixed": {
-            "min": 5.0,
-            "max": 5.0
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -13359,10 +12164,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 30.0,
-            "max": 30.0
+            "min": 2,
+            "max": 2
           }
         }
       },
@@ -13373,10 +12178,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 15.0,
-            "max": 15.0
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -13387,10 +12192,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 15.0,
-            "max": 15.0
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -13401,10 +12206,10 @@
         "allergens": [],
         "processed": false,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 45.0,
-            "max": 45.0
+            "min": 3,
+            "max": 3
           }
         }
       },
@@ -13574,10 +12379,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 15.0,
-            "max": 15.0
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -13591,10 +12396,10 @@
         ],
         "processed": true,
         "amount": {
-          "unit": "ml",
+          "unit": "큰술",
           "fixed": {
-            "min": 7.5,
-            "max": 7.5
+            "min": 0.5,
+            "max": 0.5
           }
         }
       },
@@ -13619,10 +12424,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 15.0,
-            "max": 15.0
+            "min": 1,
+            "max": 1
           }
         }
       },
@@ -13647,10 +12452,10 @@
         "allergens": [],
         "processed": true,
         "amount": {
-          "unit": "g",
+          "unit": "큰술",
           "fixed": {
-            "min": 15.0,
-            "max": 15.0
+            "min": 1,
+            "max": 1
           }
         }
       }

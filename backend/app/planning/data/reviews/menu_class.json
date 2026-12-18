@@ -30198,7 +30198,7 @@
  {
   "combo_id": "M00004",
   "version": 1,
-  "content_sha256": "sha256:b7b2a63d5e4a26df9a24bc21ebf1088df3848be704ec4bf31c30490a84cdb688",
+  "content_sha256": "sha256:cab3d64f2536ed0d5f32dcb2b3f7dc449b8d0fdd17aea87a70bbee65653aaf78",
   "method": "ai_estimate",
   "model": "gpt-6.2-sol",
   "date": "2026-12-18",
@@ -30226,7 +30226,7 @@
  {
   "combo_id": "M00021",
   "version": 1,
-  "content_sha256": "sha256:1fa2dbe6ee116bd4ea381667ecf82bdfdafbf0a9c1588cd43643ca932cd6c55f",
+  "content_sha256": "sha256:046de3a06d63000edf48417f052373910bc876d0e99666c4dbacd5e3016970e3",
   "method": "ai_estimate",
   "model": "gpt-6.2-sol",
   "date": "2026-12-18",
@@ -30296,7 +30296,7 @@
  {
   "combo_id": "M00145",
   "version": 1,
-  "content_sha256": "sha256:e15ff7bf3245c1eff615f7010d2c5dc874c6a4ccdebd96a9322880625b3c971b",
+  "content_sha256": "sha256:d68283cf285f2a28cb26e9717cdb27800b0f082ae37b04074899a8e0e6dfed7e",
   "method": "ai_estimate",
   "model": "gpt-6.2-sol",
   "date": "2026-12-18",
@@ -30346,63 +30346,6 @@
   "main_ingredient_id": "fs_e4ac4b2e5a"
  },
  {
-  "combo_id": "M00146",
-  "version": 1,
-  "content_sha256": "sha256:d7d50b8a165bfb5c3cc29223c1e31e6afdb89a97b718a972a1b3eb9979a7a214",
-  "method": "ai_estimate",
-  "model": "gpt-6.2-sol",
-  "date": "2026-12-18",
-  "source_category": "국&찌개",
-  "cuisine": "한식",
-  "vegetables": [
-   {
-    "ingredient_id": "green_onion",
-    "form": "cut",
-    "position": "mixed",
-    "step": 3
-   },
-   {
-    "ingredient_id": "carrot",
-    "form": "cut",
-    "position": "mixed",
-    "step": 4
-   },
-   {
-    "ingredient_id": "cabbage",
-    "form": "cut",
-    "position": "mixed",
-    "step": 4
-   },
-   {
-    "ingredient_id": "onion",
-    "form": "cut",
-    "position": "mixed",
-    "step": 4
-   },
-   {
-    "ingredient_id": "shiitake",
-    "form": "cut",
-    "position": "mixed",
-    "step": 4
-   },
-   {
-    "ingredient_id": "minari",
-    "form": "cut",
-    "position": "mixed",
-    "step": 5
-   },
-   {
-    "ingredient_id": "crown_daisy",
-    "form": "whole",
-    "position": "mixed",
-    "step": 6
-   }
-  ],
-  "stock_only_ids": [],
-  "alcohol_ids": [],
-  "choking_ids": []
- },
- {
   "combo_id": "M00133",
   "version": 1,
   "content_sha256": "sha256:36f8f8f66d42633d5cc0b6ef1062a929f870cc54d8049140b4d8cc6215181990",
@@ -30433,7 +30376,7 @@
  {
   "combo_id": "M00113",
   "version": 1,
-  "content_sha256": "sha256:85239b91e888a17519d9f4e2af199eceaa641b696778e8ae446ffdcab7e929f8",
+  "content_sha256": "sha256:d4067bca09222fe44595225fe36c2d360bd740506550e192813598dccd21027a",
   "method": "ai_estimate",
   "model": "gpt-6.2-sol",
   "date": "2026-12-18",
@@ -30479,7 +30422,7 @@
  {
   "combo_id": "M00009",
   "version": 1,
-  "content_sha256": "sha256:cb92ad7a330b3d22bd026db8d6db5514569c6c8bf2fb4ba196c7c57f5a4d37ce",
+  "content_sha256": "sha256:7e84ded97f4ab8d8394613181fc4ab06f0ee96e5d07a2e033a4df8c5db10d956",
   "method": "ai_estimate",
   "model": "gpt-6.2-sol",
   "date": "2026-12-18",
@@ -30528,7 +30471,7 @@
  {
   "combo_id": "M00035",
   "version": 1,
-  "content_sha256": "sha256:368700fcb945a03d3242037361b1f759314a2c428eb56fc10bc37f370d5fceb1",
+  "content_sha256": "sha256:fd8d69246915147799281e5639e25edc36feb69654a96900d79c7ab4425a5c41",
   "method": "ai_estimate",
   "model": "gpt-6.2-sol",
   "date": "2026-12-18",
@@ -30567,7 +30510,7 @@
  {
   "combo_id": "M00036",
   "version": 1,
-  "content_sha256": "sha256:d4ffe19782c346b6a06fbf1b615c43d7d254605bfbafa93341217d657239924c",
+  "content_sha256": "sha256:5bb75f41cf18db7ea27dadf9598d055eeb421a8ca25c52dca3caa7e3031f7a05",
   "method": "ai_estimate",
   "model": "gpt-6.2-sol",
   "date": "2026-12-18",
@@ -30588,7 +30531,7 @@
  {
   "combo_id": "M00114",
   "version": 1,
-  "content_sha256": "sha256:854330ae4b5438c4a587a4d69a5ab3312110d2b2e9801d2d0f27182bc705c9b1",
+  "content_sha256": "sha256:e7c63309bbb5f86a1846997941c665ced4a6f5a1676d50e42d445b4ec8f49541",
   "method": "ai_estimate",
   "model": "gpt-6.2-sol",
   "date": "2026-12-18",
@@ -30616,7 +30559,7 @@
  {
   "combo_id": "M00040",
   "version": 1,
-  "content_sha256": "sha256:7c15a09b808b5b0520017265d501b19191cf1ac886ebd4cdc967322513bb6f82",
+  "content_sha256": "sha256:db1249d55e15a3f5b52992f6b329c263545234d0ae05e482fa041eb6856be757",
   "method": "ai_estimate",
   "model": "gpt-6.2-sol",
   "date": "2026-12-18",
@@ -30644,7 +30587,7 @@
  {
   "combo_id": "M00038",
   "version": 1,
-  "content_sha256": "sha256:ad3a1ba3f2a082c0c019be88bdaba5ea1411d9452129f5470596b7d3316eab19",
+  "content_sha256": "sha256:d24996ec142552b7613563d1d5bb3457db8e24ae038be3286b77e7dde5240090",
   "method": "ai_estimate",
   "model": "gpt-6.2-sol",
   "date": "2026-12-18",
@@ -30674,7 +30617,7 @@
  {
   "combo_id": "M00169",
   "version": 1,
-  "content_sha256": "sha256:9b376f672099527d74fc365185ca20a4f0d21a3d715ab4236ab0e994438088fe",
+  "content_sha256": "sha256:5e908477e86ab676fb00ae526a33f8247efa07c285dbab70cda0ab955387d008",
   "method": "ai_estimate",
   "model": "gpt-6.2-sol",
   "date": "2026-12-18",
@@ -30732,7 +30675,7 @@
  {
   "combo_id": "M00109",
   "version": 1,
-  "content_sha256": "sha256:a962c00c32834e45ff2c6f548ede7051b444d14eb3c4dc13999c3c10f65dd3c2",
+  "content_sha256": "sha256:16ecfea7cbb81baaaddba61adfc51c5f2a1a9edc033e002340307a1821b6282a",
   "method": "ai_estimate",
   "model": "gpt-6.2-sol",
   "date": "2026-12-18",
@@ -30829,7 +30772,7 @@
  {
   "combo_id": "M00055",
   "version": 1,
-  "content_sha256": "sha256:f59a9eab43327a5039393463645f483f30bfe2bfd3a228868f8c4a4c5199add3",
+  "content_sha256": "sha256:d64eb39e2fbebadbafc8afe50aa16171630933d63367aed6674c50e719f90117",
   "method": "ai_estimate",
   "model": "gpt-6.2-sol",
   "date": "2026-12-18",
@@ -30875,7 +30818,7 @@
  {
   "combo_id": "M00056",
   "version": 1,
-  "content_sha256": "sha256:21984371e3d353ddcc4ca200f07484753e84b10cde5f9bed0c6d9ba0dccecf45",
+  "content_sha256": "sha256:54612b641b74bd0a424cc183debd708e8aa9507e507601489936a39cd87c31ac",
   "method": "ai_estimate",
   "model": "gpt-6.2-sol",
   "date": "2026-12-18",
@@ -30907,7 +30850,7 @@
  {
   "combo_id": "M00057",
   "version": 1,
-  "content_sha256": "sha256:178fc2b6bfcb6f9361938cc7a5a56648cb375d901e072f75fcca895bd529b0d7",
+  "content_sha256": "sha256:b2853f842f9144d48fd7dc80647f5208d10501932ef1803ead6611ea1a11d103",
   "method": "ai_estimate",
   "model": "gpt-6.2-sol",
   "date": "2026-12-18",
@@ -30929,7 +30872,7 @@
  {
   "combo_id": "M00064",
   "version": 1,
-  "content_sha256": "sha256:4c73ce8fc594c9b26d9f43c5c12ae3b1cf40584d1b0399e4ee7ca69e36910e49",
+  "content_sha256": "sha256:732da2b8495f0ee07dfd7f0c0c86f2b0391fef73bcd06413faae9e9e47f76940",
   "method": "ai_estimate",
   "model": "gpt-6.2-sol",
   "date": "2026-12-18",
@@ -30952,35 +30895,6 @@
   "stock_only_ids": [],
   "alcohol_ids": [
    "fs_d2f2130615"
-  ],
-  "choking_ids": []
- },
- {
-  "combo_id": "M00071",
-  "version": 1,
-  "content_sha256": "sha256:60b0c0733254d8a57907c14adb37b784f3509a6909b5440e68fea948e465f7ea",
-  "method": "ai_estimate",
-  "model": "gpt-6.2-sol",
-  "date": "2026-12-18",
-  "source_category": "국&찌개",
-  "cuisine": "한식",
-  "vegetables": [
-   {
-    "ingredient_id": "potato",
-    "form": "cut",
-    "position": "mixed",
-    "step": 3
-   },
-   {
-    "ingredient_id": "green_onion",
-    "form": "cut",
-    "position": "mixed",
-    "step": 4
-   }
-  ],
-  "stock_only_ids": [],
-  "alcohol_ids": [
-   "hr_803d2c6865"
   ],
   "choking_ids": []
  },
@@ -31012,7 +30926,7 @@
  {
   "combo_id": "M00085",
   "version": 1,
-  "content_sha256": "sha256:f3544cf7d033583e6b24a7f2e76d9fd3928bd0bd676da8f78982f0d1bd2673e9",
+  "content_sha256": "sha256:cee31ab3d4dd4c6c4d6c3e85cc224e1f73877483cf31725c77900a9a007e655f",
   "method": "ai_estimate",
   "model": "gpt-6.2-sol",
   "date": "2026-12-18",
@@ -31034,7 +30948,7 @@
  {
   "combo_id": "M00091",
   "version": 1,
-  "content_sha256": "sha256:ac058366375be32fd0c5b01b1ac0803211e18e1e2ba58abb02fba2d0706988ba",
+  "content_sha256": "sha256:3bd21a21ea70938be8d53f80ac690078d8ccfbd0f7a1c5fd69e64e1f4142cc87",
   "method": "ai_estimate",
   "model": "gpt-6.2-sol",
   "date": "2026-12-18",
@@ -31044,12 +30958,9 @@
   "stock_only_ids": [],
   "alcohol_ids": [],
   "choking_ids": [
-   "fs_b7f28eb2b6",
-   "hr_d6be171fbc",
-   "hr_2788acca6b",
-   "hr_67440efc98"
+   "fs_b7f28eb2b6"
   ],
-  "main_ingredient_id": "hr_d6be171fbc"
+  "main_ingredient_id": "fs_b7f28eb2b6"
  },
  {
   "combo_id": "M00092",
@@ -31082,7 +30993,7 @@
  {
   "combo_id": "M00093",
   "version": 1,
-  "content_sha256": "sha256:221ed9e9b5a2c6bfa08744160812e9552a91d9a84ef0632970342957edf84691",
+  "content_sha256": "sha256:ced0fb7e91fd9fc0d091d114a854375b251007240604d1be3e33180437e839f5",
   "method": "ai_estimate",
   "model": "gpt-6.2-sol",
   "date": "2026-12-18",
@@ -31103,31 +31014,9 @@
   "choking_ids": []
  },
  {
-  "combo_id": "M00094",
-  "version": 1,
-  "content_sha256": "sha256:2d87d857d48baef4209dc59aec9f4c204fd6393e8e04f824c28656465ae4957b",
-  "method": "ai_estimate",
-  "model": "gpt-6.2-sol",
-  "date": "2026-12-18",
-  "source_category": "반찬",
-  "cuisine": "한식",
-  "vegetables": [
-   {
-    "ingredient_id": "fs_4e3319d7ac",
-    "form": "cut",
-    "position": "main",
-    "step": 1
-   }
-  ],
-  "stock_only_ids": [],
-  "alcohol_ids": [],
-  "choking_ids": [],
-  "main_ingredient_id": "fs_4e3319d7ac"
- },
- {
   "combo_id": "M00097",
   "version": 1,
-  "content_sha256": "sha256:0f79ef5b1159568433e5b1e2f309f655b687f3c765658f0af5ba3d567e552573",
+  "content_sha256": "sha256:7028e6b26badc2f0758cc33a0dc140196d808d222b32e4f43a840510bd92c536",
   "method": "ai_estimate",
   "model": "gpt-6.2-sol",
   "date": "2026-12-18",
@@ -31151,7 +31040,7 @@
  {
   "combo_id": "M00101",
   "version": 1,
-  "content_sha256": "sha256:364bc221c735956fb0c34e0724bd2cacd7729a38a517841c7c257b04428cd799",
+  "content_sha256": "sha256:3fa2efc6abe015f3b4bfa2e1023deea58243dc40c158b6013e91bebe9129c4c4",
   "method": "ai_estimate",
   "model": "gpt-6.2-sol",
   "date": "2026-12-18",
@@ -31174,7 +31063,7 @@
  {
   "combo_id": "M00104",
   "version": 1,
-  "content_sha256": "sha256:221b5c6dbe6de6fd5f07ece7ff7dc8a68939026115a25fad1694fc42b42e05c1",
+  "content_sha256": "sha256:a5fa0f921fee629af96a0865acdc2311c80bbe7b4c2f9a27cb6c07561d519d07",
   "method": "ai_estimate",
   "model": "gpt-6.2-sol",
   "date": "2026-12-18",
@@ -31196,7 +31085,7 @@
  {
   "combo_id": "M00240",
   "version": 1,
-  "content_sha256": "sha256:edcced4aa008247c7a9273efa8ca036271a47f6ff3f5373c46f246a294909eab",
+  "content_sha256": "sha256:58d6aee3f32d7c0baeccca61f03e220a6ed1ba3b2ae42d48547366635f54bddd",
   "method": "ai_estimate",
   "model": "claude-opus-5-5",
   "date": "2026-12-18",
@@ -31255,7 +31144,7 @@
  {
   "combo_id": "M00292",
   "version": 1,
-  "content_sha256": "sha256:e75922b9faf55d3c760c1895f43edfa6e18c6905cd0c46ddea11675cc0f362ea",
+  "content_sha256": "sha256:7b03d44d86e2e9d16dda40280525d0aabe3d8f4bf669b084e8b2f8ac517bcd7a",
   "method": "ai_estimate",
   "model": "claude-opus-5-5",
   "date": "2026-12-18",
@@ -31289,7 +31178,7 @@
  {
   "combo_id": "M00294",
   "version": 1,
-  "content_sha256": "sha256:02422462cb468118dc76bf9e319295ee9056df8be7d234321f5c8b294c6b362a",
+  "content_sha256": "sha256:531af7a964c921fd81f21295769984b963f9d47b4d6b407700304decf06d3fe6",
   "method": "ai_estimate",
   "model": "claude-opus-5-5",
   "date": "2026-12-18",
@@ -31329,7 +31218,7 @@
  {
   "combo_id": "M00297",
   "version": 1,
-  "content_sha256": "sha256:2982869b66d458d0f3c6ec798fa5a9bb4d15aeb8f1974f39de0d88b680bf847d",
+  "content_sha256": "sha256:320fd1ecaab8e7faea70fd2481c955347d92939fb8a3d16bd6e8d84fcad9701f",
   "method": "ai_estimate",
   "model": "claude-opus-5-5",
   "date": "2026-12-18",
@@ -31371,7 +31260,7 @@
  {
   "combo_id": "M00305",
   "version": 1,
-  "content_sha256": "sha256:0247caba0efa4d5b261b81b17d9c698733d78263e3c4230e76a45042ff5f6d64",
+  "content_sha256": "sha256:93f3fdbe5aa66e0c3e066c8fa00c527954430ffb86e1d6b8f07ac17677ccc5d8",
   "method": "ai_estimate",
   "model": "claude-opus-5-5",
   "date": "2026-12-18",
@@ -31439,7 +31328,7 @@
  {
   "combo_id": "M00337",
   "version": 1,
-  "content_sha256": "sha256:b7588020f7e895327b364837831815e89d51ac9ca7fe7663a3c7e52ef6e1e95e",
+  "content_sha256": "sha256:26d4acd415b75219a905b74db41d05748ab0f137bb733923248bcdbc5dd4310b",
   "method": "ai_estimate",
   "model": "claude-opus-5-5",
   "date": "2026-12-18",
@@ -31473,7 +31362,7 @@
  {
   "combo_id": "M00344",
   "version": 1,
-  "content_sha256": "sha256:91555a5a521733de4c8bdf8a46d80c23295e65a19391d213a8ee431b4512a1b9",
+  "content_sha256": "sha256:a5673bd2597eee556dcf897b2153cd0fa20cceeba49427ec7af7325764cedc57",
   "method": "ai_estimate",
   "model": "claude-opus-5-5",
   "date": "2026-12-18",
@@ -31506,7 +31395,7 @@
  {
   "combo_id": "M00395",
   "version": 1,
-  "content_sha256": "sha256:aaaedf091caf78c8f82cd9e5588ed26c0b61e9855e7d7f5f523f1e96d9e1de0e",
+  "content_sha256": "sha256:e190b4cb09e4fe59ae1e578956ff67ea4ed2121e058123203708c2b89965385e",
   "method": "ai_estimate",
   "model": "claude-opus-5-5",
   "date": "2026-12-18",
@@ -31543,61 +31432,9 @@
   "choking_ids": []
  },
  {
-  "combo_id": "M00399",
-  "version": 1,
-  "content_sha256": "sha256:5ccf33e4721072ef75ea4fb645928b6f14ce185edcb1d7042031a1af0e52ea04",
-  "method": "ai_estimate",
-  "model": "claude-opus-5-5",
-  "date": "2026-12-18",
-  "source_category": "국&찌개",
-  "cuisine": "한식",
-  "vegetables": [
-   {
-    "ingredient_id": "fs_b933922e49",
-    "form": "whole",
-    "position": "mixed",
-    "step": 1
-   },
-   {
-    "ingredient_id": "onion",
-    "form": "cut",
-    "position": "mixed",
-    "step": 3
-   },
-   {
-    "ingredient_id": "green_onion",
-    "form": "cut",
-    "position": "mixed",
-    "step": 3
-   },
-   {
-    "ingredient_id": "fs_d27663cb37",
-    "form": "cut",
-    "position": "mixed",
-    "step": 3
-   },
-   {
-    "ingredient_id": "enoki",
-    "form": "whole",
-    "position": "mixed",
-    "step": 1
-   },
-   {
-    "ingredient_id": "fs_1cceba0f0f",
-    "form": "cut",
-    "position": "mixed",
-    "step": 3
-   }
-  ],
-  "stock_only_ids": [],
-  "alcohol_ids": [],
-  "choking_ids": [],
-  "main_ingredient_id": "fs_b933922e49"
- },
- {
   "combo_id": "M00407",
   "version": 1,
-  "content_sha256": "sha256:03c04a8b83ef279dfbe5c59f35a7c5edf44287b610bf24093788ae4cc4f74011",
+  "content_sha256": "sha256:cf43cffd95ded72c8c220c7f9c1c2711c81e52432316d7fa2d88019ee78ff0ef",
   "method": "ai_estimate",
   "model": "claude-opus-5-5",
   "date": "2026-12-18",
@@ -31624,7 +31461,7 @@
  {
   "combo_id": "M00414",
   "version": 1,
-  "content_sha256": "sha256:e870656636b709ccddc45e924a83754c85ccc0e0c8aa0c7fcd7fee6bf351c312",
+  "content_sha256": "sha256:ba89aa96660b64f607ada16f85add93fd695bdff13f75eb6cda8feda8b4980de",
   "method": "ai_estimate",
   "model": "claude-opus-5-5",
   "date": "2026-12-18",
@@ -31666,7 +31503,7 @@
  {
   "combo_id": "M00425",
   "version": 1,
-  "content_sha256": "sha256:594aa8e27bc2014fd7affcb65c55970b2b83b5af66f8da048650b22e61a3f523",
+  "content_sha256": "sha256:a4dc0a56e313fd41fe55d037012dcc21565a160b513fda36ec5e8dbe827b7e41",
   "method": "ai_estimate",
   "model": "claude-opus-5-5",
   "date": "2026-12-18",
@@ -31699,7 +31536,7 @@
  {
   "combo_id": "M00429",
   "version": 1,
-  "content_sha256": "sha256:483114009955358efe893543a239460b481547988c3958d971fbd4de8ffeacd3",
+  "content_sha256": "sha256:b172acf92b95e382ac5e6ccf598bdd2afb3194abd028f1710e508154bc14b801",
   "method": "ai_estimate",
   "model": "claude-opus-5-5",
   "date": "2026-12-18",
@@ -31769,7 +31606,7 @@
  {
   "combo_id": "M00430",
   "version": 1,
-  "content_sha256": "sha256:ef718bc710674c1c52bd48f3c10b76c8c32d6d8f43e01f922900b297f3e26bc3",
+  "content_sha256": "sha256:8422d50a01bba282891211a81976a01699b2e5f878cb9c58b7f3fc0e79958663",
   "method": "ai_estimate",
   "model": "claude-opus-5-5",
   "date": "2026-12-18",
@@ -31784,7 +31621,7 @@
  {
   "combo_id": "M00431",
   "version": 1,
-  "content_sha256": "sha256:a403ddef6378ac52a446248dd69ab95b022dae8b956e6d040fa766c7a47c572f",
+  "content_sha256": "sha256:577bf80fc44cb3eb7ce73c7fd27302dada0c3c4b991fda82bbff051f2b4b74db",
   "method": "ai_estimate",
   "model": "claude-opus-5-5",
   "date": "2026-12-18",
@@ -31848,7 +31685,7 @@
  {
   "combo_id": "M00445",
   "version": 1,
-  "content_sha256": "sha256:70bc01f563deeed94a1d0d48b704b6207c77f62ebd8bca9905ff68d0a991084c",
+  "content_sha256": "sha256:bc0e49c9e60440d5baa9708ea4857f2a2d51a6ff4cfe3901a1b32e952cb747b8",
   "method": "ai_estimate",
   "model": "claude-opus-5-5",
   "date": "2026-12-18",
@@ -31906,7 +31743,7 @@
  {
   "combo_id": "M00455",
   "version": 1,
-  "content_sha256": "sha256:d8cb8339504a7e1c2742278033dec910433663f0957fc58442764b3598fcaa53",
+  "content_sha256": "sha256:a09db5ad659eb7256dce6188ff9cf900a2d4203c9359ee8a7d4fbb308ffbf683",
   "method": "ai_estimate",
   "model": "claude-opus-5-5",
   "date": "2026-12-18",
@@ -31940,7 +31777,7 @@
  {
   "combo_id": "M00481",
   "version": 1,
-  "content_sha256": "sha256:31124bdf13840cfe15e1c91fa3cf3fccdfa81b9973db9b2dd60866458a16fe8e",
+  "content_sha256": "sha256:b28e3dc3d72e7d5616db576ab1efd9360038c1d9298001efddd9733d6717d655",
   "method": "ai_estimate",
   "model": "claude-opus-5-5",
   "date": "2026-12-18",
@@ -31982,7 +31819,7 @@
  {
   "combo_id": "M00482",
   "version": 1,
-  "content_sha256": "sha256:e87f4ed151ac3b56bdfca35fae60f4e2848e40e7bacbe25afdc7b027e206dd9e",
+  "content_sha256": "sha256:0f98f7481e1b3ee70bf240a306b1d6f38fc07421df1571878baa51db9a8a8a7e",
   "method": "ai_estimate",
   "model": "claude-opus-5-5",
   "date": "2026-12-18",
@@ -32016,7 +31853,7 @@
  {
   "combo_id": "M00489",
   "version": 1,
-  "content_sha256": "sha256:ca1b58f86c37a16a76f393920ba8f33dc3a2fbdf5427a1aeb51c9fdffd7be977",
+  "content_sha256": "sha256:3777b275934919b4f4cfa8a6c2d6f4f01068e95a009bb0fbb167065b417ed25b",
   "method": "ai_estimate",
   "model": "claude-opus-5-5",
   "date": "2026-12-18",
@@ -32055,7 +31892,7 @@
  {
   "combo_id": "M00495",
   "version": 1,
-  "content_sha256": "sha256:485f9d41a08cba009f1d9c0c2a969687e20d57b3bbb708eef3d5e2502b5044da",
+  "content_sha256": "sha256:a7fdbcf103511131ecd82b4005a5bf2028141d7d9ad2a0ceea2d5d929b51fe5e",
   "method": "ai_estimate",
   "model": "claude-opus-5-5",
   "date": "2026-12-18",
@@ -32095,7 +31932,7 @@
  {
   "combo_id": "M120344",
   "version": 1,
-  "content_sha256": "sha256:0338ca53b2a1625e4ac09523e5d50be1085f4c820bc76bd92210e973f7cd6666",
+  "content_sha256": "sha256:ea7e8ab3fba753b157022b0fa2b55895995dfb576cd16d4238c73d172a2f4909",
   "method": "ai_estimate",
   "model": "claude-opus-5-5",
   "date": "2026-12-18",
