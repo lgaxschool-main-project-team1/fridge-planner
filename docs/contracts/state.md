@@ -346,17 +346,18 @@ A1 dinner_conditions는 keep일 때만 저장 채소를 도전 조건에 반영�
 - **전달(R6):** Worker가 작업의 `request_payload`에서 읽어 `load_menu_context` 최상위에 `preferences: {"skip_challenge_today": true}`로 넘긴다. A1과 A9 재조회 모두 같은 작업 값이다.
 - **그래프 A(R2):** `dinner_conditions`는 `preferences.skip_challenge_today`가 정확히 `true`일 때만 쉬기로 본다. 저장 채소를 조건에 넣지 않고(`suggest_next_challenge`도 부르지 않음), `conditions.preferences.skip_challenge_today: true`로 R3에 넘기며, `challenge_status: {"status": "skipped"}`를 `choose_menu`에 싣는다. 후보는 한 번 계산하고, A9 승인 결과의 `challenge_vegetable`은 `null`이다. 가구의 2주 채소·시작일·이력은 바꾸지 않는다.
 - **그래프 B:** 승인 결과에 `challenge_vegetable`이 없으므로 `confirm_taste`를 만들지 않고, 먹은 끼니는 `tasted_knowingly: null`로 기록한다. 쉬기를 고른 저녁 작업의 계획은 아래 #452 다시 읽기에서도 도전 채소를 채우지 않는다.
-- **A9 대기 중 가구 채소 변경(R2 결정, #233 R6 리뷰 후속):** A9는 최신 가구 설정을 다시 읽되, 도전 채소가 A1에서 메뉴를 고를 때의 채소와 다르면(교체·새로 설정) 이번 저녁은 도전 없이 승인한다. 메뉴가 새 채소 기준으로 골라진 것이 아니므로 `challenge_unavailable` 보류로 저녁을 막지 않는다(`current_invalid`와 같은 처리). 같으면 그대로 유지하고, 알레르기·성분 재검사는 이와 무관하게 최신 조건으로 한다. 새 채소는 다음 계획부터 적용된다.
+- **A9 대기 중 가구 채소 변경(R2 결정, #233 R6 리뷰 후속):** A9는 최신 가구 설정을 다시 읽되, 도전 채소가 A1에서 메뉴를 고를 때의 채소와 다르면(교체·새로 설정) 이번 저녁은 도전 없이 승인한다. 메뉴가 새 채소 기준으로 골라진 것이 아니므로 `challenge_unavailable` 보류로 저녁을 막지 않는다(`current_invalid`와 같은 처리). 같으면 그대로 유지하고, 알레르기·성분 재검사는 이와 무관하게 최신 조건으로 한다. 새 채소로 메뉴를 다시 고르지는 않는다. 다만 최종 승인된 메뉴 재료에 새 채소가 있으면 그날 식후 기록(그래프 B)에서 맛봄을 묻는다(아래 #452, R5 결정 2026-12-18).
 - 회귀 테스트: `backend/tests/graphs/meal_record/test_a_to_b_skip_challenge.py`(메모리 원장 A→B), `backend/tests/graphs/dinner_plan/test_graph_a_recheck.py`의 `test_a9_keeps_only_the_vegetable_the_menu_was_chosen_for`.
 
 ### 계획 뒤에 시작한 도전의 맛봄 (2026-12-18, R2, #452)
 
 - **문제:** B 작업은 A9 승인 때 계획과 함께 만들어진다. 승인 뒤에 가구가 도전을 시작하면 계획의 `challenge_vegetable`이 `null`이라 B가 맛봄을 묻지 않았고, 달력에는 '맛봄 미확인'으로 남았다.
 - **그래프 B(R2):** B1에서 `ate: true`를 받은 직후, 계획의 `challenge_vegetable`이 비어 있을 때만 Tool `load_current_challenge(meal_date)`를 한 번 부른다. 돌려받은 채소의 `ingredient_id`가 승인된 계획의 `ingredients`에 있으면 그래프 상태의 `plan.challenge_vegetable`에 채운다. 이후 `confirm_taste`, 기록의 `vegetable`, B2·B5 기한 종료 기록이 모두 이 값을 쓴다.
+- **적용 조건(R5 결정 2026-12-18, #458):** 승인 뒤에 도전을 시작한 경우와, 메뉴를 고른 뒤 승인 전에 도전 채소를 바꾼 경우 모두 같다. 최종 승인된 메뉴 재료에 지금 도전 채소가 있으면 그날 식후에 맛봄을 묻는다. 메뉴에 없거나 '오늘은 도전 쉬기'를 고른 날은 묻지 않는다.
 - **바꾸지 않는 것:** 계획에 이미 있는 채소는 바꾸지 않는다. 메뉴의 도전 옵션 재료를 뒤늦게 더하지 않으므로, 아이가 받지 않은 채소는 묻지 않는다. `food_groups`도 그대로다. 재료에 없거나, 도전이 없거나, Tool이 실패하면 지금처럼 묻지 않고 기록한다.
 - **Tool(R6 영역, Worker `MealRecordTools`):** 가구의 현재 도전을 읽어 시작일이 `meal_date` 이후면 `null`을 준다(늦은 정정 B가 이전 날짜에 새 도전을 붙이지 않게). 계획을 만든 저녁 작업 요청에 `skip_challenge_today: true`가 있으면 `null`을 준다. 채소 이름은 카탈로그 도전 재료의 `ingredient_id`로 바꾼다.
 - **달력 규칙(#454와 맞춤):** 맛봄을 물은 날은 기록의 `vegetable`이 채워지고, 묻지 않은 날은 `null`이다.
-- 회귀 테스트: `backend/tests/graphs/meal_record/test_graph_b.py`(계획 후 도전 시작), `test_graph_b_deadline.py`의 `test_taste_deadline_keeps_a_late_challenge_vegetable`, `backend/tests/worker/test_tools_factory.py`.
+- 회귀 테스트: `backend/tests/graphs/meal_record/test_graph_b.py`(계획 후 도전 시작), `test_a_to_b_skip_challenge.py`의 `test_vegetable_changed_before_approval_is_asked_only_if_the_menu_serves_it`, `test_graph_b_deadline.py`의 `test_taste_deadline_keeps_a_late_challenge_vegetable`, `backend/tests/worker/test_tools_factory.py`.
 
 ## #125 PM 메뉴 검수 정책 개정 (2026-12-03)
 
