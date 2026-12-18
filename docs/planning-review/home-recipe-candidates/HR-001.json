@@ -1,0 +1,365 @@
+{
+  "draft_id": "HR-001",
+  "name": "김치찌개",
+  "source": {
+    "provider": "UniTools — theunitools.com",
+    "title": "UniTools World Recipes Dataset v2.0.0 · Kimchi jjigae",
+    "url": "https://github.com/farcrak/unitools-recipes/blob/main/unitools-recipes-v1.json",
+    "page": null,
+    "recipe_ref": "kimchi-jjigae",
+    "blob_sha": "1bde24df4bc51d49b5fe16200e7f5b2712fa940e",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "commercial_use": true,
+    "modification": true,
+    "checked_on": "2026-12-15",
+    "attribution": "UniTools — theunitools.com",
+    "changes": "Extracted one recipe and mapped it into the OneEat draft format; Korean ingredient labels added. Original English step text retained. Korean translation, water selection, household units, proposed ingredient IDs and source scaling metadata added for cross-review.",
+    "language": "en"
+  },
+  "original": {
+    "draft_id": "HR-001",
+    "source": {
+      "provider": "UniTools — theunitools.com",
+      "title": "UniTools World Recipes Dataset v2.0.0 · Kimchi jjigae",
+      "url": "https://github.com/farcrak/unitools-recipes/blob/main/unitools-recipes-v1.json",
+      "page": null,
+      "recipe_ref": "kimchi-jjigae",
+      "blob_sha": "1bde24df4bc51d49b5fe16200e7f5b2712fa940e",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "commercial_use": true,
+      "modification": true,
+      "checked_on": "2026-12-15",
+      "attribution": "UniTools — theunitools.com",
+      "changes": "Extracted one recipe and mapped it into the OneEat draft format; Korean ingredient labels added. Original English step text retained.",
+      "language": "en"
+    },
+    "name": "김치찌개",
+    "category": "국&찌개",
+    "servings_in_source": 4,
+    "ingredients": [
+      {
+        "raw": "Over-fermented kimchi 400 g with its liquid",
+        "name": "묵은 김치",
+        "amount": {
+          "value": 400,
+          "unit": "g"
+        },
+        "note": "김치 국물 포함"
+      },
+      {
+        "raw": "Pork belly 300 g sliced",
+        "name": "삼겹살",
+        "amount": {
+          "value": 300,
+          "unit": "g"
+        },
+        "note": "얇게 썬 것"
+      },
+      {
+        "raw": "Tofu 300 g in thick slabs",
+        "name": "두부",
+        "amount": {
+          "value": 300,
+          "unit": "g"
+        },
+        "note": "두껍게 썬 것"
+      },
+      {
+        "raw": "Onion 1 piece",
+        "name": "양파",
+        "amount": {
+          "value": 1,
+          "unit": "piece"
+        },
+        "note": null
+      },
+      {
+        "raw": "Gochugaru flakes 1 tbsp",
+        "name": "고춧가루",
+        "amount": {
+          "value": 1,
+          "unit": "tbsp"
+        },
+        "note": null
+      },
+      {
+        "raw": "Gochujang 1 tbsp",
+        "name": "고추장",
+        "amount": {
+          "value": 1,
+          "unit": "tbsp"
+        },
+        "note": null
+      },
+      {
+        "raw": "Garlic 3 clove",
+        "name": "마늘",
+        "amount": {
+          "value": 3,
+          "unit": "clove"
+        },
+        "note": null
+      },
+      {
+        "raw": "Water or anchovy stock 700 ml",
+        "name": "물 또는 멸치 육수",
+        "amount": {
+          "value": 700,
+          "unit": "ml"
+        },
+        "note": "물 또는 멸치 육수 중 하나, 원문 대안 유지"
+      },
+      {
+        "raw": "Spring onion 3 piece",
+        "name": "대파",
+        "amount": {
+          "value": 3,
+          "unit": "piece"
+        },
+        "note": null
+      },
+      {
+        "raw": "Sesame oil 1 tbsp",
+        "name": "참기름",
+        "amount": {
+          "value": 1,
+          "unit": "tbsp"
+        },
+        "note": null
+      }
+    ],
+    "steps": [
+      {
+        "no": 1,
+        "source_no": 1,
+        "text": "Fry the pork in the sesame oil over medium heat until the fat has rendered and the meat has colour, about five minutes."
+      },
+      {
+        "no": 2,
+        "source_no": 2,
+        "text": "Add the kimchi and fry for five minutes, until the edges darken. This step takes the raw edge off the acidity and rounds the flavour out."
+      },
+      {
+        "no": 3,
+        "source_no": 3,
+        "text": "Stir in the gochugaru, gochujang and garlic, pour in the kimchi liquid and the water, and bring it to the boil."
+      },
+      {
+        "no": 4,
+        "source_no": 4,
+        "text": "Simmer for twenty minutes, add the onion and tofu and give it five more. Do not stir the tofu; it falls apart."
+      },
+      {
+        "no": 5,
+        "source_no": 5,
+        "text": "Off the heat, scatter over the spring onion and serve it in the pot, with a separate bowl of rice."
+      }
+    ]
+  },
+  "conversion": "원잇 검토용 한국어 번역. 조리문에 따라 물을 선택하고 대파는 대 단위로 표기. 원본 및 변환 데이터에 CC BY-SA 4.0 적용.",
+  "status": "pending_cross_review",
+  "recipe_servings": 4,
+  "ingredients": [
+    {
+      "ingredient_id": "fs_2162278ee7",
+      "name": "묵은지",
+      "role": "common",
+      "allergens": [
+        "새우"
+      ],
+      "processed": true,
+      "amount": {
+        "unit": "g",
+        "fixed": {
+          "min": 400,
+          "max": 400
+        }
+      },
+      "source_id": "kimchi",
+      "source_scaling": "linear"
+    },
+    {
+      "ingredient_id": "fs_d2eb632a18",
+      "name": "삼겹살",
+      "role": "common",
+      "allergens": [
+        "돼지고기"
+      ],
+      "processed": true,
+      "amount": {
+        "unit": "g",
+        "fixed": {
+          "min": 300,
+          "max": 300
+        }
+      },
+      "source_id": "pork",
+      "source_scaling": "linear"
+    },
+    {
+      "ingredient_id": "tofu",
+      "name": "두부",
+      "role": "common",
+      "allergens": [
+        "대두"
+      ],
+      "processed": true,
+      "amount": {
+        "unit": "g",
+        "fixed": {
+          "min": 300,
+          "max": 300
+        }
+      },
+      "source_id": "tofu",
+      "source_scaling": "linear"
+    },
+    {
+      "ingredient_id": "onion",
+      "name": "양파",
+      "role": "common",
+      "allergens": [],
+      "processed": false,
+      "amount": {
+        "unit": "개",
+        "fixed": {
+          "min": 1,
+          "max": 1
+        }
+      },
+      "source_id": "onion",
+      "source_scaling": "linear"
+    },
+    {
+      "ingredient_id": "gochugaru",
+      "name": "고춧가루",
+      "role": "common",
+      "allergens": [],
+      "processed": false,
+      "amount": {
+        "unit": "큰술",
+        "fixed": {
+          "min": 1,
+          "max": 1
+        }
+      },
+      "source_id": "gochugaru",
+      "source_scaling": "damped"
+    },
+    {
+      "ingredient_id": "gochujang",
+      "name": "고추장",
+      "role": "common",
+      "allergens": [
+        "대두",
+        "밀"
+      ],
+      "processed": true,
+      "amount": {
+        "unit": "큰술",
+        "fixed": {
+          "min": 1,
+          "max": 1
+        }
+      },
+      "source_id": "gochujang",
+      "source_scaling": "damped"
+    },
+    {
+      "ingredient_id": "fs_7a83acced4",
+      "name": "마늘",
+      "role": "common",
+      "allergens": [],
+      "processed": true,
+      "amount": {
+        "unit": "쪽",
+        "fixed": {
+          "min": 3,
+          "max": 3
+        }
+      },
+      "source_id": "garlic",
+      "source_scaling": "damped"
+    },
+    {
+      "ingredient_id": "water",
+      "name": "물",
+      "role": "common",
+      "allergens": [],
+      "processed": false,
+      "amount": {
+        "unit": "ml",
+        "fixed": {
+          "min": 700,
+          "max": 700
+        }
+      },
+      "source_id": "stock",
+      "source_scaling": "linear"
+    },
+    {
+      "ingredient_id": "green_onion",
+      "name": "대파",
+      "role": "common",
+      "allergens": [],
+      "processed": false,
+      "amount": {
+        "unit": "대",
+        "fixed": {
+          "min": 3,
+          "max": 3
+        }
+      },
+      "source_id": "springonion",
+      "source_scaling": "linear"
+    },
+    {
+      "ingredient_id": "sesame_oil",
+      "name": "참기름",
+      "role": "common",
+      "allergens": [],
+      "processed": true,
+      "amount": {
+        "unit": "큰술",
+        "fixed": {
+          "min": 1,
+          "max": 1
+        }
+      },
+      "source_id": "sesameoil",
+      "source_scaling": "damped"
+    }
+  ],
+  "common_steps": [
+    {
+      "no": 1,
+      "text": "냄비에 참기름을 두르고 얇게 썬 삼겹살을 중불에서 약 5분간 볶아 기름을 내고 노릇하게 익힙니다."
+    },
+    {
+      "no": 2,
+      "text": "묵은 김치를 넣고 가장자리가 진해질 때까지 5분간 볶습니다."
+    },
+    {
+      "no": 3,
+      "text": "고춧가루, 고추장, 마늘을 섞은 뒤 김치 국물과 물 700ml를 붓고 끓입니다."
+    },
+    {
+      "no": 4,
+      "text": "약한 불로 20분간 끓인 뒤 양파와 두껍게 썬 두부를 넣고 5분 더 끓입니다. 두부가 부서지지 않도록 젓지 않습니다."
+    },
+    {
+      "no": 5,
+      "text": "불을 끄고 대파를 올립니다. 냄비째 내고 밥은 따로 곁들입니다."
+    }
+  ],
+  "review_required": [
+    "묵은 김치 → 묵은지 매핑과 실제 김치의 젓갈 등 원재료 확인",
+    "육수 사용 시 물과 별도 매핑 필요. 현재는 원문 3단계대로 물만 선택",
+    "대파 3 piece를 3대로 옮긴 근거와 종류 확인",
+    "김치가 2단계부터 들어가며 원문에 아이 몫 분리 지시 없음. 아이 가구 노출 보류",
+    "R2 또는 R5가 원문 및 재료·양념·알레르기·분량을 대조한 뒤 메뉴 ID와 검수 기록 확정",
+    "고춧가루·고추장·마늘·참기름은 원문 damped. 4인분 외 단순 비례 환산 보류"
+  ]
+}
