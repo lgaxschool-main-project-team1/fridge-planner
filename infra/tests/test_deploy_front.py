@@ -1,5 +1,6 @@
 import base64
 import hashlib
+import json
 import re
 import subprocess
 import sys
@@ -219,6 +220,64 @@ class DeployFrontTests(unittest.TestCase):
                 )
         self.assertFalse((self.installed / deploy_front.SNAPSHOT).exists())
 
+    def _old_snapshot(self):
+        """share.html 추가 전 스크립트가 남긴 5개 키 스냅샷"""
+        old = [n for n in deploy_front.DEPLOY_FILES if n != "nginx/share.html"]
+        (self.installed / "nginx/share.html").unlink()
+        for name in old:
+            (self.installed / name).write_bytes(self.candidate[name])
+        saved = {
+            "previous": {
+                n: base64.b64encode(self.previous[n]).decode("ascii") for n in old
+            },
+            "candidate_sha256": {
+                n: hashlib.sha256(self.candidate[n]).hexdigest() for n in old
+            },
+        }
+        snapshot = self.installed / deploy_front.SNAPSHOT
+        snapshot.write_text(json.dumps(saved))
+        return snapshot
+
+    def test_old_five_file_snapshot_is_restored_then_deploy_continues(self):
+        snapshot = self._old_snapshot()
+
+        def inspect_restore(directory, *args):
+            if args[0] == "up" and not restored:
+                for name in deploy_front.DEPLOY_FILES:
+                    path = self.installed / name
+                    if name == "nginx/share.html":
+                        self.assertFalse(path.exists())
+                    else:
+                        self.assertEqual(path.read_bytes(), self.previous[name])
+                restored.append(directory)
+
+        restored = []
+        with (
+            patch.object(deploy_front, "compose", side_effect=inspect_restore),
+            patch.object(deploy_front, "verify_https"),
+        ):
+            deploy_front.deploy(self.installed, self.source)
+
+        self.assertEqual(restored, [self.installed])
+        self.assert_installed(self.candidate)
+        self.assertFalse(snapshot.exists())
+
+    def test_old_snapshot_rejects_unexpected_share_page(self):
+        snapshot = self._old_snapshot()
+        (self.installed / "nginx/share.html").write_bytes(b"manual\n")
+        recorded = snapshot.read_bytes()
+        with (
+            patch.object(deploy_front, "compose") as compose,
+            self.assertRaisesRegex(
+                RuntimeError,
+                "Unexpected installed Front configuration: nginx/share.html",
+            ),
+        ):
+            deploy_front.deploy(self.installed, self.source)
+
+        compose.assert_not_called()
+        self.assertEqual(snapshot.read_bytes(), recorded)
+
 
 class SharePageTests(unittest.TestCase):
     """카카오톡 도전 공유 카드가 여는 정적 페이지"""
@@ -245,6 +304,22 @@ class SharePageTests(unittest.TestCase):
         https = (INFRA / "compose.front.https.yaml").read_text(encoding="utf-8")
         self.assertIn("./nginx/share.html:/usr/share/oneeat/share.html:ro", https)
         self.assertIn("location ~ ^/(share/challenge)?$", self.conf)
+
+    def test_every_challenge_vegetable_fits_the_page_pattern(self):
+        # 카탈로그 도전 채소 이름이 페이지 형식에 안 맞으면 그 카드는 소개 화면만 보인다.
+        pattern = "(?=.{1,20}$)[가-힣]+(?: [가-힣]+)*"
+        self.assertIn(f"/^{pattern}$/.test(v)", self.page)
+        data = json.loads(
+            (INFRA.parent / "backend/app/planning/data/ingredients.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        items = data if isinstance(data, list) else data["ingredients"]
+        if isinstance(items, dict):
+            items = list(items.values())
+        names = [i["name"] for i in items if i.get("challenge") is True]
+        self.assertTrue(names)
+        self.assertEqual([n for n in names if not re.fullmatch(pattern, n)], [])
 
 
 if __name__ == "__main__":

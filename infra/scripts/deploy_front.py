@@ -111,13 +111,18 @@ def restore(directory: Path, snapshot: Path) -> None:
         saved = json.loads(snapshot.read_bytes())
         previous_files = saved["previous"]
         candidate_hashes = saved["candidate_sha256"]
-        if set(previous_files) != set(DEPLOY_FILES) or set(candidate_hashes) != set(
-            DEPLOY_FILES
+        # A snapshot written before an optional file existed has no key for it:
+        # that file was absent then and was not part of that candidate.
+        required = set(DEPLOY_FILES) - OPTIONAL_INSTALLED
+        recorded = set(previous_files)
+        if (
+            not required <= recorded <= set(DEPLOY_FILES)
+            or set(candidate_hashes) != recorded
         ):
             raise ValueError("Invalid Front rollback snapshot")
         previous = {
             name: None
-            if previous_files[name] is None and name in OPTIONAL_INSTALLED
+            if previous_files.get(name) is None and name in OPTIONAL_INSTALLED
             else base64.b64decode(previous_files[name], validate=True)
             for name in DEPLOY_FILES
         }
@@ -128,7 +133,7 @@ def restore(directory: Path, snapshot: Path) -> None:
             if content != previous[name]
             and (
                 content is None
-                or hashlib.sha256(content).hexdigest() != candidate_hashes[name]
+                or hashlib.sha256(content).hexdigest() != candidate_hashes.get(name)
             )
         ]
         if unexpected:
