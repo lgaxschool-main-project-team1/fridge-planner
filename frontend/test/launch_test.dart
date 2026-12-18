@@ -65,6 +65,7 @@ void main() {
       expect(find.descendant(of: find.byType(CoachMarks), matching: find.text(step.title)), findsOneWidget);
       expect(find.text(step.body), findsOneWidget);
       expect(tab(), step.tab, reason: '설명하는 탭으로 화면을 옮긴다');
+      expect(find.text('✓ 완료했어요'), findsNothing, reason: '이미 끝낸 단계도 완료 표시는 따로 두지 않는다');
       // 시연 냉장고 단계는 재고를 저장하지 않아 설명만, 시연 도전 채소는 이미 골라 둔 상태다.
       await tester.tap(find.text(i == n - 1 ? '시작하기' : '다음'));
       await tester.pumpAndSettle();
@@ -72,6 +73,7 @@ void main() {
     expect(find.text('$n / $n'), findsNothing);
     expect(session.prefs.getBool(coachSeenKey('demo')), isTrue);
     expect(find.text('오늘 저녁'), findsWidgets, reason: '끝나면 오늘 저녁 탭으로 돌아온다');
+    expect(oneEatCoachSteps.map((s) => s.tab), isNot(contains(4)), reason: '내 가족 탭은 안내하지 않는다');
 
     // 다시 열어도 코치마크는 나오지 않는다.
     await tester.pumpWidget(const SizedBox());

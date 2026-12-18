@@ -230,7 +230,7 @@ const coachChallengeLaterNote = '도전 채소는 도전 달력 탭에서 언제
 /// 도전 채소 단계 번호(oneEatCoachSteps)
 const coachChallengeStep = 2;
 
-/// 첫 실행 코치마크: 하단 탭 순서(오늘 저녁 → 냉장고 → 도전 달력 → 식단 분석 → 내 가족)로 보여 준다.
+/// 첫 실행 코치마크: 하단 탭 순서(오늘 저녁 → 냉장고 → 도전 달력 → 식단 분석)로 보여 준다. 내 가족 탭은 안내하지 않는다.
 /// 도전 달력에서는 도전 채소를 코치마크 안에서 고르는 필수 단계가 먼저 나온다.
 /// 냉장고 재료 등록은 필수로 막지 않고, 재고가 없으면 냉장고 탭 위 말풍선으로 권한다.
 /// 도전 채소는 필수: 고를 수 있으면 코치마크 안에서 고를 때까지 넘어가지 않는다. 끝까지 보면 다시 보이지 않는다.
@@ -241,7 +241,6 @@ const oneEatCoachSteps = [
   CoachStep(2, '아이 도전 채소 고르기 [필수]', '아이가 도전할 채소를 골라 주세요. 2주 동안 저녁 추천에 선택한 채소를 넣어드려요!', required: true),
   CoachStep(2, '도전 달력 기록', '달력은 사진으로 저장하거나 카톡으로 지인과 공유할 수 있어요.'),
   CoachStep(3, '식단 분석', '가족 전체와 가족 구성원별 식단을 분석해 줘요.'),
-  CoachStep(4, '내 가족', '내 가족 정보를 관리할 수 있어요.'),
 ];
 
 class CoachMarks extends StatefulWidget {
@@ -444,10 +443,6 @@ class _CoachMarksState extends State<CoachMarks> {
                       if (extra != null) ...[
                         const SizedBox(height: 12),
                         extra,
-                      ],
-                      if (_required(step) && _done(step)) ...[
-                        const SizedBox(height: 8),
-                        Text('✓ 완료했어요', style: T.s(14, 20, w: FontWeight.w700, c: C.good)),
                       ],
                       // 코치마크 안에서 끝내는 필수 단계는 끝낼 때까지 버튼을 두지 않는다('나중에'가 있으면 그것만)
                       if (!(mustAct && step.action == null && step.later == null)) ...[
