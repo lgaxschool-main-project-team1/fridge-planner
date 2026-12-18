@@ -90,7 +90,7 @@ void main() {
       await tester.tap(find.widgetWithText(Btn, signup ? '가입하기' : '로그인'));
       await tester.pumpAndSettle();
       expect(find.text('영문·숫자·밑줄 4~32자로 입력해 주세요.'), findsOneWidget);
-      expect(find.text(signup ? '비밀번호를 12~128자로 입력해 주세요.' : '비밀번호를 확인해 주세요.'), findsOneWidget);
+      expect(find.text(signup ? '비밀번호를 8~12자로 입력해 주세요.' : '비밀번호를 확인해 주세요.'), findsOneWidget);
       await tester.tap(find.widgetWithText(Btn, '취소'));
       await tester.pumpAndSettle();
       expect(find.byType(TextFormField), findsNothing);

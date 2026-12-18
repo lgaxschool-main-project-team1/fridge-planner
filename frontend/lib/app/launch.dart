@@ -14,7 +14,12 @@ const oneEatLogoTileAsset = 'assets/brand/oneeat_logo_tile.png';
 
 /// 기기에 한 번만 보여 주는 안내의 저장 키
 const permissionNoticeSeenKey = 'launch.permissionNoticeSeen';
+/// 예전 코치마크 키(기기 전체에 한 번). 새 코치마크는 [coachSeenKey]로 가구마다 따로 기록한다.
 const coachMarksSeenKey = 'launch.coachMarksSeen';
+
+/// 코치마크를 봤는지 가구(계정)마다 기록하는 키. 같은 기기에서 새로 가입하거나 시연을 본 뒤에도
+/// 새 가구에는 코치마크가 다시 나온다. 필수 단계가 생긴 새 코치마크라 v2로 구분한다.
+String coachSeenKey(String scope) => 'launch.coachMarksSeen.v2.$scope';
 
 /// 로딩 화면 바탕색(안드로이드 시스템 시작 화면과 같은 색)
 const oneEatSplashRed = Color(0xFFFF4237);
@@ -198,21 +203,37 @@ class PermissionNoticeScreen extends StatelessWidget {
 
 /// 하단 탭 코치마크 한 단계
 class CoachStep {
-  const CoachStep(this.tab, this.title, this.body);
+  const CoachStep(this.tab, this.title, this.body, {this.action, this.hint, this.required = false});
 
   /// 밝게 비출 하단 탭 번호(0 오늘 저녁, 1 냉장고, 2 도전 달력, 3 식단 분석, 4 내 가족)
   final int tab;
   final String title;
   final String body;
+
+  /// 꼭 해야 하는 행동의 버튼 이름(예: 냉장고 사진 찍기). 있으면 그 행동을 끝내야 다음으로 넘어간다.
+  final String? action;
+
+  /// 행동하는 동안 위쪽 띠에 보여 줄 안내
+  final String? hint;
+
+  /// 코치마크 안에서 바로 끝내야 하는 단계(예: 도전 채소 고르기). 끝내기 전에는 다음·건너뛰기가 없다.
+  final bool required;
 }
 
-/// 핵심 기능 코치마크: 원잇의 하루 흐름 5단계를 해당 하단 탭을 비추며 설명한다. 끝내거나 건너뛰면 다시 보이지 않는다.
+/// 도전 채소 단계 번호(oneEatCoachSteps)
+const coachChallengeStep = 2;
+
+/// 첫 실행 코치마크: 하단 탭 순서(오늘 저녁 → 냉장고 → 도전 달력 → 식단 분석 → 내 가족)로 보여 준다.
+/// 도전 달력에서는 도전 채소를 코치마크 안에서 고르는 필수 단계가 먼저 나온다.
+/// 냉장고 재료 등록은 필수로 막지 않고, 재고가 없으면 냉장고 탭 위 말풍선으로 권한다.
+/// 필수 단계는 건너뛸 수 없다. 끝까지 보면 다시 보이지 않는다.
 const oneEatCoachSteps = [
-  CoachStep(2, '급식 확인·도전 채소 설정', '급식을 확인하고, 검수된 목록에서 아이의 도전 채소를 골라요. 검수 전 채소는 잠겨 있어요.'),
-  CoachStep(0, '오늘 저녁 추천', '아이 급식과 가족 알레르기, 도전 채소를 참고해 저녁 후보를 최대 3개 추천해요.'),
-  CoachStep(1, 'Vision AI 재료 확인·부모 승인', '재료 사진은 AI가 확인하고, 흐린 사진은 다시 찍어 달라고 해요. 마지막 확정은 부모님이 해요.'),
-  CoachStep(3, '식후 자발적 한 입 확인', '아이가 어떤 채소인지 알고 스스로 맛봤는지 확인해요. 식품군 균형은 기록된 끼니 기준으로 보여 드려요.'),
-  CoachStep(2, '도전 달력 기록', '아이가 어떤 채소인지 알고 스스로 맛본 날을 부모님이 확인해 아이별로 기록해요.'),
+  CoachStep(0, '오늘 저녁 추천', '아이 급식과 가족 알레르기, 냉장고 재료, 도전 채소를 참고해 저녁 후보를 최대 3개 추천해요. 마지막 확정은 부모님이 해요.'),
+  CoachStep(1, '냉장고 재료 등록', '원잇은 냉장고에 있는 재료를 알아야 저녁을 잘 추천해요. 냉장고 탭 오른쪽 위 \'재고 추가\'에서 재료를 등록해 주세요.'),
+  CoachStep(2, '아이 도전 채소 고르기 (필수)', '아이가 도전할 채소를 골라 주세요. 2주 동안 저녁 추천에 도전 채소를 넣어 드려요.', required: true),
+  CoachStep(2, '도전 달력 기록', '아이가 어떤 채소인지 알고 스스로 맛본 날을 부모님이 확인해 아이별 달력에 기록해요. 달력은 사진으로 저장하거나 카카오톡으로 가족·지인에게 공유할 수 있어요.'),
+  CoachStep(3, '식품군 균형 분석', '급식과 확인된 저녁을 모아 식품군 균형을 보여 드려요. 기록된 끼니 기준이에요.'),
+  CoachStep(4, '가족 추가·알레르기 설정', '내 가족 탭에서 가족을 초대하고 보호자 알레르기를 등록해요. 알레르기를 "모름"으로 두면 저녁 승인 전에 한 번 더 확인해요.'),
 ];
 
 class CoachMarks extends StatefulWidget {
@@ -222,11 +243,31 @@ class CoachMarks extends StatefulWidget {
     required this.steps,
     required this.prefs,
     required this.onDone,
+    this.seenKey = coachMarksSeenKey,
+    this.watch,
+    this.isDone,
+    this.canAct,
+    this.onAction,
+    this.content,
   });
   final List<GlobalKey> targets;
   final List<CoachStep> steps;
   final SharedPreferences prefs;
   final VoidCallback onDone;
+
+  /// 끝까지 보면 true로 저장할 키(가구마다 [coachSeenKey])
+  final String seenKey;
+
+  /// 필수 행동이 끝났는지 다시 볼 신호(재고·도전 채소가 바뀔 때)
+  final Listenable? watch;
+  final bool Function(CoachStep step)? isDone;
+
+  /// 이 기기·역할에서 필수 행동을 할 수 있는지(시연·구성원은 설명만)
+  final bool Function(CoachStep step)? canAct;
+  final void Function(CoachStep step)? onAction;
+
+  /// 단계 카드 안에 넣을 내용(예: 도전 채소 고르기). 끝낸 단계에는 넣지 않는다.
+  final Widget? Function(CoachStep step)? content;
   @override
   State<CoachMarks> createState() => _CoachMarksState();
 }
@@ -235,10 +276,41 @@ class _CoachMarksState extends State<CoachMarks> {
   var _index = 0;
   Rect? _hole;
 
+  /// 필수 행동을 하는 중: 화면을 가리지 않고 위쪽 띠만 보여 준다
+  var _acting = false;
+
   @override
   void initState() {
     super.initState();
+    widget.watch?.addListener(_onWatch);
     WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+  }
+
+  @override
+  void dispose() {
+    widget.watch?.removeListener(_onWatch);
+    super.dispose();
+  }
+
+  bool _required(CoachStep s) =>
+      (s.required || (s.action != null && widget.onAction != null)) && (widget.canAct?.call(s) ?? true);
+  bool _done(CoachStep s) => widget.isDone?.call(s) ?? false;
+
+  void _onWatch() {
+    if (!mounted) return;
+    final step = widget.steps[_index];
+    if ((_acting || step.required) && _done(step)) {
+      // 행동을 끝냈다(코치마크 안에서 고른 경우 포함): 다음 안내로
+      setState(() => _acting = false);
+      _next();
+    } else {
+      setState(() {});
+    }
+  }
+
+  void _act(CoachStep step) {
+    setState(() => _acting = true);
+    widget.onAction!(step);
   }
 
   void _measure() {
@@ -254,7 +326,7 @@ class _CoachMarksState extends State<CoachMarks> {
   }
 
   Future<void> _finish() async {
-    await widget.prefs.setBool(coachMarksSeenKey, true);
+    await widget.prefs.setBool(widget.seenKey, true);
     widget.onDone();
   }
 
@@ -270,11 +342,41 @@ class _CoachMarksState extends State<CoachMarks> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
   }
 
+  /// 필수 행동 중 위쪽 안내 띠(뒤 화면을 그대로 쓸 수 있다)
+  Widget _actingBar(CoachStep step) => Positioned(
+        left: 12,
+        right: 12,
+        top: MediaQuery.paddingOf(context).top + 8,
+        child: Material(
+          color: C.ink2,
+          borderRadius: BorderRadius.circular(14),
+          elevation: 6,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 6, 10),
+            child: Row(children: [
+              Expanded(
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(step.title, style: T.s(14, 20, w: FontWeight.w700, c: Colors.white)),
+                  if (step.hint != null) Text(step.hint!, style: T.s(12.5, 18, c: const Color(0xFFD5D8DE))),
+                ]),
+              ),
+              TextButton(
+                onPressed: () => setState(() => _acting = false),
+                child: Text('안내 보기', style: T.s(13, 18, w: FontWeight.w700, c: Colors.white)),
+              ),
+            ]),
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final step = widget.steps[_index];
     final last = _index == widget.steps.length - 1;
     final hole = _hole;
+    final mustAct = _required(step) && !_done(step);
+    final extra = _done(step) ? null : widget.content?.call(step);
+    if (_acting) return _actingBar(step);
     return Positioned.fill(
       child: Stack(
         children: [
@@ -308,12 +410,22 @@ class _CoachMarksState extends State<CoachMarks> {
                       Text(step.title, style: T.t16),
                       const SizedBox(height: 6),
                       Text(step.body, style: T.c13m),
+                      if (extra != null) ...[
+                        const SizedBox(height: 12),
+                        extra,
+                      ],
+                      if (_required(step) && _done(step)) ...[
+                        const SizedBox(height: 8),
+                        Text('✓ 완료했어요', style: T.s(14, 20, w: FontWeight.w700, c: C.good)),
+                      ],
+                      // 코치마크 안에서 끝내는 필수 단계는 끝낼 때까지 버튼을 두지 않는다
+                      if (!(mustAct && step.action == null)) ...[
                       const SizedBox(height: 16),
                       Row(
-                        mainAxisAlignment: last ? MainAxisAlignment.end : MainAxisAlignment.spaceBetween,
+                        mainAxisAlignment: last || mustAct ? MainAxisAlignment.end : MainAxisAlignment.spaceBetween,
                         children: [
-                          // 작은 화면·큰 글자에서도 버튼 줄이 넘치지 않게 '건너뛰기'를 줄인다.
-                          if (!last)
+                          // 작은 화면·큰 글자에서도 버튼 줄이 넘치지 않게 '건너뛰기'를 줄인다. 필수 단계는 건너뛸 수 없다.
+                          if (!last && !mustAct && !widget.steps.skip(_index + 1).any((s) => _required(s) && !_done(s)))
                             Flexible(
                               child: TextButton(
                                 onPressed: _finish,
@@ -327,10 +439,11 @@ class _CoachMarksState extends State<CoachMarks> {
                               ),
                             ),
                           SizedBox(
-                            width: 120,
+                            width: mustAct ? 170 : 120,
                             child: Btn(
-                              last ? '시작하기' : '다음',
-                              onTap: _next,
+                              mustAct ? step.action! : last ? '시작하기' : '다음',
+                              color: mustAct ? const Color(0xFFFF4237) : null,
+                              onTap: mustAct ? () => _act(step) : _next,
                               height: 44,
                               fontSize: 15,
                               radius: 12,
@@ -338,6 +451,7 @@ class _CoachMarksState extends State<CoachMarks> {
                           ),
                         ],
                       ),
+                      ],
                     ],
                   ),
                 ),

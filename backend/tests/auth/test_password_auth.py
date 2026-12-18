@@ -11,7 +11,7 @@ from app.auth.access_token import AccessTokenService
 from app.auth.password_store import UsernameTaken, hash_password, verify_password
 
 USER_ID = "f596e11a-86e4-49f5-a0f9-20ef4737be7e"
-PASSWORD = "a-long-test-password"
+PASSWORD = "test-pass-12"
 
 
 def test_password_hash_uses_distinct_salts():
@@ -50,6 +50,9 @@ def test_signup_and_login_issue_sessions(monkeypatch):
         base = "/v1/auth/password"
         data = {"username": "Test1", "password": PASSWORD}
         assert client.post(f"{base}/signup", json={**data, "password": "1234"}).status_code == 422
+        # 가입 비밀번호는 8~12자
+        assert client.post(f"{base}/signup", json={**data, "password": "a" * 7}).status_code == 422
+        assert client.post(f"{base}/signup", json={**data, "password": "a" * 13}).status_code == 422
         for action in ("signup", "login"):
             response = client.post(f"{base}/{action}", json=data)
             assert response.status_code == 200
