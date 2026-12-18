@@ -31531,7 +31531,8 @@
   ],
   "stock_only_ids": [],
   "alcohol_ids": [],
-  "choking_ids": []
+  "choking_ids": [],
+  "main_ingredient_id": "fs_53afe08029"
  },
  {
   "combo_id": "M00429",
