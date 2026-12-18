@@ -1430,22 +1430,34 @@ class _MoreCookScreenState extends State<MoreCookScreen> {
       ),
     );
 
-  Widget _stepsCard(MoreMenu menu) => _CookingStepsCard(
-        steps: [
-          for (final (step, kid) in menu.cookSteps) RecipeGuideStep(step, label: kid ? '아이 몫' : null),
-        ],
-        empty: menu.steps.isEmpty,
-      );
+  // 서버 메뉴는 상세 API의 검수된 조리 단계를 쓴다(#457). 시연 메뉴는 예시 단계 그대로.
+  Widget _stepsCard(MoreMenu menu) {
+    if (widget.store.live) {
+      final guide = widget.store.recipeGuide(menu);
+      final steps = guide.steps;
+      return _CookingStepsCard(steps: steps, empty: steps.isEmpty, unconfirmed: steps.isNotEmpty && !guide.cookingConfirmed);
+    }
+    return _CookingStepsCard(
+      steps: [
+        for (final (step, kid) in menu.cookSteps) RecipeGuideStep(step, label: kid ? '아이 몫' : null),
+      ],
+      empty: menu.steps.isEmpty,
+    );
+  }
 }
 
 class _CookingStepsCard extends StatelessWidget {
   const _CookingStepsCard({
     required this.steps,
     required this.empty,
+    this.unconfirmed = false,
   });
 
   final List<RecipeGuideStep> steps;
   final bool empty;
+
+  /// 팀이 아직 실제 조리로 확인하지 않은 레시피(음성 모드 화면과 같은 표시)
+  final bool unconfirmed;
 
   @override
   Widget build(BuildContext context) => CardBox(
@@ -1455,6 +1467,10 @@ class _CookingStepsCard extends StatelessWidget {
           children: [
             Text('조리 순서', style: T.s(15, 22, w: FontWeight.w700)),
             const SizedBox(height: 8),
+            if (unconfirmed) ...[
+              const Pill('조리 확인 전', kind: ChipKind.pend, height: 24, fontSize: 11),
+              const SizedBox(height: 8),
+            ],
             if (empty)
               Padding(
                 padding: const EdgeInsets.only(bottom: 14),
