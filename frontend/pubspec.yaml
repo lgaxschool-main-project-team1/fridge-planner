@@ -36,3 +36,5 @@ flutter:
   assets:
     - assets/brand/oneeat_logo.png
     - assets/brand/oneeat_logo_tile.png
+    - assets/brand/consent_hero.png
+    - assets/brand/family_faces.png

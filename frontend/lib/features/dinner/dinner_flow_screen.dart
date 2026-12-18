@@ -148,6 +148,9 @@ class _Finished extends StatelessWidget {
 /// 질문(confirm_ingredients)이면 안 보인 재료만 큰 버튼 있어요/없어요로 답한다.
 /// 아래 작은 '잘 모르겠어요'는 응답이 아니라 확인 위치 안내이고, 거기서 '이 재료 없이 추천받기'를 고를 수 있다
 /// (#427 R5 결정: '없어요'로 기록하지 않고 장보기에도 넣지 않는다). 빈칸이 남으면 확정할 수 없다(#199-1).
+/// 재료 확인 선택·진행 강조색(다홍)
+const checkRed = Color(0xFFFF4237);
+
 class CheckView extends StatefulWidget {
   const CheckView({super.key, required this.flow, required this.runner, this.asTab = false});
   final DinnerFlow flow;
@@ -195,6 +198,17 @@ class _CheckViewState extends State<CheckView> {
           '${item['ingredient_id']}',
     ];
     final reasonNote = asking ? confirmReasonText(s.pending!['reason']) : null;
+    // 지금 확인할 재료: 화면 순서(일반 재료 → 기본 양념)에서 아직 답하지 않은 첫 재료
+    String? current;
+    if (asking) {
+      for (final it in [...asked.where((a) => a['pantry'] != true), ...pantry]) {
+        if (!const {'y', 'n', 'w'}.contains(_ans['${it['ingredient_id']}'])) {
+          current = '${it['ingredient_id']}';
+          break;
+        }
+      }
+    }
+    final currentInPantry = current != null && pantry.any((p) => '${p['ingredient_id']}' == current);
     final ready = asking && asked.isNotEmpty &&
         asked.every((a) => const {'y', 'n', 'w'}.contains(_ans['${a['ingredient_id']}']));
     final missingNames = [
@@ -279,6 +293,8 @@ class _CheckViewState extends State<CheckView> {
           ],
           CardBox(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+            // 지금 답할 재료가 있는 카드는 다홍 테두리로 보여 준다
+            border: current != null && !currentInPantry ? Border.all(color: checkRed, width: 2) : null,
             child: Column(children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(0, 16, 0, 4),
@@ -298,8 +314,8 @@ class _CheckViewState extends State<CheckView> {
                 Padding(
                   padding: const EdgeInsets.only(top: 4, bottom: 8),
                   child: Btn(
-                    '남은 재료 모두 있어요 (${unanswered.length}개)',
-                    sec: true,
+                    '모두 있어요 (${unanswered.length}개)',
+                    color: checkRed,
                     fontSize: 15,
                     onTap: widget.runner.sending ? null : () => setState(() {
                       for (final id in unanswered) {
@@ -310,13 +326,14 @@ class _CheckViewState extends State<CheckView> {
                 ),
               for (final it in all)
                 if (it['pantry'] != true || !asking || knownIds.contains('${it['ingredient_id']}'))
-                  _row(it, asking, photoConfirmed, known: knownIds),
+                  _row(it, asking, photoConfirmed, known: knownIds, current: current),
             ]),
           ),
           if (pantry.isNotEmpty) ...[
             const SizedBox(height: 12),
             CardBox(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 6),
+              border: currentInPantry ? Border.all(color: checkRed, width: 2) : null,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('기본 양념', style: T.t18),
                 Text('집에 늘 있는 양념은 한 번에 확인해요', style: T.c13m),
@@ -339,7 +356,7 @@ class _CheckViewState extends State<CheckView> {
                     ),
                   ]),
                 ),
-                for (final p in pantry) _row(p, true, const {}, compact: true),
+                for (final p in pantry) _row(p, true, const {}, compact: true, current: current),
               ]),
             ),
           ],
@@ -483,7 +500,7 @@ class _CheckViewState extends State<CheckView> {
     if (context.mounted) Navigator.of(context).maybePop();
   }
 
-  Widget _row(Json it, bool asking, Set<String> photoConfirmed, {bool compact = false, Set<String> known = const {}}) {
+  Widget _row(Json it, bool asking, Set<String> photoConfirmed, {bool compact = false, Set<String> known = const {}, String? current}) {
     final id = '${it['ingredient_id']}';
     final name = ingredientLabelOf(it);
     final isAsked = asking && asked.any((a) => a['ingredient_id'] == id);
@@ -519,10 +536,20 @@ class _CheckViewState extends State<CheckView> {
         _ => '아직 확인하지 않았어요',
       };
     }
+    final now = isAsked && id == current;
     return Container(
-      padding: EdgeInsets.symmetric(vertical: compact ? 10 : 14),
-      decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
+      // 지금 확인할 재료는 다홍 테두리와 옅은 바탕으로 강조한다
+      margin: now ? const EdgeInsets.symmetric(vertical: 4) : EdgeInsets.zero,
+      padding: EdgeInsets.symmetric(vertical: compact ? 10 : 14, horizontal: now ? 10 : 0),
+      decoration: now
+          ? BoxDecoration(color: const Color(0xFFFFF3F1), borderRadius: BorderRadius.circular(12), border: Border.all(color: checkRed, width: 1.6))
+          : const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (now)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text('지금 확인할 재료', style: T.s(12.5, 17, w: FontWeight.w800, c: checkRed)),
+          ),
         if (isAsked) ...[
           Row(children: [
             if (!compact) ...[
@@ -607,9 +634,9 @@ class _CheckViewState extends State<CheckView> {
           padding: const EdgeInsets.symmetric(horizontal: 14),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: on ? C.ink : Colors.white,
+            color: on ? checkRed : Colors.white,
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: on ? C.ink : C.border),
+            border: Border.all(color: on ? checkRed : C.border),
           ),
           child: Text(t, style: T.s(15, 20, w: FontWeight.w600, c: on ? Colors.white : C.ink)),
         ),

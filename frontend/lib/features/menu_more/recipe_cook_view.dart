@@ -11,7 +11,6 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../data/recipe_guide.dart';
 import 'menu_more_data.dart';
-import 'menu_more_live.dart';
 import 'recipe_narration.dart';
 import 'recipe_voice_audio.dart';
 import 'recipe_voice_commands.dart';
@@ -78,10 +77,7 @@ class _RecipeVoiceCookState extends State<RecipeVoiceCook> with SingleTickerProv
   List<RecipeGuideStep> get _steps => _recipe.steps;
 
   /// 서버 메뉴는 서버가 만든 단계 음성(Gemini)을 쓴다. 시연 메뉴는 기기 목소리로 읽는다.
-  RecipeStepAudio? get _audio {
-    final store = widget.store;
-    return widget.serverVoice && store is LiveMenuStore ? store.stepAudio(widget.menu) : null;
-  }
+  RecipeStepAudio? get _audio => widget.serverVoice ? widget.store.stepAudio(widget.menu) : null;
   bool get _unconfirmed => widget.store.live && _steps.isNotEmpty && !_recipe.cookingConfirmed;
   bool get _canListen => mounted && _voiceOn && _phase == _Phase.cook && widget.visible.value;
 
@@ -245,8 +241,10 @@ class _RecipeVoiceCookState extends State<RecipeVoiceCook> with SingleTickerProv
   // ───────── 음성 명령 ─────────
 
   void _onHeard(String phrase) {
-    if (!mounted || _phase != _Phase.cook || _n.isEcho(phrase)) return;
-    final command = parseRecipeCommand(phrase);
+    if (!mounted || _phase != _Phase.cook) return;
+    final said = _n.heardWithoutEcho(phrase);
+    if (said.isEmpty) return;
+    final command = parseRecipeCommand(said);
     if (command != null) _act(command);
   }
 

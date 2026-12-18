@@ -208,7 +208,9 @@ class PasswordLoginRequest(BaseModel):
 
 
 class PasswordSignupRequest(PasswordLoginRequest):
-    password: str = Field(min_length=12, max_length=128, repr=False)
+    # 가입 비밀번호는 8~12자다.
+    # 로그인은 이전 규칙(12~128자)으로 가입한 계정을 위해 128자까지 받는다.
+    password: str = Field(min_length=8, max_length=12, repr=False)
 
 
 @router.post(

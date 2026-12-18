@@ -58,6 +58,7 @@ def test_list_shows_and_filters_the_facts(tmp_path, seed):
     assert tools.menu_list(conditions, cuisine="한식")["total"] == 1
     for bad in (
         {"role": "dessert"},
+        {"category": "dessert"},
         {"cuisine": "멕시코"},
         {"course": "dessert"},
         {"cooking_methods": ["튀김"]},
@@ -65,6 +66,22 @@ def test_list_shows_and_filters_the_facts(tmp_path, seed):
     ):
         with pytest.raises(ValueError):
             tools.menu_list(conditions, **bad)
+
+
+def test_search_category_keeps_roles_and_groups_side_dishes_before_paging(tmp_path, seed):
+    combos = reviewed(seed.combos[:5])
+    for combo, role in zip(combos, ("one_dish", "soup", "main", "kimchi", "side"), strict=True):
+        combo["menu_class"] = {"role": role, "course": "main" if role == "one_dish" else "side"}
+    tools = R3MenuTools(make_catalog(tmp_path, combos))
+    conditions = base_conditions(challenge=None)
+    for category in ("one_dish", "main", "soup"):
+        result = tools.menu_list(conditions, category=category)
+        assert [item["role"] for item in result["items"]] == [category]
+    page = tools.menu_list(conditions, category="side", limit=1)
+    assert (page["total"], page["next_offset"]) == (2, 1)
+    sides = tools.menu_list(conditions, category="side")["items"]
+    assert {item["role"] for item in sides} == {"side", "kimchi"}
+    assert tools.menu_list(conditions, role="side")["total"] == 1
 
 
 def test_detail_shows_how_each_vegetable_goes_in(tmp_path, seed):

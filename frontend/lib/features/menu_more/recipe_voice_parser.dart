@@ -119,5 +119,15 @@ RecipeCommand? parseRecipeCommand(String raw) {
 /// 앱이 읽는 동안에는 명령처럼 생긴 말만 받는다.
 bool looksLikeEcho(String heard, String spoken) {
   final t = normalizeSpeech(heard);
-  return t.isEmpty || spoken.contains(t) || !RegExp('읽어|들려|그만|멈춰|^다음|^다시|^이전|^완료|^넘겨|^뒤로').hasMatch(t);
+  return t.isEmpty || spoken.contains(t) || !RegExp('읽어|들려|그만|멈춰|멈춤|정지|스톱|^다음|^다시|^이전|^완료|^넘겨|^뒤로').hasMatch(t);
 }
+
+/// 앱이 읽는 동안 들은 말에서 앱이 읽은 문장([spoken], normalizeSpeech 결과)의 낱말을 뺀다.
+/// 스피커 소리와 부모의 말이 한 문장으로 섞여 들어오므로("소금을 살짝 멈춰"), 남은 말("멈춰")로 명령을 판단한다.
+String withoutEcho(String heard, String spoken) => heard
+    .split(RegExp(r'\s+'))
+    .where((word) {
+      final t = normalizeSpeech(word);
+      return t.isNotEmpty && !spoken.contains(t);
+    })
+    .join(' ');

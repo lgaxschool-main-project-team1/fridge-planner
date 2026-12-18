@@ -12,7 +12,9 @@ import '../features/family/family_screen.dart';
 import '../features/family/onboarding_screen.dart';
 import '../features/fridge/fridge_screen.dart';
 import '../features/today/today_screen.dart';
+import '../features/family/onboarding_steps.dart' show SpeechBubble;
 import 'app_model.dart';
+import 'coach_challenge_picker.dart';
 import 'kakao_login.dart';
 import 'launch.dart';
 import 'session.dart';
@@ -109,26 +111,36 @@ class _RootGateState extends State<RootGate> {
     final s = SessionScope.of(context);
     if (s.mode == AppMode.none) {
       _disposeModel();
-      // 첫 설치: 로그인 전에 앱 접근 권한 안내를 한 번 보여 준다.
-      if (!(s.prefs.getBool(permissionNoticeSeenKey) ?? false)) {
-        return PermissionNoticeScreen(prefs: s.prefs, onDone: () => setState(() {}));
-      }
+      // 첫 화면은 로그인 화면이다. 새 사용자는 로그인·회원가입 뒤 바로 가족 등록(환영해요)으로 간다.
       return const StartScreen();
     }
     if (s.isLive && s.householdId == null && !s.onboarding) {
       return const _LoadingHousehold();
     }
     if (s.isLive && s.onboarding) {
-      _disposeModel();
-      return const OnboardingScreen();
+      if (s.householdId == null) {
+        _disposeModel();
+        return const OnboardingScreen();
+      }
+      // 아이 등록 단계에서 학교 검색·급식 가져오기(급식 화면과 같은 흐름)를 쓰므로 화면 상태를 미리 만든다.
+      // 온보딩이 끝나면 같은 가구의 상태를 그대로 이어 쓴다.
+      return AppScope(model: _modelFor(s), child: const OnboardingScreen());
     }
+    // 처음 설정을 마치고 앱에 들어가기 전에 앱 접근 권한 안내를 한 번 보여 준다(코치마크 전).
+    if (!(s.prefs.getBool(permissionNoticeSeenKey) ?? false)) {
+      return PermissionNoticeScreen(prefs: s.prefs, onDone: () => setState(() {}));
+    }
+    return AppScope(model: _modelFor(s), child: const MainShell());
+  }
+
+  AppModel _modelFor(Session s) {
     final key = '${s.mode}:${s.householdId}';
     if (_modelKey != key) {
       _disposeModel();
       _model = AppModel(s);
       _modelKey = key;
     }
-    return AppScope(model: _model!, child: const MainShell());
+    return _model!;
   }
 
   void _disposeModel() {
@@ -242,13 +254,16 @@ class _StartScreenState extends State<StartScreen> {
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
-                    decoration: _authInput('비밀번호', helper: signup ? '12~128자' : null),
+                    decoration: _authInput('비밀번호', helper: signup ? '8~12자' : null),
+                    // 가입은 12자까지만 입력된다(로그인은 예전 규칙으로 만든 긴 비밀번호도 받는다)
+                    maxLength: signup ? 12 : null,
+                    maxLengthEnforcement: MaxLengthEnforcement.enforced,
                     autofillHints: [signup ? AutofillHints.newPassword : AutofillHints.password],
                     obscureText: true,
                     autocorrect: false,
                     onChanged: (value) => password = value,
-                    validator: (_) => password.length >= (signup ? 12 : 1) && password.length <= 128
-                        ? null : (signup ? '비밀번호를 12~128자로 입력해 주세요.' : '비밀번호를 확인해 주세요.'),
+                    validator: (_) => password.length >= (signup ? 8 : 1) && password.length <= (signup ? 12 : 128)
+                        ? null : (signup ? '비밀번호를 8~12자로 입력해 주세요.' : '비밀번호를 확인해 주세요.'),
                   ),
                 ]),
               ),
@@ -395,12 +410,20 @@ class _MainShellState extends State<MainShell> {
   late final AppLifecycleListener _life;
   final _tabKeys = List.generate(5, (_) => GlobalKey());
   late bool _coach;
+  late final String _coachKey;
+  late final Listenable _coachWatch;
 
   @override
   void initState() {
     super.initState();
+    final model = AppScope.read(context);
+    // 코치마크 필수 단계: 재고·도전 채소가 바뀌면 끝났는지 다시 본다
+    _coachWatch = Listenable.merge([model, model.challenge, ?model.stockList]);
     // 첫 실행: 핵심 기능(하단 탭) 코치마크를 한 번 보여 준다.
-    _coach = !(SessionScope.read(context).prefs.getBool(coachMarksSeenKey) ?? false);
+    // 봤는지는 가구(계정)마다 기록한다: 같은 기기에서 시연을 봤거나 다른 계정으로 쓴 적이 있어도 새로 가입한 가구에는 나온다.
+    final s = SessionScope.read(context);
+    _coachKey = coachSeenKey(s.isDemo ? 'demo' : s.householdId ?? 'none');
+    _coach = !(s.prefs.getBool(_coachKey) ?? false);
     // 앱이 다시 앞으로 오면 날짜가 바뀌었는지 확인한다
     _life = AppLifecycleListener(onResume: () {
       final m = AppScope.read(context);
@@ -415,7 +438,38 @@ class _MainShellState extends State<MainShell> {
     super.dispose();
   }
 
-  static const _tabs = [('오늘 저녁', 'home'), ('냉장고', 'fridge'), ('도전 달력', 'cal'), ('식단 분석', 'chart'), ('내 가족', 'fam')];
+  static const _tabs = [('오늘 저녁', 'home'), ('냉장고', 'fridge'), ('도전 달력', 'cal'), ('식단 분석', 'meal_chart'), ('내 가족', 'fam')];
+
+  /// 냉장고에 등록한 재료가 하나도 없으면 하단 '냉장고' 탭을 가리키는 검은 말풍선을 띄운다(냉장고 탭·코치마크 중에는 숨김).
+  Widget _withFridgeNudge(AppModel m, Widget nav) {
+    final list = m.stockList;
+    if (list == null) return nav;
+    return ListenableBuilder(
+      listenable: list,
+      builder: (context, _) {
+        final show = !_coach && m.tab != 1 && !list.loading && list.error == null && list.items != null && list.present.isEmpty;
+        if (!show) return nav;
+        return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          LayoutBuilder(builder: (context, box) {
+            // 하단 탭 5칸 중 두 번째(냉장고) 가운데를 꼬리가 가리킨다
+            final tipX = 4 + (box.maxWidth - 8) * 0.3;
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 2),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Tap(
+                  label: fridgeNudge,
+                  onTap: () => m.setTab(1),
+                  child: SpeechBubble(fridgeNudge, tailLeft: tipX - 12 - 7),
+                ),
+              ),
+            );
+          }),
+          nav,
+        ]);
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -438,7 +492,7 @@ class _MainShellState extends State<MainShell> {
             FamilyScreen(),
           ]),
         ),
-        bottomNavigationBar: Container(
+        bottomNavigationBar: _withFridgeNudge(m, Container(
           decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: C.line))),
           padding: EdgeInsets.fromLTRB(4, 8, 4, 8 + MediaQuery.paddingOf(context).bottom),
           child: Row(children: [
@@ -466,14 +520,42 @@ class _MainShellState extends State<MainShell> {
                 ),
               ),
           ]),
-        ),
+        )),
       ),
         if (_coach)
           CoachMarks(
             targets: _tabKeys,
             steps: oneEatCoachSteps,
             prefs: SessionScope.read(context).prefs,
-            onDone: () => setState(() => _coach = false),
+            seenKey: _coachKey,
+            // 코치마크가 끝나면 첫 탭(오늘 저녁)으로 돌아온다
+            onDone: () {
+              m.setTab(0);
+              setState(() => _coach = false);
+            },
+            // 각 탭을 설명할 때 그 탭으로 화면을 옮긴다
+            onShow: (step) => m.setTab(step.tab),
+            // 도전 채소는 도전 달력 탭의 '도전할 채소 고르기' 버튼을 비춰 직접 누르게 한다
+            // 채소를 고르기 전에는 '도전할 채소 고르기', 고른 뒤에는 '○○로 2주 도전 시작하기'를 비춘다
+            spot: (step) => oneEatCoachSteps.indexOf(step) != coachChallengeStep
+                ? null
+                : m.challenge.draft.isEmpty
+                    ? (challengePickButtonKey, '아이 도전 채소를 등록하세요!')
+                    : (challengeStartButtonKey, '밝게 표시된 버튼을 눌러 등록을 마쳐 주세요!'),
+            watch: _coachWatch,
+            isDone: (step) => switch (oneEatCoachSteps.indexOf(step)) {
+              coachChallengeStep => m.challenge.active,
+              _ => true,
+            },
+            // 도전 채소는 부모(시연 포함)만 고른다. 그 밖에는 설명만 한다(냉장고 재료는 냉장고 탭 말풍선으로 권한다).
+            canAct: (step) => switch (oneEatCoachSteps.indexOf(step)) {
+              // 고를 수 없으면(알레르기 '모름'·목록 없음·조회 실패) 필수로 막지 않는다(카드에 이유를 보여 준다)
+              coachChallengeStep => coachChallengeCanPick(m),
+              _ => false,
+            },
+            onAction: (step) => m.setTab(step.tab),
+            // 도전 채소를 고를 수 없으면(부모가 아님·알레르기 모름·목록 없음·조회 실패) 카드에 이유를 보여 준다
+            content: (step) => oneEatCoachSteps.indexOf(step) == coachChallengeStep && !coachChallengeCanPick(m) ? CoachChallengePicker(model: m) : null,
           ),
       ]),
     );

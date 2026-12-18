@@ -101,6 +101,12 @@ class ChallengeScreen extends StatelessWidget {
 
 // ───────────── 첫 진입: 채소 고르기 ─────────────
 
+/// '도전할 채소 고르기' 버튼(첫 실행 코치마크가 이 버튼을 비춰 직접 누르게 한다)
+final challengePickButtonKey = GlobalKey(debugLabel: 'challenge-pick-button');
+
+/// '○○로 2주 도전 시작하기' 버튼(채소를 고르면 코치마크가 이 버튼을 비춘다)
+final challengeStartButtonKey = GlobalKey(debugLabel: 'challenge-start-button');
+
 class _FirstEntry extends StatefulWidget {
   const _FirstEntry({required this.store});
   final ChallengeStore store;
@@ -182,11 +188,14 @@ class _FirstEntryState extends State<_FirstEntry> {
             Text('고른 채소 1개를 2주 동안 저녁 메뉴에 자연스럽게 넣어 드려요. 맛봄은 아이마다 따로 기록해요.',
                 textAlign: TextAlign.center, style: T.s(13, 19.5, c: C.sub)),
             const SizedBox(height: 16),
-            Btn('도전할 채소 고르기',
-                height: 48,
-                fontSize: 14.5,
-                radius: 999,
-                onTap: () => Scrollable.ensureVisible(_listKey.currentContext!, duration: const Duration(milliseconds: 300))),
+            KeyedSubtree(
+              key: challengePickButtonKey,
+              child: Btn('도전할 채소 고르기',
+                  height: 48,
+                  fontSize: 14.5,
+                  radius: 999,
+                  onTap: () => Scrollable.ensureVisible(_listKey.currentContext!, duration: const Duration(milliseconds: 300))),
+            ),
             const SizedBox(height: 4),
             if (!c.picking)
               TextButton(
@@ -353,6 +362,7 @@ class _FirstEntryState extends State<_FirstEntry> {
           padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
           decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [C.bg, C.bg, Color(0x00FCFAF8)])),
           child: Btn(
+            key: challengeStartButtonKey,
             sel == null ? '도전할 채소를 골라주세요' : '${sel.name}${josaRo(sel.name)} 2주 도전 시작하기',
             height: 54,
             fontSize: 15.5,

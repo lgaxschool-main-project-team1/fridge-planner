@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,7 @@ import 'package:mobile/data/recipe_guide.dart';
 import 'package:mobile/features/menu_more/menu_more_data.dart';
 import 'package:mobile/features/menu_more/menu_more_screen.dart';
 import 'package:mobile/features/menu_more/recipe_cook_view.dart' show micNotice;
+import 'package:mobile/features/menu_more/recipe_voice_commands.dart';
 import 'package:mobile/features/menu_more/recipe_voice_parser.dart';
 
 const _tts = MethodChannel('flutter_tts');
@@ -259,6 +261,73 @@ void main() {
     expect(find.text('요리 시작'), findsOneWidget);
   });
 
+  testWidgets('음성 명령은 Android와 iOS에서 똑같이 마이크를 확인하고 다음으로 넘어간다(#447)', (tester) async {
+    final device = _Device()..mock(tester);
+    final mic = _Mic(tester);
+    await _open(tester, enabled: true, voiceCommands: true);
+
+    await _toggleVoiceMode(tester);
+    expect(mic.calls, ['prepare']);
+    await _tap(tester, find.text('요리 시작'));
+    expect(mic.calls.last, 'listen');
+    expect(device.read, [_sentence(0)]);
+    await device.finish(tester);
+
+    await mic.say(tester, '다음');
+    expect(find.text(_count(1)), findsOneWidget);
+    expect(device.read.last, _sentence(1));
+    await device.finish(tester);
+    // 마이크 안내(토스트)가 사라질 때까지 기다린다.
+    await tester.pump(const Duration(seconds: 6));
+  }, variant: const TargetPlatformVariant({TargetPlatform.android, TargetPlatform.iOS}));
+
+  testWidgets('읽는 도중에 말해도 멈춰·다음·이전이 바로 된다(앱 목소리와 섞여 들어와도)', (tester) async {
+    final device = _Device()..mock(tester);
+    final mic = _Mic(tester);
+    await _open(tester, enabled: true, voiceCommands: true);
+    await _toggleVoiceMode(tester);
+    await _tap(tester, find.text('요리 시작'));
+    expect(device.read, [_sentence(0)]);
+    // 아직 1단계를 읽는 중이다(finish 전)
+    final words0 = _sentence(0).split(' ');
+
+    // 읽는 소리 + '다음' → 2단계로 넘어가 읽는다
+    await mic.say(tester, '${words0.skip(1).take(2).join(' ')} 다음');
+    expect(find.text(_count(1)), findsOneWidget);
+    expect(device.read.last, _sentence(1));
+
+    // 2단계를 읽는 도중 '이전' → 1단계로 돌아가 읽는다
+    final words1 = _sentence(1).split(' ');
+    await mic.say(tester, '${words1.skip(1).take(2).join(' ')} 이전');
+    expect(find.text(_count(0)), findsOneWidget);
+    expect(device.read.last, _sentence(0));
+
+    // 읽는 도중 '멈춰' → 읽기를 멈춘다(단계는 그대로)
+    final stops = device.commands.where((c) => c == 'stop').length;
+    await mic.say(tester, '${words0.skip(1).take(2).join(' ')} 멈춰');
+    expect(device.commands.where((c) => c == 'stop').length, greaterThan(stops));
+    expect(find.text(_count(0)), findsOneWidget);
+
+    await _tap(tester, find.text('끄기'));
+    await tester.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets('읽는 도중 화면의 다음 단계·이전 버튼을 누르면 읽기를 끊고 그 단계를 읽는다', (tester) async {
+    final device = _Device()..mock(tester);
+    await _open(tester, enabled: true);
+    await _toggleVoiceMode(tester);
+    await _tap(tester, find.text('요리 시작'));
+    expect(device.read, [_sentence(0)]);
+    await _tap(tester, find.text('다음 단계'));
+    expect(find.text(_count(1)), findsOneWidget);
+    expect(device.read.last, _sentence(1));
+    expect(device.commands, contains('stop'));
+    await _tap(tester, find.text('이전'));
+    expect(find.text(_count(0)), findsOneWidget);
+    expect(device.read.last, _sentence(0));
+    await tester.pump(const Duration(seconds: 6));
+  });
+
   testWidgets('음성 명령: 다음은 넘어가고, 1단계 읽어줘는 현재 단계를 두고 읽으며, 앱 목소리는 무시한다', (tester) async {
     final device = _Device()..mock(tester);
     final mic = _Mic(tester);
@@ -320,6 +389,19 @@ void main() {
     await device.finish(tester);
     expect(mic.calls, isEmpty, reason: '플래그가 꺼지면 마이크 권한 요청(prepare)도 듣기(listen)도 부르지 않는다');
   });
+
+  testWidgets('마이크 거절 안내는 iOS에서 음성 인식 권한도 함께 말한다(#453 리뷰)', (tester) async {
+    _Mic(tester, prepareError: 'microphone_denied');
+    final v = RecipeVoiceCommands();
+    addTearDown(v.dispose);
+    expect(await v.prepare(), isFalse);
+    expect(
+      v.message,
+      defaultTargetPlatform == TargetPlatform.iOS
+          ? '화면 버튼으로 계속할 수 있어요. 음성 명령을 쓰려면 휴대폰 설정에서 마이크와 음성 인식을 허용해 주세요.'
+          : '화면 버튼으로 계속할 수 있어요. 음성 명령을 쓰려면 휴대폰 설정에서 마이크를 허용해 주세요.',
+    );
+  }, variant: const TargetPlatformVariant({TargetPlatform.android, TargetPlatform.iOS}));
 
   testWidgets('마이크를 거절해도 손으로 끝까지 진행할 수 있다', (tester) async {
     final device = _Device()..mock(tester);

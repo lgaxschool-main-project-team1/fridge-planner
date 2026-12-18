@@ -1,4 +1,5 @@
-from unittest.mock import Mock
+from contextlib import nullcontext
+from unittest.mock import MagicMock, Mock
 from uuid import uuid4
 
 import pytest
@@ -300,3 +301,59 @@ def test_label_context_reads_parent_declarations_for_this_job(monkeypatch):
     }
     with pytest.raises(ValueError):
         tools.load_label_context("another-household", ["oil"], profile_version=2)
+
+
+# #452: graph B reads the challenge that began after the plan was approved.
+def _meal_tools(monkeypatch, current, source='{"meal_date": "2026-12-17"}'):
+    connection = MagicMock()
+    connection.cursor.return_value.fetchone.return_value = None if source is None else (source,)
+    read = Mock(return_value=current)
+    monkeypatch.setattr(tools_factory, "open_mysql", lambda: nullcontext(connection))
+    monkeypatch.setattr(tools_factory, "read_challenge", read)
+    job = ClaimedJob(str(uuid4()), str(uuid4()), "meal_record", 2, {"plan": {"plan_id": "p-1"}})
+    tools = tools_factory.MealRecordTools(job)
+    return tools, read, job.household_id, connection.cursor.return_value
+
+
+def _challenge(vegetable, start):
+    return {"vegetable": vegetable, "start_date": start, "previous_vegetables": [], "version": 1}
+
+
+def test_meal_tools_return_the_challenge_running_on_the_dinner_date(monkeypatch):
+    tools, read, household_id, cursor = _meal_tools(
+        monkeypatch, _challenge("브로콜리", "2026-12-17")
+    )
+
+    assert tools.load_current_challenge("2026-12-17") == {
+        "vegetable": "브로콜리",
+        "ingredient_id": "broccoli",
+    }
+    assert read.call_args.args[1] == household_id  # scoped to the claimed household
+    assert cursor.execute.call_args.args[1] == ("p-1", household_id)
+
+
+@pytest.mark.parametrize(
+    "current",
+    [
+        None,
+        _challenge("브로콜리", "2026-12-18"),  # started after the dinner (late correction)
+        _challenge("없는 채소", "2026-12-01"),
+    ],
+)
+def test_meal_tools_return_no_challenge_for_another_date_or_unknown_vegetable(monkeypatch, current):
+    tools, _, _, _ = _meal_tools(monkeypatch, current)
+
+    assert tools.load_current_challenge("2026-12-17") is None
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        '{"meal_date": "2026-12-17", "skip_challenge_today": true}',  # parent skipped today
+        None,  # plan not found in this household
+    ],
+)
+def test_meal_tools_keep_a_skipped_or_unknown_plan_without_a_challenge(monkeypatch, source):
+    tools, _, _, _ = _meal_tools(monkeypatch, _challenge("브로콜리", "2026-12-01"), source)
+
+    assert tools.load_current_challenge("2026-12-17") is None

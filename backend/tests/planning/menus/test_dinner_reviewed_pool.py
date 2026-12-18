@@ -6,6 +6,7 @@ main-course menus with a complete team data review. Nothing is marked cooked.
 
 import copy
 
+import pytest
 from conftest import base_conditions, make_catalog
 from test_menu_list import REVIEW
 
@@ -200,6 +201,84 @@ def test_absent_ingredients_do_not_block_converted_alternatives(monkeypatch):
     result = tools.rank_menus(conditions, excluded_ingredient_ids=["onion"])
 
     assert any(item["menu_id"].startswith("F") for item in result["candidates"])
+
+
+# --- #448: an ingredient missing only tonight is not a family exclusion ---
+
+
+def _a7_inputs(tools, conditions):
+    chosen = tools.rank_menus(conditions)["candidates"][0]
+    rows = chosen["photo_targets"] + chosen["manual_ingredients"]
+    target = rows[0]["ingredient_id"]
+    rest = [{"ingredient_id": i["ingredient_id"], "present": True} for i in rows[1:]]
+    return chosen, target, rest
+
+
+def _uses(catalog, candidate, ingredient_id):
+    combo = catalog.get(candidate["menu_id"], candidate["version"])
+    return any(row["ingredient_id"] == ingredient_id for row in combo["ingredients"])
+
+
+def test_without_or_absent_ingredient_still_gives_replacements(monkeypatch):
+    catalog, tools = _real_tools(monkeypatch)
+    conditions = base_conditions(challenge=None)  # allergy "none", no exclusions
+    chosen, target, rest = _a7_inputs(tools, conditions)
+
+    without = tools.suggest_alternatives(
+        chosen["menu_id"],
+        chosen["version"],
+        conditions,
+        [{"ingredient_id": target, "present": None}, *rest],
+        without_ingredient_ids=[target],
+    )
+    absent = tools.suggest_alternatives(
+        chosen["menu_id"],
+        chosen["version"],
+        conditions,
+        [{"ingredient_id": target, "present": False, "presence_reason": "parent_no"}, *rest],
+    )
+
+    for result in (without, absent):
+        assert len(result["candidates"]) == 3
+        assert result["held_reason"] is None
+        assert not any(_uses(catalog, c, target) for c in result["candidates"])
+    assert without["shopping_ingredients"] == []  # "이 재료 없이" never shops
+    assert [row["ingredient_id"] for row in absent["shopping_ingredients"]] == [target]
+
+
+def test_family_rules_still_require_checked_labels_for_replacements(monkeypatch):
+    _, tools = _real_tools(monkeypatch)
+    for conditions in (
+        base_conditions(challenge=None, allergies=["땅콩"]),
+        base_conditions(challenge=None, required_exclusions=["양파"]),
+        base_conditions(challenge=None, allergy_status="unknown"),
+    ):
+        chosen, target, rest = _a7_inputs(tools, conditions)
+        result = tools.suggest_alternatives(
+            chosen["menu_id"],
+            chosen["version"],
+            conditions,
+            [{"ingredient_id": target, "present": None}, *rest],
+            without_ingredient_ids=[target],
+        )
+        # Unchanged safety rule: A7 offers only menus whose labels are settled.
+        assert result["candidates"] == []
+
+
+def test_rank_menus_rejects_a_menu_using_a_tonight_missing_ingredient(monkeypatch):
+    catalog, tools = _real_tools(monkeypatch)
+    conditions = base_conditions(challenge=None)
+    chosen, target, _ = _a7_inputs(tools, conditions)
+
+    result = tools.rank_menus(conditions, unavailable_ingredient_ids=[target])
+
+    assert result["candidates"]
+    assert not any(_uses(catalog, c, target) for c in result["candidates"])
+    rejected = next(r for r in result["rejected"] if r["menu_id"] == chosen["menu_id"])
+    assert [i["code"] for i in rejected["issues"]] == ["ingredient_unavailable"]
+    assert target in rejected["issues"][0]["target"]["ingredient_ids"]
+    with pytest.raises(ValueError, match="unknown unavailable"):
+        tools.rank_menus(conditions, unavailable_ingredient_ids=["없는재료"])
 
 
 def test_shared_challenge_options_give_candidates_and_reach_graph_b(monkeypatch):

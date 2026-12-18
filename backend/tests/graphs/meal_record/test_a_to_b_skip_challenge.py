@@ -10,6 +10,7 @@ import pytest
 from conftest import base_conditions
 from langgraph.checkpoint.memory import InMemorySaver
 from test_a_to_b_exceptions import HouseholdTools, plan_until_approval, reply, start_meal_record
+from test_graph_b import Tools as MealTools
 
 from app.graphs.menu_choice import dinner_conditions
 from app.graphs.runner import InMemoryJobLedger
@@ -103,6 +104,42 @@ def test_without_skip_the_kept_vegetable_reaches_the_taste_question(shared):
     assert ranked["challenge"] == {"vegetable": "브로콜리"}
     assert job_a.result["challenge_vegetable"] == "브로콜리"
     assert job_b.pending == {"kind": "confirm_taste", "vegetable": "브로콜리", "plate_state": None}
+
+
+# #458 (R5 2026-12-18): the vegetable changed during the A9 wait. A9 approves without a
+# challenge; B asks about the new vegetable only if the approved menu serves it.
+@pytest.mark.parametrize(
+    ("current", "asked"),
+    [
+        ({"vegetable": "당근", "ingredient_id": "tofu"}, "당근"),  # in the approved menu
+        ({"vegetable": "당근", "ingredient_id": "carrot"}, None),  # not in the menu
+        (None, None),  # skip-today plan or no challenge: the Tool returns nothing
+    ],
+)
+def test_vegetable_changed_before_approval_is_asked_only_if_the_menu_serves_it(
+    shared, current, asked
+):
+    tools = ChallengeTools(skip=False)
+    runner_a, job_a = plan_until_approval(shared, tools)
+    tools.saved["vegetable"] = "당근"  # the parent saves a new vegetable during the wait
+    job_a = reply(runner_a, job_a, {"approved": True})
+    assert (job_a.status, job_a.result_status) == ("done", "approved")
+    assert job_a.result["challenge_vegetable"] is None
+    assert any(row["ingredient_id"] == "tofu" for row in job_a.result["ingredients"])
+
+    meal_tools, runner_b, job_b = start_meal_record(
+        shared, job_a.result, MealTools(challenge=current)
+    )
+    job_b = reply(runner_b, job_b, {"ate": True}, role="member")
+    job_b = reply(runner_b, job_b, {"image_id": None}, role="member")
+
+    if asked:
+        assert job_b.pending == {"kind": "confirm_taste", "vegetable": asked, "plate_state": None}
+        job_b = reply(runner_b, job_b, {"tasted_knowingly": True})
+    assert (job_b.status, job_b.result_status) == ("done", "approved")
+    ((record, _),) = meal_tools.calls["save"]
+    assert record["vegetable"] == asked
+    assert record["tasted_knowingly"] is (True if asked else None)
 
 
 @pytest.mark.parametrize(

@@ -286,8 +286,11 @@ class _MealSourceScreenState extends State<MealSourceScreen> {
 
 /// 급식 등록 작업을 따라가며 식단표 사진 재요청·칸 확인을 받는다. 끝나면 true로 닫힌다(목록 새로 고침).
 class SchoolMealJobScreen extends StatefulWidget {
-  const SchoolMealJobScreen({super.key, required this.jobId});
+  const SchoolMealJobScreen({super.key, required this.jobId, this.closeWhenSaved = false});
   final String jobId;
+
+  /// 저장에 성공하면 결과 화면('급식을 저장했어요') 없이 바로 닫는다(처음 설정의 아이 등록)
+  final bool closeWhenSaved;
   @override
   State<SchoolMealJobScreen> createState() => _SchoolMealJobScreenState();
 }
@@ -298,6 +301,7 @@ class _SchoolMealJobScreenState extends State<SchoolMealJobScreen> {
   int? _draftVersion; // 초안을 만든 작업 버전(새 질문이 오면 다시 만든다)
   bool _uploading = false;
   String? _photoErr;
+  bool _closing = false;
 
   @override
   void didChangeDependencies() {
@@ -360,6 +364,15 @@ class _SchoolMealJobScreenState extends State<SchoolMealJobScreen> {
     if (s.finished) {
       final (title, body) = schoolMealResultText(s);
       final ok = s.status == 'completed' && s.result?['status'] == 'approved';
+      if (ok && widget.closeWhenSaved) {
+        if (!_closing) {
+          _closing = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) Navigator.of(context).pop(true);
+          });
+        }
+        return const Center(child: CircularProgressIndicator(color: C.ink));
+      }
       return ListView(padding: const EdgeInsets.all(20), children: [
         NoticeCard(title: title, body: body, tone: ok ? ChipKind.good : ChipKind.warn),
         const SizedBox(height: 16),

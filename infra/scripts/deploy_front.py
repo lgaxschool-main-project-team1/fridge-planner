@@ -17,7 +17,15 @@ COMPOSE_FILES = (
     "compose.front.acme.yaml",
     "compose.front.https.yaml",
 )
-DEPLOY_FILES = (*COMPOSE_FILES, "nginx/default.conf", "nginx/https.conf")
+DEPLOY_FILES = (
+    *COMPOSE_FILES,
+    "nginx/default.conf",
+    "nginx/https.conf",
+    "nginx/share.html",
+)
+# Files added after the first Front deployment may be absent on the server.
+# They are recorded as absent and removed again on rollback.
+OPTIONAL_INSTALLED = frozenset({"nginx/share.html"})
 HOST = "oneeat.duckdns.org"
 SNAPSHOT = ".front-deploy-rollback.json"
 START = ("up", "-d", "--no-deps", "--pull", "never", "--force-recreate", "nginx")
@@ -65,6 +73,30 @@ def verify_https(*, require_probe: bool = True) -> None:
     raise RuntimeError("Front HTTPS health check failed")
 
 
+def read_installed(directory: Path) -> dict[str, bytes | None]:
+    missing = [
+        name
+        for name in DEPLOY_FILES
+        if name not in OPTIONAL_INSTALLED and not (directory / name).is_file()
+    ]
+    if missing:
+        raise RuntimeError(
+            f"Missing Front configuration in {directory}: {', '.join(missing)}"
+        )
+    return {
+        name: (directory / name).read_bytes() if (directory / name).is_file() else None
+        for name in DEPLOY_FILES
+    }
+
+
+def install(directory: Path, files: dict[str, bytes | None]) -> None:
+    for name, content in files.items():
+        if content is None:
+            (directory / name).unlink(missing_ok=True)
+        else:
+            atomic_write(directory / name, content, 0o644)
+
+
 def read_configs(directory: Path) -> dict[str, bytes]:
     missing = [name for name in DEPLOY_FILES if not (directory / name).is_file()]
     if missing:
@@ -79,28 +111,37 @@ def restore(directory: Path, snapshot: Path) -> None:
         saved = json.loads(snapshot.read_bytes())
         previous_files = saved["previous"]
         candidate_hashes = saved["candidate_sha256"]
-        if set(previous_files) != set(DEPLOY_FILES) or set(candidate_hashes) != set(
-            DEPLOY_FILES
+        # A snapshot written before an optional file existed has no key for it:
+        # that file was absent then and was not part of that candidate.
+        required = set(DEPLOY_FILES) - OPTIONAL_INSTALLED
+        recorded = set(previous_files)
+        if (
+            not required <= recorded <= set(DEPLOY_FILES)
+            or set(candidate_hashes) != recorded
         ):
             raise ValueError("Invalid Front rollback snapshot")
         previous = {
-            name: base64.b64decode(previous_files[name], validate=True)
+            name: None
+            if previous_files.get(name) is None and name in OPTIONAL_INSTALLED
+            else base64.b64decode(previous_files[name], validate=True)
             for name in DEPLOY_FILES
         }
-        installed = read_configs(directory)
+        installed = read_installed(directory)
         unexpected = [
             name
             for name, content in installed.items()
             if content != previous[name]
-            and hashlib.sha256(content).hexdigest() != candidate_hashes[name]
+            and (
+                content is None
+                or hashlib.sha256(content).hexdigest() != candidate_hashes.get(name)
+            )
         ]
         if unexpected:
             raise ValueError(
                 "Unexpected installed Front configuration: " + ", ".join(unexpected)
             )
 
-        for name, content in previous.items():
-            atomic_write(directory / name, content, 0o644)
+        install(directory, previous)
         compose(directory, *START)
         compose(directory, "exec", "-T", "nginx", "nginx", "-t")
         verify_https(require_probe=False)
@@ -117,7 +158,7 @@ def deploy(directory: Path, source: Path) -> None:
         print("Recovering the previous interrupted Front deployment.", flush=True)
         restore(directory, snapshot)
 
-    previous = read_configs(directory)
+    previous = read_installed(directory)
     candidate = read_configs(source)
 
     with tempfile.TemporaryDirectory(prefix=".front-deploy-", dir=directory) as temp:
@@ -141,7 +182,7 @@ def deploy(directory: Path, source: Path) -> None:
 
     saved = {
         "previous": {
-            name: base64.b64encode(data).decode("ascii")
+            name: None if data is None else base64.b64encode(data).decode("ascii")
             for name, data in previous.items()
         },
         "candidate_sha256": {
@@ -150,8 +191,7 @@ def deploy(directory: Path, source: Path) -> None:
     }
     atomic_write(snapshot, json.dumps(saved).encode("utf-8"))
     try:
-        for name, content in candidate.items():
-            atomic_write(directory / name, content, 0o644)
+        install(directory, candidate)
         compose(directory, *START)
         verify_https()
     except Exception:
