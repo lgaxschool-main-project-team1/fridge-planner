@@ -1,0 +1,56 @@
+"""Basic home dishes converted from the 농정원 recipe Open API (#417)."""
+
+import json
+import re
+
+import pytest
+
+from app.planning.catalog import IMPORTED_HOME, is_data_reviewed, load_catalog
+from app.planning.child_split import child_split_status, in_spicy_net
+
+SPICY = re.compile(r"고춧가루|고추장|김치|김칫국물|카레|홍고추|청고추")
+
+
+@pytest.fixture(scope="module")
+def home():
+    catalog = load_catalog(include_imported=True)
+    return [c for c in catalog.combos if c["combo_id"].startswith("M")]
+
+
+def test_every_home_dish_is_reviewed_classified_and_credits_its_source(home):
+    assert {"김치찌개", "된장찌개", "미역국"} <= {c["name"] for c in home}
+    assert {c["combo_id"] for c in home} == {
+        c["combo_id"] for c in json.loads(IMPORTED_HOME[0].read_text("utf-8"))
+    }
+    for combo in home:
+        assert is_data_reviewed(combo), combo["combo_id"]
+        assert combo["menu_class"]["course"] in ("main", "side")
+        assert "농림수산식품교육문화정보원 레시피" in [s["name"] for s in combo["guide"]["sources"]]
+
+
+def test_a_new_spicy_ingredient_never_reaches_a_child_unreviewed(home):
+    """신김치 or 굵은고춧가루 missing from ingredient_heat.json would read as 'together'."""
+    for combo in home:
+        rows = [r["name"] for r in combo["ingredients"] if r["role"] in ("common", "child_finish")]
+        if any(SPICY.search(n) for n in rows):
+            assert in_spicy_net(combo), (combo["combo_id"], rows)
+            if child_split_status(combo) == "together":
+                assert combo["child_split_review"]["outcome"] == "together"
+
+
+def test_packaged_products_carry_the_allergens_of_the_same_kind(home):
+    """Unknown brands take the union of the catalogued kind, never a narrower list."""
+    kinds = {
+        "프랑크소시지": {"대두", "밀", "알류"},
+        "카레": {"대두", "밀", "우유"},
+        "맛선생": {"대두", "밀", "쇠고기", "우유"},
+        "순창콩된장": {"대두", "밀"},
+    }
+    seen = set()
+    for combo in home:
+        for row in combo["ingredients"]:
+            for name, codes in kinds.items():
+                if row["name"].endswith(name):
+                    seen.add(name)
+                    assert codes <= set(row["allergens"]), (combo["combo_id"], row["name"])
+    assert seen == set(kinds)

@@ -370,6 +370,7 @@ def test_shipped_records_match_the_menus_they_read():
     """A stale record would be ignored silently: fail here instead."""
     records = json.loads(menu_class.MENU_CLASS.read_text("utf-8"))
     raw = json.loads(catalog_module.IMPORTED[0].read_text("utf-8"))
+    raw += json.loads(catalog_module.IMPORTED_HOME[0].read_text("utf-8"))
     hashes = {(c["combo_id"], c["version"]): content_hash(c) for c in raw}
     for record in records:
         key = (record["combo_id"], record["version"])

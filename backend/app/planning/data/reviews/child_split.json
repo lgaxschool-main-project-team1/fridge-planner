@@ -17506,5 +17506,27 @@
    "fs_5718607003",
    "gochugaru"
   ]
+ },
+ {
+  "combo_id": "M00495",
+  "base_version": 1,
+  "base_content_sha256": "sha256:9d10fbebdba1c606720c6159b077bc53770fa718462566186149507597051721",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "outcome": "together",
+  "reason": "비빔장의 고추장 7.5g ÷ 4인분 = 1인분 1.9g으로 급식 0단계(2g) 이하",
+  "evidence": "비빔장의 고추장 7.5g ÷ 4인분 = 1인분 1.9g으로 급식 0단계(2g) 이하 (원문 단계 4)",
+  "models": [
+   {
+    "model": "claude-opus-5-5",
+    "date": "2026-12-18",
+    "verdict": "together"
+   },
+   {
+    "model": "gpt-6.2-sol",
+    "date": "2026-12-18",
+    "verdict": "together"
+   }
+  ]
  }
 ]

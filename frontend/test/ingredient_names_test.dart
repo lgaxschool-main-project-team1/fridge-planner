@@ -53,7 +53,11 @@ void main() {
 
     test('앱 사전이 서버 재료 카탈로그와 같다(다르면 dart run tool/gen_ingredient_names.dart)', () {
       const dir = '../backend/app/planning/data';
-      final files = [File('$dir/ingredients.json'), File('$dir/foodsafety_ingredients.json')];
+      final files = [
+        File('$dir/ingredients.json'),
+        File('$dir/foodsafety_ingredients.json'),
+        File('$dir/mafra_ingredients.json'),
+      ];
       if (!files.every((f) => f.existsSync())) {
         markTestSkipped('저장소 밖에서 실행해 서버 카탈로그 파일이 없어요');
         return;
