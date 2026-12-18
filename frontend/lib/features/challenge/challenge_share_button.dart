@@ -17,7 +17,7 @@ class ChallengeShareButton extends StatefulWidget {
 
   final ChallengeStore store;
   final bool Function()? kakaoReady;
-  final Future<void> Function(String text)? openShare;
+  final Future<void> Function(String text, Uri link)? openShare;
 
   @override
   State<ChallengeShareButton> createState() => _ChallengeShareButtonState();
@@ -78,7 +78,10 @@ class _ChallengeShareButtonState extends State<ChallengeShareButton> {
         return;
       }
       if (!mounted) return;
-      await (widget.openShare ?? _openKakaoShare)(card.message);
+      await (widget.openShare ?? _openKakaoShare)(
+        card.message,
+        card.shareLink,
+      );
     } on ApiException catch (e) {
       if (!mounted) return;
       if (e.code == 'CHALLENGE_NOT_FOUND') {
@@ -105,11 +108,10 @@ class _ChallengeShareButtonState extends State<ChallengeShareButton> {
   }
 }
 
-Future<void> _openKakaoShare(String text) async {
-  final url = Uri.https('oneeat.duckdns.org');
+Future<void> _openKakaoShare(String text, Uri link) async {
   final template = TextTemplate(
     text: text,
-    link: Link(webUrl: url, mobileWebUrl: url),
+    link: Link(webUrl: link, mobileWebUrl: link),
   );
   if (await ShareClient.instance.isKakaoTalkSharingAvailable()) {
     await ShareClient.instance.shareDefault(template: template);

@@ -1,3 +1,6 @@
+import base64
+import hashlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -8,7 +11,8 @@ from unittest.mock import call, patch
 if sys.platform == "win32":
     raise unittest.SkipTest("Linux 서버용 스크립트(fcntl)")
 
-SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+INFRA = Path(__file__).resolve().parents[1]
+SCRIPTS = INFRA / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 try:
     import deploy_front
@@ -182,6 +186,65 @@ class DeployFrontTests(unittest.TestCase):
         compose.assert_not_called()
         self.assert_installed(expected)
         self.assertEqual(snapshot.read_bytes(), recorded)
+
+    def test_first_deploy_adds_share_page_missing_on_server(self):
+        (self.installed / "nginx/share.html").unlink()
+        with (
+            patch.object(deploy_front, "compose"),
+            patch.object(deploy_front, "verify_https"),
+        ):
+            deploy_front.deploy(self.installed, self.source)
+
+        self.assert_installed(self.candidate)
+        self.assertFalse((self.installed / deploy_front.SNAPSHOT).exists())
+
+    def test_failed_first_deploy_removes_added_share_page(self):
+        (self.installed / "nginx/share.html").unlink()
+        with (
+            patch.object(deploy_front, "compose"),
+            patch.object(
+                deploy_front,
+                "verify_https",
+                side_effect=[RuntimeError("Front HTTPS health check failed"), None],
+            ),
+            self.assertRaisesRegex(RuntimeError, "Front HTTPS health check failed"),
+        ):
+            deploy_front.deploy(self.installed, self.source)
+
+        self.assertFalse((self.installed / "nginx/share.html").exists())
+        for name in deploy_front.DEPLOY_FILES:
+            if name != "nginx/share.html":
+                self.assertEqual(
+                    (self.installed / name).read_bytes(), self.previous[name]
+                )
+        self.assertFalse((self.installed / deploy_front.SNAPSHOT).exists())
+
+
+class SharePageTests(unittest.TestCase):
+    """카카오톡 도전 공유 카드가 여는 정적 페이지"""
+
+    def setUp(self):
+        self.page = (INFRA / "nginx/share.html").read_text(encoding="utf-8")
+        self.conf = (INFRA / "nginx/https.conf").read_text(encoding="utf-8")
+
+    def test_csp_allows_only_the_page_script(self):
+        scripts = re.findall(r"<script>(.*?)</script>", self.page, re.S)
+        self.assertEqual(len(scripts), 1)
+        digest = base64.b64encode(
+            hashlib.sha256(scripts[0].encode("utf-8")).digest()
+        ).decode("ascii")
+        self.assertIn(f"script-src 'sha256-{digest}'", self.conf)
+        self.assertIn("default-src 'none'", self.conf)
+
+    def test_page_shows_values_as_text_and_loads_nothing_external(self):
+        self.assertNotIn("innerHTML", self.page)
+        self.assertEqual(self.page.count(".textContent ="), 3)
+        self.assertNotRegex(self.page, r"(src|href)=\"https?:")
+
+    def test_share_page_is_mounted_and_routed(self):
+        https = (INFRA / "compose.front.https.yaml").read_text(encoding="utf-8")
+        self.assertIn("./nginx/share.html:/usr/share/oneeat/share.html:ro", https)
+        self.assertIn("location ~ ^/(share/challenge)?$", self.conf)
 
 
 if __name__ == "__main__":

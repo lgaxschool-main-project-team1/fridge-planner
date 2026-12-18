@@ -355,6 +355,12 @@ class ChallengeShareCard {
   String get progress => '$vegetable · 한 입 맛본 날 $tastedDays일';
   String get message => '$title\n$progress';
 
+  /// 카드를 누르면 여는 웹 페이지. 채소 이름과 맛본 날 수만 담는다(아이 이름·가구 ID 없음).
+  Uri get shareLink => Uri.https('oneeat.duckdns.org', '/share/challenge', {
+        'v': vegetable,
+        'd': '$tastedDays',
+      });
+
   factory ChallengeShareCard.fromJson(Json j) => ChallengeShareCard(
         j['title'] as String,
         j['vegetable'] as String,

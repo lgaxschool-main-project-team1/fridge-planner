@@ -4,4 +4,5 @@ services:
       - "443:443"
     volumes:
       - ./nginx/https.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/share.html:/usr/share/oneeat/share.html:ro
       - /etc/letsencrypt:/etc/letsencrypt:ro

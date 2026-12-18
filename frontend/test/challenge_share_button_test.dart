@@ -61,8 +61,8 @@ void main() {
           body: ChallengeShareButton(
             store: store,
             kakaoReady: () => true,
-            openShare: (text) async {
-              sent.add(text);
+            openShare: (text, link) async {
+              sent.add('$text|$link');
               throw PlatformException(code: 'CANCELED');
             },
           ),
@@ -86,7 +86,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('카카오톡 공유 열기'));
     await tester.pumpAndSettle();
-    expect(sent, ['한 입 도전\n브로콜리 · 한 입 맛본 날 3일']);
+    expect(sent, [
+      '한 입 도전\n브로콜리 · 한 입 맛본 날 3일'
+          '|https://oneeat.duckdns.org/share/challenge?v=%EB%B8%8C%EB%A1%9C%EC%BD%9C%EB%A6%AC&d=3',
+    ]);
     expect(
       requests,
       List.filled(2, 'POST /v1/households/h/challenges/existing/share-card'),
