@@ -29,6 +29,21 @@ class PlanRecipeStore extends MenuMoreStore {
   LiveMenuDetail? detail;
   RecipeStepAudio? _audio;
 
+  /// 승인한 버전이 사라져 최신 검수 버전을 받았는지. 승인 때 부모가 확인한 재료·제품 표시는 승인한 버전 기준이라
+  /// 최신 버전으로 요리하기 전에 재료를 다시 확인하게 한다(#466 리뷰).
+  bool versionChanged = false;
+
+  /// 최신 레시피에 새로 들어간 재료(승인한 계획의 재료에 없던 것). 양념은 계획 재료에 없을 수 있어 빼고 본다.
+  List<String> addedSince(List<PlanIngredient>? approved) {
+    final d = detail;
+    if (d == null || approved == null) return const [];
+    final had = {for (final i in approved) i.id};
+    return [
+      for (final g in d.ingredients)
+        if (!g.pantry && !had.contains(g.id)) g.name,
+    ];
+  }
+
   @override
   bool get live => true;
 
@@ -42,6 +57,7 @@ class PlanRecipeStore extends MenuMoreStore {
     } on ApiException catch (e) {
       if (e.code != 'VERSION_CONFLICT' || version == null) rethrow;
       j = await api.menuRecipe(hid, menuId);
+      versionChanged = true;
     }
     final d = LiveMenuDetail.fromJson(j);
     detail = d;
@@ -150,8 +166,15 @@ class _PlanRecipeCardState extends State<PlanRecipeCard> {
                     overflow: TextOverflow.ellipsis,
                     style: T.s(15, 22, w: FontWeight.w500),
                   ),
+                  if (_store?.versionChanged ?? false) ...[const SizedBox(height: 12), _changed(snap.data!)],
                   const SizedBox(height: 12),
-                  Btn('레시피 보기 · 요리 시작', height: 48, fontSize: 15, radius: 14, onTap: _open),
+                  Btn(
+                    (_store?.versionChanged ?? false) ? '재료를 확인했어요 · 요리 시작' : '레시피 보기 · 요리 시작',
+                    height: 48,
+                    fontSize: 15,
+                    radius: 14,
+                    onTap: _open,
+                  ),
                 ],
               );
       }
@@ -172,6 +195,39 @@ class _PlanRecipeCardState extends State<PlanRecipeCard> {
       );
     },
   );
+
+  /// 승인한 뒤 레시피가 바뀌었을 때: 다시 확인할 재료와 확인 사유를 보여 준다
+  Widget _changed(LiveMenuDetail d) {
+    final added = _store!.addedSince(widget.plan.ingredients);
+    return Container(
+      key: const ValueKey('recipe-changed'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: const Color(0xFFFFF4E5), borderRadius: BorderRadius.circular(12)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('승인한 뒤 레시피가 바뀌었어요', style: T.s(15, 22, w: FontWeight.w700)),
+          const SizedBox(height: 4),
+          Text('승인 때 확인한 재료와 다를 수 있어요. 요리 전에 재료와 양념을 다시 확인해 주세요.', style: T.c13),
+          if (added.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              '새로 들어간 재료: ${added.join(', ')}',
+              style: T.s(13, 19, w: FontWeight.w700, c: C.redDeep),
+            ),
+          ],
+          for (final code in d.needs) ...[const SizedBox(height: 4), Text(_need(code), style: T.c13)],
+        ],
+      ),
+    );
+  }
+
+  static String _need(String code) => switch (code) {
+    'label_unconfirmed' => '제품마다 알레르기 재료가 다를 수 있어요. 제품 표시를 확인해 주세요',
+    'allergy_unknown' => '알레르기를 \'모름\'으로 둔 가족이 있어요. 재료를 꼭 확인해 주세요',
+    'allergy_status_unknown' => '알레르기 정보를 아직 입력하지 않은 가족이 있어요. 재료를 꼭 확인해 주세요',
+    _ => '확인이 필요한 재료가 있어요',
+  };
 
   void _open() {
     final store = _store;

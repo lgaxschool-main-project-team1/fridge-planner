@@ -120,6 +120,7 @@ void main() {
     expect(find.text('조리 확인 전'), findsOneWidget, reason: '팀 조리 확인 전 레시피는 표시한다');
     expect(find.text('1. 고등어 물기를 닦고 소금을 살짝 뿌려요'), findsOneWidget);
     expect(find.text('조리 순서 · 시연용 예시'), findsNothing, reason: '실제 계정에 시연 예시를 섞지 않는다');
+    expect(find.text('승인한 뒤 레시피가 바뀌었어요'), findsNothing, reason: '승인한 버전 그대로면 안내하지 않는다');
 
     await tester.tap(find.text('레시피 보기 · 요리 시작'));
     await _settle(tester);
@@ -129,11 +130,30 @@ void main() {
     expect(s.details, hasLength(1), reason: '이미 받은 상세를 다시 부르지 않는다');
   });
 
-  testWidgets('승인한 버전이 바뀌었으면 최신 검수 버전을 받는다', (tester) async {
-    final s = _Server((r) => r.url.queryParameters['version'] == '3' ? _err(409, 'VERSION_CONFLICT') : _json(_detail(version: 4)));
-    await _pump(tester, s, _plan());
+  testWidgets('승인한 버전이 바뀌었으면 최신 검수 버전을 받고, 요리 전에 재료를 다시 확인하라고 알린다', (tester) async {
+    final v4 = {
+      ..._detail(version: 4),
+      'ingredients': [
+        {'ingredient_id': 'mackerel', 'name': '고등어', 'pantry': false, 'amount': {'min': 1, 'max': 1}, 'unit': '마리'},
+        {'ingredient_id': 'radish', 'name': '무', 'pantry': false, 'amount': {'min': 100, 'max': 100}, 'unit': 'g'},
+        {'ingredient_id': 'soy_sauce', 'name': '간장', 'pantry': true},
+      ],
+      'needs_confirmation': ['label_unconfirmed'],
+    };
+    final s = _Server((r) => r.url.queryParameters['version'] == '3' ? _err(409, 'VERSION_CONFLICT') : _json(v4));
+    await _pump(tester, s, {
+      ..._plan(),
+      'ingredients': [
+        {'ingredient_id': 'mackerel', 'name': '고등어', 'unit': '마리', 'need_min': 1, 'need_max': 1, 'presence': true, 'to_buy': false},
+      ],
+    });
     expect(s.details.map((u) => u.queryParameters['version']), ['3', null]);
     expect(find.text('조리 순서 2단계'), findsOneWidget);
+    expect(find.text('승인한 뒤 레시피가 바뀌었어요'), findsOneWidget);
+    expect(find.text('새로 들어간 재료: 무'), findsOneWidget, reason: '승인 때 없던 재료(양념 제외)를 알려 준다');
+    expect(find.textContaining('제품 표시를 확인해 주세요'), findsOneWidget);
+    expect(find.text('재료를 확인했어요 · 요리 시작'), findsOneWidget);
+    expect(find.text('레시피 보기 · 요리 시작'), findsNothing);
   });
 
   testWidgets('조리 단계가 없는 메뉴와 없는 메뉴(404)는 "레시피 정보가 없어요"', (tester) async {
