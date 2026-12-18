@@ -241,8 +241,10 @@ class _RecipeVoiceCookState extends State<RecipeVoiceCook> with SingleTickerProv
   // ───────── 음성 명령 ─────────
 
   void _onHeard(String phrase) {
-    if (!mounted || _phase != _Phase.cook || _n.isEcho(phrase)) return;
-    final command = parseRecipeCommand(phrase);
+    if (!mounted || _phase != _Phase.cook) return;
+    final said = _n.heardWithoutEcho(phrase);
+    if (said.isEmpty) return;
+    final command = parseRecipeCommand(said);
     if (command != null) _act(command);
   }
 
