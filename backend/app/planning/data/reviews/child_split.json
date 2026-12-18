@@ -17528,5 +17528,27 @@
     "verdict": "together"
    }
   ]
+ },
+ {
+  "combo_id": "M00001",
+  "base_version": 1,
+  "base_content_sha256": "sha256:07d12a414c9533d584f378ed1afbc6712f467978c420c22f21321dd8dbe123a0",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "outcome": "together",
+  "reason": "매운 재료가 1인분 기준 급식 0단계 상한 이하",
+  "evidence": "매운 재료가 1인분 기준 급식 0단계 상한 이하 (원문 단계 전체)",
+  "models": [
+   {
+    "model": "claude-opus-5-5",
+    "date": "2026-12-18",
+    "verdict": "together"
+   },
+   {
+    "model": "gpt-6.3-astra",
+    "date": "2026-12-18",
+    "verdict": "together"
+   }
+  ]
  }
 ]

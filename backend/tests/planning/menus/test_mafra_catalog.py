@@ -8,7 +8,7 @@ import pytest
 from app.planning.catalog import IMPORTED_HOME, is_data_reviewed, load_catalog
 from app.planning.child_split import child_split_status, in_spicy_net
 
-SPICY = re.compile(r"고춧가루|고추장|김치|김칫국물|카레|칠리|홍고추|청고추|풋고추|청양고추")
+SPICY = re.compile(r"고춧가루|고추장|김치|김칫국물|카레|칠리|홍고추|청고추|풋고추|청양고추|실고추")
 
 
 @pytest.fixture(scope="module")
@@ -18,7 +18,9 @@ def home():
 
 
 def test_every_home_dish_is_reviewed_classified_and_credits_its_source(home):
-    assert {"김치찌개", "된장찌개", "미역국", "시금치된장국", "두부국"} <= {c["name"] for c in home}
+    assert {"김치찌개", "된장찌개", "미역국", "시금치된장국", "두부국", "불고기", "갈비찜"} <= {
+        c["name"] for c in home
+    }
     assert {c["combo_id"] for c in home} == {
         c["combo_id"] for c in json.loads(IMPORTED_HOME[0].read_text("utf-8"))
     }

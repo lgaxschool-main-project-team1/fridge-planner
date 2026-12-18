@@ -7750,6 +7750,22 @@
   "date": "2026-12-18"
  },
  {
+  "ingredient_id": "hr_51a0f1cb7a",
+  "name": "껍질콩",
+  "kind": "채소",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "hr_865a8c68f0",
+  "name": "다짐육",
+  "kind": "육류",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
   "ingredient_id": "hr_0bdb493749",
   "name": "우무",
   "kind": "채소",
