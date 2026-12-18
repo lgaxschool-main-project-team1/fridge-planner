@@ -211,10 +211,17 @@ class PlanIngredient {
 
   /// 수량이 null이면('약간'·'적당량') 숫자 대신 안내 문구(#211).
   String get amountText {
-    String f(num n) => n == n.roundToDouble() ? '${n.toInt()}' : n.toStringAsFixed(1);
+    String f(num n) => n == n.roundToDouble() ? '${n.toInt()}' : '$n';
     if (needMin == null && needMax == null) return '적당량';
     if (needMin != null && needMax != null && needMin != needMax) return '${f(needMin!)}~${f(needMax!)}$unit';
-    return '${f((needMin ?? needMax)!)}$unit';
+    final value = (needMin ?? needMax)!;
+    if (unit != 'g' && unit != 'ml') {
+      if (value == .25) return '1/4$unit';
+      if (value == .75) return '3/4$unit';
+      if (value == .5) return '반 $unit';
+      if (value % 1 == .5) return '${value.toInt()}$unit 반';
+    }
+    return '${f(value)}$unit';
   }
 }
 

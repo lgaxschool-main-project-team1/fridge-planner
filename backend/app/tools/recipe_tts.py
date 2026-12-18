@@ -42,7 +42,36 @@ def sino_number(n: int) -> str:
     return head + _ONES[ones]
 
 
+_MEASURE = re.compile(
+    r"(?<![\d./])(\d+½?|½|¼|¾|[123]/[234])\s*(큰술|작은술|개|알|모|쪽|마리|장|공기|대|줄기)"
+    r"(?!월|인분|분|시|간|입|당량)"
+)
+
+
+def _say_measure(match: re.Match) -> str:
+    number, unit = match.groups()
+    parts = {
+        "½": "반",
+        "1/2": "반",
+        "2/4": "반",
+        "¼": "사분의 일",
+        "1/4": "사분의 일",
+        "¾": "사분의 삼",
+        "3/4": "사분의 삼",
+        "1/3": "삼분의 일",
+        "2/3": "삼분의 이",
+    }
+    if number in parts:
+        return f"{parts[number]} {unit}"
+    words = ("한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열")
+    digits = number.removesuffix("½")
+    if digits not in {str(n) for n in range(1, 11)}:
+        return match.group()
+    return f"{words[int(digits) - 1]} {unit}" + (" 반" if number.endswith("½") else "")
+
+
 def spoken_text(text: str) -> str:
+    text = _MEASURE.sub(_say_measure, text)
     return _STEP_NUMBER.sub(lambda m: f"{sino_number(int(m[1]))}단계", text)
 
 

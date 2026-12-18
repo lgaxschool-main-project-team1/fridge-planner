@@ -84,6 +84,9 @@ def test_parent_search_and_versioned_save(api):
     assert client.get(f"{PATH}/ingredients", params={"q": " 달 걀 "}).json() == [
         {"ingredient_id": "egg", "name": "달걀"}
     ]
+    assert client.get(f"{PATH}/ingredients", params={"q": "계란"}).json() == [
+        {"ingredient_id": "egg", "name": "달걀"}
+    ]
     body = {"present": False, "expected_version": 0}
     response = client.put(f"{PATH}/egg", json=body)
     assert response.status_code == 200

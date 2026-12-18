@@ -4,6 +4,11 @@ import 'package:mobile/features/menu_more/recipe_voice_parser.dart';
 RecipeCommandKind? _kind(String said) => parseRecipeCommand(said)?.kind;
 
 void main() {
+  test('생활 단위와 분수를 자연스럽게 읽는다', () {
+    expect(spokenText('설탕 2큰술 반, 간장 1½작은술, 양파 1/4개, 두부 ½모, 달걀 2개'),
+        '설탕 두 큰술 반, 간장 한 작은술 반, 양파 사분의 일 개, 두부 반 모, 달걀 두 개');
+    expect(spokenText('12개월, 1.5개, 100g'), '12개월, 1.5개, 100g');
+  });
   test('화면의 숫자 단계는 한자어 숫자로 읽는다', () {
     expect([for (final n in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 20, 21]) sinoNumber(n)],
         ['일', '이', '삼', '사', '오', '육', '칠', '팔', '구', '십', '십일', '이십', '이십일']);

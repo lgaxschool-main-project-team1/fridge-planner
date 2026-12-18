@@ -260,7 +260,7 @@ class LiveMenuStore extends MenuMoreStore {
       m.detail = d;
       x.ingredients = [
         for (final g in d.ingredients)
-          MoreIng(g.name, pantry: g.pantry, amount: g.pantry ? null : g.amount, check: g.checkAllergens),
+          MoreIng(g.name, pantry: g.pantry, amount: g.displayAmount ?? g.amount, check: g.checkAllergens),
       ];
       notifyListeners();
     } finally {
