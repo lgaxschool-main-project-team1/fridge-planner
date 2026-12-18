@@ -25,6 +25,8 @@ internal class RecipeVoiceRecognizer(
     private var recognitionResult: MethodChannel.Result? = null
     private var recognizer: SpeechRecognizer? = null
     private val timeout = Runnable { stop() }
+    private var heard: String? = null
+    private val navigate = Runnable { recognitionResult?.let { finish(it, heard) } }
     private val focusTimeout = Runnable { finishPermission("busy") }
 
     init {
@@ -104,6 +106,7 @@ internal class RecipeVoiceRecognizer(
             val service = SpeechRecognizer.createOnDeviceSpeechRecognizer(activity)
             recognizer = service
             recognitionResult = result
+            heard = null
             service.setRecognitionListener(object : RecognitionListener {
                 override fun onResults(results: Bundle?) {
                     val command = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
@@ -124,13 +127,26 @@ internal class RecipeVoiceRecognizer(
                 override fun onRmsChanged(rmsdB: Float) = Unit
                 override fun onBufferReceived(buffer: ByteArray?) = Unit
                 override fun onEndOfSpeech() = Unit
-                override fun onPartialResults(partialResults: Bundle?) = Unit
+                // 앱이 읽는 동안에는 스피커 소리 때문에 말이 끝난 것을 늦게 알아챈다.
+                // 중간 결과에 멈춤 말이 들리면 바로, 다음·이전이 들리면 1초 뒤(뒤따르는 '읽어줘'까지) 돌려준다.
+                override fun onPartialResults(partialResults: Bundle?) {
+                    val text = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: return
+                    if (recognitionResult !== result) return
+                    val first = heard == null || !NAVIGATE.containsMatchIn(heard!!)
+                    heard = text
+                    if (STOP.containsMatchIn(text)) {
+                        finish(result, text)
+                    } else if (first && NAVIGATE.containsMatchIn(text)) {
+                        mainThread.postDelayed(navigate, 1_000L)
+                    }
+                }
                 override fun onEvent(eventType: Int, params: Bundle?) = Unit
             })
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ko-KR")
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             }
             mainThread.postDelayed(timeout, 8_000L)
             service.startListening(intent)
@@ -154,6 +170,7 @@ internal class RecipeVoiceRecognizer(
         if (recognitionResult !== result) return
         recognitionResult = null
         mainThread.removeCallbacks(timeout)
+        mainThread.removeCallbacks(navigate)
         recognizer?.destroy()
         recognizer = null
         if (error == null) result.success(command) else result.error(error, null, null)
@@ -167,5 +184,7 @@ internal class RecipeVoiceRecognizer(
 
     private companion object {
         const val REQUEST_MICROPHONE = 7724
+        val STOP = Regex("그만|멈춰|멈춤|정지|스톱")
+        val NAVIGATE = Regex("다음|이전|뒤로")
     }
 }

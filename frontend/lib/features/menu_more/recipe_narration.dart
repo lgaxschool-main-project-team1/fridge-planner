@@ -86,8 +86,13 @@ class RecipeNarration extends ChangeNotifier {
     }
   }
 
-  /// 마이크가 방금 앱이 읽은 소리를 들은 것이면 true(명령으로 받지 않는다).
-  bool isEcho(String heard) => DateTime.now().isBefore(_echoUntil) && looksLikeEcho(heard, _echo);
+  /// 마이크가 들은 말에서 앱 목소리를 뺀 부분. 앱이 읽는 중(또는 막 끝난 직후)에는 읽은 문장의 낱말을 빼고,
+  /// 남은 말이 명령처럼 생기지 않았으면 ''(명령으로 받지 않는다). 읽는 도중에도 '멈춰'·'다음'을 받는다.
+  String heardWithoutEcho(String heard) {
+    if (!DateTime.now().isBefore(_echoUntil)) return heard;
+    final rest = withoutEcho(heard, _echo);
+    return looksLikeEcho(rest, _echo) ? '' : rest;
+  }
 
   /// 읽기를 멈춘다. 화면을 떠나거나 앱이 백그라운드로 갈 때도 부른다.
   void stop() {

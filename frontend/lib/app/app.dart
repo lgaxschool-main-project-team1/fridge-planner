@@ -111,10 +111,7 @@ class _RootGateState extends State<RootGate> {
     final s = SessionScope.of(context);
     if (s.mode == AppMode.none) {
       _disposeModel();
-      // 첫 설치: 로그인 전에 앱 접근 권한 안내를 한 번 보여 준다.
-      if (!(s.prefs.getBool(permissionNoticeSeenKey) ?? false)) {
-        return PermissionNoticeScreen(prefs: s.prefs, onDone: () => setState(() {}));
-      }
+      // 첫 화면은 로그인 화면이다. 새 사용자는 로그인·회원가입 뒤 바로 가족 등록(환영해요)으로 간다.
       return const StartScreen();
     }
     if (s.isLive && s.householdId == null && !s.onboarding) {
@@ -128,6 +125,10 @@ class _RootGateState extends State<RootGate> {
       // 아이 등록 단계에서 학교 검색·급식 가져오기(급식 화면과 같은 흐름)를 쓰므로 화면 상태를 미리 만든다.
       // 온보딩이 끝나면 같은 가구의 상태를 그대로 이어 쓴다.
       return AppScope(model: _modelFor(s), child: const OnboardingScreen());
+    }
+    // 처음 설정을 마치고 앱에 들어가기 전에 앱 접근 권한 안내를 한 번 보여 준다(코치마크 전).
+    if (!(s.prefs.getBool(permissionNoticeSeenKey) ?? false)) {
+      return PermissionNoticeScreen(prefs: s.prefs, onDone: () => setState(() {}));
     }
     return AppScope(model: _modelFor(s), child: const MainShell());
   }
@@ -527,14 +528,25 @@ class _MainShellState extends State<MainShell> {
             steps: oneEatCoachSteps,
             prefs: SessionScope.read(context).prefs,
             seenKey: _coachKey,
-            onDone: () => setState(() => _coach = false),
+            // 코치마크가 끝나면 첫 탭(오늘 저녁)으로 돌아온다
+            onDone: () {
+              m.setTab(0);
+              setState(() => _coach = false);
+            },
+            // 각 탭을 설명할 때 그 탭으로 화면을 옮긴다
+            onShow: (step) => m.setTab(step.tab),
+            // 도전 채소는 도전 달력 탭의 '도전할 채소 고르기' 버튼을 비춰 직접 누르게 한다
+            // 채소를 고르기 전에는 '도전할 채소 고르기', 고른 뒤에는 '○○로 2주 도전 시작하기'를 비춘다
+            spot: (step) => oneEatCoachSteps.indexOf(step) != coachChallengeStep
+                ? null
+                : m.challenge.draft.isEmpty
+                    ? (challengePickButtonKey, '아이 도전 채소를 등록하세요!')
+                    : (challengeStartButtonKey, '밝게 표시된 버튼을 눌러 등록을 마쳐 주세요!'),
             watch: _coachWatch,
             isDone: (step) => switch (oneEatCoachSteps.indexOf(step)) {
               coachChallengeStep => m.challenge.active,
               _ => true,
             },
-            // 도전 채소는 코치마크 카드 안에서 바로 고른다
-            content: (step) => oneEatCoachSteps.indexOf(step) == coachChallengeStep ? CoachChallengePicker(model: m) : null,
             // 도전 채소는 부모(시연 포함)만 고른다. 그 밖에는 설명만 한다(냉장고 재료는 냉장고 탭 말풍선으로 권한다).
             canAct: (step) => switch (oneEatCoachSteps.indexOf(step)) {
               // 고를 수 없으면(알레르기 '모름'·목록 없음·조회 실패) 필수로 막지 않는다(카드에 이유를 보여 준다)
@@ -542,6 +554,8 @@ class _MainShellState extends State<MainShell> {
               _ => false,
             },
             onAction: (step) => m.setTab(step.tab),
+            // 도전 채소를 고를 수 없으면(부모가 아님·알레르기 모름·목록 없음·조회 실패) 카드에 이유를 보여 준다
+            content: (step) => oneEatCoachSteps.indexOf(step) == coachChallengeStep && !coachChallengeCanPick(m) ? CoachChallengePicker(model: m) : null,
           ),
       ]),
     );
