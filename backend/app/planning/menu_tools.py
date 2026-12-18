@@ -239,7 +239,8 @@ def _stock_order(eligible, recent, ingredients, yesterday=frozenset()):
     """Apply preference slots only within equal family and stock groups (#459).
 
     Yesterday's dinner (#464) comes after every other menu whatever its stock, and its
-    ``stock_tier`` is above all the others' so the graph's family re-sort keeps it last.
+    ``stock_tier`` is above all the others'. The graph keeps it last by sorting on
+    yesterday first (R2 #475), since its family re-sort would otherwise lift it.
     """
     priorities = sorted({_stock_priority(item) for item in eligible})
     tiers = {priority: i for i, priority in enumerate(priorities)}
