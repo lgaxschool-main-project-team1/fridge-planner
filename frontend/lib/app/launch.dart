@@ -203,7 +203,7 @@ class PermissionNoticeScreen extends StatelessWidget {
 
 /// 하단 탭 코치마크 한 단계
 class CoachStep {
-  const CoachStep(this.tab, this.title, this.body, {this.action, this.hint, this.required = false});
+  const CoachStep(this.tab, this.title, this.body, {this.action, this.hint, this.required = false, this.later});
 
   /// 밝게 비출 하단 탭 번호(0 오늘 저녁, 1 냉장고, 2 도전 달력, 3 식단 분석, 4 내 가족)
   final int tab;
@@ -216,9 +216,16 @@ class CoachStep {
   /// 행동하는 동안 위쪽 띠에 보여 줄 안내
   final String? hint;
 
-  /// 코치마크 안에서 바로 끝내야 하는 단계(예: 도전 채소 고르기). 끝내기 전에는 다음·건너뛰기가 없다.
+  /// 코치마크 안에서 바로 끝내는 단계(예: 도전 채소 고르기). 끝내기 전에는 다음·건너뛰기가 없다.
   final bool required;
+
+  /// 필수 단계를 미루는 버튼 이름(예: '나중에 고를게요'). 있으면 끝내지 않고도 다음으로 넘어가고,
+  /// [laterNote]를 알린다(#463 지훈님 결정: 도전 채소는 첫 안내에서 '나중에'를 허용).
+  final String? later;
 }
+
+/// 도전 채소를 미뤘을 때 알리는 말
+const coachChallengeLaterNote = '도전 채소는 도전 달력 탭에서 언제든 고를 수 있어요';
 
 /// 도전 채소 단계 번호(oneEatCoachSteps)
 const coachChallengeStep = 2;
@@ -226,11 +233,12 @@ const coachChallengeStep = 2;
 /// 첫 실행 코치마크: 하단 탭 순서(오늘 저녁 → 냉장고 → 도전 달력 → 식단 분석 → 내 가족)로 보여 준다.
 /// 도전 달력에서는 도전 채소를 코치마크 안에서 고르는 필수 단계가 먼저 나온다.
 /// 냉장고 재료 등록은 필수로 막지 않고, 재고가 없으면 냉장고 탭 위 말풍선으로 권한다.
-/// 필수 단계는 건너뛸 수 없다. 끝까지 보면 다시 보이지 않는다.
+/// 도전 채소는 바로 고르거나 '나중에 고를게요'로 미룰 수 있다(도전 달력에서 다시 고름). 끝까지 보면 다시 보이지 않는다.
 const oneEatCoachSteps = [
   CoachStep(0, '오늘 저녁 추천', '아이 급식과 가족 알레르기, 냉장고 재료, 도전 채소를 참고해 저녁 후보를 최대 3개 추천해요. 마지막 확정은 부모님이 해요.'),
   CoachStep(1, '냉장고 재료 등록', '원잇은 냉장고에 있는 재료를 알아야 저녁을 잘 추천해요. 냉장고 탭 오른쪽 위 \'재고 추가\'에서 재료를 등록해 주세요.'),
-  CoachStep(2, '아이 도전 채소 고르기 (필수)', '아이가 도전할 채소를 골라 주세요. 2주 동안 저녁 추천에 도전 채소를 넣어 드려요.', required: true),
+  CoachStep(2, '아이 도전 채소 고르기', '아이가 도전할 채소를 골라 주세요. 2주 동안 저녁 추천에 도전 채소를 넣어 드려요. 지금 정하기 어려우면 나중에 도전 달력에서 골라도 돼요.',
+      required: true, later: '나중에 고를게요'),
   CoachStep(2, '도전 달력 기록', '아이가 어떤 채소인지 알고 스스로 맛본 날을 부모님이 확인해 아이별 달력에 기록해요. 달력은 사진으로 저장하거나 카카오톡으로 가족·지인에게 공유할 수 있어요.'),
   CoachStep(3, '식품군 균형 분석', '급식과 확인된 저녁을 모아 식품군 균형을 보여 드려요. 기록된 끼니 기준이에요.'),
   CoachStep(4, '가족 추가·알레르기 설정', '내 가족 탭에서 가족을 초대하고 보호자 알레르기를 등록해요. 알레르기를 "모름"으로 두면 저녁 승인 전에 한 번 더 확인해요.'),
@@ -306,6 +314,12 @@ class _CoachMarksState extends State<CoachMarks> {
     } else {
       setState(() {});
     }
+  }
+
+  /// 필수 단계를 미룬다: 어디서 다시 할 수 있는지 알리고 다음으로
+  void _later() {
+    showToast(coachChallengeLaterNote);
+    _next();
   }
 
   void _act(CoachStep step) {
@@ -418,14 +432,25 @@ class _CoachMarksState extends State<CoachMarks> {
                         const SizedBox(height: 8),
                         Text('✓ 완료했어요', style: T.s(14, 20, w: FontWeight.w700, c: C.good)),
                       ],
-                      // 코치마크 안에서 끝내는 필수 단계는 끝낼 때까지 버튼을 두지 않는다
-                      if (!(mustAct && step.action == null)) ...[
+                      // 코치마크 안에서 끝내는 필수 단계는 끝낼 때까지 버튼을 두지 않는다('나중에'가 있으면 그것만)
+                      if (!(mustAct && step.action == null && step.later == null)) ...[
                       const SizedBox(height: 16),
                       Row(
                         mainAxisAlignment: last || mustAct ? MainAxisAlignment.end : MainAxisAlignment.spaceBetween,
                         children: [
-                          // 작은 화면·큰 글자에서도 버튼 줄이 넘치지 않게 '건너뛰기'를 줄인다. 필수 단계는 건너뛸 수 없다.
-                          if (!last && !mustAct && !widget.steps.skip(_index + 1).any((s) => _required(s) && !_done(s)))
+                          if (mustAct && step.later != null)
+                            Flexible(
+                              child: TextButton(
+                                onPressed: _later,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(step.later!, style: T.s(15, 22, w: FontWeight.w600, c: C.mute)),
+                                ),
+                              ),
+                            ),
+                          // 작은 화면·큰 글자에서도 버튼 줄이 넘치지 않게 '건너뛰기'를 줄인다.
+                          // 미룰 수 없는 필수 단계가 남아 있으면 건너뛸 수 없다.
+                          if (!last && !mustAct && !widget.steps.skip(_index + 1).any((s) => _required(s) && !_done(s) && s.later == null))
                             Flexible(
                               child: TextButton(
                                 onPressed: _finish,
@@ -438,6 +463,7 @@ class _CoachMarksState extends State<CoachMarks> {
                                 ),
                               ),
                             ),
+                          if (!(mustAct && step.action == null))
                           SizedBox(
                             width: mustAct ? 170 : 120,
                             child: Btn(
