@@ -73,7 +73,7 @@ void main() {
     expect(find.text('보호자 등록 중'), findsOneWidget);
     expect(find.text('보호자 정보 입력'), findsOneWidget);
     expect(find.text('이름(별명)'), findsOneWidget);
-    expect(find.text('나이'), findsOneWidget);
+    expect(find.text('나이'), findsNothing);
     expect(find.text('알레르기'), findsOneWidget);
     await tester.enterText(find.byType(TextField).first, '엄마');
     await tester.pump();
@@ -213,17 +213,13 @@ void main() {
     expect(bg('모름'), isNot(onboardRed));
   });
 
-  testWidgets('보호자 등록: 나이는 연령대 칩으로 고르고, 이전 단계로 돌아갈 수 있다', (tester) async {
+  testWidgets('보호자 등록: 저장하지 않는 나이는 받지 않고(#477 R6), 이전 단계로 돌아갈 수 있다', (tester) async {
     final d = AdultDraft();
     addTearDown(d.dispose);
     var back = 0;
     await _pump(tester, AdultRegisterStep(draft: d, demo: true, onBack: () => back++, onDone: () {}));
-    for (final a in adultAgeBands) {
-      expect(find.text(a), findsOneWidget);
-    }
-    await tester.tap(find.text('40대'));
-    await tester.pump();
-    expect(d.ageBand, '40대');
+    expect(find.text('나이'), findsNothing);
+    expect(find.text('40대'), findsNothing);
     await tester.tap(find.byTooltip('이전 단계'));
     expect(back, 1);
   });

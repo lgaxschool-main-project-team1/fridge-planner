@@ -59,8 +59,11 @@ class _CoachChallengePickerState extends State<CoachChallengePicker> {
     if (!m.isDemo && !m.session.isParent) {
       return Text('도전 채소는 부모님이 골라요.', style: T.c13m);
     }
-    // 가족 알레르기가 '모름'이면 고를 수 없다(서버 allergy_unconfirmed). 따로 안내하지 않고 다음으로 넘어간다.
-    if (challengeBlockedByAllergy(m)) return const SizedBox.shrink();
+    // 가족 알레르기가 '모름'이면 고를 수 없다(서버 allergy_unconfirmed): 이유를 보이고 다음으로 넘어간다
+    if (challengeBlockedByAllergy(m)) {
+      return Text('가족 알레르기를 아직 "모름"으로 둔 분이 있어 지금은 고를 수 없어요. 내 가족 탭에서 알레르기를 정한 뒤 도전 달력에서 골라 주세요.',
+          style: T.c13m);
+    }
     final list = _choicesOf(c);
     if (list.isEmpty) {
       final msg = c.loading || (!c.loaded && c.error == null)

@@ -701,21 +701,16 @@ class _MemberAllergyPickerState extends State<MemberAllergyPicker> {
 
 // ───────────────────────── ② 보호자 등록 ─────────────────────────
 
-/// 보호자 연령대
-const adultAgeBands = ['20대', '30대', '40대', '50대', '60대 이상'];
-
 /// 등록 중인 보호자(나). 저장은 아이 등록에서 아이와 함께 한다.
 class AdultDraft {
   final name = TextEditingController();
 
-  /// 연령대(20대~60대 이상). 서버가 어른 나이를 아직 받지 않아(아이만 만 4~8세) 지금은 화면에만 둔다.
-  String? ageBand;
   final allergy = AllergyDraft('unknown', const []);
   void dispose() => name.dispose();
 }
 
-/// 보호자 등록: 아이 등록과 같은 틀(구성원 칩 → 정보 입력)에 이름·나이(연령대)·알레르기를 받는다.
-/// 어른은 나이 폭이 넓어 한 살 단위 대신 연령대 칩으로 고른다.
+/// 보호자 등록: 아이 등록과 같은 틀(구성원 칩 → 정보 입력)에 이름·알레르기를 받는다.
+/// 어른 나이는 계획·검증에 쓰지 않아 받지 않는다(#477 R6: 쓰지 않는 개인정보는 받지 않음).
 class AdultRegisterStep extends StatefulWidget {
   const AdultRegisterStep({super.key, required this.draft, required this.onDone, this.sensitive = true, this.demo = false, this.onBack});
   final AdultDraft draft;
@@ -763,17 +758,6 @@ class _AdultRegisterStepState extends State<AdultRegisterStep> {
                 ),
               ),
               const SizedBox(height: 16),
-              onboardLabel('나이'),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(children: [
-                  for (final a in adultAgeBands) ...[
-                    onboardChip(a, d.ageBand == a, () => setState(() => d.ageBand = d.ageBand == a ? null : a)),
-                    const SizedBox(width: 8),
-                  ],
-                ]),
-              ),
-              const SizedBox(height: 19),
               onboardLabel('알레르기'),
               if (widget.sensitive) MemberAllergyPicker(draft: d.allergy, onChanged: () => setState(() {})) else allergyOffNote(),
             ]),

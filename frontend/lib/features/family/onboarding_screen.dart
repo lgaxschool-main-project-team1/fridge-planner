@@ -146,8 +146,9 @@ class _HouseholdStepState extends State<_HouseholdStep> {
                               await s.api.acceptInvitation(t);
                               await s.loadHousehold();
                             })),
-                    Center(child: TextButton(onPressed: s.signOut, child: Text('다른 계정으로 로그인', style: T.c13m))),
                   ],
+                  // 잘못 가입한 계정에서 나갈 수 있게 '초대 코드로 참여'를 펼치지 않아도 보인다
+                  Center(child: TextButton(onPressed: s.signOut, child: Text('다른 계정으로 로그인', style: T.c13m))),
                   if (_err != null) ...[const SizedBox(height: 8), Text(_err!, textAlign: TextAlign.center, style: T.s(15, 22, c: C.redDeep))],
                 ]),
               ),

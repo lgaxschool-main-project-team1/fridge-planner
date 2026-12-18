@@ -554,6 +554,8 @@ class _MainShellState extends State<MainShell> {
               _ => false,
             },
             onAction: (step) => m.setTab(step.tab),
+            // 도전 채소를 고를 수 없으면(부모가 아님·알레르기 모름·목록 없음·조회 실패) 카드에 이유를 보여 준다
+            content: (step) => oneEatCoachSteps.indexOf(step) == coachChallengeStep && !coachChallengeCanPick(m) ? CoachChallengePicker(model: m) : null,
           ),
       ]),
     );
