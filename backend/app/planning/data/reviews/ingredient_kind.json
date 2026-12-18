@@ -7750,6 +7750,54 @@
   "date": "2026-12-18"
  },
  {
+  "ingredient_id": "hr_323e328961",
+  "name": "스위트콘",
+  "kind": "곡류·면·떡",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "hr_35c1743dfa",
+  "name": "파래",
+  "kind": "채소",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "hr_5143a3be65",
+  "name": "허니머스타드",
+  "kind": "양념·기름",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "hr_6ca7208b07",
+  "name": "가는파",
+  "kind": "채소",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "hr_86aaeb978c",
+  "name": "완두콩통조림",
+  "kind": "채소",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "hr_8a90e73b62",
+  "name": "크림수프",
+  "kind": "양념·기름",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
   "ingredient_id": "hr_51a0f1cb7a",
   "name": "껍질콩",
   "kind": "채소",
@@ -8073,6 +8121,38 @@
   "ingredient_id": "hr_d6be171fbc",
   "name": "흰콩",
   "kind": "두부·콩",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "fs_2a96a4c86c",
+  "name": "닭살",
+  "kind": "육류",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "fs_6a53250b77",
+  "name": "불린쌀",
+  "kind": "곡류·면·떡",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "old_cucumber",
+  "name": "노각",
+  "kind": "채소",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "pine_mushroom",
+  "name": "송이버섯",
+  "kind": "버섯",
   "method": "ai_estimate",
   "model": "claude-opus-5-5",
   "date": "2026-12-18"

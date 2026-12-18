@@ -1,5 +1,69 @@
 [
   {
+    "ingredient_id": "hr_323e328961",
+    "name": "스위트콘",
+    "allergens": [],
+    "processed": true,
+    "food_group": "미확인",
+    "allergens_reviewed": false,
+    "allergens_source": "ai_dual_review",
+    "note": "집밥 레시피 변환에서 추가. 작성 모델과 규칙 표의 알레르기 합집합(astra 1차 판정이 있으면 포함). astra 최종 판정이 더 넣은 코드가 있으면 그 메뉴는 보류"
+  },
+  {
+    "ingredient_id": "hr_35c1743dfa",
+    "name": "파래",
+    "allergens": [],
+    "processed": true,
+    "food_group": "미확인",
+    "allergens_reviewed": false,
+    "allergens_source": "ai_dual_review",
+    "note": "집밥 레시피 변환에서 추가. 작성 모델과 규칙 표의 알레르기 합집합(astra 1차 판정이 있으면 포함). astra 최종 판정이 더 넣은 코드가 있으면 그 메뉴는 보류"
+  },
+  {
+    "ingredient_id": "hr_5143a3be65",
+    "name": "허니머스타드",
+    "allergens": [],
+    "processed": true,
+    "food_group": "미확인",
+    "allergens_reviewed": false,
+    "allergens_source": "ai_dual_review",
+    "note": "집밥 레시피 변환에서 추가. 작성 모델과 규칙 표의 알레르기 합집합(astra 1차 판정이 있으면 포함). astra 최종 판정이 더 넣은 코드가 있으면 그 메뉴는 보류"
+  },
+  {
+    "ingredient_id": "hr_6ca7208b07",
+    "name": "가는파",
+    "allergens": [],
+    "processed": true,
+    "food_group": "미확인",
+    "allergens_reviewed": false,
+    "allergens_source": "ai_dual_review",
+    "note": "집밥 레시피 변환에서 추가. 작성 모델과 규칙 표의 알레르기 합집합(astra 1차 판정이 있으면 포함). astra 최종 판정이 더 넣은 코드가 있으면 그 메뉴는 보류"
+  },
+  {
+    "ingredient_id": "hr_86aaeb978c",
+    "name": "완두콩통조림",
+    "allergens": [],
+    "processed": true,
+    "food_group": "미확인",
+    "allergens_reviewed": false,
+    "allergens_source": "ai_dual_review",
+    "note": "집밥 레시피 변환에서 추가. 작성 모델과 규칙 표의 알레르기 합집합(astra 1차 판정이 있으면 포함). astra 최종 판정이 더 넣은 코드가 있으면 그 메뉴는 보류"
+  },
+  {
+    "ingredient_id": "hr_8a90e73b62",
+    "name": "크림수프",
+    "allergens": [
+      "대두",
+      "밀",
+      "우유"
+    ],
+    "processed": true,
+    "food_group": "미확인",
+    "allergens_reviewed": false,
+    "allergens_source": "ai_dual_review",
+    "note": "집밥 레시피 변환에서 추가. 작성 모델과 규칙 표의 알레르기 합집합(astra 1차 판정이 있으면 포함). astra 최종 판정이 더 넣은 코드가 있으면 그 메뉴는 보류"
+  },
+  {
     "ingredient_id": "hr_51a0f1cb7a",
     "name": "껍질콩",
     "allergens": [],

@@ -24,7 +24,7 @@ def _reviewed(catalog, **kwargs):
 def test_fixed_menus_keep_their_data_review(catalog):
     """The fixes run after the reviews are matched, so no menu loses its review."""
     menus = {m["combo_id"]: m for m in _reviewed(catalog, include_duplicates=True)}
-    assert len(menus) == 860  # 709 + 27 (#406 re-review) + 51 + 48 soups + 25 dinners (#417)
+    assert len(menus) == 910  # 709 + 27 (#406 re-review) + 51 + 48 soups + 75 dinners (#417)
     for combo_id, name in NAMES.items():
         assert menus[combo_id]["name"] == name
 
