@@ -24,7 +24,7 @@ R4가 이 브랜치에 서버 API와 앱 연결을 **시범 구현**했습니다
 | Gemini 호출 | `backend/app/tools/recipe_tts.py`. 표준 라이브러리 HTTP, 30초 제한. 키는 `x-goog-api-key` 헤더로만 보내고 로그에 남기지 않습니다(오류는 HTTP 상태 코드만 기록). |
 | 서버 저장 | 파일 이름 = `sha256(모델 + 목소리 + 문장)`. 같은 문장은 한 번만 만듭니다. 위치 `ONEEAT_RECIPE_TTS_CACHE_DIR`(기본: 컨테이너 임시 폴더, 재시작하면 다시 만듦) |
 | 실패 | 키 없음·꺼짐·Gemini 오류 → `503 RECIPE_VOICE_UNAVAILABLE`. 단계 없음 → `404 RECIPE_STEP_NOT_FOUND`. 메뉴 버전 다름 → `409` |
-| 환경변수 | `ONEEAT_RECIPE_TTS=on`과 키 파일(`ONEEAT_RECIPE_TTS_KEY_FILE`, Docker secret `gemini_api_key`)이 모두 있어야 켜짐(`ONEEAT_STOCK_SCAN`과 같은 규칙). 키 파일은 Worker 영상 판독과 같은 Gemini 키이고, 비었거나 `sk-`로 시작하면 꺼진 것과 같음. `ONEEAT_RECIPE_TTS_MODEL`(기본 `gemini-3.8-flash-lite-tts`), `ONEEAT_RECIPE_TTS_VOICE`(기본 `Jori`) |
+| 환경변수 | `ONEEAT_RECIPE_TTS=on`과 키 파일(`ONEEAT_RECIPE_TTS_KEY_FILE`, Docker secret `gemini_api_key`)이 모두 있어야 켜짐(`ONEEAT_STOCK_SCAN`과 같은 규칙). 키 파일은 Worker 영상 판독과 같은 Gemini 키이고, 비었거나 `sk-`로 시작하면 꺼진 것과 같음. `ONEEAT_RECIPE_TTS_MODEL`(기본 `gemini-3.8-flash-tts`), `ONEEAT_RECIPE_TTS_VOICE`(기본 `Erinome`) |
 | 배포 설정 | `infra/compose.backend.yaml`에 두 값을 넘기는 줄 추가(기본 `off`·빈 값). 배포 안내는 `docs/06_배포설계.md` '레시피 단계 음성 (#398)' |
 
 **앱(R4)**

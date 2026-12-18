@@ -32,12 +32,14 @@ class Tools:
         save_fails=False,
         revision=1,
         crop=CROP,
+        challenge=None,
     ):
         self.checks = list(checks or [{"ok": True, "issues": [], "face_detected": False}])
         self.plate_state = plate_state
         self.save_fails = save_fails
         self.revision = revision
         self.crop = crop
+        self.challenge = challenge
         self.calls: dict[str, list] = {}
 
     def _log(self, name, value):
@@ -74,6 +76,12 @@ class Tools:
     def refresh_balance(self, household_id, child_id, meal_date):
         self._log("balance", (household_id, child_id, meal_date))
         return {"basis": "recorded_meals"}
+
+    def load_current_challenge(self, meal_date):
+        self._log("challenge", meal_date)
+        if isinstance(self.challenge, Exception):
+            raise self.challenge
+        return self.challenge
 
 
 def start(tools, inputs=None, ledger=None):
@@ -457,3 +465,82 @@ def test_vision_error_finalizes_without_crop():
     reply(runner, job, {"tasted_knowingly": True})
 
     assert tools.calls["cleanup"] == [{"plate-1": None}]
+
+
+# #452: the plan was approved before the household started its challenge.
+LATE_PLAN = {
+    **PLAN,
+    "challenge_vegetable": None,
+    "ingredients": [
+        {"ingredient_id": "tofu", "name": "두부"},
+        {"ingredient_id": "broccoli", "name": "브로콜리"},
+    ],
+}
+LATE_INPUT = {**INPUT, "plan": LATE_PLAN}
+BROCCOLI = {"vegetable": "브로콜리", "ingredient_id": "broccoli"}
+
+
+def test_challenge_started_after_the_plan_asks_the_taste_when_the_menu_serves_it():
+    tools = Tools(challenge=BROCCOLI)
+    runner, job = start(tools, LATE_INPUT)
+    job = reply(runner, job, {"ate": True})
+    job = reply(runner, job, {"image_id": None})
+
+    assert job.pending == {"kind": "confirm_taste", "vegetable": "브로콜리", "plate_state": None}
+    job = reply(runner, job, {"tasted_knowingly": True})
+    record = saved_record(tools)
+    assert (record["vegetable"], record["tasted_knowingly"]) == ("브로콜리", True)
+    assert record["food_groups"] == PLAN["food_groups"]  # not changed by the late challenge
+    assert tools.calls["challenge"] == [INPUT["meal_date"]]  # read once, after B1
+
+
+@pytest.mark.parametrize(
+    "challenge",
+    [
+        None,  # no challenge, or it starts after the dinner date (R6 Tool)
+        {"vegetable": "당근", "ingredient_id": "carrot"},  # not in the approved menu
+        {"vegetable": "브로콜리", "ingredient_id": ""},
+        {"vegetable": "", "ingredient_id": "broccoli"},
+        "브로콜리",
+        RuntimeError("db down"),
+    ],
+)
+def test_late_challenge_the_menu_does_not_serve_asks_no_taste(challenge):
+    tools = Tools(challenge=challenge)
+    runner, job = start(tools, LATE_INPUT)
+    job = reply(runner, job, {"ate": True})
+    job = reply(runner, job, {"image_id": None})
+
+    assert (job.status, job.result_status) == ("done", "approved")
+    record = saved_record(tools)
+    assert (record["vegetable"], record["tasted_knowingly"]) == (None, None)
+
+
+def test_late_challenge_is_not_matched_without_approved_ingredients():
+    tools = Tools(challenge=BROCCOLI)
+    plan = {key: value for key, value in LATE_PLAN.items() if key != "ingredients"}
+    runner, job = start(tools, {**INPUT, "plan": plan})
+    job = reply(runner, job, {"ate": True})
+    job = reply(runner, job, {"image_id": None})
+
+    assert job.status == "done"
+    assert saved_record(tools)["vegetable"] is None
+
+
+def test_plan_vegetable_is_kept_and_the_challenge_is_not_read():
+    tools = Tools(challenge={"vegetable": "당근", "ingredient_id": "carrot"})
+    runner, job = start(tools)
+    job = reply(runner, job, {"ate": True})
+    job = reply(runner, job, {"image_id": None})
+
+    assert job.pending["vegetable"] == "브로콜리"
+    assert "challenge" not in tools.calls
+
+
+def test_not_eaten_does_not_read_the_challenge():
+    tools = Tools(challenge=BROCCOLI)
+    runner, job = start(tools, LATE_INPUT)
+    job = reply(runner, job, {"ate": False})
+
+    assert saved_record(tools)["vegetable"] is None
+    assert "challenge" not in tools.calls

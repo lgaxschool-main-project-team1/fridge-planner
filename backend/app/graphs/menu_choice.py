@@ -56,7 +56,15 @@ CHOICE_FIELDS = (
     "main_food_group",
     "cooking_confirmed",
     "family_confirmed",
+    "stock_summary",
 )
+
+
+def stock_tier(candidate: dict[str, Any]) -> int:
+    """Use R3's request-local stock priority, or tier 0 for legacy candidates (#459)."""
+    tier = candidate.get("stock_tier")
+    return tier if type(tier) is int and tier >= 0 else 0
+
 
 # Food groups used for the A4 guide (R3 school-menu rules, #80), in screen order.
 FOOD_GROUPS = ("곡류", "단백질", "채소", "과일", "유제품")
@@ -355,10 +363,13 @@ def add_menu_choice_nodes(
             # A3 planning agent (#328): reorders R3's passed list only, R3 order on failure.
             context = menu_planner.planner_context(state["conditions"], state)
             candidates, entry = menu_planner.plan_order(planner, candidates, context)
-            # #386: the AI orders within each group; family-confirmed menus stay first.
-            candidates = sorted(candidates, key=lambda c: not c.get("family_confirmed"))
             if entry is not None:
                 update["planner_decisions"] = [*(state.get("planner_decisions") or []), entry]
+        # #386: family-confirmed menus stay first. #459: use R3's stock tier whether
+        # or not A3 ran. A stable sort keeps R3's (or the AI's) order within ties.
+        candidates = sorted(
+            candidates, key=lambda c: (not c.get("family_confirmed"), stock_tier(c))
+        )
         update["agent_messages"] = agent_log.appended(
             state, *agent_log.a3_messages(candidates, entry)
         )
@@ -381,7 +392,14 @@ def add_menu_choice_nodes(
                     if state.get("challenge_status")
                     else {}
                 ),
-                "options": [{key: c.get(key) for key in CHOICE_FIELDS} for c in candidates],
+                "options": [
+                    {
+                        key: c.get(key)
+                        for key in CHOICE_FIELDS
+                        if key != "stock_summary" or isinstance(c.get(key), dict)
+                    }
+                    for c in candidates
+                ],
                 "cannot_cook_option": True,
                 **(
                     {"side_selection": True}

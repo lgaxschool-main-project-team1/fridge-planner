@@ -248,6 +248,12 @@ void main() {
     final day = PlateDay.fromJson({'date': '2026-12-01', 'status': 'taste_unknown', 'meal_status': 'confirmed', 'vegetable': '브로콜리'});
     final (title, body) = plateDayText(day, '브로콜리');
     expect(title, '식사 확인 · 맛봄 미확인');
+    // 도전 채소가 없던 날(vegetable 없음)은 맛봄을 묻지 않은 날로 구분한다(#452)
+    final noChallenge = PlateDay.fromJson({'date': '2026-12-17', 'status': 'taste_unknown', 'meal_status': 'confirmed', 'vegetable': null});
+    final (otherTitle, otherBody) = plateDayText(noChallenge, '브로콜리');
+    expect(otherTitle, '식사 확인 · 도전 채소 없는 날');
+    expect(otherBody, contains('도전 채소가 없어 맛봄은 묻지 않았어요'));
+    expect(otherTitle, isNot(contains('미확인')));
     expect(body, contains('맛봄은 확인하지 못했어요'));
     expect(day.tasted, isFalse);
   });

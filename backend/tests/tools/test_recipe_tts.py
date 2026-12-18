@@ -101,8 +101,10 @@ def test_pcm_is_wrapped_as_wav_once_and_then_read_from_the_cache(voice_env, monk
     assert "test-key" not in request.full_url
     body = json.loads(request.data)
     assert body["contents"][0]["parts"][0]["text"] == "## Transcript:\n일단계. 썰어요."
+    assert body["generationConfig"]["temperature"] == 1.75
+    assert request.full_url.endswith("/models/gemini-3.8-flash-tts:generateContent")
     voice = body["generationConfig"]["speechConfig"]["voiceConfig"]["prebuiltVoiceConfig"]
-    assert voice == {"voiceName": "Jori"}
+    assert voice == {"voiceName": "Erinome"}
     assert list(voice_env.glob("*.wav"))
 
 

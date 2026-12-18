@@ -29,9 +29,17 @@ Rules kept here (CLAUDE.md, planning doc graph B):
 
 Start input (R6 #87): the server assigns ``plan_id`` on approval and builds B's
 ``plan``, ``child_id`` and ``meal_date`` from that stored plan. B needs the plan
-ID and menu name. Missing ``food_groups`` leaves the list empty and a missing
-``challenge_vegetable`` skips the taste question. The production adapters are
-separate from this graph.
+ID and menu name. Missing ``food_groups`` leaves the list empty.
+
+A plan approved before the household started its challenge has no
+``challenge_vegetable`` (#452). After ``ate: true`` the graph asks the
+``load_current_challenge`` Tool once for the challenge running on ``meal_date``.
+Only when that vegetable is one of the approved plan's ingredients
+(``ingredient_id``) is it copied into the graph's ``plan``, so the taste
+question, the record's ``vegetable`` and the deadline record all use it. A
+vegetable already in the plan is never replaced; no match or a Tool error keeps
+the old behaviour (no taste question). The production adapters are separate from
+this graph.
 """
 
 import logging
@@ -101,6 +109,16 @@ class MealRecordTools(Protocol):
         """R6 loads records, R3 ``weekly_balance`` counts them (recorded meals only)."""
         ...
 
+    def load_current_challenge(self, meal_date: str) -> dict[str, Any] | None:
+        """The household's challenge running on ``meal_date`` (#452).
+
+        ``{"vegetable": str, "ingredient_id": str}`` or ``None`` when there is no
+        challenge, it started after ``meal_date``, the parent skipped the challenge
+        for the dinner job that made this plan (#233) or the vegetable is not in
+        the catalog. Read only.
+        """
+        ...
+
 
 class MealRecordState(CommonState, total=False):
     # Input (Worker request payload, from the approved graph A job).
@@ -121,6 +139,35 @@ class MealRecordState(CommonState, total=False):
 
 def _text(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
+
+
+def plan_with_current_challenge(
+    tools: MealRecordTools, plan: dict[str, Any], meal_date: str
+) -> dict[str, Any]:
+    """Fill an empty ``challenge_vegetable`` from the challenge running now (#452).
+
+    The vegetable is used only when the approved plan really serves it: one of
+    ``plan["ingredients"]`` has its ``ingredient_id``. The menu's optional
+    challenge row is not added afterwards, so a vegetable the child did not get
+    is never asked about. Food groups are left unchanged.
+    """
+    if _text(plan.get("challenge_vegetable")):
+        return plan
+    try:
+        current = tools.load_current_challenge(meal_date)
+    except Exception as exc:
+        logger.warning("Current challenge lookup failed (%s)", type(exc).__name__)
+        return plan
+    if not isinstance(current, dict):
+        return plan
+    vegetable, ingredient_id = current.get("vegetable"), current.get("ingredient_id")
+    if not _text(vegetable) or not _text(ingredient_id):
+        return plan
+    rows = plan.get("ingredients")
+    served = isinstance(rows, list) and any(
+        isinstance(row, dict) and row.get("ingredient_id") == ingredient_id for row in rows
+    )
+    return {**plan, "challenge_vegetable": vegetable} if served else plan
 
 
 CROP_KEYS = ("x", "y", "width", "height")
@@ -265,7 +312,13 @@ def build_graph_b(tools: MealRecordTools, checkpointer):
     def confirm_meal(state: MealRecordState) -> dict[str, Any]:
         menu = state["plan"]["menu"]
         answer = interrupt({"kind": "confirm_meal", "menu": {"name": menu["name"]}})
-        return {"stage": "confirm_meal", "ate": answer["ate"]}
+        update: dict[str, Any] = {"stage": "confirm_meal", "ate": answer["ate"]}
+        if answer["ate"] is True:
+            # Read after the answer so this runs once, in the run that ends the node (#452).
+            plan = plan_with_current_challenge(tools, state["plan"], state["meal_date"])
+            if plan is not state["plan"]:
+                update["plan"] = plan
+        return update
 
     def request_plate_photo(state: MealRecordState) -> dict[str, Any]:
         answer = interrupt(
