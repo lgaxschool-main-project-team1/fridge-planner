@@ -58,6 +58,22 @@ CHOICE_FIELDS = (
     "family_confirmed",
 )
 
+
+def stock_tier(candidate: dict[str, Any]) -> int:
+    """Ingredients of this candidate not confirmed in the fridge (#459).
+
+    R3 ``rank_menus`` adds ``stock`` (``have``/``missing``/``unknown`` IDs) only when
+    the household's stock was used; without it every candidate is in tier 0, so the
+    order is unchanged. Temporary R2 key until R3 publishes its stock tier.
+    """
+    stock = candidate.get("stock")
+    if not isinstance(stock, dict):
+        return 0
+    return sum(
+        len(stock[key]) for key in ("missing", "unknown") if isinstance(stock.get(key), list)
+    )
+
+
 # Food groups used for the A4 guide (R3 school-menu rules, #80), in screen order.
 FOOD_GROUPS = ("곡류", "단백질", "채소", "과일", "유제품")
 # School-meal statuses that mean a confirmed lunch was found for this day.
@@ -356,7 +372,11 @@ def add_menu_choice_nodes(
             context = menu_planner.planner_context(state["conditions"], state)
             candidates, entry = menu_planner.plan_order(planner, candidates, context)
             # #386: the AI orders within each group; family-confirmed menus stay first.
-            candidates = sorted(candidates, key=lambda c: not c.get("family_confirmed"))
+            # #459: inside that, R3's stock tier wins, so the AI only reorders menus
+            # with the same number of ingredients not confirmed in the fridge.
+            candidates = sorted(
+                candidates, key=lambda c: (not c.get("family_confirmed"), stock_tier(c))
+            )
             if entry is not None:
                 update["planner_decisions"] = [*(state.get("planner_decisions") or []), entry]
         update["agent_messages"] = agent_log.appended(
