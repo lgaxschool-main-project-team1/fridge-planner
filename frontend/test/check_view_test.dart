@@ -234,7 +234,7 @@ void main() {
     await tester.ensureVisible(unknown);
     await tester.tap(unknown);
     await tester.pump();
-    final bulk = find.textContaining('남은 재료 모두 있어요');
+    final bulk = find.textContaining('모두 있어요 (');
     await tester.ensureVisible(bulk);
     await tester.tap(bulk);
     await tester.pump();
@@ -245,6 +245,32 @@ void main() {
     expect(_presentOn(tester, 'soy_sauce'), isTrue, reason: '빈칸이던 간장만 있어요로 채운다');
     expect(find.widgetWithText(Btn, '확인이 필요한 재료가 남았어요'), findsOneWidget);
     expect(bulk, findsNothing);
+  });
+  testWidgets('있어요/없어요 선택은 다홍색이고, 아직 답하지 않은 첫 재료를 지금 확인할 재료로 강조한다', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final backend = _FakeBackend();
+    final flow = DinnerFlow(backend: backend, prefs: prefs, scope: 't', mealDate: '2026-12-01');
+    final runner = JobRunner(backend, 'j1');
+    addTearDown(runner.dispose);
+    addTearDown(flow.dispose);
+    await runner.refresh();
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: CheckView(flow: flow, runner: runner))));
+
+    expect(find.text('지금 확인할 재료'), findsOneWidget);
+    final first = find.text('있어요').first;
+    await tester.ensureVisible(first);
+    await tester.tap(first);
+    await tester.pump();
+    // 고른 버튼 바탕은 다홍색
+    final chosen = tester.widgetList<Container>(find.ancestor(of: find.text('있어요').first, matching: find.byType(Container))).first;
+    expect((chosen.decoration as BoxDecoration).color, checkRed);
+    // 다음 미응답 재료로 강조가 옮겨 간다(하나만)
+    expect(find.text('지금 확인할 재료'), findsOneWidget);
+    expect(find.textContaining('모두 있어요 ('), findsOneWidget);
   });
   // 메뉴를 고른 뒤에도 추천 목록으로 돌아갈 수 있다(R5 승인 12/14). 확인을 받고 새 추천을 시작한다.
   testWidgets('다른 메뉴 고르기는 확인 뒤 새 추천을 시작하고, 취소하면 그대로 둔다', (tester) async {

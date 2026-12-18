@@ -6,6 +6,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from datetime import date, timedelta
 from fractions import Fraction
+from itertools import groupby
 from typing import Any
 
 from app.planning import allergens, child_notes
@@ -211,6 +212,56 @@ def _stock_share(item):
     return Fraction(len(stock["have"]), total) if total else Fraction(1)
 
 
+def _slot_order(eligible, recent):
+    """Reserve room for a new menu, then fill remaining places with repeats."""
+    not_recent = [item for item in eligible if item["menu_id"] not in recent]
+    repeats = [item for item in eligible if item["menu_id"] in recent]
+    favorites_not_recent = [item for item in not_recent if not item["is_new"]]
+    fresh = [item for item in not_recent if item["is_new"]]
+    if fresh:
+        selected = (
+            favorites_not_recent[: CANDIDATE_LIMIT - 1]
+            + fresh
+            + favorites_not_recent[CANDIDATE_LIMIT - 1 :]
+        )
+    else:
+        selected = not_recent
+    selected += repeats
+    return selected
+
+
+def _stock_priority(item):
+    stock = item["stock"]
+    return -_stock_share(item), len(stock["missing"]), len(stock["unknown"])
+
+
+def _stock_order(eligible, recent, ingredients):
+    """Apply preference slots only within equal family and stock groups (#459)."""
+    priorities = sorted({_stock_priority(item) for item in eligible})
+    tiers = {priority: i for i, priority in enumerate(priorities)}
+    for item in eligible:
+        item["stock_tier"] = tiers[_stock_priority(item)]
+
+    def key(item):
+        return not item["family_confirmed"], item["stock_tier"]
+
+    eligible.sort(key=key)
+    selected = []
+    for _, group in groupby(eligible, key):
+        selected.extend(_slot_order(list(group), recent))
+        if len(selected) >= CANDIDATE_LIMIT:
+            break
+    for item in selected[:CANDIDATE_LIMIT]:
+        stock = item["stock"]
+        item["stock_summary"] = {
+            "have": len(stock["have"]),
+            "total": sum(map(len, stock.values())),
+            "missing_names": [ingredients[iid]["name"] for iid in stock["missing"]],
+            "unknown_count": len(stock["unknown"]),
+        }
+    return selected
+
+
 def _stock_gap(item):
     """Ingredients not confirmed in the fridge: missing ones plus unknown ones."""
     return len(item["stock"]["missing"]) + len(item["stock"]["unknown"])
@@ -342,9 +393,9 @@ class R3MenuTools:
         and ``stock_ready`` (every counted ingredient confirmed: "필요 재료 확인됨").
         ``stock_mode`` (``STOCK_MODES``):
 
-        - ``bonus`` (P2, default): the same candidates as without ``stock``, the menus
-          using a larger share of confirmed ingredients first; the order above breaks
-          ties. Missing or unknown rows never lower a menu or drop it.
+        - ``bonus`` (default): family confirmation, higher confirmed share, fewer missing
+          then fewer unknown ingredients. Apply preference slots within ties only.
+          Return a request-local stock_tier and a stock_summary for each candidate.
         - ``ready_only`` (comparison arm): only ``stock_ready`` menus are candidates;
           when none is, ``almost`` lists up to ``CANDIDATE_LIMIT`` menus short by
           1~``ALMOST_GAP`` ingredients, fewest first.
@@ -445,31 +496,19 @@ class R3MenuTools:
             eligible.sort(key=_legacy_order(Counter(recent_list), counts))
         any_eligible = bool(eligible)
         almost = []
-        if fridge is not None and stock_mode == "bonus":
-            eligible.sort(key=lambda item: -_stock_share(item))  # stable: ties keep order
-        elif fridge is not None:
+        if fridge is not None and stock_mode == "ready_only":
             # Comparison arm: unconfirmed rows keep a menu out of the candidates.
             almost = sorted(
                 (item for item in eligible if 0 < _stock_gap(item) <= ALMOST_GAP),
                 key=_stock_gap,
             )
             eligible = [item for item in eligible if not _stock_gap(item)]
-        # #386: family-confirmed menus (일반 추천) go first inside each slot group,
-        # so the favorite/new-menu slots below stay as they were (#392 R6 review).
-        eligible.sort(key=lambda item: not item["family_confirmed"])  # stable
-        not_recent = [item for item in eligible if item["menu_id"] not in recent]
-        repeats = [item for item in eligible if item["menu_id"] in recent]
-        favorites_not_recent = [item for item in not_recent if not item["is_new"]]
-        fresh = [item for item in not_recent if item["is_new"]]
-        if fresh:
-            selected = (
-                favorites_not_recent[: CANDIDATE_LIMIT - 1]
-                + fresh
-                + favorites_not_recent[CANDIDATE_LIMIT - 1 :]
-            )
+        if fridge is not None and stock_mode == "bonus":
+            selected = _stock_order(eligible, recent, self.catalog.ingredients)
         else:
-            selected = not_recent
-        selected += repeats
+            # #392: without stock priority, preserve family order inside each slot.
+            eligible.sort(key=lambda item: not item["family_confirmed"])
+            selected = _slot_order(eligible, recent)
         result = {
             "candidates": selected[:CANDIDATE_LIMIT],
             "rejected": rejected,

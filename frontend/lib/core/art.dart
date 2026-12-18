@@ -8,6 +8,8 @@ const Map<String, String> _ic = {
   'fridge': '<rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M5 10h14M9 6v2M9 13v3"/>',
   'cal': '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   'chart': '<path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/>',
+  // 식단 분석 탭: 그릇 위로 막대가 올라가는 그림
+  'meal_chart': '<path d="M3.5 13h17a8.5 7 0 0 1-17 0z"/><path d="M8 10.5V8.5M12 10.5V6M16 10.5V3.5"/>',
   'fam': '<circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.4"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 15.2c.6-.2 1.3-.3 2-.3 2.4 0 4 1.8 4 4.6"/>',
   'bell': '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4"/>',
   'back': '<path d="M15 5l-7 7 7 7"/>',
