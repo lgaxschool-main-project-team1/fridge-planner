@@ -278,28 +278,31 @@ def challenge_success_rates(
 
     ``records`` are current dinner records of all households with the approved
     plan's ``menu_id`` (R6 join). Only a true/false ``tasted_knowingly`` counts
-    (기록된 끼니 기준); unknown and not-eaten dinners are left out. Pairs answered by
-    fewer than ``min_households`` households are not returned.
+    (기록된 끼니 기준); unknown and not-eaten dinners are left out, and so is a row
+    without a valid household, menu or vegetable. ``rate`` is the mean of each
+    household's own share, so a family that answers often counts once. Pairs answered
+    by fewer than ``min_households`` households are not returned.
     """
-    answers: dict[tuple[str, str], list[bool]] = defaultdict(list)
-    households: dict[tuple[str, str], set[str]] = defaultdict(set)
+    answers: dict[tuple[str, str], dict[str, list[bool]]] = defaultdict(lambda: defaultdict(list))
     for row in records:
         tasted = row.get("tasted_knowingly")
-        menu_id, vegetable = row.get("menu_id"), row.get("vegetable")
+        household, menu_id, vegetable = (
+            row.get(key) for key in ("household_id", "menu_id", "vegetable")
+        )
         if row.get("status") != "confirmed" or type(tasted) is not bool:
             continue
-        if not all(isinstance(v, str) and v.strip() for v in (menu_id, vegetable)):
+        if not all(isinstance(v, str) and v.strip() for v in (household, menu_id, vegetable)):
             continue
-        answers[menu_id, vegetable].append(tasted)
-        households[menu_id, vegetable].add(row["household_id"])
+        answers[menu_id, vegetable][household].append(tasted)
     return [
         {
             "menu_id": menu_id,
             "vegetable": vegetable,
-            "households": len(households[menu_id, vegetable]),
-            "recorded": len(values),
-            "tasted": sum(values),
+            "households": len(homes),
+            "recorded": sum(map(len, homes.values())),
+            "tasted": sum(map(sum, homes.values())),
+            "rate": round(sum(sum(v) / len(v) for v in homes.values()) / len(homes), 4),
         }
-        for (menu_id, vegetable), values in sorted(answers.items())
-        if len(households[menu_id, vegetable]) >= min_households
+        for (menu_id, vegetable), homes in sorted(answers.items())
+        if len(homes) >= min_households
     ]

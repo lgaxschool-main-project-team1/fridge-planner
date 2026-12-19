@@ -706,9 +706,7 @@ class R3MenuTools:
         ):
             terms["vegetable"] = Fraction(w["vegetable"])
         if success:
-            terms["challenge_success"] = w["challenge_success"] * Fraction(
-                success["tasted"], success["recorded"]
-            )
+            terms["challenge_success"] = w["challenge_success"] * Fraction(str(success["rate"]))
         total = sum(terms.values())
         # Fractions keep ties exact; the job state stores plain floats.
         return {
@@ -1894,18 +1892,22 @@ def _challenge_success(rows, menu_id, vegetable):
     """All households' recorded tastes for this menu, or ``None`` when none were shared.
 
     With a challenge vegetable chosen only that vegetable counts; otherwise every
-    vegetable of the menu is added up.
+    vegetable of the menu is added up, weighted by its households. ``rate`` gives each
+    household one equal share, so it can differ from ``tasted / recorded``.
     """
     matched = [
         row
         for row in rows
         if row["menu_id"] == menu_id and (vegetable is None or row["vegetable"] == vegetable)
     ]
-    recorded = sum(row["recorded"] for row in matched)
-    if not recorded:
+    if not matched:
         return None
-    tasted = sum(row["tasted"] for row in matched)
-    return {"tasted": tasted, "recorded": recorded, "rate": round(tasted / recorded, 2)}
+    households = sum(row["households"] for row in matched)
+    return {
+        "tasted": sum(row["tasted"] for row in matched),
+        "recorded": sum(row["recorded"] for row in matched),
+        "rate": round(sum(row["rate"] * row["households"] for row in matched) / households, 4),
+    }
 
 
 def _child_tip(combo):

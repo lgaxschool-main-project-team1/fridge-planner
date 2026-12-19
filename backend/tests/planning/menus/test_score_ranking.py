@@ -269,8 +269,38 @@ def test_challenge_success_counts_every_household_but_hides_small_groups():
         },
     ]
     assert challenge_success_rates(records) == [
-        {"menu_id": "C001", "vegetable": "브로콜리", "households": 5, "recorded": 5, "tasted": 4}
+        {
+            "menu_id": "C001",
+            "vegetable": "브로콜리",
+            "households": 5,
+            "recorded": 5,
+            "tasted": 4,
+            "rate": 0.8,
+        }
     ]
+
+
+def test_challenge_success_ignores_rows_without_a_household():
+    """#494 review: an empty, missing or null household must not reach the minimum of 5."""
+    from app.planning.meal_records import challenge_success_rates
+
+    four = _answers("C001", "브로콜리", 4, 4)
+    row = four[0]
+    missing = {key: value for key, value in row.items() if key != "household_id"}
+    bad = [missing, *({**row, "household_id": value} for value in ("", "  ", None))]
+    assert challenge_success_rates([*four, *bad]) == []
+    five = _answers("C001", "브로콜리", 4, 5)
+    assert challenge_success_rates([*five, *bad]) == challenge_success_rates(five)
+
+
+def test_challenge_success_gives_each_household_one_share():
+    """#494 review: a family that answers often must not decide the rate."""
+    from app.planning.meal_records import challenge_success_rates
+
+    records = _answers("C001", "브로콜리", 1, 5)  # only H0 tasted
+    (result,) = challenge_success_rates([*records, *[records[0]] * 15])
+    assert (result["tasted"], result["recorded"]) == (16, 20)
+    assert result["rate"] == 0.2
 
 
 @pytest.mark.parametrize("score_version", [None, SCORE_VERSION])
