@@ -173,7 +173,7 @@ def test_exclusions_filter_individual_recipes_at_ranking_and_recheck(monkeypatch
         )
         candidates = tools.rank_menus(cond)["candidates"]
         assert len(candidates) == 3, value
-        assert all(c["menu_id"].startswith("F") for c in candidates)
+        assert all(c["menu_id"].startswith(("F", "M")) for c in candidates)
         assert tools.recheck_candidates(cond, candidates)["candidates"]
         assert any(
             check["code"] == "label_unconfirmed"
@@ -200,7 +200,7 @@ def test_absent_ingredients_do_not_block_converted_alternatives(monkeypatch):
 
     result = tools.rank_menus(conditions, excluded_ingredient_ids=["onion"])
 
-    assert any(item["menu_id"].startswith("F") for item in result["candidates"])
+    assert any(item["menu_id"].startswith(("F", "M")) for item in result["candidates"])
 
 
 # --- #448: an ingredient missing only tonight is not a family exclusion ---

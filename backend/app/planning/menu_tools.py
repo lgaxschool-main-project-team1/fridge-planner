@@ -516,7 +516,13 @@ class R3MenuTools:
                 )
             eligible.append(item)
         if scored:
-            eligible.sort(key=lambda item: (-item["score"].pop("_total"), item["menu_id"]))
+            eligible.sort(
+                key=lambda item: (
+                    -item["score"].pop("_total"),
+                    _not_home(item),
+                    item["menu_id"],
+                )
+            )
             scoring["inputs"] = sorted(
                 name
                 for name, present in (
@@ -1927,10 +1933,15 @@ def _child_tip(combo):
     return combo.get("child_tip")
 
 
+def _not_home(item):
+    """Sorts everyday home dishes (``M``, the basic home recipe import) first."""
+    return not item["menu_id"].startswith("M")
+
+
 def _legacy_order(recent: Counter, counts: dict[str, int]):
     """Pre-#247 order (#239 demo contract): fewer recent dinners, no confirmation
     question, less-served food group, challenge vegetable tasted by more households
-    (#309, when given), familiar before new, then menu ID."""
+    (#309, when given), familiar before new, home dishes, then menu ID."""
     most = max(counts.values(), default=0)
 
     def group_count(group):
@@ -1944,5 +1955,6 @@ def _legacy_order(recent: Counter, counts: dict[str, int]):
         group_count(item["main_food_group"]),
         -(item.get("challenge_success") or {}).get("rate", 0),
         item["is_new"],
+        _not_home(item),
         item["menu_id"],
     )
