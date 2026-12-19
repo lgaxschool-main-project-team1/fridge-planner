@@ -1,3 +1,5 @@
+import threading
+import time
 from contextlib import nullcontext
 from unittest.mock import Mock
 
@@ -152,3 +154,39 @@ def test_meal_job_poll_attempts_photo_cleanup_before_returning(
         cleanup.assert_called_once_with(
             connection, bucket="photos", limit=1, completed_plate_job=("job-1", "home-1")
         )
+
+
+def test_slow_photo_cleanup_does_not_hold_the_completed_poll(authenticated_client, monkeypatch):
+    """A slow S3 cleanup must not push the poll past the app's 15 s limit (#486 review)."""
+    release = threading.Event()
+    started = threading.Event()
+
+    def slow_cleanup(*args, **kwargs):
+        started.set()
+        release.wait(5)
+
+    summary = {
+        "job_id": "job-1",
+        "graph": "meal_record",
+        "status": "completed",
+        "version": 1,
+        "pending_input": None,
+        "result_status": "approved",
+        "result": None,
+    }
+    monkeypatch.setenv("ONEEAT_JOB_READER", "mysql")
+    monkeypatch.setenv("ONEEAT_PHOTO_BUCKET", "photos")
+    monkeypatch.setattr(jobs, "open_mysql", lambda: nullcontext(Mock()))
+    monkeypatch.setattr(jobs, "read_mysql_job_summary", Mock(return_value=summary))
+    monkeypatch.setattr(jobs, "cleanup_meal_photos", slow_cleanup)
+    monkeypatch.setattr(jobs, "IMMEDIATE_PLATE_CLEANUP_WAIT_SECONDS", 0.05)
+
+    began = time.monotonic()
+    response = authenticated_client.get("/v1/households/home-1/jobs/job-1")
+    elapsed = time.monotonic() - began
+    release.set()
+
+    assert started.is_set()
+    assert response.status_code == 200
+    assert response.json()["status"] == "completed"
+    assert elapsed < 2
