@@ -231,3 +231,94 @@ def test_without_score_version_preserves_legacy_order_among_recent_fallbacks(too
 def test_unknown_score_version_is_rejected(tools):
     with pytest.raises(ValueError, match="score_version"):
         tools.rank_menus(cond(tools), score_version="1999-01-01.v0")
+
+
+def _answers(menu_id, vegetable, tasted, households):
+    """One confirmed record per household; ``tasted`` of them tasted knowingly."""
+    return [
+        {
+            "household_id": f"H{n}",
+            "menu_id": menu_id,
+            "vegetable": vegetable,
+            "status": "confirmed",
+            "tasted_knowingly": n < tasted,
+        }
+        for n in range(households)
+    ]
+
+
+def test_challenge_success_counts_every_household_but_hides_small_groups():
+    from app.planning.meal_records import challenge_success_rates
+
+    records = [
+        *_answers("C001", "브로콜리", 4, 5),
+        *_answers("C006", "당근", 1, 4),  # only 4 households: not shared
+        {
+            "household_id": "H0",
+            "menu_id": "C001",
+            "vegetable": "브로콜리",
+            "status": "confirmed",
+            "tasted_knowingly": None,
+        },  # unknown: left out
+        {
+            "household_id": "H9",
+            "menu_id": "C001",
+            "vegetable": "브로콜리",
+            "status": "not_eaten",
+            "tasted_knowingly": None,
+        },
+    ]
+    assert challenge_success_rates(records) == [
+        {"menu_id": "C001", "vegetable": "브로콜리", "households": 5, "recorded": 5, "tasted": 4}
+    ]
+
+
+@pytest.mark.parametrize("score_version", [None, SCORE_VERSION])
+def test_challenge_success_is_shown_on_every_candidate(tools, score_version):
+    from app.planning.meal_records import challenge_success_rates
+
+    rates = challenge_success_rates(
+        _answers("C001", "브로콜리", 4, 5) + _answers("C001", "당근", 1, 5)
+    )
+    plain = tools.rank_menus(cond(tools), score_version=score_version)
+    shown = tools.rank_menus(cond(tools), score_version=score_version, challenge_success=rates)
+    assert all("challenge_success" not in c for c in plain["candidates"])
+    every_menu = {
+        c["menu_id"]: c["challenge_success"]
+        for c in every(tools, cond(tools), challenge_success=rates)["candidates"]
+    }
+    # No vegetable chosen: both vegetables add up. Menus without shared data stay None.
+    assert every_menu["C001"] == {"tasted": 5, "recorded": 10, "rate": 0.5}
+    assert every_menu["C002"] is None
+    if score_version is None:
+        assert ids(plain) == ids(shown)  # the demo order does not use it
+
+
+def test_challenge_success_follows_the_chosen_vegetable(tools):
+    from app.planning.meal_records import challenge_success_rates
+
+    rates = challenge_success_rates(
+        _answers("C001", "브로콜리", 4, 5) + _answers("C001", "당근", 1, 5)
+    )
+    result = every(tools, cond(tools, challenge={"vegetable": "당근"}), challenge_success=rates)
+    assert score(result, "C001")["terms"]["challenge_success"] == 0.2
+    assert next(c for c in result["candidates"] if c["menu_id"] == "C001")["challenge_success"] == {
+        "tasted": 1,
+        "recorded": 5,
+        "rate": 0.2,
+    }
+
+
+def test_challenge_success_raises_the_score_and_never_rescues_filtered_menus(tools):
+    from app.planning.meal_records import challenge_success_rates
+
+    rates = challenge_success_rates(
+        _answers("C003", "시금치", 5, 5) + _answers("C002", "당근", 5, 5)
+    )
+    base = every(tools, cond(tools))
+    up = every(tools, cond(tools), challenge_success=rates)
+    assert score(up, "C003")["total"] == score(base, "C003")["total"] + 1
+    assert "challenge_success" in up["scoring"]["inputs"]
+    blocked = rank(tools, cond(tools, allergies=["돼지고기"]), challenge_success=rates)
+    assert "C002" not in ids(blocked)
+    assert "C002" in {r["menu_id"] for r in blocked["rejected"]}
