@@ -17506,5 +17506,2673 @@
    "fs_5718607003",
    "gochugaru"
   ]
+ },
+ {
+  "combo_id": "M00003",
+  "base_version": 1,
+  "base_content_sha256": "sha256:a1464cac84ba7a588720eae894012bf64d20bfe40915ea68a7e122451fd1a3af",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-sol",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "gpt-6.3-astra",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "second",
+    "note": "청고추와 홍고추를 제외하고도 돼지고기와 채소를 볶아 잡채밥을 완성할 수 있다."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "before_add",
+  "reason": "청고추와 홍고추를 따로 손질해 어른 몫에만 넣고 아이 몫은 나머지 재료로 볶아 완성할 수 있다.",
+  "evidence": "원문 2단계에서 채소를 채썰고 3단계에서 고추를 다른 재료와 함께 볶는다.",
+  "target_version": 2,
+  "after_step": 2,
+  "instruction": "고기와 버섯, 고추를 뺀 채소를 채썬 뒤 볶기 전에 아이 몫을 덜고, 청고추와 홍고추는 어른 몫에만 넣어요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "당면은 따뜻한 물에 불려 적당한 길이로 자른다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "고기와 버섯, 당근, 호박, 부추는 모두 채썬다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 3,
+     "text": "청고추와 홍고추는 채썬다.",
+     "minutes": 0
+    },
+    {
+     "no": 4,
+     "text": "달군 팬에 기름을 두르고 고기와 버섯, 당근, 청고추, 홍고추, 호박을 볶다가 숨이 죽으면 부추를 넣는다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 5,
+     "text": "다진 파, 마늘, 생강을 넣고 소금과 통후추, 진간장을 넣어 간을 한 다음 당면을 넣어 볶아준다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 6,
+     "text": "뜨거운 밥을 그릇에 담고 잡채를 얹어 낸다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 3,
+     "text": "달군 팬에 기름을 두르고 고기와 버섯, 당근, 호박을 볶다가 숨이 죽으면 부추를 넣는다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 4,
+     "text": "다진 파, 마늘, 생강을 넣고 소금과 통후추, 진간장을 넣어 간을 한 다음 당면을 넣어 볶아준다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 5,
+     "text": "뜨거운 밥을 그릇에 담고 잡채를 얹어 낸다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_1cceba0f0f",
+   "fs_d27663cb37"
+  ]
+ },
+ {
+  "combo_id": "M00004",
+  "base_version": 1,
+  "base_content_sha256": "sha256:cab3d64f2536ed0d5f32dcb2b3f7dc449b8d0fdd17aea87a70bbee65653aaf78",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-sol",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "gpt-6.3-astra",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고춧가루가 든 양념장 전체를 어른 몫에만 곁들이고 아이는 쇠고기와 콩나물이 익은 밥을 먹을 수 있다."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "콩나물밥을 다 익힌 뒤 고춧가루 양념장을 어른 몫에만 곁들일 수 있다.",
+  "evidence": "원문 3단계에서 콩나물밥을 뜸들이고 4단계에서 고춧가루를 섞은 양념장을 곁들인다.",
+  "target_version": 2,
+  "after_step": 3,
+  "instruction": "콩나물밥의 뜸이 들면 아이 몫을 먼저 덜고, 고춧가루가 든 양념장은 어른 몫에만 곁들여요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "쌀은 미리 씻어 불려놓고 콩나물은 씻어 소금물에 살짝 데쳐 놓는다.",
+    "minutes": 0,
+    "appliance": "가스레인지_인덕션"
+   },
+   {
+    "no": 2,
+    "text": "쇠고기는 곱게 다져 파, 마늘, 진간장으로 양념하여 볶는다.",
+    "minutes": 0,
+    "appliance": "가스레인지_인덕션"
+   },
+   {
+    "no": 3,
+    "text": "콩나물 삶은 물을 냄비에 붓고 쌀을 앉혀 밥을 짓다가 끓으면 삶은 콩나물과 쇠고기를 얹어 뜸들인다.",
+    "minutes": 0,
+    "appliance": "가스레인지_인덕션"
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 4,
+     "text": "뜸이 들면 고루 섞어 그릇에 담고 남은 진간장에 고춧가루, 참기름, 깨소금을 섞은 양념장과 함께 낸다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 4,
+     "text": "뜸이 들면 고루 섞어 그릇에 담아 낸다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "gochugaru",
+   "sesame_oil",
+   "fs_55a185a41a"
+  ]
+ },
+ {
+  "combo_id": "M00010",
+  "base_version": 1,
+  "base_content_sha256": "sha256:f349c299d82fe84b06c1f290a30f823458ff0cb76952762ac59be97b0dac1c18",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-sol",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "gpt-6.3-astra",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "second",
+    "note": "애호박이 익은 뒤 홍고추만 제외하고 실파와 참기름으로 아이 몫을 마무리할 수 있다."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "before_add",
+  "reason": "멸치 장국과 수제비를 함께 끓인 뒤 홍고추를 넣기 전에 아이 몫을 덜어 마무리할 수 있다.",
+  "evidence": "원문 3단계에서 홍고추를 어슷썰고 6단계에서 호박이 익으면 홍고추를 실파, 참기름과 함께 넣는다.",
+  "target_version": 2,
+  "after_step": 6,
+  "instruction": "애호박이 익으면 아이 몫을 먼저 덜고, 홍고추는 어른 몫에만 넣어요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "밀가루에 소금과 따뜻한 물을 넣어 말랑하게 반죽하여 젖은 면보에 싸 냉장고에 30분간 넣어둔다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "감자와 애호박은 도톰하게 반달썰기한다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "실파는 4cm 길이로 자른다. 홍고추는 어슷썰어 어른 몫으로 따로 둔다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "멸치는 장국을 끓여 국간장으로 간을 맞춘다.",
+    "minutes": 0,
+    "appliance": "가스레인지_인덕션"
+   },
+   {
+    "no": 5,
+    "text": "국물이 끓어오르면 감자를 넣고, 반쯤 익으면 수제비 반죽을 얇게 뜯어 넣는다.",
+    "minutes": 0,
+    "appliance": "가스레인지_인덕션"
+   },
+   {
+    "no": 6,
+    "text": "호박을 넣어 파랗게 익힌다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 7,
+     "text": "홍고추와 실파, 참기름을 넣고 불을 끈다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 7,
+     "text": "실파와 참기름을 넣고 불을 끈다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_d27663cb37"
+  ]
+ },
+ {
+  "combo_id": "M00039",
+  "base_version": 1,
+  "base_content_sha256": "sha256:03332f415b0c5430d402c4699d8cfc2f8fe0e54159a3db94a6e80da5cd2c2f80",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-sol",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "gpt-6.3-astra",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고추장과 고춧가루를 뺀 양념장으로 갈치를 15분간 끓이고 마지막 홍고추도 제외해 조림을 완성한다."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "갈치와 무, 감자를 나누어 아이 몫은 고추장과 고춧가루를 뺀 양념으로 조리고 홍고추 없이 마무리할 수 있다.",
+  "evidence": "원문 1단계에서 홍고추를 어슷썰고 3~4단계에서 양념장을 섞어 갈치에 얹어 끓인 뒤 5단계에서 홍고추를 넣는다.",
+  "target_version": 2,
+  "after_step": 2,
+  "instruction": "갈치와 무, 감자를 손질한 뒤 양념장을 얹기 전에 아이 몫을 덜고, 아이 몫에는 고추장과 고춧가루, 홍고추를 빼요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "갈치는 토막내 비늘을 벗기고 칼집을 넣어 준비하며, 대파는 어슷썰고 마늘은 편썰어 준비한다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "무와 감자는 큼직하게 나박썰어 냄비 바닥에 깔아 준비한다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 3,
+     "text": "홍고추는 어슷썬다.",
+     "minutes": 0
+    },
+    {
+     "no": 4,
+     "text": "그릇에 고추장과 고춧가루를 포함한 어른 몫의 양념 재료를 넣고 준비한 대파 일부와 마늘을 고루 섞는다.",
+     "minutes": 0
+    },
+    {
+     "no": 5,
+     "text": "냄비에 깔아 둔 무와 감자 위에 갈치를 얹고, 그 위에 양념장을 얹어 물을 자작하게 부어 끓인다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 6,
+     "text": "15분간 끓이다가 국물이 졸아들면 뚜껑을 열고 남은 대파와 홍고추를 넣은 후 참기름을 넣어 불에서 내린다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    }
+   ],
+   "child": [
+    {
+     "no": 3,
+     "text": "고추장은 넣지 않고 고춧가루도 넣지 않고, 그릇에 나머지 아이 몫 양념 재료를 넣고 준비한 대파 일부와 마늘을 고루 섞는다.",
+     "minutes": 0
+    },
+    {
+     "no": 4,
+     "text": "냄비에 깔아 둔 무와 감자 위에 갈치를 얹고, 그 위에 양념장을 얹어 물을 자작하게 부어 끓인다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 5,
+     "text": "15분간 끓이다가 국물이 졸아들면 뚜껑을 열고 남은 대파를 넣은 후 참기름을 넣어 불에서 내린다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_d27663cb37",
+   "gochujang",
+   "gochugaru"
+  ]
+ },
+ {
+  "combo_id": "M00046",
+  "base_version": 1,
+  "base_content_sha256": "sha256:5f17f66fa2af227268408b3a313dfc188abe29874f06879551456dfb96817bf0",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-sol",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "gpt-6.3-astra",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고추장과 고춧가루를 제외한 양념으로 재우고 원문대로 15분간 재운 뒤 센불에서 뒤집어 굽는다."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "손질한 오징어를 나누어 아이 몫은 고추장과 고춧가루를 뺀 양념에 재운 뒤 구울 수 있다.",
+  "evidence": "원문 2단계에서 양념에 오징어를 15분간 재우고 3단계에서 고추장양념장에 재운 오징어를 굽는다.",
+  "target_version": 2,
+  "after_step": 1,
+  "instruction": "손질한 오징어를 양념에 재우기 전에 아이 몫을 덜고, 아이 몫 양념에는 고추장과 고춧가루를 빼요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "오징어는 내장을 빼고 껍질을 벗겨 한장으로 편 뒤 가로 세로 사선으로 칼집을 낸다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 2,
+     "text": "고추장과 고춧가루를 포함한 어른 몫의 양념 재료를 모두 섞어 넓은 그릇에 담고 손질한 오징어를 버무려 15분간 재워둔다.",
+     "minutes": 0
+    },
+    {
+     "no": 3,
+     "text": "팬에 기름을 두르고 고추장양념장에 재운 오징어를 놓고 센불에서 뒤집으면서 굽는다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 4,
+     "text": "구운 오징어를 둥글게 말아 한 입에 먹을 수 있도록 1cm 정도로 보기좋게 썬다.",
+     "minutes": 0
+    },
+    {
+     "no": 5,
+     "text": "상에 낼때는 몸통모양으로 돌려 담아 먹음직스럽게 모양을 낸다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 2,
+     "text": "고추장은 넣지 않고 고춧가루도 넣지 않고, 나머지 양념 재료를 모두 섞어 넓은 그릇에 담고 손질한 오징어를 버무려 15분간 재워둔다.",
+     "minutes": 0
+    },
+    {
+     "no": 3,
+     "text": "팬에 기름을 두르고 양념장에 재운 오징어를 놓고 센불에서 뒤집으면서 굽는다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 4,
+     "text": "구운 오징어를 둥글게 말아 한 입에 먹을 수 있도록 1cm 정도로 보기좋게 썬다.",
+     "minutes": 0
+    },
+    {
+     "no": 5,
+     "text": "상에 낼때는 몸통모양으로 돌려 담아 먹음직스럽게 모양을 낸다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "gochujang",
+   "gochugaru"
+  ]
+ },
+ {
+  "combo_id": "M00080",
+  "base_version": 1,
+  "base_content_sha256": "sha256:8303c92928dbefa0636a77ce51bb72bc9ddfed1eaa972399113670eaa990cfce",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-sol",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "gpt-6.3-astra",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "second",
+    "note": "뚝배기별로 청고추와 김치를 구분하고 아이 몫도 계란의 흰자와 노른자가 모두 굳을 때까지 끓인다."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "밥과 콩나물을 담은 뒤 청고추와 김치를 어른 몫에만 얹고, 두 몫 모두 육수와 계란을 넣어 끓일 수 있다.",
+  "evidence": "원문 1단계에서 밥과 삶은 콩나물을 담고, 2단계에서 청고추와 김치를 얹으며, 3단계에서 육수와 계란을 넣어 끓인다.",
+  "target_version": 2,
+  "after_step": 1,
+  "instruction": "밥과 콩나물을 담은 뒤 아이 뚝배기를 따로 두고 청고추와 김치는 어른 몫에만 얹어요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "뚝배기에 한 사람이 먹을 만큼의 밥을 담고 콩나물은 씻어 삶아 밥이 덮일 만큼 수북이 얹는다.",
+    "minutes": 0,
+    "appliance": "가스레인지_인덕션"
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 2,
+     "text": "① 위에 어슷썬 실파와 청고추, 결대로 찢은 장조림을 보기 좋게 둘러 얹고, 그 위에 잘게 썬 김치와 다진 마늘을 얹는다.",
+     "minutes": 0
+    },
+    {
+     "no": 3,
+     "text": "재료를 넣은 뚝배기에 육수를 자작하게 부어 보글보글 끓이다가 계란을 깨뜨려 얹고 흰자와 노른자가 모두 굳을 때까지 끓인다. 상에 내기 직전에 살짝 구운 김을 비벼 얹고 깨소금을 뿌린다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 4,
+     "text": "새우젓을 따로 곁들여 식성대로 간을 맞춰 먹는다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 2,
+     "text": "① 위에 어슷썬 실파와 결대로 찢은 장조림을 보기 좋게 둘러 얹고, 그 위에 다진 마늘을 얹는다.",
+     "minutes": 0
+    },
+    {
+     "no": 3,
+     "text": "재료를 넣은 뚝배기에 육수를 자작하게 부어 보글보글 끓이다가 계란을 깨뜨려 얹고 흰자와 노른자가 모두 굳을 때까지 끓인다. 상에 내기 직전에 살짝 구운 김을 비벼 얹고 깨소금을 뿌린다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 4,
+     "text": "새우젓을 따로 곁들여 식성대로 간을 맞춰 먹는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_b933922e49",
+   "fs_1cceba0f0f"
+  ]
+ },
+ {
+  "combo_id": "M00111",
+  "base_version": 1,
+  "base_content_sha256": "sha256:acf430b84ccec37209a3496de6d1d966d395bb66acbbe97952cc523898be3a82",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-sol",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "gpt-6.3-astra",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "second",
+    "note": "꽁치 국물에 고춧가루를 제외한 양념을 섞어 무가 무르게 익을 때까지 조릴 수 있다."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "꽁치통조림 국물과 나머지 양념으로 고춧가루를 뺀 양념장을 만들어 아이 몫을 조릴 수 있다.",
+  "evidence": "원문 1~2단계에서 꽁치 국물을 따로 받고 무를 썰며, 3단계에서 양념장을 만들어 4~5단계에서 꽁치와 무를 조린다.",
+  "target_version": 2,
+  "after_step": 2,
+  "instruction": "꽁치 국물과 무를 준비한 뒤 아이 몫은 고춧가루를 뺀 양념장을 따로 만들어 조려요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "꽁치통조림을 체에 쏟아 국물은 따로 받아놓는다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "무는 3cm 길이로 토막낸 후 반으로 갈라 도톰하게 썬다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 3,
+     "text": "①의 꽁치국물에 고춧가루를 포함한 양념을 어른 몫만큼 섞어 양념장을 만든다.",
+     "minutes": 0
+    },
+    {
+     "no": 4,
+     "text": "깊이가 얕은 냄비에 무를 깔고 꽁치를 가지런히 놓은 다음 양념장을 고루 끼얹어 불에 올린다.",
+     "minutes": 0
+    },
+    {
+     "no": 5,
+     "text": "뚜껑을 열어 놓은 채로 가끔 조림국물을 끼얹으면서 무가 무르게 익을 때까지 조린다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 3,
+     "text": "①의 꽁치국물에 고춧가루는 넣지 않고 나머지 양념을 아이 몫만큼 섞어 양념장을 만든다.",
+     "minutes": 0
+    },
+    {
+     "no": 4,
+     "text": "깊이가 얕은 냄비에 무를 깔고 꽁치를 가지런히 놓은 다음 양념장을 고루 끼얹어 불에 올린다.",
+     "minutes": 0
+    },
+    {
+     "no": 5,
+     "text": "뚜껑을 열어 놓은 채로 가끔 조림국물을 끼얹으면서 무가 무르게 익을 때까지 조린다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "gochugaru"
+  ]
+ },
+ {
+  "combo_id": "M00113",
+  "base_version": 1,
+  "base_content_sha256": "sha256:d4067bca09222fe44595225fe36c2d360bd740506550e192813598dccd21027a",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-sol",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "gpt-6.3-astra",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "second",
+    "note": "청고추와 홍고추를 제외하고 고추장과 고춧가루 없는 양념을 써도 낙지를 데친 뒤 센불에서 볶는 과정이 유지된다."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "데친 낙지를 나눠 아이 몫은 간장 등 남은 양념으로 버무리고 청고추와 홍고추를 빼고 볶을 수 있다.",
+  "evidence": "원문 1단계에서 낙지를 데치고, 2단계에서 고추를 썰며, 3~5단계에서 양념장을 만들어 낙지에 버무린 뒤 야채와 함께 볶는다.",
+  "target_version": 2,
+  "after_step": 2,
+  "instruction": "낙지를 데치고 양파와 대파를 준비한 뒤 아이 몫을 덜어 청고추, 홍고추, 고추장, 고춧가루를 빼고 볶아요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "낙지는 소금으로 문질러 씻은 후 끓는 물에 살짝 데친다.",
+    "minutes": 0,
+    "appliance": "가스레인지_인덕션"
+   },
+   {
+    "no": 2,
+    "text": "양파는 굵게 채썰고 대파는 4cm 길이로 썬다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 3,
+     "text": "청고추와 홍고추는 굵게 채썬다.",
+     "minutes": 0
+    },
+    {
+     "no": 4,
+     "text": "고추장과 고춧가루를 포함한 어른 몫의 양념 재료를 섞어 양념장을 만든다.",
+     "minutes": 0
+    },
+    {
+     "no": 5,
+     "text": "데친 낙지에 양념장을 넣고 고루 섞어 버무린다.",
+     "minutes": 0
+    },
+    {
+     "no": 6,
+     "text": "달군 프라이팬에 청고추와 홍고추를 포함한 야채와 낙지를 넣고 센불에서 재빨리 볶는다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 7,
+     "text": "마지막으로 참기름과 깨소금을 뿌려 마무리한다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 3,
+     "text": "고추장은 넣지 않고 고춧가루는 넣지 않은 채 나머지 아이 몫 양념 재료를 섞어 양념장을 만든다.",
+     "minutes": 0
+    },
+    {
+     "no": 4,
+     "text": "데친 낙지에 양념장을 넣고 고루 섞어 버무린다.",
+     "minutes": 0
+    },
+    {
+     "no": 5,
+     "text": "달군 프라이팬에 양파, 호박, 대파와 낙지를 넣고 센불에서 재빨리 볶아 익힌다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 6,
+     "text": "마지막으로 참기름과 깨소금을 뿌려 마무리한다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_1cceba0f0f",
+   "fs_d27663cb37",
+   "gochujang",
+   "gochugaru"
+  ]
+ },
+ {
+  "combo_id": "M00120",
+  "base_version": 1,
+  "base_content_sha256": "sha256:a7e77da1e42d6a39b4ad5e10041e3aab68ba1116ba56a8d1e4c98b01aed05e12",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-sol",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "gpt-6.3-astra",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "second",
+    "note": "새우를 데쳐 계란말이를 완성한 뒤 아이용 간장소스에서만 와사비를 제외한다."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "sauce_apart",
+  "reason": "계란말이를 완성한 뒤 곁들이는 간장소스를 나눠 와사비를 어른 소스에만 넣을 수 있다.",
+  "evidence": "원문 1~5단계에서 계란 지단과 속재료를 익혀 계란말이를 만들고, 6단계에서 간장소스를 만들어 곁들인다.",
+  "target_version": 2,
+  "after_step": 5,
+  "instruction": "새우를 얹은 계란말이를 나눈 뒤 와사비는 어른 몫 간장소스에만 넣어 따로 곁들여요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "계란은 소금으로 간하여 지름 12cm 정도로 얇게 지단을 부친다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "미나리는 살짝 데쳐서 물기를 꼭 짜고 치커리는 4cm 길이로 썰어둔다.",
+    "minutes": 0,
+    "appliance": "가스레인지_인덕션"
+   },
+   {
+    "no": 3,
+    "text": "새우는 껍질과 내장을 제거한 뒤 끓는 물에 데치고, 맛살은 5cm 길이로 잘라 잘게 찢어 물에 담갔다 건져 물기를 제거한다.",
+    "minutes": 0,
+    "appliance": "가스레인지_인덕션"
+   },
+   {
+    "no": 4,
+    "text": "국수는 삶아서 헹군 뒤 사리를 지어 소쿠리에 밭쳐놓는다.",
+    "minutes": 0,
+    "appliance": "가스레인지_인덕션"
+   },
+   {
+    "no": 5,
+    "text": "계란 지단을 펴서 치커리, 국수, 게맛살을 놓고 말아 미나리로 묶어주고 위에 새우를 얹는다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 6,
+     "text": "와사비를 포함한 어른 몫의 양념 재료를 섞어 간장소스를 만들어 어른 몫에 따로 곁들여 낸다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 6,
+     "text": "와사비는 넣지 않고 나머지 아이 몫 양념 재료를 섞어 간장소스를 만들어 아이 몫에 따로 곁들여 낸다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_4eec8c6655"
+  ]
+ },
+ {
+  "combo_id": "M00130",
+  "base_version": 1,
+  "base_content_sha256": "sha256:1575fa948aca0751e70769117d7a7deb2ea067b316659676fc80ba35759c7fcf",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-sol",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "gpt-6.3-astra",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "second",
+    "note": "실고추를 제외한 양념장을 졸여 부친 두부에 바르고 홍고추 없이 통깨로 마무리할 수 있다."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "아이 몫은 실고추를 뺀 양념장을 졸여 부친 두부에 바르고 통깨를 얹어 완성할 수 있다.",
+  "evidence": "원문 1단계에서 두부를 손질하고, 2단계에서 양념 재료를 한데 섞으며, 4단계에서 졸인 양념장을 바르고 5단계에서 홍고추와 통깨를 얹는다.",
+  "target_version": 2,
+  "after_step": 1,
+  "instruction": "두부의 물기를 없앤 뒤 아이 몫을 덜어 실고추를 뺀 양념장을 따로 만들고 홍고추는 어른 몫에만 얹어요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "두부는 가로 2cm, 세로 3cm, 두께 0.5cm로 썰어 소금을 뿌려 두었다가 물기를 없앤다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 2,
+     "text": "실고추를 포함한 양념재료를 섞어 양념장을 만든다.",
+     "minutes": 0
+    },
+    {
+     "no": 3,
+     "text": "식용유를 두른 프라이팬에 두부를 앞뒤로 노릇노릇하게 부쳐낸다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 4,
+     "text": "양념장을 걸쭉하게 졸여서 지진 두부에 바른다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 5,
+     "text": "다져놓은 홍고추와 통깨를 각각 얹는다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 2,
+     "text": "실고추는 넣지 않고 나머지 양념재료를 섞어 양념장을 만든다.",
+     "minutes": 0
+    },
+    {
+     "no": 3,
+     "text": "식용유를 두른 프라이팬에 두부를 앞뒤로 노릇노릇하게 부쳐낸다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 4,
+     "text": "양념장을 걸쭉하게 졸여서 지진 두부에 바른다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 5,
+     "text": "통깨를 얹는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_d27663cb37",
+   "fs_f317532b30"
+  ]
+ },
+ {
+  "combo_id": "M00138",
+  "base_version": 1,
+  "base_content_sha256": "sha256:5f354946eb2bcdd6381d00dcd5c31ede43198ea09d70aa1de0556a3513e5a232",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-sol",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "gpt-6.3-astra",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "second",
+    "note": "지적한 안내 문장을 제안대로 고침"
+   }
+  ],
+  "outcome": "split",
+  "split_type": "before_add",
+  "reason": "풋고추 손질을 어른 단계로 옮기고 양파와 쇠고기를 볶은 뒤 나누면 아이 몫을 풋고추 없이 완성할 수 있다.",
+  "evidence": "원문 3단계에서 풋고추를 채썰고, 4단계에서 양파와 쇠고기를 볶은 뒤, 5단계에서 풋고추를 당근과 버섯과 함께 넣는다.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "양파와 쇠고기를 볶은 뒤 아이 몫을 덜고 미리 썰어 둔 풋고추는 어른 몫에만 넣어요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "쇠고기는 채썰어 분량의 양념에 재워둔다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "느타리와 표고버섯은 끓는 물에 데쳐 가늘게 찢고 양송이버섯은 껍질을 벗겨 얇게 썰고, 목이버섯은 물에 불려 씻은 후 먹기 좋게 뜯어 놓고 팽이버섯은 밑둥을 잘라낸다.",
+    "minutes": 0,
+    "appliance": "가스레인지_인덕션"
+   },
+   {
+    "no": 3,
+    "text": "양파는 가늘게 채썰고 풋고추, 당근은 길이 4cm, 두께 0.3cm로 채썰되 풋고추는 어른 몫으로 따로 두고, 미나리는 다듬어 4cm 길이로 준비하고 쇠고기는 야채와 같은 크기로 채썰어 준비한다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "프라이팬에 식용유를 두르고 양파를 볶다가 투명해지면 고기를 넣어 볶아준다.",
+    "minutes": 0,
+    "appliance": "가스레인지_인덕션"
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 5,
+     "text": "당근과 풋고추, 준비된 버섯을 넣고 간장, 설탕, 청주를 넣어 살짝 볶는다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 6,
+     "text": "⑤에 육수와 녹말가루를 섞어 자작하게 붓고 미나리와 들깨가루를 넣은 후 참기름, 후춧가루로 마무리한다. 밥을 그릇에 나누어 담고 버섯과 쇠고기를 소스와 함께 얹는다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 5,
+     "text": "덜어 둔 양파와 쇠고기에 당근과 준비된 버섯을 넣고 간장, 설탕, 청주를 넣어 살짝 볶는다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 6,
+     "text": "⑤에 육수와 녹말가루를 섞어 자작하게 붓고 미나리와 들깨가루를 넣은 후 참기름, 후춧가루로 마무리한다. 밥을 그릇에 나누어 담고 버섯과 쇠고기를 소스와 함께 얹는다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_6fe7c1bf61"
+  ]
+ },
+ {
+  "combo_id": "M00156",
+  "base_version": 1,
+  "base_content_sha256": "sha256:3d42a8858b42ce503cce72ef148ba6be33bf99a900dc1472795d0eb53df74958",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-sol",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "gpt-6.3-astra",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "second",
+    "note": "세 가지 매운 재료를 모두 제외하고 양념장의 2/3부터 얹어 조리는 순서와 불 세기를 유지한다."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "고등어와 데친 무를 나눠 아이 몫은 간장 등 남은 재료로 만든 양념장을 끼얹어 조릴 수 있다.",
+  "evidence": "원문 1~3단계에서 고등어와 무, 파를 손질하고, 4~5단계에서 양념장을 두 번에 나눠 끼얹어 조린다. 실고추는 재료 목록에 있고 단계에는 따로 명시되지 않는다.",
+  "target_version": 2,
+  "after_step": 3,
+  "instruction": "고등어와 무를 손질한 뒤 아이 몫을 덜어 고추장, 고춧가루, 실고추를 뺀 양념장으로 따로 조려요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "고등어는 머리, 꼬리를 떼어내고 3cm 크기로 어슷썰어 내장을 뺀다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "무는 2cm 두께로 썰어 큰 것은 4등분, 작은 것은 2등분하여 끓는 물에 데쳐낸다.",
+    "minutes": 0,
+    "appliance": "가스레인지_인덕션"
+   },
+   {
+    "no": 3,
+    "text": "파는 3cm 길이로 어슷썬다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 4,
+     "text": "냄비에 고등어와 무를 넣고, 고추장, 고춧가루, 실고추를 포함한 어른 몫의 양념 재료로 만든 양념장의 2/3를 얹어 뚜껑을 덮고 조린다.",
+     "minutes": 0
+    },
+    {
+     "no": 5,
+     "text": "끓어 오르면 은근한 불에서 양념장을 숟가락으로 끼얹어 주며 조리다가 나머지 양념장을 끼얹어 센불에서 조린다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 6,
+     "text": "고등어와 무를 그릇에 담고 파를 곁들인다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 4,
+     "text": "고추장은 넣지 않고, 고춧가루는 넣지 않고, 실고추는 넣지 않고 나머지 양념 재료로 양념장을 만든다. 냄비에 고등어와 무를 넣고 양념장의 2/3를 얹어 뚜껑을 덮고 조린다.",
+     "minutes": 0
+    },
+    {
+     "no": 5,
+     "text": "끓어 오르면 은근한 불에서 양념장을 숟가락으로 끼얹어 주며 조리다가 나머지 양념장을 끼얹어 센불에서 조려 고등어를 속까지 익힌다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 6,
+     "text": "고등어와 무를 그릇에 담고 파를 곁들인다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "gochujang",
+   "gochugaru",
+   "fs_f317532b30"
+  ]
+ },
+ {
+  "combo_id": "M00162",
+  "base_version": 1,
+  "base_content_sha256": "sha256:417b0e1c76239a06c8da8cf12a3d49fbcaeedd65133f45f7349838b57d36d220",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-sol",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "gpt-6.3-astra",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "second",
+    "note": "새우를 데치고 볶은 뒤 누룽지와 함께 나누어 홍고추만 제외하고 소스를 부어 끓인다."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "before_add",
+  "reason": "튀긴 누룽지와 볶은 재료를 나눈 뒤 홍고추를 어른 몫에만 넣고 두 몫 모두 소스를 부어 끓일 수 있다.",
+  "evidence": "원문 3단계에서 표고버섯과 죽순, 새우살, 완두콩을 볶고, 4단계에서 누룽지를 튀긴 뒤, 5단계에서 홍고추를 넣고 6단계에서 소스를 부어 끓인다.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "누룽지를 튀긴 뒤 아이 몫 누룽지와 볶은 재료를 먼저 덜고 홍고추는 어른 몫에만 넣어요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "표고버섯은 따뜻한 물에 불려 밑동을 떼어내서 채썰고 죽순도 깨끗이 씻어 빗살 모양으로 얇게 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "새우살은 끓는 물에 소금을 약간 넣어 데쳐낸다. 새우를 삶아낸 물 1과 1/2컵을 남겨서 소스용 재료로 사용한다.",
+    "minutes": 0,
+    "appliance": "가스레인지_인덕션"
+   },
+   {
+    "no": 3,
+    "text": "달군 팬에 채썬 표고버섯, 죽순, 새우살, 완두콩을 넣고 볶는다.",
+    "minutes": 0,
+    "appliance": "가스레인지_인덕션"
+   },
+   {
+    "no": 4,
+    "text": "식용유에 누룽지를 튀긴다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 5,
+     "text": "튀겨낸 누룽지에 ③을 넣고 홍고추, 다진 마늘을 넣고 소금으로 간한다.",
+     "minutes": 0
+    },
+    {
+     "no": 6,
+     "text": "팬에 어른 몫의 소스 재료를 넣어 끓인 후 녹말물을 풀어 넣어 걸쭉한 소스를 만든 다음 ⑤에 붓고 살짝 끓인다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    }
+   ],
+   "child": [
+    {
+     "no": 5,
+     "text": "튀겨낸 누룽지에 ③을 넣고 다진 마늘을 넣고 소금으로 간한다.",
+     "minutes": 0
+    },
+    {
+     "no": 6,
+     "text": "팬에 아이 몫의 소스 재료를 넣어 끓인 후 녹말물을 풀어 넣어 걸쭉한 소스를 만든 다음 ⑤에 붓고 살짝 끓인다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_d27663cb37"
+  ]
+ },
+ {
+  "combo_id": "M00227",
+  "base_version": 1,
+  "base_content_sha256": "sha256:0627373be60152ddea073c519bc6da1a224fbdbfd84109831fae4af8d7456d52",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-sol",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "gpt-6.3-astra",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "second",
+    "note": "만두소에서 김치를 빼고 전골 양념장에서 고춧가루를 제외하며 돼지고기 만두를 찐 뒤 다시 끓이는 과정도 유지한다."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "김치를 뺀 만두소와 고춧가루를 뺀 양념장으로 아이 몫 전골을 끓일 수 있다.",
+  "evidence": "원문 1단계에서 김치를 만두소에 넣고, 4단계에서 고춧가루 양념장을 만들어 5단계에서 전골에 넣는다.",
+  "target_version": 2,
+  "after_step": 1,
+  "instruction": "두부와 숙주를 손질한 뒤 김치를 넣기 전에 아이 몫을 덜고, 아이 전골 양념장에는 고춧가루를 빼요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "두부는 깨끗한 헝겊에 싸 둘러 짜면서 물기를 완전히 빼고 으깨어 놓는다. 숙주는 삶아 다진다.",
+    "minutes": 0,
+    "appliance": "가스레인지_인덕션"
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 2,
+     "text": "김치는 속을 털어내고 물기를 짠 다음 잘게 썬다. 돼지고기에 두부, 숙주, 김치를 넣고 갖은 양념으로 간하여 만두소를 만든다.",
+     "minutes": 0
+    },
+    {
+     "no": 3,
+     "text": "만두피에 만두소를 알맞게 얹어 한식 만두 모양으로 빚어 찜통에 한 번 쪄낸다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 4,
+     "text": "채소와 버섯은 손질하여 같은 길이로 짧게 썰거나 채썬다.",
+     "minutes": 0
+    },
+    {
+     "no": 5,
+     "text": "고춧가루에 국간장, 다진 파, 다진 마늘, 생강, 후춧가루를 넣어 양념장을 만든다.",
+     "minutes": 0
+    },
+    {
+     "no": 6,
+     "text": "전골냄비에 버섯과 채소를 보기 좋게 돌려 담고 육수를 붓고 양념장을 골고루 끼얹은 다음 한소끔 끓으면 만두를 넣어 끓이면서 간을 맞춘다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    }
+   ],
+   "child": [
+    {
+     "no": 2,
+     "text": "돼지고기에 두부와 숙주를 넣고 갖은 양념으로 간하여 만두소를 만든다.",
+     "minutes": 0
+    },
+    {
+     "no": 3,
+     "text": "만두피에 만두소를 알맞게 얹어 한식 만두 모양으로 빚어 찜통에 한 번 쪄낸다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 4,
+     "text": "채소와 버섯은 손질하여 같은 길이로 짧게 썰거나 채썬다.",
+     "minutes": 0
+    },
+    {
+     "no": 5,
+     "text": "국간장, 다진 파, 다진 마늘, 생강, 후춧가루를 넣어 양념장을 만든다.",
+     "minutes": 0
+    },
+    {
+     "no": 6,
+     "text": "전골냄비에 버섯과 채소를 보기 좋게 돌려 담고 육수를 붓고 양념장을 골고루 끼얹은 다음 한소끔 끓으면 만두를 넣어 끓이면서 간을 맞춘다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_b933922e49",
+   "gochugaru"
+  ]
+ },
+ {
+  "combo_id": "M00240",
+  "base_version": 1,
+  "base_content_sha256": "sha256:58d6aee3f32d7c0baeccca61f03e220a6ed1ba3b2ae42d48547366635f54bddd",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-sol",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "gpt-6.3-astra",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "second",
+    "note": "원문에서 홍고추는 기름을 낼 때 쓰고 고추장과 고춧가루는 조림 후반에 넣으므로 재운 갈비부터 나누어 조리할 수 있다."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "before_add",
+  "reason": "재운 갈비를 나누면 아이 몫은 홍고추, 고추장, 고춧가루 없이 감자와 채소를 넣어 조릴 수 있다.",
+  "evidence": "원문 2단계에서 홍고추를 손질하고, 3단계에서 갈비를 재운 뒤, 4단계에서 홍고추를 볶아 고추기름을 내고 5단계에서 고추장과 고춧가루를 넣는다.",
+  "target_version": 2,
+  "after_step": 3,
+  "instruction": "홍고추를 볶기 전에 재운 갈비에서 아이 몫을 덜고, 아이 몫은 홍고추와 고추장, 고춧가루를 빼고 조려요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "돼지갈비는 기름기를 떼어내고 손질하여 칼집을 충분히 내 찬물에 담가 핏물을 빼준다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "감자와 당근, 무를 밤톨 크기로 썰어 가장자리를 둥글려준다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "큰 그릇에 분량의 재움 양념 재료를 섞어 양념장을 만들어 ①의 갈비에 재워놓는다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 4,
+     "text": "홍고추는 배를 갈라 씨를 털어내어 어슷썬다.",
+     "minutes": 0
+    },
+    {
+     "no": 5,
+     "text": "프라이팬에 기름을 넉넉히 두르고 홍고추를 볶아 고추기름을 낸 후 재운 갈비를 앞뒤로 노릇하게 지진다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 6,
+     "text": "⑤에 감자, 무, 당근, 양파를 넣고 뒤적이면서 돼지갈비가 잠길 정도로 물을 부어, 뚜껑을 덮고 끓이다가 갈비가 익을 무렵 고추장과 고춧가루를 넣고 윤기나게 조려낸다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    }
+   ],
+   "child": [
+    {
+     "no": 4,
+     "text": "프라이팬에 기름을 넉넉히 두르고 재운 갈비를 앞뒤로 노릇하게 지진다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 5,
+     "text": "④에 감자, 무, 당근, 양파를 넣고 뒤적이면서 돼지갈비가 잠길 정도로 물을 부어, 뚜껑을 덮고 끓이다가 갈비가 익을 무렵 고추장과 고춧가루는 넣지 않고 윤기나게 조려낸다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_d27663cb37",
+   "gochugaru",
+   "gochujang"
+  ]
+ },
+ {
+  "combo_id": "M00242",
+  "base_version": 1,
+  "base_content_sha256": "sha256:eb78ed526a0814eea2c1a80e03be41e86dc38ebe88370e02bf5d613da190b2ca",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-sol",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "gpt-6.3-astra",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고기 양념장과 쌈장, 대파무침에서 고추장과 고춧가루를 모두 제외하고 돼지고기를 원문대로 굽는다."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "재운 돼지고기를 나누면 아이 몫 구이 양념과 곁들임에서 고추장과 고춧가루를 모두 뺄 수 있다.",
+  "evidence": "원문 1단계에서 돼지고기를 맛술과 생강즙에 재우고, 2단계 양념장에 고추장과 고춧가루, 4단계 쌈장에 고추장, 5단계 대파무침에 고춧가루를 넣는다.",
+  "target_version": 2,
+  "after_step": 1,
+  "instruction": "맛술과 생강즙에 재운 고기를 양념장에 버무리기 전에 아이 몫을 덜고, 아이 몫 양념장과 쌈장, 대파무침에는 고추장과 고춧가루를 빼요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "돼지고기는 삼겹살 부위로 선택하여 3∼4mm 두께로 썰어 맛술, 생강즙에 재워둔다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 2,
+     "text": "약한 불에 고추장, 고춧가루, 간장, 설탕, 마늘, 깨소금, 후춧가루, 참기름을 혼합하여 양념장을 만들어 준비된 고기에 양념장을 버무려 놓는다.",
+     "minutes": 0
+    },
+    {
+     "no": 3,
+     "text": "양념된 고기는 달군 돌판에 잘 뒤집어 가며 굽고 돌판이 없으면 석쇠에 호일을 깔고 굽는다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 4,
+     "text": "그릇에 된장, 고추장, 다진 파, 다진 마늘, 깨소금, 식초, 설탕, 참기름 등을 혼합하여 쌈장을 만들어 놓는다.",
+     "minutes": 0
+    },
+    {
+     "no": 5,
+     "text": "대파는 줄기 부분만 쪽을 떼어 곱게 채썰어 냉수에 잠깐 담근 후 물기를 빼고 고춧가루로 물을 들여 참기름과 통깨를 넣고 살살 무쳐서 곁들인다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 2,
+     "text": "약한 불에 간장, 설탕, 마늘, 깨소금, 후춧가루, 참기름을 혼합하여 양념장을 만들어 준비된 고기에 양념장을 버무려 놓는다.",
+     "minutes": 0
+    },
+    {
+     "no": 3,
+     "text": "양념된 고기는 달군 돌판에 잘 뒤집어 가며 굽고 돌판이 없으면 석쇠에 호일을 깔고 굽는다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 4,
+     "text": "그릇에 된장, 다진 파, 다진 마늘, 깨소금, 식초, 설탕, 참기름을 혼합하여 쌈장을 만들어 놓는다.",
+     "minutes": 0
+    },
+    {
+     "no": 5,
+     "text": "대파는 줄기 부분만 쪽을 떼어 곱게 채썰어 냉수에 잠깐 담근 후 물기를 빼고 참기름과 통깨를 넣고 살살 무쳐서 곁들인다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "gochujang",
+   "gochugaru"
+  ]
+ },
+ {
+  "combo_id": "M00272",
+  "base_version": 1,
+  "base_content_sha256": "sha256:0fd0659766a97a2e202194f128349b887cd8bba685d5d7042f4cd031cb92ed10",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-sol",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "gpt-6.3-astra",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "second",
+    "note": "김치와 고춧가루를 제외하고도 삶은 닭 살과 채소를 간장 양념에 버무려 덮밥을 완성할 수 있다."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "삶은 닭과 데친 콩나물, 손질한 오이를 덜어 김치 없이 고춧가루를 뺀 양념장에 버무릴 수 있다.",
+  "evidence": "원문 3단계에서 김치를 썰고, 4단계에서 고춧가루 양념장을 만든 뒤, 5단계에서 닭 살과 채소, 김치를 양념장에 함께 버무린다.",
+  "target_version": 2,
+  "after_step": 3,
+  "instruction": "닭 살과 콩나물, 오이를 김치와 버무리기 전에 아이 몫을 덜고, 고춧가루를 뺀 양념장으로 버무려요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "닭고기는 깨끗이 손질하여 적당한 크기로 토막내어 마늘, 생강 저민 것을 넣고 푹 삶은 다음 고기는 건져 살코기만 잘게 찢고, 뼈는 다시 넣어 끓여 육수를 낸 후 건져낸다.",
+    "minutes": 0,
+    "appliance": "가스레인지_인덕션"
+   },
+   {
+    "no": 2,
+    "text": "콩나물은 꼬리를 떼고 소금물에 데친다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "오이는 채썰어 소금에 절였다가 물기를 꼭 짠다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 4,
+     "text": "김치는 속을 털어내고 송송 썬다.",
+     "minutes": 0
+    },
+    {
+     "no": 5,
+     "text": "고춧가루에 간장, 다진 파, 다진 마늘, 깨소금, 참기름을 넣어 양념장을 만든다.",
+     "minutes": 0
+    },
+    {
+     "no": 6,
+     "text": "닭 살, 콩나물, 오이, 김치를 양념장으로 골고루 버무려 밥 위에 소담히 담아낸다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 4,
+     "text": "간장, 다진 파, 다진 마늘, 깨소금, 참기름을 섞어 양념장을 만든다.",
+     "minutes": 0
+    },
+    {
+     "no": 5,
+     "text": "닭 살, 콩나물, 오이를 양념장으로 골고루 버무려 밥 위에 소담히 담아낸다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_b933922e49",
+   "gochugaru"
+  ]
+ },
+ {
+  "combo_id": "M00292",
+  "base_version": 1,
+  "base_content_sha256": "sha256:7b03d44d86e2e9d16dda40280525d0aabe3d8f4bf669b084e8b2f8ac517bcd7a",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-sol",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "gpt-6.3-astra",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "second",
+    "note": "멸치장국과 익힌 쇠고기 고명으로 국수가 완성되므로 매콤한 양념장만 어른에게 곁들이면 된다."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "고춧가루가 든 양념장을 어른 몫에만 곁들이고 아이 몫은 멸치장국과 고명으로 완성할 수 있다.",
+  "evidence": "원문 1~3단계에서 멸치장국과 고명을 준비하고, 4단계에서 매콤한 양념장을 만들어 6단계에서 곁들인다.",
+  "target_version": 2,
+  "after_step": 3,
+  "instruction": "소면에 멸치장국과 고명을 담을 때 아이 몫을 따로 담고, 고춧가루 양념장은 어른에게만 곁들여요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "찬물에 멸치를 넣고 끓여 멸칫국물을 우려내고 국간장이나 소금으로 간을 해 멸치장국을 만들어준다.",
+    "minutes": 0,
+    "appliance": "가스레인지_인덕션"
+   },
+   {
+    "no": 2,
+    "text": "쇠고기는 불고기양념을 해서 재워 두었다가 팬에 국물없이 볶아낸다.",
+    "minutes": 0,
+    "appliance": "가스레인지_인덕션"
+   },
+   {
+    "no": 3,
+    "text": "호박, 당근도 채썰어 소금 간을 해서 볶아주고 계란은 지단을 부쳐 채썬다.",
+    "minutes": 0,
+    "appliance": "가스레인지_인덕션"
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 4,
+     "text": "어른 몫의 양념재료를 섞어 매콤한 양념장을 만들어준다.",
+     "minutes": 0
+    },
+    {
+     "no": 5,
+     "text": "소면은 물에 삶아 건져서 찬물에 헹군 다음 1인분씩 사리지어 놓는다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 6,
+     "text": "국수대접에 사리지은 소면을 담고 멸치장국을 부어 준비한 고명을 골고루 얹고 양념장을 곁들여 낸다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 4,
+     "text": "소면은 물에 삶아 건져서 찬물에 헹군 다음 1인분씩 사리지어 놓는다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 5,
+     "text": "국수대접에 사리지은 소면을 담고 멸치장국을 부어 준비한 고명을 골고루 얹어 낸다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "gochugaru",
+   "fs_00ca01814f",
+   "fs_55a185a41a"
+  ]
+ },
+ {
+  "combo_id": "M00294",
+  "base_version": 1,
+  "base_content_sha256": "sha256:531af7a964c921fd81f21295769984b963f9d47b4d6b407700304decf06d3fe6",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-sol",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "gpt-6.3-astra",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "second",
+    "note": "코다리에 간이 든 뒤 아이 몫에 양파만 넣어 마저 조리면 두 고추를 제외하고 원문의 조림 과정을 유지할 수 있다."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "before_add",
+  "reason": "조림장이 밴 코다리를 덜어 아이 몫은 양파만 넣고 마저 조릴 수 있다.",
+  "evidence": "원문 2단계에서 청고추와 홍고추를 썰고, 5단계에서 코다리를 조림장에 약간 조린 뒤, 6단계에서 양파와 두 고추를 넣는다.",
+  "target_version": 2,
+  "after_step": 5,
+  "instruction": "코다리에 간이 들면 청고추와 홍고추를 넣기 전에 아이 몫을 덜고, 양파만 넣어 마저 조려요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "코다리는 잘 씻어 한 입 크기로 썰어놓는다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "양파는 사방 3cm로 썬다. 청고추와 홍고추는 어슷썰어 어른 몫으로 따로 둔다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "파도 어슷썰고 마늘은 편으로 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "분량의 조림장 양념재료를 모두 섞어 물을 약간 넣고 조림장을 만든다.",
+    "minutes": 0
+   },
+   {
+    "no": 5,
+    "text": "팬에 코다리만 넣고 조림장을 넣어 약간 조려준다.",
+    "minutes": 0,
+    "appliance": "가스레인지_인덕션"
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 6,
+     "text": "어느정도 간이 들었으면 양파와 청고추, 홍고추를 넣고 조린다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 6,
+     "text": "어느정도 간이 들었으면 양파를 넣고 조린다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_1cceba0f0f",
+   "fs_d27663cb37"
+  ]
+ },
+ {
+  "combo_id": "M00309",
+  "base_version": 1,
+  "base_content_sha256": "sha256:fba7daf90c6b80f95cd3390884bd1dd9263c38f9fd9c2d742663bbcfa99297d6",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-sol",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "gpt-6.3-astra",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "second",
+    "note": "두반장과 두 종류의 고추를 빼도 마늘과 대파로 볶음이 완성되며 바지락이 입을 벌린 뒤 한 번 더 볶는 과정도 유지된다."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "아이 몫은 두반장을 뺀 마늘과 설탕으로 바지락을 볶고 대파를 넣어 완성할 수 있다.",
+  "evidence": "원문 2단계에서 마른고추와 청고추를 썰고, 3단계에서 두반장과 설탕을 볶으며, 5단계에서 대파와 두 고추를 넣는다.",
+  "target_version": 2,
+  "after_step": 2,
+  "instruction": "바지락을 볶기 전에 아이 몫을 덜고, 두반장과 마른고추, 청고추를 빼고 볶아요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "바지락은 껍질째 박박 문질러 잘 씻고 찬물에 한시간 정도 더 담가두어 완전히 해감시킨다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "마늘은 다지고 대파는 송송 썰어둔다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 3,
+     "text": "마른고추와 청고추는 송송 썰어둔다.",
+     "minutes": 0
+    },
+    {
+     "no": 4,
+     "text": "팬에 기름을 두르고 마늘을 볶다가 두반장과 설탕을 넣어 기름에 볶아준다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 5,
+     "text": "④가 기름에 잘 어우러지면 바지락을 넣고 뒤적거리듯 볶는다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 6,
+     "text": "조개가 입이 벌어지면 대파와 마른고추, 청고추를 넣고 한번 더 볶아낸 후, 접시에 예쁘게 담아낸다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    }
+   ],
+   "child": [
+    {
+     "no": 3,
+     "text": "팬에 기름을 두르고 마늘을 볶다가 설탕을 넣어 기름에 볶아준다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 4,
+     "text": "③이 기름에 잘 어우러지면 바지락을 넣고 뒤적거리듯 볶는다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 5,
+     "text": "조개가 입이 벌어지면 대파를 넣고 한번 더 볶아낸 후, 접시에 예쁘게 담아낸다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_d4e30a2287",
+   "fs_1cceba0f0f",
+   "fs_b4aeb12e5b"
+  ]
+ },
+ {
+  "combo_id": "M00327",
+  "base_version": 1,
+  "base_content_sha256": "sha256:1ca45e540f64d38bf8d7a4737c58bbba179231880b7aebf1c3c618d55d682db4",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-sol",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "gpt-6.3-astra",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고추장과 두반장을 제외한 원래 양념으로 오징어를 볶고 채소를 넣어 덮밥을 완성할 수 있다."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "고추장과 두반장을 뺀 양념으로도 오징어와 채소를 볶아 덮밥을 만들 수 있다.",
+  "evidence": "원문 1단계에서 오징어와 채소를 손질하고, 2단계에서 양념장을 만들어 4단계에서 오징어에 넣는다.",
+  "target_version": 2,
+  "after_step": 1,
+  "instruction": "오징어와 채소를 손질한 뒤 아이 몫을 덜어 고추장과 두반장을 뺀 양념으로 따로 볶아요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "오징어는 내장을 빼고 껍질을 벗긴 후 동그랗게 썰고, 양파와 피망은 채썰고 실파는 4cm 길이로 썬다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 2,
+     "text": "고추장과 두반장에 어른 몫의 물, 설탕, 깨소금, 소금, 후춧가루를 혼합하여 양념장을 만들어 둔다.",
+     "minutes": 0
+    },
+    {
+     "no": 3,
+     "text": "프라이팬에 기름을 두르고 양파를 볶다가 오징어를 넣어 볶는다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 4,
+     "text": "오징어가 불투명하게 익어가면 양념장을 넣어 볶아낸다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 5,
+     "text": "국물이 끓으면 피망을 넣어 볶다가 채썬 파를 넣고 뒤적여 불을 끈다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 6,
+     "text": "접시에 밥을 소복이 담고 오징어 볶음을 얹어 담아 낸다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    }
+   ],
+   "child": [
+    {
+     "no": 2,
+     "text": "아이 몫의 물, 설탕, 깨소금, 소금, 후춧가루를 혼합하여 양념장을 만들어 둔다.",
+     "minutes": 0
+    },
+    {
+     "no": 3,
+     "text": "프라이팬에 기름을 두르고 양파를 볶다가 오징어를 넣어 볶는다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 4,
+     "text": "오징어가 불투명하게 익어가면 아이 몫 양념장을 넣어 오징어가 속까지 익도록 볶는다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 5,
+     "text": "국물이 끓으면 피망을 넣어 볶다가 채썬 파를 넣고 뒤적여 불을 끈다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 6,
+     "text": "접시에 밥을 소복이 담고 오징어 볶음을 얹어 담아 낸다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "gochujang",
+   "fs_b4aeb12e5b"
+  ]
+ },
+ {
+  "combo_id": "M00353",
+  "base_version": 1,
+  "base_content_sha256": "sha256:a910d5850a8065595842b3c32d5fc2d17d0435c9a0bad925d9ba1ed4df35565f",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-sol",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "gpt-6.3-astra",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고추 두 종류와 고춧가루를 제외해도 간장 양념과 녹말물로 두루치기가 완성되며 두부를 다시 끓이는 단계도 유지된다."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "홍고추와 풋고추를 빼고 고춧가루 없는 간장 양념으로 두부와 채소를 따로 끓일 수 있다.",
+  "evidence": "원문 2단계에서 홍고추와 풋고추를 채썰고, 3단계에서 고춧가루 양념장을 만들어 4단계에서 채소와 함께 끓인다.",
+  "target_version": 2,
+  "after_step": 2,
+  "instruction": "두부를 데치고 양파, 양배추, 대파를 썬 뒤 아이 몫을 덜어 홍고추, 풋고추, 고춧가루 없이 따로 끓여요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "두부는 가로 3cm, 세로 6cm 정도로 썬 후에 끓는 물에 살짝 데친다.",
+    "minutes": 0,
+    "appliance": "가스레인지_인덕션"
+   },
+   {
+    "no": 2,
+    "text": "양파, 양배추, 대파는 채썰어 놓는다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 3,
+     "text": "홍고추와 풋고추는 채썰어 놓는다.",
+     "minutes": 0
+    },
+    {
+     "no": 4,
+     "text": "고춧가루와 어른 몫의 간장, 설탕, 후춧가루, 다진파, 다진마늘, 참기름, 깨소금으로 양념장을 만든다.",
+     "minutes": 0
+    },
+    {
+     "no": 5,
+     "text": "프라이팬에 기름을 두르고 어른 몫의 양파, 양배추, 대파와 홍고추, 풋고추를 볶다가 양념장과 물 1/2컵 중 어른 몫을 넣은 후 한소끔 끓인다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 6,
+     "text": "녹말물을 만들어 어른 몫에 넣어 국물을 걸쭉하게 만든다.",
+     "minutes": 0
+    },
+    {
+     "no": 7,
+     "text": "데친 두부의 어른 몫을 넣어 다시 한번 끓인다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    }
+   ],
+   "child": [
+    {
+     "no": 3,
+     "text": "아이 몫의 간장, 설탕, 후춧가루, 다진파, 다진마늘, 참기름, 깨소금으로 양념장을 만든다.",
+     "minutes": 0
+    },
+    {
+     "no": 4,
+     "text": "프라이팬에 기름을 두르고 아이 몫의 양파, 양배추, 대파를 볶다가 양념장과 물 1/2컵 중 아이 몫을 넣은 후 한소끔 끓인다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 5,
+     "text": "녹말물을 만들어 아이 몫에 넣어 국물을 걸쭉하게 만든다.",
+     "minutes": 0
+    },
+    {
+     "no": 6,
+     "text": "데친 두부의 아이 몫을 넣어 다시 한번 끓인다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_d27663cb37",
+   "fs_6fe7c1bf61",
+   "gochugaru"
+  ]
+ },
+ {
+  "combo_id": "M00395",
+  "base_version": 1,
+  "base_content_sha256": "sha256:e190b4cb09e4fe59ae1e578956ff67ea4ed2121e058123203708c2b89965385e",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-sol",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "gpt-6.3-astra",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "second",
+    "note": "마늘을 볶은 뒤 나누면 고춧가루와 김치를 모두 제외하면서 어묵을 데치고 볶는 과정도 유지된다."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "before_add",
+  "reason": "마늘을 볶은 뒤 아이 몫을 덜면 고춧가루와 김치 없이 어묵과 채소를 볶아 완성할 수 있다.",
+  "evidence": "원문 2단계에서 김치를 썰고, 3단계에서 마늘을 볶은 뒤 고춧가루를 넣으며, 4단계에서 어묵, 김치, 채소를 넣는다.",
+  "target_version": 2,
+  "after_step": 3,
+  "instruction": "마늘을 볶은 뒤 고춧가루를 넣기 전에 아이 몫을 덜어 김치 없이 어묵과 채소를 따로 볶아요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "어묵은 적당한 크기로 썬 다음 끓는물에 살짝 데쳐낸다.",
+    "minutes": 0,
+    "appliance": "가스레인지_인덕션"
+   },
+   {
+    "no": 2,
+    "text": "마늘은 다지고 김치, 양파, 피망은 한입 크기로 썰어놓는다. 김치는 어른 몫으로 따로 둔다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "냄비에 식용유 1큰술을 두르고 약불에서 마늘을 볶는다.",
+    "minutes": 0,
+    "appliance": "가스레인지_인덕션"
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 4,
+     "text": "어른 몫의 볶은 마늘에 고춧가루 1/2큰술을 넣어 타지 않게 볶아준다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 5,
+     "text": "데친 어묵과 채소의 어른 몫, 김치를 넣어 볶아주다가 간장 1/4큰술, 설탕 1/2큰술, 참기름 약간, 깨소금 약간에서 어른 몫을 덜어 넣어 양념을 한다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 6,
+     "text": "다 볶아지면 한김 식힌 후 그릇에 담아낸다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    }
+   ],
+   "child": [
+    {
+     "no": 4,
+     "text": "아이 몫의 볶은 마늘에 데친 어묵과 채소를 넣어 볶아주다가 간장 1/4큰술, 설탕 1/2큰술, 참기름 약간, 깨소금 약간에서 아이 몫을 덜어 넣고 어묵이 속까지 익도록 볶는다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 5,
+     "text": "다 볶아지면 한김 식힌 후 그릇에 담아낸다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "gochugaru",
+   "fs_b933922e49"
+  ]
+ },
+ {
+  "combo_id": "M00407",
+  "base_version": 1,
+  "base_content_sha256": "sha256:cf43cffd95ded72c8c220c7f9c1c2711c81e52432316d7fa2d88019ee78ff0ef",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-sol",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "gpt-6.3-astra",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "second",
+    "note": "미림으로 냄새를 뺀 돼지고기를 고추장과 고춧가루 없는 간장 양념에 무쳐 따로 볶는 과정이 적절하다."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "미림으로 냄새를 뺀 돼지고기를 나눠 고추장과 고춧가루가 없는 간장 양념으로 아이 몫을 볶을 수 있다.",
+  "evidence": "원문 2단계에서 미림으로 돼지고기 냄새를 빼고, 3단계에서 양념장을 만들어 4단계에서 고기에 묻힌다.",
+  "target_version": 2,
+  "after_step": 2,
+  "instruction": "미림으로 돼지고기 냄새를 뺀 뒤 아이 몫을 덜어 고추장과 고춧가루를 뺀 양념에 무쳐 따로 볶아요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "돼지고기를 불고기감으로 얇게 썬 다음 먹기 좋도록 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "손질한 돼지고기를 30분 정도 망에 담아 미림으로 냄새를 뺀다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 3,
+     "text": "고추장, 고춧가루와 어른 몫의 간장, 다진파, 다진마늘, 설탕, 물엿, 깨소금, 참기름, 후춧가루를 섞어 기본 양념장을 만들어준다.",
+     "minutes": 0
+    },
+    {
+     "no": 4,
+     "text": "양념장을 조금씩 나누어 고기 앞 뒤로 골고루 묻힌 다음 조물조물 무친다.",
+     "minutes": 0
+    },
+    {
+     "no": 5,
+     "text": "팬을 달군 다음 식용유를 두른다. 팬이 어느 정도 달구어지면 고기를 볶는다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    }
+   ],
+   "child": [
+    {
+     "no": 3,
+     "text": "아이 몫의 간장, 다진파, 다진마늘, 설탕, 물엿, 깨소금, 참기름, 후춧가루를 섞어 양념장을 만들어준다.",
+     "minutes": 0
+    },
+    {
+     "no": 4,
+     "text": "양념장을 조금씩 나누어 고기 앞 뒤로 골고루 묻힌 다음 조물조물 무친다.",
+     "minutes": 0
+    },
+    {
+     "no": 5,
+     "text": "팬을 달군 다음 식용유를 두른다. 팬이 어느 정도 달구어지면 고기가 속까지 익도록 볶는다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "gochujang",
+   "gochugaru"
+  ]
+ },
+ {
+  "combo_id": "M00419",
+  "base_version": 1,
+  "base_content_sha256": "sha256:4969a606e0e0cfc14a53ac5783143106db602b3f471017a840fbe2b1c5dffa75",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-sol",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "gpt-6.3-astra",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "second",
+    "note": "북어와 콩나물을 충분히 끓인 뒤 홍고추만 제외하고 마늘과 간을 더해 국밥을 완성한다."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "before_add",
+  "reason": "북어와 콩나물을 끓인 국물을 홍고추를 넣기 직전에 덜어 아이 국밥을 완성할 수 있다.",
+  "evidence": "원문 4단계에서 북어와 콩나물을 한소끔 끓이고, 5단계에서 국물이 충분히 우러난 뒤 다진 마늘과 송송 썬 고추를 넣는다.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "북어와 콩나물 국물이 충분히 우러나면 홍고추를 넣기 전에 아이 몫을 먼저 덜어요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "북어는 껍질이 없는 것으로 준비한다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "물에 적셔서 부드럽게 불린 뒤 물기를 꼭 짠다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "불린 북어를 길이 3~4cm 정도가 되도록 손으로 찢어 북어 양념을 한다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "냄비에 멸치 다시마 육수로 국물을 우려낸 다음 끓기 시작하면 북어와 깨끗이 씻은 콩나물을 넣어 한소끔 끓여 시원한 국물을 충분히 우려낸다.",
+    "minutes": 0,
+    "appliance": "가스레인지_인덕션"
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 5,
+     "text": "어른 몫의 국물에 다진 마늘, 송송 썬 홍고추를 넣고 간을 맞춘다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 6,
+     "text": "그릇에 밥을 담고 어른 몫의 국을 부어 담아낸다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 5,
+     "text": "아이 몫의 국물에 다진 마늘을 넣고 간을 맞춘다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 6,
+     "text": "그릇에 밥을 담고 아이 몫의 국을 부어 담아낸다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_d27663cb37"
+  ]
+ },
+ {
+  "combo_id": "M00428",
+  "base_version": 1,
+  "base_content_sha256": "sha256:56156d389bb754a6cb557389184b16f0b898a4464e6a362e1ebb36d211eceff9",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-sol",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "gpt-6.3-astra",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "second",
+    "note": "매운 재료 네 가지를 모두 제외하면서 원문의 12시간 재우기와 양념을 발라 가며 중약불에 굽는 과정을 유지한다."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "손질한 고등어를 나눠 고춧가루와 고추를 뺀 양념장에 아이 몫을 재웠다가 구울 수 있다.",
+  "evidence": "원문 1단계에서 고등어를 손질하고, 2단계에서 양념장에 12시간 재우며, 3단계에서 양념장을 발라 가면서 굽는다.",
+  "target_version": 2,
+  "after_step": 1,
+  "instruction": "고등어를 손질한 뒤 아이 몫을 덜어 굵은고춧가루, 고운고춧가루, 홍고추, 청고추를 뺀 양념에 따로 재워 구워요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "고등어를 머리, 꼬리와 내장을 제거하고 손질한 후, 포를 떠서 뼈를 발라낸다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 2,
+     "text": "굵은고춧가루, 고운고춧가루, 홍고추, 청고추와 어른 몫의 간장, 대파, 양파, 실파, 정종, 생강, 마늘, 참기름, 깨소금, 물엿으로 양념장을 만들어 고등어를 12시간 재운 후 석쇠에 굽는다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 3,
+     "text": "구울 때 양념장을 발라 가면서 굽는다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 4,
+     "text": "센 불에 구우면 생선이 완전히 익지 않으므로 중, 약불에 구워낸다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    }
+   ],
+   "child": [
+    {
+     "no": 2,
+     "text": "아이 몫의 간장, 대파, 양파, 실파, 정종, 생강, 마늘, 참기름, 깨소금, 물엿으로 양념장을 만들어 고등어를 12시간 재운 후 석쇠에 굽는다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 3,
+     "text": "구울 때 아이 몫 양념장을 발라 가면서 굽는다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 4,
+     "text": "센 불에 구우면 생선이 완전히 익지 않으므로 중, 약불에 속까지 익도록 구워낸다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "hr_0611627cb2",
+   "fs_a07e7f34e6",
+   "fs_d27663cb37",
+   "fs_1cceba0f0f"
+  ]
+ },
+ {
+  "combo_id": "M00429",
+  "base_version": 1,
+  "base_content_sha256": "sha256:b172acf92b95e382ac5e6ccf598bdd2afb3194abd028f1710e508154bc14b801",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-sol",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "gpt-6.3-astra",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "second",
+    "note": "두 가지 고춧가루와 고추 고명을 제외하고도 간장과 된장 양념으로 고등어를 조리고 팽이버섯을 올릴 수 있다."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "아이 몫은 고춧가루를 뺀 간장·된장 양념으로 조리고 팽이버섯만 고명으로 올릴 수 있다.",
+  "evidence": "원문 3단계에서 고등어에 양념장을 뿌려 끓이고, 4단계에서 홍고추, 청고추, 팽이버섯을 고명으로 올리며, 재료표에는 청고추가 풋고추로 적혀 있다.",
+  "target_version": 2,
+  "after_step": 2,
+  "instruction": "고등어와 채소를 손질한 뒤 아이 몫을 덜어 두 가지 고춧가루 없이 따로 조리고 홍고추와 풋고추는 빼요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "고등어를 깨끗이 손질하여 4~5cm 정도 알맞은 크기로 잘라 놓는다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "무, 애호박, 당근, 대파, 양파는 4~5cm, 두께 2.5cm 정도로 얇게 썰어 보기 좋게 놓는다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 3,
+     "text": "홍고추와 풋고추는 고명용으로 썰어 놓는다.",
+     "minutes": 0
+    },
+    {
+     "no": 4,
+     "text": "어른 몫 채소 위에 생선을 얹고 굵은고춧가루, 고운고춧가루와 어른 몫의 간장, 설탕, 물엿, 생강, 마늘, 정종, 된장, 후춧가루, 소금으로 만든 양념장을 뿌려 중, 약불에 끓인다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 5,
+     "text": "끓인 후, 홍고추, 풋고추와 팽이버섯으로 고명한다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 3,
+     "text": "아이 몫 채소 위에 생선을 얹고 간장, 설탕, 물엿, 생강, 마늘, 정종, 된장, 후춧가루, 소금으로 만든 아이 몫 양념장을 뿌려 중, 약불에 생선이 속까지 익도록 끓인다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 4,
+     "text": "끓인 후, 팽이버섯을 고명으로 올린다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_d27663cb37",
+   "fs_6fe7c1bf61",
+   "hr_0611627cb2",
+   "fs_a07e7f34e6"
+  ]
+ },
+ {
+  "combo_id": "M00431",
+  "base_version": 1,
+  "base_content_sha256": "sha256:577bf80fc44cb3eb7ce73c7fd27302dada0c3c4b991fda82bbff051f2b4b74db",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-sol",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "gpt-6.3-astra",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "second",
+    "note": "두 가지 고춧가루를 뺀 양념장으로 갈치를 중약불에 익히고 고추 장식도 제외해 아이 몫을 완성한다."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "고춧가루 두 종류를 뺀 양념장으로 아이 몫을 따로 끓이고 고추 장식도 뺄 수 있다.",
+  "evidence": "원문 2단계에서 채소를 썰고, 3단계에서 생선에 양념장을 뿌려 끓인 뒤 4단계에서 홍고추와 청고추로 장식한다.",
+  "target_version": 2,
+  "after_step": 2,
+  "instruction": "양념장을 뿌리기 전에 아이 몫을 덜어 굵은고춧가루와 고운고춧가루를 뺀 양념장으로 따로 끓이고 홍고추와 청고추도 빼요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "갈치를 깨끗이 손질하여 알맞은 크기로 잘라 놓는다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "무, 애호박, 당근, 대파, 양파는 길이 4~5cm, 두께 2.5cm 정도로 얇게 썰어 보기 좋게 놓는다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 3,
+     "text": "채소 위에 생선을 얹고 굵은고춧가루와 고운고춧가루를 넣은 양념장을 뿌려 중, 약불에 끓인다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 4,
+     "text": "끓인 후, 홍고추와 청고추로 장식한다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    }
+   ],
+   "child": [
+    {
+     "no": 3,
+     "text": "채소 위에 생선을 얹고, 굵은고춧가루는 빼고 고운고춧가루도 뺀 양념장을 뿌려 중, 약불에 끓여 갈치를 속까지 익힌다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_d27663cb37",
+   "fs_1cceba0f0f",
+   "hr_0611627cb2",
+   "fs_a07e7f34e6"
+  ]
+ },
+ {
+  "combo_id": "M00475",
+  "base_version": 1,
+  "base_content_sha256": "sha256:08625b652fb49275e1528358818e6a044f5a42fc9c96b0c57e3aec11c819cb46",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-sol",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "gpt-6.3-astra",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "second",
+    "note": "육수를 나눈 뒤 두 고추만 제외하고 반죽과 채소를 끓여 원문대로 간을 맞출 수 있다."
+   }
+  ],
+  "outcome": "split",
+  "split_type": "before_add",
+  "reason": "고추가 들어가기 전에 육수를 나누면 아이 몫에도 대파와 양파를 넣고 수제비를 끝까지 끓일 수 있다.",
+  "evidence": "원문 3단계에서 고추를 썰어 씨를 털고, 4단계에서 멸치 육수에 감자와 표고버섯을 끓인 뒤 5단계에서 반죽이 떠오르기 시작하면 대파, 양파, 고추를 넣는다.",
+  "target_version": 2,
+  "after_step": 4,
+  "instruction": "감자와 표고버섯을 넣은 육수가 한소끔 끓으면 아이 몫을 덜어 청고추와 홍고추 없이 수제비를 끓여요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "물에 된장을 넣고 풀어준 뒤 체에 한 번 내린다. 여기에 밀가루를 넣고 반죽해 여러번 치댄 다음 비닐백에 넣어 30분 간 냉장보관해 반죽을 휴지시켜준다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "버섯은 기둥을 떼어낸 후 저며 썰고 감자는 도톰하게 반달 모양으로 썬다.",
+    "minutes": 0
+   },
+   {
+    "no": 3,
+    "text": "대파는 어슷썰고 양파는 굵직하게 채썬다. 청고추와 홍고추는 어슷썰어 씨를 털어내고 어른 몫으로 따로 둔다.",
+    "minutes": 0
+   },
+   {
+    "no": 4,
+    "text": "멸치는 내장을 정리하고 물에 넣어 10분 정도 팔팔 끓인 다음 건져낸 후 감자와 표고버섯을 넣어 한소끔 끓인다.",
+    "minutes": 0,
+    "appliance": "가스레인지_인덕션"
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 5,
+     "text": "끓은 육수에 수제비 반죽을 얄팍하게 뜯어 넣고 반죽이 떠오르기 시작하면 대파, 양파, 청고추, 홍고추를 넣어 끓인다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 6,
+     "text": "불에서 내리기 전에 다진 마늘과 참기름, 국간장, 후춧가루로 간한 뒤 모자라는 간은 소금으로 맞춘다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 5,
+     "text": "끓은 육수에 수제비 반죽을 얄팍하게 뜯어 넣고 반죽이 떠오르기 시작하면 대파와 양파를 넣어 반죽이 속까지 익도록 끓인다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 6,
+     "text": "불에서 내리기 전에 다진 마늘과 참기름, 국간장, 후춧가루로 간한 뒤 모자라는 간은 소금으로 맞춘다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_1cceba0f0f",
+   "fs_d27663cb37"
+  ]
+ },
+ {
+  "combo_id": "M00482",
+  "base_version": 1,
+  "base_content_sha256": "sha256:0f98f7481e1b3ee70bf240a306b1d6f38fc07421df1571878baa51db9a8a8a7e",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-sol",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "gpt-6.3-astra",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "second",
+    "note": "지진 두부를 나누고 아이 몫은 두 고추 없이 마늘과 굴소스와 물로 소스를 만들어 약불에 조리면 된다."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "청고추와 홍고추를 뺀 소스를 따로 만들어 지져 둔 아이 몫의 두부를 조릴 수 있다.",
+  "evidence": "원문 2단계에서 고추를 썰어 씨를 털고, 3단계에서 두부를 지진 뒤 4단계에서 마늘과 고추를 볶아 소스를 만들고 5단계에서 두부를 조린다.",
+  "target_version": 2,
+  "after_step": 2,
+  "instruction": "두부를 지진 뒤 아이 몫을 덜어 청고추와 홍고추를 뺀 소스로 따로 조려요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "두부는 4cm x 3cm 크기로 썰어 앞뒤로 소금을 뿌려준다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "소금을 뿌린 두부는 물기를 닦아내고 녹말가루를 묻혀 튀기듯이 지져낸다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 3,
+     "text": "청고추와 홍고추는 어슷썰어 씨를 털어낸다.",
+     "minutes": 0
+    },
+    {
+     "no": 4,
+     "text": "기름을 두른 프라이팬에 마늘과 청고추, 홍고추를 넣어 타지 않게 볶아준 후 어른 몫의 굴소스와 물을 넣어 걸쭉하게 소스를 만든다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 5,
+     "text": "소스에 농도가 생겼으면 지져 둔 두부를 넣어 약불로 조려준 후 두부에 소스가 배어들면 참기름을 뿌려 마무리한다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    }
+   ],
+   "child": [
+    {
+     "no": 3,
+     "text": "기름을 두른 프라이팬에 마늘을 넣어 타지 않게 볶아준 후 아이 몫의 굴소스와 물을 넣어 걸쭉하게 소스를 만든다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 4,
+     "text": "소스에 농도가 생겼으면 지져 둔 두부를 넣어 약불로 조려준 후 두부에 소스가 배어들면 참기름을 뿌려 마무리한다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "fs_1cceba0f0f",
+   "fs_d27663cb37"
+  ]
+ },
+ {
+  "combo_id": "M00495",
+  "base_version": 1,
+  "base_content_sha256": "sha256:a7fdbcf103511131ecd82b4005a5bf2028141d7d9ad2a0ceea2d5d929b51fe5e",
+  "method": "ai_dual_review",
+  "criteria_version": "2026-12-08",
+  "models": [
+   {
+    "model": "gpt-6.2-sol",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "first"
+   },
+   {
+    "model": "gpt-6.3-astra",
+    "date": "2026-12-19",
+    "verdict": "split",
+    "pass": "second",
+    "note": "고추장을 제외한 간장과 식초 등의 비빔양념으로 아이용 비빔장을 만들 수 있고 면 삶기와 고명 준비도 유지된다."
+   }
+  ],
+  "outcome": "split",
+  "split_type": null,
+  "reason": "고추장만 뺀 비빔장을 따로 만들어 아이 몫의 삶은 냉면에 올릴 수 있다.",
+  "evidence": "원문 4단계에서 고추장이 포함된 비빔장을 만들고, 5단계에서 냉면을 삶아 사리 지은 뒤 6단계에서 비빔장과 준비한 재료를 올린다.",
+  "target_version": 2,
+  "after_step": 3,
+  "instruction": "비빔장을 만들기 전에 아이 몫의 양념 재료를 덜어 고추장을 빼고 섞어요.",
+  "common_steps": [
+   {
+    "no": 1,
+    "text": "무는 넓적하고 얇게 채썰어 분량의 배합초 재료에 절여둔다.",
+    "minutes": 0
+   },
+   {
+    "no": 2,
+    "text": "냄비에 물, 소금, 계란을 넣고 물이 끓기 시작하면 10분 정도 삶아 반으로 잘라둔다.",
+    "minutes": 0,
+    "appliance": "가스레인지_인덕션"
+   },
+   {
+    "no": 3,
+    "text": "방울토마토와 곁들임용 샐러드채소는 흐르는 물에 씻어 손질한 후 차게 둔다.",
+    "minutes": 0
+   }
+  ],
+  "finishes": {
+   "adult": [
+    {
+     "no": 4,
+     "text": "고추장을 포함한 어른 몫의 비빔양념 재료를 넣어 비빔장을 만든다.",
+     "minutes": 0
+    },
+    {
+     "no": 5,
+     "text": "끓는 소금물에 냉면을 2~3분간 삶아 찬물에 헹궈 1인분씩 사리 짓는다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 6,
+     "text": "그릇에 냉면사리를 담고 비빔장과 준비한 재료를 올린 후 얼음을 넣어 낸다.",
+     "minutes": 0
+    }
+   ],
+   "child": [
+    {
+     "no": 4,
+     "text": "고추장은 넣지 않고 나머지 비빔양념 재료를 넣어 비빔장을 만든다.",
+     "minutes": 0
+    },
+    {
+     "no": 5,
+     "text": "끓는 소금물에 냉면을 2~3분간 삶아 찬물에 헹궈 1인분씩 사리 짓는다.",
+     "minutes": 0,
+     "appliance": "가스레인지_인덕션"
+    },
+    {
+     "no": 6,
+     "text": "그릇에 냉면사리를 담고 아이 몫의 비빔장과 준비한 재료를 올린 후 얼음을 넣어 낸다.",
+     "minutes": 0
+    }
+   ]
+  },
+  "adult_finish_ingredient_ids": [
+   "gochujang"
+  ]
  }
 ]

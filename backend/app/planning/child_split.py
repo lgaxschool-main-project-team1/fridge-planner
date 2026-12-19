@@ -167,14 +167,16 @@ def apply_child_splits(
             raise CatalogError(f"child_split {record['combo_id']}: target_version exists")
         split = copy.deepcopy(combo)
         moved = set(record.get("adult_finish_ingredient_ids", ()))
-        rows = {row["ingredient_id"]: row for row in split["ingredients"]}
-        if not moved <= {iid for iid, row in rows.items() if row["role"] == "common"}:
+        rows = split["ingredients"]
+        if not moved <= {row["ingredient_id"] for row in rows if row["role"] == "common"}:
             raise CatalogError(f"child_split {record['combo_id']}: unknown common ingredient")
-        for iid in moved:
-            rows[iid]["role"] = "adult_finish"
+        # Every row of a moved ingredient: 고추장 may be listed for the marinade and the dip.
+        for row in rows:
+            if row["ingredient_id"] in moved and row["role"] == "common":
+                row["role"] = "adult_finish"
         # A split must leave no spicy-net row in the child's portion.
         ids, _ = _net()
-        if any(r["role"] in ("common", "child_finish") and iid in ids for iid, r in rows.items()):
+        if any(r["role"] in ("common", "child_finish") and r["ingredient_id"] in ids for r in rows):
             raise CatalogError(f"child_split {record['combo_id']}: spicy row left for the child")
         split.pop("child_tip", None)
         split.update(
