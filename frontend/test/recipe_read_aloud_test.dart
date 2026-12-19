@@ -165,6 +165,55 @@ void main() {
     ]);
 
     expect(RecipeGuide.fromJson({}).steps, isEmpty);
+  });
+
+  test('처음 요리하는 사람용 안내가 있으면 원문 대신 그 문장·제목·용어·팁을 쓴다', () {
+    final recipe = RecipeGuide.fromJson({
+      'steps': {
+        'common': [
+          {'no': 1, 'text': '오이는 어슷 썬다.'},
+        ],
+        'adult': [],
+        'child': [
+          {'no': 1, 'text': '덜어 담는다.'},
+        ],
+        'split': {'after_step': 1, 'instruction': '아이 몫을 먼저 덜어요'},
+        'guide': {
+          'steps': {
+            'common': [
+              {
+                'no': 1,
+                'title': '오이 썰기',
+                'text': '오이를 비스듬히 썰어요.',
+                'cues': ['고기는 속까지 완전히 익혀요.'],
+                'terms': [
+                  {'word': '어슷썰기', 'text': '비스듬하게 써는 것'},
+                ],
+              },
+            ],
+            'adult': [],
+            'child': [
+              {'no': 1, 'title': null, 'text': '그릇에 덜어 담아요.', 'terms': []},
+            ],
+          },
+          'tip': '오이는 먹기 직전에 무쳐요.',
+        },
+      },
+    });
+
+    expect(recipe.steps.map((step) => step.spokenText), [
+      '오이를 비스듬히 썰어요.',
+      '아이 몫 나누기. 아이 몫을 먼저 덜어요',
+      '아이 몫. 그릇에 덜어 담아요.',
+    ]);
+    expect(recipe.steps.first.title, '오이 썰기');
+    expect(recipe.steps.first.terms, ['어슷썰기: 비스듬하게 써는 것']);
+    expect(recipe.steps.first.cues, ['고기는 속까지 완전히 익혀요.']);
+    expect(recipe.steps.last.cues, isEmpty);
+    expect(recipe.tip, '오이는 먹기 직전에 무쳐요.');
+  });
+
+  test('단계와 분리 지점이 맞지 않으면 안내하지 않는다', () {
     expect(
       RecipeGuide.fromJson({
         'steps': {

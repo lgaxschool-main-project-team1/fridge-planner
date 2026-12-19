@@ -40,7 +40,7 @@ def test_label_check_names_allergens_some_products_contain(catalog):
     labels = [e for e in confirm if e["code"] == "label_unconfirmed"]
     assert [e["target"]["ingredient_id"] for e in labels] == ["soup_soy_sauce"]
     assert labels[0]["target"]["check_allergens"] == ["밀"]
-    assert "밀 포함 가능" in labels[0]["message"]
+    assert "성분표에서 밀 확인" in labels[0]["message"]
 
 
 def test_caution_does_not_filter(catalog):
@@ -81,6 +81,32 @@ def test_detail_shows_the_caution_only_on_label_rows(catalog, monkeypatch):
     assert by_id["soup_soy_sauce"]["allergen_ingredients"] is None
     assert by_id["soup_soy_sauce"]["check_allergens"] == ["밀"]
     assert all(r["check_allergens"] == [] for i, r in by_id.items() if i != "soup_soy_sauce")
+
+
+def test_mixed_products_name_the_familys_own_allergies():
+    catalog = load_catalog(include_imported=True)
+    ids = {item["name"]: iid for iid, item in catalog.ingredients.items()}
+    # 육수 has no known allergen; a beef family must still be told to look for 쇠고기.
+    assert catalog.label_look_for(ids["육수"], {"beef"}) == ["쇠고기"]
+    assert catalog.label_look_for(ids["굴소스"], {"shrimp"}) == ["새우"]
+    assert catalog.label_look_for("not_in_the_master", {"milk"}) == ["우유"]
+    for plain in ("양파", "소금", "국물용 멸치", "맛살조개", "레드치커리"):
+        assert catalog.label_look_for(ids[plain], {"beef"}) == [], plain
+
+
+def test_known_allergens_of_a_product_exclude_the_menu():
+    catalog = load_catalog(include_imported=True)
+    menus = [
+        m
+        for m in catalog.published(("candidate", "testing", "verified"))
+        if any(i["name"] == "굴소스" for i in m["ingredients"])
+    ]
+    assert menus
+    for allergy in ("굴", "조개류", "대두", "밀"):
+        cond = parse(base_conditions(allergies=[allergy]), catalog)
+        for menu in menus:
+            issues, _ = rules.check_combo(menu, cond, catalog)
+            assert "allergen_hit" in [e["code"] for e in issues], (allergy, menu["combo_id"])
 
 
 @pytest.mark.parametrize("value", [["밀오타"], "밀", [1]])
