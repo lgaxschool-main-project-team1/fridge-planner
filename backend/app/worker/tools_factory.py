@@ -23,7 +23,7 @@ from app.db.meal_records import (
 )
 from app.db.school_meals import enqueue_schedule_photo_cleanup, save_school_meals
 from app.jobs.worker_claim import ClaimedJob
-from app.planning.catalog import Catalog, load_catalog, load_dinner_catalog
+from app.planning.catalog import Catalog, load_catalog, load_dinner_catalog, same_food
 from app.planning.meal_records import challenge_success_rates
 from app.planning.menu_tools import R3MenuTools
 from app.planning.school_meal import build_school_meal
@@ -94,17 +94,22 @@ class DinnerPlanTools(R3MenuTools):
 
     def load_household_stock(self, ingredient_ids: list[str]) -> dict[str, Any]:
         """Supply registered stock hints to A5 for the claimed household."""
-        requested = set(ingredient_ids)
         try:
             with open_mysql() as connection:
                 entries = read_stock(connection, self.household_id)
         except (MySQLError, OSError, KeyError, ValueError):
             return {"stock_status": "unavailable", "items": {}}
         now = datetime.now(UTC)
+        # The parent's own row for an ID first, else a row for the same food (달걀 for 계란).
+        own = {entry.ingredient_id: entry for entry in entries}
+        same: dict[str, Any] = {}
+        for entry in sorted(entries, key=lambda e: e.checked_at):
+            same[same_food(entry.ingredient_id)] = entry
+        found = {i: own.get(i) or same.get(same_food(i)) for i in ingredient_ids}
         return {
             "stock_status": "ok" if entries else "empty",
             "items": {
-                entry.ingredient_id: {
+                ingredient_id: {
                     "state": entry.state_at(now),
                     "present": entry.present,
                     "checked_at": entry.checked_at.isoformat(),
@@ -115,8 +120,8 @@ class DinnerPlanTools(R3MenuTools):
                         else {}
                     ),
                 }
-                for entry in entries
-                if entry.ingredient_id in requested
+                for ingredient_id, entry in found.items()
+                if entry is not None
             },
         }
 

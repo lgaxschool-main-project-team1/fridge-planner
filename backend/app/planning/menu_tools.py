@@ -18,6 +18,7 @@ from app.planning.catalog import (
     is_offerable,
     load_catalog,
     offerable_menus,
+    same_food,
 )
 from app.planning.child_split import STATUSES as CHILD_SPLIT_STATUSES
 from app.planning.child_split import child_split_status
@@ -178,6 +179,16 @@ ALMOST_GAP = 2  # #348: "재료 1~2개만 사거나 확인하면 되는 메뉴"
 STOCK_MODES = ("bonus", "ready_only")
 
 
+def _stock_of(fridge, ingredient_id):
+    """The parent's own answer for this ID, else the answer for the same food."""
+    value = fridge.get(ingredient_id)
+    if value is not None:
+        return value
+    food = same_food(ingredient_id)
+    answers = {v for i, v in fridge.items() if same_food(i) == food} - {None}
+    return max(answers) if answers else None
+
+
 def _stock_index(rows):
     """ingredient_id → True (in the fridge) / False (not there) / None (unknown)."""
     stock = {}
@@ -199,7 +210,7 @@ def _stock_split(combo, cond, fridge):
             row.get("optional") and row["name"] != cond.challenge_vegetable
         ):
             continue
-        value = fridge.get(row["ingredient_id"])
+        value = _stock_of(fridge, row["ingredient_id"])
         split["unknown" if value is None else "have" if value else "missing"].append(
             row["ingredient_id"]
         )
@@ -234,8 +245,12 @@ def _slot_order(eligible, recent):
 
 
 def _stock_priority(item):
-    stock = item["stock"]
-    return -_stock_share(item), len(stock["missing"]), len(stock["unknown"])
+    """Everyday home dishes that use something from the fridge come first, with menus
+    whose ingredients are all there: a rare dish with few ingredients must not win on a
+    partial match."""
+    stock, share = item["stock"], _stock_share(item)
+    first = share == 1 or (share > 0 and not _not_home(item))
+    return not first, -share, len(stock["missing"]), len(stock["unknown"])
 
 
 def _stock_order(eligible, recent, ingredients, yesterday=frozenset()):
