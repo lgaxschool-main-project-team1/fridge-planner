@@ -320,8 +320,8 @@ def test_challenge_success_is_shown_on_every_candidate(tools, score_version):
     # No vegetable chosen: both vegetables add up. Menus without shared data stay None.
     assert every_menu["C001"] == {"tasted": 5, "recorded": 10, "rate": 0.5}
     assert every_menu["C002"] is None
-    if score_version is None:
-        assert ids(plain) == ids(shown)  # the demo order does not use it
+    if score_version is None:  # the app's order (#309): the tasted menu comes first
+        assert ids(shown)[0] == "C001"
 
 
 def test_challenge_success_follows_the_chosen_vegetable(tools):

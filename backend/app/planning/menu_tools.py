@@ -427,10 +427,12 @@ class R3MenuTools:
         fill places the other candidates leave empty; with ``stock`` they get a
         ``stock_tier`` above every other candidate's.
 
-        ``challenge_success`` (#309, off until the graph passes it) is
+        ``challenge_success`` (#309) is
         ``meal_records.challenge_success_rates`` (all households). When given, each
         candidate gets ``challenge_success`` (``tasted``/``recorded``/``rate``, or
-        ``None`` with no shared record). Only the score uses it, never the filters.
+        ``None`` with no shared record). It only orders, never filters: the score adds
+        it, and the legacy order puts a higher rate first among menus equal on recent
+        dinners, confirmation questions and food group.
         """
         if score_version is not None and score_version != SCORE_VERSION:
             raise ValueError(f"unsupported score_version {score_version!r}")
@@ -1938,7 +1940,8 @@ def _not_home(item):
 
 def _legacy_order(recent: Counter, counts: dict[str, int]):
     """Pre-#247 order (#239 demo contract): fewer recent dinners, no confirmation
-    question, less-served food group, familiar before new, home dishes, then menu ID."""
+    question, less-served food group, challenge vegetable tasted by more households
+    (#309, when given), familiar before new, home dishes, then menu ID."""
     most = max(counts.values(), default=0)
 
     def group_count(group):
@@ -1950,6 +1953,7 @@ def _legacy_order(recent: Counter, counts: dict[str, int]):
         recent[item["menu_id"]],
         bool(item["needs_confirmation"]),
         group_count(item["main_food_group"]),
+        -(item.get("challenge_success") or {}).get("rate", 0),
         item["is_new"],
         _not_home(item),
         item["menu_id"],
