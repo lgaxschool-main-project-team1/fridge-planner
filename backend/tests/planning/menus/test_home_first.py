@@ -85,3 +85,14 @@ def test_imported_seasonings_are_not_photographed():
         assert menu["menu_id"] == menu_id
         assert name not in [row["name"] for row in menu["photo_targets"]]
         assert next(r for r in menu["manual_ingredients"] if r["name"] == name)["pantry"] is True
+
+
+def test_no_home_dish_asks_for_a_photo_of_a_basic_seasoning():
+    basic = ("간장", "후추", "후춧", "소금", "설탕")
+    for menu_id in sorted({c["combo_id"] for c in TOOLS._offerable()}):
+        if menu_id.startswith("M"):
+            found = TOOLS.rank_menus(conditions(), favorite_menu_ids=[menu_id])["candidates"]
+            menu = next((c for c in found if c["menu_id"] == menu_id), None)
+            for row in menu["photo_targets"] if menu else ():
+                name = row["name"].replace("깨소금", "")  # ground sesame, not salt
+                assert not any(word in name for word in basic), (menu_id, name)
