@@ -722,12 +722,15 @@ class _MemberEditorState extends State<_MemberEditor> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(widget.isNew ? '가족 등록' : '정보 수정', style: T.t22),
             const SizedBox(height: 14),
-            Row(children: [
-              MemberFaceEditor(memberId: widget.member.memberId, kind: widget.avatar, enabled: !_patched),
-              const SizedBox(width: 14),
-              Expanded(child: Text('사진을 눌러 얼굴을 등록해요.\n사진은 이 휴대폰에만 저장해요.', style: T.c13m)),
-            ]),
-            const SizedBox(height: 16),
+            // 얼굴 사진 등록은 발표 빌드에서 숨긴다(#487 R5 결정, memberPhotoEnabled)
+            if (memberPhotoEnabled) ...[
+              Row(children: [
+                MemberFaceEditor(memberId: widget.member.memberId, kind: widget.avatar, enabled: !_patched),
+                const SizedBox(width: 14),
+                Expanded(child: Text('사진을 눌러 얼굴을 등록해요.\n사진은 이 휴대폰에만 저장해요.', style: T.c13m)),
+              ]),
+              const SizedBox(height: 16),
+            ],
             TextField(
               controller: _name,
               enabled: !_patched,

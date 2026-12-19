@@ -15,6 +15,10 @@ import '../../core/art.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 
+/// 가족 얼굴 사진 기능을 켤지. 기획서에 없는 기능이라 발표 빌드에서는 끄고 기본 그림만 쓴다(#487 R5 결정).
+/// 켜려면 --dart-define=ONEEAT_MEMBER_PHOTO=true. 테스트는 이 값을 바꿔 확인한다.
+bool memberPhotoEnabled = const bool.fromEnvironment('ONEEAT_MEMBER_PHOTO');
+
 /// 구성원 ID → 이 휴대폰에 저장한 사진 파일 경로
 class MemberPhotos extends ChangeNotifier {
   MemberPhotos._();
@@ -110,6 +114,7 @@ class MemberFace extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!memberPhotoEnabled) return Avatar(kind, size: size);
     final photos = MemberPhotos.instance..ensureLoaded();
     return ListenableBuilder(
       listenable: photos,

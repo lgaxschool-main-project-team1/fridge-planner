@@ -80,8 +80,9 @@ void main() {
     await tester.tap(find.text('정보 수정'));
     await tester.pumpAndSettle();
 
-    expect(find.bySemanticsLabel('사진 등록'), findsOneWidget);
-    expect(find.textContaining('이 휴대폰에만 저장해요'), findsOneWidget);
+    // 얼굴 사진 등록은 발표 빌드에서 숨긴다(#487 R5 결정)
+    expect(find.bySemanticsLabel('사진 등록'), findsNothing);
+    expect(find.textContaining('이 휴대폰에만 저장해요'), findsNothing);
     expect(find.text('학교 / 기관'), findsOneWidget);
     expect(find.text('도전 채소 · 가족 공통'), findsOneWidget);
     expect(find.text('알레르기 부모만 수정할 수 있어요'), findsOneWidget);
@@ -94,7 +95,17 @@ void main() {
     expect(find.byType(MealSourceScreen), findsOneWidget, reason: '아이별 급식 연결 화면에서 학교·기관을 바꾼다');
   });
 
-  testWidgets('등록한 사진이 있으면 동그란 사진을, 없으면 기본 그림을 보여 준다', (tester) async {
+  testWidgets('사진 기능을 끄면 저장된 사진이 있어도 기본 그림을 보여 준다', (tester) async {
+    MemberPhotos.instance.debugSet('k1', '/no/such/face.png');
+    addTearDown(() => MemberPhotos.instance.debugSet('k1', null));
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: MemberFace(memberId: 'k1', kind: 'kid'))));
+    expect(find.byType(Avatar), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is Image && w.image is FileImage), findsNothing);
+  });
+
+  testWidgets('사진 기능을 켜면 등록한 사진은 동그랗게, 없으면 기본 그림을 보여 준다', (tester) async {
+    memberPhotoEnabled = true;
+    addTearDown(() => memberPhotoEnabled = false);
     final dir = Directory.systemTemp.createTempSync('face');
     addTearDown(() => dir.deleteSync(recursive: true));
     final f = File('${dir.path}/k1.png')..writeAsBytesSync(base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='));
