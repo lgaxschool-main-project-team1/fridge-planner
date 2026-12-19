@@ -357,3 +357,28 @@ def test_meal_tools_keep_a_skipped_or_unknown_plan_without_a_challenge(monkeypat
     tools, _, _, _ = _meal_tools(monkeypatch, _challenge("브로콜리", "2026-12-01"), source)
 
     assert tools.load_current_challenge("2026-12-17") is None
+
+
+def test_registered_egg_answers_a_recipe_that_says_the_other_name(monkeypatch):
+    """The fridge says 달걀, the recipe 계란: do not ask again, but the own row wins."""
+    from contextlib import nullcontext
+    from datetime import UTC, datetime, timedelta
+
+    from app.db.households.stock import StockEntry
+
+    tools = tools_factory.DinnerPlanTools(
+        claimed_job("dinner_plan"), tools_factory._dinner_catalog()
+    )
+    now = datetime.now(UTC)
+    egg = StockEntry("egg", True, now - timedelta(hours=1), 1)
+    rows = [egg]
+    monkeypatch.setattr(tools_factory, "open_mysql", lambda: nullcontext(Mock()))
+    monkeypatch.setattr(tools_factory, "read_stock", lambda *_: rows)
+
+    items = tools.load_household_stock(["fs_01622928ec", "tofu"])["items"]
+    assert items.keys() == {"fs_01622928ec"}
+    assert items["fs_01622928ec"]["present"] is True
+
+    rows.append(StockEntry("fs_01622928ec", False, now - timedelta(hours=2), 1))
+    items = tools.load_household_stock(["fs_01622928ec"])["items"]
+    assert items["fs_01622928ec"]["present"] is False
