@@ -242,6 +242,37 @@ void main() {
     expect(find.textContaining('외부 서비스(Google)'), findsNothing);
   });
 
+  // #413: 확인할 재료만 레시피 맨 위에(product_checks로 고르고 check_allergens는 성분 안내). 레시피는 그대로 보인다.
+  testWidgets('제품 표시 확인 재료가 있으면 레시피 맨 위에 그 재료만 안내한다', (tester) async {
+    final (_, store) = await _pump(tester);
+    store.basket.add('M3');
+    await tester.pumpWidget(MaterialApp(home: MoreCookScreen(store: store, readAloud: false)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('먼저 확인해 주세요'), findsOneWidget);
+    expect(find.text('불고기 양념: 포장에서 대두·밀 표시를 확인해 주세요'), findsOneWidget);
+    // 확인 대상이 아닌 재료(닭고기·간장)는 안내에 넣지 않는다
+    expect(find.textContaining('닭고기:'), findsNothing);
+    expect(find.textContaining('간장:'), findsNothing);
+    expect(tester.getTopLeft(find.text('먼저 확인해 주세요')).dy, lessThan(tester.getTopLeft(find.text('필요한 재료')).dy));
+
+    // 음성 모드 준비 화면도 같은 안내를 맨 위에 둔다
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(MaterialApp(home: MoreCookScreen(store: store, readAloud: true)));
+    await tester.pumpAndSettle();
+    expect(find.text('불고기 양념: 포장에서 대두·밀 표시를 확인해 주세요'), findsOneWidget);
+    expect(find.text('요리 시작'), findsOneWidget);
+  });
+
+  testWidgets('확인할 재료가 없으면 레시피 위 안내 없이 바로 보여 준다', (tester) async {
+    final (_, store) = await _pump(tester);
+    store.basket.add('M1');
+    await tester.pumpWidget(MaterialApp(home: MoreCookScreen(store: store, readAloud: false)));
+    await tester.pumpAndSettle();
+    expect(find.text('먼저 확인해 주세요'), findsNothing);
+    expect(find.text('필요한 재료'), findsOneWidget);
+  });
+
   testWidgets('서버 음성 옵션을 켠 레시피는 요리 시작 전에 외부 서비스 안내를 표시한다', (tester) async {
     final (_, store) = await _pump(tester);
     store.basket.add('M1');

@@ -143,6 +143,7 @@ class LiveMenuStore extends MenuMoreStore {
   int get hiddenCount => menus.where((x) => x.split == 'pending').length;
 
   /// 이 메뉴의 확인 사유(needs_confirmation)
+  @override
   List<String> needsOf(MoreMenu x) => _meta[x.id]?.detail?.needs ?? _meta[x.id]?.item.needs ?? const [];
 
   /// 상세(재료)를 받았는지
@@ -279,7 +280,13 @@ class LiveMenuStore extends MenuMoreStore {
       m.detail = d;
       x.ingredients = [
         for (final g in d.ingredients)
-          MoreIng(g.name, pantry: g.pantry, amount: g.displayAmount ?? g.amount, check: g.checkAllergens),
+          MoreIng(
+            g.name,
+            pantry: g.pantry,
+            amount: g.displayAmount ?? g.amount,
+            check: g.checkAllergens,
+            labelCheck: d.productChecks.contains(g.id),
+          ),
       ];
       notifyListeners();
     } finally {

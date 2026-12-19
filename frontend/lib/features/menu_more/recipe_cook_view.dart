@@ -12,6 +12,7 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../data/recipe_guide.dart';
 import 'menu_more_data.dart';
+import 'recipe_check_card.dart';
 import 'recipe_narration.dart';
 import 'recipe_voice_audio.dart';
 import 'recipe_voice_commands.dart';
@@ -331,6 +332,11 @@ class _RecipeVoiceCookState extends State<RecipeVoiceCook> with SingleTickerProv
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                 children: [
+                  // #413: 확인할 재료만 맨 위에(기본 레시피 화면과 같은 카드)
+                  if (RecipeCheckCard.needed(menu, widget.store.needsOf(menu))) ...[
+                    RecipeCheckCard(menu: menu, needs: widget.store.needsOf(menu)),
+                    const SizedBox(height: 12),
+                  ],
                   _card(
                     padding: const EdgeInsets.fromLTRB(8, 8, 8, 22),
                     child: Column(

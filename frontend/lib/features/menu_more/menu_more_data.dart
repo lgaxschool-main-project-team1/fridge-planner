@@ -7,7 +7,7 @@ import 'recipe_voice_audio.dart';
 
 /// 재료 한 개. [pantry]는 기본 양념(한 번에 묶어 확인).
 class MoreIng {
-  const MoreIng(this.name, {this.pantry = false, this.amount, this.check = const []});
+  const MoreIng(this.name, {this.pantry = false, this.amount, this.check = const [], this.labelCheck = false});
   final String name;
   final bool pantry;
 
@@ -17,6 +17,9 @@ class MoreIng {
 
   /// 제품 표시에서 확인할 알레르기 재료(서버 check_allergens)
   final List<String> check;
+
+  /// 제품 표시를 확인해야 하는 재료(서버 product_checks). check가 비어 있어도 확인 대상이다(#413).
+  final bool labelCheck;
 }
 
 class MoreMenu {
@@ -254,6 +257,9 @@ class MenuMoreStore extends ChangeNotifier {
 
   /// 상세(재료) 준비. 시연 데이터는 이미 있다.
   Future<void> ensureDetail(MoreMenu x) async {}
+
+  /// 이 메뉴의 확인 사유(서버 needs_confirmation). 시연 메뉴는 없다.
+  List<String> needsOf(MoreMenu x) => const [];
 
   RecipeGuide recipeGuide(MoreMenu menu) => RecipeGuide(
         steps: [for (final step in menu.steps) RecipeGuideStep(step)],
