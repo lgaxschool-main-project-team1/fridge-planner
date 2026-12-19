@@ -49,23 +49,34 @@ void main() {
     s.dispose();
   });
 
-  testWidgets('메인 탭: 추천·후보 구역과 숨긴 메뉴 수, 검색과 필터', (tester) async {
+  testWidgets('분류 탭(#456): 처음엔 전체, 메인 요리 탭의 추천·후보 구역과 숨긴 메뉴 수, 검색과 필터', (tester) async {
     final s = await _pump(tester);
-    expect(find.text('9개 메뉴 · 아이 몫 분리 판정 전 1개는 숨겼어요'), findsOneWidget);
+    expect(s.tab, 'all');
+    for (final t in ['전체', '한 끼 요리', '메인 요리', '국·탕·찌개·전골', '반찬']) {
+      expect(find.text(t), findsWidgets, reason: '$t 탭');
+    }
+    expect(find.text('모든 조리법'), findsOneWidget, reason: "조리법 칩은 탭 '전체'와 겹치지 않게 부른다");
+    await _tap(tester, find.text('국·탕·찌개·전골').first);
+    expect(s.shown.map((x) => x.name), containsAll(['애호박 된장찌개', '감자 달걀국', '순두부찌개', '소고기 미역국']));
+    expect(s.shown.every((x) => x.category == 'soup'), isTrue);
+    await _tap(tester, find.text('한 끼 요리').first);
+    expect(s.shown.map((x) => x.name), ['새우 채소덮밥'], reason: '제육덮밥은 아이 몫 판정 전이라 숨긴다');
+    await _tap(tester, find.text('메인 요리').first);
+    expect(find.text('4개 메뉴'), findsOneWidget);
     expect(find.textContaining('추천 메뉴', findRichText: true), findsOneWidget);
     expect(find.textContaining('후보 메뉴', findRichText: true), findsOneWidget);
     expect(find.text('제육덮밥'), findsNothing, reason: '분리 판정 전 메뉴는 숨긴다');
 
     await tester.enterText(find.byType(TextField), '브로콜리');
     await tester.pump();
-    expect(find.text('1개 메뉴 · 아이 몫 분리 판정 전 1개는 숨겼어요'), findsOneWidget);
+    expect(find.text('1개 메뉴'), findsOneWidget);
     expect(find.text('닭고기 채소볶음'), findsOneWidget);
 
     await _tap(tester, find.bySemanticsLabel('검색어 지우기'));
     expect(s.query, '');
 
-    // 사이드 탭 · 미리 만들어 두는 반찬만
-    await _tap(tester, find.text('사이드').first);
+    // 반찬 탭 · 미리 만들어 두는 반찬만
+    await _tap(tester, find.text('반찬').first);
     // 조건은 한 줄 칩에서 바로 켜고 끈다
     await _tap(tester, find.text('미리 만들어 두는 반찬'));
     expect(s.filters['조건'], ['미리 만들어 두는 반찬']);
