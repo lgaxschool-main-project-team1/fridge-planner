@@ -163,8 +163,8 @@ int fridgeDays(DateTime start, DateTime today) {
   return d < 0 ? 0 : d;
 }
 
-const _pinkTop = Color(0xFFFFE9E4);
-const _pinkBottom = Color(0xFFFFF4F1);
+const _pinkTop = Color(0xFFFFDCD5);
+const _pinkBottom = Color(0xFFFFEDE8);
 
 /// HTML fridge() — 냉장고 탭. 위: 알레르기 기준 주의 재료 요약, 아래: 보관 중인 재료 목록(누르면 펼쳐서 다 먹었어요·보관 시작일 수정).
 /// 오늘 메뉴의 재료 확인 단계면 같은 확인 화면을 탭 안에 보여 준다. 소비기한·신선도는 표시하지 않는다(제외 범위, #199-5).
@@ -616,5 +616,30 @@ class _FoodIcon extends StatelessWidget {
 class FridgeArt extends StatelessWidget {
   const FridgeArt({super.key});
   @override
-  Widget build(BuildContext context) => Image.asset('assets/brand/fridge.png', width: 112, fit: BoxFit.contain, filterQuality: FilterQuality.medium);
+  // 자리(112×172)는 그대로 두고 그림만 작게(첨부 시안 비율) 그려 위쪽 글·칩 위치가 바뀌지 않게 한다
+  Widget build(BuildContext context) => SizedBox(
+        width: 112,
+        height: 172,
+        child: Stack(clipBehavior: Clip.none, children: [
+          // 냉장고 뒤 아주 연한 동그란 후광(자리 크기는 그대로)
+          Positioned(
+            left: 71.5 - 80,
+            top: 98 - 80,
+            width: 160,
+            height: 160,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(colors: [Colors.white.withValues(alpha: 0.55), Colors.white.withValues(alpha: 0)]),
+                ),
+              ),
+            ),
+          ),
+          Align(
+            alignment: const Alignment(1, 0.5),
+            child: Image.asset('assets/brand/fridge.png', width: 81, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
+          ),
+        ]),
+      );
 }
