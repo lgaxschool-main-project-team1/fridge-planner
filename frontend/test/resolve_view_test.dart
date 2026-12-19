@@ -147,7 +147,7 @@ void main() {
         find.ancestor(of: find.text(name), matching: find.byType(CardBox));
     Finder action(String name, String text) =>
         find.descendant(of: card(name), matching: find.text(text));
-    await tester.tap(action('된장', '이 재료 빼기'));
+    await tester.tap(action('된장', '확인 못 했어요 · 빼기'));
     await tester.pump();
     final bulk = find.text('위 시연용 성분표를 모두 확인했어요');
     final scrollable = find.byType(Scrollable);
@@ -156,7 +156,7 @@ void main() {
     await tester.pump();
 
     for (final unsafe in ['고추장', '식초', '기름', '드레싱']) {
-      expect(action(unsafe, '표시 확인했어요 · 괜찮아요'), findsNothing);
+      expect(action(unsafe, '표시 확인했어요'), findsNothing);
     }
     final unresolved = find.text('남은 재료 모두 모르겠어요 (4개)');
     await tester.scrollUntilVisible(unresolved, -250, scrollable: scrollable);
@@ -204,7 +204,7 @@ void main() {
     Finder action(String name, String text) =>
         find.descendant(of: card(name), matching: find.text(text));
 
-    await tester.tap(action('간장', '표시 확인했어요 · 괜찮아요'));
+    await tester.tap(action('간장', '표시 확인했어요'));
     await tester.pump();
     await tester.tap(find.text('남은 재료 모두 빼기 (2개)'));
     await tester.pump();
@@ -242,10 +242,15 @@ void main() {
     expect(find.text('부모가 직접 확인'), findsNothing);
     expect(find.textContaining('제품 표시(성분표)를 아직 확인하지 않았어요'), findsNothing);
     expect(find.textContaining('family:'), findsNothing);
-    expect(find.text('표시 확인했어요 · 괜찮아요'), findsNWidgets(3));
+    // #441: 표시를 확인할 수 있는 재료는 두 버튼만 보인다('모르겠어요' 없음).
+    expect(find.text('표시 확인했어요'), findsNWidgets(3));
+    expect(find.text('확인 못 했어요 · 빼기'), findsNWidgets(3));
+    expect(find.text('모르겠어요'), findsNothing);
+    expect(find.textContaining('남은 재료 모두 모르겠어요'), findsNothing);
+    expect(find.text('남은 재료 모두 확인 못 했어요 · 빼기 (3개)'), findsOneWidget);
 
-    // 한 재료는 먼저 '모르겠어요'로 고른다. 묶음 확인은 그 답을 바꾸지 않는다.
-    await tester.tap(find.text('모르겠어요').last);
+    // 한 재료는 먼저 '확인 못 했어요 · 빼기'로 고른다. 묶음 확인은 그 답을 바꾸지 않는다.
+    await tester.tap(find.text('확인 못 했어요 · 빼기').last);
     await tester.pump();
     final bulk = find.text('남은 재료 모두 표시 확인했어요 (2개)');
     expect(bulk, findsOneWidget);
@@ -267,7 +272,7 @@ void main() {
       'proof_id': 'family-proof:$soy',
     });
     expect(items['oil']['proof_id'], 'family-proof:$oil');
-    expect(items['sugar']['resolution'], 'unresolved');
+    expect(items['sugar'], {'ingredient_id': 'sugar', 'resolution': 'exclude'});
   });
 
   // #419 R5 결정: 성분표에서 찾아볼 알레르기가 있는 재료(간장 → 밀)는 묶음에서 빼고 하나씩 고른다.
@@ -286,7 +291,7 @@ void main() {
     expect(find.text('모든 재료를 골라 주세요'), findsOneWidget, reason: '묶음으로 골라도 간장 답은 비어 있다');
 
     // 간장은 성분표를 보고 따로 고른다
-    await tester.tap(find.text('표시 확인했어요 · 괜찮아요').first);
+    await tester.tap(find.text('표시 확인했어요').first);
     await tester.pump();
     await tester.tap(find.text('확인 보내기'));
     await tester.pump();
@@ -325,7 +330,7 @@ void main() {
     expect(find.textContaining('이번 계획은 보류될 수 있어요'), findsOneWidget);
     expect(find.textContaining('제품 family:'), findsNothing);
     expect(find.textContaining('증빙 등록을 준비하고'), findsNothing);
-    expect(find.text('표시 확인했어요 · 괜찮아요'), findsNWidgets(2));
+    expect(find.text('표시 확인했어요'), findsNWidgets(2));
 
     await tester.tap(find.text('남은 재료 모두 표시 확인했어요 (2개)'));
     await tester.pump();
@@ -339,5 +344,24 @@ void main() {
       [for (final item in backend.sent!['items'] as List) item['resolution']],
       ['exclude', 'label_checked_ok', 'label_checked_ok'],
     );
+  });
+
+  // #438 2번: 같은 확인 문장은 한 번만 보인다(대두·밀 각각의 '모름' 확인)
+  testWidgets('같은 확인 사유 문장은 재료 카드에 한 번만 보인다', (tester) async {
+    final soy = {
+      'ingredient_id': 'soy_sauce',
+      'name': 'soy_sauce',
+      'allowed': ['exclude', 'unresolved'],
+      'checks': [
+        {'type': 'allergy_unknown', 'member_alias': '첫째', 'allergen': '대두'},
+        {'type': 'allergy_unknown', 'member_alias': '첫째', 'allergen': '밀'},
+      ],
+    };
+    await _open(tester, [soy]);
+    expect(find.textContaining("첫째의 알레르기가 '모름'"), findsOneWidget);
+    // '표시 확인했어요'를 고를 수 없는 재료는 지금처럼 빼기·모르겠어요
+    expect(find.text('이 재료 빼기'), findsOneWidget);
+    expect(find.text('모르겠어요'), findsOneWidget);
+    expect(find.text('표시 확인했어요'), findsNothing);
   });
 }

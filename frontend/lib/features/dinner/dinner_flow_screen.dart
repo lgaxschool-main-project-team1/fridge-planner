@@ -129,7 +129,9 @@ class _Finished extends StatelessWidget {
               : held
                   ? '오늘 계획을 보류했어요'
                   : '승인하지 않았어요',
-      body: held ? holdBody(s.holdReason, s.result, isParent: m.isDemo || m.session.isParent) : '새로 시작하면 다시 추천받을 수 있어요.',
+      body: held
+          ? holdBody(s.holdReason, s.result, isParent: m.isDemo || m.session.isParent, allergyUnknown: hasUnknownAllergy(m))
+          : '새로 시작하면 다시 추천받을 수 있어요.',
       action: '새로 시작하기',
       onAction: () async {
         await flow.reset();
@@ -677,7 +679,10 @@ class _AlternativeViewState extends State<_AlternativeView> {
           const SizedBox(height: 10),
           Text('없는 재료가 있어요\n어떻게 할까요?', style: T.t22),
           const SizedBox(height: 6),
-          Text('다른 메뉴로 바꾸거나 사 올 수 있어요. 알레르기 조건은 바꾸지 않아요.', style: T.c13m),
+          Text(
+            opts.any((o) => o['type'] == 'menu') ? '다른 메뉴로 바꾸거나 사 올 수 있어요. 알레르기 조건은 바꾸지 않아요.' : '필요한 재료를 사 올 수 있어요. 알레르기 조건은 바꾸지 않아요.',
+            style: T.c13m,
+          ),
           const SizedBox(height: 16),
           for (final o in opts) ...[
             Tap(
@@ -799,18 +804,22 @@ class _ResolveViewState extends State<ResolveView> {
             .map((item) => item['ingredient_id'] as String)
             .toList(),
       ),
+      // #441: '표시 확인했어요'를 고를 수 있는 재료는 '확인 못 했어요 · 빼기'와 두 개만 둔다. '모르겠어요'는 그 밖의 재료만.
       for (final (value, label) in const [
         ('exclude', '남은 재료 모두 빼기'),
         ('unresolved', '남은 재료 모두 모르겠어요'),
       ])
-        (
-          value,
-          label,
-          unanswered
-              .where((item) => (item['allowed'] as List? ?? const []).contains(value))
-              .map((item) => item['ingredient_id'] as String)
-              .toList(),
-        ),
+        () {
+          final ids = unanswered
+              .where((item) => (item['allowed'] as List? ?? const []).contains(value) && (value != 'unresolved' || !_okOffered(item)))
+              .toList();
+          final allOk = ids.isNotEmpty && ids.every(_okOffered);
+          return (
+            value,
+            value == 'exclude' && allOk ? '남은 재료 모두 확인 못 했어요 · 빼기' : label,
+            ids.map((item) => item['ingredient_id'] as String).toList(),
+          );
+        }(),
     ].where((choice) => choice.$3.length > 1).toList();
     // 성분표에서 찾아볼 알레르기가 있는 재료는 묶음 표시 확인에서 빼고 하나씩 고른다(#419 R5 결정).
     final ownCheck = [
@@ -939,10 +948,13 @@ class _ResolveViewState extends State<ResolveView> {
         Expanded(child: Text(name, style: T.t16)),
       ]),
       const SizedBox(height: 8),
-      for (final check in (item['checks'] as List? ?? const []))
-        // 가족 제품의 '아직 확인하지 않았어요'는 화면 위 안내와 겹쳐 빼고, 그 밖의 확인 사유는 그대로 보인다.
-        if (check is Map && !(family && check['type'] == 'label_unchecked'))
-          Text('· ${_checkText(check)}', style: T.c13),
+      // 가족 제품의 '아직 확인하지 않았어요'는 화면 위 안내와 겹쳐 빼고, 그 밖의 확인 사유는 그대로 보인다.
+      // 같은 문장(예: 대두·밀 각각의 '모름' 확인)은 한 번만 보인다(#438 2번).
+      for (final text in {
+        for (final check in (item['checks'] as List? ?? const []))
+          if (check is Map && !(family && check['type'] == 'label_unchecked')) _checkText(check),
+      })
+        Text('· $text', style: T.c13),
       if (checkAllergensText(item) case final hint?) ...[
         const SizedBox(height: 4),
         Text(hint, style: T.s(13, 19, w: FontWeight.w600, c: C.ink2)),
@@ -957,9 +969,16 @@ class _ResolveViewState extends State<ResolveView> {
         Text('확인할 제품 표시를 특정할 수 없어요. 빼기 또는 모르겠어요를 골라 주세요.', style: T.c12m),
       const SizedBox(height: 12),
       Wrap(spacing: 8, runSpacing: 8, children: [
-        if (_canConfirmMock(item) || _canDeclareLabel(item)) _choice(id, 'label_checked_ok', '표시 확인했어요 · 괜찮아요'),
-        if (allowed.contains('exclude')) _choice(id, 'exclude', '이 재료 빼기'),
-        if (allowed.contains('unresolved')) _choice(id, 'unresolved', '모르겠어요'),
+        // #441: 표시를 확인할 수 있는 재료는 '표시 확인했어요' / '확인 못 했어요 · 빼기' 두 개.
+        // 포장을 보지 못한 분이 '확인'을 누르지 않게 빼기 쪽에 '확인 못 했어요'를 붙인다.
+        // '모름' 가족·제품을 특정할 수 없는 재료는 '표시 확인했어요'가 없어 지금처럼 빼기·모르겠어요를 둔다.
+        if (_okOffered(item)) ...[
+          _choice(id, 'label_checked_ok', '표시 확인했어요'),
+          if (allowed.contains('exclude')) _choice(id, 'exclude', '확인 못 했어요 · 빼기'),
+        ] else ...[
+          if (allowed.contains('exclude')) _choice(id, 'exclude', '이 재료 빼기'),
+          if (allowed.contains('unresolved')) _choice(id, 'unresolved', '모르겠어요'),
+        ],
       ]),
       if (_res[id] == 'unresolved') ...[
         const SizedBox(height: 8),
@@ -1030,6 +1049,16 @@ bool _canDeclareLabel(Json item) {
 /// 성분표에서 찾아볼 알레르기가 있는 재료(check_allergens 있음). 제품에 들어 있을 수 있는 성분 목록이며
 /// 가족 알레르기와 비교한 값은 아니다(#426 R6 리뷰). 묶음 확인에 넣지 않는다(#419).
 bool _needsOwnLabelCheck(Json item) => checkAllergensText(item) != null;
+
+/// 알레르기 '모름' 가족이 있는지(로그인 부모가 가족 정보를 받은 뒤만). 이 가족은 '표시 확인했어요'를 고를 수 없어 승인 전에 보류된다(#441·#438).
+bool hasUnknownAllergy(AppModel m) {
+  if (m.isDemo) return false;
+  final p = m.session.profile;
+  return p != null && p.members.isNotEmpty && !p.allergyKnown;
+}
+
+/// '표시 확인했어요'를 고를 수 있는 재료인지(#441)
+bool _okOffered(Json item) => _canConfirmMock(item) || _canDeclareLabel(item);
 
 bool _canConfirmMock(Json item) {
   final (product, _) = _labelIdentity(item);
