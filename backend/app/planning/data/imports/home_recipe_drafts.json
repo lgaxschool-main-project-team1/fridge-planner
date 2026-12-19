@@ -1,0 +1,143 @@
+[
+  {
+    "draft_id": "HR-001",
+    "source": {
+      "provider": "UniTools — theunitools.com",
+      "title": "UniTools World Recipes Dataset v2.0.0 · Kimchi jjigae",
+      "url": "https://github.com/farcrak/unitools-recipes/blob/main/unitools-recipes-v1.json",
+      "page": null,
+      "recipe_ref": "kimchi-jjigae",
+      "blob_sha": "1bde24df4bc51d49b5fe16200e7f5b2712fa940e",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "commercial_use": true,
+      "modification": true,
+      "checked_on": "2026-12-15",
+      "attribution": "UniTools — theunitools.com",
+      "changes": "Extracted one recipe and mapped it into the OneEat draft format; Korean ingredient labels added. Original English step text retained.",
+      "language": "en"
+    },
+    "name": "김치찌개",
+    "category": "국&찌개",
+    "servings_in_source": 4,
+    "ingredients": [
+      {
+        "raw": "Over-fermented kimchi 400 g with its liquid",
+        "name": "묵은 김치",
+        "amount": {
+          "value": 400,
+          "unit": "g"
+        },
+        "note": "김치 국물 포함"
+      },
+      {
+        "raw": "Pork belly 300 g sliced",
+        "name": "삼겹살",
+        "amount": {
+          "value": 300,
+          "unit": "g"
+        },
+        "note": "얇게 썬 것"
+      },
+      {
+        "raw": "Tofu 300 g in thick slabs",
+        "name": "두부",
+        "amount": {
+          "value": 300,
+          "unit": "g"
+        },
+        "note": "두껍게 썬 것"
+      },
+      {
+        "raw": "Onion 1 piece",
+        "name": "양파",
+        "amount": {
+          "value": 1,
+          "unit": "piece"
+        },
+        "note": null
+      },
+      {
+        "raw": "Gochugaru flakes 1 tbsp",
+        "name": "고춧가루",
+        "amount": {
+          "value": 1,
+          "unit": "tbsp"
+        },
+        "note": null
+      },
+      {
+        "raw": "Gochujang 1 tbsp",
+        "name": "고추장",
+        "amount": {
+          "value": 1,
+          "unit": "tbsp"
+        },
+        "note": null
+      },
+      {
+        "raw": "Garlic 3 clove",
+        "name": "마늘",
+        "amount": {
+          "value": 3,
+          "unit": "clove"
+        },
+        "note": null
+      },
+      {
+        "raw": "Water or anchovy stock 700 ml",
+        "name": "물 또는 멸치 육수",
+        "amount": {
+          "value": 700,
+          "unit": "ml"
+        },
+        "note": "물 또는 멸치 육수 중 하나, 원문 대안 유지"
+      },
+      {
+        "raw": "Spring onion 3 piece",
+        "name": "대파",
+        "amount": {
+          "value": 3,
+          "unit": "piece"
+        },
+        "note": null
+      },
+      {
+        "raw": "Sesame oil 1 tbsp",
+        "name": "참기름",
+        "amount": {
+          "value": 1,
+          "unit": "tbsp"
+        },
+        "note": null
+      }
+    ],
+    "steps": [
+      {
+        "no": 1,
+        "source_no": 1,
+        "text": "Fry the pork in the sesame oil over medium heat until the fat has rendered and the meat has colour, about five minutes."
+      },
+      {
+        "no": 2,
+        "source_no": 2,
+        "text": "Add the kimchi and fry for five minutes, until the edges darken. This step takes the raw edge off the acidity and rounds the flavour out."
+      },
+      {
+        "no": 3,
+        "source_no": 3,
+        "text": "Stir in the gochugaru, gochujang and garlic, pour in the kimchi liquid and the water, and bring it to the boil."
+      },
+      {
+        "no": 4,
+        "source_no": 4,
+        "text": "Simmer for twenty minutes, add the onion and tofu and give it five more. Do not stir the tofu; it falls apart."
+      },
+      {
+        "no": 5,
+        "source_no": 5,
+        "text": "Off the heat, scatter over the spring onion and serve it in the pot, with a separate bowl of rice."
+      }
+    ]
+  }
+]
