@@ -109,4 +109,14 @@ void main() {
     await tester.pump();
     expect(find.byType(Avatar), findsOneWidget);
   });
+
+  test('로그아웃·계정 전환: 이 휴대폰에 둔 가족 사진 경로를 모두 지운다', () async {
+    SharedPreferences.setMockInitialValues({'member_photo:k1': '/x/k1.jpg', 'member_photo:k2': '/x/k2.jpg', 'mode': 'live'});
+    MemberPhotos.instance.debugSet('k1', '/x/k1.jpg');
+    await MemberPhotos.instance.clearAll();
+    expect(MemberPhotos.instance.pathOf('k1'), isNull);
+    final p = await SharedPreferences.getInstance();
+    expect(p.getKeys().where((k) => k.startsWith('member_photo:')), isEmpty);
+    expect(p.getString('mode'), 'live', reason: '다른 설정은 건드리지 않는다');
+  });
 }

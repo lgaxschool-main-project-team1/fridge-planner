@@ -871,7 +871,7 @@ class _MemberAllergyPickerState extends State<MemberAllergyPicker> {
       ],
       if (d.invalid.isNotEmpty) ...[
         const SizedBox(height: 4),
-        Text('등록할 수 없는 재료가 있어요. 빨간 재료를 빼고 다시 저장해 주세요.', style: T.s(13, 19, c: C.redDeep)),
+        Text("빨간 재료는 아직 저장할 수 없어요. 빼고 저장해 주세요. 이 재료만 알레르기라면 '없어요'가 아니라 '아직 몰라요'로 두세요.", style: T.s(13, 19, c: C.redDeep)),
       ],
     ]);
   }
@@ -1424,7 +1424,9 @@ class _KidRegisterStepState extends State<KidRegisterStep> {
         }
         final adultBad = locs.any((l) => l.$1 >= 0 && l.$1 < members.length && members[l.$1].memberId == _parentId);
         throw ApiException(422,
-            message: adultBad ? '보호자 알레르기에 등록할 수 없는 재료가 있어요. 보호자 등록으로 돌아가 고쳐 주세요.' : '등록할 수 없는 알레르기 재료가 있어요. 빨간 재료를 고쳐 주세요.');
+            message: adultBad
+                ? "보호자 알레르기에 아직 저장할 수 없는 재료가 있어요. 보호자 등록으로 돌아가 빼 주세요. 그 재료만 알레르기라면 '아직 몰라요'로 두세요."
+                : "아직 저장할 수 없는 알레르기 재료가 있어요. 빨간 재료를 빼 주세요. 그 재료만 알레르기라면 '아직 몰라요'로 두세요.");
       }
       if (e.code == 'VERSION_CONFLICT') throw ApiException(409, message: '다른 곳에서 가족 정보가 먼저 바뀌었어요. 다시 눌러 주세요.');
       rethrow;

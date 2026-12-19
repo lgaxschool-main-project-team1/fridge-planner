@@ -384,7 +384,10 @@ class _FridgeScreenState extends State<FridgeScreen> {
               ),
             )
           else if (unknownAllergy || rules.isEmpty)
-            Text('가족 알레르기를 등록하면 주의 재료를 알려 드려요.', style: T.s(14, 20, c: C.body)),
+            Text('가족 알레르기를 등록하면 주의 재료를 알려 드려요.', style: T.s(14, 20, c: C.body))
+          else
+            // 이름 비교라 놓칠 수 있다: 안전 판정으로 읽히지 않게 기준을 함께 보여 준다
+            Text('등록한 알레르기 이름 기준이에요. 성분은 포장 표시를 확인해 주세요.', style: T.s(14, 20, c: C.body)),
         ],
         ])),
         if (foods.isNotEmpty) ...[

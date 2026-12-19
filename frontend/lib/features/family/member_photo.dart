@@ -1,6 +1,9 @@
 // 가족 구성원 사진(얼굴). 이 휴대폰에만 저장하고 서버·외부로 보내지 않는다.
 // 서버에는 구성원 사진을 둘 곳이 없고(사진 유형은 냉장고·접시·식단표뿐), 아이 얼굴은 민감한 정보라
 // 앱 저장 공간에만 둔다. 사진이 없으면 기존 그림(Avatar)을 보여 준다.
+// - 저장 위치는 앱 캐시 폴더: Android 자동 백업(Google Drive)과 iOS iCloud 백업에 들어가지 않는다.
+//   휴대폰 저장 공간이 부족하면 OS가 지울 수 있고, 그때는 기본 그림으로 돌아간다.
+// - 로그아웃·세션 만료로 가구 정보를 비울 때 사진과 경로를 모두 지운다(Session → clearAll).
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -40,9 +43,31 @@ class MemberPhotos extends ChangeNotifier {
 
   String? pathOf(String memberId) => _paths[memberId];
 
+  /// 사진 폴더: 백업에서 빠지는 앱 캐시 폴더 아래
+  static Future<Directory> _dir() async => Directory('${(await getApplicationCacheDirectory()).path}/member_photos');
+
+  /// 로그아웃·계정 전환: 이 휴대폰에 남은 가족 사진 파일과 경로를 모두 지운다
+  Future<void> clearAll() async {
+    _paths.clear();
+    _loaded = false;
+    notifyListeners();
+    try {
+      final p = await SharedPreferences.getInstance();
+      for (final k in p.getKeys().where((k) => k.startsWith(_prefix)).toList()) {
+        await p.remove(k);
+      }
+    } catch (_) {}
+    try {
+      final d = await _dir();
+      if (d.existsSync()) d.deleteSync(recursive: true);
+    } catch (_) {
+      // 테스트 등 저장소가 없는 환경
+    }
+  }
+
   /// 고른 사진을 앱 저장 공간에 복사해 둔다. 이름에 시각을 붙여 화면 캐시가 옛 사진을 보여 주지 않게 한다.
   Future<void> save(String memberId, XFile file) async {
-    final dir = Directory('${(await getApplicationDocumentsDirectory()).path}/member_photos');
+    final dir = await _dir();
     await dir.create(recursive: true);
     final dest = '${dir.path}/${memberId}_${DateTime.now().millisecondsSinceEpoch}.jpg';
     await File(file.path).copy(dest);

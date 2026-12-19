@@ -849,7 +849,7 @@ class _MemberEditorState extends State<_MemberEditor> {
             for (final (i, j) in locs) {
               if (i == idx) _al.invalid.add(j);
             }
-            _err = '현재 등록할 수 없는 재료가 있어요. 저장되지 않았어요.';
+            _err = "아직 저장할 수 없는 재료가 있어 저장되지 않았어요. 빨간 재료를 빼고, 그 재료만 알레르기라면 '아직 몰라요'로 두세요.";
           } else if (e.code == 'ALLERGY_CONSENT_REQUIRED') {
             _err = '민감정보(알레르기) 동의가 필요해요.';
           } else {
