@@ -77,19 +77,19 @@ void main() {
   group('A8 성분표 안내(check_allergens)', () {
     Json item(List<Json> checks) => {'ingredient_id': 'soy_sauce', 'name': '국간장', 'checks': checks, 'allowed': ['exclude', 'unresolved']};
 
-    test('성분표 확인 항목의 알레르기를 "들어 있을 수 있어요"로 안내한다', () {
+    test('성분표 확인 항목의 알레르기를 찾아보라고 안내한다', () {
       expect(
         checkAllergensText(item([
           {'type': 'label_unchecked', 'product_id': 'p1', 'check_allergens': ['밀']}
         ])),
-        '제품에 따라 밀이 들어 있을 수 있어요. 성분표에서 찾아봐 주세요.',
+        '제품마다 재료가 달라요. 성분표에 밀이 있는지 찾아봐 주세요.',
       );
       expect(
         checkAllergensText(item([
           {'type': 'label_unchecked', 'product_id': 'p1', 'check_allergens': ['밀', '우유']},
           {'type': 'label_unchecked', 'product_id': 'p1', 'check_allergens': ['우유', '대두']},
         ])),
-        '제품에 따라 밀·우유·대두가 들어 있을 수 있어요. 성분표에서 찾아봐 주세요.',
+        '제품마다 재료가 달라요. 성분표에 밀·우유·대두가 있는지 찾아봐 주세요.',
       );
     });
 

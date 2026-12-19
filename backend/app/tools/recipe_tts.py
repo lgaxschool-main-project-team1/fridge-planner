@@ -98,7 +98,9 @@ def recipe_step_sentences(steps) -> list[str]:
     """Spoken sentences ('일단계. …') in the app's step order; [] when the data is not usable."""
     if not isinstance(steps, dict):
         return []
-    common, adult, child = (_ordered(steps.get(key)) for key in ("common", "adult", "child"))
+    # The beginner guide is what the app shows, so read the same sentences aloud.
+    texts = (steps.get("guide") or {}).get("steps") or steps
+    common, adult, child = (_ordered(texts.get(key)) for key in ("common", "adult", "child"))
     if common is None or adult is None or child is None:
         return []
     split = steps.get("split")

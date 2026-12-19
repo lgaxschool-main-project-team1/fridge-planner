@@ -202,9 +202,9 @@ def check_combo(
                 else rt
             )
             message = f"{row['name']}: 성분표 미확인"
-            if check := catalog.label_check_allergens(iid):
+            if check := catalog.label_look_for(iid, cond.avoid):
                 label_target = {**label_target, "check_allergens": check}
-                message += f" (제품에 따라 {'·'.join(check)} 포함 가능)"
+                message += f" (성분표에서 {'·'.join(check)} 확인)"
             confirm.append(_entry("label_unconfirmed", "label", label_target, message))
 
     if cond.allergy_status == "unknown" and not any(

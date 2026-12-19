@@ -15,15 +15,10 @@
       "url": "https://www.mfds.go.kr/brd/m_827/view.do?seq=3609",
       "quote": "깨끗이 손 씻기 *달걀 취급 후 반드시 손 씻고 식재료 취급"
     },
-    "fsgov_temp": {
-      "name": "미국 FoodSafety.gov 안전 최소 조리 온도표(2024-11-21 검토)",
-      "url": "https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures",
-      "quote": "Eggs / Raw eggs: Cook until yolk and white are firm. Fish: cook until flesh is no longer translucent and separates easily with a fork. Shrimp, lobster, crab, and scallops: Cook until flesh is pearly or white, and opaque. Clams, oysters, mussels: Cook until shells open during cooking."
-    },
     "stdict": {
       "name": "국립국어원 표준국어대사전",
       "url": "https://stdict.korean.go.kr/",
-      "quote": "표제어 뜻풀이(데치다, 다지기, 깍둑썰기, 송송, 어슷썰기, 채, 반달썰기, 한소끔, 졸이다, 무치다, 버무리다, 고명, 부치다, 노릇하다, 은근히)"
+      "quote": "표제어 뜻풀이(데치다, 다지기, 깍둑썰기, 송송, 어슷썰기, 채, 반달썰기, 한소끔, 졸이다, 무치다, 버무리다, 고명, 부치다, 노릇하다, 은근히, 지단, 쌀뜨물, 맛국물, 육수, 밑간)"
     },
     "fsdb_245": {
       "name": "식품안전나라 조리식품 레시피 DB 245번(계만두)",
@@ -44,6 +39,16 @@
       "name": "식품안전나라 조리식품 레시피 DB 435번(크림닭)",
       "url": "https://www.foodsafetykorea.go.kr/api/openApiInfo.do?svc_no=COOKRCP01",
       "quote": "팬에 버터를 넣고, 버터가 녹으면, 양송이와 양파를 넣고 볶는다."
+    },
+    "korea_egg": {
+      "name": "대한민국 정책브리핑 살모넬라 식중독 예방(식약처, 2025-07-11)",
+      "url": "https://www.korea.kr/news/reporterView.do?newsId=148945885",
+      "quote": "중심온도 75℃에서도 1분 이상 가열해 섭취하고 달걀은 가급적 노른자와 흰자가 모두 단단해질 때까지 익혀 먹는 것이 좋다"
+    },
+    "fsdb_804": {
+      "name": "식품안전나라 조리식품 레시피 DB 804번(모듬탕수)",
+      "url": "https://www.foodsafetykorea.go.kr/api/openApiInfo.do?svc_no=COOKRCP01",
+      "quote": "녹말과 물을 섞은 물녹말로 농도를 맞추어"
     }
   },
   "before_start": [
@@ -83,37 +88,37 @@
   "cues": [
     {
       "id": "meat",
-      "text": "고기는 속까지 완전히 익혀요. 중심온도 75℃에서 1분 이상이 기준이에요.",
+      "text": "고기는 속까지 완전히 익혀요. 가장 두꺼운 속이 75℃인 상태로 1분 이상이 기준이에요.",
       "sources": [
         "mfds_6"
       ]
     },
     {
       "id": "shrimp",
-      "text": "새우·게·관자는 속살이 하얗고 불투명해지면 익은 거예요.",
+      "text": "새우·게·관자는 속까지 완전히 익혀요. 가장 두꺼운 속이 85℃인 상태로 1분 이상이 기준이에요.",
       "sources": [
-        "fsgov_temp"
+        "mfds_6"
       ]
     },
     {
       "id": "fish",
-      "text": "생선은 속살이 더 이상 투명하지 않고 포크로 쉽게 갈라지면 익은 거예요.",
+      "text": "생선은 속까지 완전히 익혀요. 가장 두꺼운 속이 85℃인 상태로 1분 이상이 기준이에요.",
       "sources": [
-        "fsgov_temp"
+        "mfds_6"
       ]
     },
     {
       "id": "shell",
-      "text": "조개·홍합은 익히는 동안 껍데기가 열리면 익은 거예요.",
+      "text": "조개·홍합은 속까지 완전히 익혀요. 속이 85℃인 상태로 1분 이상이 기준이에요.",
       "sources": [
-        "fsgov_temp"
+        "mfds_6"
       ]
     },
     {
       "id": "egg",
-      "text": "달걀은 흰자와 노른자가 모두 굳을 때까지 익혀요.",
+      "text": "달걀은 흰자와 노른자가 모두 단단해질 때까지 익혀요.",
       "sources": [
-        "fsgov_temp"
+        "korea_egg"
       ]
     },
     {
@@ -256,6 +261,54 @@
       "id": "gently",
       "word": "은근히",
       "text": "요란하지 않고 꾸준하게",
+      "sources": [
+        "stdict"
+      ]
+    },
+    {
+      "id": "egg_sheet",
+      "word": "지단",
+      "text": "달걀을 풀어서 프라이팬에 얇게 부친 것",
+      "sources": [
+        "stdict"
+      ]
+    },
+    {
+      "id": "rice_water",
+      "word": "쌀뜨물",
+      "text": "쌀을 씻고 난 뿌연 물",
+      "sources": [
+        "stdict"
+      ]
+    },
+    {
+      "id": "stock",
+      "word": "맛국물",
+      "text": "멸치, 다시마, 조개 따위를 우려내어 맛을 낸 국물",
+      "sources": [
+        "stdict"
+      ]
+    },
+    {
+      "id": "broth",
+      "word": "육수",
+      "text": "고기나 뼈 따위를 삶아 낸 물",
+      "sources": [
+        "stdict"
+      ]
+    },
+    {
+      "id": "starch_water",
+      "word": "물전분(녹말물)",
+      "text": "녹말과 물을 섞은 것",
+      "sources": [
+        "fsdb_804"
+      ]
+    },
+    {
+      "id": "preseason",
+      "word": "밑간",
+      "text": "음식을 만들기 전에 재료에 미리 해 놓는 간",
       "sources": [
         "stdict"
       ]

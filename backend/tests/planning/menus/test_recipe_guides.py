@@ -77,6 +77,22 @@ def test_a_reference_is_spelled_out_only_with_ingredients_already_named():
     assert ok == [] and guess
 
 
+def test_rewrite_leaves_no_step_number_wrong_ending_or_long_sentence():
+    source = _steps("갈비를 재운다.", "①의 갈비를 구워 자른다.")
+
+    def check(second):
+        rows = [("갈비 재우기", "갈비를 재워요."), ("갈비 굽기", second)]
+        rewrite = {
+            "common": [{"no": i + 1, "title": t, "text": x} for i, (t, x) in enumerate(rows)]
+        }
+        return rg.rewrite_problems(source, rewrite, "갈비 재운다 구워 자른다", [])
+
+    assert check("재운 갈비를 구워요. 구운 갈비를 잘라요.") == []
+    assert check("①의 갈비를 구워요. 구운 갈비를 잘라요.")
+    assert check("재운 갈비를 굽어요. 구운 갈비를 자러요.")
+    assert check("재운 갈비를 구워서 " + "갈비를 " * 14 + "잘라요.")
+
+
 def test_banned_stem_inside_an_ingredient_name_is_allowed():
     source = _steps("영양부추를 썬다.")
     ok = {"common": [{"no": 1, "title": "부추 썰기", "text": "영양부추를 썰어요."}]}
@@ -189,3 +205,27 @@ def test_soft_egg_recipe_gets_no_firm_egg_cue():
     }
     cues = {c for slot in rg.attach_aids(combo)["at"].values() for c in slot["cues"]}
     assert "egg" not in cues
+
+
+def test_vague_sauce_steps_name_only_the_recipes_own_ingredients():
+    """A bare 소스 step cannot be cooked; the names it adds are on the allergy-checked list."""
+    menu = load_catalog(include_imported=True).get("F0372", 1)
+    text = menu["guide"]["steps"]["common"][0]["text"]
+    names = {i["name"] for i in menu["ingredients"]}
+    for name in ("블루베리잼", "다진마늘", "포도주", "올리고당", "흰후추", "볶은소금"):
+        assert name in text and name in names
+
+
+def test_doneness_cues_use_korean_sources_only():
+    assert not any("foodsafety.gov" in s["url"] for s in CUES["sources"].values())
+
+
+def test_broth_is_explained_only_when_it_is_an_ingredient():
+    def terms(*names):
+        combo = {**_steps("육수를 넣고 끓인다."), "finishes": {}, "ingredients": []}
+        combo["common_steps"] = combo["common"]
+        combo["ingredients"] = [{"name": n} for n in names]
+        return rg.attach_aids(combo)["at"].get("common:1", {"terms": []})["terms"]
+
+    assert "broth" in terms("육수")
+    assert "broth" not in terms("멸치", "물")
