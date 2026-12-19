@@ -95,6 +95,7 @@ Future<void> _open(
   WidgetTester tester, {
   required bool enabled,
   bool voiceCommands = false,
+  MenuMoreStore? menuStore,
 }) async {
   tester.view.physicalSize = const Size(390, 1600);
   tester.view.devicePixelRatio = 1;
@@ -104,7 +105,7 @@ Future<void> _open(
       const FakeAccessibilityFeatures(disableAnimations: true);
   addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-  final store = MenuMoreStore();
+  final store = menuStore ?? MenuMoreStore();
   store.basket.addAll(store.menus.take(2).map((menu) => menu.id));
   addTearDown(store.dispose);
   await tester.pumpWidget(
@@ -135,6 +136,14 @@ Future<void> _toggleVoiceMode(WidgetTester tester) =>
 Finder _step(int index) => find.byWidgetPredicate(
       (widget) => widget is Tap && (widget.label?.startsWith('${index + 1}단계 ') ?? false),
     );
+
+class _CueStore extends MenuMoreStore {
+  @override
+  RecipeGuide recipeGuide(MoreMenu menu) => const RecipeGuide(steps: [
+        RecipeGuideStep('고기를 익혀요.', cues: ['속까지 완전히 익혀요.']),
+        RecipeGuideStep('달걀을 익혀요.', cues: ['흰자와 노른자가 모두 굳을 때까지 익혀요.']),
+      ]);
+}
 
 void main() {
   test('검수 단계의 번호 순서와 아이 몫 분리 지점을 유지한다', () {
@@ -202,7 +211,7 @@ void main() {
     });
 
     expect(recipe.steps.map((step) => step.spokenText), [
-      '오이를 비스듬히 썰어요.',
+      '오이를 비스듬히 썰어요.\n고기는 속까지 완전히 익혀요.',
       '아이 몫 나누기. 아이 몫을 먼저 덜어요',
       '아이 몫. 그릇에 덜어 담아요.',
     ]);
@@ -266,6 +275,23 @@ void main() {
     await tester.pump();
     expect(device.commands.last, 'stop');
     expect(device.wakeChanges, 2);
+  });
+
+  testWidgets('요리 중 현재 단계의 익힘 기준을 보여 주고 함께 읽는다(#488)', (tester) async {
+    final device = _Device()..mock(tester);
+    await _open(tester, enabled: true, menuStore: _CueStore());
+    await _toggleVoiceMode(tester);
+    await _tap(tester, find.text('요리 시작'));
+
+    expect(find.text('익힘 기준'), findsOneWidget);
+    expect(find.text('속까지 완전히 익혀요.'), findsOneWidget);
+    expect(find.text('흰자와 노른자가 모두 굳을 때까지 익혀요.'), findsNothing);
+    expect(device.read, ['일단계. 고기를 익혀요.\n속까지 완전히 익혀요.']);
+
+    await _tap(tester, find.text('다음 단계'));
+    expect(find.text('속까지 완전히 익혀요.'), findsNothing);
+    expect(find.text('흰자와 노른자가 모두 굳을 때까지 익혀요.'), findsOneWidget);
+    expect(device.read.last, '이단계. 달걀을 익혀요.\n흰자와 노른자가 모두 굳을 때까지 익혀요.');
   });
 
   testWidgets('음성 모드를 끄고 시작하면 읽지 않고, 단계를 누르면 현재 단계는 그대로 두고 읽는다', (tester) async {

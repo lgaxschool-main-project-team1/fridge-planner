@@ -60,6 +60,32 @@ def test_sentences_follow_the_app_order_with_split_and_labels():
     ]
 
 
+def test_sentences_include_reviewed_cues_in_the_same_step_and_keep_split_order():
+    steps = {
+        "common": [{"no": 1, "text": "원문 단계"}],
+        "split": {"after_step": 1, "instruction": "아이 몫을 덜어요."},
+        "guide": {
+            "steps": {
+                "common": [
+                    {
+                        "no": 1,
+                        "text": "고기를 익혀요.",
+                        "cues": ["속까지 완전히 익혀요.", " ", None],
+                    }
+                ],
+                "adult": [{"no": 1, "text": "양념을 넣어요."}],
+                "child": [{"no": 1, "text": "달걀을 익혀요.", "cues": ["완전히 익혀요."]}],
+            }
+        },
+    }
+    assert recipe_step_sentences(steps) == [
+        "일단계. 고기를 익혀요.\n속까지 완전히 익혀요.",
+        "이단계. 아이 몫 나누기. 아이 몫을 덜어요.",
+        "삼단계. 어른 몫. 양념을 넣어요.",
+        "사단계. 아이 몫. 달걀을 익혀요.\n완전히 익혀요.",
+    ]
+
+
 @pytest.mark.parametrize(
     "steps",
     [
