@@ -301,10 +301,11 @@ class Catalog:
     def published(
         self, statuses: Iterable[str], *, include_duplicates: bool = False
     ) -> list[dict[str, Any]]:
-        """Latest versions in ``statuses``. A second copy of the same recipe is left out
-        (``display_fixes``); ``get`` still finds it for saved plans and waiting jobs."""
+        """Latest versions in ``statuses``. A second copy of the same recipe and a recipe
+        that cannot be cooked as written are left out (``display_fixes``);
+        ``get`` still finds them for saved plans and waiting jobs."""
         allowed = set(statuses)
-        hidden = () if include_duplicates else display_fixes.DUPLICATES
+        hidden = () if include_duplicates else display_fixes.HIDDEN
         latest: dict[str, dict[str, Any]] = {}
         for combo in self.combos:
             current = latest.get(combo["combo_id"])
@@ -509,7 +510,7 @@ def load_catalog(
             records = json.loads(child_split.CHILD_SPLIT_REVIEWS.read_text("utf-8"))
             child_split.apply_child_splits(combos, records, base_hashes)
         # Last: the reviews above match on the stored text.
-        display_fixes.apply(combos[seed_count:], imported_master)
+        display_fixes.apply(combos[seed_count:], imported_master, master)
         master = [i for i in master if i["ingredient_id"] not in display_fixes.SAME_INGREDIENTS]
     from app.planning import recipe_guides  # imports this module
 

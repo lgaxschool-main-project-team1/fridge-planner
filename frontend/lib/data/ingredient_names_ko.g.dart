@@ -1,5 +1,5 @@
 // 생성 파일: 직접 고치지 말고 `dart run tool/gen_ingredient_names.dart`로 다시 만든다.
-// 출처: backend/app/planning/data/ingredients.json, foodsafety_ingredients.json, mafra_ingredients.json (1468개)
+// 출처: backend/app/planning/data/ingredients.json, foodsafety_ingredients.json, mafra_ingredients.json (1474개)
 
 const Map<String, String> ingredientNamesKo = {
   "alfalfa_sprouts": "알팔파",
@@ -1366,11 +1366,14 @@ const Map<String, String> ingredientNamesKo = {
   "hr_261a7a55a3": "프랑크소시지",
   "hr_304c5e2238": "카레",
   "hr_3083cb767b": "쫄면",
+  "hr_323e328961": "스위트콘",
+  "hr_35c1743dfa": "파래",
   "hr_42a52266e3": "계란 지단",
   "hr_443e39aadf": "재첩",
   "hr_496e3c14f2": "칠리",
   "hr_49ae5394db": "신김치",
   "hr_5080cc2e7b": "동태",
+  "hr_5143a3be65": "허니머스타드",
   "hr_51a0f1cb7a": "껍질콩",
   "hr_5798334648": "생태",
   "hr_5878727381": "새우 삶은 물",
@@ -1378,11 +1381,14 @@ const Map<String, String> ingredientNamesKo = {
   "hr_5b13087bd7": "쇠고기 육수",
   "hr_68c8100646": "장조림",
   "hr_6b4330c62e": "순창콩된장",
+  "hr_6ca7208b07": "가는파",
   "hr_6f93229e3c": "메기",
   "hr_6fc78db26d": "옥수수통조림",
   "hr_7ce6ef68d5": "갈비",
   "hr_803d2c6865": "술",
   "hr_865a8c68f0": "다짐육",
+  "hr_86aaeb978c": "완두콩통조림",
+  "hr_8a90e73b62": "크림수프",
   "hr_90da77fbf4": "채썬쇠고기",
   "hr_9b06e4ad82": "소 잡뼈",
   "hr_9ced83eb4c": "샐러드채소",
