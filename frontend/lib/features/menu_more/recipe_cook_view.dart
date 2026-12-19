@@ -2,6 +2,7 @@
 // 읽어주기 스위치(ONEEAT_RECIPE_READ_ALOUD)를 켠 빌드에서만 MoreCookScreen이 이 화면을 쓴다.
 // 읽기는 RecipeNarration, 듣기는 RecipeVoiceCommands, 명령 해석은 recipe_voice_parser.dart가 맡는다.
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -42,7 +43,11 @@ class RecipeVoiceCook extends StatefulWidget {
     required this.serverVoice,
     this.voice,
     this.menuTabs,
+    this.afterCook,
   });
+
+  /// 요리를 마친 뒤 완료 화면 아래에 보일 내용(오늘 저녁 TOP 3에서 승인한 계획: 식후 기록 안내). 없으면 '레시피로 돌아가기'만.
+  final WidgetBuilder? afterCook;
 
   final MenuMoreStore store;
   final MoreMenu menu;
@@ -241,8 +246,10 @@ class _RecipeVoiceCookState extends State<RecipeVoiceCook> with SingleTickerProv
   // ───────── 음성 명령 ─────────
 
   void _onHeard(String phrase) {
-    if (!mounted || _phase != _Phase.cook || _n.isEcho(phrase)) return;
-    final command = parseRecipeCommand(phrase);
+    if (!mounted || _phase != _Phase.cook) return;
+    final said = _n.heardWithoutEcho(phrase);
+    if (said.isEmpty) return;
+    final command = parseRecipeCommand(said);
     if (command != null) _act(command);
   }
 
@@ -311,9 +318,8 @@ class _RecipeVoiceCookState extends State<RecipeVoiceCook> with SingleTickerProv
   Widget _prepView() {
     final menu = widget.menu;
     final steps = _steps;
-    String label(MoreIng g) => g.amount == null ? g.name : '${g.name} ${g.amount}';
-    final ings = [for (final g in menu.ingredients) if (!g.pantry) label(g)];
-    final pantry = [for (final g in menu.ingredients) if (g.pantry) g.name];
+    final ings = [for (final g in menu.ingredients) if (!g.pantry) g.label];
+    final pantry = [for (final g in menu.ingredients) if (g.pantry) g.label];
     return Scaffold(
       backgroundColor: _prepBg,
       body: SafeArea(
@@ -881,35 +887,90 @@ class _RecipeVoiceCookState extends State<RecipeVoiceCook> with SingleTickerProv
         ),
       );
 
-  Widget _doneView() => Scaffold(
-        backgroundColor: Colors.white,
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 40, 20, 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Plate(paletteFor(widget.menu.name), size: 220),
-                      const SizedBox(height: 28),
-                      Text(
-                        '${widget.menu.name} 완성',
-                        textAlign: TextAlign.center,
-                        style: T.s(34, 41, w: FontWeight.w800, c: _ink, ls: -1),
-                      ),
-                      const SizedBox(height: 8),
-                      Text('맛있게 드세요', style: T.s(19, 26, w: FontWeight.w700, c: _ink)),
-                    ],
-                  ),
+  Widget _doneView() => CookDoneView(menuName: widget.menu.name, afterCook: widget.afterCook, onBack: _backToRecipe);
+}
+
+/// 요리 완료 화면: 접시가 살짝 좌우로 흔들리며 "요리 완료! 맛있게 드세요!"를 보여 준다.
+/// [afterCook]이 있으면(승인한 오늘 저녁) 그 아래에 식후 기록 안내를 붙인다. 추천 메뉴 더 보기와 오늘 저녁 TOP 3가 같이 쓴다.
+class CookDoneView extends StatelessWidget {
+  const CookDoneView({super.key, required this.menuName, required this.onBack, this.afterCook});
+  final String menuName;
+  final VoidCallback onBack;
+  final WidgetBuilder? afterCook;
+
+  @override
+  Widget build(BuildContext context) {
+    final after = afterCook?.call(context);
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: ListView(
+                  children: [
+                    const SizedBox(height: 24),
+                    Center(child: WobblePlate(child: Plate(paletteFor(menuName), size: after == null ? 220 : 180))),
+                    const SizedBox(height: 24),
+                    Text('요리 완료!', textAlign: TextAlign.center, style: T.s(34, 41, w: FontWeight.w800, c: _ink, ls: -1)),
+                    const SizedBox(height: 8),
+                    Text('맛있게 드세요!', textAlign: TextAlign.center, style: T.s(19, 26, w: FontWeight.w700, c: _ink)),
+                    if (after != null) ...[const SizedBox(height: 28), after],
+                  ],
                 ),
-                _button('레시피로 돌아가기', onTap: _backToRecipe, height: 62, radius: 31, color: _ink, size: 19),
-              ],
-            ),
+              ),
+              if (after == null)
+                Btn('레시피로 돌아가기', onTap: onBack, height: 62, radius: 31, color: _ink, fontSize: 19)
+              else
+                TextButton(onPressed: onBack, child: Text('레시피로 돌아가기', style: T.s(15, 22, w: FontWeight.w600, c: C.mute))),
+            ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 완료한 음식 그림을 살짝 좌우로 흔든다(동작 줄이기 설정이면 멈춘다).
+class WobblePlate extends StatefulWidget {
+  const WobblePlate({super.key, required this.child});
+  final Widget child;
+  @override
+  State<WobblePlate> createState() => _WobblePlateState();
+}
+
+class _WobblePlateState extends State<WobblePlate> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.stop();
+    } else if (!_c.isAnimating) {
+      unawaited(_c.repeat());
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _c,
+        // 한 번 흔들고(좌→우→가운데) 잠깐 쉬었다가 다시 흔든다. 최대 약 6도.
+        builder: (_, child) {
+          final t = _c.value;
+          final a = t < .5 ? math.sin(t / .5 * 2 * math.pi) * (1 - t) : 0.0;
+          return Transform.rotate(angle: a * 0.1, child: child);
+        },
+        child: widget.child,
       );
 }
 

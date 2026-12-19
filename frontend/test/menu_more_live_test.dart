@@ -17,7 +17,7 @@ http.Response _json(Object body, [int status = 200]) =>
     http.Response.bytes(utf8.encode(jsonEncode(body)), status, headers: {'content-type': 'application/json'});
 
 Map<String, Object?> _menu(String id, String name, String course,
-        {String status = 'not_confirmed', String split = 'together', List<String> needs = const [], bool keep = false, String method = '조림'}) =>
+        {String status = 'not_confirmed', String split = 'together', List<String> needs = const [], bool keep = false, String method = '조림', String? role}) =>
     {
       'menu_id': id,
       'version': 3,
@@ -28,7 +28,7 @@ Map<String, Object?> _menu(String id, String name, String course,
       'time_measured': false,
       'child_split': split,
       'course': course,
-      'role': course,
+      'role': role ?? course,
       'cooking_method': method,
       'main_ingredient': '달걀·두부',
       'keep': keep,
@@ -39,13 +39,14 @@ Map<String, Object?> _menu(String id, String name, String course,
 
 final _menus = [
   _menu('M1', '두부조림', 'main', status: 'confirmed'),
-  _menu('M2', '닭고기 채소볶음', 'main', split: 'split'),
+  _menu('M2', '닭고기 채소볶음', 'main', split: 'split', method: '볶음'),
   _menu('M3', '간장 불고기', 'main', needs: ['label_unconfirmed']),
-  _menu('M4', '제육덮밥', 'main', split: 'pending'),
+  _menu('M4', '제육덮밥', 'main', split: 'pending', role: 'one_dish'),
   _menu('S1', '시금치나물', 'side', keep: true),
   _menu('S2', '애호박볶음', 'side'),
-  // 서버는 찌개를 사이드로 분류한다(#339). 메인 탭의 찌개·전골은 0개(#456)
-  _menu('S3', '된장찌개', 'side', method: '찌개·전골'),
+  // 서버는 찌개를 사이드 코스·국 종류로 둔다(#339). 분류 탭에서는 국·탕·찌개·전골(#456)
+  _menu('S3', '된장찌개', 'side', method: '찌개·전골', role: 'soup'),
+  _menu('S4', '배추김치', 'side', method: '기타', role: 'kimchi'),
 ];
 
 Map<String, Object?> _detail(String id) {
@@ -138,7 +139,7 @@ class _Server {
     if (req.method == 'GET' && path.endsWith('/households/H/menus')) {
       final q = req.url.queryParametersAll;
       lists.add(q);
-      if (legacy && q.keys.any((k) => const ['course', 'cooking_method', 'main_ingredient', 'keep'].contains(k))) {
+      if (legacy && q.keys.any((k) => const ['course', 'category', 'cooking_method', 'main_ingredient', 'keep'].contains(k))) {
         return _json({
           'error': {'code': 'VALIDATION_ERROR', 'message': null},
         }, 422);
@@ -146,12 +147,15 @@ class _Server {
       if (listFails) return _json({'error': {'code': 'INTERNAL', 'message': null}}, 500);
       if (listStatus != 'ok') return _json({'status': listStatus, 'total': 0, 'next_offset': null, 'catalog_scope': 'reviewed', 'items': []});
       final course = q['course']?.first;
+      final category = q['category']?.first;
+      final roles = category == 'side' ? const ['side', 'kimchi'] : [?category];
       final keep = q['keep']?.first == 'true';
       final methods = q['cooking_method'];
       final text = q['q']?.first;
       final items = [
         for (final m in _menus)
           if ((course == null || m['course'] == course) &&
+              (category == null || roles.contains(m['role'])) &&
               (!keep || m['keep'] == true) &&
               (methods == null || methods.contains(m['cooking_method'])) &&
               (text == null || '${m['name']}'.contains(text)))
@@ -249,20 +253,31 @@ void main() {
     expect(tester.getBottomLeft(notice).dy, lessThan(tester.getTopLeft(find.text('요리 시작')).dy));
   });
 
-  _t('메인 탭은 course=main으로 받고, 아이 몫 판정 전 메뉴는 숨기며 가족 확인 메뉴를 위에 둔다', (tester) async {
+  _t('처음엔 전체(분류 없이)로 받고, 메인 요리 탭은 category=main으로 받으며 아이 몫 판정 전 메뉴는 숨긴다(#456)', (tester) async {
     final (server, _) = await _pump(tester);
-    expect(server.lists.single['course'], ['main']);
+    expect(server.lists.single.containsKey('category'), isFalse);
+    expect(server.lists.single.containsKey('course'), isFalse);
+    expect(find.text('배추김치'), findsOneWidget);
+    await _tap(tester, find.text('메인 요리').first);
+    expect(server.lists.last['category'], ['main']);
     expect(find.text('서버'), findsOneWidget);
     expect(find.textContaining('확인한 메뉴'), findsOneWidget);
     expect(find.text('두부조림'), findsOneWidget);
     expect(find.text('제육덮밥'), findsNothing);
-    expect(find.text('4개 메뉴 · 아이 몫 분리 판정 전 1개는 숨겼어요'), findsOneWidget);
+    expect(find.text('3개 메뉴'), findsOneWidget, reason: '제육덮밥은 한 끼 요리');
     expect(_cardBtn('두부조림', '담기'), findsOneWidget);
     expect(_cardBtn('간장 불고기', '검수'), findsOneWidget);
 
-    await _tap(tester, find.text('사이드').first);
-    expect(server.lists.last['course'], ['side']);
+    await _tap(tester, find.text('국·탕·찌개·전골').first);
+    expect(server.lists.last['category'], ['soup']);
+    expect(find.text('된장찌개'), findsOneWidget);
+    expect(find.text('시금치나물'), findsNothing);
+
+    await _tap(tester, find.text('반찬').first);
+    expect(server.lists.last['category'], ['side']);
     expect(find.text('시금치나물'), findsOneWidget);
+    expect(find.text('배추김치'), findsOneWidget, reason: '김치는 반찬');
+    expect(find.text('된장찌개'), findsNothing);
     await _tap(tester, find.text('미리 만들어 두는 반찬'));
     expect(server.lists.last['keep'], ['true']);
     expect(find.text('애호박볶음'), findsNothing);
@@ -273,7 +288,7 @@ void main() {
     await _tap(tester, _cardBtn('닭고기 채소볶음', '검수'));
     expect(server.details, ['M2']);
     expect(find.text('200~250g'), findsOneWidget);
-    expect(find.text('간장'), findsOneWidget);
+    expect(find.text('간장 약 2작은술'), findsOneWidget);
     // 상세 API의 검수 단계를 번호 순서대로 보여 준다(#398)
     expect(find.text('1. 닭고기를 먼저 볶는다'), findsOneWidget);
     expect(find.text('2. 채소를 넣고 간장으로 볶는다'), findsOneWidget);
@@ -320,57 +335,52 @@ void main() {
     expect(find.text('서버 연동'), findsOneWidget);
   });
 
-  _t('메인 탭에 찌개·전골이 없으면 사이드 탭으로 안내하고, 검색어·조리법을 그대로 들고 옮긴다(#456)', (tester) async {
+  _t('분류 탭에서 조건으로만 비었으면 전체로 안내하고, 검색어·조리법을 그대로 들고 옮긴다(#456)', (tester) async {
     final (server, store) = await _pump(tester);
-    await _tap(tester, find.text('찌개·전골'));
-    expect(server.lists.last['course'], ['main']);
-    expect(find.text('사이드 탭에서 찌개·전골을 찾아볼 수 있어요'), findsOneWidget);
+    await _tap(tester, find.text('반찬').first);
+    await _tap(tester, find.text('볶음'));
+    await tester.enterText(find.byType(TextField), '닭고기');
+    await _frames(tester);
+    expect(server.lists.last['category'], ['side']);
+    expect(find.text('전체에서도 찾아볼 수 있어요'), findsOneWidget);
     expect(find.text('다시 불러오기'), findsNothing);
 
-    await _tap(tester, find.text('사이드 탭에서 찾기'));
-    expect(store.tab, 'side');
-    expect(store.method, '찌개·전골');
-    expect(server.lists.last['course'], ['side']);
-    expect(server.lists.last['cooking_method'], ['찌개·전골']);
-    expect(find.text('된장찌개'), findsOneWidget);
-    expect(find.text('사이드 탭에서 찌개·전골을 찾아볼 수 있어요'), findsNothing);
+    await _tap(tester, find.text('전체에서 찾기'));
+    expect(store.tab, 'all');
+    expect(store.method, '볶음');
+    expect(store.query, '닭고기');
+    expect(server.lists.last.containsKey('category'), isFalse);
+    expect(server.lists.last['cooking_method'], ['볶음']);
+    expect(server.lists.last['q'], ['닭고기']);
+    expect(find.text('닭고기 채소볶음'), findsOneWidget);
+    expect(find.text('전체에서도 찾아볼 수 있어요'), findsNothing);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '닭고기', reason: '검색칸 글자도 남는다');
   });
 
-  _t('알레르기 미입력·서버 오류로 비었으면 사이드 탭 안내 대신 원래 안내와 다시 불러오기를 보인다(#467 리뷰)', (tester) async {
+  _t('알레르기 미입력·서버 오류로 비었으면 전체 안내 대신 원래 안내와 다시 불러오기를 보인다(#467 리뷰)', (tester) async {
     final (server, store) = await _pump(tester);
     server.listStatus = 'allergy_status_missing';
-    await _tap(tester, find.text('찌개·전골'));
+    await _tap(tester, find.text('반찬').first);
+    await _tap(tester, find.text('볶음'));
     expect(find.textContaining('알레르기 정보를 먼저 입력해 주세요'), findsOneWidget);
-    expect(find.textContaining('사이드 탭에서'), findsNothing);
-    expect(find.text('사이드 탭에서 찾기'), findsNothing);
+    expect(find.text('전체에서 찾기'), findsNothing);
 
     server.listStatus = 'ok';
     server.listFails = true;
-    await _tap(tester, find.text('전체'));
+    await _tap(tester, find.text('모든 조리법'));
     expect(find.text('다시 불러오기'), findsOneWidget);
-    expect(find.text('사이드 탭에서 찾기'), findsNothing);
-    expect(store.tab, 'main');
-  });
-
-  _t('검색어만으로 메인 탭이 비었으면 검색어를 유지한 채 사이드 탭으로 옮긴다(#456)', (tester) async {
-    final (server, store) = await _pump(tester);
-    await tester.enterText(find.byType(TextField), '된장');
-    await _frames(tester);
-    expect(find.text('사이드 탭에서도 찾아볼 수 있어요'), findsOneWidget);
-    await _tap(tester, find.text('사이드 탭에서 찾기'));
+    expect(find.text('전체에서 찾기'), findsNothing);
     expect(store.tab, 'side');
-    expect(store.query, '된장');
-    expect(server.lists.last['q'], ['된장']);
-    expect(find.text('된장찌개'), findsOneWidget);
-    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '된장', reason: '검색칸 글자도 남는다');
   });
 
   _t('분류 조건을 모르는 이전 서버(422)면 검색어로만 다시 받고 안내한다', (tester) async {
     final (server, store) = await _pump(tester, legacy: true);
-    expect(server.lists, hasLength(2));
-    expect(server.lists.last.containsKey('course'), isFalse);
+    // 전체는 분류 조건이 없어 이전 서버도 그대로 받는다. 분류 탭을 누르면 422 → 검색어로만 다시 받는다
+    await _tap(tester, find.text('반찬').first);
+    expect(server.lists, hasLength(3));
+    expect(server.lists.last.containsKey('category'), isFalse);
     expect(store.legacy, isTrue);
-    expect(find.text('서버 업데이트 전이라 메인·사이드 구분 없이 모든 메뉴를 보여 드려요'), findsOneWidget);
+    expect(find.text('서버 업데이트 전이라 분류 없이 모든 메뉴를 보여 드려요'), findsOneWidget);
     expect(find.text('시금치나물'), findsOneWidget);
     expect(find.text('찌개·전골'), findsNothing);
   });

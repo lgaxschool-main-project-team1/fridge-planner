@@ -481,6 +481,36 @@
       "name": "양념장",
       "heat": null,
       "reason": "양념장: 레시피마다 재료가 달라 맵기 미확인"
+    },
+    {
+      "ingredient_id": "hr_496e3c14f2",
+      "name": "칠리",
+      "heat": 1,
+      "reason": "맵기를 모르는 칠리"
+    },
+    {
+      "ingredient_id": "hr_0611627cb2",
+      "name": "굵은고춧가루",
+      "heat": 2,
+      "reason": "고춧가루"
+    },
+    {
+      "ingredient_id": "hr_1d0f3778b6",
+      "name": "김칫국물",
+      "heat": 1,
+      "reason": "고춧가루가 든 김치류"
+    },
+    {
+      "ingredient_id": "hr_304c5e2238",
+      "name": "카레",
+      "heat": 1,
+      "reason": "맵기를 모르는 카레"
+    },
+    {
+      "ingredient_id": "hr_49ae5394db",
+      "name": "신김치",
+      "heat": 1,
+      "reason": "고춧가루가 든 김치류"
     }
   ]
 }

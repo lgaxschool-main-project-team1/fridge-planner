@@ -15,7 +15,10 @@ import '../lunch/school_meal_screens.dart';
 import 'allergy_editor.dart';
 import 'docs.dart';
 import 'favorite_menus_screen.dart';
-import 'onboarding_steps.dart' show KidRegisterStep;
+import '../../app/coach_challenge_picker.dart';
+import '../challenge/challenge_screen.dart' show vegOf;
+import 'member_photo.dart';
+import 'onboarding_steps.dart' show KidRegisterStep, MemberAllergyPicker, allergyOffNote;
 
 /// HTML fam() — 내 가족. 실연동은 가족 프로필·동의·가구 API(#208·#214)에 연결한다.
 class FamilyScreen extends StatefulWidget {
@@ -287,7 +290,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [Avatar(p.avatar, size: 36), const SizedBox(width: 10), Expanded(child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.s(17, 22, w: FontWeight.w700)))]),
+          Row(children: [MemberFace(memberId: p.id, kind: p.avatar, size: 36), const SizedBox(width: 10), Expanded(child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.s(17, 22, w: FontWeight.w700)))]),
           const SizedBox(height: 6),
           Text(p.desc, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.s(13, 18, c: C.mute)),
           const SizedBox(height: 6),
@@ -299,7 +302,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
           ),
           const SizedBox(height: 10),
           Row(children: [
-            Expanded(child: _small('정보 수정', parent ? () => m.isDemo ? showToast('시연에서는 저장하지 않아요') : _edit(context, m, p.member!) : null)),
+            Expanded(child: _small('정보 수정', parent ? () => m.isDemo ? showToast('시연에서는 저장하지 않아요') : _edit(context, m, p.member!, avatar: p.avatar) : null)),
             const SizedBox(width: 6),
             Expanded(child: _small('분석', () => m.openAnalysisFor(m.isDemo ? p.avatar : 'all'))),
           ]),
@@ -632,17 +635,23 @@ class _FamilyScreenState extends State<FamilyScreen> {
     if (mounted) setState(() {});
   }
 
-  Future<void> _edit(BuildContext context, AppModel m, ProfileMember mem, {bool isNew = false}) async {
-    await showAppSheet(context, builder: (_) => SessionScope(session: m.session, child: _MemberEditor(member: mem, isNew: isNew)));
+  Future<void> _edit(BuildContext context, AppModel m, ProfileMember mem, {bool isNew = false, String? avatar}) async {
+    final kind = avatar ?? Avatar.kindFor(child: mem.isChild, index: 0);
+    await showAppSheet(
+      context,
+      builder: (_) => AppScope(model: m, child: SessionScope(session: m.session, child: _MemberEditor(member: mem, isNew: isNew, avatar: kind))),
+    );
     if (mounted) setState(() {});
   }
 }
 
 /// 구성원 정보·알레르기 수정(부모만). 목록은 전체 교체이므로 최신 프로필을 바탕으로 한 명만 바꿔 보낸다.
+/// 사진(이 휴대폰에만 저장)·학교/기관(급식 연결)·도전 채소(가족 공통)도 여기서 바꾼다. 이 셋은 '저장하기'와 따로 바로 반영된다.
 class _MemberEditor extends StatefulWidget {
-  const _MemberEditor({required this.member, required this.isNew});
+  const _MemberEditor({required this.member, required this.isNew, required this.avatar});
   final ProfileMember member;
   final bool isNew;
+  final String avatar;
   @override
   State<_MemberEditor> createState() => _MemberEditorState();
 }
@@ -652,7 +661,6 @@ class _MemberEditorState extends State<_MemberEditor> {
   late int? _age = widget.member.age;
   late String? _aff = widget.member.affiliation;
   late AllergyDraft _al;
-  String? _saved;
   bool _busy = false;
   String? _err;
   // 편집 창을 열 때의 알레르기(다른 부모가 그사이 바꿨는지 비교, PR #232 리뷰)
@@ -666,7 +674,6 @@ class _MemberEditorState extends State<_MemberEditor> {
     super.initState();
     final p = SessionScope.read(context).profile!;
     final a = p.allergyOf(widget.member.memberId);
-    _saved = widget.isNew ? null : a.status;
     _opened = ProfileAllergy(a.memberId, a.status, [...a.ingredients]);
     _al = AllergyDraft(a.status, a.ingredients);
   }
@@ -680,6 +687,42 @@ class _MemberEditorState extends State<_MemberEditor> {
     super.dispose();
   }
 
+  Widget _row(String t, String sub, VoidCallback f) => Tap(
+        label: t,
+        onTap: _patched ? null : f,
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: C.subtle, borderRadius: BorderRadius.circular(14)),
+          child: Row(children: [
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t, style: T.t16), Text(sub, style: T.c12m)])),
+            const Ic('chev', size: 18, color: C.disabled),
+          ]),
+        ),
+      );
+
+  /// 학교/기관은 아이별 급식 연결 화면에서 바꾼다(급식 탭의 연결과 같은 저장)
+  Future<void> _openPlace() async {
+    final m = AppScope.read(context);
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => AppScope(model: m, child: MealSourceScreen(childId: widget.member.memberId, childName: widget.member.nickname)),
+    ));
+  }
+
+  /// 도전 채소(가족 공통 1개). 서버 규칙상 2주 도전 중에는 시작한 날·채소가 맞지 않을 때만 바꿀 수 있다.
+  Widget _challenge() {
+    final m = AppScope.of(context);
+    final c = m.challenge;
+    return ListenableBuilder(
+      listenable: c,
+      builder: (context, _) {
+        if (c.active && c.live && !c.canRepick) {
+          return Text('지금 ${vegOf(c, c.vegId!).name} 2주 도전 중이에요. 도전이 끝나면 다음 채소를 고를 수 있어요.', style: T.c13m);
+        }
+        return CoachChallengePicker(model: m);
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = SessionScope.of(context);
@@ -690,7 +733,16 @@ class _MemberEditorState extends State<_MemberEditor> {
         child: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(widget.isNew ? '가족 등록' : '정보 수정', style: T.t22),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
+            // 얼굴 사진 등록은 발표 빌드에서 숨긴다(#487 R5 결정, memberPhotoEnabled)
+            if (memberPhotoEnabled) ...[
+              Row(children: [
+                MemberFaceEditor(memberId: widget.member.memberId, kind: widget.avatar, enabled: !_patched),
+                const SizedBox(width: 14),
+                Expanded(child: Text('사진을 눌러 얼굴을 등록해요.\n사진은 이 휴대폰에만 저장해요.', style: T.c13m)),
+              ]),
+              const SizedBox(height: 16),
+            ],
             TextField(
               controller: _name,
               enabled: !_patched,
@@ -714,10 +766,26 @@ class _MemberEditorState extends State<_MemberEditor> {
                   ChoiceChip(label: Text(e.value), selected: _aff == e.key, showCheckmark: false, onSelected: (_) => setState(() => _aff = e.key)),
               ])),
             ],
-            const SizedBox(height: 16),
-            Text('알레르기 · 부모만 수정할 수 있어요', style: T.s(15, 22, w: FontWeight.w700)),
-            const SizedBox(height: 8),
-            AllergyEditor(draft: _al, enabled: sen, savedStatus: _saved, locked: _patched || _busy, onChanged: () => setState(() => _alEdited = true)),
+            if (child && !widget.isNew) ...[
+              const SizedBox(height: 16),
+              _row('학교 / 기관', '다니는 학교·유치원·어린이집과 급식 연결을 바꿔요', _openPlace),
+              const SizedBox(height: 16),
+              Text('도전 채소 · 가족 공통', style: T.s(15, 22, w: FontWeight.w700)),
+              const SizedBox(height: 8),
+              _challenge(),
+            ],
+            const SizedBox(height: 21),
+            Text.rich(TextSpan(text: '알레르기', style: T.s(16, 22, w: FontWeight.w700), children: [
+              TextSpan(text: ' 부모만 수정할 수 있어요', style: T.s(13, 18, w: FontWeight.w500, c: C.mute)),
+            ])),
+            const SizedBox(height: 12),
+            if (sen)
+              IgnorePointer(
+                ignoring: _patched || _busy,
+                child: MemberAllergyPicker(draft: _al, onChanged: () => setState(() => _alEdited = true)),
+              )
+            else
+              allergyOffNote(),
             if (_err != null) ...[const SizedBox(height: 10), Text(_err!, style: T.s(14, 20, c: C.redDeep))],
           ]),
         ),
@@ -796,7 +864,7 @@ class _MemberEditorState extends State<_MemberEditor> {
             for (final (i, j) in locs) {
               if (i == idx) _al.invalid.add(j);
             }
-            _err = '현재 등록할 수 없는 재료가 있어요. 저장되지 않았어요.';
+            _err = "아직 저장할 수 없는 재료가 있어 저장되지 않았어요. 빨간 재료를 빼고, 그 재료만 알레르기라면 '아직 몰라요'로 두세요.";
           } else if (e.code == 'ALLERGY_CONSENT_REQUIRED') {
             _err = '민감정보(알레르기) 동의가 필요해요.';
           } else {

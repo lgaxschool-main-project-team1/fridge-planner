@@ -14,12 +14,14 @@ from app.api.auth import AuthenticatedUser, get_authenticated_user
 from app.api.errors import api_error, documented_errors
 from app.db.connection import open_mysql
 from app.db.households.favorite_menus import (
+    FavoriteMenuHidden,
     FavoriteMenuVersionConflict,
     read_favorite_menus,
     replace_favorite_menus,
 )
 from app.db.households.profiles import ProfileForbidden, ProfileNotFound
 from app.planning.catalog import is_data_reviewed, load_catalog
+from app.planning.display_fixes import HIDDEN
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1/households/{hid}/favorite-menus", tags=["menus"])
@@ -50,9 +52,16 @@ def _reviewed_menu_ids() -> frozenset[str]:
     catalog = load_catalog(include_imported=True)
     return frozenset(
         menu["combo_id"]
-        # A favorite saved before its duplicate was hidden must not block later saves.
+        # A favorite saved before its menu was hidden must not block later saves; the store
+        # refuses a hidden menu that is not a favorite yet.
         for menu in catalog.published(("candidate", "testing", "verified"), include_duplicates=True)
         if is_data_reviewed(menu)
+    )
+
+
+def _menu_unavailable() -> JSONResponse:
+    return api_error(
+        422, "FAVORITE_MENU_UNAVAILABLE", "검수된 메뉴를 다시 선택해 주세요.", no_store=True
     )
 
 
@@ -115,9 +124,7 @@ def put_favorite_menus(
         return _parent_required()
     try:
         if request.menu_ids and not _reviewed_menu_ids().issuperset(request.menu_ids):
-            return api_error(
-                422, "FAVORITE_MENU_UNAVAILABLE", "검수된 메뉴를 다시 선택해 주세요.", no_store=True
-            )
+            return _menu_unavailable()
         with open_mysql() as connection:
             version, menu_ids = replace_favorite_menus(
                 connection,
@@ -125,10 +132,13 @@ def put_favorite_menus(
                 user_id=user.user_id,
                 expected_version=request.expected_version,
                 menu_ids=request.menu_ids,
+                hidden_ids=HIDDEN,
             )
         result = FavoriteMenus(version=version, menu_ids=menu_ids)
     except ProfileNotFound:
         return _household_not_found()
+    except FavoriteMenuHidden:
+        return _menu_unavailable()
     except ProfileForbidden:
         return _parent_required()
     except FavoriteMenuVersionConflict:

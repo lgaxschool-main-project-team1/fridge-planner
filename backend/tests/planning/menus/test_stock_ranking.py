@@ -120,6 +120,56 @@ def test_family_then_share_before_top_three():
     assert ids(_stock_order(items, set(), {})[:3]) == ["two-thirds", "half", "half-more-unknown"]
 
 
+# --- yesterday's dinner (#464, R5 2026-12-18) ---
+
+
+@pytest.mark.parametrize("stock", [None, "C007_ready"])
+def test_yesterday_only_fills_an_empty_place(two_menus, stock):
+    # C007 is the better stock match and a favorite, yet yesterday's dinner goes last.
+    fridge_rows = fridge(*C007_ROWS) if stock else None
+    items = rank(two_menus, fridge_rows, favorite_menu_ids=["C007"], yesterday_menu_ids=["C007"])[
+        "candidates"
+    ]
+    assert ids(items) == ["C001", "C007"]
+    if stock:
+        assert items[1]["stock_tier"] > items[0]["stock_tier"]
+
+
+def test_yesterday_alone_is_still_offered(two_menus):
+    # No other candidate: yesterday's dinner fills the place rather than leaving none.
+    items = rank(two_menus, yesterday_menu_ids=["C001", "C007"])["candidates"]
+    assert ids(items) == ["C001", "C007"]
+
+
+def test_yesterday_stays_out_of_the_top_three_and_after_family_resort():
+    from app.planning.menu_tools import _stock_order
+
+    def candidate(name, have, confirmed=True):
+        return {
+            "menu_id": name,
+            "family_confirmed": confirmed,
+            "is_new": True,
+            "stock": {"have": list(range(have)), "unknown": list(range(4 - have)), "missing": []},
+        }
+
+    items = [
+        candidate("yesterday", 4),
+        candidate("a", 3),
+        candidate("b", 2),
+        candidate("unconfirmed", 1, False),
+        candidate("c", 1),
+    ]
+    top = _stock_order(items, set(), {}, frozenset({"yesterday"}))[:3]
+    assert ids(top) == ["a", "b", "c"]
+    tiers = {item["menu_id"]: item["stock_tier"] for item in items}
+    assert tiers["yesterday"] > max(v for k, v in tiers.items() if k != "yesterday")
+
+
+def test_without_yesterday_nothing_changes(two_menus):
+    stock = fridge(*C007_ROWS)
+    assert rank(two_menus, stock, yesterday_menu_ids=[]) == rank(two_menus, stock)
+
+
 def test_bonus_with_the_score_order(two_menus):
     result = rank(two_menus, fridge(*C007_ROWS), score_version=SCORE_VERSION)
     assert ids(result["candidates"])[0] == "C007"

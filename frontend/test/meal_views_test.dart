@@ -226,6 +226,53 @@ void main() {
       expect(calls, 3);
     });
 
+    test('접시 사진을 올린 뒤에는 달력 칸에 사진이 보일 때까지만 몇 번 더 받는다', () async {
+      var calls = 0;
+      String? image;
+      final v = MealViews(
+        fetchPlate: (child, month) async {
+          calls++;
+          return PlateCalendar(childId: 'c1', month: month, days: [PlateDay(date: '$month-18', status: 'tasted', imageId: image)]);
+        },
+        fetchBalance: (child, ws) => throw UnimplementedError(),
+      );
+      addTearDown(v.dispose);
+      // 달력 화면이 보이는 동안처럼, 알림이 오면 다시 ensure한다
+      v.addListener(() => v.ensurePlate('c1', '2026-12'));
+      v.ensurePlate('c1', '2026-12');
+      await pumpEventQueue();
+      expect(calls, 1);
+      const tick = Duration(milliseconds: 40);
+      v.refreshForPlatePhoto('c1', '2026-12-18', every: tick, times: 50);
+      await Future<void>.delayed(tick * 2.5);
+      expect(calls, greaterThanOrEqualTo(2), reason: '사진이 정리되기 전에는 다시 받는다');
+      image = 'img-1'; // 서버의 사진 정리가 끝남
+      await Future<void>.delayed(tick * 2);
+      expect(v.plate('c1', '2026-12')!.day('2026-12-18')!.hasPhoto, isTrue);
+      final after = calls;
+      await Future<void>.delayed(tick * 6);
+      expect(calls, after, reason: '사진이 보이면 그만 받는다');
+    });
+
+    test('접시 사진을 기다리는 것도 정해진 횟수가 지나면 멈춘다', () async {
+      var calls = 0;
+      final v = MealViews(
+        fetchPlate: (child, month) async {
+          calls++;
+          return PlateCalendar(childId: 'c1', month: month, days: const []);
+        },
+        fetchBalance: (child, ws) => throw UnimplementedError(),
+      );
+      addTearDown(v.dispose);
+      v.addListener(() => v.ensurePlate('c1', '2026-12'));
+      v.ensurePlate('c1', '2026-12');
+      await pumpEventQueue();
+      const tick = Duration(milliseconds: 20);
+      v.refreshForPlatePhoto('c1', '2026-12-18', every: tick, times: 3);
+      await Future<void>.delayed(tick * 12);
+      expect(calls, 1 + 3);
+    });
+
     test('아이·주가 다르면 따로 받는다', () async {
       final asked = <String>[];
       final v = MealViews(

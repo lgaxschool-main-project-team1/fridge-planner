@@ -22,7 +22,7 @@ from app.planning.catalog import (
 from app.planning.child_split import STATUSES as CHILD_SPLIT_STATUSES
 from app.planning.child_split import child_split_status
 from app.planning.conditions import ProductFacts, _product_facts, parse
-from app.planning.display_fixes import DUPLICATES
+from app.planning.display_fixes import HIDDEN
 from app.planning.measures import household_reading
 from app.planning.menu_class import (
     COOK_METHODS,
@@ -235,15 +235,22 @@ def _stock_priority(item):
     return -_stock_share(item), len(stock["missing"]), len(stock["unknown"])
 
 
-def _stock_order(eligible, recent, ingredients):
-    """Apply preference slots only within equal family and stock groups (#459)."""
+def _stock_order(eligible, recent, ingredients, yesterday=frozenset()):
+    """Apply preference slots only within equal family and stock groups (#459).
+
+    Yesterday's dinner (#464) comes after every other menu whatever its stock, and its
+    ``stock_tier`` is above all the others'. The graph keeps it last by sorting on
+    yesterday first (R2 #475), since its family re-sort would otherwise lift it.
+    """
     priorities = sorted({_stock_priority(item) for item in eligible})
     tiers = {priority: i for i, priority in enumerate(priorities)}
     for item in eligible:
-        item["stock_tier"] = tiers[_stock_priority(item)]
+        item["stock_tier"] = tiers[_stock_priority(item)] + (
+            len(priorities) if item["menu_id"] in yesterday else 0
+        )
 
     def key(item):
-        return not item["family_confirmed"], item["stock_tier"]
+        return item["menu_id"] in yesterday, not item["family_confirmed"], item["stock_tier"]
 
     eligible.sort(key=key)
     selected = []
@@ -368,6 +375,7 @@ class R3MenuTools:
         stock: Iterable[Mapping[str, Any]] | None = None,
         stock_mode: str = "bonus",
         unavailable_ingredient_ids: Iterable[str] = (),
+        yesterday_menu_ids: Iterable[str] = (),
     ) -> dict[str, Any]:
         """Return latest reviewed menu candidates before asking for photos.
 
@@ -409,6 +417,11 @@ class R3MenuTools:
         using one is rejected (``ingredient_unavailable``), but unlike
         ``excluded_ingredient_ids`` they are not family exclusions, so they alone never
         make product labels necessary.
+
+        ``yesterday_menu_ids`` (#464, R5 2026-12-18: the day before only) are the menus
+        of yesterday's confirmed dinner. Whatever their stock or preference, they only
+        fill places the other candidates leave empty; with ``stock`` they get a
+        ``stock_tier`` above every other candidate's.
         """
         if score_version is not None and score_version != SCORE_VERSION:
             raise ValueError(f"unsupported score_version {score_version!r}")
@@ -423,6 +436,7 @@ class R3MenuTools:
         if fridge is not None and not any(v is not None for v in fridge.values()):
             fridge = None  # nothing confirmed either way: keep today's order (#351 R5)
         recent_list = list(recent_menu_ids)
+        yesterday = frozenset(yesterday_menu_ids)
         favorites, recent, tried, shown = (
             set(favorite_menu_ids),
             set(recent_list),
@@ -504,11 +518,14 @@ class R3MenuTools:
             )
             eligible = [item for item in eligible if not _stock_gap(item)]
         if fridge is not None and stock_mode == "bonus":
-            selected = _stock_order(eligible, recent, self.catalog.ingredients)
+            selected = _stock_order(eligible, recent, self.catalog.ingredients, yesterday)
         else:
             # #392: without stock priority, preserve family order inside each slot.
             eligible.sort(key=lambda item: not item["family_confirmed"])
-            selected = _slot_order(eligible, recent)
+            # #464: yesterday's dinner only fills places the others leave empty.
+            selected = _slot_order(
+                [item for item in eligible if item["menu_id"] not in yesterday], recent
+            ) + _slot_order([item for item in eligible if item["menu_id"] in yesterday], recent)
         result = {
             "candidates": selected[:CANDIDATE_LIMIT],
             "rejected": rejected,
@@ -751,7 +768,7 @@ class R3MenuTools:
         result.update(_served(combo, cond))
         result["child_tip"] = _child_tip(combo) if cond.servings["children"] else None
         amounts = merge_amounts(
-            active_rows(combo, cond), cond.servings, combo.get("recipe_servings")
+            active_rows(combo, cond), cond.servings, combo.get("recipe_servings"), combo=combo
         )
         presence_by_id = _presence_index(presence)
         missing = {
@@ -1019,7 +1036,10 @@ class R3MenuTools:
                     "need_max": row["max"],
                 }
                 for row in merge_amounts(
-                    active_rows(combo, cond), cond.servings, combo.get("recipe_servings")
+                    active_rows(combo, cond),
+                    cond.servings,
+                    combo.get("recipe_servings"),
+                    combo=combo,
                 )
                 if row["ingredient_id"] in missing
             ]
@@ -1432,7 +1452,7 @@ class R3MenuTools:
             return {**result, "status": "main_not_found"}
         basket = {main_menu_id, *basket_menu_ids}
         filled = {_side_place(menus[m]) for m in basket if m in menus}
-        skip = basket | set(rejected_menu_ids) | DUPLICATES.keys()
+        skip = basket | set(rejected_menu_ids) | HIDDEN
         favorites = set(favorite_menu_ids)
         vegetable = ((conditions.get("challenge") or {}).get("vegetable") or "").strip()
         facts = main["menu_class"]
@@ -1552,7 +1572,7 @@ class R3MenuTools:
             )
         forms = vegetable_forms(combo)
         ingredients = []
-        for row in merge_amounts(rows, cond.servings, combo.get("recipe_servings")):
+        for row in merge_amounts(rows, cond.servings, combo.get("recipe_servings"), combo=combo):
             ingredient_id = row["ingredient_id"]
             codes = codes_by_ingredient[ingredient_id]
             ingredients.append(
@@ -1564,10 +1584,9 @@ class R3MenuTools:
                     if row["min"] is None
                     else {"min": row["min"], "max": row["max"]},
                     "amount_basis": row.get("amount_basis"),
-                    # Kitchen wording for grams (약 2½작은술 (12g)); display only.
-                    "display_amount": household_reading(
-                        row["name"], row["unit"], row["min"], row["max"]
-                    ),
+                    # Kitchen wording for grams (약 2작은술 반 (12g)); display only.
+                    "display_amount": row.get("reading")
+                    or household_reading(row["name"], row["unit"], row["min"], row["max"]),
                     "pantry": ingredient_id in PANTRY,
                     "allergen_ingredients": (
                         None

@@ -104,24 +104,30 @@ class _MenuMoreScreenState extends State<MenuMoreScreen> {
     ),
   );
 
+  // 검색 분류 탭(#456): 전체 / 한 끼 요리 / 메인 요리 / 국·탕·찌개·전골 / 반찬. 옆으로 밀어서 본다.
   Widget _tabs() {
-    final nMain = s.basketItems.where((x) => x.isMain).length;
-    final nSide = s.basket.length - nMain;
+    final basket = s.basketItems;
     return Container(
       decoration: const BoxDecoration(
         border: Border(bottom: BorderSide(color: C.border)),
       ),
-      child: Row(
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Row(
         children: [
-          for (final (k, t, n) in [('main', '메인', nMain), ('side', '사이드', nSide)])
-            Expanded(
-              child: Tap(
+          for (final (k, t) in moreTabs)
+            Builder(builder: (_) {
+              // 바구니에 담은 메뉴 수(전체 탭에는 표시하지 않는다)
+              final n = k == 'all' ? 0 : basket.where((x) => x.category == k).length;
+              return Tap(
                 label: t,
                 selected: s.tab == k,
                 onTap: () => _setTab(k),
                 child: Container(
                   height: 48,
                   alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
                     border: Border(bottom: BorderSide(color: s.tab == k ? C.ink : Colors.transparent, width: 2)),
                   ),
@@ -136,9 +142,10 @@ class _MenuMoreScreenState extends State<MenuMoreScreen> {
                     ],
                   ),
                 ),
-              ),
-            ),
+              );
+            }),
         ],
+        ),
       ),
     );
   }
@@ -160,7 +167,7 @@ class _MenuMoreScreenState extends State<MenuMoreScreen> {
   );
 
   Widget _search() {
-    final tabName = s.tab == 'main' ? '메인' : '사이드';
+    final tabName = moreTabName(s.tab);
     return Container(
       height: 48,
       padding: const EdgeInsets.only(left: 14, right: 6),
@@ -232,7 +239,7 @@ class _MenuMoreScreenState extends State<MenuMoreScreen> {
     child: Row(
       children: [
         for (final v in <String?>[null, ...s.methods]) ...[
-          _pill(v ?? '전체', s.method == v, () => s.toggleMethod(v)),
+          _pill(v ?? '모든 조리법', s.method == v, () => s.toggleMethod(v)),
           const SizedBox(width: 8),
         ],
       ],
@@ -244,7 +251,7 @@ class _MenuMoreScreenState extends State<MenuMoreScreen> {
   Widget _filterBar() {
     final groups = s.filterGroups;
     final n = s.filterCount;
-    final tabName = s.tab == 'main' ? '메인' : '사이드';
+    final tabName = moreTabName(s.tab);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -401,7 +408,7 @@ class _MenuMoreScreenState extends State<MenuMoreScreen> {
 
   /// 필터 시트. [only]가 있으면 그 묶음만, 없으면 전체 묶음을 보인다. 고르는 즉시 목록에 반영된다.
   void _openFilterSheet([String? only]) {
-    final tabName = s.tab == 'main' ? '메인' : '사이드';
+    final tabName = moreTabName(s.tab);
     showAppSheet<void>(
       context,
       builder: (ctx) => ListenableBuilder(
@@ -469,14 +476,14 @@ class _MenuMoreScreenState extends State<MenuMoreScreen> {
               ? const Center(child: SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 2.4)))
               : Text(s.emptyText, textAlign: TextAlign.center, style: T.c13m),
         ),
-        if (s.sideHint case final hint?) ...[
+        if (s.allHint case final hint?) ...[
           Padding(
             padding: const EdgeInsets.only(top: 16),
             child: Text(hint, textAlign: TextAlign.center, style: T.s(15, 22, w: FontWeight.w600)),
           ),
           Padding(
             padding: const EdgeInsets.only(top: 10),
-            child: Center(child: _smallBtn('사이드 탭에서 찾기', _Sb.primary, () => s.moveTab('side'))),
+            child: Center(child: _smallBtn('전체에서 찾기', _Sb.primary, () => s.moveTab('all'))),
           ),
         ] else if (s.live && !s.loading)
           Padding(
@@ -1153,8 +1160,12 @@ class MoreCookScreen extends StatefulWidget {
     this.readAloud = const bool.fromEnvironment('ONEEAT_RECIPE_READ_ALOUD'),
     this.voiceCommands = const bool.fromEnvironment('ONEEAT_RECIPE_VOICE_COMMANDS'),
     this.serverVoice = const bool.fromEnvironment('ONEEAT_RECIPE_SERVER_VOICE'),
+    this.afterCook,
   });
   final MenuMoreStore store;
+
+  /// 요리 완료 화면 아래에 붙일 내용(오늘 저녁 TOP 3에서 승인한 계획의 식후 기록 안내)
+  final WidgetBuilder? afterCook;
   final bool readAloud;
   final bool voiceCommands;
   final bool serverVoice;
@@ -1288,6 +1299,7 @@ class _MoreCookScreenState extends State<MoreCookScreen> {
         serverVoice: widget.serverVoice,
         visible: _visible,
         menuTabs: items.length > 1 ? _menuTabs(items) : null,
+        afterCook: widget.afterCook,
       );
     }
     final last = i == items.length - 1;
@@ -1342,7 +1354,7 @@ class _MoreCookScreenState extends State<MoreCookScreen> {
                           Wrap(
                             spacing: 6,
                             runSpacing: 6,
-                            children: [for (final g in ings) MoreChip(g.amount == null ? g.name : '${g.name} ${g.amount}')],
+                            children: [for (final g in ings) MoreChip(g.label)],
                           ),
                           if (pantry.isNotEmpty) ...[
                             const SizedBox(height: 8),
@@ -1351,7 +1363,7 @@ class _MoreCookScreenState extends State<MoreCookScreen> {
                             Wrap(
                               spacing: 6,
                               runSpacing: 6,
-                              children: [for (final g in pantry) MoreChip(g.name, bg: C.beige, fg: C.mute)],
+                              children: [for (final g in pantry) MoreChip(g.label, bg: C.beige, fg: C.mute)],
                             ),
                           ],
                         ],
@@ -1375,6 +1387,13 @@ class _MoreCookScreenState extends State<MoreCookScreen> {
                 onTap: () {
                   if (!last) {
                     _go(i + 1);
+                    return;
+                  }
+                  // 승인한 오늘 저녁이면 음성 모드와 같은 완료 화면(식후 기록 안내)을 보여 준다
+                  if (widget.afterCook != null) {
+                    Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (ctx) => CookDoneView(menuName: x.name, afterCook: widget.afterCook, onBack: () => Navigator.of(ctx).pop()),
+                    ));
                     return;
                   }
                   Navigator.of(context).popUntil((r) => r.isFirst);
@@ -1634,7 +1653,7 @@ class _LiveRecipeState extends State<LiveRecipe> {
             Wrap(
               spacing: 6,
               runSpacing: 6,
-              children: [for (final g in pantry) MoreChip(g.check.isEmpty ? g.name : '${g.name} · ${g.check.join('·')} 확인', bg: C.beige, fg: C.mute)],
+              children: [for (final g in pantry) MoreChip(g.check.isEmpty ? g.label : '${g.label} · ${g.check.join('·')} 확인', bg: C.beige, fg: C.mute)],
             ),
           ],
           Padding(

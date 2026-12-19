@@ -4,6 +4,11 @@ import 'package:mobile/features/menu_more/recipe_voice_parser.dart';
 RecipeCommandKind? _kind(String said) => parseRecipeCommand(said)?.kind;
 
 void main() {
+  test('생활 단위와 분수를 자연스럽게 읽는다', () {
+    expect(spokenText('설탕 2큰술 반, 간장 1½작은술, 양파 1/4개, 두부 ½모, 달걀 2개'),
+        '설탕 두 큰술 반, 간장 한 작은술 반, 양파 사분의 일 개, 두부 반 모, 달걀 두 개');
+    expect(spokenText('12개월, 1.5개, 100g'), '12개월, 1.5개, 100g');
+  });
   test('화면의 숫자 단계는 한자어 숫자로 읽는다', () {
     expect([for (final n in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 20, 21]) sinoNumber(n)],
         ['일', '이', '삼', '사', '오', '육', '칠', '팔', '구', '십', '십일', '이십', '이십일']);
@@ -58,5 +63,15 @@ void main() {
     expect(looksLikeEcho('고등어', spoken), isTrue);
     expect(looksLikeEcho('그만', spoken), isFalse);
     expect(looksLikeEcho('1단계 읽어줘', spoken), isFalse);
+  });
+
+  test('읽는 도중 스피커 소리와 섞여 들어온 말에서 앱이 읽은 낱말을 빼고 명령만 남긴다', () {
+    final spoken = normalizeSpeech(spokenText(stepSentence(0, '고등어 물기를 닦고 소금을 살짝 뿌려요')));
+    expect(withoutEcho('물기를 닦고 소금을 멈춰', spoken), '멈춰');
+    expect(parseRecipeCommand(withoutEcho('물기를 닦고 소금을 멈춰', spoken))!.kind, RecipeCommandKind.stop);
+    expect(parseRecipeCommand(withoutEcho('고등어 물기를 그만', spoken))!.kind, RecipeCommandKind.stop);
+    expect(parseRecipeCommand(withoutEcho('소금을 살짝 다음', spoken))!.kind, RecipeCommandKind.next);
+    expect(parseRecipeCommand(withoutEcho('닦고 이전', spoken))!.kind, RecipeCommandKind.prev);
+    expect(withoutEcho('고등어 물기를 닦고', spoken), '', reason: '앱 목소리만 들리면 남는 말이 없다');
   });
 }

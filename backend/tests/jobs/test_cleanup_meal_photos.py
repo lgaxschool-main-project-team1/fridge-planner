@@ -7,6 +7,32 @@ from app.db import school_meals
 from app.jobs import cleanup_meal_photos as cleanup
 
 
+@pytest.mark.parametrize("fails", [False, True])
+def test_completed_plate_cleanup_is_scoped_and_retries_on_failure(monkeypatch, fails):
+    identity = (str(uuid4()), str(uuid4()), str(uuid4()))
+    crop = '{"x":0.1,"y":0.1,"width":0.8,"height":0.8}'
+    connection, s3 = Mock(), Mock()
+    cursor = connection.cursor.return_value
+    cursor.fetchall.return_value = [(*identity, crop, "plate_after")]
+    cursor.rowcount = 1
+    finalize = Mock(return_value={"status": "finalized"}, side_effect=OSError if fails else None)
+    monkeypatch.setattr(cleanup, "finalize_plate_image", finalize)
+    monkeypatch.setattr(cleanup, "immediate_photo_s3_client", Mock(return_value=s3))
+    monkeypatch.setattr(cleanup, "photo_s3_client", Mock(side_effect=AssertionError))
+
+    result = cleanup.cleanup_meal_photos(
+        connection, bucket="photos", limit=1, completed_plate_job=identity[:2]
+    )
+
+    assert result == ((0, 1) if fails else (1, 0))
+    assert cursor.execute.call_args_list == [
+        call(cleanup._PENDING_PLATE_JOB, (*identity[:2], 1)),
+        call(cleanup._CLAIM, identity),
+        call(cleanup._DEFER if fails else cleanup._REMOVE, identity),
+    ]
+    finalize.assert_called_once()
+
+
 @pytest.mark.parametrize("raw_crop", [None, '{"width": -1}'])
 def test_missing_or_invalid_crop_uses_no_crop(monkeypatch, caplog, raw_crop):
     identity = ("job", str(uuid4()), str(uuid4()))
@@ -22,6 +48,7 @@ def test_missing_or_invalid_crop_uses_no_crop(monkeypatch, caplog, raw_crop):
     assert ("Invalid meal photo crop" in caplog.text) is (raw_crop is not None)
     assert cursor.execute.call_args_list == [
         call(cleanup._PENDING, (1,)),
+        call(cleanup._CLAIM, identity),
         call(cleanup._REMOVE, identity),
     ]
 
@@ -39,8 +66,28 @@ def test_failed_request_is_deferred_and_only_selected_batch_is_attempted(monkeyp
     finalize.assert_called_once()
     assert cursor.execute.call_args_list == [
         call(cleanup._PENDING, (1,)),
+        call(cleanup._CLAIM, identity),
         call(cleanup._DEFER, identity),
     ]
+
+
+def test_request_held_by_another_runner_is_skipped(monkeypatch):
+    """The timer and an immediate API run must not process the same photo at once."""
+    identity = ("job", str(uuid4()), str(uuid4()))
+    connection = Mock()
+    cursor = connection.cursor.return_value
+    cursor.fetchall.return_value = [(*identity, None, "plate_after")]
+    cursor.rowcount = 0  # the lease update matched nothing
+    finalize = Mock()
+    monkeypatch.setattr(cleanup, "finalize_plate_image", finalize)
+
+    assert cleanup.cleanup_meal_photos(connection, s3=Mock(), bucket="photos") == (0, 0)
+    finalize.assert_not_called()
+    assert cursor.execute.call_args_list == [
+        call(cleanup._PENDING, (50,)),
+        call(cleanup._CLAIM, identity),
+    ]
+    assert "available_at <= UTC_TIMESTAMP(6)" in cleanup._CLAIM
 
 
 def test_already_removed_request_is_not_counted_again(monkeypatch):

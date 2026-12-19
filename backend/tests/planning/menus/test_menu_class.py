@@ -370,6 +370,7 @@ def test_shipped_records_match_the_menus_they_read():
     """A stale record would be ignored silently: fail here instead."""
     records = json.loads(menu_class.MENU_CLASS.read_text("utf-8"))
     raw = json.loads(catalog_module.IMPORTED[0].read_text("utf-8"))
+    raw += json.loads(catalog_module.IMPORTED_HOME[0].read_text("utf-8"))
     hashes = {(c["combo_id"], c["version"]): content_hash(c) for c in raw}
     for record in records:
         key = (record["combo_id"], record["version"])
@@ -399,7 +400,7 @@ def test_only_a_weighed_liquid_keeps_the_weight_basis():
 
 def test_every_shipped_liquid_name_is_listed():
     """A new 딸기우유·아몬드 밀크 must join LIQUIDS (or this list of solids) before it ships."""
-    solids = {"사워크림", "크림치즈"}  # spooned, not poured
+    solids = {"사워크림", "크림치즈", "크림수프"}  # spooned or instant powder, not poured
     looks_liquid = re.compile(r"우유|두유|주스|쥬스|즙|크림|밀크")
     kinds = menu_class.ingredient_kinds()
     catalog = catalog_module.load_catalog(include_imported=True)

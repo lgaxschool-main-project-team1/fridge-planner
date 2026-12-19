@@ -230,18 +230,19 @@ const coachChallengeLaterNote = '도전 채소는 도전 달력 탭에서 언제
 /// 도전 채소 단계 번호(oneEatCoachSteps)
 const coachChallengeStep = 2;
 
-/// 첫 실행 코치마크: 하단 탭 순서(오늘 저녁 → 냉장고 → 도전 달력 → 식단 분석 → 내 가족)로 보여 준다.
-/// 도전 달력에서는 도전 채소를 코치마크 안에서 고르는 필수 단계가 먼저 나온다.
+/// 첫 실행 코치마크: 하단 탭 순서(오늘 저녁 → 냉장고 → 도전 달력 → 식단 분석)로 보여 준다. 내 가족 탭은 안내하지 않는다.
+/// 도전 달력에서는 도전 채소를 고르는 필수 단계가 먼저 나온다: '도전 채소 고르러 가기'를 누르면 도전 달력 탭에서 직접 고른다.
 /// 냉장고 재료 등록은 필수로 막지 않고, 재고가 없으면 냉장고 탭 위 말풍선으로 권한다.
-/// 도전 채소는 바로 고르거나 '나중에 고를게요'로 미룰 수 있다(도전 달력에서 다시 고름). 끝까지 보면 다시 보이지 않는다.
+/// 도전 채소는 '나중에 고를게요'로 미룰 수 있다(#463·#477 지훈님 결정). 끝까지 보면 다시 보이지 않는다.
 const oneEatCoachSteps = [
   CoachStep(0, '오늘 저녁 추천', '아이 급식과 가족 알레르기, 냉장고 재료, 도전 채소를 참고해 저녁 후보를 최대 3개 추천해요. 마지막 확정은 부모님이 해요.'),
   CoachStep(1, '냉장고 재료 등록', '원잇은 냉장고에 있는 재료를 알아야 저녁을 잘 추천해요. 냉장고 탭 오른쪽 위 \'재고 추가\'에서 재료를 등록해 주세요.'),
-  CoachStep(2, '아이 도전 채소 고르기', '아이가 도전할 채소를 골라 주세요. 2주 동안 저녁 추천에 도전 채소를 넣어 드려요. 지금 정하기 어려우면 나중에 도전 달력에서 골라도 돼요.',
-      required: true, later: '나중에 고를게요'),
-  CoachStep(2, '도전 달력 기록', '아이가 어떤 채소인지 알고 스스로 맛본 날을 부모님이 확인해 아이별 달력에 기록해요. 달력은 사진으로 저장하거나 카카오톡으로 가족·지인에게 공유할 수 있어요.'),
-  CoachStep(3, '식품군 균형 분석', '급식과 확인된 저녁을 모아 식품군 균형을 보여 드려요. 기록된 끼니 기준이에요.'),
-  CoachStep(4, '가족 추가·알레르기 설정', '내 가족 탭에서 가족을 초대하고 보호자 알레르기를 등록해요. 알레르기를 "모름"으로 두면 저녁 승인 전에 한 번 더 확인해요.'),
+  // 도전 채소: 고를 수 있으면 도전 달력 탭의 실제 버튼을 비춰 직접 고르게 하고, '나중에 고를게요'로 미룰 수 있다(#463·#477 지훈님 결정).
+  // 고를 수 없으면(목록 없음·알레르기 모름) 카드에 이유를 보이고 넘어간다.
+  CoachStep(2, '아이 도전 채소 고르기', '아이가 도전할 채소를 골라 주세요. 2주 동안 저녁 추천에 선택한 채소를 넣어드려요! 지금 정하기 어려우면 나중에 도전 달력에서 골라도 돼요.',
+      action: '도전 채소 고르러 가기', hint: '아래 목록에서 채소를 하나 골라 주세요(검색도 돼요)', required: true, later: '나중에 고를게요'),
+  CoachStep(2, '도전 달력 기록', '달력은 사진으로 저장하거나 카톡으로 지인과 공유할 수 있어요.'),
+  CoachStep(3, '식단 분석', '아이별로 이번 주 식품군 균형을 보여 드려요. 급식과 확인된 저녁, 기록된 끼니 기준이에요.'),
 ];
 
 class CoachMarks extends StatefulWidget {
@@ -257,8 +258,18 @@ class CoachMarks extends StatefulWidget {
     this.canAct,
     this.onAction,
     this.content,
+    this.onShow,
+    this.spot,
   });
+
+  /// 필수 단계에서 하단 탭 대신 비출 화면 안 버튼과 그 버튼 안내(예: 도전 달력의 '도전할 채소 고르기').
+  /// 비춘 버튼만 눌러지고, 누르면 화면을 가리지 않는 안내 띠로 바뀐다.
+  /// 비출 버튼이 바뀌면(채소를 고름 → '도전 시작하기') 다시 그 버튼을 비춘다.
+  final (GlobalKey, String)? Function(CoachStep step)? spot;
   final List<GlobalKey> targets;
+
+  /// 단계를 보여 줄 때마다 부른다(그 단계의 탭으로 화면을 옮긴다)
+  final void Function(CoachStep step)? onShow;
   final List<CoachStep> steps;
   final SharedPreferences prefs;
   final VoidCallback onDone;
@@ -287,11 +298,34 @@ class _CoachMarksState extends State<CoachMarks> {
   /// 필수 행동을 하는 중: 화면을 가리지 않고 위쪽 띠만 보여 준다
   var _acting = false;
 
+  /// 지금 화면 안 버튼을 비추고 있는지(그 버튼을 직접 누른다)
+  var _spotted = false;
+
+  /// 안내 띠로 바꿀 때 비추던 버튼(그 뒤 비출 버튼이 바뀌면 다시 비춘다)
+  GlobalKey? _actingKey;
+
+  /// 비출 버튼이 아직 그려지지 않았을 때(목록을 불러오는 중) 기다린 프레임 수
+  var _spotWait = 0;
+
+  /// 단계를 보여 줄 때 이미 끝나 있었는지(탭을 옮기며 다시 불러온 신호로 그 단계를 건너뛰지 않게)
+  var _doneAtShow = false;
+
+  void _show() {
+    final step = widget.steps[_index];
+    _doneAtShow = _done(step);
+    _spotWait = 0;
+    _actingKey = null;
+    widget.onShow?.call(step);
+  }
+
   @override
   void initState() {
     super.initState();
     widget.watch?.addListener(_onWatch);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _show();
+      _measure();
+    });
   }
 
   @override
@@ -307,12 +341,18 @@ class _CoachMarksState extends State<CoachMarks> {
   void _onWatch() {
     if (!mounted) return;
     final step = widget.steps[_index];
-    if ((_acting || step.required) && _done(step)) {
+    if ((_acting || step.required) && !_doneAtShow && _done(step)) {
       // 행동을 끝냈다(코치마크 안에서 고른 경우 포함): 다음 안내로
       setState(() => _acting = false);
       _next();
     } else {
-      setState(() {});
+      // 비출 버튼이 바뀌었다(채소를 골랐다): 안내 띠를 접고 새 버튼('도전 시작하기')을 비춘다
+      final key = widget.spot?.call(step)?.$1;
+      setState(() {
+        if (_acting && _actingKey != null && key != null && key != _actingKey) _acting = false;
+      });
+      // 비출 버튼이 늦게 나타날 수 있다(목록을 불러온 뒤): 다시 잰다
+      if (!_acting) WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
     }
   }
 
@@ -323,20 +363,56 @@ class _CoachMarksState extends State<CoachMarks> {
   }
 
   void _act(CoachStep step) {
-    setState(() => _acting = true);
+    setState(() {
+      _acting = true;
+      _actingKey = widget.spot?.call(step)?.$1;
+    });
     widget.onAction!(step);
+  }
+
+  /// 비춘 버튼을 눌렀다: 그 화면에서 이어서 하도록 안내 띠로 바꾼다
+  void _spotTapped() {
+    final step = widget.steps[_index];
+    setState(() {
+      _acting = true;
+      _actingKey = widget.spot?.call(step)?.$1;
+    });
   }
 
   void _measure() {
     if (!mounted) return;
-    final target = widget.targets[widget.steps[_index].tab].currentContext?.findRenderObject();
+    final step = widget.steps[_index];
     final self = context.findRenderObject();
+    // 필수 단계는 화면 안 버튼이 보이면 그 버튼을, 아니면 하단 탭을 비춘다
+    if (self is RenderBox && self.hasSize && _required(step) && !_done(step) && widget.spot?.call(step) != null) {
+      final b = widget.spot!.call(step)!.$1.currentContext?.findRenderObject();
+      if (b is RenderBox && b.hasSize && b.attached) {
+        final r = self.globalToLocal(b.localToGlobal(Offset.zero)) & b.size;
+        if (r.top >= 0 && r.bottom <= self.size.height) {
+          setState(() {
+            _spotted = true;
+            _hole = r.inflate(6);
+          });
+          return;
+        }
+      }
+      // 버튼이 아직 없다(탭을 옮긴 직후·목록을 불러오는 중): 약 3초까지 기다린 뒤에야 하단 탭을 비춘다
+      if (_spotWait++ < 180) {
+        if (_hole != null && !_spotted) setState(() => _hole = null);
+        WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+        return;
+      }
+    }
+    final target = widget.targets[step.tab].currentContext?.findRenderObject();
     if (target is! RenderBox || !target.hasSize || self is! RenderBox) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
       return;
     }
     final topLeft = self.globalToLocal(target.localToGlobal(Offset.zero));
-    setState(() => _hole = (topLeft & target.size).inflate(4));
+    setState(() {
+      _spotted = false;
+      _hole = (topLeft & target.size).inflate(4);
+    });
   }
 
   Future<void> _finish() async {
@@ -353,8 +429,17 @@ class _CoachMarksState extends State<CoachMarks> {
       _index++;
       _hole = null;
     });
+    _show();
     WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
   }
+
+  /// 비춘 곳(hole)을 뺀 화면 네 조각(위·아래·왼쪽·오른쪽)
+  static List<Rect> _around(Rect h, Size s) => [
+        Rect.fromLTRB(0, 0, s.width, h.top),
+        Rect.fromLTRB(0, h.bottom, s.width, s.height),
+        Rect.fromLTRB(0, h.top, h.left, h.bottom),
+        Rect.fromLTRB(h.right, h.top, s.width, h.bottom),
+      ];
 
   /// 필수 행동 중 위쪽 안내 띠(뒤 화면을 그대로 쓸 수 있다)
   Widget _actingBar(CoachStep step) => Positioned(
@@ -375,7 +460,10 @@ class _CoachMarksState extends State<CoachMarks> {
                 ]),
               ),
               TextButton(
-                onPressed: () => setState(() => _acting = false),
+                onPressed: () {
+                  setState(() => _acting = false);
+                  WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+                },
                 child: Text('안내 보기', style: T.s(13, 18, w: FontWeight.w700, c: Colors.white)),
               ),
             ]),
@@ -391,22 +479,39 @@ class _CoachMarksState extends State<CoachMarks> {
     final mustAct = _required(step) && !_done(step);
     final extra = _done(step) ? null : widget.content?.call(step);
     if (_acting) return _actingBar(step);
+    // 화면 안 버튼을 비추는 중이면 그 버튼과 안내 문구
+    final spotInfo = _spotted && mustAct ? widget.spot?.call(step) : null;
     return Positioned.fill(
       child: Stack(
         children: [
-          // 밝게 비춘 탭 밖을 눌러도 뒤 화면이 반응하지 않게 막는다.
-          Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {},
-              child: CustomPaint(painter: _DimPainter(hole)),
+          Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _DimPainter(hole)))),
+          // 밝게 비춘 곳 밖을 눌러도 뒤 화면이 반응하지 않게 막는다.
+          // 화면 안 버튼을 비출 때는 그 버튼만 눌러지고, 누르면 안내 띠로 바뀌어 그 화면에서 이어서 고른다.
+          if (_spotted && hole != null && mustAct) ...[
+            for (final r in _around(hole, MediaQuery.sizeOf(context)))
+              Positioned.fromRect(rect: r, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () {})),
+            Positioned.fromRect(
+              rect: hole,
+              child: Listener(
+                behavior: HitTestBehavior.translucent,
+                onPointerUp: (_) {
+                  final at = _index;
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    // 버튼을 눌러 단계가 끝났으면(도전 시작) 이미 다음 안내다: 띠로 바꾸지 않는다
+                    if (mounted && _index == at && !_done(widget.steps[at])) _spotTapped();
+                  });
+                },
+              ),
             ),
-          ),
+          ] else
+            Positioned.fill(child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () {})),
           if (hole != null)
             Positioned(
               left: 20,
               right: 20,
-              bottom: MediaQuery.sizeOf(context).height - hole.top + 12,
+              // 비춘 곳이 화면 위쪽이면 카드를 그 아래에 둔다
+              top: hole.center.dy < MediaQuery.sizeOf(context).height / 2 ? hole.bottom + 12 : null,
+              bottom: hole.center.dy < MediaQuery.sizeOf(context).height / 2 ? null : MediaQuery.sizeOf(context).height - hole.top + 12,
               child: Material(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
@@ -424,16 +529,22 @@ class _CoachMarksState extends State<CoachMarks> {
                       Text(step.title, style: T.t16),
                       const SizedBox(height: 6),
                       Text(step.body, style: T.c13m),
+                      if (spotInfo != null) ...[
+                        const SizedBox(height: 8),
+                        Text(spotInfo.$2, style: T.s(14.5, 20, w: FontWeight.w800, c: const Color(0xFFFF4237))),
+                        // 앞 버튼을 누른 뒤 새 버튼을 비출 때(채소를 고른 뒤 '도전 시작하기'): 고른 것을 바꾸러 목록으로 돌아갈 수 있다
+                        if (_actingKey != null && _actingKey != spotInfo.$1)
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(onPressed: _spotTapped, child: Text('다른 채소 고르기', style: T.s(14, 20, w: FontWeight.w600, c: C.mute))),
+                          ),
+                      ],
                       if (extra != null) ...[
                         const SizedBox(height: 12),
                         extra,
                       ],
-                      if (_required(step) && _done(step)) ...[
-                        const SizedBox(height: 8),
-                        Text('✓ 완료했어요', style: T.s(14, 20, w: FontWeight.w700, c: C.good)),
-                      ],
                       // 코치마크 안에서 끝내는 필수 단계는 끝낼 때까지 버튼을 두지 않는다('나중에'가 있으면 그것만)
-                      if (!(mustAct && step.action == null && step.later == null)) ...[
+                      if (!(mustAct && (step.action == null || _spotted) && step.later == null)) ...[
                       const SizedBox(height: 16),
                       Row(
                         mainAxisAlignment: last || mustAct ? MainAxisAlignment.end : MainAxisAlignment.spaceBetween,
@@ -463,7 +574,7 @@ class _CoachMarksState extends State<CoachMarks> {
                                 ),
                               ),
                             ),
-                          if (!(mustAct && step.action == null))
+                          if (!(mustAct && (step.action == null || _spotted)))
                           SizedBox(
                             width: mustAct ? 170 : 120,
                             child: Btn(
