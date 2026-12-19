@@ -14,17 +14,25 @@ import '../../data/recipe_guide.dart';
 import 'menu_more_data.dart';
 import 'recipe_voice_audio.dart';
 
+// 분류별 조리법 칩: 서버 메뉴 데이터에서 그 분류에 실제로 있는 조리법만 둔다('기타' 제외, #456).
 const _liveMethods = {
-  'main': ['국·탕', '찌개·전골', '볶음', '조림', '구이·전', '찜'],
-  // 국·찌개는 서버에서 사이드(#339)라 사이드 탭에도 둔다(#406 R5 결정 (나)).
-  'side': ['국·탕', '찌개·전골', '무침·나물', '볶음', '조림', '구이·전', '찜'],
+  'all': ['국·탕', '찌개·전골', '볶음', '조림', '구이·전', '무침·나물', '찜'],
+  'one_dish': ['볶음', '구이·전', '찜', '무침·나물'],
+  'main': ['구이·전', '찜', '볶음', '조림', '무침·나물'],
+  'soup': ['국·탕', '찌개·전골'],
+  'side': ['무침·나물', '볶음', '구이·전', '찜', '조림'],
+};
+
+const _liveMain = {
+  '주재료': ['고기', '해산물', '달걀·두부', '채소'],
+  '조건': ['검수 완료만'],
 };
 
 const _liveFilters = {
-  'main': {
-    '주재료': ['고기', '해산물', '달걀·두부', '채소'],
-    '조건': ['검수 완료만'],
-  },
+  'all': _liveMain,
+  'one_dish': _liveMain,
+  'main': _liveMain,
+  'soup': _liveMain,
   'side': {
     '재료': ['채소', '고기', '해산물', '달걀·두부'],
     '조건': ['미리 만들어 두는 반찬', '검수 완료만'],
@@ -83,13 +91,10 @@ class LiveMenuStore extends MenuMoreStore {
 
   @override
   String? get notice {
-    if (_legacy) return '서버 업데이트 전이라 메인·사이드 구분 없이 모든 메뉴를 보여 드려요';
+    if (_legacy) return '서버 업데이트 전이라 분류 없이 모든 메뉴를 보여 드려요';
     if (_seedOnly) return '가족 제외 재료가 있어 팀이 검수한 기본 메뉴만 보여 드려요';
     return null;
   }
-
-  @override
-  List<String> get sideMethods => _legacy ? const [] : _liveMethods['side']!;
 
   @override
   bool get emptyBySearch =>
@@ -127,7 +132,7 @@ class LiveMenuStore extends MenuMoreStore {
   @override
   MoreMenu byId(String id) => _known[id]!;
 
-  // 서버가 탭(course)으로 거른 목록이다. 이전 서버는 탭 구분 없이 모두 보인다.
+  // 서버가 분류(category)로 거른 목록이다. 이전 서버는 분류 없이 모두 보인다.
   @override
   List<MoreMenu> get shown => [
         for (final x in menus)
@@ -179,7 +184,7 @@ class LiveMenuStore extends MenuMoreStore {
     final ing = [for (final e in filters.entries) if (e.key != '조건') ...e.value];
     return MenuQuery(
       q: query,
-      course: tab,
+      category: tab == 'all' ? null : tab,
       cookingMethod: method,
       mainIngredients: ing,
       keep: (filters['조건'] ?? const []).contains('미리 만들어 두는 반찬') ? true : null,
@@ -234,6 +239,12 @@ class LiveMenuStore extends MenuMoreStore {
       id: it.id,
       name: it.name,
       role: role,
+      // 분류 탭(#456): 서버 메뉴 종류. 김치는 반찬, 모르면 시연과 같은 규칙으로 나눈다
+      category: switch (it.role) {
+        'one_dish' || 'main' || 'soup' || 'side' => it.role,
+        'kimchi' => 'side',
+        _ => null,
+      },
       method: it.cookingMethod ?? '',
       group: it.mainIngredient ?? it.foodGroup ?? '',
       ingredients: sameVersion ? old!.ingredients : const [],
