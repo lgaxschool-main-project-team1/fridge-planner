@@ -91,7 +91,7 @@ FOOD_GROUP_ORDER = ("곡류", "단백질", "채소", "과일", "유제품")
 
 # #247 score ranking (기획서 13·33쪽). Weights are an untested hypothesis: tune them on
 # the dev set and bump SCORE_VERSION whenever they change. Ties break on menu_id.
-SCORE_VERSION = "2026-12-03.v1"
+SCORE_VERSION = "2026-12-19.v2"
 SCORE_WEIGHTS = {
     "favorite": 2,  # parent's favorite chip (not a popularity count)
     "recent": (-4, -3, -2, -1),  # nearest confirmed dinner first; older ones -1
@@ -101,6 +101,9 @@ SCORE_WEIGHTS = {
     "protein_repeat": -1,  # same protein main ingredient as the last dinner
     "cooking_repeat": -1,  # same cooking family as the last dinner
     "vegetable": 1,  # a served non-pantry row is a 채소 ingredient (incl. the challenge one)
+    # scaled by the share of all households' recorded challenge tastes for this menu
+    # (positive only: a low or missing rate is 0, never a penalty)
+    "challenge_success": 1,
 }
 # Cooking types that count as one family for repetition (variety only, not salt or fat).
 COOKING_FAMILIES = {"국": "broth", "찌개": "broth", "조림": "broth", "튀김": "fried", "전": "fried"}
@@ -376,6 +379,7 @@ class R3MenuTools:
         stock_mode: str = "bonus",
         unavailable_ingredient_ids: Iterable[str] = (),
         yesterday_menu_ids: Iterable[str] = (),
+        challenge_success: Iterable[Mapping[str, Any]] | None = None,
     ) -> dict[str, Any]:
         """Return latest reviewed menu candidates before asking for photos.
 
@@ -422,6 +426,11 @@ class R3MenuTools:
         of yesterday's confirmed dinner. Whatever their stock or preference, they only
         fill places the other candidates leave empty; with ``stock`` they get a
         ``stock_tier`` above every other candidate's.
+
+        ``challenge_success`` (#309, off until the graph passes it) is
+        ``meal_records.challenge_success_rates`` (all households). When given, each
+        candidate gets ``challenge_success`` (``tasted``/``recorded``/``rate``, or
+        ``None`` with no shared record). Only the score uses it, never the filters.
         """
         if score_version is not None and score_version != SCORE_VERSION:
             raise ValueError(f"unsupported score_version {score_version!r}")
@@ -450,6 +459,7 @@ class R3MenuTools:
             return {"candidates": [], "rejected": [], "exhausted": False, "scoring": scoring}
         passed = 0
         counts = dict(food_group_counts or {})
+        success_rows = None if challenge_success is None else list(challenge_success)
         last = self._latest(recent_list[0]) if scored and recent_list else None
         for combo in self._offerable():
             menu_id = combo["combo_id"]
@@ -487,9 +497,20 @@ class R3MenuTools:
             if fridge is not None:
                 item["stock"] = _stock_split(combo, cond, fridge)
                 item["stock_ready"] = not _stock_gap(item)
+            if success_rows is not None:
+                item["challenge_success"] = _challenge_success(
+                    success_rows, menu_id, cond.challenge_vegetable
+                )
             if scored:
                 item["score"] = self._score(
-                    combo, cond, confirm, favorites, recent_list, counts, last
+                    combo,
+                    cond,
+                    confirm,
+                    favorites,
+                    recent_list,
+                    counts,
+                    last,
+                    item.get("challenge_success"),
                 )
             eligible.append(item)
         if scored:
@@ -503,6 +524,7 @@ class R3MenuTools:
                     ("school_meal", cond.school_meal.get("status") in LUNCH_CONFIRMED),
                     ("challenge", cond.challenge_vegetable),
                     ("stock", fridge),
+                    ("challenge_success", success_rows),
                 )
                 if present
             )
@@ -646,7 +668,7 @@ class R3MenuTools:
             )
         return {"candidates": kept, "dropped": dropped}
 
-    def _score(self, combo, cond, confirm, favorites, recent, counts, last):
+    def _score(self, combo, cond, confirm, favorites, recent, counts, last, success):
         """Weighted terms for one filtered menu. Missing data scores 0, never a guess."""
         w = SCORE_WEIGHTS
         menu_id, main = combo["combo_id"], combo["main_category"]
@@ -683,6 +705,8 @@ class R3MenuTools:
             for row in active_rows(combo, cond)
         ):
             terms["vegetable"] = Fraction(w["vegetable"])
+        if success:
+            terms["challenge_success"] = w["challenge_success"] * Fraction(str(success["rate"]))
         total = sum(terms.values())
         # Fractions keep ties exact; the job state stores plain floats.
         return {
@@ -1862,6 +1886,28 @@ def _side_place(combo):
     if facts.get("role") == "side" and facts.get("main_ingredient") == "채소":
         return "vegetable"
     return None
+
+
+def _challenge_success(rows, menu_id, vegetable):
+    """All households' recorded tastes for this menu, or ``None`` when none were shared.
+
+    With a challenge vegetable chosen only that vegetable counts; otherwise every
+    vegetable of the menu is added up, weighted by its households. ``rate`` gives each
+    household one equal share, so it can differ from ``tasted / recorded``.
+    """
+    matched = [
+        row
+        for row in rows
+        if row["menu_id"] == menu_id and (vegetable is None or row["vegetable"] == vegetable)
+    ]
+    if not matched:
+        return None
+    households = sum(row["households"] for row in matched)
+    return {
+        "tasted": sum(row["tasted"] for row in matched),
+        "recorded": sum(row["recorded"] for row in matched),
+        "rate": round(sum(row["rate"] * row["households"] for row in matched) / households, 4),
+    }
 
 
 def _child_tip(combo):

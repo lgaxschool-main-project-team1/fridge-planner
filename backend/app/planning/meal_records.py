@@ -264,3 +264,45 @@ def monthly_report(
         "summary": _summarize(start, end, *scoped),
         "weeks": weeks,
     }
+
+
+# A (menu, vegetable) rate is shared only when this many households answered, so no
+# single family's record can be read back from it. Untested hypothesis (확인 필요).
+CHALLENGE_SUCCESS_MIN_HOUSEHOLDS = 5
+
+
+def challenge_success_rates(
+    records: Iterable[Mapping[str, Any]], *, min_households: int = CHALLENGE_SUCCESS_MIN_HOUSEHOLDS
+) -> list[dict[str, Any]]:
+    """Every household's challenge-vegetable taste answers per menu and vegetable.
+
+    ``records`` are current dinner records of all households with the approved
+    plan's ``menu_id`` (R6 join). Only a true/false ``tasted_knowingly`` counts
+    (기록된 끼니 기준); unknown and not-eaten dinners are left out, and so is a row
+    without a valid household, menu or vegetable. ``rate`` is the mean of each
+    household's own share, so a family that answers often counts once. Pairs answered
+    by fewer than ``min_households`` households are not returned.
+    """
+    answers: dict[tuple[str, str], dict[str, list[bool]]] = defaultdict(lambda: defaultdict(list))
+    for row in records:
+        tasted = row.get("tasted_knowingly")
+        household, menu_id, vegetable = (
+            row.get(key) for key in ("household_id", "menu_id", "vegetable")
+        )
+        if row.get("status") != "confirmed" or type(tasted) is not bool:
+            continue
+        if not all(isinstance(v, str) and v.strip() for v in (household, menu_id, vegetable)):
+            continue
+        answers[menu_id, vegetable][household].append(tasted)
+    return [
+        {
+            "menu_id": menu_id,
+            "vegetable": vegetable,
+            "households": len(homes),
+            "recorded": sum(map(len, homes.values())),
+            "tasted": sum(map(sum, homes.values())),
+            "rate": round(sum(sum(v) / len(v) for v in homes.values()) / len(homes), 4),
+        }
+        for (menu_id, vegetable), homes in sorted(answers.items())
+        if len(homes) >= min_households
+    ]
