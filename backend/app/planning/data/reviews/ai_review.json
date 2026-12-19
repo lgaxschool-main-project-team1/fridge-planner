@@ -28702,5 +28702,2045 @@
       ],
       "invariants_ok": true
     }
+  },
+  {
+    "combo_id": "M00004",
+    "version": 1,
+    "content_sha256": "sha256:cab3d64f2536ed0d5f32dcb2b3f7dc449b8d0fdd17aea87a70bbee65653aaf78",
+    "recipe_servings": 4,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분 (농정원 레시피 MAFRA-4)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "gpt-6.2-sol"
+    }
+  },
+  {
+    "combo_id": "M00021",
+    "version": 1,
+    "content_sha256": "sha256:046de3a06d63000edf48417f052373910bc876d0e99666c4dbacd5e3016970e3",
+    "recipe_servings": 4,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분 (농정원 레시피 MAFRA-21)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.3-astra",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "gpt-6.2-sol"
+    }
+  },
+  {
+    "combo_id": "M00008",
+    "version": 1,
+    "content_sha256": "sha256:3d34bd5ee68b6638e349e90a81c2847b5e5a6bba9d6b42905ebe9115fd3bc8fc",
+    "recipe_servings": 4,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분 (농정원 레시피 MAFRA-8)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "gpt-6.2-sol"
+    }
+  },
+  {
+    "combo_id": "M00145",
+    "version": 1,
+    "content_sha256": "sha256:d68283cf285f2a28cb26e9717cdb27800b0f082ae37b04074899a8e0e6dfed7e",
+    "recipe_servings": 2,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분 (농정원 레시피 MAFRA-145)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "gpt-6.2-sol"
+    }
+  },
+  {
+    "combo_id": "M00133",
+    "version": 1,
+    "content_sha256": "sha256:36f8f8f66d42633d5cc0b6ef1062a929f870cc54d8049140b4d8cc6215181990",
+    "recipe_servings": 2,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분 (농정원 레시피 MAFRA-133)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.3-astra",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "gpt-6.2-sol"
+    }
+  },
+  {
+    "combo_id": "M00113",
+    "version": 1,
+    "content_sha256": "sha256:d4067bca09222fe44595225fe36c2d360bd740506550e192813598dccd21027a",
+    "recipe_servings": 2,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분 (농정원 레시피 MAFRA-113)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.3-astra",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "gpt-6.2-sol"
+    }
+  },
+  {
+    "combo_id": "M00009",
+    "version": 1,
+    "content_sha256": "sha256:7e84ded97f4ab8d8394613181fc4ab06f0ee96e5d07a2e033a4df8c5db10d956",
+    "recipe_servings": 4,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분 (농정원 레시피 MAFRA-9)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.3-astra",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "gpt-6.2-sol"
+    }
+  },
+  {
+    "combo_id": "M00035",
+    "version": 1,
+    "content_sha256": "sha256:fd8d69246915147799281e5639e25edc36feb69654a96900d79c7ab4425a5c41",
+    "recipe_servings": 4,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분 (농정원 레시피 MAFRA-35)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.3-astra",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "gpt-6.2-sol"
+    }
+  },
+  {
+    "combo_id": "M00036",
+    "version": 1,
+    "content_sha256": "sha256:5bb75f41cf18db7ea27dadf9598d055eeb421a8ca25c52dca3caa7e3031f7a05",
+    "recipe_servings": 4,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분 (농정원 레시피 MAFRA-36)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.3-astra",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "gpt-6.2-sol"
+    }
+  },
+  {
+    "combo_id": "M00114",
+    "version": 1,
+    "content_sha256": "sha256:e7c63309bbb5f86a1846997941c665ced4a6f5a1676d50e42d445b4ec8f49541",
+    "recipe_servings": 4,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분 (농정원 레시피 MAFRA-114)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.3-astra",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "gpt-6.2-sol"
+    }
+  },
+  {
+    "combo_id": "M00040",
+    "version": 1,
+    "content_sha256": "sha256:db1249d55e15a3f5b52992f6b329c263545234d0ae05e482fa041eb6856be757",
+    "recipe_servings": 4,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분 (농정원 레시피 MAFRA-40)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.3-astra",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "gpt-6.2-sol"
+    }
+  },
+  {
+    "combo_id": "M00038",
+    "version": 1,
+    "content_sha256": "sha256:d24996ec142552b7613563d1d5bb3457db8e24ae038be3286b77e7dde5240090",
+    "recipe_servings": 4,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분 (농정원 레시피 MAFRA-38)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.3-astra",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "gpt-6.2-sol"
+    }
+  },
+  {
+    "combo_id": "M00169",
+    "version": 1,
+    "content_sha256": "sha256:5e908477e86ab676fb00ae526a33f8247efa07c285dbab70cda0ab955387d008",
+    "recipe_servings": 2,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분 (농정원 레시피 MAFRA-169)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.3-astra",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "gpt-6.2-sol"
+    }
+  },
+  {
+    "combo_id": "M00108",
+    "version": 1,
+    "content_sha256": "sha256:6887287e76737d0509bc71ca93960282491e596c71644f9f9645fd31e90e39d5",
+    "recipe_servings": 4,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분 (농정원 레시피 MAFRA-108)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.3-astra",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "gpt-6.2-sol"
+    }
+  },
+  {
+    "combo_id": "M00109",
+    "version": 1,
+    "content_sha256": "sha256:16ecfea7cbb81baaaddba61adfc51c5f2a1a9edc033e002340307a1821b6282a",
+    "recipe_servings": 4,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분 (농정원 레시피 MAFRA-109)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.3-astra",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "gpt-6.2-sol"
+    }
+  },
+  {
+    "combo_id": "M00053",
+    "version": 1,
+    "content_sha256": "sha256:aebcede1a19c88156f2e75826f4269b8daa2ac4ea5ee101cb0a35786937ca57b",
+    "recipe_servings": 4,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분 (농정원 레시피 MAFRA-53)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.3-astra",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "gpt-6.2-sol"
+    }
+  },
+  {
+    "combo_id": "M00054",
+    "version": 1,
+    "content_sha256": "sha256:39882cbd541d7aa38c78e8733b36ba3f3bc3f7daee17c71ffceb0fd0d5e58cae",
+    "recipe_servings": 4,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분 (농정원 레시피 MAFRA-54)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.3-astra",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "gpt-6.2-sol"
+    }
+  },
+  {
+    "combo_id": "M00055",
+    "version": 1,
+    "content_sha256": "sha256:d64eb39e2fbebadbafc8afe50aa16171630933d63367aed6674c50e719f90117",
+    "recipe_servings": 2,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분 (농정원 레시피 MAFRA-55)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "gpt-6.2-sol"
+    }
+  },
+  {
+    "combo_id": "M00056",
+    "version": 1,
+    "content_sha256": "sha256:54612b641b74bd0a424cc183debd708e8aa9507e507601489936a39cd87c31ac",
+    "recipe_servings": 4,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분 (농정원 레시피 MAFRA-56)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "gpt-6.2-sol"
+    }
+  },
+  {
+    "combo_id": "M00057",
+    "version": 1,
+    "content_sha256": "sha256:b2853f842f9144d48fd7dc80647f5208d10501932ef1803ead6611ea1a11d103",
+    "recipe_servings": 4,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분 (농정원 레시피 MAFRA-57)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "gpt-6.2-sol"
+    }
+  },
+  {
+    "combo_id": "M00064",
+    "version": 1,
+    "content_sha256": "sha256:732da2b8495f0ee07dfd7f0c0c86f2b0391fef73bcd06413faae9e9e47f76940",
+    "recipe_servings": 4,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분 (농정원 레시피 MAFRA-64)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.3-astra",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "gpt-6.2-sol"
+    }
+  },
+  {
+    "combo_id": "M00082",
+    "version": 1,
+    "content_sha256": "sha256:8fbc7caed433c7698e6c40c0ac557098685f39b92d90b749ed7d0398f5a99b04",
+    "recipe_servings": 4,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분 (농정원 레시피 MAFRA-82)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.3-astra",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "gpt-6.2-sol"
+    }
+  },
+  {
+    "combo_id": "M00085",
+    "version": 1,
+    "content_sha256": "sha256:cee31ab3d4dd4c6c4d6c3e85cc224e1f73877483cf31725c77900a9a007e655f",
+    "recipe_servings": 4,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분 (농정원 레시피 MAFRA-85)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.3-astra",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "gpt-6.2-sol"
+    }
+  },
+  {
+    "combo_id": "M00091",
+    "version": 1,
+    "content_sha256": "sha256:3bd21a21ea70938be8d53f80ac690078d8ccfbd0f7a1c5fd69e64e1f4142cc87",
+    "recipe_servings": 4,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분 (농정원 레시피 MAFRA-91)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "gpt-6.2-sol"
+    }
+  },
+  {
+    "combo_id": "M00092",
+    "version": 1,
+    "content_sha256": "sha256:c4e73c3ecdb7eae4a6c01d80f7cbb245f5daff6111fd4a3ba3e6693950b6b703",
+    "recipe_servings": 4,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분 (농정원 레시피 MAFRA-92)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.3-astra",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "gpt-6.2-sol"
+    }
+  },
+  {
+    "combo_id": "M00093",
+    "version": 1,
+    "content_sha256": "sha256:ced0fb7e91fd9fc0d091d114a854375b251007240604d1be3e33180437e839f5",
+    "recipe_servings": 4,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분 (농정원 레시피 MAFRA-93)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "gpt-6.2-sol"
+    }
+  },
+  {
+    "combo_id": "M00097",
+    "version": 1,
+    "content_sha256": "sha256:7028e6b26badc2f0758cc33a0dc140196d808d222b32e4f43a840510bd92c536",
+    "recipe_servings": 4,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분 (농정원 레시피 MAFRA-97)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.3-astra",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "gpt-6.2-sol"
+    }
+  },
+  {
+    "combo_id": "M00101",
+    "version": 1,
+    "content_sha256": "sha256:3fa2efc6abe015f3b4bfa2e1023deea58243dc40c158b6013e91bebe9129c4c4",
+    "recipe_servings": 4,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분 (농정원 레시피 MAFRA-101)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.3-astra",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "gpt-6.2-sol"
+    }
+  },
+  {
+    "combo_id": "M00104",
+    "version": 1,
+    "content_sha256": "sha256:a5fa0f921fee629af96a0865acdc2311c80bbe7b4c2f9a27cb6c07561d519d07",
+    "recipe_servings": 4,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분 (농정원 레시피 MAFRA-104)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.3-astra",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "gpt-6.2-sol"
+    }
+  },
+  {
+    "combo_id": "M00240",
+    "version": 1,
+    "content_sha256": "sha256:58d6aee3f32d7c0baeccca61f03e220a6ed1ba3b2ae42d48547366635f54bddd",
+    "recipe_servings": 4,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분 (농정원 레시피 MAFRA-240)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "claude-opus-5-5"
+    }
+  },
+  {
+    "combo_id": "M00292",
+    "version": 1,
+    "content_sha256": "sha256:7b03d44d86e2e9d16dda40280525d0aabe3d8f4bf669b084e8b2f8ac517bcd7a",
+    "recipe_servings": 4,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분 (농정원 레시피 MAFRA-292)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "claude-opus-5-5"
+    }
+  },
+  {
+    "combo_id": "M00294",
+    "version": 1,
+    "content_sha256": "sha256:531af7a964c921fd81f21295769984b963f9d47b4d6b407700304decf06d3fe6",
+    "recipe_servings": 2,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분 (농정원 레시피 MAFRA-294)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "claude-opus-5-5"
+    }
+  },
+  {
+    "combo_id": "M00297",
+    "version": 1,
+    "content_sha256": "sha256:320fd1ecaab8e7faea70fd2481c955347d92939fb8a3d16bd6e8d84fcad9701f",
+    "recipe_servings": 2,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분 (농정원 레시피 MAFRA-297)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "claude-opus-5-5"
+    }
+  },
+  {
+    "combo_id": "M00305",
+    "version": 1,
+    "content_sha256": "sha256:93f3fdbe5aa66e0c3e066c8fa00c527954430ffb86e1d6b8f07ac17677ccc5d8",
+    "recipe_servings": 2,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분 (농정원 레시피 MAFRA-305)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "claude-opus-5-5"
+    }
+  },
+  {
+    "combo_id": "M00320",
+    "version": 1,
+    "content_sha256": "sha256:64c1e8ba6d6402b68b0c6ddfd2af78174eea33d7856d44cf6b6e6eedf91da61b",
+    "recipe_servings": 2,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분 (농정원 레시피 MAFRA-320)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.3-astra",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "claude-opus-5-5"
+    }
+  },
+  {
+    "combo_id": "M00337",
+    "version": 1,
+    "content_sha256": "sha256:26d4acd415b75219a905b74db41d05748ab0f137bb733923248bcdbc5dd4310b",
+    "recipe_servings": 2,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분 (농정원 레시피 MAFRA-337)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "claude-opus-5-5"
+    }
+  },
+  {
+    "combo_id": "M00344",
+    "version": 1,
+    "content_sha256": "sha256:a5673bd2597eee556dcf897b2153cd0fa20cceeba49427ec7af7325764cedc57",
+    "recipe_servings": 2,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분 (농정원 레시피 MAFRA-344)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.3-astra",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "claude-opus-5-5"
+    }
+  },
+  {
+    "combo_id": "M00395",
+    "version": 1,
+    "content_sha256": "sha256:e190b4cb09e4fe59ae1e578956ff67ea4ed2121e058123203708c2b89965385e",
+    "recipe_servings": 2,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분 (농정원 레시피 MAFRA-395)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "claude-opus-5-5"
+    }
+  },
+  {
+    "combo_id": "M00407",
+    "version": 1,
+    "content_sha256": "sha256:cf43cffd95ded72c8c220c7f9c1c2711c81e52432316d7fa2d88019ee78ff0ef",
+    "recipe_servings": 2,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분 (농정원 레시피 MAFRA-407)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "claude-opus-5-5"
+    }
+  },
+  {
+    "combo_id": "M00414",
+    "version": 1,
+    "content_sha256": "sha256:ba89aa96660b64f607ada16f85add93fd695bdff13f75eb6cda8feda8b4980de",
+    "recipe_servings": 2,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분 (농정원 레시피 MAFRA-414)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "claude-opus-5-5"
+    }
+  },
+  {
+    "combo_id": "M00425",
+    "version": 1,
+    "content_sha256": "sha256:a4dc0a56e313fd41fe55d037012dcc21565a160b513fda36ec5e8dbe827b7e41",
+    "recipe_servings": 2,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분 (농정원 레시피 MAFRA-425)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "claude-opus-5-5"
+    }
+  },
+  {
+    "combo_id": "M00429",
+    "version": 1,
+    "content_sha256": "sha256:b172acf92b95e382ac5e6ccf598bdd2afb3194abd028f1710e508154bc14b801",
+    "recipe_servings": 2,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분 (농정원 레시피 MAFRA-429)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "claude-opus-5-5"
+    }
+  },
+  {
+    "combo_id": "M00430",
+    "version": 1,
+    "content_sha256": "sha256:8422d50a01bba282891211a81976a01699b2e5f878cb9c58b7f3fc0e79958663",
+    "recipe_servings": 2,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분 (농정원 레시피 MAFRA-430)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.3-astra",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "claude-opus-5-5"
+    }
+  },
+  {
+    "combo_id": "M00431",
+    "version": 1,
+    "content_sha256": "sha256:577bf80fc44cb3eb7ce73c7fd27302dada0c3c4b991fda82bbff051f2b4b74db",
+    "recipe_servings": 2,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분 (농정원 레시피 MAFRA-431)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "claude-opus-5-5"
+    }
+  },
+  {
+    "combo_id": "M00445",
+    "version": 1,
+    "content_sha256": "sha256:bc0e49c9e60440d5baa9708ea4857f2a2d51a6ff4cfe3901a1b32e952cb747b8",
+    "recipe_servings": 2,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분 (농정원 레시피 MAFRA-445)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "claude-opus-5-5"
+    }
+  },
+  {
+    "combo_id": "M00455",
+    "version": 1,
+    "content_sha256": "sha256:a09db5ad659eb7256dce6188ff9cf900a2d4203c9359ee8a7d4fbb308ffbf683",
+    "recipe_servings": 2,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분 (농정원 레시피 MAFRA-455)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.3-astra",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "claude-opus-5-5"
+    }
+  },
+  {
+    "combo_id": "M00481",
+    "version": 1,
+    "content_sha256": "sha256:b28e3dc3d72e7d5616db576ab1efd9360038c1d9298001efddd9733d6717d655",
+    "recipe_servings": 4,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분 (농정원 레시피 MAFRA-481)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "claude-opus-5-5"
+    }
+  },
+  {
+    "combo_id": "M00482",
+    "version": 1,
+    "content_sha256": "sha256:0f98f7481e1b3ee70bf240a306b1d6f38fc07421df1571878baa51db9a8a8a7e",
+    "recipe_servings": 4,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분 (농정원 레시피 MAFRA-482)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "claude-opus-5-5"
+    }
+  },
+  {
+    "combo_id": "M00489",
+    "version": 1,
+    "content_sha256": "sha256:3777b275934919b4f4cfa8a6c2d6f4f01068e95a009bb0fbb167065b417ed25b",
+    "recipe_servings": 4,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분 (농정원 레시피 MAFRA-489)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "claude-opus-5-5"
+    }
+  },
+  {
+    "combo_id": "M00495",
+    "version": 1,
+    "content_sha256": "sha256:a7fdbcf103511131ecd82b4005a5bf2028141d7d9ad2a0ceea2d5d929b51fe5e",
+    "recipe_servings": 4,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분 (농정원 레시피 MAFRA-495)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 4,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 4인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "claude-opus-5-5"
+    }
+  },
+  {
+    "combo_id": "M120344",
+    "version": 1,
+    "content_sha256": "sha256:ea7e8ab3fba753b157022b0fa2b55895995dfb576cd16d4238c73d172a2f4909",
+    "recipe_servings": 2,
+    "servings_source": "source",
+    "data_review": {
+      "method": "ai_dual_review",
+      "requested_by": "R3",
+      "reviewed_on": "2026-12-18",
+      "passes": [
+        {
+          "direction": "source_to_converted",
+          "model": "claude-opus-5-5",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분 (농정원 레시피 MAFRA-120344)"
+        },
+        {
+          "direction": "converted_to_source",
+          "model": "gpt-6.2-sol",
+          "recipe_servings": 2,
+          "checklist": {
+            "source_terms_ok": true,
+            "ingredients_mapped": true,
+            "allergens_mapped": true,
+            "steps_amounts_ok": true
+          },
+          "servings_basis": "원문 QNT 2인분"
+        }
+      ],
+      "invariants_ok": true,
+      "author_model": "claude-opus-5-5"
+    }
   }
 ]

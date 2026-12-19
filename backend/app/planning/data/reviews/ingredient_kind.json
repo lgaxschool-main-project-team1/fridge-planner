@@ -7684,5 +7684,245 @@
   "method": "ai_estimate",
   "model": "gpt-6.1-sol",
   "date": "2026-12-15"
+ },
+ {
+  "ingredient_id": "fs_4774d62c7c",
+  "name": "우동면",
+  "kind": "곡류·면·떡",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "fs_53afe08029",
+  "name": "무말랭이",
+  "kind": "채소",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "fs_a07e7f34e6",
+  "name": "고운고춧가루",
+  "kind": "양념·기름",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "fs_aa024a0bdd",
+  "name": "닭",
+  "kind": "육류",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "fs_c645a2a7e0",
+  "name": "조갯살",
+  "kind": "해산물",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "hr_0611627cb2",
+  "name": "굵은고춧가루",
+  "kind": "양념·기름",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "hr_0bd080fa02",
+  "name": "냉면",
+  "kind": "곡류·면·떡",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "hr_0ecbb4a3c4",
+  "name": "도가니",
+  "kind": "육류",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "hr_1d0f3778b6",
+  "name": "김칫국물",
+  "kind": "물·육수",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "hr_25c1ff861c",
+  "name": "양지머리",
+  "kind": "육류",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "hr_261a7a55a3",
+  "name": "프랑크소시지",
+  "kind": "가공육",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "hr_304c5e2238",
+  "name": "카레",
+  "kind": "양념·기름",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "hr_3083cb767b",
+  "name": "쫄면",
+  "kind": "곡류·면·떡",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "hr_42a52266e3",
+  "name": "계란 지단",
+  "kind": "달걀",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "hr_49ae5394db",
+  "name": "신김치",
+  "kind": "채소",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "hr_5080cc2e7b",
+  "name": "동태",
+  "kind": "생선",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "hr_5b13087bd7",
+  "name": "쇠고기 육수",
+  "kind": "물·육수",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "hr_6b4330c62e",
+  "name": "순창콩된장",
+  "kind": "양념·기름",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "hr_6fc78db26d",
+  "name": "옥수수통조림",
+  "kind": "곡류·면·떡",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "hr_7ce6ef68d5",
+  "name": "갈비",
+  "kind": "육류",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "hr_803d2c6865",
+  "name": "술",
+  "kind": "양념·기름",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "hr_90da77fbf4",
+  "name": "채썬쇠고기",
+  "kind": "육류",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "hr_9b06e4ad82",
+  "name": "소 잡뼈",
+  "kind": "물·육수",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "hr_9ced83eb4c",
+  "name": "샐러드채소",
+  "kind": "채소",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "hr_9d9700df4b",
+  "name": "흰떡",
+  "kind": "곡류·면·떡",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "hr_ac29168987",
+  "name": "밀국수",
+  "kind": "곡류·면·떡",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "hr_b56d28c00b",
+  "name": "돼지고기안심",
+  "kind": "육류",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "hr_ca5c2b318e",
+  "name": "사골",
+  "kind": "물·육수",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "hr_d3df0a6b0c",
+  "name": "청정원맛선생",
+  "kind": "양념·기름",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
+ },
+ {
+  "ingredient_id": "hr_d6be171fbc",
+  "name": "흰콩",
+  "kind": "두부·콩",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18"
  }
 ]
