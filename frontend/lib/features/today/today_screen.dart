@@ -113,6 +113,17 @@ class TodayScreen extends StatelessWidget {
               ] else ...[
                 const SectionHead('우리 가족을 위한 오늘의 후보'),
                 const SizedBox(height: 12),
+                // #441: 알레르기 '모름' 가족은 추천을 시작하기 전에 알린다(승인 조건은 그대로)
+                if (m.session.isParent && hasUnknownAllergy(m)) ...[
+                  NoticeCard(
+                    title: "알레르기를 '있어요' 또는 '없어요'로 정해야 저녁을 확정할 수 있어요",
+                    body: "확실하지 않으면 '모름' 그대로 두셔도 돼요. 추측해서 '없어요'로 바꾸지는 말아 주세요.",
+                    tone: ChipKind.warn,
+                    action: '내 가족에서 정하기',
+                    onAction: () => m.setTab(4),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 const _Hero(),
                 if (d.snap?.pendingType == 'choose_menu') ...[const SizedBox(height: 16), const _Top3()],
               ],
@@ -453,7 +464,7 @@ class _Hero extends StatelessWidget {
         _ => s.resultStatus == 'rejected' ? '승인하지 않았어요' : '오늘 계획을 보류했어요',
       },
       body: s.status == 'completed' && s.resultStatus == 'held'
-          ? holdText(s.holdReason)
+          ? holdText(s.holdReason, allergyUnknown: hasUnknownAllergy(m), nothingMissing: holdNothingMissing(s.result))
           : s.status == 'expired'
               ? '새로 시작해 주세요.'
               : s.status == 'failed'
