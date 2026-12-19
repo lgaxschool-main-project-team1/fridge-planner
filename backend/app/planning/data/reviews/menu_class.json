@@ -31969,5 +31969,2048 @@
   "alcohol_ids": [],
   "choking_ids": [],
   "main_ingredient_id": "perilla_leaf"
+ },
+ {
+  "combo_id": "M00150",
+  "version": 1,
+  "content_sha256": "sha256:4f9a0f22f2f2026ab703a83dcee6a1fd83ded47c83220ffb930c1c83c9f065b8",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "napa_cabbage",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "radish",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_00ca01814f",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "whole",
+    "position": "mixed",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "napa_cabbage"
+ },
+ {
+  "combo_id": "M00154",
+  "version": 1,
+  "content_sha256": "sha256:f39344474f851f4951a0d3cd6a3501000a96653ad8e19974f8b48c173c38f5ac",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_5d7e124165",
+    "form": "whole",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "radish",
+    "form": "whole",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_8e2bbac01a"
+ },
+ {
+  "combo_id": "M00155",
+  "version": 1,
+  "content_sha256": "sha256:179a5d7eb77e13cf730a4ac3a3dd59efb9fe61d108f05747ea70a35da8dffe09",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_e45d4aedb7",
+    "form": "whole",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "enoki",
+    "form": "whole",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_4e3319d7ac",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_00ca01814f",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "oyster_mushroom",
+    "form": "whole",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_a7b16986fb"
+ },
+ {
+  "combo_id": "M00162",
+  "version": 1,
+  "content_sha256": "sha256:417b0e1c76239a06c8da8cf12a3d49fbcaeedd65133f45f7349838b57d36d220",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "밥",
+  "cuisine": "중식",
+  "vegetables": [
+   {
+    "ingredient_id": "shiitake",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [
+   "green_pea"
+  ],
+  "main_ingredient_id": "fs_14e630d0e7"
+ },
+ {
+  "combo_id": "M00017",
+  "version": 1,
+  "content_sha256": "sha256:06d702cdfec1b0d8864d43fffd0112570ecb665b549a655bc292635a4d3a5d3e",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_5d7e124165",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "cucumber",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_00ca01814f",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_5d7e124165"
+ },
+ {
+  "combo_id": "M00174",
+  "version": 1,
+  "content_sha256": "sha256:ca574b0444127f29183b0398dc0ab09afb1dc742fd7391678b05eac73183ce36",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "중식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_4e3319d7ac",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_5d7e124165",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "radish",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "tofu"
+ },
+ {
+  "combo_id": "M00177",
+  "version": 1,
+  "content_sha256": "sha256:1d7dc0d63dc3e8df2878de797216f9a0fc0d21891021c2d776873bd0da00a645",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_5d7e124165",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_ae05c2cccd",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [
+   "fs_ee5f31dcdb"
+  ],
+  "main_ingredient_id": "fs_ee5f31dcdb"
+ },
+ {
+  "combo_id": "M00018",
+  "version": 1,
+  "content_sha256": "sha256:2192fc8b438876a81d00364ba217944e6aada9a88e44a6b834c81ddab2b47643",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_4c537d1314",
+    "form": "minced",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "tofu"
+ },
+ {
+  "combo_id": "M00187",
+  "version": 1,
+  "content_sha256": "sha256:20da54acbf5e328fc4cfebbb054d9866a0cb6bf3da391c7d283343c83e777fef",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "cabbage",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_4e3319d7ac",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_5d7e124165",
+    "form": "whole",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "cabbage"
+ },
+ {
+  "combo_id": "M00188",
+  "version": 1,
+  "content_sha256": "sha256:e220db23759219acc4a7461b3ff1e78d39a7bb89f6124f8348bdbee1cf3abe3b",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_6fe7c1bf61",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "squid"
+ },
+ {
+  "combo_id": "M00019",
+  "version": 1,
+  "content_sha256": "sha256:f3520a1ed9f5dd584d3cb86e87dd693db6222a83ee4fceed94e2e3dbb29d1e4e",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "soybean_sprouts",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_4e3319d7ac",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "tofu"
+ },
+ {
+  "combo_id": "M00191",
+  "version": 1,
+  "content_sha256": "sha256:b866661b2c1f72865d005e44eae94efed8cd88be60468df460b695a7f0d30254",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "spinach",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "M00195",
+  "version": 1,
+  "content_sha256": "sha256:d36764cf197ca5a597c29d538335cea83d64d2a4cbde90015d2c466e5f66ac66",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "green_onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [
+   "fs_c827d8b0cb",
+   "fs_d2f2130615"
+  ],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "M00196",
+  "version": 1,
+  "content_sha256": "sha256:e563de3121040eea9d9b3092ebf862397f23e2630ccd1ac1a337f173b169b9a0",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "green_onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "M00197",
+  "version": 1,
+  "content_sha256": "sha256:d665c594400e6380f1866437507f31d92a6c6114d5097919ff99d9660defad03",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "일식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_93a9c83ec7",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_4e3319d7ac",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "tofu"
+ },
+ {
+  "combo_id": "M00203",
+  "version": 1,
+  "content_sha256": "sha256:e980066bffd6caae1ff836c4950c6ee185214aa52f7c75f44096e7405e2b0bc4",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "radish",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_cfc6cda633"
+ },
+ {
+  "combo_id": "M00022",
+  "version": 1,
+  "content_sha256": "sha256:7b9a7f4a7241248b4343a9ba3568c68093262a4147a197b17c3e79dbb84f69e3",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_c311f762df",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "cucumber",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_c311f762df"
+ },
+ {
+  "combo_id": "M00227",
+  "version": 1,
+  "content_sha256": "sha256:0627373be60152ddea073c519bc6da1a224fbdbfd84109831fae4af8d7456d52",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "일품",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "mung_bean_sprouts",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_b933922e49",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "minari",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "oyster_mushroom",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "shiitake",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_00ca01814f",
+    "form": "minced",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_7c11f2c7e2"
+ },
+ {
+  "combo_id": "M00023",
+  "version": 1,
+  "content_sha256": "sha256:8a4e081e25a380f948e228b31681f6b88cc5e4bfa17a8a605f6e4a7b416380a4",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "minari",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "soybean_sprouts",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "radish",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "hr_5798334648"
+ },
+ {
+  "combo_id": "M00236",
+  "version": 1,
+  "content_sha256": "sha256:bbdf6c4eae38876291f7799add4cf84cc5ec64a856ed03db9a34fe0ca082ac06",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "button_mushroom",
+    "form": "whole",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_4e3319d7ac",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_1cceba0f0f",
+    "form": "minced",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "minced",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_566e86a7a7"
+ },
+ {
+  "combo_id": "M00239",
+  "version": 1,
+  "content_sha256": "sha256:a1b85b7cd8a76eb62a2d8f3075e91d18f6219a7d6638eb61d4a7fc6c476d92e0",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "green_onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_4e3319d7ac",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "M00245",
+  "version": 1,
+  "content_sha256": "sha256:78e926ca1f510937728dadc9910499d519aa476526be6fe80148a489afafb16c",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "green_onion",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "whole",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "hr_faa6bce867"
+ },
+ {
+  "combo_id": "M00248",
+  "version": 1,
+  "content_sha256": "sha256:0f5faa8de383e4e180fce67698d535ba8e7095536a0a2565ca6f2366dfe74f7c",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "shiitake",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "radish",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "enoki",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "minari",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_00ca01814f",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_bc03c104ee"
+ },
+ {
+  "combo_id": "M00025",
+  "version": 1,
+  "content_sha256": "sha256:9105d5d35e07617b4d7c6d8af70c84109cbf8d458fdf71660f5ba392e34ca74a",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "cucumber",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_4c537d1314",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "cucumber"
+ },
+ {
+  "combo_id": "M00027",
+  "version": 1,
+  "content_sha256": "sha256:b2d29a54057087269ace9288e84aba48bed12b90d32eb3764f635f662074d84d",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "garlic_chives",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "hr_443e39aadf"
+ },
+ {
+  "combo_id": "M00274",
+  "version": 1,
+  "content_sha256": "sha256:de9510b937fe358d9e26d99a91c8c70eece2ccbb4fe0397fbf3499e159dec393",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_f68d8bf7fd",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_4c537d1314",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_1cceba0f0f",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_f68d8bf7fd"
+ },
+ {
+  "combo_id": "M00287",
+  "version": 1,
+  "content_sha256": "sha256:9b0c3de14393cb2f8e23c7aa5cf4a3f6251707a0296f2d486a43d1d170c946a2",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_b933922e49",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "whole",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_c9880322fb",
+    "form": "whole",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "hr_1340acd8ee"
+ },
+ {
+  "combo_id": "M00319",
+  "version": 1,
+  "content_sha256": "sha256:be608a4896bad8f4db886e2c8ac448c74b41099601076f1ab09b827f86255475",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "green_onion",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_454b9995de"
+ },
+ {
+  "combo_id": "M00373",
+  "version": 1,
+  "content_sha256": "sha256:fe2e42a98cac162f1036e4b7784d52b90b39bd96d024509889a76003841907cd",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "zucchini",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "radish",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "enoki",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_1cceba0f0f",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_7a36f30c77"
+ },
+ {
+  "combo_id": "M00391",
+  "version": 1,
+  "content_sha256": "sha256:f3ef9f4df87a300580eeb0e2a9c2ec4b14f0052cdea32ef97b53ca05ae34d0fb",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_b933922e49",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_b933922e49"
+ },
+ {
+  "combo_id": "M00412",
+  "version": 1,
+  "content_sha256": "sha256:e5689c9f9c568d68c1f39085e823d933773c78910034b50197fc12db81de27d6",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_5d7e124165",
+    "form": "whole",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "minari",
+    "form": "whole",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "enoki",
+    "form": "whole",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_1cceba0f0f",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_604f78d405"
+ },
+ {
+  "combo_id": "M00419",
+  "version": 1,
+  "content_sha256": "sha256:4969a606e0e0cfc14a53ac5783143106db602b3f471017a840fbe2b1c5dffa75",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "밥",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "soybean_sprouts",
+    "form": "whole",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_00ca01814f",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_1283cbaee7"
+ },
+ {
+  "combo_id": "M00444",
+  "version": 1,
+  "content_sha256": "sha256:ac35e3bc3024560765be62a1a812cc2c135051134c2d5dde6bf2e1bfc1a9ad9a",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "chard"
+ },
+ {
+  "combo_id": "M00451",
+  "version": 1,
+  "content_sha256": "sha256:c367fd3a87724d0d8c64e9ae556a9c771c5cc19c641fc0bdf80061403788a1f8",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "napa_cabbage",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 6
+   },
+   {
+    "ingredient_id": "fs_1cceba0f0f",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_bc03c104ee"
+ },
+ {
+  "combo_id": "M00457",
+  "version": 1,
+  "content_sha256": "sha256:685c36f08c48de37a5821d4118c31de3ab603a5298091bd4e2039dca54013f1a",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "hr_0bdb493749",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "cucumber",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [
+   "hr_d6be171fbc",
+   "fs_1195b7f6e7"
+  ]
+ },
+ {
+  "combo_id": "M00468",
+  "version": 1,
+  "content_sha256": "sha256:3fc42a7d3be0b92831bd11a0b12ca35d6f9062f0caa5469fc6a925beaacfa7e4",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "일식",
+  "vegetables": [
+   {
+    "ingredient_id": "lettuce",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_5d7e124165",
+    "form": "whole",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_4e3319d7ac",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "lettuce"
+ },
+ {
+  "combo_id": "M00486",
+  "version": 1,
+  "content_sha256": "sha256:f012c9cde7a0e7aa600bef89d5b28040875b25c4ae1841209f725bd36a54cb59",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "radish",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_1cceba0f0f",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_5d7e124165",
+    "form": "whole",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "minari",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 4
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [
+   "fs_c827d8b0cb"
+  ],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_bc80ff8b12"
+ },
+ {
+  "combo_id": "M00493",
+  "version": 1,
+  "content_sha256": "sha256:a95c95dd3c553a4660e9524534179abd6f46979ec30994da7cfcd9b3fdb5fef0",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_b933922e49",
+    "form": "whole",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "radish",
+    "form": "cut",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "hr_1340acd8ee"
+ },
+ {
+  "combo_id": "M00494",
+  "version": 1,
+  "content_sha256": "sha256:e8a6ca017f9c95d2800a104ace6dcc424d05c4795aad5f8a95f9c21f5026fd2d",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "일식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_5d7e124165",
+    "form": "whole",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "enoki",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_4e3319d7ac",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "tofu"
+ },
+ {
+  "combo_id": "M00496",
+  "version": 1,
+  "content_sha256": "sha256:01925dc5f67c1893c81ba5763f9d1532823ad1f33ab6b28f52dcd15f79fb53fb",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "radish",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_7a83acced4",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "hr_6f93229e3c"
+ },
+ {
+  "combo_id": "M05836",
+  "version": 1,
+  "content_sha256": "sha256:3cfac83816f634c21840401d6907d3a77422e5e9c8ffed7399af47ec61721649",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "tomato",
+    "form": "whole",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "onion",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "potato",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "carrot",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_f136fa4ff3",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_6a3a59f254",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "button_mushroom",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "garlic",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_19ac31c385",
+    "form": "whole",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_a7b16986fb"
+ },
+ {
+  "combo_id": "M00070",
+  "version": 1,
+  "content_sha256": "sha256:4b32e380a376c52d9f3a08fa251eacef1f8af4e6ca85a9f09c1a06fce3682eb4",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "zucchini",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "radish",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "oyster_mushroom",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_1cceba0f0f",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_7a36f30c77"
+ },
+ {
+  "combo_id": "M00072",
+  "version": 1,
+  "content_sha256": "sha256:cd3520860474b82e69560e48fc968baa3f917692ac148b1d2d3b45cfca0ef3cd",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "soybean_sprouts",
+    "form": "whole",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "minari",
+    "form": "whole",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "hr_ce2cea8e47",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "perilla_leaf",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_1cceba0f0f",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 5
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_1b7e4fcb6c"
+ },
+ {
+  "combo_id": "M00074",
+  "version": 1,
+  "content_sha256": "sha256:172369c004eca70cad72fb1632c37752820482bcd14dd1592ccec540557d3c39",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "radish",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "soybean_sprouts",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_d27663cb37",
+    "form": "cut",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_00ca01814f",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_00ca01814f",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "minari",
+    "form": "whole",
+    "position": "mixed",
+    "step": 6
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [
+   "fs_d2f2130615"
+  ],
+  "choking_ids": [],
+  "main_ingredient_id": "hr_e6054512a1"
+ },
+ {
+  "combo_id": "M00079",
+  "version": 1,
+  "content_sha256": "sha256:d7e87ff3a97daf9e45660e1abfa3f4831f018592f02e9b02563cf5a8918071b7",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "soybean_sprouts",
+    "form": "whole",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_00ca01814f",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": []
+ },
+ {
+  "combo_id": "M00080",
+  "version": 1,
+  "content_sha256": "sha256:8303c92928dbefa0636a77ce51bb72bc9ddfed1eaa972399113670eaa990cfce",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "밥",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "soybean_sprouts",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_b933922e49",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_4e3319d7ac",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "fs_1cceba0f0f",
+    "form": "minced",
+    "position": "mixed",
+    "step": 2
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "fs_1283cbaee7"
+ },
+ {
+  "combo_id": "M00083",
+  "version": 1,
+  "content_sha256": "sha256:c6874ba91bb2829e60fd87b1343839c3e4a2eaae2f89807445740f6db8632466",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "fs_4c537d1314",
+    "form": "cut",
+    "position": "mixed",
+    "step": 5
+   },
+   {
+    "ingredient_id": "fs_00ca01814f",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_dfb363998a",
+    "form": "minced",
+    "position": "mixed",
+    "step": 4
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [],
+  "choking_ids": [],
+  "main_ingredient_id": "hr_0ecbb4a3c4"
+ },
+ {
+  "combo_id": "M00084",
+  "version": 1,
+  "content_sha256": "sha256:f8009e4200846b6cec796ac06d83c642bb60c652ebf7921e50ae8efbabdb2b36",
+  "method": "ai_estimate",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-18",
+  "source_category": "국&찌개",
+  "cuisine": "한식",
+  "vegetables": [
+   {
+    "ingredient_id": "radish",
+    "form": "cut",
+    "position": "mixed",
+    "step": 2
+   },
+   {
+    "ingredient_id": "green_onion",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   },
+   {
+    "ingredient_id": "fs_649ac3a53d",
+    "form": "whole",
+    "position": "mixed",
+    "step": 3
+   },
+   {
+    "ingredient_id": "fs_00ca01814f",
+    "form": "whole",
+    "position": "mixed",
+    "step": 1
+   }
+  ],
+  "stock_only_ids": [],
+  "alcohol_ids": [
+   "fs_d2f2130615"
+  ],
+  "choking_ids": []
  }
 ]

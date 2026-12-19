@@ -1,5 +1,159 @@
 [
   {
+    "ingredient_id": "hr_0bdb493749",
+    "name": "우무",
+    "allergens": [],
+    "processed": true,
+    "food_group": "미확인",
+    "allergens_reviewed": false,
+    "allergens_source": "ai_dual_review",
+    "note": "집밥 레시피 변환에서 추가. 작성 모델과 규칙 표의 알레르기 합집합(astra 1차 판정이 있으면 포함). astra 최종 판정이 더 넣은 코드가 있으면 그 메뉴는 보류"
+  },
+  {
+    "ingredient_id": "hr_1340acd8ee",
+    "name": "꽁치통조림",
+    "allergens": [],
+    "processed": true,
+    "food_group": "미확인",
+    "allergens_reviewed": false,
+    "allergens_source": "ai_dual_review",
+    "note": "집밥 레시피 변환에서 추가. 작성 모델과 규칙 표의 알레르기 합집합(astra 1차 판정이 있으면 포함). astra 최종 판정이 더 넣은 코드가 있으면 그 메뉴는 보류"
+  },
+  {
+    "ingredient_id": "hr_153954a3fe",
+    "name": "맛살조개",
+    "allergens": [
+      "조개류"
+    ],
+    "processed": true,
+    "food_group": "미확인",
+    "allergens_reviewed": false,
+    "allergens_source": "ai_dual_review",
+    "note": "집밥 레시피 변환에서 추가. 작성 모델과 규칙 표의 알레르기 합집합(astra 1차 판정이 있으면 포함). astra 최종 판정이 더 넣은 코드가 있으면 그 메뉴는 보류"
+  },
+  {
+    "ingredient_id": "hr_443e39aadf",
+    "name": "재첩",
+    "allergens": [
+      "조개류"
+    ],
+    "processed": true,
+    "food_group": "미확인",
+    "allergens_reviewed": false,
+    "allergens_source": "ai_dual_review",
+    "note": "집밥 레시피 변환에서 추가. 작성 모델과 규칙 표의 알레르기 합집합(astra 1차 판정이 있으면 포함). astra 최종 판정이 더 넣은 코드가 있으면 그 메뉴는 보류"
+  },
+  {
+    "ingredient_id": "hr_496e3c14f2",
+    "name": "칠리",
+    "allergens": [],
+    "processed": true,
+    "food_group": "미확인",
+    "allergens_reviewed": false,
+    "allergens_source": "ai_dual_review",
+    "note": "집밥 레시피 변환에서 추가. 작성 모델과 규칙 표의 알레르기 합집합(astra 1차 판정이 있으면 포함). astra 최종 판정이 더 넣은 코드가 있으면 그 메뉴는 보류"
+  },
+  {
+    "ingredient_id": "hr_5798334648",
+    "name": "생태",
+    "allergens": [],
+    "processed": true,
+    "food_group": "미확인",
+    "allergens_reviewed": false,
+    "allergens_source": "ai_dual_review",
+    "note": "집밥 레시피 변환에서 추가. 작성 모델과 규칙 표의 알레르기 합집합(astra 1차 판정이 있으면 포함). astra 최종 판정이 더 넣은 코드가 있으면 그 메뉴는 보류"
+  },
+  {
+    "ingredient_id": "hr_5878727381",
+    "name": "새우 삶은 물",
+    "allergens": [
+      "새우"
+    ],
+    "processed": true,
+    "food_group": "미확인",
+    "allergens_reviewed": false,
+    "allergens_source": "ai_dual_review",
+    "note": "집밥 레시피 변환에서 추가. 작성 모델과 규칙 표의 알레르기 합집합(astra 1차 판정이 있으면 포함). astra 최종 판정이 더 넣은 코드가 있으면 그 메뉴는 보류"
+  },
+  {
+    "ingredient_id": "hr_58cf0618bd",
+    "name": "소꼬리",
+    "allergens": [
+      "쇠고기"
+    ],
+    "processed": true,
+    "food_group": "미확인",
+    "allergens_reviewed": false,
+    "allergens_source": "ai_dual_review",
+    "note": "집밥 레시피 변환에서 추가. 작성 모델과 규칙 표의 알레르기 합집합(astra 1차 판정이 있으면 포함). astra 최종 판정이 더 넣은 코드가 있으면 그 메뉴는 보류"
+  },
+  {
+    "ingredient_id": "hr_68c8100646",
+    "name": "장조림",
+    "allergens": [
+      "대두",
+      "밀",
+      "쇠고기"
+    ],
+    "processed": true,
+    "food_group": "미확인",
+    "allergens_reviewed": false,
+    "allergens_source": "ai_dual_review",
+    "note": "집밥 레시피 변환에서 추가. 작성 모델과 규칙 표의 알레르기 합집합(astra 1차 판정이 있으면 포함). astra 최종 판정이 더 넣은 코드가 있으면 그 메뉴는 보류"
+  },
+  {
+    "ingredient_id": "hr_6f93229e3c",
+    "name": "메기",
+    "allergens": [],
+    "processed": true,
+    "food_group": "미확인",
+    "allergens_reviewed": false,
+    "allergens_source": "ai_dual_review",
+    "note": "집밥 레시피 변환에서 추가. 작성 모델과 규칙 표의 알레르기 합집합(astra 1차 판정이 있으면 포함). astra 최종 판정이 더 넣은 코드가 있으면 그 메뉴는 보류"
+  },
+  {
+    "ingredient_id": "hr_ce2cea8e47",
+    "name": "싸리버섯",
+    "allergens": [],
+    "processed": true,
+    "food_group": "미확인",
+    "allergens_reviewed": false,
+    "allergens_source": "ai_dual_review",
+    "note": "집밥 레시피 변환에서 추가. 작성 모델과 규칙 표의 알레르기 합집합(astra 1차 판정이 있으면 포함). astra 최종 판정이 더 넣은 코드가 있으면 그 메뉴는 보류"
+  },
+  {
+    "ingredient_id": "hr_e6054512a1",
+    "name": "명란",
+    "allergens": [],
+    "processed": true,
+    "food_group": "미확인",
+    "allergens_reviewed": false,
+    "allergens_source": "ai_dual_review",
+    "note": "집밥 레시피 변환에서 추가. 작성 모델과 규칙 표의 알레르기 합집합(astra 1차 판정이 있으면 포함). astra 최종 판정이 더 넣은 코드가 있으면 그 메뉴는 보류"
+  },
+  {
+    "ingredient_id": "hr_f2b39e5de1",
+    "name": "선지",
+    "allergens": [
+      "쇠고기"
+    ],
+    "processed": true,
+    "food_group": "미확인",
+    "allergens_reviewed": false,
+    "allergens_source": "ai_dual_review",
+    "note": "집밥 레시피 변환에서 추가. 작성 모델과 규칙 표의 알레르기 합집합(astra 1차 판정이 있으면 포함). astra 최종 판정이 더 넣은 코드가 있으면 그 메뉴는 보류"
+  },
+  {
+    "ingredient_id": "hr_faa6bce867",
+    "name": "우거지",
+    "allergens": [],
+    "processed": true,
+    "food_group": "미확인",
+    "allergens_reviewed": false,
+    "allergens_source": "ai_dual_review",
+    "note": "집밥 레시피 변환에서 추가. 작성 모델과 규칙 표의 알레르기 합집합(astra 1차 판정이 있으면 포함). astra 최종 판정이 더 넣은 코드가 있으면 그 메뉴는 보류"
+  },
+  {
     "ingredient_id": "hr_0611627cb2",
     "name": "굵은고춧가루",
     "allergens": [],
