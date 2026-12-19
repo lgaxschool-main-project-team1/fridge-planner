@@ -3,7 +3,7 @@
 import pytest
 from conftest import base_conditions
 
-from app.planning.catalog import load_catalog
+from app.planning.catalog import PANTRY, SAME_FOOD, load_catalog
 from app.planning.menu_tools import SCORE_VERSION, R3MenuTools, _stock_of, _stock_split
 
 CATALOG = load_catalog(include_imported=True)
@@ -68,3 +68,20 @@ def test_the_parents_own_answer_wins_over_the_same_food():
     assert _stock_of({"egg": True, "fs_01622928ec": False}, "fs_01622928ec") is False
     assert _stock_of({"fs_01622928ec": True}, "egg") is True
     assert _stock_of({"tofu": True}, "egg") is None
+
+
+def test_same_food_and_seasoning_ids_exist_with_equal_allergens():
+    for other, base in SAME_FOOD.items():
+        a, b = CATALOG.ingredients[other], CATALOG.ingredients[base]
+        assert a["allergens"] == b["allergens"], (a["name"], b["name"])
+        assert base not in SAME_FOOD  # one step, no chains
+    assert PANTRY <= CATALOG.ingredients.keys()
+
+
+def test_imported_seasonings_are_not_photographed():
+    """오므라이스 asked for a photo of 후춧가루, 잡채밥 asked for 다진마늘 on its own."""
+    for menu_id, name in (("M00009", "후춧가루"), ("M00003", "다진마늘")):
+        menu = TOOLS.rank_menus(conditions(), favorite_menu_ids=[menu_id])["candidates"][0]
+        assert menu["menu_id"] == menu_id
+        assert name not in [row["name"] for row in menu["photo_targets"]]
+        assert next(r for r in menu["manual_ingredients"] if r["name"] == name)["pantry"] is True
