@@ -4,7 +4,7 @@ import pytest
 from conftest import base_conditions
 
 from app.planning.catalog import load_catalog
-from app.planning.menu_tools import SCORE_VERSION, R3MenuTools
+from app.planning.menu_tools import SCORE_VERSION, R3MenuTools, _stock_of, _stock_split
 
 CATALOG = load_catalog(include_imported=True)
 TOOLS = R3MenuTools(CATALOG, reviewed_menus=True)
@@ -39,3 +39,32 @@ def test_registered_allergies_still_exclude_home_dishes(version):
     egg = base_conditions(challenge={}, allergies=["알류"], product_labels={})
     found = ids(egg, score_version=version)
     assert found and "M00009" not in found  # 오므라이스
+
+
+def with_stock(*ids, **over):
+    stock = [{"ingredient_id": i, "present": True} for i in ids]
+    return TOOLS.rank_menus(conditions(**over), stock=stock)["candidates"]
+
+
+@pytest.mark.parametrize("fridge", [["egg"], ["egg", "tofu"], ["egg", "onion", "carrot"]])
+def test_home_dishes_come_before_a_rare_dish_with_few_ingredients(fridge):
+    """바나나를 감싼 일본식 달걀말이 (F1073) led every fridge with an egg."""
+    found = with_stock(*fridge)
+    assert all(c["menu_id"].startswith("M") and c["stock_summary"]["have"] for c in found)
+
+
+def test_the_same_food_under_another_id_counts_as_stock():
+    """The fridge says 달걀, 오므라이스 (M00009) says 계란."""
+    for present, place in ((True, "have"), (False, "missing")):
+        split = _stock_split(
+            CATALOG.get("M00009", CATALOG.latest_version("M00009")),
+            TOOLS._conditions(conditions(), ()),
+            {"egg": present},
+        )
+        assert "fs_01622928ec" in split[place]
+
+
+def test_the_parents_own_answer_wins_over_the_same_food():
+    assert _stock_of({"egg": True, "fs_01622928ec": False}, "fs_01622928ec") is False
+    assert _stock_of({"fs_01622928ec": True}, "egg") is True
+    assert _stock_of({"tofu": True}, "egg") is None

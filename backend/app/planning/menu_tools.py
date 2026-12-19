@@ -178,6 +178,36 @@ ALMOST_GAP = 2  # #348: "재료 1~2개만 사거나 확인하면 되는 메뉴"
 STOCK_MODES = ("bonus", "ready_only")
 
 
+# The same food under another recipe ID, for fridge matching only: the parent registers
+# 달걀, many recipes say 계란. Allergy, label and recipe IDs stay as they are.
+_STOCK_SAME = {
+    "fs_01622928ec": "egg",  # 계란
+    "fs_a7b16986fb": "fs_bb59b3a988",  # 쇠고기 → 소고기
+    "fs_11b04a9b24": "onion",  # 양파다진것
+    "fs_1ac051a054": "onion",  # 다진양파
+    "fs_b8011ffa90": "onion",  # 다진 양파
+    "fs_a367777982": "onion",  # 깐양파
+    "fs_c4c579d4a0": "onion",  # 채 썬 양파
+    "fs_e780d14a3b": "carrot",  # 다진 당근
+    "fs_2eb29fa3be": "green_onion",  # 깐대파
+    "fs_74a8c9251d": "green_onion",  # 다진 대파
+    "fs_c9880322fb": "green_onion",  # 다진대파
+    "fs_acbd18d3eb": "zucchini",  # 다진 애호박
+    "fs_047aba7588": "tofu",  # 으깬 두부
+    "fs_bc26a27590": "tofu",  # 으깬두부
+}
+
+
+def _stock_of(fridge, ingredient_id):
+    """The parent's own answer for this ID, else the answer for the same food."""
+    value = fridge.get(ingredient_id)
+    if value is not None:
+        return value
+    food = _STOCK_SAME.get(ingredient_id, ingredient_id)
+    answers = {v for i, v in fridge.items() if _STOCK_SAME.get(i, i) == food} - {None}
+    return max(answers) if answers else None
+
+
 def _stock_index(rows):
     """ingredient_id → True (in the fridge) / False (not there) / None (unknown)."""
     stock = {}
@@ -199,7 +229,7 @@ def _stock_split(combo, cond, fridge):
             row.get("optional") and row["name"] != cond.challenge_vegetable
         ):
             continue
-        value = fridge.get(row["ingredient_id"])
+        value = _stock_of(fridge, row["ingredient_id"])
         split["unknown" if value is None else "have" if value else "missing"].append(
             row["ingredient_id"]
         )
@@ -234,8 +264,12 @@ def _slot_order(eligible, recent):
 
 
 def _stock_priority(item):
-    stock = item["stock"]
-    return -_stock_share(item), len(stock["missing"]), len(stock["unknown"])
+    """Everyday home dishes that use something from the fridge come first, with menus
+    whose ingredients are all there: a rare dish with few ingredients must not win on a
+    partial match."""
+    stock, share = item["stock"], _stock_share(item)
+    first = share == 1 or (share > 0 and not _not_home(item))
+    return not first, -share, len(stock["missing"]), len(stock["unknown"])
 
 
 def _stock_order(eligible, recent, ingredients, yesterday=frozenset()):
