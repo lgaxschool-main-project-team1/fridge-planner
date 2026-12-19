@@ -105,6 +105,13 @@ _CUTS = [
     for left, right in (word.split("|") for word in CUT_WORDS)
 ]
 
+# combo_id -> step words the source got wrong or left out, with the basis.
+STEP_FIXES = {
+    # The source blanches 껍질콩 and never adds it. 식약처 799 and 820 add blanched 그린빈
+    # after the other vegetables are fried.
+    "M00328": [("당근 , 완두, 옥수수 순으로", "당근, 완두, 옥수수, 데친 껍질콩 순으로")],
+}
+
 # Hidden menu -> the same recipe that stays listed. The source registered it twice.
 DUPLICATES = {
     "F0775": "F0221",  # 구운주먹밥: same amounts
@@ -163,6 +170,8 @@ def apply(combos: list[dict[str, Any]], ingredients: list[dict[str, Any]]) -> No
         for steps in (combo["common_steps"], *combo["finishes"].values()):
             for step in steps:
                 step["text"] = _clean_step(step["text"])
+                for wrong, right in STEP_FIXES.get(combo["combo_id"], ()):
+                    step["text"] = step["text"].replace(wrong, right)
     # 칵테일새우 and 칵테일 새우 are one food judged twice: both get every code found.
     codes: dict[str, set[str]] = {}
     for item in ingredients:
