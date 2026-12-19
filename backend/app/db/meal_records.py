@@ -91,6 +91,47 @@ def read_pending_meal_days(
         return {day for (day,) in cursor.fetchall()}
 
 
+def read_shared_taste_records(connection: Connection) -> list[dict[str, Any]]:
+    """Challenge taste answers of every household that agreed to 추천 개선 (#309).
+
+    Only the latest consent counts, so turning it off removes the household from the next
+    read. No child ID, date or photo leaves this query.
+    shortcut: scans all meal records, cache the aggregate when they reach tens of thousands.
+    """
+    with closing(connection.cursor()) as cursor:
+        cursor.execute(
+            """
+            SELECT m.household_id,
+                   JSON_UNQUOTE(JSON_EXTRACT(p.result, '$.menu.menu_id')),
+                   JSON_UNQUOTE(JSON_EXTRACT(m.record, '$.vegetable')),
+                   JSON_UNQUOTE(JSON_EXTRACT(m.record, '$.tasted_knowingly'))
+            FROM household_consent_history AS c
+            JOIN meal_record AS m ON m.household_id = c.household_id
+            JOIN dinner_plan AS p
+              ON p.household_id = m.household_id AND p.meal_date = m.meal_date
+             AND p.id = JSON_UNQUOTE(JSON_EXTRACT(m.record, '$.plan_id'))
+            WHERE c.service_use AND c.product_improvement
+              AND c.version = (
+                  SELECT MAX(h.version) FROM household_consent_history AS h
+                  WHERE h.household_id = c.household_id
+              )
+              AND JSON_UNQUOTE(JSON_EXTRACT(m.record, '$.status')) = 'confirmed'
+              AND JSON_UNQUOTE(JSON_EXTRACT(m.record, '$.tasted_knowingly')) IN ('true', 'false')
+            """
+        )
+        rows = cursor.fetchall()
+    return [
+        {
+            "household_id": household_id,
+            "menu_id": menu_id,
+            "vegetable": vegetable,
+            "status": "confirmed",
+            "tasted_knowingly": tasted == "true",
+        }
+        for household_id, menu_id, vegetable, tasted in rows
+    ]
+
+
 def enqueue_meal_photo_cleanup(
     cursor,
     *,

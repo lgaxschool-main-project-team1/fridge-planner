@@ -210,13 +210,16 @@ class MenuChoiceTools(Protocol):
         tried_menu_ids: list[str],
         stock: list[dict[str, Any]] | None = None,
         yesterday_menu_ids: list[str] = (),
+        challenge_success: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         """R3 ``R3MenuTools.rank_menus``: {"candidates": [...], "rejected": [...]}.
 
         ``stock`` (#351, optional): parent-confirmed ``[{ingredient_id, present}]``;
         P2 reorders the same passed candidates, nothing is added or removed.
         ``yesterday_menu_ids`` (#464, optional): yesterday's dinner only fills
-        places the other candidates leave empty, whatever its stock."""
+        places the other candidates leave empty, whatever its stock.
+        ``challenge_success`` (#309, optional): tasting rates of all consenting
+        households; only the order of the same passed candidates changes."""
 
 
 class MenuChoiceState(CommonState, total=False):
@@ -231,6 +234,8 @@ class MenuChoiceState(CommonState, total=False):
     recent_menu_ids: list[str]
     # #464: yesterday's confirmed dinner, passed to R3 so it only fills empty places.
     yesterday_menu_ids: list[str]
+    # #309: all consenting households' tasting rates, read once so a resume reuses them.
+    challenge_success: list[dict[str, Any]]
     # Ranking input: R6 counts up to yesterday plus today's confirmed lunch.
     food_group_counts: dict[str, int]
     # A4 guide from today's confirmed lunch (see ``lunch_food_groups``).
@@ -335,8 +340,15 @@ def add_menu_choice_nodes(
             # No school or kindergarten registered: same as "급식 정보 없음".
             conditions["school_meal"] = {"status": "none", "items": []}
         guide = lunch_food_groups(conditions["school_meal"])
+        # #309: only an ordering hint, so any failure here ranks as without it.
+        load_success = getattr(tools, "load_challenge_success", None)
+        try:
+            success = list(load_success() or []) if load_success is not None else []
+        except Exception:  # noqa: BLE001
+            success = []
         return {
             "stage": "load_menu_context",
+            "challenge_success": success,
             "challenge_status": challenge_status,
             "conditions": conditions,
             "favorite_menu_ids": list(ctx.get("favorite_menu_ids") or []),
@@ -366,6 +378,11 @@ def add_menu_choice_nodes(
             food_group_counts=state["food_group_counts"],
             tried_menu_ids=state.get("tried_menu_ids", []),
             **({"stock": stock} if stock else {}),
+            **(
+                {"challenge_success": success}
+                if (success := state.get("challenge_success"))
+                else {}
+            ),
             # #464: only when there is one, like ``stock``: jobs from before this field
             # and Tools without the argument keep the old call.
             **({"yesterday_menu_ids": yesterday} if (yesterday := yesterday_of(state)) else {}),
