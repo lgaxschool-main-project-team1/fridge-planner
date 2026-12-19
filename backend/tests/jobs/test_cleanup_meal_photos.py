@@ -7,6 +7,30 @@ from app.db import school_meals
 from app.jobs import cleanup_meal_photos as cleanup
 
 
+@pytest.mark.parametrize("fails", [False, True])
+def test_completed_plate_cleanup_is_scoped_and_retries_on_failure(monkeypatch, fails):
+    identity = (str(uuid4()), str(uuid4()), str(uuid4()))
+    crop = '{"x":0.1,"y":0.1,"width":0.8,"height":0.8}'
+    connection, s3 = Mock(), Mock()
+    cursor = connection.cursor.return_value
+    cursor.fetchall.return_value = [(*identity, crop, "plate_after")]
+    cursor.rowcount = 1
+    finalize = Mock(return_value={"status": "finalized"}, side_effect=OSError if fails else None)
+    monkeypatch.setattr(cleanup, "finalize_plate_image", finalize)
+    monkeypatch.setattr(cleanup, "photo_s3_client", Mock(return_value=s3))
+
+    result = cleanup.cleanup_meal_photos(
+        connection, bucket="photos", limit=1, completed_plate_job=identity[:2]
+    )
+
+    assert result == ((0, 1) if fails else (1, 0))
+    assert cursor.execute.call_args_list == [
+        call(cleanup._PENDING_PLATE_JOB, (*identity[:2], 1)),
+        call(cleanup._DEFER if fails else cleanup._REMOVE, identity),
+    ]
+    finalize.assert_called_once()
+
+
 @pytest.mark.parametrize("raw_crop", [None, '{"width": -1}'])
 def test_missing_or_invalid_crop_uses_no_crop(monkeypatch, caplog, raw_crop):
     identity = ("job", str(uuid4()), str(uuid4()))

@@ -18,6 +18,7 @@ from app.api.job_models import JobGraph, JobHistoryPage, JobSnapshot, JobStatus
 from app.db.connection import open_mysql
 from app.db.households.consents import ServiceConsentRequired, require_service_consent
 from app.graphs.runner import InMemoryJobLedger
+from app.jobs.cleanup_meal_photos import cleanup_meal_photos
 from app.jobs.creation import IdempotencyConflict, create_job_once
 from app.jobs.dispatch import publish_job
 from app.jobs.reader import is_job_id, list_mysql_jobs, read_mysql_job_summary
@@ -145,6 +146,21 @@ def read_job(
         try:
             with open_mysql() as connection:
                 summary = read_mysql_job_summary(connection, job_id, hid)
+                if (
+                    summary is not None
+                    and summary["graph"] == "meal_record"
+                    and summary.get("status") == "completed"
+                    and (bucket := os.environ.get("ONEEAT_PHOTO_BUCKET", "").strip())
+                ):
+                    try:
+                        cleanup_meal_photos(
+                            connection, bucket=bucket, limit=1, completed_plate_job=(job_id, hid)
+                        )
+                    except Exception as error:
+                        # The committed meal record must remain visible on cleanup failure.
+                        logger.warning(
+                            "Immediate plate cleanup deferred (%s)", type(error).__name__
+                        )
         except (MySQLError, OSError):
             logger.exception("job store unavailable")
             return api_error(

@@ -1,3 +1,6 @@
+from contextlib import nullcontext
+from unittest.mock import Mock
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -114,3 +117,38 @@ def test_job_id_cannot_be_used_through_another_household(client, monkeypatch):
     assert response.headers["Cache-Control"] == "no-store"
     assert response.json()["error"]["code"] == "JOB_NOT_FOUND"
     assert response.json()["error"]["request_id"] == response.headers["X-Request-ID"]
+
+
+@pytest.mark.parametrize(
+    "status,cleanup_fails,expected_calls",
+    [("completed", False, 1), ("completed", True, 1), ("running", False, 0)],
+)
+def test_meal_job_poll_attempts_photo_cleanup_before_returning(
+    authenticated_client, monkeypatch, status, cleanup_fails, expected_calls
+):
+    connection = Mock()
+    summary = {
+        "job_id": "job-1",
+        "graph": "meal_record",
+        "status": status,
+        "version": 1,
+        "pending_input": None,
+        "result_status": "approved" if status == "completed" else None,
+        "result": None,
+    }
+    cleanup = Mock(side_effect=OSError if cleanup_fails else None)
+    monkeypatch.setenv("ONEEAT_JOB_READER", "mysql")
+    monkeypatch.setenv("ONEEAT_PHOTO_BUCKET", "photos")
+    monkeypatch.setattr(jobs, "open_mysql", lambda: nullcontext(connection))
+    monkeypatch.setattr(jobs, "read_mysql_job_summary", Mock(return_value=summary))
+    monkeypatch.setattr(jobs, "cleanup_meal_photos", cleanup)
+
+    response = authenticated_client.get("/v1/households/home-1/jobs/job-1")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == status
+    assert cleanup.call_count == expected_calls
+    if expected_calls:
+        cleanup.assert_called_once_with(
+            connection, bucket="photos", limit=1, completed_plate_job=("job-1", "home-1")
+        )
