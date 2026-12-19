@@ -166,13 +166,13 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
   });
 
-  testWidgets('맛봄 기록을 추천에 쓰기에 동의하면 product_improvement만 바꾸고 다시 끌 수 있다 (#309)', (tester) async {
+  testWidgets('맛봄 기록 활용에 동의하면 product_improvement만 바꾸고 다시 끌 수 있다 (#309)', (tester) async {
     final puts = <Map<String, Object?>>[];
     final m = AppModel(await _session(puts: puts));
     addTearDown(m.dispose);
     await _pumpFamily(tester, m);
 
-    await tester.tap(find.text('맛봄 기록을 추천에 쓰기 동의 (선택)'));
+    await tester.tap(find.text('도전 채소 맛봄 기록을 추천에 활용하기 (선택)'));
     await tester.pumpAndSettle();
     expect(find.textContaining('아이 이름·사진·알레르기는 쓰지 않고'), findsOneWidget);
     await tester.tap(find.text('동의하기'));
@@ -181,9 +181,10 @@ void main() {
     expect(puts.single['partner_display'], isFalse);
     expect(puts.single['allergy_sensitive_data'], isTrue);
 
-    await tester.tap(find.text('맛봄 기록을 추천에 쓰기 동의 (선택)'));
+    await tester.tap(find.text('도전 채소 맛봄 기록을 추천에 활용하기 (선택)'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('끄기'));
+    expect(find.text('맛봄 기록 활용 동의를 철회할까요?'), findsOneWidget);
+    await tester.tap(find.text('철회하기'));
     await tester.pumpAndSettle();
     expect(puts.last['product_improvement'], isFalse);
     await tester.pump(const Duration(seconds: 4));

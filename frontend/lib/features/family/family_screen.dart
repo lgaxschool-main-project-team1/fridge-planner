@@ -211,13 +211,13 @@ class _FamilyScreenState extends State<FamilyScreen> {
               ),
             // 선택 동의: 여러 가정의 맛봄 기록을 합쳐 추천 순서에 쓰기(product_improvement, #309)
             Tap(
-              label: '맛봄 기록을 추천에 쓰기 동의',
+              label: '도전 채소 맛봄 기록을 추천에 활용하기',
               onTap: _savingPartner ? null : () => _toggleOptional(context, m, _productConsent),
               child: Container(
                 constraints: const BoxConstraints(minHeight: 52),
                 decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
                 child: Row(children: [
-                  Expanded(child: Text('맛봄 기록을 추천에 쓰기 동의 (선택)', style: T.c13)),
+                  Expanded(child: Text('도전 채소 맛봄 기록을 추천에 활용하기 (선택)', style: T.c13)),
                   Text(productOn ? '동의함 ' : '동의 안 함 ',
                       style: T.s(13, 18, w: productOn ? FontWeight.w600 : FontWeight.w400, c: productOn ? C.good : C.disabled)),
                   const Ic('chev', size: 16, color: Color(0xFFB0B5BC)),
@@ -427,6 +427,9 @@ class _FamilyScreenState extends State<FamilyScreen> {
   static const _partnerConsent = (
     product: false,
     name: '제휴 상품 표시',
+    offTitle: '제휴 상품 표시를 끌까요?',
+    offButton: '끄기',
+    offDone: '제휴 상품 표시를 껐어요',
     onBody: '끄면 재료가 없거나 요리하기 어려울 때 제휴 상품과 대체 상품을 보여 드리지 않아요. 다른 기능은 그대로 쓸 수 있어요.',
     offBody: '동의하면 재료가 없거나 요리하기 어려울 때 제휴 상품과 대체 상품을 보여 드려요. 지금은 시연용 상품(Mock)이에요. '
         '이번 베타의 시연용 상품을 표시할 때는 제휴사에 가족 정보를 보내지 않아요. '
@@ -434,17 +437,20 @@ class _FamilyScreenState extends State<FamilyScreen> {
   );
   static const _productConsent = (
     product: true,
-    name: '맛봄 기록을 추천에 쓰기',
-    onBody: '끄면 다음 추천부터 우리 집 기록을 합치지 않아요. 우리 집 기록과 다른 기능은 그대로 쓸 수 있어요.',
-    offBody: '동의하면 어떤 메뉴에서 도전 채소를 맛봤는지를 여러 가정의 기록과 합쳐, 원잇의 저녁 추천 순서를 정할 때 써요. '
+    name: '도전 채소 맛봄 기록을 추천에 활용하기',
+    offTitle: '맛봄 기록 활용 동의를 철회할까요?',
+    offButton: '철회하기',
+    offDone: '맛봄 기록 활용 동의를 철회했어요',
+    onBody: '철회하면 다음 새 추천부터 우리 집 기록을 합치지 않아요. 우리 집 기록과 다른 기능은 그대로 쓸 수 있어요.',
+    offBody: '동의하면 아이가 어떤 메뉴에서 도전 채소를 스스로 맛봤는지를 여러 가정의 기록과 합쳐, 원잇의 저녁 추천 순서를 정할 때 써요. '
         '아이 이름·사진·알레르기는 쓰지 않고, 우리 집 기록을 다른 가정에 보여 주지 않아요. '
-        '동의하지 않아도 다른 기능은 그대로 쓸 수 있고, 언제든 끌 수 있어요.',
+        '동의하지 않아도 다른 기능은 그대로 쓸 수 있고, 언제든 철회할 수 있어요.',
   );
 
-  /// 선택 동의 두 가지를 부모가 켜고 끈다. 여러 가정의 맛봄 기록을 추천에 쓰기(product_improvement, #309)와
+  /// 선택 동의 두 가지를 부모가 켜고 끈다. 여러 가정의 맛봄 기록을 추천에 활용하기(product_improvement, #309)와
   /// 제휴 상품 표시(partner_display). 제휴는 켜야 '요리 못 해요'·재료 없음에서 제휴·대체 상품이 보인다(#386).
   Future<void> _toggleOptional(
-      BuildContext ctx, AppModel m, ({bool product, String name, String onBody, String offBody}) c0) async {
+      BuildContext ctx, AppModel m, ({bool product, String name, String offTitle, String offButton, String offDone, String onBody, String offBody}) c0) async {
     final name = c0.name;
     final s = m.session;
     if (!m.isDemo && !s.isParent) {
@@ -460,7 +466,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
         ? (m.isDemo ? _demoProduct : cons!.productImprovement)
         : (m.isDemo ? _demoPartner : cons!.partnerDisplay);
     final ok = await showAppSheet<bool>(ctx, builder: (c) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(on ? '$name를 끌까요?' : '$name에 동의할까요?', style: T.t22),
+              Text(on ? c0.offTitle : '$name에 동의할까요?', style: T.t22),
               const SizedBox(height: 6),
               Text(
                   on ? c0.onBody : c0.offBody,
@@ -469,14 +475,14 @@ class _FamilyScreenState extends State<FamilyScreen> {
               Row(children: [
                 Expanded(child: OptBtn('취소', onTap: () => Navigator.pop(c, false))),
                 const SizedBox(width: 8),
-                Expanded(child: OptBtn(on ? '끄기' : '동의하기', selected: true, onTap: () => Navigator.pop(c, true))),
+                Expanded(child: OptBtn(on ? c0.offButton : '동의하기', selected: true, onTap: () => Navigator.pop(c, true))),
               ]),
             ])) ??
         false;
     if (!ok) return;
     if (m.isDemo) {
       setState(() => c0.product ? _demoProduct = !on : _demoPartner = !on);
-      showToast(!on ? '$name에 동의했어요 (시연)' : '$name를 껐어요 (시연)');
+      showToast(!on ? '$name에 동의했어요 (시연)' : '${c0.offDone} (시연)');
       return;
     }
     if (!cons!.serviceUse) {
@@ -487,7 +493,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
     setState(() => _savingPartner = true);
     try {
       s.consents = await s.api.putConsents(s.householdId!, c0.product ? cons.toUpdate(product: !on) : cons.toUpdate(partner: !on));
-      showToast(!on ? '$name에 동의했어요' : '$name를 껐어요');
+      showToast(!on ? '$name에 동의했어요' : c0.offDone);
       try {
         await s.refreshFamily();
       } on ApiException {
