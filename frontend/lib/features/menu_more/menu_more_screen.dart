@@ -11,6 +11,7 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../data/recipe_guide.dart';
 import 'menu_more_data.dart';
+import 'recipe_check_card.dart';
 import 'menu_more_live.dart';
 import 'recipe_cook_view.dart';
 import 'recipe_narration.dart';
@@ -1331,6 +1332,11 @@ class _MoreCookScreenState extends State<MoreCookScreen> {
                       ],
                     ),
                     const SizedBox(height: 16),
+                    // #413: 확인할 재료만 맨 위에. 레시피는 그대로 보이고, 본 것을 확인 완료로 치지 않는다.
+                    if (RecipeCheckCard.needed(x, widget.store.needsOf(x))) ...[
+                      RecipeCheckCard(menu: x, needs: widget.store.needsOf(x)),
+                      const SizedBox(height: 12),
+                    ],
                     CardBox(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1559,12 +1565,6 @@ class _LiveRecipeState extends State<LiveRecipe> {
     return f;
   }
 
-  static String _need(String code) => switch (code) {
-    'label_unconfirmed' => '제품마다 알레르기 재료가 다를 수 있어요. 아래 재료는 제품 표시를 확인해 주세요',
-    'allergy_unknown' => '알레르기를 \'모름\'으로 둔 가족이 있어요. 재료를 꼭 확인해 주세요',
-    'allergy_status_unknown' => '알레르기 정보를 아직 입력하지 않은 가족이 있어요. 재료를 꼭 확인해 주세요',
-    _ => '확인이 필요한 재료가 있어요',
-  };
 
   @override
   Widget build(BuildContext context) => FutureBuilder<void>(
@@ -1602,7 +1602,7 @@ class _LiveRecipeState extends State<LiveRecipe> {
               decoration: BoxDecoration(color: C.orangeBg, borderRadius: BorderRadius.circular(12)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [for (final n in needs.toSet()) Text(_need(n), style: T.s(13, 19, c: C.orange))],
+                children: [for (final n in needs.toSet()) Text(menuNeedText(n), style: T.s(13, 19, c: C.orange))],
               ),
             ),
           Padding(
