@@ -42,6 +42,8 @@ final _menus = [
   _menu('M2', '닭고기 채소볶음', 'main', split: 'split', method: '볶음'),
   _menu('M3', '간장 불고기', 'main', needs: ['label_unconfirmed']),
   _menu('M4', '제육덮밥', 'main', split: 'pending', role: 'one_dish'),
+  _menu('M5', '떡국', 'main', method: '국·탕', role: 'one_dish'),
+  _menu('M6', '채소볶음밥', 'main', method: '볶음', role: 'one_dish'),
   _menu('S1', '시금치나물', 'side', keep: true),
   _menu('S2', '애호박볶음', 'side'),
   // 서버는 찌개를 사이드 코스·국 종류로 둔다(#339). 분류 탭에서는 국·탕·찌개·전골(#456)
@@ -312,6 +314,25 @@ void main() {
     await _tap(tester, find.text('미리 만들어 두는 반찬'));
     expect(server.lists.last['keep'], ['true']);
     expect(find.text('애호박볶음'), findsNothing);
+  });
+
+  _t('한 끼 요리 탭의 국·탕 칩은 분류를 유지하면서 조리법으로 메뉴를 거른다(#489)', (tester) async {
+    final (server, store) = await _pump(tester);
+    await _tap(tester, find.text('한 끼 요리').first);
+    expect(find.text('떡국'), findsOneWidget);
+    expect(find.text('채소볶음밥'), findsOneWidget);
+
+    await _tap(tester, find.text('국·탕').first);
+    expect(store.tab, 'one_dish');
+    expect(server.lists.last['category'], ['one_dish']);
+    expect(server.lists.last['cooking_method'], ['국·탕']);
+    expect(find.text('떡국'), findsOneWidget);
+    expect(find.text('채소볶음밥'), findsNothing);
+
+    await _tap(tester, find.text('모든 조리법'));
+    expect(server.lists.last['category'], ['one_dish']);
+    expect(server.lists.last.containsKey('cooking_method'), isFalse);
+    expect(find.text('채소볶음밥'), findsOneWidget);
   });
 
   _t('저장할 수 있는 메뉴는 재료를 보고 검수하면 서버에 가족 확인을 저장하고 담는다', (tester) async {
