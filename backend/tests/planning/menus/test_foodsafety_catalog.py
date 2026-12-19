@@ -5,8 +5,8 @@ import json
 import pytest
 from planning_helpers import confirmed_conditions
 
-from app.planning.catalog import IMPORTED, load_catalog
-from app.planning.display_fixes import DUPLICATES
+from app.planning.catalog import IMPORTED, IMPORTED_HOME, load_catalog
+from app.planning.display_fixes import HIDDEN
 from app.planning.importers.foodsafety_catalog import build, stored_inputs
 from app.planning.menu_tools import R3MenuTools
 
@@ -32,6 +32,7 @@ def test_default_catalog_is_the_seed_only(seed):
 
 def test_opt_in_catalog_loads_seed_and_every_imported_menu(full, seed):
     stored = json.loads(IMPORTED[0].read_text("utf-8"))
+    stored += json.loads(IMPORTED_HOME[0].read_text("utf-8"))
     # An agreeing child split review adds one new version of its menu (#309).
     added = sum(c["version"] > 1 and "child_split_review" in c for c in full.combos)
     assert len(full.combos) == len(seed.combos) + len(stored) + added
@@ -74,7 +75,7 @@ def test_milk_allergy_removes_every_menu_with_a_dairy_row():
     dairy = {
         c["combo_id"]
         for c in imported(full)
-        if c["combo_id"] not in DUPLICATES  # hidden copies are never ranked
+        if c["combo_id"] not in HIDDEN  # hidden menus are never ranked
         and any(
             word in row["name"] and row["name"] not in NOT_DAIRY
             for row in c["ingredients"]

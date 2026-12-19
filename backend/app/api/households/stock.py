@@ -239,10 +239,12 @@ def search_stock_ingredients(
     if error := _access_error(str(hid), user):
         return error
     query = _name_key(q)
+    # Alias only in search. Allergen evidence and stock versions belong to each original ID.
+    synonym = {"계란": "달걀", "달걀": "계란"}.get(query)
     matched = [
         IngredientOption(ingredient_id=ingredient_id, name=name)
         for ingredient_id, name in _ingredient_names().items()
-        if query and query in _name_key(name)
+        if query and (query in _name_key(name) or _name_key(name) == synonym)
     ]
     matched.sort(
         key=lambda option: (_name_key(option.name) != query, option.name, option.ingredient_id)

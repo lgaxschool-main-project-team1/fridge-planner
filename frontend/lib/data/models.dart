@@ -198,7 +198,7 @@ class JobSnapshot {
 }
 
 class PlanIngredient {
-  PlanIngredient(this.id, this.name, this.unit, this.needMin, this.needMax, this.presence, this.toBuy);
+  PlanIngredient(this.id, this.name, this.unit, this.needMin, this.needMax, this.presence, this.toBuy, {this.displayAmount});
   final String id;
   final String name;
   final String unit;
@@ -206,15 +206,27 @@ class PlanIngredient {
   final num? needMax;
   final bool? presence;
   final bool toBuy;
+
+  /// 서버가 준 부엌 표현('약 반 개 (80g)'). 없으면 숫자와 단위를 그대로 쓴다.
+  final String? displayAmount;
   factory PlanIngredient.fromJson(Json j) => PlanIngredient('${j['ingredient_id']}', ingredientLabel(j['ingredient_id'], j['name']),
-      '${j['unit'] ?? ''}', j['need_min'] as num?, j['need_max'] as num?, j['presence'] as bool?, j['to_buy'] == true);
+      '${j['unit'] ?? ''}', j['need_min'] as num?, j['need_max'] as num?, j['presence'] as bool?, j['to_buy'] == true,
+      displayAmount: j['display_amount'] as String?);
 
   /// 수량이 null이면('약간'·'적당량') 숫자 대신 안내 문구(#211).
   String get amountText {
-    String f(num n) => n == n.roundToDouble() ? '${n.toInt()}' : n.toStringAsFixed(1);
+    if (displayAmount case final text?) return text;
+    String f(num n) => n == n.roundToDouble() ? '${n.toInt()}' : '$n';
     if (needMin == null && needMax == null) return '적당량';
     if (needMin != null && needMax != null && needMin != needMax) return '${f(needMin!)}~${f(needMax!)}$unit';
-    return '${f((needMin ?? needMax)!)}$unit';
+    final value = (needMin ?? needMax)!;
+    if (unit != 'g' && unit != 'ml') {
+      if (value == .25) return '1/4$unit';
+      if (value == .75) return '3/4$unit';
+      if (value == .5) return '반 $unit';
+      if (value % 1 == .5) return '${value.toInt()}$unit 반';
+    }
+    return '${f(value)}$unit';
   }
 }
 

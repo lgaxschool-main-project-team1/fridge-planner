@@ -164,6 +164,20 @@ void main() {
   test('계획 재료 수량이 null이면 적당량으로 보여 준다(#211)', () {
     expect(PlanIngredient('soy', '간장', '큰술', null, null, true, false).amountText, '적당량');
     expect(PlanIngredient('egg', '달걀', '개', 2, 3, true, false).amountText, '2~3개');
+    expect(
+      PlanIngredient.fromJson({
+        'ingredient_id': 'onion',
+        'name': '양파',
+        'unit': 'g',
+        'need_min': 37.5,
+        'need_max': 37.5,
+        'display_amount': '약 1/4개 (38g)',
+        'to_buy': false,
+      }).amountText,
+      '약 1/4개 (38g)',
+    );
+    expect(PlanIngredient('onion', '양파', '개', .25, .25, true, false).amountText, '1/4개');
+    expect(PlanIngredient('soy', '간장', '큰술', 2.5, 2.5, true, false).amountText, '2큰술 반');
   });
 
   test('Nginx 413(JSON 없음)도 10MiB 안내로 바꾼다(#209·#226)', () {

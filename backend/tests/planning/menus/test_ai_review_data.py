@@ -130,6 +130,8 @@ def test_reviewed_menu_invariants(full, record):
     # Servings the source states for the whole recipe win (#276: 지훈 결정, no picking an
     # estimate); the passes stay as the models judged them.
     stated = STATED.get(record["combo_id"])
+    if record["combo_id"].startswith("M"):  # the 농정원 recipe states its servings (QNT)
+        stated = record["recipe_servings"]
     if evidence := SOURCE_REFERENCES.get(record["combo_id"]):
         assert stated is None or stated == evidence["servings"]
         stated = evidence["servings"]

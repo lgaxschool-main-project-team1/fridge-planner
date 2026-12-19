@@ -20,6 +20,7 @@ import datetime as dt
 import hashlib
 import json
 import os
+import re
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -122,6 +123,18 @@ _FAMILY_TERMS = {
 }
 
 DATA_DIR = Path(__file__).parent / "data"
+
+# Products mixed from several ingredients: what is inside differs by brand, so our list of
+# known allergens cannot be complete. Plain 간장·된장·치즈·식초 are left to the usual label check.
+MIXED_PRODUCT = re.compile(
+    r"소스|육수|국물(?!용)|다시물|장국|스톡|다시다|다시팩|조미료|맛선생|시즈닝|가람마살라|"
+    r"머스[타터]|연겨자|드레싱|드래싱|케첩|케찹|마요|쌈장|두반장|해선장|양념|맛간장|어간장|"
+    r"노두유|카레|^커리|햄|소시지|베이컨|살라미|스팸|어묵|맛살(?!조개)|크래미|만두|춘권피|족발|"
+    r"장조림|장아찌|젓|잼|쨈|땅콩버터|빵|바게트|크루통|크러스트|떡(?!갈비)|증편|김치|김칫|묵은지|"
+    r"석박지|동치미|겉절이|락교|쌈무|피클|절임물|통조림|캔|참치|훈제|[스수]프$|튀김가루|부침가루|"
+    r"허브소금|맛소금|마늘소금|미숫가루|또띠|라면|맛술|미림|미향|요리당|데미글라스|화이트크림|"
+    r"발사믹크[림레]|콩고기|생선살|다짐육|건포도|말린 자두|건조체리|크[랜렌]베리"
+)
 
 DINNER_REVIEWED_MENUS_ENV = "ONEEAT_DINNER_REVIEWED_MENUS"
 # Marks a challenge option added by ``challenge_defaults`` rather than the menu data.
@@ -301,10 +314,11 @@ class Catalog:
     def published(
         self, statuses: Iterable[str], *, include_duplicates: bool = False
     ) -> list[dict[str, Any]]:
-        """Latest versions in ``statuses``. A second copy of the same recipe is left out
-        (``display_fixes``); ``get`` still finds it for saved plans and waiting jobs."""
+        """Latest versions in ``statuses``. A second copy of the same recipe and a recipe
+        that cannot be cooked as written are left out (``display_fixes``);
+        ``get`` still finds them for saved plans and waiting jobs."""
         allowed = set(statuses)
-        hidden = () if include_duplicates else display_fixes.DUPLICATES
+        hidden = () if include_duplicates else display_fixes.HIDDEN
         latest: dict[str, dict[str, Any]] = {}
         for combo in self.combos:
             current = latest.get(combo["combo_id"])
@@ -326,6 +340,15 @@ class Catalog:
         item = self.ingredients.get(ingredient_id) or {}
         codes = allergens.normalize_all(item.get("label_check_allergens", []))
         return sorted(allergens.ALLERGENS[code] for code in codes)
+
+    def label_look_for(self, ingredient_id: str, avoid: Iterable[str]) -> list[str]:
+        """What the parent looks for on this label: known variations, plus the family's own
+        allergies when the product is a mix (``MIXED_PRODUCT``). Never used to filter (#257)."""
+        names = self.label_check_allergens(ingredient_id)
+        item = self.ingredients.get(ingredient_id)
+        if item is None or MIXED_PRODUCT.search(item["name"]):
+            names += sorted(allergens.ALLERGENS[code] for code in avoid)
+        return list(dict.fromkeys(names))
 
     def food_group(self, ingredient_id: str) -> str | None:
         item = self.ingredients.get(ingredient_id)
@@ -443,6 +466,8 @@ def check(catalog: Catalog) -> None:
 # Opt-in: they are not team data reviewed (#239), and the C001 demo mounts its own
 # combos.json, so service and demo consumers keep reading the seed only (#249 review).
 IMPORTED = (DATA_DIR / "foodsafety_combos.json", DATA_DIR / "foodsafety_ingredients.json")
+# Basic home dishes (김치찌개, 미역국) converted from the 농정원 recipe Open API (#417), same rules.
+IMPORTED_HOME = (DATA_DIR / "mafra_combos.json", DATA_DIR / "mafra_ingredients.json")
 # AI data review records (#254), kept apart so a re-import never erases them. A record
 # applies only to the exact content it reviewed (same rule as a label hash).
 AI_REVIEWS = DATA_DIR / "reviews" / "ai_review.json"
@@ -485,8 +510,10 @@ def load_catalog(
     master = json.loads((ingredients_path or DATA_DIR / "ingredients.json").read_text("utf-8"))
     if include_imported and IMPORTED[0].exists():
         seed_count = len(combos)
-        combos += json.loads(IMPORTED[0].read_text("utf-8"))
-        imported_master = json.loads(IMPORTED[1].read_text("utf-8"))
+        imported_master: list[dict[str, Any]] = []
+        for combos_file, master_file in (IMPORTED, IMPORTED_HOME):
+            combos += json.loads(combos_file.read_text("utf-8"))
+            imported_master += json.loads(master_file.read_text("utf-8"))
         master += imported_master
         from app.planning import child_split, menu_class  # both import this module
 
@@ -505,7 +532,8 @@ def load_catalog(
             records = json.loads(child_split.CHILD_SPLIT_REVIEWS.read_text("utf-8"))
             child_split.apply_child_splits(combos, records, base_hashes)
         # Last: the reviews above match on the stored text.
-        display_fixes.apply(combos[seed_count:], imported_master)
+        display_fixes.apply(combos[seed_count:], imported_master, master)
+        master = [i for i in master if i["ingredient_id"] not in display_fixes.SAME_INGREDIENTS]
     from app.planning import recipe_guides  # imports this module
 
     # After display_fixes: a guide matches the step text as served.

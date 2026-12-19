@@ -1,12 +1,22 @@
 """Display fixes of converted menus (#386): names, duplicates, step text, allergens."""
 
+import json
 from collections import Counter
 
 import pytest
 from conftest import base_conditions
 
-from app.planning.catalog import is_data_reviewed, load_catalog
-from app.planning.display_fixes import CUT_WORDS, DUPLICATES, NAMES, TYPOS, _fix_typos
+from app.planning.catalog import DATA_DIR, is_data_reviewed, load_catalog
+from app.planning.display_fixes import (
+    CUT_WORDS,
+    DUPLICATES,
+    HELD,
+    NAMES,
+    REPAIRS,
+    STEP_FIXES,
+    TYPOS,
+    _fix_typos,
+)
 from app.planning.menu_tools import R3MenuTools
 
 STATUSES = ("candidate", "testing", "verified")
@@ -24,7 +34,7 @@ def _reviewed(catalog, **kwargs):
 def test_fixed_menus_keep_their_data_review(catalog):
     """The fixes run after the reviews are matched, so no menu loses its review."""
     menus = {m["combo_id"]: m for m in _reviewed(catalog, include_duplicates=True)}
-    assert len(menus) == 736  # 709 + 27 passed on the #406 re-review
+    assert len(menus) == 910  # 709 + 27 (#406 re-review) + 51 + 48 soups + 75 dinners (#417)
     for combo_id, name in NAMES.items():
         assert menus[combo_id]["name"] == name
 
@@ -46,6 +56,61 @@ def test_a_hidden_duplicate_is_not_listed_but_still_opens(catalog):
         if menu["menu_class"]["course"] == "main":
             # A dinner job waiting with the hidden menu can still finish.
             assert tools._current_combo(hidden, menu["version"])
+
+
+def test_a_recipe_that_cannot_be_finished_is_not_listed_but_still_opens(catalog):
+    listed = {m["combo_id"] for m in _reviewed(catalog)}
+    tools = R3MenuTools(catalog, reviewed_menus=True)
+    for held in HELD:
+        assert held not in listed
+        menu = catalog.get(held, catalog.latest_version(held))
+        if menu["menu_class"]["course"] == "main":
+            assert tools._current_combo(held, menu["version"])
+
+
+def test_a_step_fix_shows_in_the_recipe_and_its_guide(catalog):
+    """A fix that matches nothing, or a guide left on the old text, is a stale record."""
+    for combo_id, fixes in STEP_FIXES.items():
+        menu = catalog.get(combo_id, catalog.latest_version(combo_id))
+        steps = menu["common_steps"] + menu["finishes"]["adult"] + menu["finishes"]["child"]
+        text = " ".join(s["text"] for s in steps)
+        assert all(right in text for _, right in fixes), combo_id
+        assert menu["guide"], combo_id
+
+
+def test_every_repair_shows_in_the_menu_and_loses_no_allergen(catalog):
+    master = {i["ingredient_id"]: i for i in catalog.ingredients.values()}
+    stored = {}
+    for name in ("foodsafety_combos.json", "mafra_combos.json"):
+        for combo in json.loads((DATA_DIR / name).read_text("utf-8")):
+            stored[combo["combo_id"]] = combo
+
+    def codes(rows):
+        return {
+            a for r in rows for a in (*r["allergens"], *master[r["ingredient_id"]]["allergens"])
+        }
+
+    for repair in json.loads(REPAIRS.read_text("utf-8")):
+        menu = catalog.get(repair["combo_id"], catalog.latest_version(repair["combo_id"]))
+        rows, key = menu["ingredients"], repair["combo_id"]
+        assert repair["why"] and repair["evidence"], key
+        assert not {r["name"] for r in rows} & set(repair.get("drop", [])), key
+        assert {a["name"] for a in repair.get("add", [])} <= {r["name"] for r in rows}, key
+        for fix in repair.get("steps", []):
+            fixed = catalog.get(key, fix["version"])
+            scope = (
+                fixed["common_steps"]
+                if fix["scope"] == "common"
+                else fixed["finishes"][fix["scope"]]
+            )
+            assert fix["text"] in [s["text"] for s in scope], key
+        assert codes(stored[key]["ingredients"]) <= codes(rows), key
+
+
+def test_unit_less_source_amounts_are_grams(catalog):
+    menu = catalog.get("F0759", catalog.latest_version("F0759"))  # 원문 "떡볶이 떡 80"
+    rice_cake = next(r for r in menu["ingredients"] if r["name"] == "떡볶이 떡")
+    assert rice_cake["amount"] == {"unit": "g", "fixed": {"min": 80.0, "max": 80.0}}
 
 
 def test_step_text_has_no_line_break_or_doubled_period(catalog):

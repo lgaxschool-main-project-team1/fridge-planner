@@ -145,6 +145,17 @@ def test_agreeing_split_review_adds_a_split_version(tmp_path, seed):
     assert child_split_status(catalog.get("C001", 1)) == "pending"
 
 
+def test_split_moves_every_row_of_a_spicy_ingredient(seed):
+    # 제육불고기 lists 고추장 twice: for the marinade and for the dip.
+    combo = _pending(seed.combos[0])
+    row = next(r for r in combo["ingredients"] if r["ingredient_id"] == "gochujang")
+    combo["ingredients"].append(copy.deepcopy(row))
+    combos = [combo]
+    apply_child_splits(combos, [_record(combo)], {("C001", 1): content_hash(combo)})
+    roles = [r["role"] for r in combos[1]["ingredients"] if r["ingredient_id"] == "gochujang"]
+    assert roles == ["adult_finish", "adult_finish"]
+
+
 def test_agreeing_together_review_clears_pending(seed):
     combo = _pending(seed.combos[0])
     apply_child_splits([combo], [_record(combo, "together")], {("C001", 1): content_hash(combo)})
@@ -259,6 +270,7 @@ def test_shipped_records_match_the_menus_they_reviewed():
     """A stale record would be ignored silently and leave the menu pending: fail here."""
     records = json.loads(child_split.CHILD_SPLIT_REVIEWS.read_text("utf-8"))
     raw = json.loads(catalog_module.IMPORTED[0].read_text("utf-8"))
+    raw += json.loads(catalog_module.IMPORTED_HOME[0].read_text("utf-8"))
     hashes = {(c["combo_id"], c["version"]): content_hash(c) for c in raw}
     for record in records:
         key = (record["combo_id"], record["base_version"])

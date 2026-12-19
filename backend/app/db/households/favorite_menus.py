@@ -1,6 +1,7 @@
 """Read and replace the ordered favorite menu IDs for a household."""
 
 import json
+from collections.abc import Collection
 from contextlib import closing
 
 from pymysql.connections import Connection
@@ -10,6 +11,10 @@ from app.db.households.profiles import ProfileForbidden, ProfileNotFound
 
 class FavoriteMenuVersionConflict(Exception):
     pass
+
+
+class FavoriteMenuHidden(Exception):
+    """A menu taken off the list can stay a favorite but not become one."""
 
 
 def read_favorite_menus(connection: Connection, household_id: str) -> tuple[int, list[str]]:
@@ -29,6 +34,7 @@ def replace_favorite_menus(
     user_id: str,
     expected_version: int,
     menu_ids: list[str],
+    hidden_ids: Collection[str] = (),
 ) -> tuple[int, list[str]]:
     connection.begin()
     try:
@@ -51,6 +57,8 @@ def replace_favorite_menus(
             version, current = read_favorite_menus(connection, household_id)
             if version != expected_version:
                 raise FavoriteMenuVersionConflict
+            if set(menu_ids).intersection(hidden_ids) - set(current):
+                raise FavoriteMenuHidden
             if current != menu_ids:
                 version += 1
                 cursor.execute(

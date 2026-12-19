@@ -333,7 +333,7 @@ class _OnboardingFormState extends State<OnboardingForm> {
           for (final (i, j) in locs) {
             (i == 0 ? _parentAllergy : _kidAllergy).invalid.add(j);
           }
-          _err = '등록할 수 없는 재료가 있어요. 빨간 재료를 고쳐 주세요.$saved';
+          _err = "아직 저장할 수 없는 재료가 있어요. 빨간 재료를 빼고, 그 재료만 알레르기라면 '아직 몰라요'로 두세요.$saved";
         } else if (e.code == 'ALLERGY_CONSENT_REQUIRED') {
           _err = '민감정보 동의가 있어야 알레르기를 저장할 수 있어요.$saved';
         } else {

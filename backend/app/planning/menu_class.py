@@ -157,12 +157,12 @@ def main_ingredient(
     돼지고기 50 g + 쇠고기 30 g (육류 80 g) outweigh 가래떡 60 g in 떡갈비찜.
 
     ``basis`` is ``weight``, or ``ai_estimate`` from the record's ``main_ingredient_id``
-    when weights cannot decide: no such row has a g·ml weight, a protein row is
-    counted (개·마리) or 적당량, so it would drop out of the comparison (대하 4마리).
+    when weights cannot decide: no such row has a g·ml weight, or a row is counted
+    (대하 4마리, 시금치 1/2단; also a protein in 적당량) and would drop out of the comparison.
     A tie goes to the earlier row. (None, "none") when neither is known.
     """
     skip = set(record.get("stock_only_ids", []))
-    rows, liquids, unweighed_protein = [], [], False
+    rows, liquids, unweighed = [], [], False
     for row in combo["ingredients"]:
         iid = row["ingredient_id"]
         if iid in skip or kinds.get(iid) in NOT_MAIN_KINDS:
@@ -172,10 +172,10 @@ def main_ingredient(
             liquids += [(weight, iid)] if weight else []
         elif weight:
             rows.append((weight, iid))
-        elif KIND_GROUPS.get(kinds.get(iid)) in PROTEIN_GROUPS:
-            unweighed_protein = True
+        elif "fixed" in row["amount"] or KIND_GROUPS.get(kinds.get(iid)) in PROTEIN_GROUPS:
+            unweighed = True
     rows = rows or liquids  # a liquid only when nothing else is weighed (감자냉채)
-    if (unweighed_protein or not rows) and record.get("main_ingredient_id"):
+    if (unweighed or not rows) and record.get("main_ingredient_id"):
         return record["main_ingredient_id"], "ai_estimate"
     if not rows:
         return None, "none"

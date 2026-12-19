@@ -62,12 +62,16 @@ def test_corrected_amounts_come_from_the_quote():
 
 
 def test_fixable_corrections_are_what_the_catalog_serves(full):
+    repairs = {r["combo_id"]: r for r in json.loads(display_fixes.REPAIRS.read_text("utf-8"))}
     for menu_id, fix in FIXES.items():
         if not fix["fixable"]:
             continue
         combo = full.get(menu_id, 1)
         expected = [display_fixes._fix_typos(r["name"]) for r in fix["ingredients"]]
         expected = [name for name in expected if name != combo["name"]]
+        repair = repairs.get(menu_id, {})  # later, sourced changes on top
+        expected = [name for name in expected if name not in repair.get("drop", [])]
+        expected += [new["name"] for new in repair.get("add", [])]
         assert [r["name"] for r in combo["ingredients"]] == expected, menu_id
 
 
@@ -98,7 +102,11 @@ def test_allergen_table_uses_labeled_codes_and_stays_unreviewed(full):
         by_food.setdefault("".join(name.split()), set()).update(entry["allergens"])
     for item in full.ingredients.values():
         if item.get("allergens_source") == "ai_dual_review":
-            assert set(item["allergens"]) == by_food["".join(item["name"].split())]
+            food = "".join(item["name"].split())
+            if item["ingredient_id"].startswith("hr_"):  # 농정원 home dishes (#417): own review
+                assert set(item["allergens"]) >= by_food.get(food, set()), food
+            else:
+                assert set(item["allergens"]) == by_food[food]
             # An AI judgement keeps the label check and is not a person's review.
             assert item["processed"] is True and item["allergens_reviewed"] is False
 

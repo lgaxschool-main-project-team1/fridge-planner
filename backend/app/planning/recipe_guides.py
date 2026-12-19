@@ -9,7 +9,7 @@ What a guide may add, and where it comes from:
 - ``title`` and ``text`` per step: an AI rewrite of that step only. ``problems`` keeps
   every number, heat level, ingredient and tool of the source and nothing new.
 - ``cues`` / ``terms`` / ``before_start``: fixed sentences from ``cooking_cues.json``,
-  each with an official source (식약처, 미국 FoodSafety.gov, 식품안전나라 DB, 표준국어대사전).
+  each with an official source (식약처, 정책브리핑, 식품안전나라 DB, 표준국어대사전).
   They are attached by keyword rules, not by the AI.
 - ``tip``: the recipe's own 식품안전나라 tip, kept only when it is about cooking (no
   nutrition or health claim, no substitute ingredient).
@@ -25,6 +25,7 @@ from app.planning.catalog import DATA_DIR
 
 GUIDES = DATA_DIR / "reviews" / "recipe_guides.json"
 CUES = DATA_DIR / "reviews" / "cooking_cues.json"
+MAX_SENTENCE = 60  # characters; a beginner follows one or two actions at a time
 SCOPES = ("common", "adult", "child")
 METHOD = "AI 문장 정리 + 규칙 검사(숫자·불 세기·재료·도구 보존), 사람 검수 전"
 
@@ -62,6 +63,11 @@ TERM_RULES = (
     ("panfry", r"부치|부쳐|부친"),
     ("golden", r"노릇"),
     ("gently", r"은근히"),
+    ("egg_sheet", r"지단"),
+    ("rice_water", r"쌀뜨물"),
+    ("stock", r"맛국물"),
+    ("starch_water", r"물\s?전분|물\s?녹말|녹말\s?물|전분\s?물"),
+    ("preseason", r"밑간"),
 )
 TOOLS = (
     "냄비",
@@ -131,7 +137,21 @@ SENSE = (
     "끈기",
 )
 SOFT_EGG = r"반숙|수란|흐르는 노른자|촉촉하게"
-REF = re.compile(r"\((?:\d+|[①-⑳])\)|[①-⑳]번?|(?<![\d.~/])[1-9](?=번|의 |와 |과 |에 |를 |을 )")
+REF = re.compile(
+    r"\((?:\d+|[①-⑳])\)|[①-⑳]번?|"
+    r"(?<![\d.~/])[1-9](?:\s?,\s?[1-9])*(?=번|단계|의 |와 |과 |에 |\s?를 |\s?을 |가 |이 )"
+)
+# Words that stand for several ingredients of the recipe; spelling them out from the
+# recipe's own list is what a beginner needs ("분량의 양념 재료").
+# "1의 재료" is not one of them: it means what step 1 already named.
+COLLECTIVE = re.compile(
+    r"분량의|양념|소스|(?<!의 )재료|육수|장국|국물|다시|드레싱|반죽|채소|야채|밑간|고명|"
+    r"쌈장|맛장|곁들이장|조림장|간장물|절임물|소로 나"
+)
+# A rewrite names what an earlier step made; its reader sees no ① (#417).
+LEFT_REF = re.compile(r"\([1-9]\)|[①-⑳]")
+# Endings a word-by-word conversion gets wrong (썰어요·잘라요·지어요·구워요 are right).
+WRONG_ENDING = re.compile(r"(자러|가러|누러|두러|바러|굽어|짓어|저밀어)(요|서|(?= ))")
 NUMBER = re.compile(r"\d+(?:[./~]\d+)*")
 
 
@@ -194,7 +214,8 @@ def rewrite_problems(
     ``recipe_words`` is every name and step text of the source recipe; ``foreign_names``
     are catalog ingredient names that do not appear in it. ``recipe_names`` are the
     recipe's own ingredients: one may be named only once the source steps up to that
-    step have named it, so "1의 재료" is not spelled out as a guess.
+    step have named it, so "1의 재료" is not spelled out as a guess. A step that only says
+    양념 재료 or 육수 (``COLLECTIVE``) may name them.
     """
     problems = []
     seen = ""
@@ -212,7 +233,10 @@ def rewrite_problems(
             early = [
                 r
                 for r in recipe_names
-                if r in f"{title} {text}" and r.replace(" ", "") not in said and r[:2] not in said
+                if not COLLECTIVE.search(s["text"])
+                and r in f"{title} {text}"
+                and r.replace(" ", "") not in said
+                and r[:2] not in said
             ]
             both = f"{title} {text}"
             src_flat, new_flat = _flat(s["text"]), _flat(both)
@@ -234,6 +258,12 @@ def rewrite_problems(
                 continue
             if _numbers(s["text"]) != _numbers(text) or NUMBER.search(REF.sub("", title)):
                 problems.append(f"{where}: numbers")
+            if LEFT_REF.search(both):
+                problems.append(f"{where}: step reference left")
+            if wrong := WRONG_ENDING.search(both):
+                problems.append(f"{where}: wrong ending {wrong[0]}")
+            if any(len(x) > MAX_SENTENCE for x in re.split(r"(?<=[.!?])\s+", text)):
+                problems.append(f"{where}: sentence over {MAX_SENTENCE}")
             if _heat(s["text"]) != _heat(both):
                 problems.append(f"{where}: heat")
             # 영양부추 is an ingredient: a banned stem is fine when the source has it as written.
@@ -243,6 +273,8 @@ def rewrite_problems(
                 problems.append(f"{where}: banned word")
             if new_tools := [t for t in _tools(both) if t not in recipe_words]:
                 problems.append(f"{where}: new tool {new_tools}")
+            if lost := [t for t in _tools(s["text"]) if t.removeprefix("프라이") not in both]:
+                problems.append(f"{where}: dropped tool {lost}")
             if new_names := [n for n in foreign_names if n in both]:
                 problems.append(f"{where}: new ingredient {new_names[:3]}")
     return problems
@@ -319,6 +351,10 @@ def attach_aids(combo: dict[str, Any]) -> dict[str, Any]:
     )
     for term, pattern in TERM_RULES:
         put(_first_steps(steps, pattern, False), "terms", term)
+    # Broth listed as an ingredient is bought or made beforehand; other recipes make their own.
+    if any(i["name"] == "육수" for i in combo["ingredients"]):
+        named = [(s, x["no"]) for s in SCOPES for x in steps[s] if "육수" in x["text"]]
+        put(named[0] if named else None, "terms", "broth")
     raw = any(re.search(p, names) for p in (MEAT, SHRIMP, FISH, SHELL))
     before = ["hand"] + (["raw_hand", "raw_board"] if raw else [])
     if re.search(EGG, names):
@@ -388,6 +424,13 @@ def _resolve(record: dict[str, Any], combo: dict[str, Any], cues: dict[str, Any]
     if combo["combo_id"].startswith("F") or any(s.startswith("fsdb_") for s in used):
         sources.append(
             {"name": "식품안전나라 조리식품 레시피 DB", "url": cues["sources"]["fsdb_245"]["url"]}
+        )
+    if combo["combo_id"].startswith("M"):
+        sources.append(
+            {
+                "name": "농림수산식품교육문화정보원 레시피",
+                "url": "https://www.data.go.kr/data/15057205/openapi.do",
+            }
         )
     sources += [
         {"name": cues["sources"][s]["name"], "url": cues["sources"][s]["url"]}
