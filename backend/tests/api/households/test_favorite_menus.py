@@ -1,5 +1,5 @@
 from contextlib import nullcontext
-from unittest.mock import Mock
+from unittest.mock import MagicMock, Mock
 from uuid import uuid4
 
 import pytest
@@ -9,7 +9,9 @@ from app.api.auth import AuthenticatedUser, get_authenticated_user
 from app.api.households import favorite_menus
 from app.api.main import app
 from app.auth.membership_reader import HouseholdMembership
+from app.db.households import favorite_menus as store
 from app.db.households.favorite_menus import FavoriteMenuVersionConflict
+from app.planning.display_fixes import DUPLICATES, HELD, HIDDEN
 
 
 @pytest.fixture
@@ -48,7 +50,12 @@ def test_favorite_write_validates_catalog_and_input(favorites_api, monkeypatch):
         "menu_ids": ["F3065"],
     }
     save.assert_called_once_with(
-        None, household_id=hid, user_id=uid, expected_version=0, menu_ids=["F3065"]
+        None,
+        household_id=hid,
+        user_id=uid,
+        expected_version=0,
+        menu_ids=["F3065"],
+        hidden_ids=HIDDEN,
     )
     removed = client.put(path, json={"expected_version": 1, "menu_ids": ["C001"]})
     assert removed.status_code == 422
@@ -68,3 +75,29 @@ def test_favorite_write_validates_catalog_and_input(favorites_api, monkeypatch):
     stale = client.put(path, json={"expected_version": 0, "menu_ids": []})
     assert stale.status_code == 409
     assert stale.json()["error"]["code"] == "VERSION_CONFLICT"
+
+
+@pytest.mark.parametrize("hidden", [next(iter(HELD)), next(iter(DUPLICATES))])
+def test_a_hidden_menu_stays_a_favorite_but_is_not_added(favorites_api, monkeypatch, hidden):
+    """Taking a menu off the list must not lock the favorites that already hold it (#485)."""
+    client, hid, _ = favorites_api
+    connection = MagicMock()
+    connection.cursor.return_value.fetchone.return_value = ("parent",)
+    monkeypatch.setattr(favorite_menus, "open_mysql", lambda: nullcontext(connection))
+    saved = []
+    monkeypatch.setattr(store, "read_favorite_menus", lambda *_: (1, list(saved)))
+
+    def put(menu_ids):
+        return client.put(
+            f"/v1/households/{hid}/favorite-menus",
+            json={"expected_version": 1, "menu_ids": menu_ids},
+        )
+
+    added = put(["F3065", hidden])
+    assert added.status_code == 422
+    assert added.json()["error"]["code"] == "FAVORITE_MENU_UNAVAILABLE"
+    connection.commit.assert_not_called()
+
+    saved = [hidden]
+    for menu_ids in ([hidden, "F3065"], ["F3065"], []):
+        assert put(menu_ids).json() == {"version": 2, "menu_ids": menu_ids}

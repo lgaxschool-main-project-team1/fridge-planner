@@ -1347,7 +1347,7 @@ class _MoreCookScreenState extends State<MoreCookScreen> {
                           Wrap(
                             spacing: 6,
                             runSpacing: 6,
-                            children: [for (final g in ings) MoreChip(g.amount == null ? g.name : '${g.name} ${g.amount}')],
+                            children: [for (final g in ings) MoreChip(g.label)],
                           ),
                           if (pantry.isNotEmpty) ...[
                             const SizedBox(height: 8),
@@ -1356,7 +1356,7 @@ class _MoreCookScreenState extends State<MoreCookScreen> {
                             Wrap(
                               spacing: 6,
                               runSpacing: 6,
-                              children: [for (final g in pantry) MoreChip(g.name, bg: C.beige, fg: C.mute)],
+                              children: [for (final g in pantry) MoreChip(g.label, bg: C.beige, fg: C.mute)],
                             ),
                           ],
                         ],
@@ -1646,7 +1646,7 @@ class _LiveRecipeState extends State<LiveRecipe> {
             Wrap(
               spacing: 6,
               runSpacing: 6,
-              children: [for (final g in pantry) MoreChip(g.check.isEmpty ? g.name : '${g.name} · ${g.check.join('·')} 확인', bg: C.beige, fg: C.mute)],
+              children: [for (final g in pantry) MoreChip(g.check.isEmpty ? g.label : '${g.label} · ${g.check.join('·')} 확인', bg: C.beige, fg: C.mute)],
             ),
           ],
           Padding(

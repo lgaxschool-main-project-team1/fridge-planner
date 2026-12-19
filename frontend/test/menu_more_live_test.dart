@@ -273,7 +273,7 @@ void main() {
     await _tap(tester, _cardBtn('닭고기 채소볶음', '검수'));
     expect(server.details, ['M2']);
     expect(find.text('200~250g'), findsOneWidget);
-    expect(find.text('간장'), findsOneWidget);
+    expect(find.text('간장 약 2작은술'), findsOneWidget);
     // 상세 API의 검수 단계를 번호 순서대로 보여 준다(#398)
     expect(find.text('1. 닭고기를 먼저 볶는다'), findsOneWidget);
     expect(find.text('2. 채소를 넣고 간장으로 볶는다'), findsOneWidget);

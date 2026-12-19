@@ -4,7 +4,9 @@ The stored recipes stay as converted: a changed name or step would no longer mat
 content hash of its data review. So these fixes run after every review is attached.
 """
 
+import json
 import re
+from pathlib import Path
 from typing import Any
 
 from app.planning import allergens
@@ -105,6 +107,14 @@ _CUTS = [
     for left, right in (word.split("|") for word in CUT_WORDS)
 ]
 
+# 농정원 ingredient ID -> the 식품안전나라 ID of the same food (same name, kind, allergens).
+# Two IDs for one food left registered stock "unconfirmed" in the other menus (#481 review).
+SAME_INGREDIENTS = {
+    "hr_5b13087bd7": "fs_e5e6b1d5ed",  # 쇠고기육수
+    "hr_0611627cb2": "fs_d8b0fdb76b",  # 굵은고춧가루
+    "hr_b56d28c00b": "fs_8c03640d70",  # 돼지고기안심
+}
+
 # Hidden menu -> the same recipe that stays listed. The source registered it twice.
 DUPLICATES = {
     "F0775": "F0221",  # 구운주먹밥: same amounts
@@ -115,6 +125,86 @@ DUPLICATES = {
     "F1034": "F0807",  # 가지볶음: same amounts
     "F2957": "F3064",  # 바지락 맑은국: the kept one has the water amount
 }
+
+# combo_id -> (wrong, right) in its steps only: the recipe itself shows the right word
+# (its ingredient list, another step, or the step number that made the thing named).
+STEP_FIXES = {
+    # The source blanches 껍질콩 and never adds it. 식약처 799 and 820 add blanched 그린빈
+    # after the other vegetables are fried.
+    "M00328": [("당근 , 완두, 옥수수 순으로", "당근, 완두, 옥수수, 데친 껍질콩 순으로")],
+    "F0144": [("원문대로 중탕해", "뜨거운 물 3g에 중탕해")],
+    "F0319": [("오리 가슴살", "닭가슴살")],
+    "F0339": [("채소와 안심을", "채소와 채끝살을")],
+    "F0393": [("참치", "삼치")],
+    "F0559": [("쪄낸 양배추", "데친 양상추")],
+    "F0694": [("3의 반죽", "4의 반죽")],
+    "F0696": [("4의 재료", "5의 재료")],
+    "F0699": [("2, 3의 재료", "2, 3, 4의 재료")],
+    "F0722": [("원문 기준 ", "")],
+    "F0738": [("1,2의 재료", "2,3의 재료")],
+    "F0752": [("원문 기준 ", "")],
+    "F0762": [("냄비에 1을", "냄비에 2를")],
+    "F0804": [("4에 끼얹어", "5에 끼얹어")],
+    "F0889": [("2, 3의 재료", "2, 3, 4의 재료"), ("4의 오징어", "5의 오징어")],
+    "F0923": [("2를 믹서", "1을 믹서")],
+    "F0932": [("2의 검은깨", "4의 검은깨")],
+    "F2959": [("계란노른자, 밀가루, 물을", "1의 소고기에 계란노른자, 밀가루, 물을")],
+    "F3364": [("게살을", "크래미를")],
+    "M00053": [("③을 뚝배기", "④를 뚝배기")],
+    "M00289": [("①의 떡볶이를", "①의 떡볶이 양념장을")],
+    "M00310": [("②의 쇠고기", "③의 쇠고기")],
+    "M00336": [("③에 물녹말", "④에 물녹말")],
+}
+
+# Menu left out of the list -> why the source recipe cannot be cooked as written. Saved
+# plans still find it. Nothing is made up to complete it (2026-12-18 catalog audit).
+HELD = {
+    "F0140": "물 250g에 멸치 60g·다시마 20g으로 양이 맞지 않고 원문에 바른 양이 없음",
+    "F0150": "배추 10g에 소금 5g이고 원문 나트륨값과 맞지 않음",
+    "F0226": "참치를 겉만 익혀 속이 날것",
+    "F0307": "정향·월계수잎이 각각 5g이고 원문 영양값끼리도 맞지 않음",
+    "F0323": "강황가루 15g이 1인분에 지나치게 많고 원문에 바른 양이 없음",
+    "F0315": "연어를 익히지 않고 냄",
+    "F0425": "연어를 익히지 않고 냄",
+    "F0475": "소금 5g이 원문 나트륨 206mg과 맞지 않음",
+    "F0483": "어른 한 몫에 고춧가루 20g이고 원문에 바른 양이 없음",
+    "F0554": "연어를 익히지 않고 냄",
+    "F0573": "연어를 익히지 않고 냄",
+    "F0590": "연어를 익히지 않고 냄",
+    "F0665": "연근 60g에 계피가루 20g이고 원문에 바른 양이 없음",
+    "F0689": "쌀 90g에 국물 1컵 반으로 밥물 양이 맞지 않음",
+    "F0761": "멍게를 익히지 않고 냄",
+    "F0840": "카레와 물녹말에 쓸 물의 양이 원문에 없음",
+    "F0863": "돼지고기를 분홍빛으로 익히고(식약처 기준 75℃ 1분) 주재료 양도 없음",
+    "F0913": "물의 양이 70g과 4컵으로 서로 다름",
+    "F1082": "우유를 쓰는 단계가 원문에 없음",
+    "F3001": "주재료 양지가 3g이고 원문에 바른 양이 없음",
+    "F3166": "물 10ml에 식초 30g으로 양이 맞지 않음",
+    "F3236": "누룽지에 쓸 밥을 짓는 물의 양과 방법이 원문에 없음",
+    "F3280": "마늘소스의 재료와 양이 원문에 없음",
+    "F3466": "소금 15g이 지나치게 많고 원문에 바른 양이 없음",
+    "F3570": "강황가루 15g이 1인분에 지나치게 많고 원문에 바른 양이 없음",
+    "M00091": "간장 200ml를 졸이는 양이 지나치게 짜고 원문에 바른 양이 없음",
+    "M00128": "고기를 붙일 갈빗대가 재료에 없음",
+    "M00297": "흰떡을 넣는 단계가 원문에 없음",
+    "M00298": "프랑크소시지를 꿰는 단계가 원문에 없음",
+    "M00457": "콩을 갈 때 쓸 물의 양이 원문에 없음",
+    "M00489": "4인분에 쫄면 120g으로 양이 맞지 않음",
+}
+# The source gives no amount for the main ingredient; back once the original page answers.
+HELD |= dict.fromkeys(
+    """
+    F0791 F0792 F0794 F0804 F0809 F0811 F0812 F0819 F0821 F0825 F0832 F0834
+    F0835 F0849 F0851 F0852 F0853 F0857 F0867 F0871 F0872 F0873 F0874 F0876
+    F0878 F0879 F0881 F0882 F0883 F0884 F0885 F0888 F0889 F0890 F0891
+    """.split(),
+    "원문에 주재료 양이 없음",
+)
+HIDDEN = DUPLICATES.keys() | HELD.keys()
+
+# Per-menu repairs with the source each rests on: rows no step uses, rows the steps need,
+# amounts whose unit the source left out, and whole step texts (2026-12-18 audit).
+REPAIRS = Path(__file__).parent / "data" / "reviews" / "recipe_repairs.json"
 
 
 def _fix_typos(text: str) -> str:
@@ -153,16 +243,68 @@ def _clean_step(text: str) -> str:
     return _fix_typos(text)
 
 
-def apply(combos: list[dict[str, Any]], ingredients: list[dict[str, Any]]) -> None:
+def _repair(combo: dict[str, Any], repair: dict[str, Any], master: dict[str, Any]) -> None:
+    rows = combo["ingredients"]
+    for fix in repair.get("amounts", []):
+        row = rows[fix["row"]]
+        if row["name"] != fix["name"]:
+            raise ValueError(f"{combo['combo_id']}: row {fix['row']} is not {fix['name']}")
+        row["amount"] = dict(fix["amount"])
+    dropped = {r["ingredient_id"] for r in rows if r["name"] in repair.get("drop", [])}
+    rows[:] = [r for r in rows if r["name"] not in repair.get("drop", [])]
+    for new in repair.get("add", []):
+        item = master[new["ingredient_id"]]
+        rows.append(
+            {
+                "ingredient_id": new["ingredient_id"],
+                "name": new["name"],
+                "role": new.get("role", "common"),
+                "allergens": list(item["allergens"]),
+                "processed": item["processed"],
+                "amount": dict(new["amount"]),
+            }
+        )
+    combo["allergens"]["may_contain_via_processed"] = sorted(
+        {r["ingredient_id"] for r in rows if r["processed"]}
+    )
+    left = {r["ingredient_id"] for r in rows}
+    if menu := combo.get("menu_class"):
+        gone = dropped - left
+        menu["vegetables"] = [v for v in menu["vegetables"] if v["ingredient_id"] not in gone]
+    for fix in repair.get("steps", []):
+        if fix["version"] != combo["version"]:
+            continue
+        scope = (
+            combo["common_steps"] if fix["scope"] == "common" else combo["finishes"][fix["scope"]]
+        )
+        next(s for s in scope if s["no"] == fix["no"])["text"] = fix["text"]
+
+
+def apply(
+    combos: list[dict[str, Any]],
+    ingredients: list[dict[str, Any]],
+    master: list[dict[str, Any]],
+) -> None:
     """Fix converted menus and ingredients in place."""
+    repairs = {r["combo_id"]: r for r in json.loads(REPAIRS.read_text("utf-8"))}
+    by_id = {i["ingredient_id"]: i for i in master}
     for combo in combos:
         combo["name"] = NAMES.get(combo["combo_id"]) or _fix_typos(combo["name"])
         # Rows only: the master name is the key that finds a saved excluded ingredient.
         for row in combo["ingredients"]:
             row["name"] = _fix_typos(row["name"])
+            row["ingredient_id"] = SAME_INGREDIENTS.get(row["ingredient_id"], row["ingredient_id"])
+        via = combo["allergens"]["may_contain_via_processed"]
+        combo["allergens"]["may_contain_via_processed"] = sorted(
+            SAME_INGREDIENTS.get(i, i) for i in via
+        )
         for steps in (combo["common_steps"], *combo["finishes"].values()):
             for step in steps:
                 step["text"] = _clean_step(step["text"])
+                for wrong, right in STEP_FIXES.get(combo["combo_id"], ()):
+                    step["text"] = step["text"].replace(wrong, right)
+        if combo["combo_id"] in repairs:
+            _repair(combo, repairs[combo["combo_id"]], by_id)
     # 칵테일새우 and 칵테일 새우 are one food judged twice: both get every code found.
     codes: dict[str, set[str]] = {}
     for item in ingredients:

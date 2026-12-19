@@ -389,6 +389,13 @@ def _resolve(record: dict[str, Any], combo: dict[str, Any], cues: dict[str, Any]
         sources.append(
             {"name": "식품안전나라 조리식품 레시피 DB", "url": cues["sources"]["fsdb_245"]["url"]}
         )
+    if combo["combo_id"].startswith("M"):
+        sources.append(
+            {
+                "name": "농림수산식품교육문화정보원 레시피",
+                "url": "https://www.data.go.kr/data/15057205/openapi.do",
+            }
+        )
     sources += [
         {"name": cues["sources"][s]["name"], "url": cues["sources"][s]["url"]}
         for s in sorted(used)

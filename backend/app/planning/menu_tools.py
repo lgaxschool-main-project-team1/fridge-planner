@@ -22,7 +22,7 @@ from app.planning.catalog import (
 from app.planning.child_split import STATUSES as CHILD_SPLIT_STATUSES
 from app.planning.child_split import child_split_status
 from app.planning.conditions import ProductFacts, _product_facts, parse
-from app.planning.display_fixes import DUPLICATES
+from app.planning.display_fixes import HIDDEN
 from app.planning.measures import household_reading
 from app.planning.menu_class import (
     COOK_METHODS,
@@ -768,7 +768,7 @@ class R3MenuTools:
         result.update(_served(combo, cond))
         result["child_tip"] = _child_tip(combo) if cond.servings["children"] else None
         amounts = merge_amounts(
-            active_rows(combo, cond), cond.servings, combo.get("recipe_servings")
+            active_rows(combo, cond), cond.servings, combo.get("recipe_servings"), combo=combo
         )
         presence_by_id = _presence_index(presence)
         missing = {
@@ -1036,7 +1036,10 @@ class R3MenuTools:
                     "need_max": row["max"],
                 }
                 for row in merge_amounts(
-                    active_rows(combo, cond), cond.servings, combo.get("recipe_servings")
+                    active_rows(combo, cond),
+                    cond.servings,
+                    combo.get("recipe_servings"),
+                    combo=combo,
                 )
                 if row["ingredient_id"] in missing
             ]
@@ -1449,7 +1452,7 @@ class R3MenuTools:
             return {**result, "status": "main_not_found"}
         basket = {main_menu_id, *basket_menu_ids}
         filled = {_side_place(menus[m]) for m in basket if m in menus}
-        skip = basket | set(rejected_menu_ids) | DUPLICATES.keys()
+        skip = basket | set(rejected_menu_ids) | HIDDEN
         favorites = set(favorite_menu_ids)
         vegetable = ((conditions.get("challenge") or {}).get("vegetable") or "").strip()
         facts = main["menu_class"]
@@ -1569,7 +1572,7 @@ class R3MenuTools:
             )
         forms = vegetable_forms(combo)
         ingredients = []
-        for row in merge_amounts(rows, cond.servings, combo.get("recipe_servings")):
+        for row in merge_amounts(rows, cond.servings, combo.get("recipe_servings"), combo=combo):
             ingredient_id = row["ingredient_id"]
             codes = codes_by_ingredient[ingredient_id]
             ingredients.append(
@@ -1581,10 +1584,9 @@ class R3MenuTools:
                     if row["min"] is None
                     else {"min": row["min"], "max": row["max"]},
                     "amount_basis": row.get("amount_basis"),
-                    # Kitchen wording for grams (약 2½작은술 (12g)); display only.
-                    "display_amount": household_reading(
-                        row["name"], row["unit"], row["min"], row["max"]
-                    ),
+                    # Kitchen wording for grams (약 2작은술 반 (12g)); display only.
+                    "display_amount": row.get("reading")
+                    or household_reading(row["name"], row["unit"], row["min"], row["max"]),
                     "pantry": ingredient_id in PANTRY,
                     "allergen_ingredients": (
                         None

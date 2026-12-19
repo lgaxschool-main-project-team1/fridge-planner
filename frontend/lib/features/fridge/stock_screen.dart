@@ -117,6 +117,7 @@ class _StockScreenState extends State<StockScreen> {
 
   Widget _actions(Json ingredient) {
     final name = ingredientLabelOf(ingredient);
+    final estimatedEmpty = ingredient['state'] == 'estimated' && ingredient['quantity'] == 0;
     return Wrap(
       spacing: 8,
       children: [
@@ -125,8 +126,10 @@ class _StockScreenState extends State<StockScreen> {
             message: '$name $label',
             child: ChoiceChip(
               label: Text(label),
-              selected: ingredient['present'] == present,
-              onSelected: _saving ? null : (_) => _mark(ingredient, present),
+              selected: !estimatedEmpty && ingredient['present'] == present,
+              onSelected: _saving ? null : (_) => estimatedEmpty && present
+                  ? _editQuantity(ingredient)
+                  : _mark(ingredient, present),
             ),
           ),
         TextButton(
@@ -428,6 +431,8 @@ class _StockScreenState extends State<StockScreen> {
                             : '등록 수량 $amount',
                         style: T.c13m,
                       ),
+                    if (item['state'] == 'estimated' && item['quantity'] == 0)
+                      const Text('다 썼나요? 남아 있다면 수량을 다시 적어 주세요.'),
                     _actions(item),
                   ],
                 ),
