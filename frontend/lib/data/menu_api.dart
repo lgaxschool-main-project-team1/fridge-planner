@@ -124,7 +124,7 @@ class LiveIngredient {
 
   static String? _amount(Json j) {
     final a = j['amount'];
-    if (a is! Map) return null;
+    if (a is! Map) return const {'약간', '적당량'}.contains(j['unit']) ? j['unit'] as String : null;
     String n(Object? v) {
       final d = (v as num?)?.toDouble() ?? 0;
       return d == d.roundToDouble() ? '${d.toInt()}' : '$d';
