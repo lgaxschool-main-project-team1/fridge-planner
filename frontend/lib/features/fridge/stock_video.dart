@@ -86,6 +86,23 @@ bool stockVideoCurrent(Json item, Json? registered) {
   return seen is int && seen == ((registered?['version'] as int?) ?? 0);
 }
 
+/// 조리 후 추정량은 저장 칸에 자동 입력하지 않고 부모가 확인할 참고값으로만 쓴다.
+String? stockVideoEstimate(Json item, Json? registered) {
+  if (registered == null || !stockVideoCurrent(item, registered) ||
+      registered['quantity_estimated'] != true || registered['quantity_unit'] != '개' ||
+      registered['state'] != 'estimated' || item['count_check'] == true ||
+      item['suggested_quantity'] != null || item['stale'] == true) {
+    return null;
+  }
+  final base = registered['quantity'], counted = item['counted'];
+  if (base is! num || counted is! Map || base < 0 || base % 1 != 0) return null;
+  final added = counted['in'], removed = counted['out'];
+  if (added is! int || removed is! int || added < 0 || removed < 0) return null;
+  final total = base.toInt() + added - removed;
+  if (total < 0 || total > 999999) return null;
+  return '조리 후 예상 ${base.toInt()}개 · 영상 반영 시 약 $total개예요. 실제 잔량을 확인해 주세요.';
+}
+
 /// 저장할 개수. 빈칸이면 개수 없이 '있어요'만 저장하고, 1 이상 정수가 아니면 저장하지 않는다.
 int? stockVideoCountInput(String raw) {
   final text = raw.trim();
@@ -289,6 +306,8 @@ class _StockVideoReviewScreenState extends State<StockVideoReviewScreen> {
                   Text('영상을 읽은 뒤 이 재료를 다시 저장했어요. 지금 상태로 골라 주세요', style: T.c12m),
                 if (row['seen_as'] != null) Text('영상에서는 ‘${row['seen_as']}’로 보였어요', style: T.c12m),
                 if (stockVideoCountText(row) case final count?) Text(count, style: T.c12m),
+                if (stockVideoEstimate(row, widget.registered[row['ingredient_id']]) case final hint?)
+                  Text(hint, style: T.c12m),
                 Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
                   _choice(row['ingredient_id'] as String, true, '있어요'),
                   _choice(row['ingredient_id'] as String, false, '없어요'),

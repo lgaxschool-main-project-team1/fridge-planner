@@ -47,6 +47,14 @@ const _result = {
 };
 
 void main() {
+  test('조리 후 잔량은 최신 영상에만 참고용으로 표시한다', () {
+    final row = {'stock_version': 3, 'counted': {'in': 10, 'out': 0}};
+    final stock = {'version': 3, 'state': 'estimated', 'quantity_estimated': true, 'quantity_unit': '개', 'quantity': 8};
+    expect(stockVideoEstimate(row, stock), contains('약 18개'));
+    expect(stockVideoEstimate(row, {...stock, 'version': 4}), isNull);
+    expect(stockVideoEstimate(row, {...stock, 'quantity_unit': 'g'}), isNull);
+    expect(stockVideoEstimate({...row, 'count_check': true}, stock), isNull);
+  });
   test('영상을 순서대로 올리고 한 작업으로 읽어 결과를 돌려준다', () async {
     final dir = await Directory.systemTemp.createTemp('oneeat-video');
     addTearDown(() => dir.delete(recursive: true));

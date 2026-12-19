@@ -11,6 +11,7 @@ from math import isfinite
 from typing import Any
 
 from app.planning.catalog import PANTRY, Catalog
+from app.planning.measures import kitchen_amounts
 
 QUALITATIVE_UNITS = frozenset({"약간", "적당량"})
 
@@ -44,7 +45,11 @@ def amount_range(
 
 
 def merge_amounts(
-    rows: list[dict[str, Any]], servings: dict[str, int], recipe_servings: int | None = None
+    rows: list[dict[str, Any]],
+    servings: dict[str, int],
+    recipe_servings: int | None = None,
+    *,
+    combo: dict | None = None,
 ) -> list[dict[str, Any]]:
     """Sum active ingredient rows by (ingredient_id, unit) for display and shortage."""
     merged: dict[tuple[str, str], dict[str, Any]] = {}
@@ -72,6 +77,12 @@ def merge_amounts(
         if recipe_servings and not qualitative:
             # PM (#261): shown as "가족 인원 기준 예상 분량", never as a nutrition target.
             out["amount_basis"] = "household_estimate"
+    if combo and recipe_servings:
+        kitchen_amounts(
+            merged.values(),
+            combo,
+            (servings["adults"] + servings["children"] * CHILD_PORTION) / recipe_servings,
+        )
     return list(merged.values())
 
 
@@ -88,14 +99,38 @@ def combine_dinner_ingredients(
             rows[ingredient_id] = dict(row)
             continue
         if previous["unit"] != row["unit"]:
-            if ingredient_id not in conflicting_ids:
+            units = {previous["unit"], row["unit"]}
+            if units & QUALITATIVE_UNITS:
+                # A measured portion plus an unspecified amount is never an exact deduction.
+                previous.update(
+                    unit="적당량",
+                    need_min=None,
+                    need_max=None,
+                    to_buy=previous["to_buy"] or row["to_buy"],
+                )
+                continue
+            if units == {"큰술", "작은술"} or (units == {"g", "ml"} and row.get("name") == "물"):
+                row = dict(row)
+                for item in (previous, row):
+                    if item["unit"] == "큰술":
+                        for key in ("need_min", "need_max"):
+                            if item[key] is not None:
+                                item[key] *= 3
+                    item["unit"] = "작은술" if "작은술" in units else "ml"
+            elif ingredient_id not in conflicting_ids:
                 conflicting_ids.append(ingredient_id)
-            continue
+            if previous["unit"] != row["unit"]:
+                continue
         for key in ("need_min", "need_max"):
             first, second = previous[key], row[key]
             previous[key] = None if first is None or second is None else round(first + second, 2)
         previous["to_buy"] = previous["to_buy"] or row["to_buy"]
     return list(rows.values()), conflicting_ids
+
+
+def _stock_unit(unit: str) -> str:
+    # One animal or egg is a single counted item, unlike packs, slices or cloves.
+    return "개" if unit in ("마리", "알") else unit
 
 
 def exact_recipe_stock_amounts(
@@ -107,6 +142,7 @@ def exact_recipe_stock_amounts(
     for row in rows:
         ingredient_id, unit = row.get("ingredient_id"), row.get("unit")
         lo, hi = row.get("need_min"), row.get("need_max")
+        unit = _stock_unit(unit)
         if (
             not ingredient_id
             or counts[ingredient_id] != 1
@@ -141,6 +177,7 @@ def stock_index(inventory: list[dict[str, Any]], catalog: Catalog) -> dict[str, 
         unit = item.get("unit")
         valid = type(value) is int or (type(value) is float and isfinite(value))
         if item.get("confirmed") is True and valid and value >= 0 and unit:
+            unit = _stock_unit(unit)
             entry["confirmed"][unit] = entry["confirmed"].get(unit, 0) + value
         else:
             entry["unconfirmed"] = True
@@ -163,8 +200,8 @@ def shortage(
                 row["status"] = "pantry_assumed"
             else:
                 row["status"] = "optional_missing" if ing.get("optional") else "missing"
-        elif ing["min"] is not None and ing["unit"] in entry["confirmed"]:
-            have = entry["confirmed"][ing["unit"]]
+        elif ing["min"] is not None and _stock_unit(ing["unit"]) in entry["confirmed"]:
+            have = entry["confirmed"][_stock_unit(ing["unit"])]
             row["have"] = have
             row["short_by"] = round(max(0.0, ing["min"] - have), 2)
             row["status"] = "short" if row["short_by"] > 0 else "enough"
