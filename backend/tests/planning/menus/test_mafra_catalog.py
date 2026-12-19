@@ -8,7 +8,7 @@ import pytest
 from app.planning.catalog import IMPORTED_HOME, is_data_reviewed, load_catalog
 from app.planning.child_split import child_split_status, in_spicy_net
 
-SPICY = re.compile(r"고춧가루|고추장|김치|김칫국물|카레|칠리|홍고추|청고추|풋고추|청양고추")
+SPICY = re.compile(r"고춧가루|고추장|김치|김칫국물|카레|칠리|홍고추|청고추|풋고추|청양고추|실고추")
 
 
 @pytest.fixture(scope="module")
@@ -18,7 +18,9 @@ def home():
 
 
 def test_every_home_dish_is_reviewed_classified_and_credits_its_source(home):
-    assert {"김치찌개", "된장찌개", "미역국", "시금치된장국", "두부국"} <= {c["name"] for c in home}
+    assert {"김치찌개", "된장찌개", "미역국", "시금치된장국", "두부국", "불고기", "갈비찜"} <= {
+        c["name"] for c in home
+    }
     assert {c["combo_id"] for c in home} == {
         c["combo_id"] for c in json.loads(IMPORTED_HOME[0].read_text("utf-8"))
     }
@@ -36,6 +38,19 @@ def test_a_new_spicy_ingredient_never_reaches_a_child_unreviewed(home):
             assert in_spicy_net(combo), (combo["combo_id"], rows)
             if child_split_status(combo) == "together":
                 assert combo["child_split_review"]["outcome"] == "together"
+
+
+def test_gochujang_spoon_over_the_school_limit_waits(home):
+    """Both use 1.5작은술 for 4; 농진청 더덕생채 고추장 8g(1작은술) makes it 3g each, over 2g."""
+    status = {c["combo_id"]: child_split_status(c) for c in home}
+    assert (status["M00001"], status["M00495"]) == ("pending", "pending")
+
+
+def test_blanched_green_beans_go_into_the_pan(home):
+    """The source (농정원 328) blanches 껍질콩 in step 3 and never uses it."""
+    menu = next(c for c in home if c["combo_id"] == "M00328")
+    assert "데친 껍질콩" in menu["common_steps"][3]["text"]
+    assert "데친 껍질콩" in menu["guide"]["steps"]["common"][3]["text"]
 
 
 def test_packaged_products_carry_the_allergens_of_the_same_kind(home):

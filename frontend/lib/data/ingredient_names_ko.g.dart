@@ -1,5 +1,5 @@
 // 생성 파일: 직접 고치지 말고 `dart run tool/gen_ingredient_names.dart`로 다시 만든다.
-// 출처: backend/app/planning/data/ingredients.json, foodsafety_ingredients.json, mafra_ingredients.json (1466개)
+// 출처: backend/app/planning/data/ingredients.json, foodsafety_ingredients.json, mafra_ingredients.json (1468개)
 
 const Map<String, String> ingredientNamesKo = {
   "alfalfa_sprouts": "알팔파",
@@ -1371,6 +1371,7 @@ const Map<String, String> ingredientNamesKo = {
   "hr_496e3c14f2": "칠리",
   "hr_49ae5394db": "신김치",
   "hr_5080cc2e7b": "동태",
+  "hr_51a0f1cb7a": "껍질콩",
   "hr_5798334648": "생태",
   "hr_5878727381": "새우 삶은 물",
   "hr_58cf0618bd": "소꼬리",
@@ -1381,6 +1382,7 @@ const Map<String, String> ingredientNamesKo = {
   "hr_6fc78db26d": "옥수수통조림",
   "hr_7ce6ef68d5": "갈비",
   "hr_803d2c6865": "술",
+  "hr_865a8c68f0": "다짐육",
   "hr_90da77fbf4": "채썬쇠고기",
   "hr_9b06e4ad82": "소 잡뼈",
   "hr_9ced83eb4c": "샐러드채소",

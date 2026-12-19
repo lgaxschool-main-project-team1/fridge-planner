@@ -24140,5 +24140,6207 @@
       "cooked": false,
       "notes": "농림수산식품교육문화정보원 레시피 ID 84 변환(원문 4인분). 양은 원문 값. 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-84."
     }
+  },
+  {
+    "combo_id": "M00001",
+    "version": 1,
+    "name": "나물비빔밥",
+    "status": "candidate",
+    "main_category": "쇠고기",
+    "cooking_type": "기타",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 60,
+      "active_min": 60,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "fs_8ca534dba1",
+        "name": "쌀",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "컵",
+          "fixed": {
+            "min": 4,
+            "max": 4
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_22beb7df43",
+        "name": "쇠고기안심",
+        "role": "common",
+        "allergens": [
+          "쇠고기"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 200,
+            "max": 200
+          }
+        }
+      },
+      {
+        "ingredient_id": "soybean_sprouts",
+        "name": "콩나물",
+        "role": "common",
+        "allergens": [
+          "대두"
+        ],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 20,
+            "max": 20
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_4e307bf66f",
+        "name": "청포묵",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "모",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "minari",
+        "name": "미나리",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 20,
+            "max": 20
+          }
+        }
+      },
+      {
+        "ingredient_id": "salt",
+        "name": "소금",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "soup_soy_sauce",
+        "name": "국간장",
+        "role": "common",
+        "allergens": [
+          "대두",
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_00ca01814f",
+        "name": "다진파",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_dfb363998a",
+        "name": "다진마늘",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "sesame_oil",
+        "name": "참기름",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "gochujang",
+        "name": "고추장",
+        "role": "common",
+        "allergens": [
+          "대두",
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "sugar",
+        "name": "설탕",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "mung_bean_sprouts",
+        "name": "숙주",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 20,
+            "max": 20
+          }
+        }
+      },
+      {
+        "ingredient_id": "bellflower_root",
+        "name": "도라지",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 20,
+            "max": 20
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_9d66145cb8",
+        "name": "고사리",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 20,
+            "max": 20
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_01622928ec",
+        "name": "계란",
+        "role": "common",
+        "allergens": [
+          "알류"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "개",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "hr_25c1ff861c",
+        "name": "양지머리",
+        "role": "common",
+        "allergens": [
+          "쇠고기"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 100,
+            "max": 100
+          }
+        }
+      },
+      {
+        "ingredient_id": "water",
+        "name": "물",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "적당량"
+        }
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "양지머리로 육수를 낸 후 식혀 기름을 걷어낸 후, 불린 쌀을 넣어 고슬고슬하게 밥을 짓는다.",
+        "minutes": 0
+      },
+      {
+        "no": 2,
+        "text": "안심은 불고기 양념하여 30분간 재워 국물 없이 구워 한 김 식으면 한입 크기로 자른다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 3,
+        "text": "청포묵은 고기와 비슷한 크기로 잘라 끓는 물에 데쳐내고 계란은 노른자와 흰자를 분리해 지단부쳐 곱게 채썬다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 4,
+        "text": "콩나물과 숙주, 미나리는 데쳐서 국간장과 참기름으로 간하고, 고사리와 도라지는 참기름을 두른 프라이팬에 살짝 볶아놓는다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 5,
+        "text": "밥을 참기름으로 무쳐 그릇에 담고 준비한 재료를 고루 얹는다.",
+        "minutes": 0
+      }
+    ],
+    "split": null,
+    "finishes": {
+      "adult": [],
+      "child": []
+    },
+    "child_tip": "다 익으면 아이 몫을 먼저 덜어 아이 그릇에 담아요",
+    "challenge_slot": {
+      "recognizable": true,
+      "options": []
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "대두",
+        "밀",
+        "쇠고기",
+        "알류"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "fs_00ca01814f",
+        "fs_01622928ec",
+        "fs_22beb7df43",
+        "fs_4e307bf66f",
+        "fs_8ca534dba1",
+        "fs_9d66145cb8",
+        "fs_dfb363998a",
+        "gochujang",
+        "hr_25c1ff861c",
+        "salt",
+        "sesame_oil",
+        "soup_soy_sauce",
+        "sugar"
+      ]
+    },
+    "verification": {
+      "cooked": false,
+      "notes": "농림수산식품교육문화정보원 레시피 ID 1 변환(원문 4인분). 양은 원문 값. 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-1."
+    }
+  },
+  {
+    "combo_id": "M00003",
+    "version": 1,
+    "name": "잡채밥",
+    "status": "candidate",
+    "main_category": "돼지고기",
+    "cooking_type": "기타",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 30,
+      "active_min": 30,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "fs_b2b9ab974d",
+        "name": "당면",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 50,
+            "max": 50
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_68e53dd432",
+        "name": "돼지고기",
+        "role": "common",
+        "allergens": [
+          "돼지고기"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 100,
+            "max": 100
+          }
+        }
+      },
+      {
+        "ingredient_id": "shiitake",
+        "name": "표고버섯",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "장",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_f68d8bf7fd",
+        "name": "호박",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "개",
+          "fixed": {
+            "min": 0.25,
+            "max": 0.25
+          }
+        }
+      },
+      {
+        "ingredient_id": "carrot",
+        "name": "당근",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 75,
+            "max": 75
+          }
+        }
+      },
+      {
+        "ingredient_id": "garlic_chives",
+        "name": "부추",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 30,
+            "max": 30
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_1cceba0f0f",
+        "name": "청고추",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_d27663cb37",
+        "name": "홍고추",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_00ca01814f",
+        "name": "다진파",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_dfb363998a",
+        "name": "다진마늘",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "soy_sauce",
+        "name": "진간장",
+        "role": "common",
+        "allergens": [
+          "대두",
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 4,
+            "max": 4
+          }
+        }
+      },
+      {
+        "ingredient_id": "sesame_oil",
+        "name": "참기름",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "salt",
+        "name": "소금",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_1283cbaee7",
+        "name": "밥",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "공기",
+          "fixed": {
+            "min": 3,
+            "max": 3
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_8217f9a973",
+        "name": "통후추",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "oil",
+        "name": "식용유",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_8f6841cb52",
+        "name": "생강",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "당면은 따뜻한 물에 불려 적당한 길이로 자른다.",
+        "minutes": 0
+      },
+      {
+        "no": 2,
+        "text": "고기와 버섯, 채소는 모두 채썬다.",
+        "minutes": 0
+      },
+      {
+        "no": 3,
+        "text": "달군 팬에 기름을 두르고 고기와, 버섯, 당근, 고추, 호박을 볶다가 숨이 죽으면 부추를 넣는다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 4,
+        "text": "다진 파, 마늘, 생강을 넣고 소금과 통후추, 진간장을 넣어 간을 한 다음 당면을 넣어 볶아준다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 5,
+        "text": "뜨거운 밥을 그릇에 담고 잡채를 얹어 낸다.",
+        "minutes": 0
+      }
+    ],
+    "split": null,
+    "finishes": {
+      "adult": [],
+      "child": []
+    },
+    "child_tip": "다 익으면 아이 몫을 먼저 덜어 아이 그릇에 담아요",
+    "challenge_slot": {
+      "recognizable": true,
+      "options": []
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "대두",
+        "돼지고기",
+        "밀"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "fs_00ca01814f",
+        "fs_1283cbaee7",
+        "fs_1cceba0f0f",
+        "fs_68e53dd432",
+        "fs_8217f9a973",
+        "fs_8f6841cb52",
+        "fs_b2b9ab974d",
+        "fs_d27663cb37",
+        "fs_dfb363998a",
+        "fs_f68d8bf7fd",
+        "oil",
+        "salt",
+        "sesame_oil",
+        "soy_sauce"
+      ]
+    },
+    "verification": {
+      "cooked": false,
+      "notes": "농림수산식품교육문화정보원 레시피 ID 3 변환(원문 4인분). 양은 원문 값. 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-3."
+    }
+  },
+  {
+    "combo_id": "M00138",
+    "version": 1,
+    "name": "버섯덮밥",
+    "status": "candidate",
+    "main_category": "쇠고기",
+    "cooking_type": "덮밥",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 40,
+      "active_min": 40,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "fs_1283cbaee7",
+        "name": "밥",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "공기",
+          "fixed": {
+            "min": 4,
+            "max": 4
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_a7b16986fb",
+        "name": "쇠고기",
+        "role": "common",
+        "allergens": [
+          "쇠고기"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 80,
+            "max": 80
+          }
+        }
+      },
+      {
+        "ingredient_id": "oyster_mushroom",
+        "name": "느타리버섯",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 100,
+            "max": 100
+          }
+        }
+      },
+      {
+        "ingredient_id": "shiitake",
+        "name": "표고버섯",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "장",
+          "fixed": {
+            "min": 3,
+            "max": 3
+          }
+        }
+      },
+      {
+        "ingredient_id": "button_mushroom",
+        "name": "양송이버섯",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "개",
+          "fixed": {
+            "min": 3,
+            "max": 3
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_e45d4aedb7",
+        "name": "목이버섯",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "장",
+          "fixed": {
+            "min": 6,
+            "max": 6
+          }
+        }
+      },
+      {
+        "ingredient_id": "enoki",
+        "name": "팽이버섯",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "봉지",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "onion",
+        "name": "양파",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 80,
+            "max": 80
+          }
+        }
+      },
+      {
+        "ingredient_id": "carrot",
+        "name": "당근",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 50,
+            "max": 50
+          }
+        }
+      },
+      {
+        "ingredient_id": "minari",
+        "name": "미나리",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 40.5,
+            "max": 40.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_152e3c8c93",
+        "name": "간장",
+        "role": "common",
+        "allergens": [
+          "대두",
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_d80450b7e2",
+        "name": "들깨",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_7a7a2c6d0a",
+        "name": "육수",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_7af46212bc",
+        "name": "녹말",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "sesame_oil",
+        "name": "참기름",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "작은술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_a305125e39",
+        "name": "후춧가루",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_152e3c8c93",
+        "name": "간장",
+        "role": "common",
+        "allergens": [
+          "대두",
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "작은술",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "sugar",
+        "name": "설탕",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "작은술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_d2f2130615",
+        "name": "청주",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_dfb363998a",
+        "name": "다진마늘",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_6fe7c1bf61",
+        "name": "풋고추",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "oil",
+        "name": "식용유",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "쇠고기는 채썰어 분량의 양념에 재워둔다.",
+        "minutes": 0
+      },
+      {
+        "no": 2,
+        "text": "느타리와 표고버섯은 끓는 물에 데쳐 가늘게 찢고 양송이버섯은 껍질을 벗겨 얇게 썰고, 목이버섯은 물에 불려 씻은 후 먹기 좋게 뜯어 놓고 팽이버섯은 밑둥을 잘라낸다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 3,
+        "text": "양파는 가늘게 채썰고 풋고추, 당근은 길이 4cm, 두께 0.3cm로 채썰고, 미나리는 다듬어 4cm 길이로 준비하고 쇠고기는 야채와 같은 크기로 채썰어 준비한다.",
+        "minutes": 0
+      },
+      {
+        "no": 4,
+        "text": "프라이팬에 식용유를 두르고 양파를 볶다가 투명해지면 고기를 넣어 볶아준다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 5,
+        "text": "당근과 준비된 버섯을 넣고 간장, 설탕, 청주를 넣어 살짝 볶는다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 6,
+        "text": "⑤에 육수와 녹말가루를 섞어 자작하게 붓고 미나리와 들깨가루를 넣은 후 참기름, 후춧가루로 마무리한다.",
+        "minutes": 0
+      }
+    ],
+    "split": null,
+    "finishes": {
+      "adult": [],
+      "child": []
+    },
+    "child_tip": "다 익으면 아이 몫을 먼저 덜어 아이 그릇에 담아요",
+    "challenge_slot": {
+      "recognizable": true,
+      "options": []
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "대두",
+        "밀",
+        "쇠고기"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "fs_1283cbaee7",
+        "fs_152e3c8c93",
+        "fs_6fe7c1bf61",
+        "fs_7a7a2c6d0a",
+        "fs_7af46212bc",
+        "fs_a305125e39",
+        "fs_a7b16986fb",
+        "fs_d2f2130615",
+        "fs_d80450b7e2",
+        "fs_dfb363998a",
+        "fs_e45d4aedb7",
+        "oil",
+        "sesame_oil",
+        "sugar"
+      ]
+    },
+    "verification": {
+      "cooked": false,
+      "notes": "농림수산식품교육문화정보원 레시피 ID 138 변환(원문 4인분). 양은 원문 값. 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-138."
+    }
+  },
+  {
+    "combo_id": "M00286",
+    "version": 1,
+    "name": "옥수수볶음밥",
+    "status": "candidate",
+    "main_category": "기타",
+    "cooking_type": "볶음",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 20,
+      "active_min": 20,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "fs_1283cbaee7",
+        "name": "밥",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "공기",
+          "fixed": {
+            "min": 3,
+            "max": 3
+          }
+        }
+      },
+      {
+        "ingredient_id": "hr_6fc78db26d",
+        "name": "옥수수통조림",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 300,
+            "max": 300
+          }
+        }
+      },
+      {
+        "ingredient_id": "green_pepper",
+        "name": "피망",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "개",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_e4ac4b2e5a",
+        "name": "햄",
+        "role": "common",
+        "allergens": [
+          "닭고기",
+          "대두",
+          "돼지고기",
+          "밀",
+          "우유"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 50,
+            "max": 50
+          }
+        }
+      },
+      {
+        "ingredient_id": "onion",
+        "name": "양파",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 50,
+            "max": 50
+          }
+        }
+      },
+      {
+        "ingredient_id": "carrot",
+        "name": "당근",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 50,
+            "max": 50
+          }
+        }
+      },
+      {
+        "ingredient_id": "salt",
+        "name": "소금",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_a305125e39",
+        "name": "후춧가루",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "oil",
+        "name": "식용유",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "피망, 햄, 양파는 모두 옥수수알 크기 정도로 깍둑썰기 하고 옥수수는 체에 밭쳐 물기를 뺀다.",
+        "minutes": 0
+      },
+      {
+        "no": 2,
+        "text": "기름을 두른 팬에 옥수수와 햄, 당근을 넣고 소금, 후춧가루로 간을 하면서 볶아낸다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 3,
+        "text": "피망과 양파를 넣어 한번 더 볶아낸 후 밥을 넣어 살살 펴주면서 볶는다. 이 때 기름이 떨어지지 않도록 보충해 가며 볶아주는 것이 좋다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 4,
+        "text": "소금, 후춧가루로 마무리 간을 한 후 접시에 담아 낸다.",
+        "minutes": 0
+      }
+    ],
+    "split": null,
+    "finishes": {
+      "adult": [],
+      "child": []
+    },
+    "child_tip": "다 익으면 아이 몫을 먼저 덜어 아이 그릇에 담아요",
+    "challenge_slot": {
+      "recognizable": true,
+      "options": []
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "닭고기",
+        "대두",
+        "돼지고기",
+        "밀",
+        "우유"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "fs_1283cbaee7",
+        "fs_a305125e39",
+        "fs_e4ac4b2e5a",
+        "hr_6fc78db26d",
+        "oil",
+        "salt"
+      ]
+    },
+    "verification": {
+      "cooked": false,
+      "notes": "농림수산식품교육문화정보원 레시피 ID 286 변환(원문 4인분). 양은 원문 값. 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-286."
+    }
+  },
+  {
+    "combo_id": "M00010",
+    "version": 1,
+    "name": "감자수제비",
+    "status": "candidate",
+    "main_category": "기타",
+    "cooking_type": "기타",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 60,
+      "active_min": 60,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "fs_1b56910e17",
+        "name": "밀가루",
+        "role": "common",
+        "allergens": [
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "컵",
+          "fixed": {
+            "min": 4,
+            "max": 4
+          }
+        }
+      },
+      {
+        "ingredient_id": "potato",
+        "name": "감자",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 320,
+            "max": 320
+          }
+        }
+      },
+      {
+        "ingredient_id": "zucchini",
+        "name": "애호박",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 150,
+            "max": 150
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_8e00ac6817",
+        "name": "멸치",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "마리",
+          "fixed": {
+            "min": 10,
+            "max": 10
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_4e3319d7ac",
+        "name": "실파",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 20,
+            "max": 20
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_d27663cb37",
+        "name": "홍고추",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 10,
+            "max": 10
+          }
+        }
+      },
+      {
+        "ingredient_id": "water",
+        "name": "물",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "ml",
+          "fixed": {
+            "min": 200.0,
+            "max": 200.0
+          }
+        }
+      },
+      {
+        "ingredient_id": "water",
+        "name": "물",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "soup_soy_sauce",
+        "name": "국간장",
+        "role": "common",
+        "allergens": [
+          "대두",
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "sesame_oil",
+        "name": "참기름",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "salt",
+        "name": "소금",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "밀가루에 소금과 따뜻한 물을 넣어 말랑하게 반죽하여 젖은 면보에 싸 냉장고에 30분간 넣어둔다.",
+        "minutes": 0
+      },
+      {
+        "no": 2,
+        "text": "감자와 애호박은 도톰하게 반달썰기한다.",
+        "minutes": 0
+      },
+      {
+        "no": 3,
+        "text": "실파는 4cm 길이로 자르고 홍고추는 어슷썬다.",
+        "minutes": 0
+      },
+      {
+        "no": 4,
+        "text": "멸치는 장국을 끓여 국간장으로 간을 맞춘다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 5,
+        "text": "국물이 끓어오르면 감자를 넣고, 반쯤 익으면 수제비 반죽을 얇게 뜯어 넣는다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 6,
+        "text": "호박을 넣어 파랗게 익으면 홍고추와 실파, 참기름을 넣고 불을 끈다.",
+        "minutes": 0
+      }
+    ],
+    "split": null,
+    "finishes": {
+      "adult": [],
+      "child": []
+    },
+    "child_tip": "다 익으면 아이 몫을 먼저 덜어 아이 그릇에 담아요",
+    "challenge_slot": {
+      "recognizable": true,
+      "options": []
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "대두",
+        "밀"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "fs_1b56910e17",
+        "fs_4e3319d7ac",
+        "fs_8e00ac6817",
+        "fs_d27663cb37",
+        "salt",
+        "sesame_oil",
+        "soup_soy_sauce"
+      ]
+    },
+    "verification": {
+      "cooked": false,
+      "notes": "농림수산식품교육문화정보원 레시피 ID 10 변환(원문 4인분). 양은 원문 값. 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-10."
+    }
+  },
+  {
+    "combo_id": "M00322",
+    "version": 1,
+    "name": "바지락칼국수",
+    "status": "candidate",
+    "main_category": "면",
+    "cooking_type": "면요리",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 25,
+      "active_min": 25,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "fs_da628415eb",
+        "name": "칼국수",
+        "role": "common",
+        "allergens": [
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 300,
+            "max": 300
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_ece0a9ef09",
+        "name": "바지락",
+        "role": "common",
+        "allergens": [
+          "조개류"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 200,
+            "max": 200
+          }
+        }
+      },
+      {
+        "ingredient_id": "onion",
+        "name": "양파",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 160,
+            "max": 160
+          }
+        }
+      },
+      {
+        "ingredient_id": "zucchini",
+        "name": "애호박",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 75,
+            "max": 75
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_dfb363998a",
+        "name": "다진마늘",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_c827d8b0cb",
+        "name": "맛술",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "soup_soy_sauce",
+        "name": "국간장",
+        "role": "common",
+        "allergens": [
+          "대두",
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "salt",
+        "name": "소금",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_a305125e39",
+        "name": "후춧가루",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "water",
+        "name": "물",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "적당량"
+        }
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "바지락은 옅은 소금물에 담가 해감을 한다.",
+        "minutes": 0
+      },
+      {
+        "no": 2,
+        "text": "냄비에 물을 넣고 바지락을 넣어 국물을 낸다. 바지락 입이 벌어지면 바지락은 건져내고 국물은 면보에 걸러둔다.",
+        "minutes": 0
+      },
+      {
+        "no": 3,
+        "text": "②의 조갯국물에 청장, 맛술, 소금으로 간을 한다.",
+        "minutes": 0
+      },
+      {
+        "no": 4,
+        "text": "양파는 채썰고 애호박도 채를 썬다.",
+        "minutes": 0
+      },
+      {
+        "no": 5,
+        "text": "③의 국물에 ④의 채소를 넣고 끓이다가 준비한 국수를 넣어 끓인다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 6,
+        "text": "국수가 어느정도 익어가면 건져놓은 조개와 다진 마늘을 넣어 끓여낸다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      }
+    ],
+    "split": null,
+    "finishes": {
+      "adult": [],
+      "child": []
+    },
+    "child_tip": "다 익으면 아이 몫을 먼저 덜어 아이 그릇에 담아요",
+    "challenge_slot": {
+      "recognizable": true,
+      "options": []
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "대두",
+        "밀",
+        "조개류"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "fs_a305125e39",
+        "fs_c827d8b0cb",
+        "fs_da628415eb",
+        "fs_dfb363998a",
+        "fs_ece0a9ef09",
+        "salt",
+        "soup_soy_sauce"
+      ]
+    },
+    "verification": {
+      "cooked": false,
+      "notes": "농림수산식품교육문화정보원 레시피 ID 322 변환(원문 3인분). 양은 원문 값. 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-322."
+    }
+  },
+  {
+    "combo_id": "M195428",
+    "version": 1,
+    "name": "누드김밥",
+    "status": "candidate",
+    "main_category": "기타",
+    "cooking_type": "기타",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 20,
+      "active_min": 20,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "fs_1283cbaee7",
+        "name": "밥",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "공기",
+          "fixed": {
+            "min": 3,
+            "max": 3
+          }
+        }
+      },
+      {
+        "ingredient_id": "cucumber",
+        "name": "오이",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 75,
+            "max": 75
+          }
+        }
+      },
+      {
+        "ingredient_id": "carrot",
+        "name": "당근",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 75,
+            "max": 75
+          }
+        }
+      },
+      {
+        "ingredient_id": "eggplant",
+        "name": "가지",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "개",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_a3c71856dc",
+        "name": "어린잎채소",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_4fdd784c12",
+        "name": "김밥용김",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "장",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_766fcde813",
+        "name": "통깨",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "sesame_oil",
+        "name": "참기름",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_3fa60df698",
+        "name": "맛소금",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "tofu",
+        "name": "두부",
+        "role": "common",
+        "allergens": [
+          "대두"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 2.5,
+            "max": 2.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_ef7f61f28e",
+        "name": "식초",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "sugar",
+        "name": "설탕",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_7fd81b7ebb",
+        "name": "마요네즈",
+        "role": "common",
+        "allergens": [
+          "대두",
+          "알류"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_766fcde813",
+        "name": "통깨",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "oil",
+        "name": "식용유",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "당근과 오이는 얇게 슬라이스 해준다. 가지는 길게 잘라준다.",
+        "minutes": 0
+      },
+      {
+        "no": 2,
+        "text": "오이를 제외한 당근과 가지를 기름 두른 팬에 볶아준다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 3,
+        "text": "밥에 통깨와 참기름 맛소금을 넣고 주걱을 세워 섞어준다.",
+        "minutes": 0
+      },
+      {
+        "no": 4,
+        "text": "김말이 위에 랩을 깔아주고 김을 올려놓고 밥을 김 위에 잘 펴 뒤집어 준다.",
+        "minutes": 0
+      },
+      {
+        "no": 5,
+        "text": "뒤집은 김위에 김밥속 재료인 당근, 가지, 오이를 올려준다.",
+        "minutes": 0
+      },
+      {
+        "no": 6,
+        "text": "김발과 랩을 빼 주며 김밥을 말아 준다.",
+        "minutes": 0
+      },
+      {
+        "no": 7,
+        "text": "완성된 김밥위에 참기름과 통깨를 발라 먹기 좋은 크기로 잘라준다.",
+        "minutes": 0
+      },
+      {
+        "no": 8,
+        "text": "접시에 어린잎 채소를 깔아주고 그 위에 자른 김밥을 올려준다.",
+        "minutes": 0
+      },
+      {
+        "no": 9,
+        "text": "믹서기에 두부, 식초, 설탕, 마요네즈, 통깨를 넣고 갈아 두부드레싱을 만들어 준다.",
+        "minutes": 0
+      },
+      {
+        "no": 10,
+        "text": "접시에 담긴 김밥위에 두부 드레싱을 뿌려준다.",
+        "minutes": 0
+      }
+    ],
+    "split": null,
+    "finishes": {
+      "adult": [],
+      "child": []
+    },
+    "child_tip": "다 익으면 아이 몫을 먼저 덜어 아이 그릇에 담아요",
+    "challenge_slot": {
+      "recognizable": true,
+      "options": []
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "대두",
+        "알류"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "fs_1283cbaee7",
+        "fs_3fa60df698",
+        "fs_4fdd784c12",
+        "fs_766fcde813",
+        "fs_7fd81b7ebb",
+        "fs_a3c71856dc",
+        "fs_ef7f61f28e",
+        "oil",
+        "sesame_oil",
+        "sugar",
+        "tofu"
+      ]
+    },
+    "verification": {
+      "cooked": false,
+      "notes": "농림수산식품교육문화정보원 레시피 ID 195428 변환(원문 3인분). 양은 원문 값. 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-195428."
+    }
+  },
+  {
+    "combo_id": "M00107",
+    "version": 1,
+    "name": "불고기",
+    "status": "candidate",
+    "main_category": "쇠고기",
+    "cooking_type": "볶음",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 20,
+      "active_min": 20,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "fs_a7b16986fb",
+        "name": "쇠고기",
+        "role": "common",
+        "allergens": [
+          "쇠고기"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 500,
+            "max": 500
+          }
+        }
+      },
+      {
+        "ingredient_id": "soy_sauce",
+        "name": "진간장",
+        "role": "common",
+        "allergens": [
+          "대두",
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 4,
+            "max": 4
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_ed1970e738",
+        "name": "배즙",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 4,
+            "max": 4
+          }
+        }
+      },
+      {
+        "ingredient_id": "sugar",
+        "name": "설탕",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_00ca01814f",
+        "name": "다진파",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 3,
+            "max": 3
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_dfb363998a",
+        "name": "다진마늘",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_55a185a41a",
+        "name": "깨소금",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_a305125e39",
+        "name": "후춧가루",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "sesame_oil",
+        "name": "참기름",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "쇠고기는 연한 부위로 준비해 0.5cm 두께로 도톰하게 저며 앞 뒤로 잔칼집을 넣는다.",
+        "minutes": 0
+      },
+      {
+        "no": 2,
+        "text": "진간장에 배즙을 넣고 나머지 양념 재료를 모두 합해 양념장을 만든다.",
+        "minutes": 0
+      },
+      {
+        "no": 3,
+        "text": "고기를 굽기 30분전에 ②의 양념장을 고루 묻혀 간이 배게 한다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 4,
+        "text": "뜨겁게 달군 석쇠에 올려 앞뒤로 익힌다.",
+        "minutes": 0
+      }
+    ],
+    "split": null,
+    "finishes": {
+      "adult": [],
+      "child": []
+    },
+    "child_tip": "다 익으면 아이 몫을 먼저 덜어 아이 그릇에 담아요",
+    "challenge_slot": {
+      "recognizable": true,
+      "options": []
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "대두",
+        "밀",
+        "쇠고기"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "fs_00ca01814f",
+        "fs_55a185a41a",
+        "fs_a305125e39",
+        "fs_a7b16986fb",
+        "fs_dfb363998a",
+        "fs_ed1970e738",
+        "sesame_oil",
+        "soy_sauce",
+        "sugar"
+      ]
+    },
+    "verification": {
+      "cooked": false,
+      "notes": "농림수산식품교육문화정보원 레시피 ID 107 변환(원문 4인분). 양은 원문 값. 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-107."
+    }
+  },
+  {
+    "combo_id": "M00128",
+    "version": 1,
+    "name": "떡갈비구이",
+    "status": "candidate",
+    "main_category": "쇠고기",
+    "cooking_type": "구이",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 50,
+      "active_min": 50,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "fs_a7b16986fb",
+        "name": "쇠고기",
+        "role": "common",
+        "allergens": [
+          "쇠고기"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 300,
+            "max": 300
+          }
+        }
+      },
+      {
+        "ingredient_id": "onion",
+        "name": "양파",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 160,
+            "max": 160
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_00ca01814f",
+        "name": "다진파",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_dfb363998a",
+        "name": "다진마늘",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_152e3c8c93",
+        "name": "간장",
+        "role": "common",
+        "allergens": [
+          "대두",
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 3,
+            "max": 3
+          }
+        }
+      },
+      {
+        "ingredient_id": "sugar",
+        "name": "설탕",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_55a185a41a",
+        "name": "깨소금",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "sesame_oil",
+        "name": "참기름",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_a305125e39",
+        "name": "후춧가루",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "작은술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_1b56910e17",
+        "name": "밀가루",
+        "role": "common",
+        "allergens": [
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "oil",
+        "name": "식용유",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "양파는 곱게 다져 물기를 빼준 후 달구어진 프라이팬에 기름을 두르고 갈색이 나도록 볶아둔다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 2,
+        "text": "소갈비는 살을 발라 곱게 다져 분량의 양념 재료를 넣어 양념해 골고루 끈기가 나도록 치댄다.",
+        "minutes": 0
+      },
+      {
+        "no": 3,
+        "text": "살을 발라낸 갈비에 밀가루를 바르고 ②를 양면으로 도톰하게 바른다.",
+        "minutes": 0
+      },
+      {
+        "no": 4,
+        "text": "석쇠에 호일을 깔고 기름을 발라 고기를 얹은 후 뒤집어가며 구워낸다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      }
+    ],
+    "split": null,
+    "finishes": {
+      "adult": [],
+      "child": []
+    },
+    "child_tip": "다 익으면 아이 몫을 먼저 덜어 아이 그릇에 담아요",
+    "challenge_slot": {
+      "recognizable": true,
+      "options": []
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "대두",
+        "밀",
+        "쇠고기"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "fs_00ca01814f",
+        "fs_152e3c8c93",
+        "fs_1b56910e17",
+        "fs_55a185a41a",
+        "fs_a305125e39",
+        "fs_a7b16986fb",
+        "fs_dfb363998a",
+        "oil",
+        "sesame_oil",
+        "sugar"
+      ]
+    },
+    "verification": {
+      "cooked": false,
+      "notes": "농림수산식품교육문화정보원 레시피 ID 128 변환(원문 2인분). 양은 원문 값. 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-128."
+    }
+  },
+  {
+    "combo_id": "M00049",
+    "version": 1,
+    "name": "돈까스",
+    "status": "candidate",
+    "main_category": "달걀",
+    "cooking_type": "기타",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 60,
+      "active_min": 60,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "fs_01622928ec",
+        "name": "계란",
+        "role": "common",
+        "allergens": [
+          "알류"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "개",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "carrot",
+        "name": "당근",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 75,
+            "max": 75
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_649ac3a53d",
+        "name": "통마늘",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "톨",
+          "fixed": {
+            "min": 3,
+            "max": 3
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_7a7a2c6d0a",
+        "name": "육수",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "ml",
+          "fixed": {
+            "min": 400.0,
+            "max": 400.0
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_6b64f0ad27",
+        "name": "버터",
+        "role": "common",
+        "allergens": [
+          "우유"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_9151baf767",
+        "name": "샐러리",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "대",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_a7b16986fb",
+        "name": "쇠고기",
+        "role": "common",
+        "allergens": [
+          "쇠고기"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 50,
+            "max": 50
+          }
+        }
+      },
+      {
+        "ingredient_id": "onion",
+        "name": "양파",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 80,
+            "max": 80
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_1b56910e17",
+        "name": "밀가루",
+        "role": "common",
+        "allergens": [
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "컵",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_ebefd86b26",
+        "name": "월계수잎",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "장",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_68e53dd432",
+        "name": "돼지고기",
+        "role": "common",
+        "allergens": [
+          "돼지고기"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 400,
+            "max": 400
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_e9aae73ea8",
+        "name": "레드와인",
+        "role": "common",
+        "allergens": [
+          "아황산류"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 3,
+            "max": 3
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_c24465c47c",
+        "name": "토마토케첩",
+        "role": "common",
+        "allergens": [
+          "토마토"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 5,
+            "max": 5
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_f5feb9a8d6",
+        "name": "빵가루",
+        "role": "common",
+        "allergens": [
+          "대두",
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "컵",
+          "fixed": {
+            "min": 3,
+            "max": 3
+          }
+        }
+      },
+      {
+        "ingredient_id": "oil",
+        "name": "식용유",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "ml",
+          "fixed": {
+            "min": 600.0,
+            "max": 600.0
+          }
+        }
+      },
+      {
+        "ingredient_id": "salt",
+        "name": "소금",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_a305125e39",
+        "name": "후춧가루",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "돼지고기는 0.5cm 두께로 둥글고 두툼하게 썰어 칼집을 넣는다.",
+        "minutes": 0
+      },
+      {
+        "no": 2,
+        "text": "고기를 접시에 담고 소금과 후춧가루로 밑간하고 밀가루, 계란, 빵가루 순서대로 튀김옷을 입힌다.",
+        "minutes": 0
+      },
+      {
+        "no": 3,
+        "text": "160℃의 기름에 고기를 넣어 앞뒤가 노릇해지도록 튀겨 기름을 빼놓는다.",
+        "minutes": 0
+      },
+      {
+        "no": 4,
+        "text": "쇠고기는 잘게 다지고 당근, 샐러리, 마늘은 얇게 저며 썰고 양파는 가늘게 채썰어 볶다가 토마토케첩에 레드와인을 섞어 월계수잎과 육수를 넣고 끓인다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 5,
+        "text": "다른 냄비에 버터를 녹인 다음 밀가루를 넣어 나무주걱으로 저으면서 갈색이 나도록 볶는다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 6,
+        "text": "④의 소스가 끓으면 ⑤의 브라운루를 거품기로 잘 저어 풀어준 후 넣고 약한 불에서 뭉근히 끓인다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      }
+    ],
+    "split": null,
+    "finishes": {
+      "adult": [],
+      "child": []
+    },
+    "child_tip": "다 익으면 아이 몫을 먼저 덜어 아이 그릇에 담아요",
+    "challenge_slot": {
+      "recognizable": true,
+      "options": []
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "대두",
+        "돼지고기",
+        "밀",
+        "쇠고기",
+        "아황산류",
+        "알류",
+        "우유",
+        "토마토"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "fs_01622928ec",
+        "fs_1b56910e17",
+        "fs_649ac3a53d",
+        "fs_68e53dd432",
+        "fs_6b64f0ad27",
+        "fs_7a7a2c6d0a",
+        "fs_9151baf767",
+        "fs_a305125e39",
+        "fs_a7b16986fb",
+        "fs_c24465c47c",
+        "fs_e9aae73ea8",
+        "fs_ebefd86b26",
+        "fs_f5feb9a8d6",
+        "oil",
+        "salt"
+      ]
+    },
+    "verification": {
+      "cooked": false,
+      "notes": "농림수산식품교육문화정보원 레시피 ID 49 변환(원문 2인분). 양은 원문 값. 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-49."
+    }
+  },
+  {
+    "combo_id": "M00050",
+    "version": 1,
+    "name": "갈비찜",
+    "status": "candidate",
+    "main_category": "쇠고기",
+    "cooking_type": "찜",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 80,
+      "active_min": 80,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "fs_98736b42b5",
+        "name": "소갈비",
+        "role": "common",
+        "allergens": [
+          "쇠고기"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 1200,
+            "max": 1200
+          }
+        }
+      },
+      {
+        "ingredient_id": "radish",
+        "name": "무",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 400,
+            "max": 400
+          }
+        }
+      },
+      {
+        "ingredient_id": "carrot",
+        "name": "당근",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 150,
+            "max": 150
+          }
+        }
+      },
+      {
+        "ingredient_id": "shiitake",
+        "name": "표고버섯",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "장",
+          "fixed": {
+            "min": 8,
+            "max": 8
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_5706f15200",
+        "name": "밤",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "개",
+          "fixed": {
+            "min": 8,
+            "max": 8
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_01622928ec",
+        "name": "계란",
+        "role": "common",
+        "allergens": [
+          "알류"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "개",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_d27663cb37",
+        "name": "홍고추",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 20,
+            "max": 20
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_27a36aee28",
+        "name": "은행",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "알",
+          "fixed": {
+            "min": 8,
+            "max": 8
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_1195b7f6e7",
+        "name": "잣",
+        "role": "common",
+        "allergens": [
+          "잣"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_152e3c8c93",
+        "name": "간장",
+        "role": "common",
+        "allergens": [
+          "대두",
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "ml",
+          "fixed": {
+            "min": 200.0,
+            "max": 200.0
+          }
+        }
+      },
+      {
+        "ingredient_id": "sugar",
+        "name": "설탕",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "컵",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_d2f2130615",
+        "name": "청주",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 4,
+            "max": 4
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_61569786db",
+        "name": "배",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "개",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_00ca01814f",
+        "name": "다진파",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 4,
+            "max": 4
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_dfb363998a",
+        "name": "다진마늘",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_55a185a41a",
+        "name": "깨소금",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "sesame_oil",
+        "name": "참기름",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_a305125e39",
+        "name": "후춧가루",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "green_onion",
+        "name": "대파",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "대",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "water",
+        "name": "물",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "oil",
+        "name": "식용유",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "갈비는 토막내어 기름기를 제거하고 찬물에 30분 정도 담가 핏물을 빼서 준비하고, 냄비에 갈비가 잠길 정도로 물을 부어 대파를 흰 뿌리째 넣고 삶는다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 2,
+        "text": "삶은 갈비를 식혀 고루 칼집을 넣어두고 삶아낸 물은 육수로 쓴다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 3,
+        "text": "당근과 무는 밤톨 만하게 썰어 가장자리가 둥글게 모양 내고, 밤은 껍질을 깨끗이 벗겨낸다.",
+        "minutes": 0
+      },
+      {
+        "no": 4,
+        "text": "은행은 달구어진 프라이팬에 기름을 두르고 살짝 볶아낸 후 거즈로 닦아 껍질을 벗겨내고, 표고버섯은 채썰며 계란은 흰자와 노른자를 분리하여 지단을 부쳐 준비한다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 5,
+        "text": "배는 강판에 갈아서 준비해두고, 배를 비롯한 분량의 양념 재료를 모두 넣고 고루 섞는다.",
+        "minutes": 0
+      },
+      {
+        "no": 6,
+        "text": "냄비에 삶아둔 갈비를 안치고 ⑤의 양념장을 1/2 분량만 끼얹은 후 ②에서 나온 육수 1컵을 부어 끓이다가 갈비가 익고 국물이 졸아들면 남은 양념장을 넣고 준비해둔 밤, 무, 당근, 표고버섯을 넣고 푹 끓인다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      }
+    ],
+    "split": null,
+    "finishes": {
+      "adult": [],
+      "child": []
+    },
+    "child_tip": "다 익으면 아이 몫을 먼저 덜어 아이 그릇에 담아요",
+    "challenge_slot": {
+      "recognizable": true,
+      "options": []
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "대두",
+        "밀",
+        "쇠고기",
+        "알류",
+        "잣"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "fs_00ca01814f",
+        "fs_01622928ec",
+        "fs_1195b7f6e7",
+        "fs_152e3c8c93",
+        "fs_27a36aee28",
+        "fs_55a185a41a",
+        "fs_5706f15200",
+        "fs_61569786db",
+        "fs_98736b42b5",
+        "fs_a305125e39",
+        "fs_d27663cb37",
+        "fs_d2f2130615",
+        "fs_dfb363998a",
+        "oil",
+        "sesame_oil",
+        "sugar"
+      ]
+    },
+    "verification": {
+      "cooked": false,
+      "notes": "농림수산식품교육문화정보원 레시피 ID 50 변환(원문 4인분). 양은 원문 값. 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-50."
+    }
+  },
+  {
+    "combo_id": "M00105",
+    "version": 1,
+    "name": "탕수육",
+    "status": "candidate",
+    "main_category": "기타",
+    "cooking_type": "기타",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 30,
+      "active_min": 30,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "water",
+        "name": "물",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 6,
+            "max": 6
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_f136fa4ff3",
+        "name": "홍피망",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "개",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_152e3c8c93",
+        "name": "간장",
+        "role": "common",
+        "allergens": [
+          "대두",
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "carrot",
+        "name": "당근",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 50,
+            "max": 50
+          }
+        }
+      },
+      {
+        "ingredient_id": "sugar",
+        "name": "설탕",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "oil",
+        "name": "식용유",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "ml",
+          "fixed": {
+            "min": 400.0,
+            "max": 400.0
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_2c44520f12",
+        "name": "죽순",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "개",
+          "fixed": {
+            "min": 0.25,
+            "max": 0.25
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_b15a1f2e8d",
+        "name": "계란흰자",
+        "role": "common",
+        "allergens": [
+          "알류"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "개",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "shiitake",
+        "name": "표고버섯",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "장",
+          "fixed": {
+            "min": 3,
+            "max": 3
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_68e53dd432",
+        "name": "돼지고기",
+        "role": "common",
+        "allergens": [
+          "돼지고기"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 300,
+            "max": 300
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_7af46212bc",
+        "name": "녹말",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_6a3a59f254",
+        "name": "청피망",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "개",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_ef7f61f28e",
+        "name": "식초",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_db0766e604",
+        "name": "녹말가루",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "작은술",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "water",
+        "name": "물",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 6,
+            "max": 6
+          }
+        }
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "돼지고기는 한 입 크기로 썰어 간장과 설탕으로 밑간한다.",
+        "minutes": 0
+      },
+      {
+        "no": 2,
+        "text": "표고버섯과 피망, 당근도 고기와 같은 크기로 썬다.",
+        "minutes": 0
+      },
+      {
+        "no": 3,
+        "text": "분량의 간장, 설탕, 식초, 물은 한 볼에 섞어 준비해둔다.",
+        "minutes": 0
+      },
+      {
+        "no": 4,
+        "text": "①에 계란흰자를 넣고 버무린 뒤 녹말가루를 묻혀 바삭하게 튀긴다.",
+        "minutes": 0
+      },
+      {
+        "no": 5,
+        "text": "프라이팬에 준비한 야채를 넣고 볶다가 섞어둔 소스 재료를 넣고 끓여 걸쭉해지면 튀긴 돼지고기를 넣고 맛이 고루 배도록 버무려 낸다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      }
+    ],
+    "split": null,
+    "finishes": {
+      "adult": [],
+      "child": []
+    },
+    "child_tip": "다 익으면 아이 몫을 먼저 덜어 아이 그릇에 담아요",
+    "challenge_slot": {
+      "recognizable": true,
+      "options": []
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "대두",
+        "돼지고기",
+        "밀",
+        "알류"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "fs_152e3c8c93",
+        "fs_2c44520f12",
+        "fs_68e53dd432",
+        "fs_6a3a59f254",
+        "fs_7af46212bc",
+        "fs_b15a1f2e8d",
+        "fs_db0766e604",
+        "fs_ef7f61f28e",
+        "fs_f136fa4ff3",
+        "oil",
+        "sugar"
+      ]
+    },
+    "verification": {
+      "cooked": false,
+      "notes": "농림수산식품교육문화정보원 레시피 ID 105 변환(원문 2인분). 양은 원문 값. 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-105."
+    }
+  },
+  {
+    "combo_id": "M00185",
+    "version": 1,
+    "name": "김치동그랑땡",
+    "status": "candidate",
+    "main_category": "두부",
+    "cooking_type": "기타",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 30,
+      "active_min": 30,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "fs_b933922e49",
+        "name": "김치",
+        "role": "common",
+        "allergens": [
+          "새우"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "포기",
+          "fixed": {
+            "min": 0.17,
+            "max": 0.17
+          }
+        }
+      },
+      {
+        "ingredient_id": "potato",
+        "name": "감자",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 160,
+            "max": 160
+          }
+        }
+      },
+      {
+        "ingredient_id": "tofu",
+        "name": "두부",
+        "role": "common",
+        "allergens": [
+          "대두"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "모",
+          "fixed": {
+            "min": 0.25,
+            "max": 0.25
+          }
+        }
+      },
+      {
+        "ingredient_id": "carrot",
+        "name": "당근",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 37.5,
+            "max": 37.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "green_pepper",
+        "name": "피망",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "개",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_01622928ec",
+        "name": "계란",
+        "role": "common",
+        "allergens": [
+          "알류"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "개",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_dfb363998a",
+        "name": "다진마늘",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_1b56910e17",
+        "name": "밀가루",
+        "role": "common",
+        "allergens": [
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 5,
+            "max": 5
+          }
+        }
+      },
+      {
+        "ingredient_id": "salt",
+        "name": "소금",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_a305125e39",
+        "name": "후춧가루",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_338ad23301",
+        "name": "포도씨유",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "김치는 곱게 다진다.",
+        "minutes": 0
+      },
+      {
+        "no": 2,
+        "text": "감자는 삶아서 체에 내리고 두부는 물기를 짠 뒤 으깬다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 3,
+        "text": "당근,피망은 다진다.",
+        "minutes": 0
+      },
+      {
+        "no": 4,
+        "text": "준비된 재료에 밀가루, 계란, 다진마늘, 소금, 후춧가루를 섞는다.",
+        "minutes": 0
+      },
+      {
+        "no": 5,
+        "text": "프라이팬에 식용유를 두르고 반죽을 한 숟가락씩 떠서 노릇하게 지진다.",
+        "minutes": 0
+      }
+    ],
+    "split": null,
+    "finishes": {
+      "adult": [],
+      "child": []
+    },
+    "child_tip": "다 익으면 아이 몫을 먼저 덜어 아이 그릇에 담아요",
+    "challenge_slot": {
+      "recognizable": true,
+      "options": []
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "대두",
+        "밀",
+        "새우",
+        "알류"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "fs_01622928ec",
+        "fs_1b56910e17",
+        "fs_338ad23301",
+        "fs_a305125e39",
+        "fs_b933922e49",
+        "fs_dfb363998a",
+        "salt",
+        "tofu"
+      ]
+    },
+    "verification": {
+      "cooked": false,
+      "notes": "농림수산식품교육문화정보원 레시피 ID 185 변환(원문 2인분). 양은 원문 값. 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-185."
+    }
+  },
+  {
+    "combo_id": "M195453",
+    "version": 1,
+    "name": "콩비지동그랑땡",
+    "status": "candidate",
+    "main_category": "기타",
+    "cooking_type": "기타",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 30,
+      "active_min": 30,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "fs_cf70eb11a7",
+        "name": "콩비지",
+        "role": "common",
+        "allergens": [
+          "대두"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 300,
+            "max": 300
+          }
+        }
+      },
+      {
+        "ingredient_id": "hr_865a8c68f0",
+        "name": "다짐육",
+        "role": "common",
+        "allergens": [
+          "돼지고기",
+          "쇠고기"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 200,
+            "max": 200
+          }
+        }
+      },
+      {
+        "ingredient_id": "green_onion",
+        "name": "대파",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "대",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_f68d8bf7fd",
+        "name": "호박",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "개",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "napa_cabbage",
+        "name": "배추",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "잎",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_dfb363998a",
+        "name": "다진마늘",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "sesame_oil",
+        "name": "참기름",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "pepper",
+        "name": "후추",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "작은술",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "salt",
+        "name": "소금",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "작은술",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_3c424036cb",
+        "name": "부침가루",
+        "role": "common",
+        "allergens": [
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_7ba0bfa9a5",
+        "name": "전분",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_01622928ec",
+        "name": "계란",
+        "role": "common",
+        "allergens": [
+          "알류"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "개",
+          "fixed": {
+            "min": 5,
+            "max": 5
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_1b56910e17",
+        "name": "밀가루",
+        "role": "common",
+        "allergens": [
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "컵",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "oil",
+        "name": "식용유",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "대파, 호박, 배추는 작게 다져준다.",
+        "minutes": 0
+      },
+      {
+        "no": 2,
+        "text": "볼에 콩비지와 고기, 다진 채소, 다진마늘, 후추, 소금, 참기름을 넣어준다.",
+        "minutes": 0
+      },
+      {
+        "no": 3,
+        "text": "부침가루와 전분을 넣고 계란 1개를 넣어 반죽하듯 잘 섞어준다.",
+        "minutes": 0
+      },
+      {
+        "no": 4,
+        "text": "동그랑땡 반죽을 동글납작하게 모양을 잡아준다.",
+        "minutes": 0
+      },
+      {
+        "no": 5,
+        "text": "모양을 낸 반죽에 밀가루를 묻히고, 계란을 푼 계란물을 묻혀준다.",
+        "minutes": 0
+      },
+      {
+        "no": 6,
+        "text": "달궈진 팬에 기름을 두르고 옷을 계란물옷을 입힌 동그랑땡을 노릇하게 익혀준다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      }
+    ],
+    "split": null,
+    "finishes": {
+      "adult": [],
+      "child": []
+    },
+    "child_tip": "다 익으면 아이 몫을 먼저 덜어 아이 그릇에 담아요",
+    "challenge_slot": {
+      "recognizable": true,
+      "options": []
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "대두",
+        "돼지고기",
+        "밀",
+        "쇠고기",
+        "알류"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "fs_01622928ec",
+        "fs_1b56910e17",
+        "fs_3c424036cb",
+        "fs_7ba0bfa9a5",
+        "fs_cf70eb11a7",
+        "fs_dfb363998a",
+        "fs_f68d8bf7fd",
+        "hr_865a8c68f0",
+        "oil",
+        "pepper",
+        "salt",
+        "sesame_oil"
+      ]
+    },
+    "verification": {
+      "cooked": false,
+      "notes": "농림수산식품교육문화정보원 레시피 ID 195453 변환(원문 3인분). 양은 원문 값. 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-195453."
+    }
+  },
+  {
+    "combo_id": "M00130",
+    "version": 1,
+    "name": "두부양념조림",
+    "status": "candidate",
+    "main_category": "두부",
+    "cooking_type": "조림",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 20,
+      "active_min": 20,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "tofu",
+        "name": "두부",
+        "role": "common",
+        "allergens": [
+          "대두"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "모",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_d27663cb37",
+        "name": "홍고추",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_152e3c8c93",
+        "name": "간장",
+        "role": "common",
+        "allergens": [
+          "대두",
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1.5,
+            "max": 1.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "sugar",
+        "name": "설탕",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_ee4b13ad86",
+        "name": "물엿",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_a305125e39",
+        "name": "후춧가루",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_766fcde813",
+        "name": "통깨",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "sesame_oil",
+        "name": "참기름",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_f317532b30",
+        "name": "실고추",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "salt",
+        "name": "소금",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "oil",
+        "name": "식용유",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "두부는 가로 2cm, 세로 3cm, 두께 0.5cm로 썰어 소금을 뿌려 두었다가 물기를 없앤다.",
+        "minutes": 0
+      },
+      {
+        "no": 2,
+        "text": "양념재료를 섞어 양념장을 만든다.",
+        "minutes": 0
+      },
+      {
+        "no": 3,
+        "text": "식용유를 두른 프라이팬에 두부를 앞뒤로 노릇노릇하게 부쳐낸다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 4,
+        "text": "양념장을 걸쭉하게 졸여서 지진 두부에 바른다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 5,
+        "text": "다져놓은 홍고추와 통깨를 각각 얹는다.",
+        "minutes": 0
+      }
+    ],
+    "split": null,
+    "finishes": {
+      "adult": [],
+      "child": []
+    },
+    "child_tip": "다 익으면 아이 몫을 먼저 덜어 아이 그릇에 담아요",
+    "challenge_slot": {
+      "recognizable": true,
+      "options": []
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "대두",
+        "밀"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "fs_152e3c8c93",
+        "fs_766fcde813",
+        "fs_a305125e39",
+        "fs_d27663cb37",
+        "fs_ee4b13ad86",
+        "fs_f317532b30",
+        "oil",
+        "salt",
+        "sesame_oil",
+        "sugar",
+        "tofu"
+      ]
+    },
+    "verification": {
+      "cooked": false,
+      "notes": "농림수산식품교육문화정보원 레시피 ID 130 변환(원문 2인분). 양은 원문 값. 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-130."
+    }
+  },
+  {
+    "combo_id": "M00095",
+    "version": 1,
+    "name": "오이나물",
+    "status": "candidate",
+    "main_category": "기타",
+    "cooking_type": "기타",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 15,
+      "active_min": 15,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "cucumber",
+        "name": "오이",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 300,
+            "max": 300
+          }
+        }
+      },
+      {
+        "ingredient_id": "salt",
+        "name": "소금",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "작은술",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_00ca01814f",
+        "name": "다진파",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_dfb363998a",
+        "name": "다진마늘",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_55a185a41a",
+        "name": "깨소금",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "sesame_oil",
+        "name": "참기름",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_f317532b30",
+        "name": "실고추",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "오이는 가는 것으로 골라 소금으로 문질러 씻고 0.3cm 두께로 얄팍하게 썬다.",
+        "minutes": 0
+      },
+      {
+        "no": 2,
+        "text": "파와 마늘은 곱게 다지고 실고추는 3cm 길이로 짧게 끊어놓는다.",
+        "minutes": 0
+      },
+      {
+        "no": 3,
+        "text": "오이는 소금 2작은술로 절였다가 물에 살짝 헹구어 꼭 짠다.",
+        "minutes": 0
+      },
+      {
+        "no": 4,
+        "text": "팬을 달구어 참기름을 두르고 절인 오이를 넣어 볶아 낸다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 5,
+        "text": "기름이 돌면 다진 파, 마늘, 깨소금, 실고추를 넣고 잠깐 볶아서 넓은 그릇에 펼쳐 식힌다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      }
+    ],
+    "split": null,
+    "finishes": {
+      "adult": [],
+      "child": []
+    },
+    "child_tip": "다 익으면 아이 몫을 먼저 덜어 아이 그릇에 담아요",
+    "challenge_slot": {
+      "recognizable": true,
+      "options": []
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "fs_00ca01814f",
+        "fs_55a185a41a",
+        "fs_dfb363998a",
+        "fs_f317532b30",
+        "salt",
+        "sesame_oil"
+      ]
+    },
+    "verification": {
+      "cooked": false,
+      "notes": "농림수산식품교육문화정보원 레시피 ID 95 변환(원문 4인분). 양은 원문 값. 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-95."
+    }
+  },
+  {
+    "combo_id": "M00351",
+    "version": 1,
+    "name": "무나물",
+    "status": "candidate",
+    "main_category": "기타",
+    "cooking_type": "기타",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 20,
+      "active_min": 20,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "radish",
+        "name": "무",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 70,
+            "max": 70
+          }
+        }
+      },
+      {
+        "ingredient_id": "salt",
+        "name": "소금",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_55a185a41a",
+        "name": "깨소금",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "oil",
+        "name": "식용유",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "sesame_oil",
+        "name": "참기름",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_cad4955b26",
+        "name": "새우젓",
+        "role": "common",
+        "allergens": [
+          "새우"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_00343f24ed",
+        "name": "흑임자",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "무는 세로5cm, 가로0.5cm 정도로 일정하게 채썬다.",
+        "minutes": 0
+      },
+      {
+        "no": 2,
+        "text": "프라이팬에 기름을 두른다.",
+        "minutes": 0
+      },
+      {
+        "no": 3,
+        "text": "어느정도 프라이팬이 달구어지면 채썬 무를 넣고 볶아준다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 4,
+        "text": "어느정도 무가 볶아지면 새우젓으로 간을 맞춘 후 흑임자를 넣어 준다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 5,
+        "text": "마지막으로 참기름을 조금 넣어준다.",
+        "minutes": 0
+      }
+    ],
+    "split": null,
+    "finishes": {
+      "adult": [],
+      "child": []
+    },
+    "child_tip": "다 익으면 아이 몫을 먼저 덜어 아이 그릇에 담아요",
+    "challenge_slot": {
+      "recognizable": true,
+      "options": []
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "새우"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "fs_00343f24ed",
+        "fs_55a185a41a",
+        "fs_cad4955b26",
+        "oil",
+        "salt",
+        "sesame_oil"
+      ]
+    },
+    "verification": {
+      "cooked": false,
+      "notes": "농림수산식품교육문화정보원 레시피 ID 351 변환(원문 2인분). 양은 원문 값. 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-351."
+    }
+  },
+  {
+    "combo_id": "M00324",
+    "version": 1,
+    "name": "애호박무침",
+    "status": "candidate",
+    "main_category": "기타",
+    "cooking_type": "기타",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 15,
+      "active_min": 15,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "zucchini",
+        "name": "애호박",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 300,
+            "max": 300
+          }
+        }
+      },
+      {
+        "ingredient_id": "oil",
+        "name": "식용유",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_6a3a59f254",
+        "name": "청피망",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "개",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_4c537d1314",
+        "name": "파",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_dfb363998a",
+        "name": "다진마늘",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "작은술",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "gochugaru",
+        "name": "고춧가루",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "작은술",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "soup_soy_sauce",
+        "name": "국간장",
+        "role": "common",
+        "allergens": [
+          "대두",
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_aab984a0c5",
+        "name": "새우젓국",
+        "role": "common",
+        "allergens": [
+          "새우"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "sesame_oil",
+        "name": "참기름",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "작은술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_55a185a41a",
+        "name": "깨소금",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "sesame_oil",
+        "name": "참기름",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_f136fa4ff3",
+        "name": "홍피망",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "개",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_d27663cb37",
+        "name": "홍고추",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "애호박을 1cm 두께로 도톰하고 둥글게 썬다.",
+        "minutes": 0
+      },
+      {
+        "no": 2,
+        "text": "팬에 기름을 두르고 뜨거워지면 호박을 얹어 노릇하게 지진다.",
+        "minutes": 0
+      },
+      {
+        "no": 3,
+        "text": "홍고추는 씨를 빼고 다진다.",
+        "minutes": 0
+      },
+      {
+        "no": 4,
+        "text": "새우젓은 면보에 꼭 짜 건더기는 버리고 국물만 쓴다.",
+        "minutes": 0
+      },
+      {
+        "no": 5,
+        "text": "볼에 국간장과 새우젓국, 다진 고추와 나머지 양념을 모두 넣어 섞는다.",
+        "minutes": 0
+      },
+      {
+        "no": 6,
+        "text": "지져낸 호박을 양념과 고루 섞어 무쳐낸다.",
+        "minutes": 0
+      }
+    ],
+    "split": null,
+    "finishes": {
+      "adult": [],
+      "child": []
+    },
+    "child_tip": "다 익으면 아이 몫을 먼저 덜어 아이 그릇에 담아요",
+    "challenge_slot": {
+      "recognizable": true,
+      "options": []
+    },
+    "appliances": {
+      "required": []
+    },
+    "allergens": {
+      "contains": [
+        "대두",
+        "밀",
+        "새우"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "fs_4c537d1314",
+        "fs_55a185a41a",
+        "fs_6a3a59f254",
+        "fs_aab984a0c5",
+        "fs_d27663cb37",
+        "fs_dfb363998a",
+        "fs_f136fa4ff3",
+        "gochugaru",
+        "oil",
+        "sesame_oil",
+        "soup_soy_sauce"
+      ]
+    },
+    "verification": {
+      "cooked": false,
+      "notes": "농림수산식품교육문화정보원 레시피 ID 324 변환(원문 3인분). 양은 원문 값. 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-324."
+    }
+  },
+  {
+    "combo_id": "M00470",
+    "version": 1,
+    "name": "버섯잡채",
+    "status": "candidate",
+    "main_category": "기타",
+    "cooking_type": "기타",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 30,
+      "active_min": 30,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "oyster_mushroom",
+        "name": "느타리버섯",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 60,
+            "max": 60
+          }
+        }
+      },
+      {
+        "ingredient_id": "shiitake",
+        "name": "표고버섯",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "장",
+          "fixed": {
+            "min": 3,
+            "max": 3
+          }
+        }
+      },
+      {
+        "ingredient_id": "enoki",
+        "name": "팽이버섯",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 30,
+            "max": 30
+          }
+        }
+      },
+      {
+        "ingredient_id": "oil",
+        "name": "식용유",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_6a3a59f254",
+        "name": "청피망",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "개",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_f136fa4ff3",
+        "name": "홍피망",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "개",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_152e3c8c93",
+        "name": "간장",
+        "role": "common",
+        "allergens": [
+          "대두",
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "sugar",
+        "name": "설탕",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "작은술",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_dfb363998a",
+        "name": "다진마늘",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "작은술",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "sesame_oil",
+        "name": "참기름",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "작은술",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "salt",
+        "name": "소금",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_a305125e39",
+        "name": "후춧가루",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_a7b16986fb",
+        "name": "쇠고기",
+        "role": "common",
+        "allergens": [
+          "쇠고기"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "쇠고기를 잘게 채썰고, 청피망, 홍피망도 채썰어 준비한다.",
+        "minutes": 0
+      },
+      {
+        "no": 2,
+        "text": "채썬 쇠고기에 분량의 재료로 양념을 재운다.",
+        "minutes": 0
+      },
+      {
+        "no": 3,
+        "text": "느타리버섯은 먹기 좋게 찢어 두고 표고버섯은 채썰어 준비하고, 팽이버섯은 밑둥을 잘라 흐르는 물에 씻는다.",
+        "minutes": 0
+      },
+      {
+        "no": 4,
+        "text": "팬에 식용유를 넣고 쇠고기를 볶는다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 5,
+        "text": "볶은 쇠고기에 ③의 느타리버섯, 표고버섯, 팽이버섯을 넣고 볶는다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 6,
+        "text": "⑤의 재료에 ①의 채썬 청피망, 홍피망을 넣고 마지막에 소금과 후춧가루를 뿌려 완성한다.",
+        "minutes": 0
+      }
+    ],
+    "split": null,
+    "finishes": {
+      "adult": [],
+      "child": []
+    },
+    "child_tip": "다 익으면 아이 몫을 먼저 덜어 아이 그릇에 담아요",
+    "challenge_slot": {
+      "recognizable": true,
+      "options": []
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "대두",
+        "밀",
+        "쇠고기"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "fs_152e3c8c93",
+        "fs_6a3a59f254",
+        "fs_a305125e39",
+        "fs_a7b16986fb",
+        "fs_dfb363998a",
+        "fs_f136fa4ff3",
+        "oil",
+        "salt",
+        "sesame_oil",
+        "sugar"
+      ]
+    },
+    "verification": {
+      "cooked": false,
+      "notes": "농림수산식품교육문화정보원 레시피 ID 470 변환(원문 2인분). 양은 원문 값. 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-470."
+    }
+  },
+  {
+    "combo_id": "M00312",
+    "version": 1,
+    "name": "부추부침개",
+    "status": "candidate",
+    "main_category": "달걀",
+    "cooking_type": "기타",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 30,
+      "active_min": 30,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "fs_1b56910e17",
+        "name": "밀가루",
+        "role": "common",
+        "allergens": [
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "컵",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_4404f44d35",
+        "name": "찹쌀가루",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 4,
+            "max": 4
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_01622928ec",
+        "name": "계란",
+        "role": "common",
+        "allergens": [
+          "알류"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "개",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "water",
+        "name": "물",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "ml",
+          "fixed": {
+            "min": 200.0,
+            "max": 200.0
+          }
+        }
+      },
+      {
+        "ingredient_id": "garlic_chives",
+        "name": "부추",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 200,
+            "max": 200
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_1cceba0f0f",
+        "name": "청고추",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "개",
+          "fixed": {
+            "min": 10,
+            "max": 10
+          }
+        }
+      },
+      {
+        "ingredient_id": "squid",
+        "name": "오징어",
+        "role": "common",
+        "allergens": [
+          "오징어"
+        ],
+        "processed": false,
+        "amount": {
+          "unit": "마리",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "oil",
+        "name": "식용유",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "부추는 깨끗이 다듬은 후 잘 씻어 3~4cm 길이로 썰어둔다.",
+        "minutes": 0
+      },
+      {
+        "no": 2,
+        "text": "청고추는 반을 갈라 씨를 뺀 후 어슷하게 썰어 둔다.",
+        "minutes": 0
+      },
+      {
+        "no": 3,
+        "text": "오징어는 내장을 빼고 껍질을 벗겨낸 후 4cm 길이로 썬다.",
+        "minutes": 0
+      },
+      {
+        "no": 4,
+        "text": "오목한 볼에 밀가루, 찹쌀가루, 계란, 물을 넣어 반죽해 둔다.",
+        "minutes": 0
+      },
+      {
+        "no": 5,
+        "text": "준비한 밀가루 반죽에 부추, 청고추, 오징어를 섞는다.",
+        "minutes": 0
+      },
+      {
+        "no": 6,
+        "text": "기름 두른 팬에 반죽을 한 국자씩 떠 넣고 노릇하게 지진다.",
+        "minutes": 0
+      }
+    ],
+    "split": null,
+    "finishes": {
+      "adult": [],
+      "child": []
+    },
+    "child_tip": "다 익으면 아이 몫을 먼저 덜어 아이 그릇에 담아요",
+    "challenge_slot": {
+      "recognizable": true,
+      "options": []
+    },
+    "appliances": {
+      "required": []
+    },
+    "allergens": {
+      "contains": [
+        "밀",
+        "알류",
+        "오징어"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "fs_01622928ec",
+        "fs_1b56910e17",
+        "fs_1cceba0f0f",
+        "fs_4404f44d35",
+        "oil"
+      ]
+    },
+    "verification": {
+      "cooked": false,
+      "notes": "농림수산식품교육문화정보원 레시피 ID 312 변환(원문 4인분). 양은 원문 값. 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-312."
+    }
+  },
+  {
+    "combo_id": "M00122",
+    "version": 1,
+    "name": "감자고추채볶음",
+    "status": "candidate",
+    "main_category": "기타",
+    "cooking_type": "볶음",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 30,
+      "active_min": 30,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "potato",
+        "name": "감자",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 160,
+            "max": 160
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_1cceba0f0f",
+        "name": "청고추",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "개",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_d27663cb37",
+        "name": "홍고추",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 10,
+            "max": 10
+          }
+        }
+      },
+      {
+        "ingredient_id": "oil",
+        "name": "식용유",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 2.5,
+            "max": 2.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_152e3c8c93",
+        "name": "간장",
+        "role": "common",
+        "allergens": [
+          "대두",
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "sesame_oil",
+        "name": "참기름",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "sugar",
+        "name": "설탕",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "작은술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "salt",
+        "name": "소금",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "작은술",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_a4f3461e67",
+        "name": "흰후춧가루",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "감자는 0.3cm 두께로 채썰어 물에 담갔다 건져서 물기를 뺀다.",
+        "minutes": 0
+      },
+      {
+        "no": 2,
+        "text": "청고추, 홍고추는 반으로 갈라 씨를 빼고 4cm 길이로 채썬다.",
+        "minutes": 0
+      },
+      {
+        "no": 3,
+        "text": "프라이팬에 식용유를 두르고 채 썬 감자를 볶는다. 볶을때 소금, 흰후춧가루, 설탕 약간씩을 넣고 달달 볶는다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 4,
+        "text": "③번 감자가 다 볶아지면 ②번 고추를 넣고 한번 섞어준 다음 바로 불을 끈다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      }
+    ],
+    "split": null,
+    "finishes": {
+      "adult": [],
+      "child": []
+    },
+    "child_tip": "다 익으면 아이 몫을 먼저 덜어 아이 그릇에 담아요",
+    "challenge_slot": {
+      "recognizable": true,
+      "options": []
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "대두",
+        "밀"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "fs_152e3c8c93",
+        "fs_1cceba0f0f",
+        "fs_a4f3461e67",
+        "fs_d27663cb37",
+        "oil",
+        "salt",
+        "sesame_oil",
+        "sugar"
+      ]
+    },
+    "verification": {
+      "cooked": false,
+      "notes": "농림수산식품교육문화정보원 레시피 ID 122 변환(원문 2인분). 양은 원문 값. 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-122."
+    }
+  },
+  {
+    "combo_id": "M00450",
+    "version": 1,
+    "name": "시금치계란말이",
+    "status": "candidate",
+    "main_category": "달걀",
+    "cooking_type": "기타",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 30,
+      "active_min": 30,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "spinach",
+        "name": "시금치",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 20,
+            "max": 20
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_01622928ec",
+        "name": "계란",
+        "role": "common",
+        "allergens": [
+          "알류"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "개",
+          "fixed": {
+            "min": 3,
+            "max": 3
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_29994748d5",
+        "name": "게맛살",
+        "role": "common",
+        "allergens": [
+          "게",
+          "대두",
+          "밀",
+          "알류"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "개",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      },
+      {
+        "ingredient_id": "salt",
+        "name": "소금",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_e29435ae92",
+        "name": "올리브오일",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "깨끗하게 씻은 시금치는 끓는물에 소금을 넣어 살짝 데쳐낸 후 찬물에 헹궈 물기를 짜고 소금으로 간한다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 2,
+        "text": "게맛살은 적당한 굵기로 찢어 둔다.",
+        "minutes": 0
+      },
+      {
+        "no": 3,
+        "text": "볼에 계란을 깨뜨리고 소금을 넣고 풀어준 뒤 체에 걸러 낸다.",
+        "minutes": 0
+      },
+      {
+        "no": 4,
+        "text": "프라이팬에 베르톨리 엑스트라 라이트 올리브오일을 두르고 약불에서 계란물이 얇게 깔리도록 부어준다.",
+        "minutes": 0
+      },
+      {
+        "no": 5,
+        "text": "반 정도 익어가면 시금치와 게맛살을 가지런히 올려놓고 익히면서 돌돌 말아준다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      }
+    ],
+    "split": null,
+    "finishes": {
+      "adult": [],
+      "child": []
+    },
+    "child_tip": "다 익으면 아이 몫을 먼저 덜어 아이 그릇에 담아요",
+    "challenge_slot": {
+      "recognizable": true,
+      "options": []
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "게",
+        "대두",
+        "밀",
+        "알류"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "fs_01622928ec",
+        "fs_29994748d5",
+        "fs_e29435ae92",
+        "salt"
+      ]
+    },
+    "verification": {
+      "cooked": false,
+      "notes": "농림수산식품교육문화정보원 레시피 ID 450 변환(원문 2인분). 양은 원문 값. 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-450."
+    }
+  },
+  {
+    "combo_id": "M00328",
+    "version": 1,
+    "name": "모듬채소볶음",
+    "status": "candidate",
+    "main_category": "기타",
+    "cooking_type": "볶음",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 20,
+      "active_min": 20,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "green_pea",
+        "name": "완두콩",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 3,
+            "max": 3
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_136539bc43",
+        "name": "옥수수",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 3,
+            "max": 3
+          }
+        }
+      },
+      {
+        "ingredient_id": "carrot",
+        "name": "당근",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 37.5,
+            "max": 37.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "potato",
+        "name": "감자",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 40,
+            "max": 40
+          }
+        }
+      },
+      {
+        "ingredient_id": "hr_51a0f1cb7a",
+        "name": "껍질콩",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "개",
+          "fixed": {
+            "min": 5,
+            "max": 5
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_dfb363998a",
+        "name": "다진마늘",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "작은술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_152e3c8c93",
+        "name": "간장",
+        "role": "common",
+        "allergens": [
+          "대두",
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_08ec136a44",
+        "name": "굴소스",
+        "role": "common",
+        "allergens": [
+          "굴",
+          "대두",
+          "밀"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "oil",
+        "name": "식용유",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "salt",
+        "name": "소금",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_a305125e39",
+        "name": "후춧가루",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "sesame_oil",
+        "name": "참기름",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "완두와 옥수수는 체에 밭쳐 물기를 빼둔다.",
+        "minutes": 0
+      },
+      {
+        "no": 2,
+        "text": "당근과 감자는 완두크기로 잘게 썬다.",
+        "minutes": 0
+      },
+      {
+        "no": 3,
+        "text": "껍질콩도 비슷한 크기로 썰어 끓는 물에 살짝 데친다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 4,
+        "text": "팬에 기름을 두르고 다진 마늘을 넣어 볶다가 감자, 당근 , 완두, 옥수수 순으로 넣어 센불에서 재빨리 볶는다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 5,
+        "text": "간장과 굴소스를 넣어 볶다가 소금, 후춧가루로 간을 맞춘 뒤 참기름 한방울을 둘러 마무리한다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      }
+    ],
+    "split": null,
+    "finishes": {
+      "adult": [],
+      "child": []
+    },
+    "child_tip": "다 익으면 아이 몫을 먼저 덜어 아이 그릇에 담아요",
+    "challenge_slot": {
+      "recognizable": true,
+      "options": []
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "굴",
+        "대두",
+        "밀"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "fs_08ec136a44",
+        "fs_136539bc43",
+        "fs_152e3c8c93",
+        "fs_a305125e39",
+        "fs_dfb363998a",
+        "oil",
+        "salt",
+        "sesame_oil"
+      ]
+    },
+    "verification": {
+      "cooked": false,
+      "notes": "농림수산식품교육문화정보원 레시피 ID 328 변환(원문 2인분). 양은 원문 값. 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-328."
+    }
+  },
+  {
+    "combo_id": "M00408",
+    "version": 1,
+    "name": "단호박구이",
+    "status": "candidate",
+    "main_category": "기타",
+    "cooking_type": "구이",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 30,
+      "active_min": 30,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "kabocha",
+        "name": "단호박",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "개",
+          "fixed": {
+            "min": 0.5,
+            "max": 0.5
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_b38ef37237",
+        "name": "황설탕",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "큰술",
+          "fixed": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_6b64f0ad27",
+        "name": "버터",
+        "role": "common",
+        "allergens": [
+          "우유"
+        ],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "salt",
+        "name": "소금",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_a305125e39",
+        "name": "후춧가루",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "water",
+        "name": "물",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "적당량"
+        }
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "단호박을 잘 씻어서 반으로 자른다.",
+        "minutes": 0
+      },
+      {
+        "no": 2,
+        "text": "안의 씨와 실 같은것을 다 긁어낸다.",
+        "minutes": 0
+      },
+      {
+        "no": 3,
+        "text": "②의 단호박을 적당한 크기로 썬다.",
+        "minutes": 0
+      },
+      {
+        "no": 4,
+        "text": "오븐그릇에 물을 깔고 껍질쪽이 위로 가도록 엎어놓고 180℃의 오븐에 40분 간 굽는다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 5,
+        "text": "④를 꺼내서 뒤집어 황설탕 1큰술, 버터 약간, 소금 약간, 후춧가루도 약간 패인곳에 넣어서 10분 정도 굽는다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      }
+    ],
+    "split": null,
+    "finishes": {
+      "adult": [],
+      "child": []
+    },
+    "child_tip": "다 익으면 아이 몫을 먼저 덜어 아이 그릇에 담아요",
+    "challenge_slot": {
+      "recognizable": true,
+      "options": []
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [
+        "우유"
+      ],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "fs_6b64f0ad27",
+        "fs_a305125e39",
+        "fs_b38ef37237",
+        "salt"
+      ]
+    },
+    "verification": {
+      "cooked": false,
+      "notes": "농림수산식품교육문화정보원 레시피 ID 408 변환(원문 2인분). 양은 원문 값. 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-408."
+    }
+  },
+  {
+    "combo_id": "M00269",
+    "version": 1,
+    "name": "숙주미나리무침",
+    "status": "candidate",
+    "main_category": "기타",
+    "cooking_type": "기타",
+    "servings_basis": {
+      "adults": 2,
+      "children": 1
+    },
+    "time": {
+      "total_min": 20,
+      "active_min": 20,
+      "measured": false
+    },
+    "ingredients": [
+      {
+        "ingredient_id": "mung_bean_sprouts",
+        "name": "숙주",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 100,
+            "max": 100
+          }
+        }
+      },
+      {
+        "ingredient_id": "minari",
+        "name": "미나리",
+        "role": "common",
+        "allergens": [],
+        "processed": false,
+        "amount": {
+          "unit": "g",
+          "fixed": {
+            "min": 50,
+            "max": 50
+          }
+        }
+      },
+      {
+        "ingredient_id": "fs_00ca01814f",
+        "name": "다진파",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_dfb363998a",
+        "name": "다진마늘",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_55a185a41a",
+        "name": "깨소금",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_f317532b30",
+        "name": "실고추",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "sesame_oil",
+        "name": "참기름",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "salt",
+        "name": "소금",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      },
+      {
+        "ingredient_id": "fs_d27663cb37",
+        "name": "홍고추",
+        "role": "common",
+        "allergens": [],
+        "processed": true,
+        "amount": {
+          "unit": "적당량"
+        }
+      }
+    ],
+    "common_steps": [
+      {
+        "no": 1,
+        "text": "숙주나물은 숙주의 머리, 뿌리를 제거한 후 끓는 물에 소금을 약간 넣고 살짝 데친다.",
+        "minutes": 0,
+        "appliance": "가스레인지_인덕션"
+      },
+      {
+        "no": 2,
+        "text": "미나리는 불순물을 깨끗이 제거하기 위해 소금과 식초를 넣은 물에 잠시 담갔다가 살짝 데친 후 물기를 꽉 짜준다.",
+        "minutes": 0
+      },
+      {
+        "no": 3,
+        "text": "파와 마늘은 곱게 다지고 홍고추는 링모양으로 썬 후 씨를 털어낸다.",
+        "minutes": 0
+      },
+      {
+        "no": 4,
+        "text": "위의 숙주와 미나리, 다진 파, 마늘을 섞어 소금, 깨소금, 참기름 등을 넣어 양념한다.",
+        "minutes": 0
+      }
+    ],
+    "split": null,
+    "finishes": {
+      "adult": [],
+      "child": []
+    },
+    "child_tip": "다 익으면 아이 몫을 먼저 덜어 아이 그릇에 담아요",
+    "challenge_slot": {
+      "recognizable": true,
+      "options": []
+    },
+    "appliances": {
+      "required": [
+        "가스레인지_인덕션"
+      ]
+    },
+    "allergens": {
+      "contains": [],
+      "optional_adds": {},
+      "may_contain_via_processed": [
+        "fs_00ca01814f",
+        "fs_55a185a41a",
+        "fs_d27663cb37",
+        "fs_dfb363998a",
+        "fs_f317532b30",
+        "salt",
+        "sesame_oil"
+      ]
+    },
+    "verification": {
+      "cooked": false,
+      "notes": "농림수산식품교육문화정보원 레시피 ID 269 변환(원문 2인분). 양은 원문 값. 가공품 원재료는 승인 전 부모 성분 확인 필요. 원본 검토 자료: MAFRA-269."
+    }
   }
 ]
