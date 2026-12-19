@@ -40,6 +40,12 @@ def test_a_new_spicy_ingredient_never_reaches_a_child_unreviewed(home):
                 assert combo["child_split_review"]["outcome"] == "together"
 
 
+def test_gochujang_spoon_over_the_school_limit_waits(home):
+    """Both use 1.5작은술 for 4; 농진청 더덕생채 고추장 8g(1작은술) makes it 3g each, over 2g."""
+    status = {c["combo_id"]: child_split_status(c) for c in home}
+    assert (status["M00001"], status["M00495"]) == ("pending", "pending")
+
+
 def test_packaged_products_carry_the_allergens_of_the_same_kind(home):
     """Unknown brands take the union of the catalogued kind, never a narrower list."""
     kinds = {
