@@ -7,6 +7,7 @@ import pytest
 
 from app.planning.catalog import IMPORTED_HOME, is_data_reviewed, load_catalog
 from app.planning.child_split import child_split_status, in_spicy_net
+from app.planning.display_fixes import SAME_INGREDIENTS
 
 SPICY = re.compile(r"고춧가루|고추장|김치|김칫국물|카레|칠리|홍고추|청고추|풋고추|청양고추|실고추")
 
@@ -51,6 +52,24 @@ def test_blanched_green_beans_go_into_the_pan(home):
     menu = next(c for c in home if c["combo_id"] == "M00328")
     assert "데친 껍질콩" in menu["common_steps"][3]["text"]
     assert "데친 껍질콩" in menu["guide"]["steps"]["common"][3]["text"]
+
+
+def test_a_home_dish_reuses_the_id_of_the_same_food():
+    """Same name, kind and allergens under a second ID hid registered stock (#481 review)."""
+    catalog = load_catalog(include_imported=True)
+    ids = {}
+    for iid, item in catalog.ingredients.items():
+        key = ("".join(item["name"].split()), item["processed"], *sorted(item["allergens"]))
+        ids.setdefault(key, []).append(iid)
+    assert not [v for v in ids.values() if len(v) > 1 and any(i.startswith("hr_") for i in v)]
+    stored = {i["ingredient_id"] for i in json.loads(IMPORTED_HOME[1].read_text("utf-8"))}
+    for old, kept in SAME_INGREDIENTS.items():
+        assert old in stored and old not in catalog.ingredients
+        assert kept in catalog.ingredients
+    # 떡국 finds the 쇠고기육수 a family registered before the home dishes came.
+    rows = [r["ingredient_id"] for r in catalog.get("M00169", 1)["ingredients"]]
+    assert "fs_e5e6b1d5ed" in rows
+    assert len(rows) == len(set(rows))
 
 
 def test_packaged_products_carry_the_allergens_of_the_same_kind(home):

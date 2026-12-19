@@ -107,6 +107,14 @@ _CUTS = [
     for left, right in (word.split("|") for word in CUT_WORDS)
 ]
 
+# 농정원 ingredient ID -> the 식품안전나라 ID of the same food (same name, kind, allergens).
+# Two IDs for one food left registered stock "unconfirmed" in the other menus (#481 review).
+SAME_INGREDIENTS = {
+    "hr_5b13087bd7": "fs_e5e6b1d5ed",  # 쇠고기육수
+    "hr_0611627cb2": "fs_d8b0fdb76b",  # 굵은고춧가루
+    "hr_b56d28c00b": "fs_8c03640d70",  # 돼지고기안심
+}
+
 # Hidden menu -> the same recipe that stays listed. The source registered it twice.
 DUPLICATES = {
     "F0775": "F0221",  # 구운주먹밥: same amounts
@@ -285,6 +293,11 @@ def apply(
         # Rows only: the master name is the key that finds a saved excluded ingredient.
         for row in combo["ingredients"]:
             row["name"] = _fix_typos(row["name"])
+            row["ingredient_id"] = SAME_INGREDIENTS.get(row["ingredient_id"], row["ingredient_id"])
+        via = combo["allergens"]["may_contain_via_processed"]
+        combo["allergens"]["may_contain_via_processed"] = sorted(
+            SAME_INGREDIENTS.get(i, i) for i in via
+        )
         for steps in (combo["common_steps"], *combo["finishes"].values()):
             for step in steps:
                 step["text"] = _clean_step(step["text"])

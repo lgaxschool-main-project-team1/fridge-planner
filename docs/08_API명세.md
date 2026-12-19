@@ -207,7 +207,7 @@ A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `approve_substi
 #### 단골과 그래프 A 연결
 
 - 활성 구성원의 `GET .../favorite-menus`는 정해 둔 순서의 `menu_ids`와 `version`을 조회한다. 최초 값은 `{"menu_ids":[],"version":0}`이다. 부모의 `PUT`은 `expected_version`과 중복 없는 `menu_ids`(최대 20개)로 목록을 교체한다. 빈 배열은 저장된 목록을 모두 비운다. 화면에서 건너뛰면 저장 요청 없이 진행한다.
-- `PUT`은 최신 팀 검수 메뉴 ID만 받는다. 검수 메뉴가 아닌 ID는 `422 FAVORITE_MENU_UNAVAILABLE`, 버전 불일치는 `409 VERSION_CONFLICT`다. 현재 버전에서 목록과 순서가 같으면 버전을 유지한다. 조회·저장에 `Cache-Control: no-store`가 적용된다. 단골은 목록에서 표시되며 그래프 A의 기존 선호 입력으로 전달된다. 가족 확인과 최신 추천·알레르기 검사 규칙은 별도로 적용한다.
+- `PUT`은 최신 팀 검수 메뉴 ID만 받는다. 검수 메뉴가 아닌 ID는 `422 FAVORITE_MENU_UNAVAILABLE`이다. 목록에서 뺀 메뉴(`display_fixes.HIDDEN`)는 이미 단골이면 유지·삭제할 수 있고, 새로 등록하면 같은 `422`다. 버전 불일치는 `409 VERSION_CONFLICT`다. 현재 버전에서 목록과 순서가 같으면 버전을 유지한다. 조회·저장에 `Cache-Control: no-store`가 적용된다. 단골은 목록에서 표시되며 그래프 A의 기존 선호 입력으로 전달된다. 가족 확인과 최신 추천·알레르기 검사 규칙은 별도로 적용한다.
 - '추천 메뉴에 담기'는 가족 확인 결과를 다음 추천에 적용하는 흐름이다. '오늘 이걸로 만들기'로 별도 메뉴를 시작하는 경로와 기존 대기 작업의 종료·교체 규칙은 R2 그래프 계약이 필요하다. 현재 `choose_menu`는 그 작업이 제시한 `candidate_id`만 선택한다.
 - #247의 `refresh: true`·`restore_initial: true`는 R2의 대기·소진 계약을 연결한 뒤 엔드포인트에 추가한다. 공개 값은 `pending_input.refresh_exhausted`이며 `menu_round`는 원장·체크포인트에서만 쓴다. 새로고침은 기존 요청 버전·멱등성·부모 권한을 따르고, 복원은 최신 자격 검사 뒤 최초 후보를 표시한다. 복원이 구현되기 전에는 앱의 재료 확인 화면 '다른 메뉴 고르기'가 새 작업을 시작해 후보 목록을 다시 받는다. 이전 작업은 대기로 남았다가 기한에 만료된다(R5 승인 2026-12-14, #399).
 
