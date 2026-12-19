@@ -1,8 +1,13 @@
 // 처음 설치 온보딩 3단계: ① 약관 동의(필수 2개 + 민감정보 선택, 알릴 네 가지) ② 보호자 등록 ③ 아이 등록(학교·기관 → 급식 정보 가져오기),
 // 진행 노드, 완료 폭죽. 보호자·아이는 같은 입력 틀(구성원 칩 → 이름 → 알레르기)을 쓴다.
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/core/theme.dart';
 import 'package:mobile/core/widgets.dart';
+import 'package:mobile/features/family/allergen_catalog.dart';
+import 'package:mobile/features/family/allergy_editor.dart';
 import 'package:mobile/features/family/onboarding_steps.dart';
 
 Future<void> _pump(WidgetTester tester, Widget child) async {
@@ -65,7 +70,7 @@ void main() {
     expect((circles[2].border! as Border).top.color, onboardRed);
   });
 
-  testWidgets('보호자 등록: 아이 등록과 같은 틀로 이름·알레르기를 받고(나이 없음), 완료하면 다음 단계로 간다', (tester) async {
+  testWidgets('보호자 등록: 아이 등록과 같은 틀로 이름·나이·알레르기를 받고, 완료하면 다음 단계로 간다', (tester) async {
     final d = AdultDraft();
     addTearDown(d.dispose);
     var done = 0;
@@ -73,11 +78,17 @@ void main() {
     expect(find.text('보호자 등록 중'), findsOneWidget);
     expect(find.text('보호자 정보 입력'), findsOneWidget);
     expect(find.text('이름(별명)'), findsOneWidget);
-    expect(find.text('나이'), findsNothing);
-    expect(find.text('알레르기'), findsOneWidget);
+    expect(find.widgetWithText(TextField, '이름 입력'), findsOneWidget);
+    expect(find.textContaining('별명을 입력해도'), findsNothing);
+    expect(find.text('나이'), findsOneWidget);
+    expect(find.text('알레르기 부모만 수정할 수 있어요'), findsOneWidget);
     await tester.enterText(find.byType(TextField).first, '엄마');
     await tester.pump();
     expect(find.text('나 엄마'), findsOneWidget);
+    tester.view.physicalSize = const Size(412, 4000);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('있어요'));
+    await tester.pump();
     await tester.tap(find.text('우유'));
     await tester.pump();
     expect(d.allergy.status, 'present');
@@ -86,6 +97,13 @@ void main() {
     await tester.pump();
     expect(done, 1);
     expect(d.name.text, '엄마');
+  });
+
+  testWidgets('아이 등록: 학교/기관 등록이 알레르기보다 위에 있다', (tester) async {
+    await _pump(tester, KidRegisterStep(demo: true, onDone: (_) {}));
+    tester.view.physicalSize = const Size(412, 4000);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.text('학교 / 기관 등록')).dy < tester.getTopLeft(find.text('알레르기 부모만 수정할 수 있어요')).dy, isTrue);
   });
 
   testWidgets('아이 등록: 민감정보에 동의하지 않았으면 알레르기를 받지 않고 모름으로 둔다고 알려 준다', (tester) async {
@@ -132,96 +150,179 @@ void main() {
     expect(names, ['민준', '서연']);
   });
 
-  testWidgets('아이 알레르기: 모름·없어요는 재료 칩과 다른 상태 칩이고, 직접 입력은 그 아래, 재료 칩은 맨 아래다', (tester) async {
+  testWidgets('아이 알레르기: 있어요·없어요·아직 몰라요 중 하나만 고르고, 있어요일 때만 분류 탭·검색·재료 목록을 쓴다', (tester) async {
     await _pump(tester, KidRegisterStep(demo: true, onDone: (_) {}));
-    tester.view.physicalSize = const Size(412, 3000);
+    tester.view.physicalSize = const Size(412, 6000);
     await tester.pumpAndSettle();
     expect(find.text('보호자(나) 알레르기'), findsNothing, reason: '보호자 알레르기는 보호자 등록에서 받는다');
     expect(find.textContaining('저녁 승인 전에 한 번 더'), findsNothing);
     expect(find.textContaining('도전 채소는 가족 모두'), findsNothing);
-    // 위에서부터: 모름·없어요 → 직접 입력 → 피해야 할 재료
-    final yUnknown = tester.getTopLeft(find.text('모름')).dy;
-    final yInput = tester.getTopLeft(find.widgetWithText(TextField, '다른 재료 직접 입력 (예: 브로콜리)')).dy;
-    final yMilk = tester.getTopLeft(find.text('우유')).dy;
-    expect(yUnknown < yInput && yInput < yMilk, isTrue);
+    expect(find.text('모름'), findsNothing, reason: "'아직 몰라요'로 바꿨다");
+    expect(tester.getTopLeft(find.text('있어요')).dx < tester.getTopLeft(find.text('아직 몰라요')).dx, isTrue);
     Tap status(String t) => tester.widget<Tap>(find.widgetWithText(Tap, t));
-    expect(status('모름').selected, isTrue, reason: '기본은 모름');
+    expect(status('아직 몰라요').selected, isTrue, reason: '기본은 아직 몰라요(모름)');
+    // 아직 몰라요·없어요일 때 탭·검색은 흐리게 눌리지 않고, 재료 목록은 펼치지 않는다
+    expect(find.text('우유'), findsNothing);
+    await tester.tap(find.widgetWithText(Tap, '전체'), warnIfMissed: false);
     await tester.tap(find.text('없어요'));
     await tester.pump();
     expect(find.text('알레르기가 없다고 저장해요.'), findsOneWidget);
+    expect(find.text('우유'), findsNothing);
+    expect(status('없어요').selected, isTrue);
+    await tester.tap(find.text('있어요'));
+    await tester.pump();
+    // 위에서부터: 있어요·없어요·아직 몰라요 → 분류 탭 → 검색 → 재료 목록
+    final ySeg = tester.getTopLeft(find.text('있어요')).dy;
+    final yTab = tester.getTopLeft(find.text('전체')).dy;
+    final yInput = tester.getTopLeft(find.widgetWithText(TextField, '재료나 음식 이름 (예: 치즈)')).dy;
+    final yMilk = tester.getTopLeft(find.text('우유')).dy;
+    expect(ySeg < yTab && yTab < yInput && yInput < yMilk, isTrue);
+    expect(status('있어요').selected, isTrue);
+    expect(status('없어요').selected, isFalse);
+    expect(status('아직 몰라요').selected, isFalse);
+    expect(find.textContaining('고르지 않으면 "모름"으로 저장해요'), findsOneWidget);
     await tester.tap(find.text('우유'));
     await tester.pump();
     expect(find.textContaining('저녁 계획에서 빼요'), findsOneWidget);
-    expect(status('모름').selected, isFalse);
-    expect(status('없어요').selected, isFalse);
-    await tester.tap(find.text('모름'));
+    expect(find.text('선택된 재료 1개 · 우유'), findsOneWidget);
+    expect(status('있어요').selected, isTrue);
+    await tester.tap(find.text('아직 몰라요'));
     await tester.pump();
-    expect(status('모름').selected, isTrue, reason: '모름을 누르면 고른 재료를 비우고 모름으로 돌아간다');
-    expect(status('우유').selected, isFalse);
+    expect(status('아직 몰라요').selected, isTrue, reason: '아직 몰라요를 누르면 고른 재료를 비우고 모름으로 돌아간다');
+    expect(find.text('우유'), findsNothing);
+    expect(status('있어요').selected, isFalse);
   });
 
-  testWidgets('알레르기는 분류 칩으로 고른다: 갑각류를 누르면 게·새우가 나오고, 고른 수가 분류 칩에 붙는다', (tester) async {
+  testWidgets('알레르기 목록: 분류 탭을 누르면 그 분류만 보이고, 재료마다 3D 아이콘·예시 음식·동그라미 체크가 있다', (tester) async {
     final d = AdultDraft();
     addTearDown(d.dispose);
     await _pump(tester, AdultRegisterStep(draft: d, demo: true, onDone: () {}));
-    expect(find.text('갑각류(게·새우)'), findsNothing, reason: '묶음과 재료를 같은 줄에 겹쳐 두지 않는다');
-    expect(find.text('게'), findsNothing, reason: '다른 분류의 재료는 숨긴다');
-    await _show(tester, find.text('갑각류'));
-    await tester.tap(find.text('갑각류'));
+    tester.view.physicalSize = const Size(412, 4000);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('있어요'));
     await tester.pump();
+    await tester.ensureVisible(find.widgetWithText(Tap, '갑각류'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(Tap, '갑각류'));
+    await tester.pump();
+    expect(find.text('우유'), findsNothing, reason: '다른 분류의 재료는 숨긴다');
+    expect(find.text('꽃게탕 · 게장 · 국물 육수'), findsOneWidget);
+    expect(find.image(const AssetImage('assets/allergens/crab.webp')), findsOneWidget);
     await tester.tap(find.text('게'));
     await tester.tap(find.text('새우'));
     await tester.pump();
     expect(d.allergy.ingredients, ['게', '새우']);
-    expect(find.bySemanticsLabel('갑각류 2개 고름'), findsOneWidget);
-    expect(find.text('고른 재료 2개'), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('게 빼기'));
+    expect(find.text('선택된 재료 2개 · 게, 새우'), findsOneWidget);
+    expect(find.byIcon(Icons.check_rounded), findsNWidgets(2));
+    await tester.tap(find.text('게'));
     await tester.pump();
     expect(d.allergy.ingredients, ['새우']);
+    await tester.ensureVisible(find.widgetWithText(Tap, '전체'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(Tap, '전체'));
+    await tester.pump();
+    expect(find.text('우유'), findsOneWidget);
   });
 
-  test('알레르기 분류는 서버가 받는 식약처 표시 대상 22개를 모두 담는다(조개류는 굴·전복·홍합 포함)', () {
-    final all = [for (final (_, items) in allergenCategories) ...items];
-    expect(all.toSet().length, all.length, reason: '같은 재료를 두 분류에 넣지 않는다');
-    expect(all.toSet(), {
-      '달걀', '우유', '메밀', '땅콩', '대두', '밀', '고등어', '게', '새우', '돼지고기', '복숭아',
-      '토마토', '아황산류', '호두', '닭고기', '소고기', '오징어', '조개류', '굴', '전복', '홍합', '잣',
-    });
-    expect(allergenChipLabel('조개류'), '조개류 전체');
-  });
-
-  testWidgets('조개류 분류에서 굴을 고르면 굴로 저장한다', (tester) async {
+  testWidgets('알레르기 검색: 음식 이름(치즈)으로 찾으면 그 재료(우유)가 나오고, 목록에 없으면 직접 추가한다', (tester) async {
     final d = AdultDraft();
     addTearDown(d.dispose);
     await _pump(tester, AdultRegisterStep(draft: d, demo: true, onDone: () {}));
-    await _show(tester, find.text('조개류'));
-    await tester.tap(find.text('조개류'));
+    tester.view.physicalSize = const Size(412, 4000);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('있어요'));
     await tester.pump();
-    expect(find.text('조개류 전체'), findsOneWidget);
-    await tester.tap(find.text('굴'));
+    final search = find.widgetWithText(TextField, '재료나 음식 이름 (예: 치즈)');
+    await tester.enterText(search, '치즈');
     await tester.pump();
-    expect(d.allergy.ingredients, ['굴']);
+    expect(find.text('우유'), findsOneWidget);
+    expect(find.text('고등어'), findsNothing);
+    await tester.tap(find.text('우유'));
+    await tester.pump();
+    expect(d.allergy.ingredients, ['우유']);
+    await tester.enterText(search, '키위주스');
+    await tester.pump();
+    await tester.tap(find.text("'키위주스' 직접 추가"));
+    await tester.pump();
+    expect(d.allergy.ingredients, ['우유', '키위주스']);
+    expect(find.text('저장해 둔 재료'), findsOneWidget, reason: '직접 추가한 재료는 맨 위에 둔다');
+    expect(find.text('직접 추가한 재료'), findsOneWidget);
   });
 
-  testWidgets('알레르기 모름·없어요는 고르면 재료 칩과 같은 다홍이다', (tester) async {
+  testWidgets("이미 저장된 재료는 '저장해 둔 재료'로 맨 위에 체크된 채 보인다", (tester) async {
+    final draft = AllergyDraft('present', ['토마토']);
+    await _pump(tester, Scaffold(body: SingleChildScrollView(child: MemberAllergyPicker(draft: draft))));
+    expect(find.text('저장해 둔 재료'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('저장해 둔 재료')).dy < tester.getTopLeft(find.text('토마토')).dy, isTrue);
+    expect(find.text('토마토'), findsOneWidget, reason: '아래 채소류 목록에 다시 두지 않는다');
+    expect(tester.widget<Tap>(find.widgetWithText(Tap, '토마토')).selected, isTrue);
+    expect(find.text('선택된 재료 1개 · 토마토'), findsOneWidget);
+  });
+
+  test('알레르기 목록: 서버가 받는 재료만 보이고(식약처 표시 대상 포함), 모든 재료에 아이콘 파일이 있다', () {
+    final shown = [for (final i in allergenItems) if (i.saveable) i.value];
+    expect(shown.toSet().length, shown.length);
+    expect(shown.toSet().containsAll({
+      '달걀', '우유', '메밀', '땅콩', '대두', '밀', '고등어', '게', '새우', '돼지고기', '복숭아',
+      '토마토', '아황산류', '호두', '닭고기', '소고기', '오징어', '조개류', '잣',
+    }), isTrue);
+    expect(shown.length, 34);
+    for (final i in allergenItems) {
+      expect(File(i.asset).existsSync(), isTrue, reason: i.asset);
+      expect(allergenGroups.any((g) => g.id == i.group), isTrue, reason: i.value);
+    }
+    expect(File(allergenCustomAsset).existsSync(), isTrue);
+  });
+
+  testWidgets('고른 칸은 검은 바탕이다(아직 몰라요·없어요·나이)', (tester) async {
     await _pump(tester, KidRegisterStep(demo: true, onDone: (_) {}));
+    tester.view.physicalSize = const Size(412, 4000);
+    await tester.pumpAndSettle();
     Color? bg(String t) => (tester.widget<Container>(find.descendant(of: find.widgetWithText(Tap, t), matching: find.byType(Container)).first).decoration! as BoxDecoration).color;
-    expect(bg('모름'), onboardRed);
+    expect(bg('아직 몰라요'), C.ink);
     await tester.tap(find.text('없어요'));
     await tester.pump();
-    expect(bg('없어요'), onboardRed);
-    expect(bg('모름'), isNot(onboardRed));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(bg('없어요'), C.ink);
+    expect(bg('아직 몰라요'), Colors.transparent);
+    await tester.tap(find.text('만 6세'));
+    await tester.pump();
+    expect(bg('만 6세'), C.ink);
+    expect(find.text('알레르기 부모만 수정할 수 있어요'), findsOneWidget);
   });
 
-  testWidgets('보호자 등록: 저장하지 않는 나이는 받지 않고(#477 R6), 이전 단계로 돌아갈 수 있다', (tester) async {
+  testWidgets('약관 동의: "동의하지 않아도 시작할 수 있어요." 다음 줄에 알레르기 동의 변경 안내를 둔다', (tester) async {
+    await _pump(tester, ConsentStep(demo: true, onDone: (_) async {}));
+    await _show(tester, find.textContaining('동의하지 않아도 시작할 수 있어요'));
+    expect(find.text('동의하지 않아도 시작할 수 있어요.\n알레르기 동의는 내 가족 탭에서 언제든 바꿀 수 있어요.'), findsOneWidget);
+  });
+
+  testWidgets('보호자 등록: 나이는 연령대 칩으로 고르고, 이전 단계로 돌아갈 수 있다', (tester) async {
     final d = AdultDraft();
     addTearDown(d.dispose);
     var back = 0;
     await _pump(tester, AdultRegisterStep(draft: d, demo: true, onBack: () => back++, onDone: () {}));
-    expect(find.text('나이'), findsNothing);
-    expect(find.text('40대'), findsNothing);
+    for (final a in adultAgeBands) {
+      expect(find.text(a), findsOneWidget);
+    }
+    await tester.tap(find.text('40대'));
+    await tester.pump();
+    expect(d.ageBand, '40대');
     await tester.tap(find.byTooltip('이전 단계'));
     expect(back, 1);
+  });
+
+  testWidgets('진행 중인 노드에만 퍼지는 고리(아우라)가 돈다', (tester) async {
+    OnboardingNodes.pulse = true;
+    addTearDown(() => OnboardingNodes.pulse = false);
+    // 고리가 계속 돌아서 pumpAndSettle 대신 시간을 정해 넘긴다
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: OnboardingNodes(step: 1))));
+    await tester.pump(const Duration(milliseconds: 400));
+    int transforms() => find.descendant(of: find.byType(OnboardingNodes), matching: find.byType(Transform)).evaluate().length;
+    final on = transforms();
+    OnboardingNodes.pulse = false;
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: OnboardingNodes(step: 1, key: ValueKey('off')))));
+    expect(on - transforms(), 2, reason: '두 겹의 고리가 진행 중인 노드(보호자 등록) 하나에만 있다');
   });
 
   testWidgets('아이 칩(첫째·둘째)은 고르면 검은 바탕이다', (tester) async {
@@ -252,7 +353,7 @@ void main() {
     expect(find.text('아이 등록'), findsOneWidget);
     expect(find.text('약관 동의 완료'), findsNothing);
     expect(find.text('아이 추가'), findsNothing);
-    expect(find.text('우유'), findsOneWidget, reason: '알레르기 칩도 가입 화면과 같다');
+    expect(find.text('아직 몰라요'), findsOneWidget, reason: '알레르기 입력도 가입 화면과 같다');
 
     await tester.tap(find.text('저장하기'));
     await tester.pump();
