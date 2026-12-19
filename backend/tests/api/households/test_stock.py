@@ -12,6 +12,7 @@ from app.api.auth import AuthenticatedUser, get_authenticated_user
 from app.api.households import stock
 from app.api.main import app
 from app.auth.membership_reader import HouseholdMembership
+from app.db.households import stock as stock_store
 from app.db.households.stock import StockEntry, StockVersionConflict, write_stock
 from app.planning.quantities import exact_recipe_stock_amounts
 
@@ -82,6 +83,9 @@ def test_no_expiry_switch_keeps_old_parent_rows_current(api, monkeypatch):
 def test_parent_search_and_versioned_save(api):
     client, _, write = api
     assert client.get(f"{PATH}/ingredients", params={"q": " 달 걀 "}).json() == [
+        {"ingredient_id": "egg", "name": "달걀"}
+    ]
+    assert client.get(f"{PATH}/ingredients", params={"q": "계란"}).json() == [
         {"ingredient_id": "egg", "name": "달걀"}
     ]
     body = {"present": False, "expected_version": 0}
@@ -202,6 +206,49 @@ def test_recipe_use_uses_saved_plan_and_no_client_amount(api, monkeypatch):
         "plan_id": plan_id,
         "today": None,
     }
+
+
+def test_confirmed_recipe_use_skips_other_units_and_applies_once(monkeypatch):
+    """A rounded egg count never touches gram stock, and a saved receipt is only replayed."""
+    now = datetime.now(UTC)
+    plan = {
+        "status": "approved",
+        "meal_date": now.astimezone(stock_store._SEOUL).date(),
+        "approved_at": now,
+        "ingredients": [
+            {"ingredient_id": i, "unit": unit, "need_min": n, "need_max": n, "to_buy": buy}
+            for i, unit, n, buy in (
+                ("egg", "개", 2, False),
+                ("shrimp", "마리", 8, False),
+                ("bought", "개", 1, True),
+            )
+        ],
+    }
+
+    def entry(id_, value, unit):
+        return StockEntry(
+            id_, True, now, 1, quantity=Decimal(value), quantity_unit=unit, quantity_checked_at=now
+        )
+
+    entries = [entry("egg", 300, "g"), entry("shrimp", 10, "개"), entry("bought", 5, "개")]
+    saved = Mock(return_value=None)
+    monkeypatch.setattr(stock_store, "lock_parent_household", Mock())
+    monkeypatch.setattr(stock_store, "read_dinner_plan", Mock(return_value=plan))
+    monkeypatch.setattr(stock_store, "read_stock", Mock(return_value=entries))
+    monkeypatch.setattr(stock_store, "read_recipe_stock_use", saved)
+    args = dict(household_id=HOUSEHOLD, user_id=ACTOR, plan_id="p", today=plan["meal_date"])
+
+    connection = Mock()
+    receipt = stock_store.apply_recipe_stock_use(connection, **args)
+    assert receipt["deductions"] == [
+        {"ingredient_id": "shrimp", "unit": "개", "used": 8.0, "remaining": 2.0}
+    ]
+    assert connection.cursor.return_value.execute.call_count == 2  # one stock row, one receipt
+
+    saved.return_value = receipt
+    again = Mock()
+    assert stock_store.apply_recipe_stock_use(again, **args) == receipt
+    again.cursor.return_value.execute.assert_not_called()
 
 
 def test_only_exact_grams_and_whole_counts_are_eligible_for_deduction():

@@ -768,7 +768,7 @@ class R3MenuTools:
         result.update(_served(combo, cond))
         result["child_tip"] = _child_tip(combo) if cond.servings["children"] else None
         amounts = merge_amounts(
-            active_rows(combo, cond), cond.servings, combo.get("recipe_servings")
+            active_rows(combo, cond), cond.servings, combo.get("recipe_servings"), combo=combo
         )
         presence_by_id = _presence_index(presence)
         missing = {
@@ -1036,7 +1036,10 @@ class R3MenuTools:
                     "need_max": row["max"],
                 }
                 for row in merge_amounts(
-                    active_rows(combo, cond), cond.servings, combo.get("recipe_servings")
+                    active_rows(combo, cond),
+                    cond.servings,
+                    combo.get("recipe_servings"),
+                    combo=combo,
                 )
                 if row["ingredient_id"] in missing
             ]
@@ -1569,7 +1572,7 @@ class R3MenuTools:
             )
         forms = vegetable_forms(combo)
         ingredients = []
-        for row in merge_amounts(rows, cond.servings, combo.get("recipe_servings")):
+        for row in merge_amounts(rows, cond.servings, combo.get("recipe_servings"), combo=combo):
             ingredient_id = row["ingredient_id"]
             codes = codes_by_ingredient[ingredient_id]
             ingredients.append(
@@ -1581,10 +1584,9 @@ class R3MenuTools:
                     if row["min"] is None
                     else {"min": row["min"], "max": row["max"]},
                     "amount_basis": row.get("amount_basis"),
-                    # Kitchen wording for grams (약 2½작은술 (12g)); display only.
-                    "display_amount": household_reading(
-                        row["name"], row["unit"], row["min"], row["max"]
-                    ),
+                    # Kitchen wording for grams (약 2작은술 반 (12g)); display only.
+                    "display_amount": row.get("reading")
+                    or household_reading(row["name"], row["unit"], row["min"], row["max"]),
                     "pantry": ingredient_id in PANTRY,
                     "allergen_ingredients": (
                         None

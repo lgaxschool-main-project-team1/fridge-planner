@@ -5319,28 +5319,6 @@
   ]
  },
  {
-  "combo_id": "M00328",
-  "why": "볶음에 쓰이지 않는 껍질콩과 그 손질 안내를 뺀다.",
-  "evidence": "같은 레시피",
-  "drop": [
-   "껍질콩"
-  ],
-  "steps": [
-   {
-    "version": 1,
-    "scope": "common",
-    "no": 2,
-    "text": "당근은 완두 크기로 잘게 썬다."
-   },
-   {
-    "version": 1,
-    "scope": "common",
-    "no": 3,
-    "text": "감자도 비슷한 크기로 썬다."
-   }
-  ]
- },
- {
   "combo_id": "M00334",
   "why": "노른자와 크림을 섞은 것을 넣고 노른자가 완전히 익을 때까지 가열한다.",
   "evidence": "FoodSafety.gov",

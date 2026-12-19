@@ -121,6 +121,9 @@ DUPLICATES = {
 # combo_id -> (wrong, right) in its steps only: the recipe itself shows the right word
 # (its ingredient list, another step, or the step number that made the thing named).
 STEP_FIXES = {
+    # The source blanches 껍질콩 and never adds it. 식약처 799 and 820 add blanched 그린빈
+    # after the other vegetables are fried.
+    "M00328": [("당근 , 완두, 옥수수 순으로", "당근, 완두, 옥수수, 데친 껍질콩 순으로")],
     "F0144": [("원문대로 중탕해", "뜨거운 물 3g에 중탕해")],
     "F0319": [("오리 가슴살", "닭가슴살")],
     "F0339": [("채소와 안심을", "채소와 채끝살을")],
