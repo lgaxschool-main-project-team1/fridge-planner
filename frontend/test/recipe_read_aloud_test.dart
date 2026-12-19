@@ -8,7 +8,7 @@ import 'package:mobile/core/widgets.dart';
 import 'package:mobile/data/recipe_guide.dart';
 import 'package:mobile/features/menu_more/menu_more_data.dart';
 import 'package:mobile/features/menu_more/menu_more_screen.dart';
-import 'package:mobile/features/menu_more/recipe_cook_view.dart' show micNotice;
+import 'package:mobile/features/menu_more/recipe_cook_view.dart' show WobblePlate, micNotice;
 import 'package:mobile/features/menu_more/recipe_voice_commands.dart';
 import 'package:mobile/features/menu_more/recipe_voice_parser.dart';
 
@@ -254,8 +254,9 @@ void main() {
     expect(find.text('요리 마치기'), findsOneWidget);
 
     await _tap(tester, find.text('요리 마치기'));
-    expect(find.text('${_first.name} 완성'), findsOneWidget);
-    expect(find.text('맛있게 드세요'), findsOneWidget);
+    expect(find.text('요리 완료!'), findsOneWidget);
+    expect(find.text('맛있게 드세요!'), findsOneWidget);
+    expect(find.byType(WobblePlate), findsOneWidget);
 
     await _tap(tester, find.text('레시피로 돌아가기'));
     expect(find.text('요리 시작'), findsOneWidget);
@@ -423,7 +424,7 @@ void main() {
       await _tap(tester, find.text(k == _first.steps.length - 1 ? '요리 마치기' : '다음 단계'));
       if (device.utterance case final current? when !current.isCompleted) await device.finish(tester);
     }
-    expect(find.text('${_first.name} 완성'), findsOneWidget);
+    expect(find.text('요리 완료!'), findsOneWidget);
     expect(mic.calls, ['prepare']);
     // 마이크 거절 안내(토스트)가 사라질 때까지 기다린다.
     await tester.pump(const Duration(seconds: 3));

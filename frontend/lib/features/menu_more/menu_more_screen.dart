@@ -1153,8 +1153,12 @@ class MoreCookScreen extends StatefulWidget {
     this.readAloud = const bool.fromEnvironment('ONEEAT_RECIPE_READ_ALOUD'),
     this.voiceCommands = const bool.fromEnvironment('ONEEAT_RECIPE_VOICE_COMMANDS'),
     this.serverVoice = const bool.fromEnvironment('ONEEAT_RECIPE_SERVER_VOICE'),
+    this.afterCook,
   });
   final MenuMoreStore store;
+
+  /// 요리 완료 화면 아래에 붙일 내용(오늘 저녁 TOP 3에서 승인한 계획의 식후 기록 안내)
+  final WidgetBuilder? afterCook;
   final bool readAloud;
   final bool voiceCommands;
   final bool serverVoice;
@@ -1288,6 +1292,7 @@ class _MoreCookScreenState extends State<MoreCookScreen> {
         serverVoice: widget.serverVoice,
         visible: _visible,
         menuTabs: items.length > 1 ? _menuTabs(items) : null,
+        afterCook: widget.afterCook,
       );
     }
     final last = i == items.length - 1;
@@ -1375,6 +1380,13 @@ class _MoreCookScreenState extends State<MoreCookScreen> {
                 onTap: () {
                   if (!last) {
                     _go(i + 1);
+                    return;
+                  }
+                  // 승인한 오늘 저녁이면 음성 모드와 같은 완료 화면(식후 기록 안내)을 보여 준다
+                  if (widget.afterCook != null) {
+                    Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (ctx) => CookDoneView(menuName: x.name, afterCook: widget.afterCook, onBack: () => Navigator.of(ctx).pop()),
+                    ));
                     return;
                   }
                   Navigator.of(context).popUntil((r) => r.isFirst);

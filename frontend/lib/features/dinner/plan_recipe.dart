@@ -2,8 +2,11 @@
 // 검수된 조리 단계를 보여 주고, '요리 시작'은 추천 메뉴 더 보기와 같은 요리 화면(음성 모드 포함)을 연다.
 // - 조리법은 만들지 않는다(기획서 35~36쪽). 레시피가 없는 메뉴와 대체 상품은 "레시피 정보가 없어요".
 // - 승인한 버전이 바뀌었으면(VERSION_CONFLICT) 최신 검수 버전을 받는다(레시피 검색 화면과 같음).
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../../app/app_model.dart';
 import '../../core/api.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
@@ -14,6 +17,8 @@ import '../../data/recipe_guide.dart';
 import '../menu_more/menu_more_data.dart';
 import '../menu_more/menu_more_screen.dart' show MoreCookScreen;
 import '../menu_more/recipe_voice_audio.dart';
+import '../today/meal_nudge.dart';
+import 'after_cook_panel.dart';
 
 /// 승인한 메뉴 한 개만 담은 요리 화면용 저장소
 class PlanRecipeStore extends MenuMoreStore {
@@ -232,6 +237,15 @@ class _PlanRecipeCardState extends State<PlanRecipeCard> {
   void _open() {
     final store = _store;
     if (store == null) return;
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => MoreCookScreen(store: store)));
+    final m = AppScope.read(context);
+    // 요리를 시작한 시각: 2시간 뒤 앱에 들어오면 식후 기록을 묻는다(meal_nudge)
+    unawaited(markCookStarted(m.session.prefs, widget.plan.planId, DateTime.now()));
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => MoreCookScreen(
+        store: store,
+        // 요리를 마치면 "요리 완료!" 아래에서 아이별 식후 기록(도전 채소 맛봄)을 안내한다
+        afterCook: (_) => AppScope(model: m, child: AfterCookPanel(plan: widget.plan)),
+      ),
+    ));
   }
 }
