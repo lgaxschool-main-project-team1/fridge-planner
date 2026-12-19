@@ -226,7 +226,7 @@ B5 체크포인트에 같은 가구의 정리 대상 접시 사진이 있으면,
 sudo docker compose --env-file .env -f compose.backend.yaml exec -T api python -m app.jobs.cleanup_meal_photos
 ```
 
-기본 실행 한 번에 최대 50건을 시도하며 실패도 포함한다. 오류와 미완료 요청은 10분 뒤부터 재시도할 수 있다. 시도 가능한 요청은 예약 시각이 오래된 순으로 처리하므로 앞 요청이 실패해도 뒤 요청이 다음 실행에서 처리된다. 판독 불가 식단표에서 DB 예약 재시도까지 실패한 결과(`cleanup_status: deferred`)는 API 컨테이너에서 `python -m app.jobs.cleanup_meal_photos --retry-schedule-job JOB_ID`로 해당 작업의 예약을 다시 넣는다. 예약과 작업 결과의 `queued` 변경을 한 트랜잭션에서 처리한다. 완료된 B 작업 상세 조회 시 해당 작업의 달력용 자르기와 원본 삭제를 즉시 시도한다. 미조회·실패한 요청과 그 외 정리 요청은 다음 타이머 실행에서 처리한다. 잘못된 자르기 좌표는 값 없이 경고하고 달력용 사진을 만들지 않는다. 사용자가 삭제 중인 사진의 달력용 객체 삭제는 일반 사진 삭제 복구 경로에서 처리한다(#102).
+기본 실행 한 번에 최대 50건을 시도하며 실패도 포함한다. 오류와 미완료 요청은 10분 뒤부터 재시도할 수 있다. 시도 가능한 요청은 예약 시각이 오래된 순으로 처리하므로 앞 요청이 실패해도 뒤 요청이 다음 실행에서 처리된다. 판독 불가 식단표에서 DB 예약 재시도까지 실패한 결과(`cleanup_status: deferred`)는 API 컨테이너에서 `python -m app.jobs.cleanup_meal_photos --retry-schedule-job JOB_ID`로 해당 작업의 예약을 다시 넣는다. 예약과 작업 결과의 `queued` 변경을 한 트랜잭션에서 처리한다. 완료된 B 작업 상세 조회 시 해당 작업의 달력용 자르기와 원본 삭제를 즉시 시도한다. 미조회·실패한 요청과 그 외 정리 요청은 다음 타이머 실행에서 처리한다. 즉시 처리는 앱 응답 안에서 돌므로 짧은 S3 시간 제한(연결 2초·읽기 5초·재시도 없음)을 쓴다. 타이머와 즉시 처리는 요청마다 처리 전에 10분 선점(`next_attempt_at`)을 걸고, 선점에 실패한 요청은 건너뛴다. 처리 도중 멈추면 선점이 끝난 뒤 다시 처리된다. 잘못된 자르기 좌표는 값 없이 경고하고 달력용 사진을 만들지 않는다. 사용자가 삭제 중인 사진의 달력용 객체 삭제는 일반 사진 삭제 복구 경로에서 처리한다(#102).
 
 자동 실행이 필요한 경우 `worker/fridge-meal-photo-cleanup.service`와 `worker/fridge-meal-photo-cleanup.timer`를 API 서버의 `/etc/systemd/system/`에 설치한다. `sudo systemctl daemon-reload` 후 `sudo systemctl enable --now fridge-meal-photo-cleanup.timer`를 실행한다. 기본 주기는 이전 실행 종료 후 5분이고 서비스 실행 제한은 120초다. `sudo journalctl -u fridge-meal-photo-cleanup.service`에서 `completed`와 `pending`을 확인한다.
 

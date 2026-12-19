@@ -14,7 +14,7 @@ from app.db.school_meals import retry_schedule_cleanup
 from app.graphs.graph_b import valid_calendar_crop
 from app.tools.images.plate import CalendarCrop, finalize_plate_image
 from app.tools.images.schedule import delete_schedule_image
-from app.tools.images.storage import photo_s3_client
+from app.tools.images.storage import immediate_photo_s3_client, photo_s3_client
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +33,14 @@ WHERE job_id=%s AND household_id=%s AND image_type='plate_after'
   AND calendar_crop IS NOT NULL AND available_at <= UTC_TIMESTAMP(6)
 ORDER BY available_at, image_id
 LIMIT %s
+"""
+
+# Lease one request before touching S3, so the API's immediate run and the timer never
+# process the same photo at once. A runner that stops mid-way leaves the lease to expire,
+# and the request becomes available again like any other deferred retry.
+_CLAIM = """
+UPDATE meal_photo_cleanup SET next_attempt_at=UTC_TIMESTAMP(6)+INTERVAL 10 MINUTE
+WHERE job_id=%s AND household_id=%s AND image_id=%s AND available_at <= UTC_TIMESTAMP(6)
 """
 
 _DEFER = """
@@ -65,11 +73,15 @@ def cleanup_meal_photos(
             cursor.execute(_PENDING_PLATE_JOB, (*completed_plate_job, limit))
         rows = cursor.fetchall()
         if rows and s3 is None:
-            s3 = photo_s3_client()
+            # The immediate run answers an app request: fail fast and leave the rest to the timer.
+            s3 = photo_s3_client() if completed_plate_job is None else immediate_photo_s3_client()
 
         completed = pending = 0
         for job_id, household_id, image_id, raw_crop, image_type in rows:
             identity = (job_id, household_id, image_id)
+            cursor.execute(_CLAIM, identity)
+            if cursor.rowcount != 1:
+                continue  # another runner holds it, or it is already gone
             try:
                 if image_type == "meal_schedule":
                     terminal = delete_schedule_image(
