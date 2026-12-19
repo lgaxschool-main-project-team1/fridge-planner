@@ -2,6 +2,8 @@
 
 import logging
 import os
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
 from contextlib import closing
 from datetime import date, datetime
 from typing import Annotated, Literal
@@ -18,6 +20,7 @@ from app.api.job_models import JobGraph, JobHistoryPage, JobSnapshot, JobStatus
 from app.db.connection import open_mysql
 from app.db.households.consents import ServiceConsentRequired, require_service_consent
 from app.graphs.runner import InMemoryJobLedger
+from app.jobs.cleanup_meal_photos import cleanup_meal_photos
 from app.jobs.creation import IdempotencyConflict, create_job_once
 from app.jobs.dispatch import publish_job
 from app.jobs.reader import is_job_id, list_mysql_jobs, read_mysql_job_summary
@@ -28,6 +31,29 @@ router = APIRouter()
 job_ledger = InMemoryJobLedger()
 
 DINNER_PLAN_ROUTE = "/v1/households/{hid}/dinner-plans"
+
+# Immediate calendar photo cleanup runs beside the poll that sees a completed meal record.
+# The poll waits at most this long (the app gives up after 15 s); a slower cleanup keeps
+# running on its own connection, and the 5-minute timer finishes anything it leaves.
+IMMEDIATE_PLATE_CLEANUP_WAIT_SECONDS = 8.0
+_plate_cleanup_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="plate-cleanup")
+
+
+def _cleanup_completed_plate(job_id: str, hid: str, bucket: str) -> None:
+    with open_mysql() as connection:
+        cleanup_meal_photos(connection, bucket=bucket, limit=1, completed_plate_job=(job_id, hid))
+
+
+def _try_immediate_plate_cleanup(job_id: str, hid: str, bucket: str) -> None:
+    """Never let photo cleanup delay or break the completed meal record response."""
+    try:
+        _plate_cleanup_pool.submit(_cleanup_completed_plate, job_id, hid, bucket).result(
+            timeout=IMMEDIATE_PLATE_CLEANUP_WAIT_SECONDS
+        )
+    except FutureTimeout:
+        logger.warning("Immediate plate cleanup still running; responding without waiting")
+    except Exception as error:
+        logger.warning("Immediate plate cleanup deferred (%s)", type(error).__name__)
 
 
 class DinnerPlanRequest(BaseModel):
@@ -150,6 +176,13 @@ def read_job(
             return api_error(
                 503, "JOB_STORE_UNAVAILABLE", "잠시 후 다시 시도해 주세요.", no_store=True
             )
+        if (
+            summary is not None
+            and summary["graph"] == "meal_record"
+            and summary.get("status") == "completed"
+            and (bucket := os.environ.get("ONEEAT_PHOTO_BUCKET", "").strip())
+        ):
+            _try_immediate_plate_cleanup(job_id, hid, bucket)
     else:
         summary = get_household_job_summary(job_ledger, job_id, hid)
 

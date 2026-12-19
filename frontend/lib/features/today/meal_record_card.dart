@@ -38,7 +38,10 @@ String dinnerDayLabel(String? mealDate, DateTime today) {
 }
 
 class MealRecordCard extends StatefulWidget {
-  const MealRecordCard({super.key, required this.jobId, required this.kid, this.vegetable, this.mealDate, this.planId});
+  const MealRecordCard({super.key, required this.jobId, required this.kid, this.vegetable, this.mealDate, this.planId, this.onFinished});
+
+  /// 작업 상태를 받을 때마다 끝났는지(완료·실패·만료)와, 이 화면에서 방금 끝났는지를 알린다(식후 기록 화면의 완료 창).
+  final void Function(bool finished, bool justNow)? onFinished;
   final String jobId;
   /// 이 식후 기록이 걸린 저녁 계획. 있으면 끝난 기록을 부모가 고칠 수 있다(meal-check, #212).
   final String? planId;
@@ -54,6 +57,9 @@ class _MealRecordCardState extends State<MealRecordCard> {
   JobRunner? _r;
   bool _uploading = false;
   String? _photoErr;
+
+  /// 이 기록에 접시 사진을 보냈는지. 기록이 끝나면 달력에 사진이 붙을 때까지 몇 번 더 받는다.
+  bool _photoSent = false;
   bool? _wasFinished;
   bool _correcting = false;
   String? _correctErr;
@@ -78,7 +84,10 @@ class _MealRecordCardState extends State<MealRecordCard> {
       views?.refreshOnExpired(_r!.jobId);
     } else if (_wasFinished == false && fin == true) {
       views?.refresh();
+      // 접시 사진은 서버의 사진 정리 작업이 끝나야 달력에 보인다(약 5분): 보일 때까지 잠시 더 받는다
+      if (_photoSent) views?.refreshForPlatePhoto(widget.kid.id, widget.mealDate);
     }
+    if (fin != null) widget.onFinished?.call(fin, _wasFinished == false && fin);
     if (fin != null) _wasFinished = fin;
     setState(() {});
   }
@@ -312,6 +321,7 @@ class _MealRecordCardState extends State<MealRecordCard> {
     try {
       final id = await m.backend.uploadImage('plate_after', file, 'plate:${widget.jobId}:$version:${file.path}');
       final sent = await _r!.respond('submit_plate_image', {'image_id': id}, onlyVersion: version);
+      if (sent) _photoSent = true;
       if (!sent && _r!.error == null) showToast('그사이 기록 단계가 바뀌어 이 사진은 보내지 않았어요');
     } on ApiException catch (e) {
       if (mounted) setState(() => _photoErr = photoRejectMessage(e));

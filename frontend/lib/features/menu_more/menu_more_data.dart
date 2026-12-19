@@ -7,7 +7,7 @@ import 'recipe_voice_audio.dart';
 
 /// 재료 한 개. [pantry]는 기본 양념(한 번에 묶어 확인).
 class MoreIng {
-  const MoreIng(this.name, {this.pantry = false, this.amount, this.check = const []});
+  const MoreIng(this.name, {this.pantry = false, this.amount, this.check = const [], this.labelCheck = false});
   final String name;
   final bool pantry;
 
@@ -17,6 +17,9 @@ class MoreIng {
 
   /// 제품 표시에서 확인할 알레르기 재료(서버 check_allergens)
   final List<String> check;
+
+  /// 제품 표시를 확인해야 하는 재료(서버 product_checks). check가 비어 있어도 확인 대상이다(#413).
+  final bool labelCheck;
 }
 
 class MoreMenu {
@@ -34,13 +37,17 @@ class MoreMenu {
     this.why,
     this.reviewedAt,
     this.steps = const [],
-  });
+    String? category,
+  }) : category = category ?? _demoCategory(role, method);
 
   final String id;
   final String name;
 
   /// main | side
   final String role;
+
+  /// 검색 분류 탭(#456): one_dish | main | soup | side. 메뉴 역할(role)과 추천 자격은 바꾸지 않는다.
+  final String category;
   final String method;
   final String group;
 
@@ -166,16 +173,44 @@ List<MoreMenu> demoMoreMenus() => [
           ingredients: const [MoreIng('무'), _chili, _gar], keep: true, split: 'pending'),
     ];
 
+/// 검색 분류 탭(#456): 전체 / 한 끼 요리 / 메인 요리 / 국·탕·찌개·전골 / 반찬(김치 포함)
+const moreTabs = [
+  ('all', '전체'),
+  ('one_dish', '한 끼 요리'),
+  ('main', '메인 요리'),
+  ('soup', '국·탕·찌개·전골'),
+  ('side', '반찬'),
+];
+
+String moreTabName(String tab) => moreTabs.firstWhere((t) => t.$1 == tab, orElse: () => moreTabs.first).$2;
+
+/// 시연 메뉴의 분류: 국·찌개는 국·탕·찌개·전골, 덮밥은 한 끼 요리, 사이드는 반찬
+String _demoCategory(String role, String method) => role == 'side'
+    ? 'side'
+    : const {'국', '찌개'}.contains(method)
+        ? 'soup'
+        : method == '덮밥'
+            ? 'one_dish'
+            : 'main';
+
 const moreMethods = {
-  'main': ['국', '찌개', '덮밥', '볶음', '조림', '구이·전'],
+  'all': ['국', '찌개', '덮밥', '볶음', '조림', '구이·전', '나물·무침', '김치'],
+  'one_dish': <String>[],
+  'main': ['볶음', '조림', '구이·전'],
+  'soup': ['국', '찌개'],
   'side': ['나물·무침', '볶음', '조림', '구이·전', '김치'],
 };
 
+const _mainFilters = {
+  '주재료': ['고기', '해산물', '달걀·두부', '채소'],
+  '조건': ['검수 완료만'],
+};
+
 const moreFilterGroups = {
-  'main': {
-    '주재료': ['고기', '해산물', '달걀·두부', '채소'],
-    '조건': ['검수 완료만'],
-  },
+  'all': _mainFilters,
+  'one_dish': _mainFilters,
+  'main': _mainFilters,
+  'soup': _mainFilters,
   'side': {
     '재료': ['채소', '고기·해산물', '달걀·두부'],
     '조건': ['미리 만들어 두는 반찬', '검수 완료만'],
@@ -223,6 +258,9 @@ class MenuMoreStore extends ChangeNotifier {
   /// 상세(재료) 준비. 시연 데이터는 이미 있다.
   Future<void> ensureDetail(MoreMenu x) async {}
 
+  /// 이 메뉴의 확인 사유(서버 needs_confirmation). 시연 메뉴는 없다.
+  List<String> needsOf(MoreMenu x) => const [];
+
   RecipeGuide recipeGuide(MoreMenu menu) => RecipeGuide(
         steps: [for (final step in menu.steps) RecipeGuideStep(step)],
       );
@@ -245,7 +283,7 @@ class MenuMoreStore extends ChangeNotifier {
   final bool sideSheet;
   final Map<String, MoreReview> reviews = {};
   final List<String> basket = [];
-  String tab = 'main';
+  String tab = 'all';
   String? method;
   final Map<String, List<String>> filters = {};
   String query = '';
@@ -276,18 +314,12 @@ class MenuMoreStore extends ChangeNotifier {
     conditionsChanged();
   }
 
-  /// 메인 탭 결과가 없을 때 사이드 탭으로 옮기는 안내(#456). 검색어·조리법·같은 이름의 필터는 그대로 둔다.
-  /// 결과가 없는 이유가 가족 조건·오류면(두 탭 모두 같음) 안내하지 않는다.
-  String? get sideHint {
-    if (tab != 'main' || loading || shown.isNotEmpty || !searching || !emptyBySearch) return null;
-    final m = method;
-    if (m == null) return '사이드 탭에서도 찾아볼 수 있어요';
-    // 사이드 탭에 같은 조리법이 없으면 옮겨도 찾을 수 없다
-    return sideMethods.contains(m) ? '사이드 탭에서 $m${_eul(m)} 찾아볼 수 있어요' : null;
+  /// 분류 탭 결과가 없을 때 '전체'로 옮기는 안내(#456). 검색어·조리법·같은 이름의 필터는 그대로 둔다.
+  /// 결과가 없는 이유가 가족 조건·오류면(모든 탭이 같음) 안내하지 않는다.
+  String? get allHint {
+    if (tab == 'all' || loading || shown.isNotEmpty || !searching || !emptyBySearch) return null;
+    return '전체에서도 찾아볼 수 있어요';
   }
-
-  /// 사이드 탭의 조리법 목록
-  List<String> get sideMethods => moreMethods['side']!;
 
   /// 결과가 없는 이유가 검색 조건뿐인지(서버 오류·가족 조건이 아님)
   bool get emptyBySearch => true;
@@ -345,7 +377,7 @@ class MenuMoreStore extends ChangeNotifier {
     return true;
   }
 
-  List<MoreMenu> get _inTab => menus.where((x) => x.role == tab).toList();
+  List<MoreMenu> get _inTab => tab == 'all' ? [...menus] : menus.where((x) => x.category == tab).toList();
   int get hiddenCount => _inTab.where((x) => x.split == 'pending').length;
   List<MoreMenu> get shown => _inTab.where((x) => x.split != 'pending' && _match(x)).toList();
   bool get searching => query.trim().isNotEmpty || method != null || filterCount > 0;

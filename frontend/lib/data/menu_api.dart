@@ -11,6 +11,7 @@ class MenuQuery {
   const MenuQuery({
     this.q = '',
     this.course,
+    this.category,
     this.cookingMethod,
     this.mainIngredients = const [],
     this.keep,
@@ -22,6 +23,9 @@ class MenuQuery {
 
   /// main | side
   final String? course;
+
+  /// 검색 분류(#456): one_dish | main | soup | side. 전체면 null(보내지 않는다).
+  final String? category;
   final String? cookingMethod;
   final List<String> mainIngredients;
   final bool? keep;
@@ -35,6 +39,7 @@ class MenuQuery {
   String get queryString => Uri(queryParameters: <String, dynamic>{
         if (q.trim().isNotEmpty) 'q': q.trim(),
         if (!legacy && course != null) 'course': course,
+        if (!legacy && category != null) 'category': category,
         if (!legacy && cookingMethod != null) 'cooking_method': [cookingMethod!],
         if (!legacy && mainIngredients.isNotEmpty) 'main_ingredient': mainIngredients,
         if (!legacy && keep != null) 'keep': '$keep',

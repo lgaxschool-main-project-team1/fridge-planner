@@ -14,7 +14,7 @@ from app.db.school_meals import retry_schedule_cleanup
 from app.graphs.graph_b import valid_calendar_crop
 from app.tools.images.plate import CalendarCrop, finalize_plate_image
 from app.tools.images.schedule import delete_schedule_image
-from app.tools.images.storage import photo_s3_client
+from app.tools.images.storage import immediate_photo_s3_client, photo_s3_client
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +24,23 @@ FROM meal_photo_cleanup
 WHERE available_at <= UTC_TIMESTAMP(6)
 ORDER BY available_at, job_id, image_id
 LIMIT %s
+"""
+
+_PENDING_PLATE_JOB = """
+SELECT job_id, household_id, image_id, calendar_crop, image_type
+FROM meal_photo_cleanup
+WHERE job_id=%s AND household_id=%s AND image_type='plate_after'
+  AND calendar_crop IS NOT NULL AND available_at <= UTC_TIMESTAMP(6)
+ORDER BY available_at, image_id
+LIMIT %s
+"""
+
+# Lease one request before touching S3, so the API's immediate run and the timer never
+# process the same photo at once. A runner that stops mid-way leaves the lease to expire,
+# and the request becomes available again like any other deferred retry.
+_CLAIM = """
+UPDATE meal_photo_cleanup SET next_attempt_at=UTC_TIMESTAMP(6)+INTERVAL 10 MINUTE
+WHERE job_id=%s AND household_id=%s AND image_id=%s AND available_at <= UTC_TIMESTAMP(6)
 """
 
 _DEFER = """
@@ -37,19 +54,34 @@ DELETE FROM meal_photo_cleanup WHERE job_id=%s AND household_id=%s AND image_id=
 
 
 def cleanup_meal_photos(
-    connection: Connection, *, s3, bucket: str, limit: int = 50
+    connection: Connection,
+    *,
+    bucket: str,
+    s3=None,
+    limit: int = 50,
+    completed_plate_job: tuple[str, str] | None = None,
 ) -> tuple[int, int]:
+    """Process the recovery batch or one completed job's eligible calendar photo."""
     if not bucket.strip():
         raise ValueError("Photo bucket is required")
     if not 1 <= limit <= 500:
         raise ValueError("Batch size must be between 1 and 500")
     with closing(connection.cursor()) as cursor:
-        cursor.execute(_PENDING, (limit,))
+        if completed_plate_job is None:
+            cursor.execute(_PENDING, (limit,))
+        else:
+            cursor.execute(_PENDING_PLATE_JOB, (*completed_plate_job, limit))
         rows = cursor.fetchall()
+        if rows and s3 is None:
+            # The immediate run answers an app request: fail fast and leave the rest to the timer.
+            s3 = photo_s3_client() if completed_plate_job is None else immediate_photo_s3_client()
 
         completed = pending = 0
         for job_id, household_id, image_id, raw_crop, image_type in rows:
             identity = (job_id, household_id, image_id)
+            cursor.execute(_CLAIM, identity)
+            if cursor.rowcount != 1:
+                continue  # another runner holds it, or it is already gone
             try:
                 if image_type == "meal_schedule":
                     terminal = delete_schedule_image(

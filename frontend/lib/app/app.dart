@@ -11,6 +11,8 @@ import '../features/challenge/challenge_screen.dart';
 import '../features/family/family_screen.dart';
 import '../features/family/onboarding_screen.dart';
 import '../features/fridge/fridge_screen.dart';
+import '../features/jobs/job_runner.dart' show DinnerFlow;
+import '../features/today/meal_nudge.dart';
 import '../features/today/today_screen.dart';
 import '../features/family/onboarding_steps.dart' show SpeechBubble;
 import 'app_model.dart';
@@ -412,11 +414,19 @@ class _MainShellState extends State<MainShell> {
   late bool _coach;
   late final String _coachKey;
   late final Listenable _coachWatch;
+  late final DinnerFlow _dinner;
+
+  /// 앱을 켠 뒤 식후 기록 팝업을 한 번 확인했는지(오늘·어제 계획을 받은 뒤), 지금 확인 중인지
+  bool _nudgeTried = false;
+  bool _nudging = false;
 
   @override
   void initState() {
     super.initState();
     final model = AppScope.read(context);
+    // 식후 기록 다시 묻기: 계획을 받으면 한 번, 앱이 다시 앞으로 올 때마다 확인한다(meal_nudge)
+    _dinner = model.dinner..addListener(_onDinner);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onDinner());
     // 코치마크 필수 단계: 재고·도전 채소가 바뀌면 끝났는지 다시 본다
     _coachWatch = Listenable.merge([model, model.challenge, ?model.stockList]);
     // 첫 실행: 핵심 기능(하단 탭) 코치마크를 한 번 보여 준다.
@@ -429,11 +439,31 @@ class _MainShellState extends State<MainShell> {
       final m = AppScope.read(context);
       m.ensureToday();
       m.dinner.runner?.refresh(); // 재접속 직후 즉시 조회(#231)
+      // 다른 앱에 다녀온 사이 접시 사진 정리·식후 기록이 끝났을 수 있다: 보이는 달력·도장판·균형을 다시 받는다
+      m.mealViews?.refresh();
+      // 화면이 다시 그려진 뒤에 묻는다(돌아오자마자 창을 띄우면 화면이 멈춰 보일 수 있다)
+      Future<void>.delayed(const Duration(milliseconds: 1200), _nudge);
     });
+  }
+
+  void _onDinner() {
+    if (_nudgeTried || !mounted) return;
+    if (_dinner.plan == null && _dinner.yesterdayPlan == null) return;
+    _nudgeTried = true;
+    _nudge();
+  }
+
+  /// 코치마크를 보는 중이거나 다른 화면(요리 화면 등)이 위에 있으면 묻지 않는다
+  void _nudge() {
+    if (!mounted || _coach || _nudging) return;
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    _nudging = true;
+    maybeShowMealNudge(context, AppScope.read(context)).whenComplete(() => _nudging = false);
   }
 
   @override
   void dispose() {
+    _dinner.removeListener(_onDinner);
     _life.dispose();
     super.dispose();
   }

@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/api.dart';
 import '../data/models.dart';
 import '../data/oneeat_api.dart';
+import '../features/family/member_photo.dart' show MemberPhotos;
 
 /// 빌드 설정. 키·주소는 `--dart-define`으로만 넣고 저장소에 커밋하지 않는다.
 abstract final class AppConfig {
@@ -312,6 +313,8 @@ class Session extends ChangeNotifier {
   }
 
   void _clearHousehold() {
+    // 이 휴대폰에만 둔 가족 얼굴 사진도 지운다(다른 가족 계정에 이전 아이 얼굴이 남지 않게)
+    unawaited(MemberPhotos.instance.clearAll());
     _loginGen++;
     _replacedByRefresh.clear();
     _tokenExpMs = null;

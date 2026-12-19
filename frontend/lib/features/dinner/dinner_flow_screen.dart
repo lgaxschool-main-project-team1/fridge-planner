@@ -129,7 +129,9 @@ class _Finished extends StatelessWidget {
               : held
                   ? '오늘 계획을 보류했어요'
                   : '승인하지 않았어요',
-      body: held ? holdBody(s.holdReason, s.result, isParent: m.isDemo || m.session.isParent) : '새로 시작하면 다시 추천받을 수 있어요.',
+      body: held
+          ? holdBody(s.holdReason, s.result, isParent: m.isDemo || m.session.isParent, allergyUnknown: hasUnknownAllergy(m))
+          : '새로 시작하면 다시 추천받을 수 있어요.',
       action: '새로 시작하기',
       onAction: () async {
         await flow.reset();
@@ -336,7 +338,6 @@ class _CheckViewState extends State<CheckView> {
               border: currentInPantry ? Border.all(color: checkRed, width: 2) : null,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('기본 양념', style: T.t18),
-                Text('집에 늘 있는 양념은 한 번에 확인해요', style: T.c13m),
                 const SizedBox(height: 8),
                 // 양념이 하나면 묶음 줄이 아래 재료 줄과 같은 이름이라 숨긴다(#401).
                 if (pantry.length > 1)
@@ -540,10 +541,10 @@ class _CheckViewState extends State<CheckView> {
     return Container(
       // 지금 확인할 재료는 다홍 테두리와 옅은 바탕으로 강조한다
       margin: now ? const EdgeInsets.symmetric(vertical: 4) : EdgeInsets.zero,
-      padding: EdgeInsets.symmetric(vertical: compact ? 10 : 14, horizontal: now ? 10 : 0),
+      padding: EdgeInsets.symmetric(vertical: compact ? 10 : 12, horizontal: now ? 10 : 0),
       decoration: now
           ? BoxDecoration(color: const Color(0xFFFFF3F1), borderRadius: BorderRadius.circular(12), border: Border.all(color: checkRed, width: 1.6))
-          : const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
+          : null,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (now)
           Padding(
@@ -553,14 +554,17 @@ class _CheckViewState extends State<CheckView> {
         if (isAsked) ...[
           Row(children: [
             if (!compact) ...[
-              Ic(ingredientIconFor(name), color: fc, size: 20),
-              const SizedBox(width: 8),
+              _avatar(name, fb, fc),
+              const SizedBox(width: 12),
             ],
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(name, style: T.s(compact ? 15 : 17, 24, w: FontWeight.w600)),
-                if (ans == null || ans == 'u') Text('확인 필요', style: T.s(13, 19.5, c: C.redDeep)),
-                if (!compact) Text(status, style: T.c13m),
+                // 이름 옆 작은 '확인 필요' 표시, 아래에 근거(재고·사진·답)를 작은 회색으로
+                Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, children: [
+                  Text(name, style: T.s(compact ? 15 : 16, 22, w: FontWeight.w700)),
+                  if (ans == null || ans == 'u') Text('확인 필요', style: T.s(12, 17, w: FontWeight.w700, c: C.redDeep)),
+                ]),
+                if (!compact) Text(status, style: T.s(12.5, 18, c: C.mute)),
               ]),
             ),
             const SizedBox(width: 6),
@@ -568,7 +572,7 @@ class _CheckViewState extends State<CheckView> {
               key: ValueKey('ingredient-present:$id'),
               child: _pill('있어요', ans == 'y', widget.runner.sending ? null : () => setState(() => _ans[id] = 'y')),
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: 6),
             _pill('없어요', ans == 'n', widget.runner.sending ? null : () => setState(() => _ans[id] = 'n')),
           ]),
           // 큰 버튼 아래 작은 보조 선택지: 누르면 확인 위치와 '이 재료 없이 추천받기'를 보여 준다.
@@ -579,27 +583,22 @@ class _CheckViewState extends State<CheckView> {
                 label: '$name 잘 모르겠어요',
                 onTap: widget.runner.sending ? null : () => setState(() => _ans[id] = 'u'),
                 child: Padding(
-                  padding: const EdgeInsets.only(top: 6),
+                  padding: const EdgeInsets.only(top: 4),
                   child: Text('잘 모르겠어요',
-                      style: T.s(13, 19.5, c: C.mute).copyWith(decoration: TextDecoration.underline)),
+                      style: T.s(12, 17, c: C.mute).copyWith(decoration: TextDecoration.underline)),
                 ),
               ),
             ),
         ] else
           Row(children: [
             if (!compact) ...[
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(color: fb, borderRadius: BorderRadius.circular(12)),
-                child: Center(child: Ic(ingredientIconFor(name), color: fc)),
-              ),
-              const SizedBox(width: 10),
+              _avatar(name, fb, fc),
+              const SizedBox(width: 12),
             ],
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(name, style: T.s(compact ? 15 : 17, 24, w: FontWeight.w600)),
-                if (!compact) Text(status, style: T.c13m),
+                Text(name, style: T.s(compact ? 15 : 16, 22, w: FontWeight.w700)),
+                if (!compact) Text(status, style: T.s(12.5, 18, c: C.mute)),
               ]),
             ),
             if (photoConfirmed.contains(id) || known.contains(id))
@@ -626,19 +625,27 @@ class _CheckViewState extends State<CheckView> {
     );
   }
 
+  /// 재료 그림: 옅은 색 동그라미 안 아이콘(가족 목록처럼)
+  Widget _avatar(String name, Color bg, Color fg) => Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+        child: Center(child: Ic(ingredientIconFor(name), color: fg, size: 20)),
+      );
+
+  /// 있어요/없어요: 작은 회색 알약 버튼, 고르면 다홍
   Widget _pill(String t, bool on, VoidCallback? f) => Tap(
         onTap: f,
         label: t,
         child: Container(
-          height: 36,
+          height: 34,
           padding: const EdgeInsets.symmetric(horizontal: 14),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: on ? checkRed : Colors.white,
+            color: on ? checkRed : const Color(0xFFEEF0F3),
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: on ? checkRed : C.border),
           ),
-          child: Text(t, style: T.s(15, 20, w: FontWeight.w600, c: on ? Colors.white : C.ink)),
+          child: Text(t, style: T.s(14, 18, w: FontWeight.w700, c: on ? Colors.white : C.sub)),
         ),
       );
 }
@@ -677,7 +684,10 @@ class _AlternativeViewState extends State<_AlternativeView> {
           const SizedBox(height: 10),
           Text('없는 재료가 있어요\n어떻게 할까요?', style: T.t22),
           const SizedBox(height: 6),
-          Text('다른 메뉴로 바꾸거나 사 올 수 있어요. 알레르기 조건은 바꾸지 않아요.', style: T.c13m),
+          Text(
+            opts.any((o) => o['type'] == 'menu') ? '다른 메뉴로 바꾸거나 사 올 수 있어요. 알레르기 조건은 바꾸지 않아요.' : '필요한 재료를 사 올 수 있어요. 알레르기 조건은 바꾸지 않아요.',
+            style: T.c13m,
+          ),
           const SizedBox(height: 16),
           for (final o in opts) ...[
             Tap(
@@ -799,18 +809,22 @@ class _ResolveViewState extends State<ResolveView> {
             .map((item) => item['ingredient_id'] as String)
             .toList(),
       ),
+      // #441: '표시 확인했어요'를 고를 수 있는 재료는 '확인 못 했어요 · 빼기'와 두 개만 둔다. '모르겠어요'는 그 밖의 재료만.
       for (final (value, label) in const [
         ('exclude', '남은 재료 모두 빼기'),
         ('unresolved', '남은 재료 모두 모르겠어요'),
       ])
-        (
-          value,
-          label,
-          unanswered
-              .where((item) => (item['allowed'] as List? ?? const []).contains(value))
-              .map((item) => item['ingredient_id'] as String)
-              .toList(),
-        ),
+        () {
+          final ids = unanswered
+              .where((item) => (item['allowed'] as List? ?? const []).contains(value) && (value != 'unresolved' || !_okOffered(item)))
+              .toList();
+          final allOk = ids.isNotEmpty && ids.every(_okOffered);
+          return (
+            value,
+            value == 'exclude' && allOk ? '남은 재료 모두 확인 못 했어요 · 빼기' : label,
+            ids.map((item) => item['ingredient_id'] as String).toList(),
+          );
+        }(),
     ].where((choice) => choice.$3.length > 1).toList();
     // 성분표에서 찾아볼 알레르기가 있는 재료는 묶음 표시 확인에서 빼고 하나씩 고른다(#419 R5 결정).
     final ownCheck = [
@@ -939,10 +953,13 @@ class _ResolveViewState extends State<ResolveView> {
         Expanded(child: Text(name, style: T.t16)),
       ]),
       const SizedBox(height: 8),
-      for (final check in (item['checks'] as List? ?? const []))
-        // 가족 제품의 '아직 확인하지 않았어요'는 화면 위 안내와 겹쳐 빼고, 그 밖의 확인 사유는 그대로 보인다.
-        if (check is Map && !(family && check['type'] == 'label_unchecked'))
-          Text('· ${_checkText(check)}', style: T.c13),
+      // 가족 제품의 '아직 확인하지 않았어요'는 화면 위 안내와 겹쳐 빼고, 그 밖의 확인 사유는 그대로 보인다.
+      // 같은 문장(예: 대두·밀 각각의 '모름' 확인)은 한 번만 보인다(#438 2번).
+      for (final text in {
+        for (final check in (item['checks'] as List? ?? const []))
+          if (check is Map && !(family && check['type'] == 'label_unchecked')) _checkText(check),
+      })
+        Text('· $text', style: T.c13),
       if (checkAllergensText(item) case final hint?) ...[
         const SizedBox(height: 4),
         Text(hint, style: T.s(13, 19, w: FontWeight.w600, c: C.ink2)),
@@ -957,9 +974,16 @@ class _ResolveViewState extends State<ResolveView> {
         Text('확인할 제품 표시를 특정할 수 없어요. 빼기 또는 모르겠어요를 골라 주세요.', style: T.c12m),
       const SizedBox(height: 12),
       Wrap(spacing: 8, runSpacing: 8, children: [
-        if (_canConfirmMock(item) || _canDeclareLabel(item)) _choice(id, 'label_checked_ok', '표시 확인했어요 · 괜찮아요'),
-        if (allowed.contains('exclude')) _choice(id, 'exclude', '이 재료 빼기'),
-        if (allowed.contains('unresolved')) _choice(id, 'unresolved', '모르겠어요'),
+        // #441: 표시를 확인할 수 있는 재료는 '표시 확인했어요' / '확인 못 했어요 · 빼기' 두 개.
+        // 포장을 보지 못한 분이 '확인'을 누르지 않게 빼기 쪽에 '확인 못 했어요'를 붙인다.
+        // '모름' 가족·제품을 특정할 수 없는 재료는 '표시 확인했어요'가 없어 지금처럼 빼기·모르겠어요를 둔다.
+        if (_okOffered(item)) ...[
+          _choice(id, 'label_checked_ok', '표시 확인했어요'),
+          if (allowed.contains('exclude')) _choice(id, 'exclude', '확인 못 했어요 · 빼기'),
+        ] else ...[
+          if (allowed.contains('exclude')) _choice(id, 'exclude', '이 재료 빼기'),
+          if (allowed.contains('unresolved')) _choice(id, 'unresolved', '모르겠어요'),
+        ],
       ]),
       if (_res[id] == 'unresolved') ...[
         const SizedBox(height: 8),
@@ -1030,6 +1054,16 @@ bool _canDeclareLabel(Json item) {
 /// 성분표에서 찾아볼 알레르기가 있는 재료(check_allergens 있음). 제품마다 다른 성분과, 섞어 만든 제품이면
 /// 등록된 가족 알레르기가 함께 온다. 묶음 확인에 넣지 않는다(#419).
 bool _needsOwnLabelCheck(Json item) => checkAllergensText(item) != null;
+
+/// 알레르기 '모름' 가족이 있는지(로그인 부모가 가족 정보를 받은 뒤만). 이 가족은 '표시 확인했어요'를 고를 수 없어 승인 전에 보류된다(#441·#438).
+bool hasUnknownAllergy(AppModel m) {
+  if (m.isDemo) return false;
+  final p = m.session.profile;
+  return p != null && p.members.isNotEmpty && !p.allergyKnown;
+}
+
+/// '표시 확인했어요'를 고를 수 있는 재료인지(#441)
+bool _okOffered(Json item) => _canConfirmMock(item) || _canDeclareLabel(item);
 
 bool _canConfirmMock(Json item) {
   final (product, _) = _labelIdentity(item);
