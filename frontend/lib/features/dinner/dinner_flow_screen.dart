@@ -336,7 +336,6 @@ class _CheckViewState extends State<CheckView> {
               border: currentInPantry ? Border.all(color: checkRed, width: 2) : null,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('기본 양념', style: T.t18),
-                Text('집에 늘 있는 양념은 한 번에 확인해요', style: T.c13m),
                 const SizedBox(height: 8),
                 // 양념이 하나면 묶음 줄이 아래 재료 줄과 같은 이름이라 숨긴다(#401).
                 if (pantry.length > 1)
@@ -540,10 +539,10 @@ class _CheckViewState extends State<CheckView> {
     return Container(
       // 지금 확인할 재료는 다홍 테두리와 옅은 바탕으로 강조한다
       margin: now ? const EdgeInsets.symmetric(vertical: 4) : EdgeInsets.zero,
-      padding: EdgeInsets.symmetric(vertical: compact ? 10 : 14, horizontal: now ? 10 : 0),
+      padding: EdgeInsets.symmetric(vertical: compact ? 10 : 12, horizontal: now ? 10 : 0),
       decoration: now
           ? BoxDecoration(color: const Color(0xFFFFF3F1), borderRadius: BorderRadius.circular(12), border: Border.all(color: checkRed, width: 1.6))
-          : const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
+          : null,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (now)
           Padding(
@@ -553,14 +552,17 @@ class _CheckViewState extends State<CheckView> {
         if (isAsked) ...[
           Row(children: [
             if (!compact) ...[
-              Ic(ingredientIconFor(name), color: fc, size: 20),
-              const SizedBox(width: 8),
+              _avatar(name, fb, fc),
+              const SizedBox(width: 12),
             ],
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(name, style: T.s(compact ? 15 : 17, 24, w: FontWeight.w600)),
-                if (ans == null || ans == 'u') Text('확인 필요', style: T.s(13, 19.5, c: C.redDeep)),
-                if (!compact) Text(status, style: T.c13m),
+                // 이름 옆 작은 '확인 필요' 표시, 아래에 근거(재고·사진·답)를 작은 회색으로
+                Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, children: [
+                  Text(name, style: T.s(compact ? 15 : 16, 22, w: FontWeight.w700)),
+                  if (ans == null || ans == 'u') Text('확인 필요', style: T.s(12, 17, w: FontWeight.w700, c: C.redDeep)),
+                ]),
+                if (!compact) Text(status, style: T.s(12.5, 18, c: C.mute)),
               ]),
             ),
             const SizedBox(width: 6),
@@ -568,7 +570,7 @@ class _CheckViewState extends State<CheckView> {
               key: ValueKey('ingredient-present:$id'),
               child: _pill('있어요', ans == 'y', widget.runner.sending ? null : () => setState(() => _ans[id] = 'y')),
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: 6),
             _pill('없어요', ans == 'n', widget.runner.sending ? null : () => setState(() => _ans[id] = 'n')),
           ]),
           // 큰 버튼 아래 작은 보조 선택지: 누르면 확인 위치와 '이 재료 없이 추천받기'를 보여 준다.
@@ -579,27 +581,22 @@ class _CheckViewState extends State<CheckView> {
                 label: '$name 잘 모르겠어요',
                 onTap: widget.runner.sending ? null : () => setState(() => _ans[id] = 'u'),
                 child: Padding(
-                  padding: const EdgeInsets.only(top: 6),
+                  padding: const EdgeInsets.only(top: 4),
                   child: Text('잘 모르겠어요',
-                      style: T.s(13, 19.5, c: C.mute).copyWith(decoration: TextDecoration.underline)),
+                      style: T.s(12, 17, c: C.mute).copyWith(decoration: TextDecoration.underline)),
                 ),
               ),
             ),
         ] else
           Row(children: [
             if (!compact) ...[
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(color: fb, borderRadius: BorderRadius.circular(12)),
-                child: Center(child: Ic(ingredientIconFor(name), color: fc)),
-              ),
-              const SizedBox(width: 10),
+              _avatar(name, fb, fc),
+              const SizedBox(width: 12),
             ],
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(name, style: T.s(compact ? 15 : 17, 24, w: FontWeight.w600)),
-                if (!compact) Text(status, style: T.c13m),
+                Text(name, style: T.s(compact ? 15 : 16, 22, w: FontWeight.w700)),
+                if (!compact) Text(status, style: T.s(12.5, 18, c: C.mute)),
               ]),
             ),
             if (photoConfirmed.contains(id) || known.contains(id))
@@ -626,19 +623,27 @@ class _CheckViewState extends State<CheckView> {
     );
   }
 
+  /// 재료 그림: 옅은 색 동그라미 안 아이콘(가족 목록처럼)
+  Widget _avatar(String name, Color bg, Color fg) => Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+        child: Center(child: Ic(ingredientIconFor(name), color: fg, size: 20)),
+      );
+
+  /// 있어요/없어요: 작은 회색 알약 버튼, 고르면 다홍
   Widget _pill(String t, bool on, VoidCallback? f) => Tap(
         onTap: f,
         label: t,
         child: Container(
-          height: 36,
+          height: 34,
           padding: const EdgeInsets.symmetric(horizontal: 14),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: on ? checkRed : Colors.white,
+            color: on ? checkRed : const Color(0xFFEEF0F3),
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: on ? checkRed : C.border),
           ),
-          child: Text(t, style: T.s(15, 20, w: FontWeight.w600, c: on ? Colors.white : C.ink)),
+          child: Text(t, style: T.s(14, 18, w: FontWeight.w700, c: on ? Colors.white : C.sub)),
         ),
       );
 }

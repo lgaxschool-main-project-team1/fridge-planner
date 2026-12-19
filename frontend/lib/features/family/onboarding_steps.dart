@@ -1,6 +1,7 @@
 // 처음 설치한 부모의 온보딩 3단계: ① 약관 동의(필수 2개 + 민감정보 선택) → ② 보호자 등록(이름·알레르기)
 // → ③ 아이 등록(이름·나이·알레르기·학교/기관과 급식 가져오기) → 완료 축하(폭죽). 보호자·아이는 같은 입력 틀을 쓴다.
 // 진행 노드로 지금 단계와 끝낸 단계를 보여 준다. 끝나면 코치마크로 이어진다.
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -16,6 +17,7 @@ import '../../data/school_meal_models.dart';
 import '../jobs/job_runner.dart';
 import '../lunch/lunch_screen.dart';
 import '../lunch/school_meal_screens.dart';
+import 'allergen_catalog.dart';
 import 'allergy_editor.dart';
 import 'docs.dart';
 
@@ -47,6 +49,9 @@ class OnboardingNodes extends StatelessWidget {
 
   static const labels = ['약관 동의', '보호자 등록', '아이 등록'];
 
+  /// 진행 중인 노드 둘레에 퍼지는 고리(아우라). 테스트에서는 끈다(test/flutter_test_config.dart).
+  static bool pulse = true;
+
   @override
   Widget build(BuildContext context) {
     Widget node(int i) {
@@ -58,7 +63,9 @@ class OnboardingNodes extends StatelessWidget {
           child: SizedBox(
             width: 76,
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              AnimatedContainer(
+              _NodePulse(
+                on: now,
+                child: AnimatedContainer(
                 duration: const Duration(milliseconds: 250),
                 width: 30,
                 height: 30,
@@ -73,6 +80,7 @@ class OnboardingNodes extends StatelessWidget {
                 child: done
                     ? const Ic('check', size: 16, color: Colors.white, stroke: 3)
                     : Text('${i + 1}', style: T.s(14, 18, w: FontWeight.w800, c: now ? onboardRed : C.disabled)),
+              ),
               ),
               const SizedBox(height: 6),
               FittedBox(
@@ -105,6 +113,71 @@ class OnboardingNodes extends StatelessWidget {
         ],
       ]),
     );
+  }
+}
+
+/// 진행 중인 노드 뒤로 다홍 고리가 두 겹으로 퍼졌다 사라진다. 애니메이션 줄이기 설정이면 멈춘다.
+class _NodePulse extends StatefulWidget {
+  const _NodePulse({required this.on, required this.child});
+  final bool on;
+  final Widget child;
+  @override
+  State<_NodePulse> createState() => _NodePulseState();
+}
+
+class _NodePulseState extends State<_NodePulse> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
+
+  bool get _run => widget.on && OnboardingNodes.pulse && !MediaQuery.disableAnimationsOf(context);
+
+  void _sync() {
+    if (_run) {
+      if (!_c.isAnimating) unawaited(_c.repeat());
+    } else if (_c.isAnimating) {
+      _c.stop();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(_NodePulse old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_run) return widget.child;
+    Widget ring(double phase) => AnimatedBuilder(
+          animation: _c,
+          builder: (_, _) {
+            final t = Curves.easeOut.transform((_c.value + phase) % 1);
+            return Transform.scale(
+              scale: 1 + 0.9 * t,
+              child: Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: onboardRed.withValues(alpha: 0.18 * (1 - t))),
+              ),
+            );
+          },
+        );
+    return Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+      IgnorePointer(child: ExcludeSemantics(child: ring(0))),
+      IgnorePointer(child: ExcludeSemantics(child: ring(0.5))),
+      widget.child,
+    ]);
   }
 }
 
@@ -294,7 +367,7 @@ class _ConsentStepState extends State<ConsentStep> {
               const SizedBox(height: 8),
               _sensitiveCard(),
               const SizedBox(height: 8),
-              Text('동의하지 않아도 시작할 수 있어요. 알레르기 동의는 내 가족 탭에서 언제든 바꿀 수 있어요.', style: T.c12m),
+              Text('동의하지 않아도 시작할 수 있어요.\n알레르기 동의는 내 가족 탭에서 언제든 바꿀 수 있어요.', style: T.c12m),
               const SizedBox(height: 6),
               Text(guardianNotice, style: T.c12m),
             ]),
@@ -448,20 +521,23 @@ InputDecoration onboardInput(String hint) => InputDecoration(
       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: onboardRed, width: 1.6)),
     );
 
-/// 고르는 칩(나이·알레르기 재료). 고르면 다홍 바탕.
+/// 고르는 칩(나이·알레르기 재료). 흰 바탕 옅은 테두리, 고르면 검은 바탕.
 Widget onboardChip(String label, bool on, VoidCallback? onTap, {bool small = false}) => Tap(
       label: label,
       selected: on,
       onTap: onTap,
       child: Container(
-        height: small ? 34 : 38,
-        padding: EdgeInsets.symmetric(horizontal: small ? 12 : 16),
+        height: small ? 38 : 42,
+        padding: EdgeInsets.symmetric(horizontal: small ? 15 : 18),
         decoration: BoxDecoration(
-          color: on ? onboardRed : Colors.white,
+          color: on ? C.ink : Colors.white,
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: on ? onboardRed : C.border),
+          border: Border.all(color: on ? C.ink : const Color(0xFFE3E5E8)),
         ),
-        child: Center(widthFactor: 1, child: Text(label, style: T.s(small ? 13.5 : 14.5, 19, w: FontWeight.w600, c: on ? Colors.white : C.ink))),
+        child: Center(
+          widthFactor: 1,
+          child: Text(label, style: T.s(small ? 14 : 15, 20, w: on ? FontWeight.w700 : FontWeight.w500, c: on ? Colors.white : C.body)),
+        ),
       ),
     );
 
@@ -476,8 +552,13 @@ Widget onboardBack(VoidCallback onTap) => Align(
       ),
     );
 
-/// 입력 칸 이름
-Widget onboardLabel(String t) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(t, style: T.s(14, 20, w: FontWeight.w700)));
+/// 입력 칸 이름. [hint]는 이름 옆 작은 회색 글씨(예: '(다중선택)').
+Widget onboardLabel(String t, {String? hint}) => Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Text.rich(TextSpan(text: t, style: T.s(16, 22, w: FontWeight.w700), children: [
+        if (hint != null) TextSpan(text: ' $hint', style: T.s(13, 18, w: FontWeight.w500, c: C.mute)),
+      ])),
+    );
 
 /// 구성원 칩(나, 첫째·둘째). 지금 입력 중인 사람은 검은 바탕.
 Widget memberChip(String text, bool on, VoidCallback? onTap) => Tap(
@@ -510,27 +591,9 @@ Widget allergyOffNote() => Container(
       ),
     );
 
-/// 알레르기 재료 분류(식약처 19개 표시 품목을 묶음별로). 분류 칩으로 고르고, 그 안의 재료를 고른다.
-/// 식약처 알레르기 표시 대상 22개(서버 `allergens.py`가 받는 이름)를 화면에서만 묶는다.
-/// 분류 이름(갑각류 등)은 저장하지 않고, 고른 재료 이름을 그대로 저장한다.
-const allergenCategories = <(String, List<String>)>[
-  ('알·유제품', ['달걀', '우유']),
-  ('곡류', ['밀', '메밀']),
-  ('콩·견과류', ['대두', '땅콩', '호두', '잣']),
-  ('육류', ['돼지고기', '닭고기', '소고기']),
-  ('생선', ['고등어']),
-  ('갑각류', ['게', '새우']),
-  ('조개류', ['조개류', '굴', '전복', '홍합']),
-  ('오징어류', ['오징어']),
-  ('과일·채소', ['복숭아', '토마토']),
-  ('첨가물', ['아황산류']),
-];
-
-/// 칩에 보일 이름(조개류는 굴·전복·홍합까지 모두 피한다)
-String allergenChipLabel(String a) => a == '조개류' ? '조개류 전체' : a;
-
-/// 알레르기 입력: ① 상태(모름·없어요) → ② 직접 입력 → ③ 피해야 할 재료 칩.
-/// 상태 칩은 재료 칩과 성질이 달라 모양(각진 칩)을 다르게 하고, 고르면 같은 다홍으로 표시한다.
+/// 알레르기 입력: 있어요·없어요·아직 몰라요 중 하나만 고른다. '있어요'일 때만 분류 탭·검색·재료 목록을 쓸 수 있다.
+/// 목록은 서버가 저장하는 재료([AllergenItem.saveable])만 보인다. 분류 이름은 저장하지 않고 재료 이름을 저장한다.
+/// '있어요'를 골랐지만 재료를 고르지 않았으면 '모름'으로 저장한다(모름을 없음으로 처리하지 않는다).
 class MemberAllergyPicker extends StatefulWidget {
   const MemberAllergyPicker({super.key, required this.draft, this.onChanged});
   final AllergyDraft draft;
@@ -540,18 +603,30 @@ class MemberAllergyPicker extends StatefulWidget {
 }
 
 class _MemberAllergyPickerState extends State<MemberAllergyPicker> {
-  final _custom = TextEditingController();
+  final _search = TextEditingController();
 
-  /// 지금 펼친 분류
-  int _cat = 0;
+  /// 지금 고른 분류 탭(null이면 전체)
+  String? _group;
+
+  /// 이 화면을 열 때 이미 저장돼 있던 재료. '저장해 둔 재료'로 맨 위에 둔다.
+  late final List<String> _saved = [...d.ingredients];
+
+  static final _items = [for (final i in allergenItems) if (i.saveable) i];
+  static final _groups = [for (final g in allergenGroups) if (_items.any((i) => i.group == g.id)) g];
+  static final _byValue = {for (final i in _items) i.value: i};
 
   @override
   void dispose() {
-    _custom.dispose();
+    _search.dispose();
     super.dispose();
   }
 
   AllergyDraft get d => widget.draft;
+
+  /// '있어요'를 골라 재료를 고르는 중인지. 재료가 하나라도 있으면 '있어요'다.
+  late bool _listing = d.status == 'present';
+
+  bool get _has => _listing || d.ingredients.isNotEmpty;
 
   void _change(VoidCallback f) {
     setState(() {
@@ -564,125 +639,228 @@ class _MemberAllergyPickerState extends State<MemberAllergyPicker> {
 
   void _toggle(String a) => _change(() => d.ingredients.contains(a) ? d.ingredients.remove(a) : d.ingredients.add(a));
 
+  /// 목록에 없는 재료를 검색어 그대로 추가한다
   void _addCustom() {
-    final t = _custom.text.trim();
-    if (t.isEmpty) return;
+    final t = _search.text.trim();
+    if (t.isEmpty || !_has) return;
     if (!d.ingredients.contains(t)) _toggle(t);
-    _custom.clear();
+    _search.clear();
+    setState(() {});
   }
 
-  Widget _status(String label, bool on, VoidCallback onTap) => Tap(
-        label: label,
-        selected: on,
-        onTap: onTap,
-        child: Container(
-          height: 36,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(color: on ? onboardRed : C.subtle, borderRadius: BorderRadius.circular(10)),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (on) ...[const Ic('check', size: 14, color: Colors.white, stroke: 3), const SizedBox(width: 5)],
-            Text(label, style: T.s(14, 19, w: FontWeight.w700, c: on ? Colors.white : C.body)),
-          ]),
+  bool _matches(AllergenItem i, String q) =>
+      i.label.contains(q) || i.value.contains(q) || i.examples.any((e) => e.contains(q));
+
+  /// 맨 위 세 칸 선택(검은 바탕이 고른 칸)
+  Widget _segment(String label, bool on, VoidCallback onTap) => Expanded(
+        child: Tap(
+          label: label,
+          selected: on,
+          excludeChild: true,
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            height: 52,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: on ? C.ink : Colors.transparent, borderRadius: BorderRadius.circular(12)),
+            child: Text(label, style: T.s(16, 22, w: FontWeight.w800, c: on ? Colors.white : C.body)),
+          ),
         ),
       );
 
-  Widget _category(int i) {
-    final (name, items) = allergenCategories[i];
-    final on = i == _cat;
-    final n = items.where(d.ingredients.contains).length;
+  /// 분류 탭: 고른 탭은 검은 굵은 글씨와 밑줄
+  Widget _tab(String label, String? id) {
+    final on = _group == id;
     return Tap(
-      label: n > 0 ? '$name $n개 고름' : name,
+      label: label,
       selected: on,
       excludeChild: true,
-      onTap: () => setState(() => _cat = i),
+      onTap: () => setState(() => _group = id),
       child: Container(
-        height: 34,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
-          color: on ? Colors.white : C.subtle,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: on ? C.ink : C.subtle, width: 1.4),
-        ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Text(name, style: T.s(13.5, 19, w: on ? FontWeight.w700 : FontWeight.w500, c: on ? C.ink : C.body)),
-          if (n > 0) ...[
-            const SizedBox(width: 5),
-            Container(
-              width: 18,
-              height: 18,
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(color: onboardRed, shape: BoxShape.circle),
-              child: Text('$n', style: T.s(11, 14, w: FontWeight.w800, c: Colors.white)),
-            ),
-          ],
+        padding: const EdgeInsets.fromLTRB(0, 6, 0, 0),
+        margin: const EdgeInsets.only(right: 22),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(label, style: T.s(17, 24, w: on ? FontWeight.w800 : FontWeight.w600, c: on ? C.ink : C.sub)),
+          const SizedBox(height: 10),
+          Container(height: 3, width: 40, color: on ? C.ink : Colors.transparent),
         ]),
       ),
     );
   }
 
+  Widget _section(String t) => Padding(
+        padding: const EdgeInsets.only(top: 23, bottom: 11),
+        child: Text(t, style: T.s(14, 20, w: FontWeight.w700, c: C.sub)),
+      );
+
+  /// 재료 한 줄: 3D 아이콘 · 이름 · 들어가는 음식 예 · 오른쪽 동그라미 체크
+  Widget _row(String value, {AllergenItem? item}) {
+    final on = d.ingredients.contains(value);
+    final label = item?.label ?? value;
+    final sub = item == null ? '직접 추가한 재료' : item.examples.join(' · ');
+    return Tap(
+      label: label,
+      selected: on,
+      excludeChild: true,
+      onTap: () => _toggle(value),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10.5),
+        child: Row(children: [
+          Container(
+            width: 64,
+            height: 64,
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(color: const Color(0xFFEFF1F4), borderRadius: BorderRadius.circular(16)),
+            child: Image.asset(item?.asset ?? allergenCustomAsset, fit: BoxFit.contain),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(label, style: T.s(18, 25, w: FontWeight.w700, c: C.ink)),
+              const SizedBox(height: 2),
+              Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.s(14, 20, c: C.sub)),
+            ]),
+          ),
+          const SizedBox(width: 12),
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 120),
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: on ? onboardRed : Colors.white,
+              border: Border.all(color: on ? onboardRed : const Color(0xFFB8BCC2), width: 2),
+            ),
+            child: on ? const Icon(Icons.check_rounded, size: 18, color: Colors.white) : null,
+          ),
+        ]),
+      ),
+    );
+  }
+
+  List<Widget> _list() {
+    final q = _search.text.trim();
+    if (q.isNotEmpty) {
+      final hits = [for (final i in _items) if ((_group == null || i.group == _group) && _matches(i, q)) i];
+      return [
+        for (final i in hits) _row(i.value, item: i),
+        if (!_items.any((i) => i.value == q))
+          Tap(
+            label: '$q 직접 추가',
+            excludeChild: true,
+            onTap: _addCustom,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Row(children: [
+                const Icon(Icons.add_circle_outline_rounded, size: 22, color: C.sub),
+                const SizedBox(width: 10),
+                Expanded(child: Text("'$q' 직접 추가", style: T.s(15, 21, w: FontWeight.w700, c: C.body))),
+              ]),
+            ),
+          ),
+      ];
+    }
+    // 저장해 둔 재료: 처음부터 있던 재료와 직접 추가한 재료(목록 아래쪽에는 다시 두지 않는다)
+    final pinned = [
+      ..._saved,
+      for (final a in d.ingredients) if (!_saved.contains(a) && !_byValue.containsKey(a)) a,
+    ];
+    final groups = _group == null ? _groups : _groups.where((g) => g.id == _group);
+    return [
+      if (_group == null && pinned.isNotEmpty) ...[
+        _section('저장해 둔 재료'),
+        for (final a in pinned) _row(a, item: _byValue[a]),
+      ],
+      for (final g in groups) ...[
+        _section(g.label),
+        for (final i in _items)
+          if (i.group == g.id && !(_group == null && pinned.contains(i.value))) _row(i.value, item: i),
+      ],
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
-        _status('모름', d.status == 'unknown', () => _change(() {
-              d.ingredients.clear();
-              d.status = 'unknown';
-            })),
-        const SizedBox(width: 8),
-        _status('없어요', d.status == 'absent', () => _change(() {
-              d.ingredients.clear();
-              d.status = d.status == 'absent' ? 'unknown' : 'absent';
-            })),
-      ]),
-      const SizedBox(height: 10),
-      TextField(
-        controller: _custom,
-        maxLength: 30,
-        textInputAction: TextInputAction.done,
-        onSubmitted: (_) => _addCustom(),
-        decoration: onboardInput('다른 재료 직접 입력 (예: 브로콜리)').copyWith(
-          suffixIcon: TextButton(onPressed: _addCustom, child: Text('추가', style: T.s(14, 20, w: FontWeight.w700))),
-        ),
-      ),
-      const SizedBox(height: 14),
-      Text('피해야 할 재료', style: T.s(13, 18, w: FontWeight.w700, c: C.body)),
-      const SizedBox(height: 8),
-      // 분류 칩(필터): 고른 재료 수를 함께 보여 준다
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
+      Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(color: const Color(0xFFF2F3F5), borderRadius: BorderRadius.circular(16)),
         child: Row(children: [
-          for (var i = 0; i < allergenCategories.length; i++) ...[
-            _category(i),
-            const SizedBox(width: 6),
-          ],
+          _segment('있어요', _has, () => _change(() {
+                _listing = true;
+                if (d.status == 'absent') d.status = 'unknown';
+              })),
+          _segment('없어요', d.status == 'absent', () => _change(() {
+                _listing = false;
+                d.ingredients.clear();
+                d.status = d.status == 'absent' ? 'unknown' : 'absent';
+              })),
+          _segment('아직 몰라요', d.status == 'unknown' && !_has, () => _change(() {
+                _listing = false;
+                d.ingredients.clear();
+                d.status = 'unknown';
+              })),
         ]),
       ),
-      const SizedBox(height: 10),
-      Wrap(spacing: 6, runSpacing: 8, children: [
-        for (final a in allergenCategories[_cat].$2) onboardChip(allergenChipLabel(a), d.ingredients.contains(a), () => _toggle(a), small: true),
-      ]),
-      if (d.ingredients.isNotEmpty) ...[
-        const SizedBox(height: 12),
-        Text('고른 재료 ${d.ingredients.length}개', style: T.s(13, 18, w: FontWeight.w700, c: C.body)),
-        const SizedBox(height: 6),
-        Wrap(spacing: 6, runSpacing: 6, children: [
-          for (final a in d.ingredients)
-            Tap(
-              label: '$a 빼기',
-              onTap: () => _toggle(a),
-              excludeChild: true,
-              child: Container(
-                height: 30,
-                padding: const EdgeInsets.only(left: 12, right: 8),
-                decoration: BoxDecoration(color: const Color(0xFFFFEDEB), borderRadius: BorderRadius.circular(999)),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text(a, style: T.s(13, 18, w: FontWeight.w600, c: onboardRed)),
-                  const SizedBox(width: 2),
-                  const Icon(Icons.close_rounded, size: 15, color: onboardRed),
+      const SizedBox(height: 19),
+      // 없어요·아직 몰라요를 고르면 탭·검색은 흐리게 두고 누를 수 없으며, 재료 목록은 '있어요'일 때만 펼친다(셋 중 하나만)
+      IgnorePointer(
+        ignoring: !_has,
+        child: AnimatedOpacity(
+          duration: const Duration(milliseconds: 150),
+          opacity: _has ? 1 : 0.35,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            DecoratedBox(
+              decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFEDEEF0)))),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  _tab('전체', null),
+                  for (final g in _groups) _tab(g.label, g.id),
                 ]),
               ),
             ),
-        ]),
+            const SizedBox(height: 23),
+            TextField(
+              controller: _search,
+              enabled: _has,
+              maxLength: 30,
+              textInputAction: TextInputAction.done,
+              onChanged: (_) => setState(() {}),
+              onSubmitted: (_) => _addCustom(),
+              style: T.s(16, 22, c: C.ink),
+              decoration: InputDecoration(
+                counterText: '',
+                hintText: '재료나 음식 이름 (예: 치즈)',
+                hintStyle: T.s(16, 22, c: C.mute),
+                prefixIcon: const Icon(Icons.search_rounded, size: 24, color: C.sub),
+                filled: true,
+                fillColor: const Color(0xFFF3F4F6),
+                contentPadding: const EdgeInsets.symmetric(vertical: 16),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+              ),
+            ),
+            if (_has) ..._list(),
+          ]),
+        ),
+      ),
+      if (_has && d.ingredients.isEmpty) ...[
+        const SizedBox(height: 8),
+        Text('알레르기 재료를 골라 주세요. 고르지 않으면 "모름"으로 저장해요.', style: T.c12m),
+      ],
+      if (d.ingredients.isNotEmpty) ...[
+        const SizedBox(height: 10),
+        const Divider(height: 1, color: Color(0xFFEDEEF0)),
+        const SizedBox(height: 14),
+        Text.rich(
+          TextSpan(text: '선택된 재료 ${d.ingredients.length}개 · ', style: T.s(15, 21, w: FontWeight.w600, c: C.body), children: [
+            for (var i = 0; i < d.ingredients.length; i++)
+              TextSpan(
+                text: '${i > 0 ? ', ' : ''}${_byValue[d.ingredients[i]]?.label ?? d.ingredients[i]}',
+                style: d.invalid.contains(i) ? const TextStyle(color: C.redDeep) : null,
+              ),
+          ]),
+        ),
       ],
       if (d.status != 'unknown') ...[
         const SizedBox(height: 8),
@@ -693,7 +871,7 @@ class _MemberAllergyPickerState extends State<MemberAllergyPicker> {
       ],
       if (d.invalid.isNotEmpty) ...[
         const SizedBox(height: 4),
-        Text('등록할 수 없는 재료가 있어요. 빨간 재료를 빼고 다시 저장해 주세요.', style: T.s(13, 19, c: C.redDeep)),
+        Text("빨간 재료는 아직 저장할 수 없어요. 빼고 저장해 주세요. 이 재료만 알레르기라면 '없어요'가 아니라 '아직 몰라요'로 두세요.", style: T.s(13, 19, c: C.redDeep)),
       ],
     ]);
   }
@@ -701,16 +879,21 @@ class _MemberAllergyPickerState extends State<MemberAllergyPicker> {
 
 // ───────────────────────── ② 보호자 등록 ─────────────────────────
 
+/// 보호자 연령대
+const adultAgeBands = ['20대', '30대', '40대', '50대', '60대 이상'];
+
 /// 등록 중인 보호자(나). 저장은 아이 등록에서 아이와 함께 한다.
 class AdultDraft {
   final name = TextEditingController();
 
+  /// 연령대(20대~60대 이상). 서버가 어른 나이를 아직 받지 않아(아이만 만 4~8세) 지금은 화면에만 둔다.
+  String? ageBand;
   final allergy = AllergyDraft('unknown', const []);
   void dispose() => name.dispose();
 }
 
-/// 보호자 등록: 아이 등록과 같은 틀(구성원 칩 → 정보 입력)에 이름·알레르기를 받는다.
-/// 어른 나이는 계획·검증에 쓰지 않아 받지 않는다(#477 R6: 쓰지 않는 개인정보는 받지 않음).
+/// 보호자 등록: 아이 등록과 같은 틀(구성원 칩 → 정보 입력)에 이름·나이(연령대)·알레르기를 받는다.
+/// 어른은 나이 폭이 넓어 한 살 단위 대신 연령대 칩으로 고른다.
 class AdultRegisterStep extends StatefulWidget {
   const AdultRegisterStep({super.key, required this.draft, required this.onDone, this.sensitive = true, this.demo = false, this.onBack});
   final AdultDraft draft;
@@ -747,7 +930,7 @@ class _AdultRegisterStepState extends State<AdultRegisterStep> {
                 controller: d.name,
                 maxLength: 20,
                 onChanged: (_) => setState(() {}),
-                decoration: onboardInput('별명을 입력해도 돼요').copyWith(
+                decoration: onboardInput('이름 입력').copyWith(
                   suffixIcon: d.name.text.isEmpty
                       ? null
                       : IconButton(
@@ -757,8 +940,19 @@ class _AdultRegisterStepState extends State<AdultRegisterStep> {
                         ),
                 ),
               ),
-              const SizedBox(height: 16),
-              onboardLabel('알레르기'),
+              const SizedBox(height: 28),
+              onboardLabel('나이'),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(children: [
+                  for (final a in adultAgeBands) ...[
+                    onboardChip(a, d.ageBand == a, () => setState(() => d.ageBand = d.ageBand == a ? null : a)),
+                    const SizedBox(width: 10),
+                  ],
+                ]),
+              ),
+              const SizedBox(height: 33),
+              onboardLabel('알레르기', hint: '부모만 수정할 수 있어요'),
               if (widget.sensitive) MemberAllergyPicker(draft: d.allergy, onChanged: () => setState(() {})) else allergyOffNote(),
             ]),
           ),
@@ -870,22 +1064,22 @@ class _KidRegisterStepState extends State<KidRegisterStep> {
         Btn('저장하기', color: onboardRed, busy: _busy, onTap: _busy ? null : _finish),
       ]);
 
-  /// 이름·나이·알레르기·학교/기관(급식 정보 가져오기) 입력 칸. 가입 화면과 내 가족 시트가 함께 쓴다.
+  /// 이름·나이·학교/기관(급식 정보 가져오기)·알레르기 입력 칸. 가입 화면과 내 가족 시트가 함께 쓴다.
   List<Widget> _fields() => [
         _label('이름(별명)'),
         _nameField(),
-        const SizedBox(height: 16),
+        const SizedBox(height: 28),
         _label('나이'),
         _ageChips(),
-        const SizedBox(height: 19),
-        _label('알레르기'),
+        const SizedBox(height: 28),
+        _label('학교 / 기관 등록'),
+        _place(),
+        const SizedBox(height: 33),
+        onboardLabel('알레르기', hint: '부모만 수정할 수 있어요'),
         if (widget.sensitive)
           MemberAllergyPicker(key: ValueKey('allergy:${_k.id}'), draft: _k.allergy, onChanged: () => setState(() {}))
         else
           allergyOffNote(),
-        const SizedBox(height: 20),
-        _label('학교 / 기관 등록'),
-        _place(),
       ];
 
   Widget _page() => Scaffold(
@@ -980,7 +1174,7 @@ class _KidRegisterStepState extends State<KidRegisterStep> {
         controller: _k.name,
         maxLength: 20,
         onChanged: (_) => setState(() {}),
-        decoration: _input('별명을 입력해도 돼요').copyWith(
+        decoration: _input('이름 입력').copyWith(
           suffixIcon: _k.name.text.isEmpty
               ? null
               : IconButton(
@@ -996,7 +1190,7 @@ class _KidRegisterStepState extends State<KidRegisterStep> {
         child: Row(children: [
           for (var a = 4; a <= 8; a++) ...[
             _chip('만 $a세', _k.age == a, () => setState(() => _k.age = a)),
-            const SizedBox(width: 8),
+            const SizedBox(width: 10),
           ],
         ]),
       );
@@ -1230,7 +1424,9 @@ class _KidRegisterStepState extends State<KidRegisterStep> {
         }
         final adultBad = locs.any((l) => l.$1 >= 0 && l.$1 < members.length && members[l.$1].memberId == _parentId);
         throw ApiException(422,
-            message: adultBad ? '보호자 알레르기에 등록할 수 없는 재료가 있어요. 보호자 등록으로 돌아가 고쳐 주세요.' : '등록할 수 없는 알레르기 재료가 있어요. 빨간 재료를 고쳐 주세요.');
+            message: adultBad
+                ? "보호자 알레르기에 아직 저장할 수 없는 재료가 있어요. 보호자 등록으로 돌아가 빼 주세요. 그 재료만 알레르기라면 '아직 몰라요'로 두세요."
+                : "아직 저장할 수 없는 알레르기 재료가 있어요. 빨간 재료를 빼 주세요. 그 재료만 알레르기라면 '아직 몰라요'로 두세요.");
       }
       if (e.code == 'VERSION_CONFLICT') throw ApiException(409, message: '다른 곳에서 가족 정보가 먼저 바뀌었어요. 다시 눌러 주세요.');
       rethrow;
@@ -1430,9 +1626,11 @@ class _StartBtnState extends State<_StartBtn> {
 /// 한 번 터지는 폭죽: 화면 아래 양쪽에서 색종이·리본이 솟았다가 떨어진다.
 /// 화면 중간쯤(높이의 약 15~35%)까지만 짧게 솟고, 1.6초 안에 끝난다.
 class Confetti extends StatefulWidget {
-  const Confetti({super.key, this.count = 110, this.duration = const Duration(milliseconds: 1600)});
+  const Confetti({super.key, this.count = 110, this.duration = const Duration(milliseconds: 1600), this.power = 1});
   final int count;
   final Duration duration;
+  /// 솟는 힘(1이면 화면 높이의 약 15~35%). 낮추면 덜 높이 솟는다.
+  final double power;
   @override
   State<Confetti> createState() => _ConfettiState();
 }
@@ -1472,7 +1670,7 @@ class _ConfettiState extends State<Confetti> with SingleTickerProviderStateMixin
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
         animation: _c,
-        builder: (context, _) => CustomPaint(painter: _ConfettiPainter(_pieces, _c.value)),
+        builder: (context, _) => CustomPaint(painter: _ConfettiPainter(_pieces, _c.value, widget.power)),
       );
 }
 
@@ -1485,9 +1683,10 @@ class _Piece {
 }
 
 class _ConfettiPainter extends CustomPainter {
-  _ConfettiPainter(this.pieces, this.t);
+  _ConfettiPainter(this.pieces, this.t, [this.power = 1]);
   final List<_Piece> pieces;
   final double t;
+  final double power;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1499,9 +1698,9 @@ class _ConfettiPainter extends CustomPainter {
       final origin = Offset(p.left ? size.width * .08 : size.width * .92, h * .9);
       // 위로(-y) 쏘고 중력으로 떨어진다(화면 높이 기준)
       // 가장 높이 솟는 높이 = (v·cos)² / (2·중력) ≈ 화면 높이의 0.15~0.35
-      final v = p.speed * h;
+      final v = p.speed * h * power;
       final dx = math.sin(p.angle) * v * lt * 0.55;
-      final dy = -math.cos(p.angle) * v * lt + 0.5 * (h * 2.2) * lt * lt;
+      final dy = -math.cos(p.angle) * v * lt + 0.5 * (h * 2.2 * power) * lt * lt;
       final pos = origin + Offset(dx, dy);
       final alpha = lt > .75 ? (1 - lt) / .25 : 1.0;
       final paint = Paint()..color = p.color.withValues(alpha: alpha);

@@ -38,7 +38,10 @@ String dinnerDayLabel(String? mealDate, DateTime today) {
 }
 
 class MealRecordCard extends StatefulWidget {
-  const MealRecordCard({super.key, required this.jobId, required this.kid, this.vegetable, this.mealDate, this.planId});
+  const MealRecordCard({super.key, required this.jobId, required this.kid, this.vegetable, this.mealDate, this.planId, this.onFinished});
+
+  /// 작업 상태를 받을 때마다 끝났는지(완료·실패·만료)와, 이 화면에서 방금 끝났는지를 알린다(식후 기록 화면의 완료 창).
+  final void Function(bool finished, bool justNow)? onFinished;
   final String jobId;
   /// 이 식후 기록이 걸린 저녁 계획. 있으면 끝난 기록을 부모가 고칠 수 있다(meal-check, #212).
   final String? planId;
@@ -84,6 +87,7 @@ class _MealRecordCardState extends State<MealRecordCard> {
       // 접시 사진은 서버의 사진 정리 작업이 끝나야 달력에 보인다(약 5분): 보일 때까지 잠시 더 받는다
       if (_photoSent) views?.refreshForPlatePhoto(widget.kid.id, widget.mealDate);
     }
+    if (fin != null) widget.onFinished?.call(fin, _wasFinished == false && fin);
     if (fin != null) _wasFinished = fin;
     setState(() {});
   }
