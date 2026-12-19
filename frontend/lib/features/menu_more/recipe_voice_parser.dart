@@ -11,8 +11,22 @@ String sinoNumber(int n) {
 }
 
 /// 화면에는 '1단계'로 쓰고, 읽기 직전에 '일단계'로 바꾼다.
-String spokenText(String text) =>
-    text.replaceAllMapped(RegExp(r'(\d+)\s*단계'), (m) => '${sinoNumber(int.parse(m[1]!))}단계');
+String spokenText(String text) {
+  const counts = ['한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
+  final measures = RegExp(
+    r'(?<![\d./])(\d+½?|½|¼|¾|[123]/[234])\s*(큰술|작은술|개|알|모|쪽|마리|장|공기|대|줄기)(?!월|인분|분|시|간|입|당량)',
+  );
+  return text.replaceAllMapped(measures, (m) {
+    final number = m[1]!, unit = m[2]!;
+    if (const ['½', '1/2', '2/4'].contains(number)) return '반 $unit';
+    if (const ['¼', '1/4'].contains(number)) return '사분의 일 $unit';
+    if (const ['¾', '3/4'].contains(number)) return '사분의 삼 $unit';
+    if (number == '1/3' || number == '2/3') return '삼분의 ${number == '1/3' ? '일' : '이'} $unit';
+    final n = int.tryParse(number.replaceAll('½', ''));
+    if (n == null || n < 1 || n > counts.length) return m[0]!;
+    return '${counts[n - 1]} $unit${number.endsWith('½') ? ' 반' : ''}';
+  }).replaceAllMapped(RegExp(r'(\d+)\s*단계'), (m) => '${sinoNumber(int.parse(m[1]!))}단계');
+}
 
 /// 읽는 문장: `1단계. {단계 내용}` (index는 0부터)
 String stepSentence(int index, String text) => '${index + 1}단계. $text';

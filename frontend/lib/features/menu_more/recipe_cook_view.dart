@@ -313,9 +313,8 @@ class _RecipeVoiceCookState extends State<RecipeVoiceCook> with SingleTickerProv
   Widget _prepView() {
     final menu = widget.menu;
     final steps = _steps;
-    String label(MoreIng g) => g.amount == null ? g.name : '${g.name} ${g.amount}';
-    final ings = [for (final g in menu.ingredients) if (!g.pantry) label(g)];
-    final pantry = [for (final g in menu.ingredients) if (g.pantry) g.name];
+    final ings = [for (final g in menu.ingredients) if (!g.pantry) g.label];
+    final pantry = [for (final g in menu.ingredients) if (g.pantry) g.label];
     return Scaffold(
       backgroundColor: _prepBg,
       body: SafeArea(
