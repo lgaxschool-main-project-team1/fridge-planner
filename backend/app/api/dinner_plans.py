@@ -7,7 +7,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Query, Response
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, ValidationError, computed_field
 from pymysql.err import MySQLError
 
 from app.api.auth import AuthenticatedUser, get_authenticated_user
@@ -22,6 +22,7 @@ from app.jobs.meal_checks import (
     MealCheckNotFound,
     open_meal_check,
 )
+from app.planning.measures import household_reading
 from app.planning.oven_menus import plan_uses_oven
 
 logger = logging.getLogger(__name__)
@@ -52,6 +53,12 @@ class Ingredient(PlanResponseModel):
     need_max: float | None
     presence: bool | None = None
     to_buy: bool
+
+    @computed_field
+    @property
+    def display_amount(self) -> str | None:
+        """The same kitchen wording as the recipe screen; None shows the amount as is."""
+        return household_reading(self.name, self.unit, self.need_min, self.need_max)
 
 
 class IngredientCheck(PlanResponseModel):

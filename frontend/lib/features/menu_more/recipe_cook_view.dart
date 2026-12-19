@@ -461,7 +461,15 @@ class _RecipeVoiceCookState extends State<RecipeVoiceCook> with SingleTickerProv
             Expanded(
               child: Padding(
                 padding: EdgeInsets.only(top: 2, bottom: last ? 0 : 16),
-                child: _stepText(step, T.s(16, 24, c: _ink)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (step.title case final title?) Text(title, style: T.s(16, 24, w: FontWeight.w700, c: _ink)),
+                    _stepText(step, T.s(16, 24, c: _ink)),
+                    for (final cue in step.cues) Text(cue, style: T.s(14, 20, w: FontWeight.w700, c: _ink)),
+                    for (final term in step.terms) Text(term, style: T.s(14, 20, c: _sub)),
+                  ],
+                ),
               ),
             ),
           ],

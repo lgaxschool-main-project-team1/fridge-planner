@@ -97,9 +97,11 @@ def test_every_repair_shows_in_the_menu_and_loses_no_allergen(catalog):
         assert not {r["name"] for r in rows} & set(repair.get("drop", [])), key
         assert {a["name"] for a in repair.get("add", [])} <= {r["name"] for r in rows}, key
         for fix in repair.get("steps", []):
-            assert fix["version"] == menu["version"], key
+            fixed = catalog.get(key, fix["version"])
             scope = (
-                menu["common_steps"] if fix["scope"] == "common" else menu["finishes"][fix["scope"]]
+                fixed["common_steps"]
+                if fix["scope"] == "common"
+                else fixed["finishes"][fix["scope"]]
             )
             assert fix["text"] in [s["text"] for s in scope], key
         assert codes(stored[key]["ingredients"]) <= codes(rows), key

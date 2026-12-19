@@ -6,13 +6,14 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response
 from fastapi.responses import JSONResponse
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, computed_field
 from pymysql.err import MySQLError
 
 from app.api.auth import AuthenticatedUser, get_authenticated_user
 from app.api.errors import api_error, documented_errors
 from app.db import shopping
 from app.db.connection import open_mysql
+from app.planning.measures import household_reading
 
 router = APIRouter(prefix="/v1/households/{hid}/shopping-list")
 User = Annotated[AuthenticatedUser | None, Depends(get_authenticated_user)]
@@ -29,6 +30,12 @@ class ShoppingItem(BaseModel):
     purchased: bool
     version: int
     created_at: AwareDatetime
+
+    @computed_field
+    @property
+    def display_amount(self) -> str | None:
+        """The same kitchen wording as the recipe screen; None shows the amount as is."""
+        return household_reading(self.name, self.unit, self.need_min, self.need_max)
 
 
 class ShoppingPage(BaseModel):

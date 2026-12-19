@@ -1027,8 +1027,8 @@ bool _canDeclareLabel(Json item) {
       checks.every((check) => check is Map && check['type'] == 'label_unchecked');
 }
 
-/// 성분표에서 찾아볼 알레르기가 있는 재료(check_allergens 있음). 제품에 들어 있을 수 있는 성분 목록이며
-/// 가족 알레르기와 비교한 값은 아니다(#426 R6 리뷰). 묶음 확인에 넣지 않는다(#419).
+/// 성분표에서 찾아볼 알레르기가 있는 재료(check_allergens 있음). 제품마다 다른 성분과, 섞어 만든 제품이면
+/// 등록된 가족 알레르기가 함께 온다. 묶음 확인에 넣지 않는다(#419).
 bool _needsOwnLabelCheck(Json item) => checkAllergensText(item) != null;
 
 bool _canConfirmMock(Json item) {
@@ -1055,7 +1055,7 @@ String? checkAllergensText(Json item) {
   }
   if (names.isEmpty) return null;
   final list = names.join('·');
-  return '제품에 따라 $list${josaIGa(names.last)} 들어 있을 수 있어요. 성분표에서 찾아봐 주세요.';
+  return '제품마다 재료가 달라요. 성분표에 $list${josaIGa(names.last)} 있는지 찾아봐 주세요.';
 }
 
 /// A8 성분 확인 응답 한 항목(state §6). 확인함은 화면의 product_id·label_hash를 그대로 담는다(#186·#230).

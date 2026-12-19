@@ -1445,7 +1445,12 @@ class _MoreCookScreenState extends State<MoreCookScreen> {
     if (widget.store.live) {
       final guide = widget.store.recipeGuide(menu);
       final steps = guide.steps;
-      return _CookingStepsCard(steps: steps, empty: steps.isEmpty, unconfirmed: steps.isNotEmpty && !guide.cookingConfirmed);
+      return _CookingStepsCard(
+        steps: steps,
+        empty: steps.isEmpty,
+        unconfirmed: steps.isNotEmpty && !guide.cookingConfirmed,
+        tip: guide.tip,
+      );
     }
     return _CookingStepsCard(
       steps: [
@@ -1461,9 +1466,11 @@ class _CookingStepsCard extends StatelessWidget {
     required this.steps,
     required this.empty,
     this.unconfirmed = false,
+    this.tip,
   });
 
   final List<RecipeGuideStep> steps;
+  final String? tip;
   final bool empty;
 
   /// 팀이 아직 실제 조리로 확인하지 않은 레시피(음성 모드 화면과 같은 표시)
@@ -1487,6 +1494,11 @@ class _CookingStepsCard extends StatelessWidget {
                 child: Text('조리 순서는 아직 준비 중이에요', style: T.s(15, 22, c: C.mute)),
               ),
             for (final (index, step) in steps.indexed) _stepRow(index, step),
+            if (tip case final tip?)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Text('팁 · $tip', style: T.s(15, 22, c: C.body2)),
+              ),
           ],
         ),
       );
@@ -1519,7 +1531,10 @@ class _CookingStepsCard extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 2),
                 child: Text.rich(TextSpan(children: [
                   if (label != null) TextSpan(text: '$label · ', style: T.s(16, 24, w: FontWeight.w700, c: _splitInk)),
+                  if (step.title case final title?) TextSpan(text: '$title\n', style: T.s(16, 24, w: FontWeight.w700, c: C.ink)),
                   TextSpan(text: step.text, style: T.s(16, 24, c: C.ink2)),
+                  for (final cue in step.cues) TextSpan(text: '\n$cue', style: T.s(14, 20, w: FontWeight.w700, c: C.body2)),
+                  for (final term in step.terms) TextSpan(text: '\n$term', style: T.s(14, 20, c: C.mute)),
                 ])),
               ),
             ),

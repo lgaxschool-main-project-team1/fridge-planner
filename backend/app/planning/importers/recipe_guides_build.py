@@ -53,7 +53,7 @@ def _recipe_words(combo, draft):
     words += [s["text"] for rows in rg.steps_of(combo).values() for s in rows]
     if draft:
         words += [i["raw"] for i in draft["ingredients"]] + [s["text"] for s in draft["steps"]]
-    text = " ".join(words)
+    text = " ".join(words).replace("전자렌지", "전자레인지").replace("냉수", "냉수 찬물")
     # 계란 and 달걀 are one food; the rewrite may use either.
     return f"{text} {text.replace('계란', '달걀')} {text.replace('달걀', '계란')}"
 
