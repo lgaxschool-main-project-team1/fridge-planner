@@ -129,6 +129,54 @@ def test_several_matching_ids_are_never_picked_automatically():
     ]
 
 
+def test_seed_names_win_and_extra_names_cover_what_the_seed_lacks():
+    # A plainly read name is offered as read when only the imported list has it;
+    # a name in both lists stays the seed ID instead of becoming "multiple" (#375).
+    extra = {
+        "fs_onion": "양파",
+        "fs_garlic": "마늘",
+        "fs_doenjang_1": "된장",
+        "fs_doenjang_2": "된장",
+        "fs_ginger_paste": "다진 생강",
+    }
+    mapped = map_scanned_items(
+        [
+            {"name": "양파", "status": "confirmed"},
+            {"name": "마늘", "status": "uncertain"},
+            {"name": "된장", "status": "confirmed"},
+            {"name": "생강", "status": "confirmed"},
+        ],
+        NAMES,
+        extra,
+    )
+
+    assert mapped["recognized"] == [
+        {"ingredient_id": "onion", "name": "양파", "seen_as": "양파", "status": "confirmed"},
+        {"ingredient_id": "fs_garlic", "name": "마늘", "seen_as": "마늘", "status": "uncertain"},
+    ]
+    doenjang, ginger = mapped["unmatched"]
+    assert doenjang["reason"] == "multiple"
+    assert [row["ingredient_id"] for row in doenjang["suggestions"]] == [
+        "fs_doenjang_1",
+        "fs_doenjang_2",
+    ]
+    assert ginger["reason"] == "not_in_dictionary"
+    assert ginger["suggestions"] == [{"ingredient_id": "fs_ginger_paste", "name": "다진 생강"}]
+
+
+def test_worker_extra_names_are_the_stock_api_names_outside_the_seed():
+    from app.planning.catalog import load_catalog
+    from app.tools.stock_scan_names import name_key
+    from app.worker.tools_factory import _extra_stock_names, _stock_names
+
+    extra = _extra_stock_names()
+    assert extra and not set(extra) & set(_stock_names())
+    assert set(extra) | set(_stock_names()) == set(load_catalog(include_imported=True).ingredients)
+    read = {name_key(name) for name in extra.values()}
+    # Names read from real fridge photos that the seed alone could not offer (12-20 test).
+    assert {"마늘", "생강", "된장", "닭고기", "고등어"} <= read
+
+
 def test_worker_names_come_from_the_seed_dictionary_only():
     from app.planning.catalog import load_catalog
     from app.worker.tools_factory import _stock_names

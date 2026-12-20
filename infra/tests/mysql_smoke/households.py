@@ -394,6 +394,7 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
         "allergy_status": "unknown",
         "allergies": [],
         "servings": {"adults": 2, "children": 1},
+        "child_ages": [6],
     }
     update_household_consents(
         connection,
@@ -439,6 +440,7 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
         "allergies": ["대두"],
         "required_exclusions": ["양파"],
         "servings": {"adults": 2, "children": 1},
+        "child_ages": [6],
     }
     update_household_consents(
         connection,
@@ -456,6 +458,7 @@ with open_mysql() as connection, closing(connection.cursor()) as cursor:
         "allergy_status": "unknown",
         "allergies": [],
         "servings": {"adults": 2, "children": 1},
+        "child_ages": [6],
     }
     update_household_consents(
         connection,

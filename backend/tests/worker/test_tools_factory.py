@@ -263,8 +263,11 @@ def test_stock_scan_adapter_maps_vision_names_with_stock_api_names(monkeypatch):
     tools = tools_factory.tools_for_job(job)
     assert isinstance(tools, tools_factory.StockScanTools)
     monkeypatch.setattr(tools_factory, "_stock_names", lambda: {"onion": "양파"})
-    assert tools.map_scanned_items([{"name": "양파", "status": "confirmed"}])["recognized"] == [
-        {"ingredient_id": "onion", "name": "양파", "seen_as": "양파", "status": "confirmed"}
+    monkeypatch.setattr(tools_factory, "_extra_stock_names", lambda: {"fs_garlic": "마늘"})
+    items = [{"name": "양파", "status": "confirmed"}, {"name": "마늘", "status": "confirmed"}]
+    assert tools.map_scanned_items(items)["recognized"] == [
+        {"ingredient_id": "onion", "name": "양파", "seen_as": "양파", "status": "confirmed"},
+        {"ingredient_id": "fs_garlic", "name": "마늘", "seen_as": "마늘", "status": "confirmed"},
     ]
     with pytest.raises(ValueError):
         tools_factory.StockScanTools(ClaimedJob(str(uuid4()), str(uuid4()), "stock_scan", 1, {}))
