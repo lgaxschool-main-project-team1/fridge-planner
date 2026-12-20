@@ -71,6 +71,7 @@ from app.graphs.menu_choice import (
     add_menu_choice_nodes,
     dinner_conditions,
 )
+from app.planning.measures import household_reading
 from app.planning.menu_tools import PHOTO_LIMIT
 from app.planning.quantities import combine_dinner_ingredients
 
@@ -93,6 +94,17 @@ MENU_ISSUES = frozenset(
 RESOLUTION_KEYS = ("ingredient_id", "resolution", "basis", "product_id", "proof_id", "label_hash")
 # Fields of an A8 plan shown on the A9 screen (R4, proposal).
 PLAN_INGREDIENT_FIELDS = ("ingredient_id", "name", "unit", "need_min", "need_max", "to_buy")
+
+
+def _approval_ingredient(row: dict) -> dict:
+    """One A9 ingredient, worded like the saved plan screen (``api/dinner_plans.py``)."""
+    item = {k: row.get(k) for k in PLAN_INGREDIENT_FIELDS}
+    item["display_amount"] = household_reading(
+        row.get("name") or "", row.get("unit") or "", row.get("need_min"), row.get("need_max")
+    )
+    return item
+
+
 SHOP_OPTION_ID = "shop"
 MAIN_ONLY_OPTION_ID = "main_only"
 SIDE_FIELDS = ("menu_id", "version", "name", "place")
@@ -846,10 +858,7 @@ def build_graph_a(tools: GraphATools, checkpointer):
                     "child_tip": plan.get("child_tip", menu.get("child_tip")),
                 },
                 **({"side_dishes": plan["side_dishes"]} if plan.get("side_dishes") else {}),
-                "ingredients": [
-                    {k: row.get(k) for k in PLAN_INGREDIENT_FIELDS}
-                    for row in plan.get("ingredients") or []
-                ],
+                "ingredients": [_approval_ingredient(row) for row in plan.get("ingredients") or []],
                 "basis_servings": plan.get("basis_servings"),
                 # Shown as a note only, never used for amounts (R3 #60).
                 "adult_goal": state.get("adult_goal"),
