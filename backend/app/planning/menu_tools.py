@@ -244,26 +244,37 @@ def _slot_order(eligible, recent):
     return selected
 
 
-def _stock_priority(item):
-    """Everyday home dishes that use something from the fridge come first, with menus
-    whose ingredients are all there: a rare dish with few ingredients must not win on a
-    partial match."""
+# Rice is on hand in most homes and a fridge photo does not show it.
+_STAPLES = frozenset({"fs_8ca534dba1", "fs_1283cbaee7"})  # 쌀, 밥
+
+
+def _stock_priority(item, mains=None):
+    """A menu whose main ingredient is not confirmed in the fridge goes after the
+    others (#501 R2: 새우죽 without 새우 won at 2/3). Then everyday home dishes that use
+    something from the fridge come first, with menus whose ingredients are all there:
+    a rare dish with few ingredients must not win on a partial match."""
     stock, share = item["stock"], _stock_share(item)
+    main = (mains or {}).get(item["menu_id"])
+    main_off = (
+        main is not None
+        and same_food(main) not in _STAPLES
+        and main in [*stock["missing"], *stock["unknown"]]
+    )
     first = share == 1 or (share > 0 and not _not_home(item))
-    return not first, -share, len(stock["missing"]), len(stock["unknown"])
+    return main_off, not first, -share, len(stock["missing"]), len(stock["unknown"])
 
 
-def _stock_order(eligible, recent, ingredients, yesterday=frozenset()):
+def _stock_order(eligible, recent, ingredients, yesterday=frozenset(), mains=None):
     """Apply preference slots only within equal family and stock groups (#459).
 
     Yesterday's dinner (#464) comes after every other menu whatever its stock, and its
     ``stock_tier`` is above all the others'. The graph keeps it last by sorting on
     yesterday first (R2 #475), since its family re-sort would otherwise lift it.
     """
-    priorities = sorted({_stock_priority(item) for item in eligible})
+    priorities = sorted({_stock_priority(item, mains) for item in eligible})
     tiers = {priority: i for i, priority in enumerate(priorities)}
     for item in eligible:
-        item["stock_tier"] = tiers[_stock_priority(item)] + (
+        item["stock_tier"] = tiers[_stock_priority(item, mains)] + (
             len(priorities) if item["menu_id"] in yesterday else 0
         )
 
@@ -561,7 +572,13 @@ class R3MenuTools:
             )
             eligible = [item for item in eligible if not _stock_gap(item)]
         if fridge is not None and stock_mode == "bonus":
-            selected = _stock_order(eligible, recent, self.catalog.ingredients, yesterday)
+            mains = {
+                item["menu_id"]: (self._latest(item["menu_id"]).get("menu_class") or {}).get(
+                    "main_ingredient_id"
+                )
+                for item in eligible
+            }
+            selected = _stock_order(eligible, recent, self.catalog.ingredients, yesterday, mains)
         else:
             # #392: without stock priority, preserve family order inside each slot.
             eligible.sort(key=lambda item: not item["family_confirmed"])

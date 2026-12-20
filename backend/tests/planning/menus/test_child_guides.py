@@ -3,6 +3,7 @@
 import pytest
 from conftest import base_conditions
 
+from app.api.menus import GuideStep
 from app.planning import child_guides
 from app.planning.catalog import load_catalog
 from app.planning.conditions import parse
@@ -65,6 +66,8 @@ def test_recipe_steps_end_with_the_band_steps(catalog):
     assert [s["text"] for s in child] == [s["text"] for s in band]
     assert child[0]["no"] == len(steps["guide"]["steps"]["common"]) + 1
     assert recipe_step_sentences(steps)[-1].endswith(band[-1]["text"])
+    # The API serves guide steps through GuideStep; a missing field was a 500 on the detail.
+    assert all(GuideStep.model_validate(s) for s in child)
 
     no_child = tools.reviewed_menu_detail(
         base_conditions(challenge=None, servings={"adults": 2, "children": 0}), "M00107"

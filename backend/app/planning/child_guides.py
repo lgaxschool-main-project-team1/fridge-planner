@@ -60,9 +60,12 @@ def apply_child_guides(combos: list[dict[str, Any]], records: list[dict[str, Any
 
 
 def child_steps(guide: dict[str, Any], child_ages, start: int) -> list[dict[str, Any]]:
-    """The band's steps numbered from ``start``, in the served step shape."""
+    """The band's steps numbered from ``start``; fits both recipe steps and guide steps."""
     steps = guide[band_for(child_ages)]["steps"]
     return [
-        {"no": start + i, "title": s["title"], "text": s["text"], "minutes": 0}
+        {
+            **{"no": start + i, "title": s["title"], "text": s["text"]},
+            **{"minutes": 0, "cues": [], "terms": []},
+        }
         for i, s in enumerate(steps)
     ]
