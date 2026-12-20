@@ -223,4 +223,11 @@ def read_profile_menu_snapshot(
             or DEFAULT_SERVINGS["adults"],
             "children": sum(member["kind"] == "child" for member in members),
         }
+        # Picks the child's-portion guide band (#501). A child saved without an age is
+        # skipped, so the guide falls back to the youngest band instead of failing.
+        conditions["child_ages"] = [
+            member["age"]
+            for member in members
+            if member["kind"] == "child" and isinstance(member.get("age"), int)
+        ]
     return version, conditions
