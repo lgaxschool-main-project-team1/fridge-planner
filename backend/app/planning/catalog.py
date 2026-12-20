@@ -637,6 +637,9 @@ def load_catalog(
 
     # After display_fixes: a guide matches the step text as served.
     recipe_guides.apply_recipe_guides(combos)
+    from app.planning import child_guides
+
+    child_guides.apply_child_guides(combos, child_guides.load_records())
     ingredients = {}
     for item in master:
         ingredient_id = item["ingredient_id"]

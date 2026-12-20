@@ -9,7 +9,7 @@ from fractions import Fraction
 from itertools import groupby
 from typing import Any
 
-from app.planning import allergens, child_notes
+from app.planning import allergens, child_guides, child_notes
 from app.planning.catalog import (
     PANTRY,
     Catalog,
@@ -594,7 +594,7 @@ class R3MenuTools:
             }
         photo_targets = [row for iid, row in targets.items() if iid not in PANTRY][:PHOTO_LIMIT]
         return {
-            "child_tip": _child_tip(combo) if cond.servings["children"] else None,
+            "child_tip": _child_tip(combo, cond) if cond.servings["children"] else None,
             # Team cooked this version (verified); False for data-reviewed menus the
             # #375 switch adds, so A4·A7 can mark them "조리 확인 전".
             "cooking_confirmed": _cooking_confirmed(combo),
@@ -811,7 +811,7 @@ class R3MenuTools:
 
         cond = self._conditions(conditions, excluded_ingredient_ids)
         result.update(_served(combo, cond))
-        result["child_tip"] = _child_tip(combo) if cond.servings["children"] else None
+        result["child_tip"] = _child_tip(combo, cond) if cond.servings["children"] else None
         amounts = merge_amounts(
             active_rows(combo, cond), cond.servings, combo.get("recipe_servings"), combo=combo
         )
@@ -1645,13 +1645,28 @@ class R3MenuTools:
             )
         split = combo.get("split")
         finishes = combo.get("finishes") or {}
+        guide = combo.get("guide")
+        if combo.get("child_guide") and cond.servings["children"]:
+            # The age-band steps go after the child's own steps, in the text the app
+            # shows (the beginner guide when there is one), numbered after every step.
+            texts = guide["steps"] if guide else {"child": finishes.get("child") or []}
+            served = [*(combo.get("common_steps") or []), *(finishes.get("adult") or [])]
+            last = max((x["no"] for x in [*served, *texts["child"]]), default=0)
+            child = [
+                *texts["child"],
+                *child_guides.child_steps(combo["child_guide"], cond.child_ages, last + 1),
+            ]
+            if guide:
+                guide = {**guide, "steps": {**guide["steps"], "child": child}}
+            else:
+                finishes = {**finishes, "child": child}
         steps = {
             "common": combo.get("common_steps") or [],
             "adult": finishes.get("adult") or [],
             "child": finishes.get("child") or [],
             "split": split,
             # Beginner guide next to the original steps (recipe_guides.py); null when none.
-            "guide": combo.get("guide"),
+            "guide": guide,
         }
         return {
             **item,
@@ -1931,19 +1946,22 @@ def _challenge_success(rows, menu_id, vegetable):
     }
 
 
-def _child_tip(combo):
+def _child_tip(combo, cond=None):
     """One line for the child's portion: the split instruction, or the tip of a no-split
     menu. None while the split is pending (#309): the common tip would be wrong there.
     A person-confirmed line (#341: choking prep, salt timing) replaces either, only
-    while the split state is the one its reviewers saw (#347)."""
+    while the split state is the one its reviewers saw (#347). The age-band guide
+    (``child_guides``) replaces the common no-split tip and follows a split instruction."""
     if child_split_status(combo) == "pending":
         return None
     if child_notes.note_applies(combo):
         return combo["child_note"]["child_tip"]
     split = combo.get("split")
+    guide = combo.get("child_guide")
+    tip = guide[child_guides.band_for(cond and cond.child_ages)]["tip"] if guide else None
     if split:
-        return split["instruction"]
-    return combo.get("child_tip")
+        return f"{split['instruction']} {tip}" if tip else split["instruction"]
+    return tip or combo.get("child_tip")
 
 
 def _not_home(item):
