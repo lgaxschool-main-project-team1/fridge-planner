@@ -70,6 +70,30 @@ def test_yunet_rejects_distant_face(document):
     assert (error.value.status_code, error.value.code) == (422, "FACE_DETECTED")
 
 
+def test_fridge_threshold_accepts_meat_that_looks_like_a_face_to_yunet():
+    # 12-20 test photo: sliced pork scored 0.66, above the plate threshold.
+    sample = (FIXTURES / "fridge_meat_without_face.jpg").read_bytes()
+
+    with pytest.raises(image_validation.ImageRejected):
+        image_validation.inspect_image(sample)
+    result = image_validation.inspect_image(
+        sample, face_score_threshold=image_validation.FRIDGE_FACE_SCORE_THRESHOLD
+    )
+    with Image.open(BytesIO(result)) as image:
+        assert image.format == "JPEG"
+
+
+def test_fridge_threshold_still_rejects_a_distant_face():
+    sample = (FIXTURES / "plate_with_distant_face.jpg").read_bytes()
+
+    with pytest.raises(image_validation.ImageRejected) as error:
+        image_validation.inspect_image(
+            sample, face_score_threshold=image_validation.FRIDGE_FACE_SCORE_THRESHOLD
+        )
+
+    assert error.value.code == "FACE_DETECTED"
+
+
 def test_inspection_stops_if_yunet_model_is_missing(monkeypatch, tmp_path):
     monkeypatch.setattr(image_validation, "YUNET_MODEL", tmp_path / "missing.onnx")
     sample = (FIXTURES / "plate_without_face.jpg").read_bytes()
