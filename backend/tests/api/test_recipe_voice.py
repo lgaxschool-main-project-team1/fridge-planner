@@ -1,3 +1,4 @@
+import hashlib
 from contextlib import nullcontext
 from pathlib import Path
 from unittest.mock import Mock
@@ -61,6 +62,10 @@ def test_step_voice_reads_the_server_sentence_and_supports_etag(voice_api):
 
     assert result.status_code == 200
     assert result.headers["content-type"] == "audio/wav"
+    assert (
+        result.headers["x-recipe-voice-sentence-sha256"]
+        == hashlib.sha256(sentences[0].encode("utf-8")).hexdigest()
+    )
     assert result.content == WAV
     spoken.assert_called_once_with(sentences[0])
     assert sentences[0].startswith("일단계. ")
@@ -71,6 +76,10 @@ def test_step_voice_reads_the_server_sentence_and_supports_etag(voice_api):
         headers={"If-None-Match": result.headers["etag"]},
     )
     assert again.status_code == 304
+    assert (
+        again.headers["x-recipe-voice-sentence-sha256"]
+        == result.headers["x-recipe-voice-sentence-sha256"]
+    )
     assert spoken.call_count == 1
 
 

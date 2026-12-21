@@ -90,6 +90,11 @@ def _ordered(raw) -> list[tuple[int, str]] | None:
         if type(no) is not int or no in seen or not isinstance(text, str) or not text.strip():
             return None
         seen.add(no)
+        cues = entry.get("cues")
+        if isinstance(cues, list):
+            text = "\n".join(
+                [text, *(cue.strip() for cue in cues if isinstance(cue, str) and cue.strip())]
+            )
         steps.append((no, text))
     return sorted(steps)
 
@@ -99,7 +104,12 @@ def recipe_step_sentences(steps) -> list[str]:
     if not isinstance(steps, dict):
         return []
     # The beginner guide is what the app shows, so read the same sentences aloud.
-    texts = (steps.get("guide") or {}).get("steps") or steps
+    guide = steps.get("guide")
+    texts = (
+        guide["steps"]
+        if isinstance(guide, dict) and isinstance(guide.get("steps"), dict)
+        else steps
+    )
     common, adult, child = (_ordered(texts.get(key)) for key in ("common", "adult", "child"))
     if common is None or adult is None or child is None:
         return []

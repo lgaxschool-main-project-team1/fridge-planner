@@ -4,6 +4,7 @@ The app falls back to the device's Korean voice on any error, so every failure i
 plain JSON error and never blocks cooking.
 """
 
+import hashlib
 from typing import Annotated
 from uuid import UUID
 
@@ -68,12 +69,17 @@ def get_recipe_step_voice(
         )
     sentence = sentences[step - 1]
     etag = f'"{voice_tag(sentence)}"'
+    headers = {
+        "ETag": etag,
+        "Cache-Control": _CACHE,
+        "X-Recipe-Voice-Sentence-Sha256": hashlib.sha256(sentence.encode("utf-8")).hexdigest(),
+    }
     if if_none_match == etag:
-        return Response(status_code=304, headers={"ETag": etag, "Cache-Control": _CACHE})
+        return Response(status_code=304, headers=headers)
     try:
         audio = step_voice(sentence)
     except RecipeVoiceUnavailable:
         return api_error(
             503, "RECIPE_VOICE_UNAVAILABLE", "기기 음성으로 읽어 주세요.", no_store=True
         )
-    return Response(audio, media_type="audio/wav", headers={"ETag": etag, "Cache-Control": _CACHE})
+    return Response(audio, media_type="audio/wav", headers=headers)
