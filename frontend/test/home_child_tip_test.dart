@@ -1,9 +1,12 @@
 // #309 R2 확인: 홈 화면에서 아이 몫 안내(child_tip)가 말줄임으로 잘리지 않고 승인 화면과 같은 문장으로 끝까지 보인다.
 // 휴대전화 너비(412 논리 픽셀)에서 C001·C009의 분리 안내를 확인한다. 안내가 없으면(null) 홈 후보 줄은 식품군을 한 줄로 보여 준다.
 import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -11,6 +14,9 @@ import 'package:http/testing.dart';
 import 'package:mobile/app/app_model.dart';
 import 'package:mobile/app/session.dart';
 import 'package:mobile/core/widgets.dart';
+import 'package:mobile/core/theme.dart';
+import 'package:mobile/data/models.dart' show DinnerPlanDetail;
+import 'package:mobile/features/dinner/plan_screen.dart';
 import 'package:mobile/features/today/today_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -120,11 +126,28 @@ Map<String, Object?> _plan(String? tip) => {
     };
 
 /// 휴대전화 너비 412에서 홈을 그린다.
-Future<void> _pumpPhone(WidgetTester tester, AppModel m) async {
-  tester.view.physicalSize = const Size(412, 4000);
+Future<void> _pumpPhone(WidgetTester tester, AppModel m, {
+  Size size = const Size(412, 4000),
+  double textScale = 1,
+  Widget? page,
+  GlobalKey? captureKey,
+}) async {
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(MaterialApp(home: Scaffold(body: AppScope(model: m, child: const TodayScreen()))));
+  await tester.pumpWidget(MaterialApp(
+    theme: Platform.environment['ONEEAT_LAYOUT_FONT'] == null ? buildTheme() : buildTheme().copyWith(
+      textTheme: buildTheme().textTheme.apply(fontFamily: 'LayoutReview'),
+    ),
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+      child: child!,
+    ),
+    home: AppScope(model: m, child: RepaintBoundary(
+      key: captureKey,
+      child: page ?? const Scaffold(body: TodayScreen()),
+    )),
+  ));
   for (var i = 0; i < 4; i++) {
     await tester.pump(const Duration(milliseconds: 50));
   }
@@ -133,6 +156,86 @@ Future<void> _pumpPhone(WidgetTester tester, AppModel m) async {
 RenderParagraph _para(WidgetTester tester, String text) => tester.renderObject<RenderParagraph>(find.text(text));
 
 void main() {
+  setUpAll(() async {
+    final path = Platform.environment['ONEEAT_LAYOUT_FONT'];
+    if (path != null) {
+      final loader = FontLoader('LayoutReview')..addFont(Future.value(ByteData.sublistView(File(path).readAsBytesSync())));
+      await loader.load();
+    }
+  });
+
+  final actualTips = (jsonDecode(File('test/fixtures/pr501_child_tips.json').readAsStringSync()) as Map)['cases'] as List;
+  for (final size in [const Size(320, 568), const Size(360, 640), const Size(393, 852)]) {
+    for (final scale in [1.0, 1.5, 2.0]) {
+      testWidgets('#501 ${size.width.toInt()}x${size.height.toInt()} 글자 $scale: 실제 아이 몫 안내와 버튼', (tester) async {
+        final captureKey = GlobalKey();
+        menuMoreLiveEnabled = true;
+        addTearDown(() => menuMoreLiveEnabled = false);
+        for (final value in actualTips) {
+          final row = value as Map;
+          final tip = row['tip'] as String;
+          final name = row['name'] as String;
+          final options = [
+            {'candidate_id':'c1','name':name,'child_tip':tip,'main_food_group':'단백질','family_confirmed':true},
+            {'candidate_id':'c2','name':'두부조림','child_tip':null,'main_food_group':'단백질','family_confirmed':true},
+            {'candidate_id':'c3','name':'채소볶음','child_tip':null,'main_food_group':'채소','family_confirmed':true},
+          ];
+          final model = AppModel(await _session(savedJob:'a1',options:options));
+          addTearDown(model.dispose);
+          await _pumpPhone(tester, model, size:size, textScale:scale, captureKey:captureKey);
+          await _captureLayout(tester,captureKey,'${size.width.toInt()}-$scale-hero',row);
+          expect(tester.takeException(),isNull,reason:'추천 카드: $name, 만 ${row['age']}세');
+          final cta=find.byWidgetPredicate((w)=>w is Btn && w.label=='이 메뉴로 준비하기');
+          await tester.scrollUntilVisible(cta,180,scrollable:find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first,maxScrolls:100);
+          await tester.pump();
+          expect(tester.getRect(cta).overlaps(Offset.zero & size),isTrue);
+          final ctaText = tester.renderObject<RenderParagraph>(find.descendant(of: cta, matching: find.byType(RichText)).first);
+          expect(ctaText.didExceedMaxLines, isFalse, reason: '준비 버튼 문구도 잘리지 않아야 한다');
+          expect(ctaText.size.height, lessThanOrEqualTo(tester.getSize(cta).height));
+          await _captureLayout(tester,captureKey,'${size.width.toInt()}-$scale-controls',row);
+          final text=find.text(tip);
+          await tester.scrollUntilVisible(text,180,scrollable:find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first,maxScrolls:100);
+          await tester.pump();
+          final paragraph=_para(tester,tip);
+          expect(paragraph.maxLines,isNull);
+          expect(paragraph.didExceedMaxLines,isFalse);
+          final boxes = paragraph.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: tip.length));
+          expect(boxes.last.bottom, lessThanOrEqualTo(paragraph.size.height + 1));
+          await _captureLayout(tester,captureKey,'${size.width.toInt()}-$scale-top3',row);
+          await Scrollable.ensureVisible(tester.element(text), alignment: 0, duration: Duration.zero);
+          await tester.pump();
+          await _captureLayout(tester,captureKey,'${size.width.toInt()}-$scale-tip-start',row);
+          expect(tester.takeException(),isNull,reason:'TOP 3: $name, 만 ${row['age']}세');
+          await tester.pumpWidget(const SizedBox());
+
+
+          final plan=_plan(tip)..['menu']={'menu_id':row['menu_id'],'name':name,'version':1};
+          plan['basis_servings']={'adult':1,'child':1};
+          final saved=AppModel(await _session(plan:plan));
+          addTearDown(saved.dispose);
+          await _pumpPhone(tester,saved,size:size,textScale:scale,captureKey:captureKey);
+          final summary=find.text('아이 몫 · $tip');
+          await tester.scrollUntilVisible(summary,180,scrollable:find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first,maxScrolls:100);
+          await tester.pump();
+          expect(_para(tester,'아이 몫 · $tip').didExceedMaxLines,isFalse);
+          await _captureLayout(tester,captureKey,'${size.width.toInt()}-$scale-saved',row);
+          expect(tester.takeException(),isNull,reason:'오늘 저녁 요약: $name');
+          await _pumpPhone(tester,saved,size:size,textScale:scale,captureKey:captureKey,page:PlanScreen(plan:DinnerPlanDetail.fromJson(plan)));
+          await tester.scrollUntilVisible(find.text(tip),180,scrollable:find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first,maxScrolls:100);
+          await tester.pump();
+          expect(_para(tester,tip).didExceedMaxLines,isFalse);
+          await _captureLayout(tester,captureKey,'${size.width.toInt()}-$scale-plan',row);
+          expect(tester.takeException(),isNull,reason:'오늘 저녁 상세: $name');
+          await tester.scrollUntilVisible(find.text('가족에게 공유'),180,scrollable:find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first,maxScrolls:100);
+          await tester.pump();
+          expect(tester.getRect(find.text('가족에게 공유')).overlaps(Offset.zero & size),isTrue);
+          expect(tester.takeException(),isNull);
+          await tester.pumpWidget(const SizedBox());
+
+        }
+      });
+    }
+  }
   testWidgets('홈 TOP 3 후보 줄은 C001·C009 아이 몫 안내를 자르지 않고, 안내가 없으면 식품군을 한 줄로 보여 준다', (tester) async {
     final m = AppModel(await _session(savedJob: 'a1'));
     addTearDown(m.dispose);
@@ -390,5 +493,21 @@ void main() {
 
     expect(find.text('오늘 저녁으로 정했어요'), findsOneWidget);
     expect(find.textContaining('아이 몫 ·'), findsNothing);
+  });
+}
+
+Future<void> _captureLayout(WidgetTester tester,GlobalKey key,String name,Map row) async {
+  final output=Platform.environment['ONEEAT_LAYOUT_OUTPUT'];
+  if(output==null || row['age']!=5 || (row['name']!='고등어조림' && row['menu_id']!='F0366'))return;
+  if(row['menu_id']=='F0366')name='$name-longest';
+  await tester.pump();
+  final boundary=key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+  await tester.runAsync(() async {
+  final image=await boundary.toImage(pixelRatio:2);
+  final bytes=await image.toByteData(format:ui.ImageByteFormat.png);
+  image.dispose();
+    final file=File('$output/$name.png');
+    await file.parent.create(recursive:true);
+    await file.writeAsBytes(bytes!.buffer.asUint8List());
   });
 }

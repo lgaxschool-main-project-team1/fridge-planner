@@ -71,10 +71,10 @@ class PlanScreen extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.only(top: 12),
                       decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
-                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('아이 몫', style: T.s(13, 22, w: FontWeight.w700, c: C.redText)),
-                        const SizedBox(width: 10),
-                        Expanded(child: Text(plan.childTip!, style: T.c13)),
+                        const SizedBox(height: 6),
+                        Text(plan.childTip!, style: T.c13),
                       ]),
                     ),
                   ],
@@ -186,7 +186,7 @@ class PlanScreen extends StatelessWidget {
               ],
               const SizedBox(height: 12),
               Btn('가족에게 공유',
-                  sec: true, height: 48, fontSize: 15, radius: 14, onTap: () => showToast('카카오톡 공유는 준비 중이에요. 누를 때만 보내요(#199-7)')),
+                  sec: true, height: 48, fontSize: 15, radius: 14, wrapLabel: true, onTap: () => showToast('카카오톡 공유는 준비 중이에요. 누를 때만 보내요(#199-7)')),
             ]),
           ),
         ]),

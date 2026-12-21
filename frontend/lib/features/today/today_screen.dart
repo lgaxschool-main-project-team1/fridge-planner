@@ -238,19 +238,19 @@ class _LunchCarouselState extends State<_LunchCarousel> {
           onTap: () => _openLunch(context, kids.isEmpty ? null : kids[cur].id, day),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Row(children: [
+            child: Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
               Text('오늘 점심 급식', style: T.s(15, 22, w: FontWeight.w700)),
-              const SizedBox(width: 8),
               SourceBadge(m.isDemo ? SourceKind.mock : SourceKind.live),
-              const Spacer(),
+              Row(mainAxisSize: MainAxisSize.min, children: [
               Text('${cur + 1} / $n', style: T.s(13, 18, w: FontWeight.w600, c: C.disabled)),
               const SizedBox(width: 4),
               const Ic('chev', size: 18, color: C.disabled),
+              ]),
             ]),
           ),
         ),
         SizedBox(
-          height: 66,
+          height: 24 + MediaQuery.textScalerOf(context).scale(42),
           child: kids.isEmpty
               ? Padding(
                   padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
@@ -662,7 +662,23 @@ class _HeroShell extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         padding: const EdgeInsets.only(bottom: 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Stack(clipBehavior: Clip.none, children: [
+          if (MediaQuery.textScalerOf(context).scale(14) > 18 || MediaQuery.sizeOf(context).width < 360)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(eyebrow, style: T.s(13, 18, w: FontWeight.w700, c: C.redDeep)),
+                const SizedBox(height: 5),
+                Row(children: [
+                  Expanded(child: Text(title, style: T.s(24, 32, w: FontWeight.w800, c: C.ink2, ls: -0.7))),
+                  const SizedBox(width: 8),
+                  Plate(plate, size: 64),
+                ]),
+                const SizedBox(height: 5),
+                Text(sub, style: T.s(14, 20, c: C.heroSub)),
+                if (chips.isNotEmpty) ...[const SizedBox(height: 10), Wrap(spacing: 6, runSpacing: 6, children: chips)],
+              ]),
+            )
+          else Stack(clipBehavior: Clip.none, children: [
             Positioned(right: -14, top: 16, child: Plate(plate, size: 116)),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 20, 0, 14),
@@ -689,7 +705,7 @@ class _HeroShell extends StatelessWidget {
           if (cta != null || busy)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 10),
-              child: Btn(cta ?? '', onTap: onCta, busy: busy, height: 52),
+              child: Btn(cta ?? '', onTap: onCta, busy: busy, height: 52, wrapLabel: true),
             ),
         ]),
       );
@@ -728,15 +744,13 @@ class _StepperState extends State<_Stepper> {
         Tap(
           label: '인원 변경',
           onTap: () => m.isDemo ? setState(() => _open = !_open) : m.setTab(4),
-          child: SizedBox(
-            height: 46,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 46),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Row(children: [
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 Text('${ad + kd}인분', style: T.s(14, 20, w: FontWeight.w700, c: C.ink2)),
-                const SizedBox(width: 6),
                 Text('어른 $ad · 아이 $kd', style: T.s(13, 18, w: FontWeight.w500, c: C.heroSub)),
-                const Spacer(),
                 Text(m.isDemo ? (_open ? '접기' : '인원 변경') : '내 가족에서 변경',
                     style: T.s(13, 18, w: FontWeight.w700, c: C.redDeep)),
               ]),
@@ -802,21 +816,17 @@ class _Top3 extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(20, more ? 11 : 20, 20, 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (more) ...[
-          Row(children: [
-            // Flexible+Spacer는 남는 폭을 반씩 나눠 제목이 잘린다: 제목이 남는 폭을 모두 쓰게 Expanded로 둔다.
-            Expanded(
-              child: Text(title,
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: T.s(17, 25.5, w: FontWeight.w700)),
-            ),
+          Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            Text(title, style: T.s(17, 25.5, w: FontWeight.w700)),
             Tap(
               label: '추천 메뉴 더 보기',
               excludeChild: true,
               onTap: () => openMenuMore(context,
                   create: mock ? null : () => LiveMenuStore(m.session.api, m.session.householdId!)),
-              child: SizedBox(
-                height: 44,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text('추천 메뉴 더 보기', style: T.s(13, 18, w: FontWeight.w600, c: C.mute)),
+                  Flexible(child: Text('추천 메뉴 더 보기', style: T.s(13, 18, w: FontWeight.w600, c: C.mute))),
                   const Ic('chev', size: 16, color: C.mute, stroke: 1.8),
                 ]),
               ),
@@ -833,8 +843,7 @@ class _Top3 extends StatelessWidget {
           if (checkHint != null) Text(checkHint, style: T.c12m),
         ] else ...[
           Row(children: [
-            Text(title, style: T.s(17, 25.5, w: FontWeight.w700)),
-            const Spacer(),
+            Expanded(child: Text(title, style: T.s(17, 25.5, w: FontWeight.w700))),
             SourceBadge(m.backend.isMock ? SourceKind.mock : SourceKind.live),
           ]),
           if (challenge != null) ...[const SizedBox(height: 4), Text(_challengeLine(challenge), style: T.c12m)],
@@ -848,7 +857,21 @@ class _Top3 extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: 12),
               decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
-              child: Row(children: [
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (MediaQuery.textScalerOf(context).scale(14) > 18 || MediaQuery.sizeOf(context).width < 360) ...[
+                  Row(children: [
+                    Text('${i + 1}', style: T.s(17, 22, w: FontWeight.w700, c: opts[i]['candidate_id'] == sel ? C.red : C.ink)),
+                    const SizedBox(width: 12),
+                    Plate(paletteFor('${opts[i]['name']}'), size: 44),
+                    const Spacer(),
+                    opts[i]['candidate_id'] == sel ? const Pill('선택', kind: ChipKind.info) : const Ic('chev', size: 18, color: C.disabled),
+                  ]),
+                  const SizedBox(height: 8),
+                  Text('${opts[i]['name']}', style: T.s(17, 25, w: FontWeight.w600)),
+                  if (needsFamilyCheck(opts[i]))
+                    const Align(alignment: Alignment.centerLeft, child: Pill(familyCheckLabel, kind: ChipKind.warn, height: 22, fontSize: 11)),
+                ] else
+                Row(children: [
                 SizedBox(
                     width: 20,
                     child: Text('${i + 1}',
@@ -866,23 +889,22 @@ class _Top3 extends StatelessWidget {
                         padding: EdgeInsets.only(top: 2, bottom: 4),
                         child: Pill(familyCheckLabel, kind: ChipKind.warn, height: 22, fontSize: 11),
                       ),
-                    // 아이 몫 안내는 덜어 낼 시점을 알려 주는 문장이라 자르지 않는다(승인 화면과 같은 문장, #309 R2 확인).
-                    // 식품군 표시만 한 줄로 둔다. 보일 것이 없으면 줄을 비운다(#385 리뷰).
-                    ...switch (top3SubLine(opts[i], repeated)) {
-                      (final text, true) => [Text(text, style: T.c13m)],
-                      (final text, false) => [Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.c13m)],
-                      null => const <Widget>[],
-                    },
-                    // 냉장고 재고 요약(#459): 보유 수·냉장고에 없는 재료·확인 안 한 재료. 재고를 등록하지 않은 가족은 비운다.
-                    if (stockSummaryLine(opts[i]) case final line?)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Text(line, style: T.s(13, 19, w: FontWeight.w600, c: C.body2)),
-                      ),
                   ]),
                 ),
                 const SizedBox(width: 8),
                 opts[i]['candidate_id'] == sel ? const Pill('선택', kind: ChipKind.info) : const Ic('chev', size: 18, color: C.disabled),
+                ]),
+                // 긴 아이 몫 안내는 아이콘·선택 배지 아래의 전체 폭을 사용한다(#501).
+                ...switch (top3SubLine(opts[i], repeated)) {
+                  (final text, true) => [const SizedBox(height: 8), Text(text, style: T.c13m)],
+                  (final text, false) => [Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.c13m)],
+                  null => const <Widget>[],
+                },
+                if (stockSummaryLine(opts[i]) case final line?)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(line, style: T.s(13, 19, w: FontWeight.w600, c: C.body2)),
+                  ),
               ]),
             ),
           ),
@@ -932,7 +954,8 @@ class _PlanSummary extends StatelessWidget {
       onTap: () => Navigator.of(context)
           .push(MaterialPageRoute(builder: (_) => AppScope(model: AppScope.read(context), child: PlanScreen(plan: plan)))),
       child: CardBox(
-        child: Row(children: [
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
           Plate(paletteFor(plan.menuName), size: 64),
           const SizedBox(width: 14),
           Expanded(
@@ -943,11 +966,14 @@ class _PlanSummary extends StatelessWidget {
                 SourceBadge(m.backend.isMock ? SourceKind.mock : SourceKind.live),
               ]),
               Text(plan.menuName, style: T.t22),
-              // 승인 후 요약에서도 아이 몫 안내를 끝까지 보여 준다(#309)
-              if (_hasTip(plan.childTip)) Text('아이 몫 · ${plan.childTip}', style: T.c12m),
             ]),
           ),
           const Ic('chev', size: 18, color: C.disabled),
+          ]),
+          if (_hasTip(plan.childTip)) ...[
+            const SizedBox(height: 12),
+            Text('아이 몫 · ${plan.childTip}', style: T.c12m),
+          ],
         ]),
       ),
     );
