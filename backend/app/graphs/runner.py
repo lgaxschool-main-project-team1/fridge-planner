@@ -427,7 +427,18 @@ def _check_resolutions(items: Any, pending: dict[str, Any]) -> None:
 
 
 def _check_menu_choice(answer: dict[str, Any], pending: dict[str, Any]) -> None:
-    """A4: exactly one of an offered ``candidate_id`` or ``cannot_cook: true``."""
+    """A4: choose a candidate, cannot cook, or request a new list."""
+    if "refresh" in answer:
+        mode = answer["refresh"]
+        if answer.keys() != {"refresh"} or mode not in ("stock", "next", "restore"):
+            raise InvalidAnswer("invalid candidate refresh")
+        if mode == "next" and pending.get("refresh_exhausted"):
+            raise InvalidAnswer("no unseen candidates remain")
+        if mode == "restore" and (
+            not pending.get("refresh_exhausted") or pending.get("refresh_restored")
+        ):
+            raise InvalidAnswer("initial candidate list cannot be restored now")
+        return
     has_candidate = "candidate_id" in answer
     has_cannot_cook = "cannot_cook" in answer
     if has_candidate == has_cannot_cook:

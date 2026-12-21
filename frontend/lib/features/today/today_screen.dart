@@ -80,7 +80,7 @@ class TodayScreen extends StatelessWidget {
               showToast('가족 정보를 새로 불러오지 못했어요. ${e.userMessage}');
             }
             m.ensureToday();
-            await m.dinner.restore();
+            await m.refreshHomeRecommendations();
             final err = m.dinner.error;
             if (err != null) showToast('오늘 저녁 정보를 새로 불러오지 못했어요. ${err.userMessage}');
           },
@@ -395,7 +395,16 @@ class _Hero extends StatelessWidget {
     }
     if (s.pendingType == 'choose_menu') {
       final opts = [for (final o in (s.pending!['options'] as List? ?? const [])) Json.from(o as Map)];
-      if (opts.isEmpty) return const SizedBox.shrink();
+      if (opts.isEmpty) {
+        if (s.pending!['refresh_exhausted'] != true) return const SizedBox.shrink();
+        final restored = s.pending!['refresh_restored'] == true;
+        return NoticeCard(
+          title: '가족 조건이 변경됐어요',
+          body: restored ? '이전 메뉴를 사용할 수 없어요. 최신 조건으로 다시 추천해 주세요.' : '마지막 추천을 다시 확인할 수 없어요. 처음 추천을 다시 확인해 보세요.',
+          action: restored ? '새 조건으로 추천받기' : '처음 추천 목록 보기',
+          onAction: () => m.refreshRecommendations(),
+        );
+      }
       // 화면에 실제로 보이는 후보의 ID를 보낸다(이전 선택이 새 목록에 없으면 첫 후보).
       final idx = visibleCandidateIndex(opts, d.selectedCandidate);
       final o = opts[idx];
@@ -410,7 +419,9 @@ class _Hero extends StatelessWidget {
       return _HeroShell(
         eyebrow: unchecked ? '확인 필요 후보 ${idx + 1}' : '추천 ${idx + 1}순위',
         title: name,
-        sub: lunchReason(o, lunch, overlapUnchecked: s.pending!['lunch_overlap_unchecked'] == true),
+        sub: s.pending!['refresh_exhausted'] == true
+            ? (s.pending!['refresh_restored'] == true ? '새 추천을 모두 봤어요. 처음 추천 목록이에요.' : '새 추천을 모두 봤어요. 새로고침하면 처음 추천을 다시 볼 수 있어요.')
+            : lunchReason(o, lunch, overlapUnchecked: s.pending!['lunch_overlap_unchecked'] == true),
         plate: paletteFor(name),
         // '확인 필요 후보'·'○○ 중심'·'조리 확인 전' 칩은 설명이 많아 큰 카드에서는 보이지 않는다.
         // 확인 필요 여부는 위 제목('확인 필요 후보 N'), TOP 3 줄의 칩, 승인 전 확인 단계로 알린다.
@@ -779,6 +790,7 @@ class _Top3 extends StatelessWidget {
     final d = m.dinner;
     final s = d.snap!;
     final opts = [for (final o in (s.pending!['options'] as List? ?? const [])) Json.from(o as Map)];
+    if (opts.isEmpty && s.pending!['refresh_exhausted'] == true) return const SizedBox.shrink();
     final sel = opts.isEmpty ? null : '${opts[visibleCandidateIndex(opts, d.selectedCandidate)]['candidate_id']}';
     final challenge = s.pending!['challenge_status'] as Map?;
     final repeated = repeatedChildTips(opts);
