@@ -3,8 +3,7 @@
     "M00004": {
       "7": {"name":"고춧가루","servings":4,"amount":{"unit":"g","fixed":{"min":20,"max":20}},"amount_basis":"all_median:53건"},
       "9": {"name":"소금","servings":4,"amount":{"unit":"g","fixed":{"min":10,"max":10}},"amount_basis":"all_median:27건"},
-      "10": {"name":"통후추","servings":4,"amount":{"unit":"g","fixed":{"min":6,"max":6}},"amount_basis":"equivalent_name:19건"},
-      "11": {"name":"물","servings":4,"amount":{"unit":"ml","fixed":{"min":400,"max":400}},"amount_basis":"cooking_type_median:덮밥 3건"}
+      "10": {"name":"통후추","servings":4,"amount":{"unit":"g","fixed":{"min":6,"max":6}},"amount_basis":"equivalent_name:19건"}
     },
     "M00021": {
       "3": {"name":"식용유","servings":4,"amount":{"unit":"ml","fixed":{"min":55,"max":55}},"amount_basis":"all_median:20건"},
@@ -24,8 +23,7 @@
       "9": {"name":"후춧가루","servings":2,"amount":{"unit":"g","fixed":{"min":3,"max":3}},"amount_basis":"cooking_type_median:국 5건"}
     },
     "M00113": {
-      "11": {"name":"생강즙","servings":2,"amount":{"unit":"ml","fixed":{"min":10,"max":10}},"amount_basis":"cooking_type_median:볶음 4건"},
-      "14": {"name":"물","servings":2,"amount":{"unit":"ml","fixed":{"min":450,"max":450}},"amount_basis":"all_median:90건"}
+      "11": {"name":"생강즙","servings":2,"amount":{"unit":"ml","fixed":{"min":10,"max":10}},"amount_basis":"cooking_type_median:볶음 4건"}
     },
     "M00009": {
       "5": {"name":"후춧가루","servings":4,"amount":{"unit":"g","fixed":{"min":6,"max":6}},"amount_basis":"all_median:18건"},
@@ -36,8 +34,7 @@
     "M00035": {
       "5": {"name":"실고추","servings":4,"amount":{"unit":"g","fixed":{"min":8,"max":8}},"amount_basis":"catalog_median:1건"},
       "6": {"name":"소금","servings":4,"amount":{"unit":"g","fixed":{"min":10,"max":10}},"amount_basis":"cooking_type_median:기타 9건"},
-      "7": {"name":"후춧가루","servings":4,"amount":{"unit":"g","fixed":{"min":6,"max":6}},"amount_basis":"all_median:18건"},
-      "8": {"name":"물","servings":4,"amount":{"unit":"ml","fixed":{"min":800,"max":800}},"amount_basis":"cooking_type_median:기타 21건"}
+      "7": {"name":"후춧가루","servings":4,"amount":{"unit":"g","fixed":{"min":6,"max":6}},"amount_basis":"all_median:18건"}
     },
     "M00036": {
       "4": {"name":"소금","servings":4,"amount":{"unit":"g","fixed":{"min":10,"max":10}},"amount_basis":"all_median:27건"},
@@ -45,8 +42,7 @@
       "6": {"name":"통깨","servings":4,"amount":{"unit":"g","fixed":{"min":9,"max":9}},"amount_basis":"all_median:8건"}
     },
     "M00114": {
-      "7": {"name":"소금","servings":4,"amount":{"unit":"g","fixed":{"min":10,"max":10}},"amount_basis":"cooking_type_median:볶음 5건"},
-      "8": {"name":"물","servings":4,"amount":{"unit":"ml","fixed":{"min":900,"max":900}},"amount_basis":"all_median:90건"}
+      "7": {"name":"소금","servings":4,"amount":{"unit":"g","fixed":{"min":10,"max":10}},"amount_basis":"cooking_type_median:볶음 5건"}
     },
     "M00040": {
       "7": {"name":"깨소금","servings":4,"amount":{"unit":"g","fixed":{"min":25,"max":25}},"amount_basis":"cooking_type_median:볶음 6건"},
@@ -66,7 +62,6 @@
     },
     "M00108": {
       "5": {"name":"소금","servings":4,"amount":{"unit":"g","fixed":{"min":5,"max":5}},"amount_basis":"cooking_type_median:구이 6건"},
-      "6": {"name":"물","servings":4,"amount":{"unit":"ml","fixed":{"min":200,"max":200}},"amount_basis":"cooking_type_median:구이 3건"},
       "7": {"name":"식용유","servings":4,"amount":{"unit":"ml","fixed":{"min":55,"max":55}},"amount_basis":"all_median:20건"}
     },
     "M00109": {
@@ -169,8 +164,7 @@
     },
     "M00395": {
       "7": {"name":"참기름","servings":2,"amount":{"unit":"ml","fixed":{"min":8,"max":8}},"amount_basis":"cooking_type_median:볶음 6건"},
-      "8": {"name":"깨소금","servings":2,"amount":{"unit":"g","fixed":{"min":10,"max":10}},"amount_basis":"cooking_type_median:볶음 6건"},
-      "11": {"name":"물","servings":2,"amount":{"unit":"ml","fixed":{"min":450,"max":450}},"amount_basis":"all_median:90건"}
+      "8": {"name":"깨소금","servings":2,"amount":{"unit":"g","fixed":{"min":10,"max":10}},"amount_basis":"cooking_type_median:볶음 6건"}
     },
     "M00407": {
       "5": {"name":"다진파","servings":2,"amount":{"unit":"g","fixed":{"min":15,"max":15}},"amount_basis":"cooking_type_median:볶음 5건"},
@@ -187,9 +181,6 @@
       "10": {"name":"후춧가루","servings":2,"amount":{"unit":"g","fixed":{"min":3,"max":3}},"amount_basis":"all_median:18건"},
       "11": {"name":"깨소금","servings":2,"amount":{"unit":"g","fixed":{"min":8,"max":8}},"amount_basis":"all_median:20건"},
       "13": {"name":"식용유","servings":2,"amount":{"unit":"ml","fixed":{"min":25,"max":25}},"amount_basis":"all_median:20건"}
-    },
-    "M00425": {
-      "9": {"name":"물","servings":2,"amount":{"unit":"ml","fixed":{"min":400,"max":400}},"amount_basis":"cooking_type_median:기타 21건"}
     },
     "M00429": {
       "18": {"name":"후춧가루","servings":2,"amount":{"unit":"g","fixed":{"min":3,"max":3}},"amount_basis":"all_median:18건"},
@@ -218,12 +209,10 @@
     },
     "M00489": {
       "4": {"name":"새싹채소","servings":4,"amount":{"unit":"g","fixed":{"min":100,"max":100}},"amount_basis":"few_records_median:1건"},
-      "9": {"name":"참기름","servings":4,"amount":{"unit":"ml","fixed":{"min":15,"max":15}},"amount_basis":"all_median:39건"},
-      "12": {"name":"물","servings":4,"amount":{"unit":"ml","fixed":{"min":900,"max":900}},"amount_basis":"all_median:90건"}
+      "9": {"name":"참기름","servings":4,"amount":{"unit":"ml","fixed":{"min":15,"max":15}},"amount_basis":"all_median:39건"}
     },
     "M00495": {
       "3": {"name":"샐러드채소","servings":4,"amount":{"unit":"g","fixed":{"min":280,"max":280}},"amount_basis":"same_use_median:양상추 3건"},
-      "8": {"name":"물","servings":4,"amount":{"unit":"ml","fixed":{"min":1000,"max":1000}},"amount_basis":"all_median:89건"},
       "17": {"name":"깨소금","servings":4,"amount":{"unit":"g","fixed":{"min":15,"max":15}},"amount_basis":"all_median:20건"},
       "18": {"name":"얼음","servings":4,"amount":{"unit":"g","fixed":{"min":265,"max":265}},"amount_basis":"catalog_median:1건"}
     },
@@ -455,7 +444,6 @@
       "16": {"name":"생강","servings":4,"amount":{"unit":"g","fixed":{"min":4,"max":4}},"amount_basis":"cooking_type_median:기타 3건"}
     },
     "M00138": {
-      "12": {"name":"육수","servings":4,"amount":{"unit":"ml","fixed":{"min":535,"max":535}},"amount_basis":"all_median:6건"},
       "15": {"name":"후춧가루","servings":4,"amount":{"unit":"g","fixed":{"min":6,"max":6}},"amount_basis":"all_median:18건"},
       "19": {"name":"다진마늘","servings":4,"amount":{"unit":"g","fixed":{"min":15,"max":15}},"amount_basis":"all_median:96건"},
       "20": {"name":"풋고추","servings":4,"amount":{"unit":"g","fixed":{"min":20,"max":20}},"amount_basis":"all_median:31건"},
@@ -560,8 +548,7 @@
     "M00408": {
       "2": {"name":"버터","servings":2,"amount":{"unit":"g","fixed":{"min":30,"max":30}},"amount_basis":"all_median:10건"},
       "3": {"name":"소금","servings":2,"amount":{"unit":"g","fixed":{"min":2,"max":2}},"amount_basis":"cooking_type_median:구이 6건"},
-      "4": {"name":"후춧가루","servings":2,"amount":{"unit":"g","fixed":{"min":5,"max":5}},"amount_basis":"cooking_type_median:구이 7건"},
-      "5": {"name":"물","servings":2,"amount":{"unit":"ml","fixed":{"min":100,"max":100}},"amount_basis":"cooking_type_median:구이 3건"}
+      "4": {"name":"후춧가루","servings":2,"amount":{"unit":"g","fixed":{"min":5,"max":5}},"amount_basis":"cooking_type_median:구이 7건"}
     },
     "M00269": {
       "2": {"name":"다진파","servings":2,"amount":{"unit":"g","fixed":{"min":8,"max":8}},"amount_basis":"cooking_type_median:기타 12건"},
@@ -571,7 +558,6 @@
       "6": {"name":"참기름","servings":2,"amount":{"unit":"ml","fixed":{"min":8,"max":8}},"amount_basis":"cooking_type_median:기타 15건"},
       "7": {"name":"소금","servings":2,"amount":{"unit":"g","fixed":{"min":5,"max":5}},"amount_basis":"cooking_type_median:기타 9건"},
       "8": {"name":"홍고추","servings":2,"amount":{"unit":"g","fixed":{"min":5,"max":5}},"amount_basis":"cooking_type_median:기타 9건"},
-      "9": {"name":"물","servings":2,"amount":{"unit":"ml","fixed":{"min":400,"max":400}},"amount_basis":"cooking_type_median:기타 21건"},
       "10": {"name":"식초","servings":2,"amount":{"unit":"ml","fixed":{"min":25,"max":25}},"amount_basis":"cooking_type_median:기타 4건"}
     },
     "M00349": {
@@ -753,8 +739,7 @@
       "7": {"name":"소금","servings":2,"amount":{"unit":"g","fixed":{"min":5,"max":5}},"amount_basis":"cooking_type_median:기타 9건"},
       "8": {"name":"후춧가루","servings":2,"amount":{"unit":"g","fixed":{"min":3,"max":3}},"amount_basis":"all_median:18건"},
       "9": {"name":"참기름","servings":2,"amount":{"unit":"ml","fixed":{"min":8,"max":8}},"amount_basis":"cooking_type_median:기타 15건"},
-      "10": {"name":"녹말","servings":2,"amount":{"unit":"g","fixed":{"min":20,"max":20}},"amount_basis":"all_median:6건"},
-      "11": {"name":"물","servings":2,"amount":{"unit":"ml","fixed":{"min":400,"max":400}},"amount_basis":"cooking_type_median:기타 21건"}
+      "10": {"name":"녹말","servings":2,"amount":{"unit":"g","fixed":{"min":20,"max":20}},"amount_basis":"all_median:6건"}
     },
     "M00144": {
       "9": {"name":"소금","servings":2,"amount":{"unit":"g","fixed":{"min":5,"max":5}},"amount_basis":"cooking_type_median:기타 9건"},
@@ -767,8 +752,7 @@
       "3": {"name":"후춧가루","servings":2,"amount":{"unit":"g","fixed":{"min":3,"max":3}},"amount_basis":"all_median:18건"},
       "4": {"name":"소금","servings":2,"amount":{"unit":"g","fixed":{"min":5,"max":5}},"amount_basis":"cooking_type_median:기타 9건"},
       "9": {"name":"바질","servings":2,"amount":{"unit":"g","fixed":{"min":6,"max":6}},"amount_basis":"few_records_median:2건"},
-      "10": {"name":"식용유","servings":2,"amount":{"unit":"ml","fixed":{"min":40,"max":40}},"amount_basis":"cooking_type_median:기타 8건"},
-      "11": {"name":"물","servings":2,"amount":{"unit":"ml","fixed":{"min":400,"max":400}},"amount_basis":"cooking_type_median:기타 21건"}
+      "10": {"name":"식용유","servings":2,"amount":{"unit":"ml","fixed":{"min":40,"max":40}},"amount_basis":"cooking_type_median:기타 8건"}
     },
     "M00475": {
       "11": {"name":"소금","servings":2,"amount":{"unit":"g","fixed":{"min":5,"max":5}},"amount_basis":"cooking_type_median:기타 9건"},
@@ -800,11 +784,7 @@
       "6": {"name":"다진마늘","servings":2,"amount":{"unit":"g","fixed":{"min":8,"max":8}},"amount_basis":"cooking_type_median:기타 27건"},
       "7": {"name":"다진파","servings":2,"amount":{"unit":"g","fixed":{"min":8,"max":8}},"amount_basis":"cooking_type_median:기타 12건"}
     },
-    "M00348": {
-      "5": {"name":"물","servings":2,"amount":{"unit":"ml","fixed":{"min":400,"max":400}},"amount_basis":"cooking_type_median:기타 21건"}
-    },
     "M00190": {
-      "7": {"name":"물","servings":2,"amount":{"unit":"ml","fixed":{"min":400,"max":400}},"amount_basis":"cooking_type_median:기타 21건"},
       "8": {"name":"식용유","servings":2,"amount":{"unit":"ml","fixed":{"min":40,"max":40}},"amount_basis":"cooking_type_median:기타 8건"},
       "9": {"name":"참기름","servings":2,"amount":{"unit":"ml","fixed":{"min":8,"max":8}},"amount_basis":"cooking_type_median:기타 15건"}
     },
@@ -881,9 +861,6 @@
     "F0125": {
       "10": {"name":"물","servings":3,"amount":{"unit":"ml","fixed":{"min":1350,"max":1350}},"amount_basis":"cooking_type_median:국 38건"}
     },
-    "F0127": {
-      "10": {"name":"물","servings":2,"amount":{"unit":"ml","fixed":{"min":450,"max":450}},"amount_basis":"all_median:90건"}
-    },
     "F0131": {
       "13": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":450,"max":450}},"amount_basis":"cooking_type_median:국 38건"}
     },
@@ -897,7 +874,6 @@
       "10": {"name":"소금","servings":3,"amount":{"unit":"g","fixed":{"min":8,"max":8}},"amount_basis":"cooking_type_median:국 5건"}
     },
     "F0216": {
-      "9": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":225,"max":225}},"amount_basis":"all_median:90건"},
       "10": {"name":"식용유","servings":1,"amount":{"unit":"ml","fixed":{"min":15,"max":15}},"amount_basis":"cooking_type_median:볶음 5건"}
     },
     "F0219": {
@@ -910,9 +886,6 @@
       "14": {"name":"물","servings":3,"amount":{"unit":"ml","fixed":{"min":30,"max":30}},"amount_basis":"step:F0222 조리 4단계"},
       "15": {"name":"식용유","servings":3,"amount":{"unit":"ml","fixed":{"min":45,"max":45}},"amount_basis":"cooking_type_median:볶음 5건"}
     },
-    "F0226": {
-      "17": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":50,"max":50}},"amount_basis":"cooking_type_median:구이 3건"}
-    },
     "F0228": {
       "18": {"name":"식용유","servings":1,"amount":{"unit":"ml","fixed":{"min":20,"max":20}},"amount_basis":"cooking_type_median:기타 8건"}
     },
@@ -921,12 +894,6 @@
     },
     "F0231": {
       "16": {"name":"식용유","servings":1,"amount":{"unit":"ml","fixed":{"min":15,"max":15}},"amount_basis":"all_median:20건"}
-    },
-    "F0237": {
-      "9": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":50,"max":50}},"amount_basis":"cooking_type_median:구이 3건"}
-    },
-    "F0238": {
-      "12": {"name":"쌀뜨물","servings":2,"amount":{"unit":"ml","fixed":{"min":1000,"max":1000}},"amount_basis":"few_records_median:2건"}
     },
     "F0241": {
       "22": {"name":"식용유","servings":2,"amount":{"unit":"ml","fixed":{"min":25,"max":25}},"amount_basis":"all_median:20건"}
@@ -1007,9 +974,6 @@
     "F0374": {
       "8": {"name":"올리브오일","servings":3,"amount":{"unit":"ml","fixed":{"min":25,"max":25}},"amount_basis":"cooking_type_median:구이 3건"}
     },
-    "F0375": {
-      "14": {"name":"물","servings":2,"amount":{"unit":"ml","fixed":{"min":100,"max":100}},"amount_basis":"cooking_type_median:구이 3건"}
-    },
     "F0376": {
       "8": {"name":"표고버섯","servings":3,"amount":{"unit":"g","fixed":{"min":45,"max":45}},"amount_basis":"cooking_type_median:국 5건"},
       "9": {"name":"다시마","servings":3,"amount":{"unit":"g","fixed":{"min":10,"max":10}},"amount_basis":"cooking_type_median:국 4건"},
@@ -1067,14 +1031,10 @@
       "10": {"name":"소금","servings":2,"amount":{"unit":"g","fixed":{"min":5,"max":5}},"amount_basis":"cooking_type_median:국 5건"}
     },
     "F0454": {
-      "17": {"name":"소금","servings":1,"amount":{"unit":"g","fixed":{"min":3,"max":3}},"amount_basis":"cooking_type_median:볶음 5건"},
-      "18": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":225,"max":225}},"amount_basis":"all_median:90건"}
+      "17": {"name":"소금","servings":1,"amount":{"unit":"g","fixed":{"min":3,"max":3}},"amount_basis":"cooking_type_median:볶음 5건"}
     },
     "F0462": {
       "16": {"name":"식용유","servings":1,"amount":{"unit":"ml","fixed":{"min":15,"max":15}},"amount_basis":"all_median:20건"}
-    },
-    "F0468": {
-      "14": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":50,"max":50}},"amount_basis":"cooking_type_median:구이 3건"}
     },
     "F0478": {
       "16": {"name":"물","servings":2,"amount":{"unit":"ml","fixed":{"min":450,"max":450}},"amount_basis":"all_median:90건"}
@@ -1089,20 +1049,13 @@
       "15": {"name":"식용유","servings":2,"amount":{"unit":"ml","fixed":{"min":40,"max":40}},"amount_basis":"cooking_type_median:기타 8건"}
     },
     "F0492": {
-      "11": {"name":"정종","servings":1,"amount":{"unit":"ml","fixed":{"min":4,"max":4}},"amount_basis":"equivalent_name:14건"},
-      "12": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":225,"max":225}},"amount_basis":"all_median:90건"}
+      "11": {"name":"정종","servings":1,"amount":{"unit":"ml","fixed":{"min":4,"max":4}},"amount_basis":"equivalent_name:14건"}
     },
     "F0494": {
       "26": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":450,"max":450}},"amount_basis":"cooking_type_median:국 38건"}
     },
-    "F0495": {
-      "14": {"name":"물","servings":3,"amount":{"unit":"ml","fixed":{"min":600,"max":600}},"amount_basis":"cooking_type_median:기타 21건"}
-    },
     "F0506": {
       "5": {"name":"후춧가루","servings":1,"amount":{"unit":"g","fixed":{"min":2,"max":2}},"amount_basis":"source_ingredient:식약처 COOKRCP01 RCP_SEQ 506"}
-    },
-    "F0509": {
-      "7": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":50,"max":50}},"amount_basis":"cooking_type_median:구이 3건"}
     },
     "F0514": {
       "13": {"name":"소금","servings":3,"amount":{"unit":"g","fixed":{"min":8,"max":8}},"amount_basis":"cooking_type_median:국 5건"}
@@ -1116,14 +1069,8 @@
     "F0535": {
       "16": {"name":"물","servings":3,"amount":{"unit":"ml","fixed":{"min":1350,"max":1350}},"amount_basis":"cooking_type_median:국 38건"}
     },
-    "F0537": {
-      "20": {"name":"물","servings":3,"amount":{"unit":"ml","fixed":{"min":150,"max":150}},"amount_basis":"cooking_type_median:구이 3건"}
-    },
     "F0538": {
       "15": {"name":"튀김기름","servings":3,"amount":{"unit":"ml","fixed":{"min":55,"max":55}},"amount_basis":"cooking_type_median:기타 8건"}
-    },
-    "F0541": {
-      "9": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":200,"max":200}},"amount_basis":"cooking_type_median:기타 21건"}
     },
     "F0545": {
       "8": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":450,"max":450}},"amount_basis":"cooking_type_median:국 38건"}
@@ -1133,9 +1080,6 @@
     },
     "F0551": {
       "20": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":450,"max":450}},"amount_basis":"cooking_type_median:국 38건"}
-    },
-    "F0554": {
-      "10": {"name":"물","servings":2,"amount":{"unit":"ml","fixed":{"min":400,"max":400}},"amount_basis":"cooking_type_median:기타 21건"}
     },
     "F0557": {
       "8": {"name":"식용유","servings":3,"amount":{"unit":"ml","fixed":{"min":40,"max":40}},"amount_basis":"all_median:20건"}
@@ -1154,7 +1098,6 @@
     },
     "F0566": {
       "14": {"name":"달걀","servings":1,"amount":{"unit":"g","fixed":{"min":40,"max":40}},"amount_basis":"cooking_type_median:구이 4건"},
-      "15": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":50,"max":50}},"amount_basis":"cooking_type_median:구이 3건"},
       "16": {"name":"식용유","servings":1,"amount":{"unit":"ml","fixed":{"min":15,"max":15}},"amount_basis":"all_median:20건"}
     },
     "F0567": {
@@ -1192,9 +1135,6 @@
       "18": {"name":"간장","servings":3,"amount":{"unit":"ml","fixed":{"min":25,"max":25}},"amount_basis":"cooking_type_median:국 6건"},
       "19": {"name":"식초","servings":3,"amount":{"unit":"ml","fixed":{"min":35,"max":35}},"amount_basis":"all_median:11건"}
     },
-    "F0600": {
-      "13": {"name":"물","servings":3,"amount":{"unit":"ml","fixed":{"min":150,"max":150}},"amount_basis":"cooking_type_median:구이 3건"}
-    },
     "F0602": {
       "8": {"name":"소금","servings":3,"amount":{"unit":"g","fixed":{"min":3,"max":3}},"amount_basis":"cooking_type_median:구이 6건"}
     },
@@ -1203,12 +1143,6 @@
     },
     "F0608": {
       "11": {"name":"식용유","servings":3,"amount":{"unit":"ml","fixed":{"min":40,"max":40}},"amount_basis":"all_median:20건"}
-    },
-    "F0617": {
-      "10": {"name":"물","servings":3,"amount":{"unit":"ml","fixed":{"min":600,"max":600}},"amount_basis":"cooking_type_median:기타 21건"}
-    },
-    "F0618": {
-      "9": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":50,"max":50}},"amount_basis":"cooking_type_median:구이 3건"}
     },
     "F0621": {
       "8": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":450,"max":450}},"amount_basis":"cooking_type_median:국 38건"},
@@ -1221,8 +1155,7 @@
       "9": {"name":"물","servings":2,"amount":{"unit":"ml","fixed":{"min":900,"max":900}},"amount_basis":"cooking_type_median:국 38건"}
     },
     "F0631": {
-      "12": {"name":"소금","servings":3,"amount":{"unit":"g","fixed":{"min":3,"max":3}},"amount_basis":"cooking_type_median:구이 6건"},
-      "13": {"name":"물","servings":3,"amount":{"unit":"ml","fixed":{"min":150,"max":150}},"amount_basis":"cooking_type_median:구이 3건"}
+      "12": {"name":"소금","servings":3,"amount":{"unit":"g","fixed":{"min":3,"max":3}},"amount_basis":"cooking_type_median:구이 6건"}
     },
     "F0633": {
       "11": {"name":"물","servings":3,"amount":{"unit":"ml","fixed":{"min":675,"max":675}},"amount_basis":"all_median:90건"}
@@ -1230,15 +1163,11 @@
     "F0638": {
       "16": {"name":"물","servings":3,"amount":{"unit":"ml","fixed":{"min":1350,"max":1350}},"amount_basis":"cooking_type_median:국 38건"}
     },
-    "F0641": {
-      "6": {"name":"찬물","servings":1,"amount":{"unit":"ml","fixed":{"min":50,"max":50}},"amount_basis":"cooking_type_median:구이 3건"}
-    },
     "F0644": {
       "7": {"name":"물","servings":3,"amount":{"unit":"ml","fixed":{"min":1350,"max":1350}},"amount_basis":"cooking_type_median:국 38건"}
     },
     "F0645": {
-      "10": {"name":"식용유","servings":2,"amount":{"unit":"ml","fixed":{"min":25,"max":25}},"amount_basis":"all_median:20건"},
-      "11": {"name":"물","servings":2,"amount":{"unit":"ml","fixed":{"min":100,"max":100}},"amount_basis":"cooking_type_median:구이 3건"}
+      "10": {"name":"식용유","servings":2,"amount":{"unit":"ml","fixed":{"min":25,"max":25}},"amount_basis":"all_median:20건"}
     },
     "F0647": {
       "12": {"name":"식용유","servings":3,"amount":{"unit":"ml","fixed":{"min":45,"max":45}},"amount_basis":"cooking_type_median:볶음 5건"},
@@ -1422,8 +1351,7 @@
       "8": {"name":"연근","servings":1,"amount":{"unit":"g","fixed":{"min":75,"max":75}},"amount_basis":"few_records_median:1건"},
       "9": {"name":"파프리카","servings":1,"amount":{"unit":"g","fixed":{"min":15,"max":15}},"amount_basis":"catalog_median:77건"},
       "10": {"name":"브로콜리","servings":1,"amount":{"unit":"g","fixed":{"min":55,"max":55}},"amount_basis":"few_records_median:2건"},
-      "11": {"name":"식용유","servings":1,"amount":{"unit":"ml","fixed":{"min":20,"max":20}},"amount_basis":"cooking_type_median:기타 8건"},
-      "12": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":200,"max":200}},"amount_basis":"cooking_type_median:기타 21건"}
+      "11": {"name":"식용유","servings":1,"amount":{"unit":"ml","fixed":{"min":20,"max":20}},"amount_basis":"cooking_type_median:기타 8건"}
     },
     "F0805": {
       "11": {"name":"새싹","servings":1,"amount":{"unit":"g","fixed":{"min":25,"max":25}},"amount_basis":"few_records_median:1건"},
@@ -1512,9 +1440,6 @@
     "F0826": {
       "0": {"name":"아몬드","servings":3,"amount":{"unit":"g","fixed":{"min":15,"max":15}},"amount_basis":"catalog_median:14건"}
     },
-    "F0827": {
-      "7": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":50,"max":50}},"amount_basis":"cooking_type_median:구이 3건"}
-    },
     "F0829": {
       "4": {"name":"식용유","servings":1,"amount":{"unit":"ml","fixed":{"min":20,"max":20}},"amount_basis":"cooking_type_median:기타 8건"}
     },
@@ -1542,12 +1467,10 @@
     },
     "F0836": {
       "2": {"name":"식용유","servings":1,"amount":{"unit":"ml","fixed":{"min":20,"max":20}},"amount_basis":"cooking_type_median:기타 8건"},
-      "11": {"name":"소금","servings":1,"amount":{"unit":"g","fixed":{"min":3,"max":3}},"amount_basis":"cooking_type_median:기타 9건"},
-      "12": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":200,"max":200}},"amount_basis":"cooking_type_median:기타 21건"}
+      "11": {"name":"소금","servings":1,"amount":{"unit":"g","fixed":{"min":3,"max":3}},"amount_basis":"cooking_type_median:기타 9건"}
     },
     "F0839": {
-      "0": {"name":"저나트륨 청국장","servings":1,"amount":{"unit":"g","fixed":{"min":8,"max":8}},"amount_basis":"catalog_median:청국장 3건"},
-      "9": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":50,"max":50}},"amount_basis":"cooking_type_median:구이 3건"}
+      "0": {"name":"저나트륨 청국장","servings":1,"amount":{"unit":"g","fixed":{"min":8,"max":8}},"amount_basis":"catalog_median:청국장 3건"}
     },
     "F0849": {
       "0": {"name":"닭가슴살","servings":1,"amount":{"unit":"g","fixed":{"min":55,"max":55}},"amount_basis":"few_records_median:4건"},
@@ -1608,7 +1531,6 @@
       "2": {"name":"밀가루","servings":1,"amount":{"unit":"g","fixed":{"min":10,"max":10}},"amount_basis":"all_median:8건"},
       "3": {"name":"식용유","servings":1,"amount":{"unit":"ml","fixed":{"min":15,"max":15}},"amount_basis":"all_median:20건"},
       "4": {"name":"화이트와인","servings":1,"amount":{"unit":"ml","fixed":{"min":8,"max":8}},"amount_basis":"same_use_median:맛술 10건"},
-      "5": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":50,"max":50}},"amount_basis":"cooking_type_median:구이 3건"},
       "6": {"name":"파슬리가루","servings":1,"amount":{"unit":"g","fixed":{"min":2,"max":2}},"amount_basis":"few_records_median:2건"}
     },
     "F0872": {
@@ -1747,7 +1669,6 @@
       "4": {"name":"식용유","servings":1,"amount":{"unit":"ml","fixed":{"min":20,"max":20}},"amount_basis":"cooking_type_median:기타 8건"},
       "5": {"name":"대파","servings":1,"amount":{"unit":"g","fixed":{"min":5,"max":5}},"amount_basis":"cooking_type_median:기타 3건"},
       "13": {"name":"케첩","servings":1,"amount":{"unit":"g","fixed":{"min":25,"max":25}},"amount_basis":"few_records_median:2건"},
-      "14": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":200,"max":200}},"amount_basis":"cooking_type_median:기타 21건"},
       "15": {"name":"완두콩","servings":1,"amount":{"unit":"g","fixed":{"min":15,"max":15}},"amount_basis":"few_records_median:3건"},
       "16": {"name":"물녹말","servings":1,"amount":{"unit":"g","fixed":{"min":15,"max":15}},"amount_basis":"few_records_median:1건"},
       "17": {"name":"참기름","servings":1,"amount":{"unit":"ml","fixed":{"min":4,"max":4}},"amount_basis":"cooking_type_median:기타 15건"}
@@ -1842,8 +1763,7 @@
       "3": {"name":"소금","servings":1,"amount":{"unit":"g","fixed":{"min":1,"max":1}},"amount_basis":"cooking_type_median:구이 6건"}
     },
     "F0941": {
-      "9": {"name":"소금","servings":1,"amount":{"unit":"g","fixed":{"min":3,"max":3}},"amount_basis":"cooking_type_median:볶음 5건"},
-      "10": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":225,"max":225}},"amount_basis":"all_median:90건"}
+      "9": {"name":"소금","servings":1,"amount":{"unit":"g","fixed":{"min":3,"max":3}},"amount_basis":"cooking_type_median:볶음 5건"}
     },
     "F0943": {
       "10": {"name":"소금","servings":1,"amount":{"unit":"g","fixed":{"min":3,"max":3}},"amount_basis":"all_median:27건"}
@@ -1883,8 +1803,7 @@
       "9": {"name":"튀김기름","servings":1,"amount":{"unit":"ml","fixed":{"min":20,"max":20}},"amount_basis":"cooking_type_median:기타 8건"},
       "17": {"name":"소금","servings":1,"amount":{"unit":"g","fixed":{"min":3,"max":3}},"amount_basis":"cooking_type_median:기타 9건"},
       "18": {"name":"후추","servings":1,"amount":{"unit":"g","fixed":{"min":2,"max":2}},"amount_basis":"all_median:18건"},
-      "20": {"name":"다진 레몬껍질","servings":1,"amount":{"unit":"g","fixed":{"min":4,"max":4}},"amount_basis":"catalog_median:레몬껍질 2건"},
-      "21": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":200,"max":200}},"amount_basis":"cooking_type_median:기타 21건"}
+      "20": {"name":"다진 레몬껍질","servings":1,"amount":{"unit":"g","fixed":{"min":4,"max":4}},"amount_basis":"catalog_median:레몬껍질 2건"}
     },
     "F0970": {
       "7": {"name":"소금","servings":1,"amount":{"unit":"g","fixed":{"min":3,"max":3}},"amount_basis":"all_median:27건"},
@@ -2077,14 +1996,8 @@
       "15": {"name":"밥","servings":3,"amount":{"unit":"g","fixed":{"min":450,"max":450}},"amount_basis":"few_records_median:2건"},
       "16": {"name":"식용유","servings":3,"amount":{"unit":"ml","fixed":{"min":40,"max":40}},"amount_basis":"all_median:20건"}
     },
-    "F1063": {
-      "22": {"name":"물","servings":3,"amount":{"unit":"ml","fixed":{"min":600,"max":600}},"amount_basis":"cooking_type_median:기타 21건"}
-    },
     "F1064": {
       "12": {"name":"식용유","servings":1,"amount":{"unit":"ml","fixed":{"min":15,"max":15}},"amount_basis":"all_median:20건"}
-    },
-    "F1065": {
-      "8": {"name":"물","servings":2,"amount":{"unit":"ml","fixed":{"min":400,"max":400}},"amount_basis":"cooking_type_median:기타 21건"}
     },
     "F1066": {
       "13": {"name":"마늘","servings":1,"amount":{"unit":"g","fixed":{"min":4,"max":4}},"amount_basis":"cooking_type_median:기타 8건"},
@@ -2114,43 +2027,22 @@
       "16": {"name":"식용유","servings":3,"amount":{"unit":"ml","fixed":{"min":40,"max":40}},"amount_basis":"all_median:20건"}
     },
     "F1080": {
-      "15": {"name":"물","servings":2,"amount":{"unit":"ml","fixed":{"min":450,"max":450}},"amount_basis":"all_median:90건"},
       "16": {"name":"식용유","servings":2,"amount":{"unit":"ml","fixed":{"min":30,"max":30}},"amount_basis":"cooking_type_median:볶음 5건"}
     },
     "F1082": {
       "7": {"name":"식용유","servings":1,"amount":{"unit":"ml","fixed":{"min":15,"max":15}},"amount_basis":"all_median:20건"}
     },
-    "F1084": {
-      "11": {"name":"물","servings":3,"amount":{"unit":"ml","fixed":{"min":600,"max":600}},"amount_basis":"cooking_type_median:기타 21건"}
-    },
-    "F1085": {
-      "9": {"name":"물","servings":3,"amount":{"unit":"ml","fixed":{"min":600,"max":600}},"amount_basis":"cooking_type_median:기타 21건"}
-    },
-    "F1087": {
-      "10": {"name":"물","servings":3,"amount":{"unit":"ml","fixed":{"min":600,"max":600}},"amount_basis":"cooking_type_median:기타 21건"}
-    },
     "F1088": {
       "7": {"name":"참깨","servings":3,"amount":{"unit":"g","fixed":{"min":8,"max":8}},"amount_basis":"equivalent_name:9건"},
       "8": {"name":"소금","servings":3,"amount":{"unit":"g","fixed":{"min":8,"max":8}},"amount_basis":"cooking_type_median:기타 9건"}
     },
-    "F1090": {
-      "6": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":200,"max":200}},"amount_basis":"cooking_type_median:기타 21건"}
-    },
     "F2952": {
       "10": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":450,"max":450}},"amount_basis":"cooking_type_median:국 38건"}
     },
-    "F2953": {
-      "10": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":200,"max":200}},"amount_basis":"cooking_type_median:기타 21건"}
-    },
-    "F2955": {
-      "10": {"name":"물","servings":3,"amount":{"unit":"ml","fixed":{"min":600,"max":600}},"amount_basis":"cooking_type_median:기타 21건"}
-    },
     "F2958": {
-      "5": {"name":"물","servings":2,"amount":{"unit":"ml","fixed":{"min":100,"max":100}},"amount_basis":"cooking_type_median:구이 3건"},
       "6": {"name":"식용유","servings":2,"amount":{"unit":"ml","fixed":{"min":25,"max":25}},"amount_basis":"all_median:20건"}
     },
     "F2959": {
-      "10": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":200,"max":200}},"amount_basis":"cooking_type_median:기타 21건"},
       "11": {"name":"식용유","servings":1,"amount":{"unit":"ml","fixed":{"min":20,"max":20}},"amount_basis":"cooking_type_median:기타 8건"}
     },
     "F2960": {
@@ -2164,48 +2056,32 @@
       "7": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":450,"max":450}},"amount_basis":"cooking_type_median:국 38건"}
     },
     "F2964": {
-      "6": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":50,"max":50}},"amount_basis":"cooking_type_median:구이 3건"},
       "7": {"name":"식용유","servings":1,"amount":{"unit":"ml","fixed":{"min":15,"max":15}},"amount_basis":"all_median:20건"}
     },
     "F2967": {
       "7": {"name":"참기름","servings":1,"amount":{"unit":"ml","fixed":{"min":1,"max":1}},"amount_basis":"cooking_type_median:국 7건"},
       "8": {"name":"고춧가루","servings":1,"amount":{"unit":"g","fixed":{"min":4,"max":4}},"amount_basis":"cooking_type_median:국 12건"}
     },
-    "F2968": {
-      "11": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":200,"max":200}},"amount_basis":"cooking_type_median:기타 21건"}
-    },
     "F2969": {
       "9": {"name":"식용유","servings":1,"amount":{"unit":"ml","fixed":{"min":20,"max":20}},"amount_basis":"cooking_type_median:기타 8건"}
     },
     "F2970": {
-      "12": {"name":"식용유","servings":1,"amount":{"unit":"ml","fixed":{"min":20,"max":20}},"amount_basis":"cooking_type_median:기타 8건"},
-      "13": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":200,"max":200}},"amount_basis":"cooking_type_median:기타 21건"}
+      "12": {"name":"식용유","servings":1,"amount":{"unit":"ml","fixed":{"min":20,"max":20}},"amount_basis":"cooking_type_median:기타 8건"}
     },
     "F2972": {
       "19": {"name":"물","servings":2,"amount":{"unit":"ml","fixed":{"min":900,"max":900}},"amount_basis":"cooking_type_median:국 38건"}
-    },
-    "F2981": {
-      "10": {"name":"물","servings":2,"amount":{"unit":"ml","fixed":{"min":400,"max":400}},"amount_basis":"cooking_type_median:기타 21건"}
-    },
-    "F2984": {
-      "6": {"name":"물","servings":3,"amount":{"unit":"ml","fixed":{"min":600,"max":600}},"amount_basis":"cooking_type_median:기타 21건"}
     },
     "F2992": {
       "10": {"name":"식용유","servings":1,"amount":{"unit":"ml","fixed":{"min":15,"max":15}},"amount_basis":"all_median:20건"}
     },
     "F2995": {
-      "7": {"name":"물","servings":3,"amount":{"unit":"ml","fixed":{"min":600,"max":600}},"amount_basis":"cooking_type_median:기타 21건"},
       "8": {"name":"식용유","servings":3,"amount":{"unit":"ml","fixed":{"min":55,"max":55}},"amount_basis":"cooking_type_median:기타 8건"}
     },
     "F3001": {
       "12": {"name":"쌀뜨물","servings":1,"amount":{"unit":"ml","fixed":{"min":500,"max":500}},"amount_basis":"few_records_median:2건"}
     },
-    "F3002": {
-      "19": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":200,"max":200}},"amount_basis":"cooking_type_median:기타 21건"}
-    },
     "F3003": {
-      "9": {"name":"설탕","servings":1,"amount":{"unit":"g","fixed":{"min":4,"max":4}},"amount_basis":"cooking_type_median:기타 17건"},
-      "10": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":200,"max":200}},"amount_basis":"cooking_type_median:기타 21건"}
+      "9": {"name":"설탕","servings":1,"amount":{"unit":"g","fixed":{"min":4,"max":4}},"amount_basis":"cooking_type_median:기타 17건"}
     },
     "F3007": {
       "9": {"name":"물","servings":3,"amount":{"unit":"ml","fixed":{"min":1350,"max":1350}},"amount_basis":"cooking_type_median:국 38건"}
@@ -2213,12 +2089,10 @@
     "F3008": {
       "11": {"name":"소금","servings":3,"amount":{"unit":"g","fixed":{"min":8,"max":8}},"amount_basis":"cooking_type_median:기타 9건"},
       "12": {"name":"흰후추","servings":3,"amount":{"unit":"g","fixed":{"min":7,"max":7}},"amount_basis":"few_records_median:1건"},
-      "13": {"name":"물","servings":3,"amount":{"unit":"ml","fixed":{"min":600,"max":600}},"amount_basis":"cooking_type_median:기타 21건"},
       "14": {"name":"식용유","servings":3,"amount":{"unit":"ml","fixed":{"min":55,"max":55}},"amount_basis":"cooking_type_median:기타 8건"}
     },
     "F3017": {
-      "15": {"name":"소금","servings":3,"amount":{"unit":"g","fixed":{"min":8,"max":8}},"amount_basis":"cooking_type_median:기타 9건"},
-      "16": {"name":"물","servings":3,"amount":{"unit":"ml","fixed":{"min":600,"max":600}},"amount_basis":"cooking_type_median:기타 21건"}
+      "15": {"name":"소금","servings":3,"amount":{"unit":"g","fixed":{"min":8,"max":8}},"amount_basis":"cooking_type_median:기타 9건"}
     },
     "F3066": {
       "15": {"name":"들기름","servings":1,"amount":{"unit":"ml","fixed":{"min":4,"max":4}},"amount_basis":"same_use_median:참기름 39건"}
@@ -2235,49 +2109,21 @@
     "F3073": {
       "21": {"name":"새싹채소","servings":1,"amount":{"unit":"g","fixed":{"min":25,"max":25}},"amount_basis":"few_records_median:1건"}
     },
-    "F3080": {
-      "11": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":200,"max":200}},"amount_basis":"cooking_type_median:기타 21건"}
-    },
-    "F3081": {
-      "11": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":225,"max":225}},"amount_basis":"all_median:90건"}
-    },
     "F3083": {
       "20": {"name":"식용유","servings":1,"amount":{"unit":"ml","fixed":{"min":20,"max":20}},"amount_basis":"cooking_type_median:기타 8건"}
     },
     "F3084": {
       "12": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":200,"max":200}},"amount_basis":"cooking_type_median:기타 21건"}
     },
-    "F3085": {
-      "9": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":200,"max":200}},"amount_basis":"cooking_type_median:기타 21건"}
-    },
     "F3087": {
       "5": {"name":"콩기름","servings":1,"amount":{"unit":"ml","fixed":{"min":15,"max":15}},"amount_basis":"same_use_median:식용유 20건"},
       "6": {"name":"얼음","servings":1,"amount":{"unit":"g","fixed":{"min":65,"max":65}},"amount_basis":"catalog_median:1건"}
     },
-    "F3090": {
-      "6": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":50,"max":50}},"amount_basis":"cooking_type_median:구이 3건"}
-    },
-    "F3092": {
-      "12": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":50,"max":50}},"amount_basis":"cooking_type_median:구이 3건"}
-    },
     "F3094": {
       "7": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":225,"max":225}},"amount_basis":"all_median:90건"}
     },
-    "F3095": {
-      "6": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":225,"max":225}},"amount_basis":"all_median:90건"}
-    },
-    "F3097": {
-      "9": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":200,"max":200}},"amount_basis":"cooking_type_median:기타 21건"}
-    },
-    "F3099": {
-      "11": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":200,"max":200}},"amount_basis":"cooking_type_median:기타 21건"}
-    },
     "F3174": {
-      "5": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":200,"max":200}},"amount_basis":"cooking_type_median:기타 21건"},
       "6": {"name":"굵은 소금","servings":1,"amount":{"unit":"g","fixed":{"min":3,"max":3}},"amount_basis":"same_use_median:소금 27건"}
-    },
-    "F3180": {
-      "5": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":200,"max":200}},"amount_basis":"cooking_type_median:기타 21건"}
     },
     "F3207": {
       "9": {"name":"후춧가루","servings":3,"amount":{"unit":"g","fixed":{"min":5,"max":5}},"amount_basis":"all_median:18건"}
@@ -2307,9 +2153,6 @@
       "5": {"name":"청경채","servings":3,"amount":{"unit":"g","fixed":{"min":40,"max":40}},"amount_basis":"few_records_median:2건"},
       "6": {"name":"달걀지단","servings":3,"amount":{"unit":"g","fixed":{"min":30,"max":30}},"amount_basis":"few_records_median:1건"}
     },
-    "F3234": {
-      "13": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":200,"max":200}},"amount_basis":"cooking_type_median:기타 21건"}
-    },
     "F3239": {
       "3": {"name":"어린잎채소","servings":1,"amount":{"unit":"g","fixed":{"min":50,"max":50}},"amount_basis":"few_records_median:1건"}
     },
@@ -2324,8 +2167,7 @@
       "22": {"name":"식용유","servings":2,"amount":{"unit":"ml","fixed":{"min":25,"max":25}},"amount_basis":"all_median:20건"}
     },
     "F3267": {
-      "15": {"name":"식용유","servings":2,"amount":{"unit":"ml","fixed":{"min":25,"max":25}},"amount_basis":"all_median:20건"},
-      "16": {"name":"물","servings":2,"amount":{"unit":"ml","fixed":{"min":100,"max":100}},"amount_basis":"cooking_type_median:구이 3건"}
+      "15": {"name":"식용유","servings":2,"amount":{"unit":"ml","fixed":{"min":25,"max":25}},"amount_basis":"all_median:20건"}
     },
     "F3270": {
       "8": {"name":"바게트","servings":2,"amount":{"unit":"g","fixed":{"min":40,"max":40}},"amount_basis":"catalog_median:1건"}
@@ -2384,49 +2226,56 @@
     },
     "F3569": {
       "7": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":225,"max":225}},"amount_basis":"all_median:90건"}
-    },
-    "F3571": {
-      "13": {"name":"물","servings":3,"amount":{"unit":"ml","fixed":{"min":675,"max":675}},"amount_basis":"all_median:90건"}
-    },
-    "F3572": {
-      "12": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":50,"max":50}},"amount_basis":"cooking_type_median:구이 3건"}
-    },
-    "F3576": {
-      "20": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":50,"max":50}},"amount_basis":"cooking_type_median:구이 3건"}
-    },
-    "F3768": {
-      "20": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":200,"max":200}},"amount_basis":"cooking_type_median:기타 21건"}
-    },
-    "F3770": {
-      "18": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":200,"max":200}},"amount_basis":"cooking_type_median:기타 21건"}
     }
   },
+  "drops": {"M00004":[11],"M00113":[14],"M00035":[8],"M00114":[8],"M00395":[11],"M00425":[9],"M00489":[12],"M00495":[8],"M00138":[12],"M00408":[5],"M00269":[9],"M00336":[11],"M00467":[11],"M00348":[5],"M00190":[7],"F0127":[10],"F0216":[9],"F0226":[17],"F0237":[9],"F0238":[12],"F0375":[14],"F0454":[18],"F0468":[14],"F0492":[12],"F0495":[14],"F0509":[7],"F0537":[20],"F0541":[9],"F0566":[15],"F0600":[13],"F0617":[10],"F0618":[9],"F0641":[6],"F0836":[12],"F0839":[9],"F0941":[10],"F0969":[21],"F1065":[8],"F1080":[15],"F1084":[11],"F1085":[9],"F1087":[10],"F1090":[6],"F2958":[5],"F2964":[6],"F2968":[11],"F2981":[10],"F2984":[6],"F3002":[19],"F3003":[10],"F3017":[16],"F3080":[11],"F3092":[12],"F3095":[6],"F3097":[9],"F3180":[5],"F3234":[13],"F3267":[16],"F3571":[13],"F3576":[20],"F3768":[20],"F3770":[18]},
   "unresolved": [
+    {"combo_id":"M00108","menu":"부추전","row":6,"name":"물","reason":"반죽·양념에 넣는 물이라 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"M00337","menu":"계란찜","row":9,"name":"청정원맛선생","reason":"같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음"},
     {"combo_id":"F0078","menu":"깻잎향을 입힌 관자 샐러드","row":6,"name":"레시틴가루","reason":"원문 0.5에 계량 단위 없음"},
     {"combo_id":"F0442","menu":"황태탕수육","row":4,"name":"삼색분말","reason":"원문은 각 10g이며 한 행에 합산할 분말 종류가 특정되지 않음"},
     {"combo_id":"F0494","menu":"떡갈비통치미국수","row":25,"name":"소금물","reason":"같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음"},
+    {"combo_id":"F0554","menu":"겨자소스를 곁들인 새우롤과 전복샐러드","row":10,"name":"물","reason":"반죽·양념에 넣는 물이라 다른 요리의 물 양을 쓸 수 없음"},
+    {"combo_id":"F0631","menu":"소안심 야채 호박잎쌈","row":13,"name":"물","reason":"반죽·양념에 넣는 물이라 다른 요리의 물 양을 쓸 수 없음"},
+    {"combo_id":"F0645","menu":"겨자소스로 구운 산마샐러드","row":11,"name":"물","reason":"반죽·양념에 넣는 물이라 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F0750","menu":"콩비지완자탕","row":2,"name":"깍두기","reason":"원문 5에 계량 단위 없음"},
     {"combo_id":"F0788","menu":"버섯 리조또","row":5,"name":"다진 타임","reason":"원문 0.5에 계량 단위 없음"},
     {"combo_id":"F0795","menu":"감자 팬케익","row":8,"name":"베이킹 파우더","reason":"같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음"},
     {"combo_id":"F0795","menu":"감자 팬케익","row":12,"name":"체리","reason":"같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음"},
     {"combo_id":"F0795","menu":"감자 팬케익","row":14,"name":"청포도","reason":"같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음"},
+    {"combo_id":"F0804","menu":"모듬탕수","row":12,"name":"물","reason":"반죽·양념에 넣는 물이라 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F0805","menu":"새싹 비빔밥","row":15,"name":"래디쉬","reason":"같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음"},
     {"combo_id":"F0808","menu":"감자냉채","row":13,"name":"래디쉬","reason":"같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음"},
     {"combo_id":"F0819","menu":"수삼 냉채","row":9,"name":"유자","reason":"같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음"},
+    {"combo_id":"F0827","menu":"고추 장떡","row":7,"name":"물","reason":"반죽·양념에 넣는 물이라 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F0832","menu":"도토리묵 콩국","row":0,"name":"대두","reason":"같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음"},
     {"combo_id":"F0849","menu":"닭고기 바비큐","row":2,"name":"이탈리안 시즈닝","reason":"같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음"},
     {"combo_id":"F0859","menu":"양송이버섯과 포도주스를 가미한 등심구이","row":15,"name":"소고기육수","reason":"같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음"},
+    {"combo_id":"F0871","menu":"지중해 소스를 곁들인 도미스테이크","row":5,"name":"물","reason":"반죽·양념에 넣는 물이라 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F0876","menu":"금태찜","row":0,"name":"금태","reason":"같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음"},
     {"combo_id":"F0878","menu":"꽁치 양념구이","row":0,"name":"꽁치","reason":"같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음"},
     {"combo_id":"F0886","menu":"부추조개살 콩비지조림","row":0,"name":"조갯살","reason":"같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음"},
     {"combo_id":"F0888","menu":"연어냉채","row":4,"name":"래디쉬","reason":"같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음"},
+    {"combo_id":"F0891","menu":"칠리새우","row":14,"name":"물","reason":"반죽·양념에 넣는 물이라 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F0915","menu":"멜론스프","row":9,"name":"자두","reason":"같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음"},
     {"combo_id":"F0919","menu":"버섯 리조또","row":5,"name":"다진 타임","reason":"원문 0.5에 계량 단위 없음"},
     {"combo_id":"F0940","menu":"야채 과일 돌구이","row":4,"name":"된장소스","reason":"같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음"},
     {"combo_id":"F0940","menu":"야채 과일 돌구이","row":5,"name":"참깨소스","reason":"같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음"},
     {"combo_id":"F0979","menu":"중국식 바비큐 폭립","row":11,"name":"케이엔페퍼","reason":"같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음"},
     {"combo_id":"F0993","menu":"시금치 돼지고기 볶음","row":9,"name":"팔각","reason":"같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음"},
-    {"combo_id":"F3207","menu":"새우게살 파프리카롤","row":14,"name":"파프리카 피클","reason":"같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음"}
+    {"combo_id":"F1063","menu":"곤드레 밥버거","row":22,"name":"물","reason":"반죽·양념에 넣는 물이라 다른 요리의 물 양을 쓸 수 없음"},
+    {"combo_id":"F2953","menu":"제주도 빙떡, 귤간장소스","row":10,"name":"물","reason":"반죽·양념에 넣는 물이라 다른 요리의 물 양을 쓸 수 없음"},
+    {"combo_id":"F2955","menu":"함박스테이크&토마토카레소스","row":10,"name":"물","reason":"반죽·양념에 넣는 물이라 다른 요리의 물 양을 쓸 수 없음"},
+    {"combo_id":"F2959","menu":"소고기 가라아게, 칠리소스","row":10,"name":"물","reason":"반죽·양념에 넣는 물이라 다른 요리의 물 양을 쓸 수 없음"},
+    {"combo_id":"F2970","menu":"두부해물완자","row":13,"name":"물","reason":"반죽·양념에 넣는 물이라 다른 요리의 물 양을 쓸 수 없음"},
+    {"combo_id":"F2995","menu":"삼색 꽃 화전","row":7,"name":"물","reason":"반죽·양념에 넣는 물이라 다른 요리의 물 양을 쓸 수 없음"},
+    {"combo_id":"F3008","menu":"단호박 생선탕수, 키위소스","row":13,"name":"물","reason":"반죽·양념에 넣는 물이라 다른 요리의 물 양을 쓸 수 없음"},
+    {"combo_id":"F3081","menu":"매실입은가지닭볶음탕","row":11,"name":"물","reason":"반죽·양념에 넣는 물이라 다른 요리의 물 양을 쓸 수 없음"},
+    {"combo_id":"F3085","menu":"알록달록연근튀김","row":9,"name":"물","reason":"반죽·양념에 넣는 물이라 다른 요리의 물 양을 쓸 수 없음"},
+    {"combo_id":"F3090","menu":"바지락매생이전","row":6,"name":"물","reason":"반죽·양념에 넣는 물이라 다른 요리의 물 양을 쓸 수 없음"},
+    {"combo_id":"F3099","menu":"흑마늘견과류조림","row":11,"name":"물","reason":"반죽·양념에 넣는 물이라 다른 요리의 물 양을 쓸 수 없음"},
+    {"combo_id":"F3174","menu":"오이파프리카새콤무침","row":5,"name":"물","reason":"반죽·양념에 넣는 물이라 다른 요리의 물 양을 쓸 수 없음"},
+    {"combo_id":"F3207","menu":"새우게살 파프리카롤","row":14,"name":"파프리카 피클","reason":"같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음"},
+    {"combo_id":"F3572","menu":"참나물 매콤함박스테이크","row":12,"name":"물","reason":"반죽·양념에 넣는 물이라 다른 요리의 물 양을 쓸 수 없음"}
   ]
 }

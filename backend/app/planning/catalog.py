@@ -680,7 +680,8 @@ def attach_reviews(combos: list[dict[str, Any]], records: list[dict[str, Any]]) 
 
 def _apply_recipe_amounts(combos: list[dict[str, Any]]) -> None:
     # Keep imported source rows intact for the importer and the review hashes.
-    amounts = json.loads((DATA_DIR / "recipe_amounts.json").read_text("utf-8"))["amounts"]
+    data = json.loads((DATA_DIR / "recipe_amounts.json").read_text("utf-8"))
+    amounts = data["amounts"]
     for combo in combos:
         servings = sum(combo["servings_basis"].values())
         for index, row in enumerate(combo["ingredients"]):
@@ -694,6 +695,14 @@ def _apply_recipe_amounts(combos: list[dict[str, Any]]) -> None:
                 row.update(
                     amount=copy.deepcopy(patch["amount"]), amount_basis=patch["amount_basis"]
                 )
+        # Blanching water the steps already name is not an ingredient to measure.
+        drops = set(data["drops"].get(combo["combo_id"], ()))
+        if drops:
+            combo["ingredients"] = [
+                row
+                for index, row in enumerate(combo["ingredients"])
+                if index not in drops or row["amount"]["unit"] != "적당량"
+            ]
 
 
 def load_catalog(

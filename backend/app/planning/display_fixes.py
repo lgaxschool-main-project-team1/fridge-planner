@@ -201,27 +201,13 @@ HELD |= dict.fromkeys(
     """.split(),
     "원문에 주재료 양이 없음",
 )
-# Public recipes give no figure for these rows, under any name (#517: no 적당량 left on screen).
+# Rows no public recipe gives an amount for (#517: no 적당량 left on screen).
 HELD |= {
-    menu_id: f"원문과 공공 레시피 어디에도 {names} 양이 없음"
-    for menu_id, names in {
-        "M00337": "청정원맛선생",
-        "F0078": "레시틴가루",
-        "F0442": "삼색분말",
-        "F0494": "소금물",
-        "F0750": "깍두기",
-        "F0788": "다진 타임",
-        "F0795": "베이킹 파우더·체리·청포도",
-        "F0805": "래디쉬",
-        "F0808": "래디쉬",
-        "F0859": "소고기육수",
-        "F0886": "조갯살",
-        "F0915": "자두",
-        "F0940": "된장소스·참깨소스",
-        "F0979": "케이엔페퍼",
-        "F0993": "팔각",
-        "F3207": "파프리카 피클",
-    }.items()
+    row["combo_id"]: f"{row['name']}: {row['reason']}"
+    for row in json.loads(
+        (Path(__file__).parent / "data" / "recipe_amounts.json").read_text("utf-8")
+    )["unresolved"]
+    if row["combo_id"] not in HELD and row["combo_id"] not in DUPLICATES
 }
 HIDDEN = DUPLICATES.keys() | HELD.keys()
 

@@ -361,7 +361,7 @@ function targetServings(combo) {
   return combo.servings_basis.adults + combo.servings_basis.children;
 }
 
-const result = { amounts: {}, unresolved: [] };
+const result = { amounts: {}, drops: {}, unresolved: [] };
 const changes = [];
 for (const combo of [...seed, ...mafra, ...foodsafety]) {
   const id = combo.combo_id;
@@ -394,6 +394,26 @@ for (const combo of [...seed, ...mafra, ...foodsafety]) {
       continue;
     }
     const [value, basis, unit] = found;
+    // #517 review: water's use differs by dish, so a median only stands in for soup water.
+    const text = steps.map((step) => step.text).join(" ");
+    // #517 review: water's use differs by dish. A median stands in only for water eaten as
+    // broth or sauce; water the steps size themselves (데치기·불리기·밥물) is dropped, and
+    // water mixed into batter or dressing holds the menu.
+    if (waterLike.test(key) && /^(?:cooking_type|all|few_records)_median/.test(basis)
+      && !["국", "찌개", "찜", "조림"].includes(combo.cooking_type) && !/국물/.test(text)) {
+      const uses = text.split(/[.!?]/).filter((sentence) => /(?<!소금)물(?!기)/.test(sentence));
+      const mixed = (s) => /물(?:을|과|에)?\s*(?:넣|섞|풀|타|부어|붓)/.test(s)
+        && /반죽|식초|단촛물|양념|소스|드레싱|가루/.test(s);
+      if (uses.some(mixed)) {
+        result.unresolved.push({
+          combo_id: id, menu: combo.name, row: index, name: row.name,
+          reason: "반죽·양념에 넣는 물이라 다른 요리의 물 양을 쓸 수 없음",
+        });
+      } else {
+        (result.drops[id] ??= []).push(index);
+      }
+      continue;
+    }
     const increment = value < 1 ? 0.5 : value < 10 ? 1 : 5;
     const rounded = Math.max(increment, Math.round(value / increment) * increment);
     const amount = { unit: unit ?? unitFor(key), fixed: { min: rounded, max: rounded } };
@@ -422,7 +442,7 @@ if (process.argv.includes("--check")) {
   const unresolved = result.unresolved.map((row) => `    ${JSON.stringify(row)}`);
   writeFileSync(
     output,
-    `{\n  "amounts": {\n${menus.join(",\n")}\n  },\n  "unresolved": [\n`
+    `{\n  "amounts": {\n${menus.join(",\n")}\n  },\n  "drops": ${JSON.stringify(result.drops)},\n  "unresolved": [\n`
       + `${unresolved.join(",\n")}\n  ]\n}\n`,
   );
 }

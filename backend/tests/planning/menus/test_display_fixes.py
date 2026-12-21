@@ -2,6 +2,7 @@
 
 import json
 from collections import Counter
+from pathlib import Path
 
 import pytest
 from conftest import base_conditions
@@ -25,6 +26,11 @@ STATUSES = ("candidate", "testing", "verified")
 @pytest.fixture(scope="module")
 def catalog():
     return load_catalog(include_imported=True)
+
+
+DROPS = json.loads(
+    (Path(__file__).parents[3] / "app/planning/data/recipe_amounts.json").read_text("utf-8")
+)["drops"]
 
 
 def _reviewed(catalog, **kwargs):
@@ -95,7 +101,11 @@ def test_every_repair_shows_in_the_menu_and_loses_no_allergen(catalog):
         rows, key = menu["ingredients"], repair["combo_id"]
         assert repair["why"] and repair["evidence"], key
         assert not {r["name"] for r in rows} & set(repair.get("drop", [])), key
-        assert {a["name"] for a in repair.get("add", [])} <= {r["name"] for r in rows}, key
+        # #517: blanching water the steps size themselves is dropped after the repair.
+        dropped = {"물"} if key in DROPS else set()
+        assert {a["name"] for a in repair.get("add", [])} <= {r["name"] for r in rows} | dropped, (
+            key
+        )
         for fix in repair.get("steps", []):
             fixed = catalog.get(key, fix["version"])
             scope = (

@@ -192,9 +192,13 @@ def test_reviewed_menus_are_listed_for_any_household(full):
 
 def test_review_does_not_change_recommendations(seed, full):
     # Recommendations still use cooked (verified) menus only.
-    assert R3MenuTools(full).rank_menus(base_conditions()) == R3MenuTools(seed).rank_menus(
-        base_conditions()
-    )
+    # #517: imported menus held for missing amounts may be looked at and turned down on the
+    # way, so only what reaches the parent is compared.
+    full_rank = R3MenuTools(full).rank_menus(base_conditions())
+    seed_rank = R3MenuTools(seed).rank_menus(base_conditions())
+    assert {k: v for k, v in full_rank.items() if k != "rejected"} == {
+        k: v for k, v in seed_rank.items() if k != "rejected"
+    }
 
 
 def test_ai_records_are_not_human_reviews():

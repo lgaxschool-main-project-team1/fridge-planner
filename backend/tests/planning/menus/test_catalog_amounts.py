@@ -15,7 +15,9 @@ def test_catalog_amounts_match_the_generated_data(monkeypatch):
     basis_pattern = schema["properties"]["ingredients"]["items"]["properties"]["amount_basis"]
     unresolved, applied = set(), set()
     for combo in catalog.combos:
-        for index, row in enumerate(combo["ingredients"]):
+        drops = set(data["drops"].get(combo["combo_id"], ()))
+        kept = [i for i in range(len(combo["ingredients"]) + len(drops)) if i not in drops]
+        for index, row in zip(kept, combo["ingredients"], strict=False):
             key = (combo["combo_id"], index)
             if row["amount"]["unit"] == "적당량":
                 unresolved.add(key)
