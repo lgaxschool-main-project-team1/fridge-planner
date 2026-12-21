@@ -733,7 +733,9 @@ _POLITE = (
     ("넣는다.", "넣어요."),
     ("맞춘다.", "맞춰요."),
     ("마무리한다.", "마무리해요."),
+    ("한다.", "해요."),
     ("쓴다.", "써요."),
+    ("뿌린다.", "뿌려요."),
 )
 
 
@@ -792,26 +794,72 @@ def _explain_unmeasured(combos: list[dict[str, Any]]) -> None:
             )
             add(scope, step, oils, "기름은 {names}{eul} 쓴다.")
         finish = [n for n in missing if n not in oils]
-        season = [n for n in finish if not re.search("참기름|깨", n)]
-        garnish = [n for n in finish if n not in season]
-        seasoned = next(
-            ((c, s) for c, s in scoped if re.search(r"간하|간을|간\s*맞|간이", s["text"])), None
-        )
-        sauce = next(((c, s) for c, s in scoped if c == "common" and "양념" in s["text"]), None)
-        if season and seasoned:
-            add(*seasoned, season, "{names}{ro}도 간한다.")
-            season = []
-        elif sauce and finish:
-            add(*sauce, finish, "양념에는 {names}도 함께 넣는다.")
-            continue
+        pepper = [n for n in finish if "후추" in n or "후춧" in n]
+        salt = [n for n in finish if n not in pepper and not re.search("참기름|깨", n)]
+        garnish = [n for n in finish if n not in pepper and n not in salt]
+        adult_pepper = pepper if "child" in combo["finishes"] else []
+        if adult_pepper:  # 아이 몫 gets no pepper: only the adult finish says it, last.
+            finish = [n for n in finish if n not in pepper]
+            pepper = []
+        done: set[tuple[int, str]] = set()
+
+        def once(scope: str, step: dict[str, Any], names: list[str], template: str) -> None:
+            if (id(step), template) not in done:
+                done.add((id(step), template))
+                add(scope, step, names, template)
+
+        # Each 몫 reads the shared steps plus its own, so each gets its own note.
         tracks = [(scope, rows) for scope, rows in combo["finishes"].items() if rows] or [
-            ("common", combo["common_steps"])
+            ("common", [])
         ]
-        for scope, rows in tracks:
-            if season:
-                add(scope, rows[-1], season, "{names}{ro} 간을 맞춘다.")
+        cooks = re.compile("볶|굽|구워|구운|섞|버무|무치|무쳐|조려|조린|졸|찌|쪄|부쳐|지져|비벼|끓")
+        for track, rows in tracks if finish else []:
+            view = [("common", s) for s in combo["common_steps"]] + [(track, s) for s in rows]
+            seasoned = next(
+                ((c, s) for c, s in view if re.search(r"간하|간해|간을|간\s*맞", s["text"])), None
+            )
+            sauce = next(((c, s) for c, s in view if re.search("양념(?!된)", s["text"])), None)
+            if sauce and not seasoned:
+                once(*sauce, finish, "양념에는 {names}도 함께 넣는다.")
+                continue
+            left_salt, left_pepper = salt, pepper
+            if seasoned:
+                named = re.search(r"\S+(?:으로|로)\s*(?:간하|간을|간\s*맞)", seasoned[1]["text"])
+                if salt:
+                    once(
+                        *seasoned,
+                        salt,
+                        "{names}{ro}도 간한다." if named else "간은 {names}{ro} 한다.",
+                    )
+                if pepper:
+                    once(*seasoned, pepper, "{names}도 조금 넣는다.")
+                left_salt = left_pepper = []
+            last = view[-1]
+            cooking = next(((c, s) for c, s in reversed(view) if cooks.search(s["text"])), last)
+            if left_salt:
+                baked = (
+                    re.search("굽|구워|오븐|지져|부쳐", cooking[1]["text"])
+                    and "끓" not in cooking[1]["text"]
+                )
+                once(
+                    *cooking,
+                    left_salt,
+                    "굽기 전에 {names}{ro} 간한다." if baked else "{names}{ro} 간을 맞춘다.",
+                )
+            if left_pepper:
+                once(*last, left_pepper, "{names}{eul} 조금 뿌린다.")
             if garnish:
-                add(scope, rows[-1], garnish, "{names}{eul} 조금 넣어 마무리한다.")
+                once(*last, garnish, "{names}{eul} 조금 뿌려 마무리한다.")
+        if adult_pepper:
+            adult = combo["finishes"].get("adult") or combo["common_steps"]
+            add(
+                "adult" if combo["finishes"].get("adult") else "common",
+                adult[-1],
+                adult_pepper,
+                "{names}{eul} 조금 뿌린다."
+                if combo["finishes"].get("adult")
+                else "어른 몫에는 {names}{eul} 조금 뿌린다.",
+            )
 
 
 def load_catalog(

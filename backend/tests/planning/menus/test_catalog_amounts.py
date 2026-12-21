@@ -114,3 +114,19 @@ def test_every_name_only_row_is_explained_in_the_steps(monkeypatch):
             if row["amount"].get("unit") == "적당량" and not _mentioned(row["name"], text)
         ]
     assert missing == []
+
+
+def test_the_added_pepper_note_never_reaches_the_child_share(monkeypatch):
+    monkeypatch.setenv("ONEEAT_DINNER_REVIEWED_MENUS", "on")
+    leaks = []
+    for combo in load_dinner_catalog().combos:
+        has_child = "child" in combo["finishes"]
+        scoped = [("common", s) for s in combo["common_steps"]] + [
+            (scope, s) for scope, rows in combo["finishes"].items() for s in rows
+        ]
+        for scope, step in scoped:
+            note = step["text"][len(step.get("source_text", step["text"])) :]
+            shared = scope == "common" and has_child and "어른 몫에는" not in note
+            if ("후추" in note or "후춧" in note) and (scope == "child" or shared):
+                leaks.append((combo["combo_id"], scope, step["no"]))
+    assert leaks == []
