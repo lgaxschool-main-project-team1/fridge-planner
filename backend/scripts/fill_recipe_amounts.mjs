@@ -23,6 +23,72 @@ const aliases = {
   브로컬리: "브로콜리", 케찹: "케첩", 녹말: "녹말가루", 전분: "녹말가루",
 };
 const ingredientKey = (name) => aliases[compact(name)] ?? compact(name);
+// These names share an ingredient, without merging different oils or pepper colors.
+const equivalentNames = [
+  ["후춧가루", "통후추", "후추가루", "검은후추", "검은후춧가루", "흑후추", "흑후춧가루"],
+  ["백후춧가루", "흰후추", "흰후춧가루", "흰후추가루", "백후추가루"],
+  ["참깨", "통깨", "볶은참깨", "볶은통깨"],
+  ["쪽파", "실파", "다진쪽파", "다진실파"],
+  ["양지머리", "쇠고기양지", "소고기양지", "쇠고기양지머리"],
+  ["달걀지단", "계란지단"],
+  ["가쓰오부시", "가츠오부시", "가다랑어포"],
+  ["토마토케첩", "케첩", "케찹", "토마토케찹"],
+  ["래디쉬", "래디시", "래디쉬(적환무)", "적환무"],
+  ["컬리플라워", "콜리플라워", "컬리플라워(꽃양배추)", "꽃양배추"],
+  ["그린빈", "그린빈스", "껍질콩"],
+  ["파마산치즈가루", "파마산가루", "파르메산치즈가루", "간파르메산치즈", "간파마산치즈"],
+  ["감자전분", "감자전분가루", "감자녹말", "감자녹말가루"],
+  ["카레가루", "커리파우더", "카레분말"],
+  ["파슬리가루", "파슬리분말"],
+  ["마늘가루", "마늘분말"],
+  ["파프리카가루", "파프리카분말"],
+  ["물녹말", "물전분", "녹말물", "전분물"],
+  ["다시마육수", "다시마국물"],
+  ["다진소고기", "다진쇠고기", "소고기다짐육", "쇠고기다짐육", "쇠고기다진것", "쇠고기갈은것"],
+  ["다진돼지고기", "돼지고기다짐육"],
+  ["셀러리", "샐러리"],
+  ["실고추", "고추실"],
+  ["흑임자", "검은깨", "검정깨"],
+  ["들기름", "들깨기름"],
+  ["포도씨유", "포도씨기름"],
+  ["콩기름", "대두유"],
+  ["정종", "청주"],
+  ["생크림", "생크림(무가당)", "무가당생크림"],
+  ["밥", "쌀밥", "흰쌀밥", "흰밥"],
+  ["새싹채소", "새싹야채", "새싹"],
+  ["알배추", "알배기배추", "알배기"],
+  ["청경채", "청경채잎"],
+  ["통마늘", "마늘", "깐마늘"],
+  ["와사비", "와사미", "고추냉이갠것"],
+  ["타임", "다진타임", "타임다진것"],
+  ["레몬껍질", "다진레몬껍질", "레몬제스트"],
+  ["말린바질", "건바질", "바질마른것"],
+  ["달걀흰자", "계란흰자", "흰자"],
+  ["크래미", "크래비"],
+  ["미나리잎", "미나리잎장식"],
+  ["수삼", "생인삼"],
+  ["파슬리", "다진파슬리", "파슬리다진것"],
+  ["계피가루", "계핏가루", "계피분말"],
+  ["고추기름", "고추씨기름", "고추오일"],
+  ["케이엔페퍼", "카이엔페퍼"],
+  ["건멸치", "마른멸치"],
+  ["화이트와인", "백포도주"],
+];
+// Same culinary use, different product: amounts follow the everyday ingredient.
+const sameUse = {
+  콩기름: "식용유", 포도씨유: "식용유", 들기름: "참기름",
+  맛소금: "소금", 죽염: "소금", 굵은소금: "소금",
+  피망: "파프리카", 홍피망: "파프리카", 홍파프리카: "파프리카", 노랑파프리카: "파프리카",
+  상추: "양상추", 치커리: "양상추", 케일: "양상추", 앤다이브: "양상추", 샐러드채소: "양상추",
+  그린샐러드: "양상추", 무순: "새싹채소", 배추잎: "배추", 얼갈이배추: "배추", 호박잎: "깻잎",
+  버섯: "느타리버섯", 불린표고버섯: "표고버섯", 고추: "풋고추", 돼지호박: "애호박",
+  패주: "관자", 조갯살: "바지락살", 소라살: "골뱅이", 통조림골뱅이: "골뱅이",
+  요리술: "맛술", 화이트와인: "맛술", 생강청: "설탕", 설탕기호에따라: "설탕",
+  파마산치즈: "파마산치즈가루", 파르메산치즈가루: "파마산치즈가루",
+};
+const equivalentKeys = new Map(equivalentNames.flatMap(
+  (names) => names.map((name) => [ingredientKey(name), [...new Set(names.map(ingredientKey))]]),
+));
 const waterLike = /^(?:물|끓는물|냉수|온수|미지근한물|쌀뜨물)$|육수$/;
 const liquid = /(?:기름|오일|식용유|올리브유|포도씨유|카놀라유|대두유|채종유|해바라기씨유|옥수수유|우유|두유|생크림|간장|식초|액젓|국물|주스|즙|맛술|청주|미림|정종|와인|매실액|매실청|시럽|올리고당|물엿|꿀)$/;
 const unitFor = (name) => waterLike.test(name) || liquid.test(name) ? "ml" : "g";
@@ -76,10 +142,10 @@ function exactQuoteAmount(quote, name) {
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const namePattern = (name) => [...name].map(escapeRegex).join("\\s*");
 
-function stepAmount(steps, rowName, comboId) {
+function stepAmount(steps, rowName, comboId, extraNames = []) {
   const key = ingredientKey(rowName);
   const names = Object.keys(aliases).filter((name) => aliases[name] === key);
-  const ingredient = `(?:${[...new Set([compact(rowName), key, ...names])].map(namePattern).join("|")})`;
+  const ingredient = `(?:${[...new Set([compact(rowName), key, ...names, ...extraNames])].map(namePattern).join("|")})`;
   const patterns = [
     `(?<![가-힣A-Za-z])${ingredient}(?:을|를|은|는)?\\s*[:(]?\\s*`
       + `(?:약\\s*|(?:약간|조금|적당량)\\s*\\(\\s*)?${quantityPattern}`
@@ -221,6 +287,66 @@ function evidence(combo, name, steps, servings, allowDirect) {
   return null;
 }
 
+function additionalEvidence(combo, name, servings) {
+  const key = ingredientKey(name);
+  const keys = equivalentKeys.get(key) ?? [key];
+  const byRecipe = new Map();
+  for (const variant of keys) {
+    if (unitFor(variant) !== unitFor(key)) continue;
+    for (const row of samples.get(variant) ?? []) {
+      if (row.id === combo.combo_id) continue;
+      const previous = byRecipe.get(row.id);
+      byRecipe.set(row.id, previous ? { ...row, value: previous.value + row.value } : row);
+    }
+  }
+  const all = [...byRecipe.values()];
+  const same = all.filter((row) => row.dish === compact(combo.name));
+  const type = all.filter((row) => row.type === combo.cooking_type);
+  const equivalent = same.length ? same : type.length >= 3 ? type : all.length >= 5 ? all : [];
+  if (equivalent.length) {
+    return [median(equivalent) * servings, `equivalent_name:${equivalent.length}건`];
+  }
+  if (all.length) {
+    return [median(all) * servings, `few_records_median:${all.length}건`];
+  }
+  // No public figure under any name: borrow the ingredient used the same way (same unit only).
+  const use = sameUse[compact(name)];
+  const used = use && unitFor(use) === unitFor(key)
+    ? (samples.get(ingredientKey(use)) ?? []).filter((row) => row.id !== combo.combo_id)
+    : [];
+  if (used.length) return [median(used) * servings, `same_use_median:${use} ${used.length}건`];
+  return null;
+}
+
+function sourceStepEvidence(combo, name, rows) {
+  const key = ingredientKey(name);
+  const keys = equivalentKeys.get(key) ?? [key];
+  if (rows.filter((row) => keys.includes(ingredientKey(row.name))).length !== 1) return null;
+  const draft = draftById.get(combo.combo_id);
+  const steps = draft?.steps ?? (combo.combo_id.startsWith("M") ? combo.common_steps : []);
+  const found = stepAmount(steps, name, combo.combo_id, keys);
+  if (!found) return null;
+  const [amount, step] = found;
+  return [amount, `source_step:${sourceId(combo.combo_id)} 조리 ${step}단계`];
+}
+
+const unresolvedReasons = {
+  "F0038/표고버섯 기둥": "원문에서 육수에 쓴 표고버섯 기둥을 건지는 단계이며 별도 중량 없음",
+  "F0078/레시틴가루": "원문 0.5에 계량 단위 없음",
+  "F0376/대파뿌리": "채소국물 총량만 있고 대파뿌리 분량 없음",
+  "F0442/삼색분말": "원문은 각 10g이며 한 행에 합산할 분말 종류가 특정되지 않음",
+  "F0683/콩기름": "원문 4g을 ml로 환산할 기존 근거 없음",
+  "F0749/누룽지": "원문 50에 계량 단위 없음",
+  "F0749/파래김": "원문 0.5에 계량 단위 없음",
+  "F0750/깍두기": "원문 5에 계량 단위 없음",
+  "F0750/건멸치": "원문 2.5에 계량 단위 없음",
+  "F0788/다진 타임": "원문 0.5에 계량 단위 없음",
+  "F0919/다진 타임": "원문 0.5에 계량 단위 없음",
+  "F3087/콩기름": "원문 5g을 ml로 환산할 기존 근거 없음",
+  "F3299/크래미": "원문 2줄을 g으로 환산할 기존 근거 없음",
+  "F3568/스파게티면(건면)(5g)": "원문 재료표 5g이 메뉴명과 조리 단계에 부합하지 않음",
+};
+
 function effectiveRows(combo, repair) {
   const rows = combo.ingredients.map((row) => ({ ...row }));
   for (const fix of repair?.amounts ?? []) rows[fix.row].amount = fix.amount;
@@ -251,9 +377,15 @@ for (const combo of [...seed, ...mafra, ...foodsafety]) {
     if (row.amount.unit !== "적당량") continue;
     const key = ingredientKey(row.name);
     const allowDirect = rows.filter((other) => ingredientKey(other.name) === key).length === 1;
-    const found = evidence(combo, row.name, steps, servings, allowDirect);
+    const found = evidence(combo, row.name, steps, servings, allowDirect)
+      ?? additionalEvidence(combo, row.name, servings)
+      ?? sourceStepEvidence(combo, row.name, rows);
     if (!found) {
-      result.unresolved.push({ combo_id: id, menu: combo.name, row: index, name: row.name });
+      result.unresolved.push({
+        combo_id: id, menu: combo.name, row: index, name: row.name,
+        reason: unresolvedReasons[`${id}/${row.name}`]
+          ?? "같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음",
+      });
       continue;
     }
     const [value, basis] = found;
