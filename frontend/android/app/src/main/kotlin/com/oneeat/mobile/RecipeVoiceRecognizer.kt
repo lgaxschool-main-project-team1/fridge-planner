@@ -24,9 +24,12 @@ internal class RecipeVoiceRecognizer(
     private var waitingForPermissionFocus = false
     private var recognitionResult: MethodChannel.Result? = null
     private var recognizer: SpeechRecognizer? = null
-    private val timeout = Runnable { stop() }
+    // 듣는 시간이 다 되어도 이미 들은 말이 있으면 버리지 않고 돌려준다.
+    private val timeout = Runnable { recognitionResult?.let { finish(it, heard) } }
     private var heard: String? = null
     private val navigate = Runnable { recognitionResult?.let { finish(it, heard) } }
+    // iOS와 같게: 새 글자가 0.9초 동안 없으면 말이 끝난 것으로 보고 바로 돌려준다.
+    private val silence = Runnable { recognitionResult?.let { finish(it, heard) } }
     private val focusTimeout = Runnable { finishPermission("busy") }
 
     init {
@@ -103,22 +106,22 @@ internal class RecipeVoiceRecognizer(
         }
 
         try {
-            val service = SpeechRecognizer.createOnDeviceSpeechRecognizer(activity)
-            recognizer = service
+            // 인식기를 매번 새로 만들면 준비하는 동안 한 말이 빠진다. 한 번 만든 인식기를 다시 쓴다.
+            val service = recognizer ?: SpeechRecognizer.createOnDeviceSpeechRecognizer(activity).also { recognizer = it }
             recognitionResult = result
             heard = null
             service.setRecognitionListener(object : RecognitionListener {
                 override fun onResults(results: Bundle?) {
                     val command = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-                    finish(result, command)
+                    finish(result, command ?: heard)
                 }
 
                 override fun onError(error: Int) {
                     when (error) {
-                        SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> finish(result)
+                        SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> finish(result, heard)
                         SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE,
-                        SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED -> finish(result, error = "unavailable")
-                        else -> finish(result, error = "recognition_failed")
+                        SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED -> finish(result, error = "unavailable", reset = true)
+                        else -> finish(result, error = "recognition_failed", reset = true)
                     }
                 }
 
@@ -128,7 +131,7 @@ internal class RecipeVoiceRecognizer(
                 override fun onBufferReceived(buffer: ByteArray?) = Unit
                 override fun onEndOfSpeech() = Unit
                 // 앱이 읽는 동안에는 스피커 소리 때문에 말이 끝난 것을 늦게 알아챈다.
-                // 중간 결과에 멈춤 말이 들리면 바로, 다음·이전이 들리면 1초 뒤(뒤따르는 '읽어줘'까지) 돌려준다.
+                // 중간 결과에 멈춤 말이 들리면 바로, 다음·이전이 들리면 0.6초 뒤(뒤따르는 '읽어줘'까지) 돌려준다.
                 override fun onPartialResults(partialResults: Bundle?) {
                     val text = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: return
                     if (recognitionResult !== result) return
@@ -136,9 +139,12 @@ internal class RecipeVoiceRecognizer(
                     heard = text
                     if (STOP.containsMatchIn(text)) {
                         finish(result, text)
+                        return
                     } else if (first && NAVIGATE.containsMatchIn(text)) {
-                        mainThread.postDelayed(navigate, 1_000L)
+                        mainThread.postDelayed(navigate, 600L)
                     }
+                    mainThread.removeCallbacks(silence)
+                    mainThread.postDelayed(silence, 900L)
                 }
                 override fun onEvent(eventType: Int, params: Bundle?) = Unit
             })
@@ -147,6 +153,9 @@ internal class RecipeVoiceRecognizer(
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ko-KR")
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                // 짧은 명령이므로 말이 끝난 뒤 기다리는 시간을 줄인다(기기가 지원하지 않으면 무시된다).
+                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 700L)
+                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 500L)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS,
                         arrayListOf("다음", "이전", "멈춰", "다시", "다시 읽어줘").apply {
@@ -154,12 +163,14 @@ internal class RecipeVoiceRecognizer(
                         })
                 }
             }
-            mainThread.postDelayed(timeout, 8_000L)
+            mainThread.postDelayed(timeout, 10_000L)
             service.startListening(intent)
         } catch (_: RuntimeException) {
             if (recognitionResult === result) {
-                finish(result, error = "unavailable")
+                finish(result, error = "unavailable", reset = true)
             } else {
+                recognizer?.destroy()
+                recognizer = null
                 result.error("unavailable", null, null)
             }
         }
@@ -172,18 +183,31 @@ internal class RecipeVoiceRecognizer(
         recognitionResult?.let { finish(it) }
     }
 
-    private fun finish(result: MethodChannel.Result, command: String? = null, error: String? = null) {
+    private fun finish(
+        result: MethodChannel.Result,
+        command: String? = null,
+        error: String? = null,
+        reset: Boolean = false,
+    ) {
         if (recognitionResult !== result) return
         recognitionResult = null
         mainThread.removeCallbacks(timeout)
         mainThread.removeCallbacks(navigate)
-        recognizer?.destroy()
-        recognizer = null
+        mainThread.removeCallbacks(silence)
+        // 정상 종료는 듣기만 멈추고 인식기는 남겨 다음 듣기를 바로 시작한다. 오류가 나면 새로 만든다.
+        if (reset) {
+            recognizer?.destroy()
+            recognizer = null
+        } else {
+            recognizer?.cancel()
+        }
         if (error == null) result.success(command) else result.error(error, null, null)
     }
 
     fun close() {
         stop()
+        recognizer?.destroy()
+        recognizer = null
         finishPermission("cancelled")
         channel.setMethodCallHandler(null)
     }
