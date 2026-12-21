@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -27,6 +28,9 @@ class _Server {
     this.changedMeanwhile = false,
     this.saveGate,
     this.searchGates = const {},
+    this.savedNames = const {},
+    this.excluded = const {},
+    this.unavailableIndices = const [0],
   });
   final List<Map<String, Object?>> menus;
   List<String> saved;
@@ -38,13 +42,18 @@ class _Server {
   final bool changedMeanwhile;
   final Future<void>? saveGate;
   final Map<String, Future<void>> searchGates;
+  final Map<String, String> savedNames;
+  final Set<String> excluded;
+  final List<int> unavailableIndices;
   final puts = <Map<String, dynamic>>[];
   final listQueries = <Map<String, String>>[];
 
   Future<http.Response> handle(http.Request r) async {
     final path = r.url.path;
     if (path.endsWith('/favorite-menus') && r.method == 'GET') {
-      return _json({'version': version, 'menu_ids': saved});
+      return _json({'version': version, 'menu_ids': saved,
+        if (r.url.queryParameters['include_names'] == 'true') 'menu_names': savedNames,
+      });
     }
     if (path.endsWith('/favorite-menus') && r.method == 'PUT') {
       final body = jsonDecode(r.body) as Map<String, dynamic>;
@@ -56,7 +65,9 @@ class _Server {
           saved = ['m2'];
           version += 1;
         }
-        return _json({'error': {'code': 'FAVORITE_MENU_UNAVAILABLE', 'message': '검수된 메뉴를 다시 선택해 주세요.'}}, 422);
+        return _json({'error': {'code': 'FAVORITE_MENU_UNAVAILABLE', 'message': '검수된 메뉴를 다시 선택해 주세요.',
+          'fields': [for (final index in unavailableIndices) {'loc': ['body','menu_ids',index], 'type': 'favorite_menu_unavailable'}],
+        }}, 422);
       }
       if (conflictOnce) {
         conflictOnce = false;
@@ -74,7 +85,7 @@ class _Server {
       if (searchGates[q['q']] case final wait?) await wait;
       var items = [
         for (final m in menus)
-          if ((q['q'] ?? '').isEmpty || '${m['name']}'.contains(q['q']!)) {...m, 'favorite': saved.contains(m['menu_id'])},
+          if (!excluded.contains(m['menu_id']) && ((q['q'] ?? '').isEmpty || '${m['name']}'.contains(q['q']!))) {...m, 'favorite': saved.contains(m['menu_id'])},
       ];
       if (q['favorite_only'] == 'true') items = [for (final m in items) if (m['favorite'] == true) m];
       final offset = int.parse(q['offset'] ?? '0');
@@ -96,9 +107,10 @@ Future<OneEatApi> _api(_Server server) async {
 }
 
 /// 화면을 띄우고 닫힐 때 돌려준 값을 받는다.
-Future<List<bool?>> _open(WidgetTester tester, FavoriteMenuSource source, {bool firstRun = false}) async {
+Future<List<bool?>> _open(WidgetTester tester, FavoriteMenuSource source, {bool firstRun = false, double textScale = 1}) async {
   final popped = <bool?>[];
   await tester.pumpWidget(MaterialApp(
+    builder: (context,child)=>MediaQuery(data:MediaQuery.of(context).copyWith(textScaler:TextScaler.linear(textScale)),child:child!),
     home: Builder(
       builder: (context) => Scaffold(
         body: Center(
@@ -123,6 +135,105 @@ Future<void> _drain(WidgetTester tester) async {
 }
 
 void main() {
+  for (final size in [const Size(320,568),const Size(360,640)]) {
+    for (final scale in [1.0,1.5,2.0]) {
+      testWidgets('작은 화면 ${size.width}·글자 $scale: 제외 단골 이름과 삭제·저장 버튼 접근', (tester) async {
+        tester.view.physicalSize=size;
+        tester.view.devicePixelRatio=1;
+        addTearDown(tester.view.reset);
+        final server=_Server(saved:['m1'],version:2,savedNames:{'m1':'새우 채소볶음'},excluded:{'m1'});
+        final popped=await _open(tester,LiveFavoriteMenus(await _api(server),'home'),textScale:scale);
+        expect(tester.takeException(),isNull);
+        final title=tester.renderObject<RenderParagraph>(find.text('우리 집 단골 메뉴'));
+        expect(title.didExceedMaxLines,isFalse);
+        final chip=find.byTooltip('새우 채소볶음 빼기');
+        await tester.scrollUntilVisible(chip,150,scrollable:find.byWidgetPredicate((w)=>w is Scrollable && w.axisDirection==AxisDirection.down).first);
+        await tester.pump();
+        expect(find.widgetWithText(InputChip,'새우 채소볶음'),findsOneWidget);
+        expect(tester.takeException(),isNull);
+        await tester.tap(chip);
+        await tester.pump();
+        await tester.tap(find.text('저장하기'));
+        await tester.pumpAndSettle();
+        expect(popped,[true]);
+        expect(server.puts.single['menu_ids'],isEmpty);
+        await _drain(tester);
+      });
+    }
+  }
+
+  testWidgets('현재 가족 조건에서 빠진 단골도 이름으로 구별하고 추천 후보에는 되살리지 않는다', (tester) async {
+    final server = _Server(
+      menus: [_menu('m1', '새우볶음'), _menu('m2', '두부조림'), _menu('m3', '달걀말이')],
+      saved: ['m1', 'm3'], version: 4,
+      savedNames: {'m1':'새우볶음','m3':'달걀말이'}, excluded: {'m1','m3'},
+    );
+    await _open(tester, LiveFavoriteMenus(await _api(server), 'home'));
+    for (final name in ['새우볶음','달걀말이']) {
+      expect(find.widgetWithText(InputChip, name), findsOneWidget);
+      expect(find.widgetWithText(FilterChip, name), findsNothing);
+    }
+    expect(find.text('현재 추천 목록에 없어요'), findsNWidgets(2));
+    expect(find.text('메뉴 정보 확인 중'), findsNothing);
+    await tester.tap(find.byTooltip('새우볶음 빼기'));
+    await tester.pump();
+    await tester.tap(find.text('저장하기'));
+    await tester.pumpAndSettle();
+    expect(server.puts.single, {'expected_version':4,'menu_ids':['m3']});
+    await _drain(tester);
+  });
+
+  testWidgets('이름 정보를 주지 않는 구 서버에서도 알 수 없는 단골을 구별해 삭제한다', (tester) async {
+    final server = _Server(saved:['old1','old2'],version:3);
+    await _open(tester, LiveFavoriteMenus(await _api(server), 'home'));
+    expect(find.text('이름 확인 불가 단골 1'), findsOneWidget);
+    expect(find.text('이름 확인 불가 단골 2'), findsOneWidget);
+    expect(find.text('메뉴 정보 확인 중'), findsNothing);
+    await tester.tap(find.byTooltip('이름 확인 불가 단골 1 빼기'));
+    await tester.pump();
+    await tester.tap(find.text('저장하기'));
+    await tester.pumpAndSettle();
+    expect(server.puts.single['menu_ids'],['old2']);
+    await _drain(tester);
+  });
+
+  testWidgets('구 서버의 422에 메뉴 위치가 없어도 재시도 안내를 남기고 동일 요청을 막는다', (tester) async {
+    final server = _Server(menus:[_menu('m1','카레라이스'),_menu('m2','두부조림')],unavailableOnce:true,unavailableIndices:[]);
+    await _open(tester, LiveFavoriteMenus(await _api(server), 'home'));
+    await tester.tap(find.widgetWithText(FilterChip,'카레라이스'));
+    await tester.pump();
+    await tester.tap(find.text('저장하기'));
+    await tester.pumpAndSettle();
+    expect(find.text('고른 단골을 다시 확인해 주세요'),findsOneWidget);
+    await tester.tap(find.text('저장하기'));
+    await tester.pumpAndSettle();
+    expect(server.puts,hasLength(1));
+    await tester.tap(find.byTooltip('카레라이스 빼기'));
+    await tester.tap(find.widgetWithText(FilterChip,'두부조림'));
+    await tester.pump();
+    await tester.tap(find.text('저장하기'));
+    await tester.pumpAndSettle();
+    expect(server.puts.last['menu_ids'],['m2']);
+    await _drain(tester);
+  });
+
+  testWidgets('422 위치는 실제 제출 순서로 해석해 문제 메뉴만 표시한다', (tester) async {
+    final server=_Server(menus:[_menu('m1','카레라이스'),_menu('m2','두부조림')],unavailableOnce:true,unavailableIndices:[1]);
+    await _open(tester,LiveFavoriteMenus(await _api(server),'home'));
+    for (final name in ['두부조림','카레라이스']) {
+      await tester.tap(find.widgetWithText(FilterChip,name));
+      await tester.pump();
+    }
+    await tester.tap(find.text('저장하기'));
+    await tester.pumpAndSettle();
+    final bad=find.widgetWithText(InputChip,'카레라이스');
+    final good=find.widgetWithText(InputChip,'두부조림');
+    expect(find.descendant(of:bad,matching:find.text('저장할 수 없어요 · 이 메뉴를 빼 주세요')),findsOneWidget);
+    expect(find.descendant(of:good,matching:find.text('저장할 수 없어요 · 이 메뉴를 빼 주세요')),findsNothing);
+    expect(server.puts.single['menu_ids'],['m2','m1']);
+    await _drain(tester);
+  });
+
   testWidgets('부모가 칩으로 단골을 고르면 고른 순서대로 저장한다', (tester) async {
     final server = _Server(menus: [_menu('m1', '카레라이스'), _menu('m2', '두부조림'), _menu('m3', '고등어구이')]);
     final popped = await _open(tester, LiveFavoriteMenus(await _api(server), 'home'));
@@ -198,7 +309,7 @@ void main() {
     await _drain(tester);
   });
 
-  testWidgets('검수되지 않은 메뉴(422)면 고르던 단골을 그대로 두고 같은 버전으로 다시 저장한다', (tester) async {
+  testWidgets('422 메뉴를 표시하고 같은 선택의 재전송을 막으며 수정 후 같은 버전으로 저장한다', (tester) async {
     final server = _Server(menus: [_menu('m1', '카레라이스'), _menu('m2', '두부조림')], version: 2, unavailableOnce: true);
     final popped = await _open(tester, LiveFavoriteMenus(await _api(server), 'home'));
     await tester.tap(find.widgetWithText(FilterChip, '카레라이스'));
@@ -207,9 +318,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(popped, isEmpty);
     expect(find.widgetWithText(InputChip, '카레라이스'), findsOneWidget, reason: '고르던 내용 유지');
+    expect(find.text('저장할 수 없어요 · 이 메뉴를 빼 주세요'), findsOneWidget);
     await tester.tap(find.text('저장하기'));
     await tester.pumpAndSettle();
-    expect(server.puts.last, {'expected_version': 2, 'menu_ids': ['m1']});
+    expect(server.puts, hasLength(1), reason: '같은 422 요청을 반복하지 않는다');
+    await tester.tap(find.byTooltip('카레라이스 빼기'));
+    await tester.tap(find.widgetWithText(FilterChip, '두부조림'));
+    await tester.pump();
+    await tester.tap(find.text('저장하기'));
+    await tester.pumpAndSettle();
+    expect(server.puts.last, {'expected_version': 2, 'menu_ids': ['m2']});
     expect(popped, [true]);
     await _drain(tester);
   });
