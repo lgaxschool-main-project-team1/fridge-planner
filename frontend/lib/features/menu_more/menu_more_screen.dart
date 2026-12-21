@@ -11,6 +11,7 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../data/recipe_guide.dart';
 import 'menu_more_data.dart';
+import 'recipe_check_card.dart';
 import 'menu_more_live.dart';
 import 'recipe_cook_view.dart';
 import 'recipe_narration.dart';
@@ -1343,6 +1344,11 @@ class _MoreCookScreenState extends State<MoreCookScreen> {
                       ],
                     ),
                     const SizedBox(height: 16),
+                    // #413: 확인할 재료만 맨 위에. 레시피는 그대로 보이고, 본 것을 확인 완료로 치지 않는다.
+                    if (RecipeCheckCard.needed(x, widget.store.needsOf(x))) ...[
+                      RecipeCheckCard(menu: x, needs: widget.store.needsOf(x)),
+                      const SizedBox(height: 12),
+                    ],
                     CardBox(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1464,7 +1470,12 @@ class _MoreCookScreenState extends State<MoreCookScreen> {
     if (widget.store.live) {
       final guide = widget.store.recipeGuide(menu);
       final steps = guide.steps;
-      return _CookingStepsCard(steps: steps, empty: steps.isEmpty, unconfirmed: steps.isNotEmpty && !guide.cookingConfirmed);
+      return _CookingStepsCard(
+        steps: steps,
+        empty: steps.isEmpty,
+        unconfirmed: steps.isNotEmpty && !guide.cookingConfirmed,
+        tip: guide.tip,
+      );
     }
     return _CookingStepsCard(
       steps: [
@@ -1480,9 +1491,11 @@ class _CookingStepsCard extends StatelessWidget {
     required this.steps,
     required this.empty,
     this.unconfirmed = false,
+    this.tip,
   });
 
   final List<RecipeGuideStep> steps;
+  final String? tip;
   final bool empty;
 
   /// 팀이 아직 실제 조리로 확인하지 않은 레시피(음성 모드 화면과 같은 표시)
@@ -1506,6 +1519,11 @@ class _CookingStepsCard extends StatelessWidget {
                 child: Text('조리 순서는 아직 준비 중이에요', style: T.s(15, 22, c: C.mute)),
               ),
             for (final (index, step) in steps.indexed) _stepRow(index, step),
+            if (tip case final tip?)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Text('팁 · $tip', style: T.s(15, 22, c: C.body2)),
+              ),
           ],
         ),
       );
@@ -1538,7 +1556,10 @@ class _CookingStepsCard extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 2),
                 child: Text.rich(TextSpan(children: [
                   if (label != null) TextSpan(text: '$label · ', style: T.s(16, 24, w: FontWeight.w700, c: _splitInk)),
+                  if (step.title case final title?) TextSpan(text: '$title\n', style: T.s(16, 24, w: FontWeight.w700, c: C.ink)),
                   TextSpan(text: step.text, style: T.s(16, 24, c: C.ink2)),
+                  for (final cue in step.cues) TextSpan(text: '\n$cue', style: T.s(14, 20, w: FontWeight.w700, c: C.body2)),
+                  for (final term in step.terms) TextSpan(text: '\n$term', style: T.s(14, 20, c: C.mute)),
                 ])),
               ),
             ),
@@ -1578,12 +1599,6 @@ class _LiveRecipeState extends State<LiveRecipe> {
     return f;
   }
 
-  static String _need(String code) => switch (code) {
-    'label_unconfirmed' => '제품마다 알레르기 재료가 다를 수 있어요. 아래 재료는 제품 표시를 확인해 주세요',
-    'allergy_unknown' => '알레르기를 \'모름\'으로 둔 가족이 있어요. 재료를 꼭 확인해 주세요',
-    'allergy_status_unknown' => '알레르기 정보를 아직 입력하지 않은 가족이 있어요. 재료를 꼭 확인해 주세요',
-    _ => '확인이 필요한 재료가 있어요',
-  };
 
   @override
   Widget build(BuildContext context) => FutureBuilder<void>(
@@ -1621,7 +1636,7 @@ class _LiveRecipeState extends State<LiveRecipe> {
               decoration: BoxDecoration(color: C.orangeBg, borderRadius: BorderRadius.circular(12)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [for (final n in needs.toSet()) Text(_need(n), style: T.s(13, 19, c: C.orange))],
+                children: [for (final n in needs.toSet()) Text(menuNeedText(n), style: T.s(13, 19, c: C.orange))],
               ),
             ),
           Padding(

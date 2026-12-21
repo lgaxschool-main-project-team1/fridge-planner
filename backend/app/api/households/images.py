@@ -32,6 +32,8 @@ from app.db.households.images import (
 )
 from app.tools.images.storage import photo_s3_client as _s3_client
 from app.tools.images.validation import (
+    FACE_SCORE_THRESHOLD,
+    FRIDGE_FACE_SCORE_THRESHOLD,
     MAX_IMAGE_BYTES,
     ImageInspectionUnavailable,
     ImageRejected,
@@ -181,7 +183,13 @@ def upload_image(
 
         stage = "image_validation"
         original = file.file.read(MAX_IMAGE_BYTES + 1)
-        jpeg = inspect_image(original, document=image_type == "meal_schedule")
+        jpeg = inspect_image(
+            original,
+            document=image_type == "meal_schedule",
+            face_score_threshold=(
+                FRIDGE_FACE_SCORE_THRESHOLD if image_type == "fridge" else FACE_SCORE_THRESHOLD
+            ),
+        )
         digest = sha256(image_type.encode("ascii") + b"\0")
         digest.update(original)
         stage = "bucket_config"

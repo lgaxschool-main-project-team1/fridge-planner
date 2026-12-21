@@ -17,7 +17,7 @@ import 'recipe_voice_audio.dart';
 // 분류별 조리법 칩: 서버 메뉴 데이터에서 그 분류에 실제로 있는 조리법만 둔다('기타' 제외, #456).
 const _liveMethods = {
   'all': ['국·탕', '찌개·전골', '볶음', '조림', '구이·전', '무침·나물', '찜'],
-  'one_dish': ['볶음', '구이·전', '찜', '무침·나물'],
+  'one_dish': ['볶음', '구이·전', '찜', '무침·나물', '국·탕'],
   'main': ['구이·전', '찜', '볶음', '조림', '무침·나물'],
   'soup': ['국·탕', '찌개·전골'],
   'side': ['무침·나물', '볶음', '구이·전', '찜', '조림'],
@@ -143,6 +143,7 @@ class LiveMenuStore extends MenuMoreStore {
   int get hiddenCount => menus.where((x) => x.split == 'pending').length;
 
   /// 이 메뉴의 확인 사유(needs_confirmation)
+  @override
   List<String> needsOf(MoreMenu x) => _meta[x.id]?.detail?.needs ?? _meta[x.id]?.item.needs ?? const [];
 
   /// 상세(재료)를 받았는지
@@ -279,7 +280,13 @@ class LiveMenuStore extends MenuMoreStore {
       m.detail = d;
       x.ingredients = [
         for (final g in d.ingredients)
-          MoreIng(g.name, pantry: g.pantry, amount: g.displayAmount ?? g.amount, check: g.checkAllergens),
+          MoreIng(
+            g.name,
+            pantry: g.pantry,
+            amount: g.displayAmount ?? g.amount,
+            check: g.checkAllergens,
+            labelCheck: d.productChecks.contains(g.id),
+          ),
       ];
       notifyListeners();
     } finally {

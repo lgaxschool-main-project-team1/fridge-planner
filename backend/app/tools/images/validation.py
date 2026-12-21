@@ -18,6 +18,10 @@ YUNET_MODEL = (
 )
 FACE_IMAGE_LONG_SIDE = 1024
 FACE_SCORE_THRESHOLD = 0.60
+# Fridge photos: sliced meat and similar textures scored 0.64 on YuNet while a small,
+# distant real face in the fixture scores 0.83. Plate photos keep 0.60 because a
+# child's face there matters most.
+FRIDGE_FACE_SCORE_THRESHOLD = 0.75
 
 
 class ImageRejected(ValueError):
@@ -63,7 +67,7 @@ def _read_rgb(content: bytes) -> np.ndarray:
         raise ImageRejected(422, "INVALID_IMAGE", "사진 파일을 다시 선택해 주세요.") from error
 
 
-def _contains_face(bgr: np.ndarray) -> bool:
+def _contains_face(bgr: np.ndarray, score_threshold: float = FACE_SCORE_THRESHOLD) -> bool:
     if not YUNET_MODEL.is_file():
         raise ImageInspectionUnavailable("YuNet model file is missing")
 
@@ -72,13 +76,17 @@ def _contains_face(bgr: np.ndarray) -> bool:
     size = (round(width * scale), round(height * scale))
     detector_input = cv2.resize(bgr, size, interpolation=cv2.INTER_AREA) if scale < 1.0 else bgr
 
-    detector = cv2.FaceDetectorYN.create(str(YUNET_MODEL), "", size, FACE_SCORE_THRESHOLD)
+    detector = cv2.FaceDetectorYN.create(str(YUNET_MODEL), "", size, score_threshold)
     _, faces = detector.detect(detector_input)
     return faces is not None and len(faces) > 0
 
 
 def inspect_image(
-    content: bytes, *, document: bool = False, check_faces_on_quality_failure: bool = False
+    content: bytes,
+    *,
+    document: bool = False,
+    check_faces_on_quality_failure: bool = False,
+    face_score_threshold: float = FACE_SCORE_THRESHOLD,
 ) -> bytes:
     """Check an image and return a metadata-stripped JPEG for storage.
 
@@ -114,7 +122,7 @@ def inspect_image(
             raise quality_error
 
         bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
-        if _contains_face(bgr):
+        if _contains_face(bgr, face_score_threshold):
             raise ImageRejected(422, "FACE_DETECTED", "얼굴이 나오지 않게 다시 찍어 주세요.")
         if quality_error is not None:
             raise quality_error

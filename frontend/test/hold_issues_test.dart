@@ -44,4 +44,28 @@ void main() {
     };
     expect(holdBody('validation_failed', result, isParent: false), contains('· 필요한 가전이 없어요.'));
   });
+
+  // #438 1번: 알레르기 '모름' 가족이 있어 보류되면, 표시 확인이 아니라 알레르기를 정하도록 안내한다
+  test("'모름' 가족 보류는 내 가족에서 알레르기를 정하도록 안내한다", () {
+    expect(holdText('needs_confirmation', allergyUnknown: true), contains('내 가족에서 알레르기를'));
+    expect(holdText('needs_confirmation', allergyUnknown: true), isNot(contains('제품 표시를 확인한 뒤')));
+    expect(holdText('needs_confirmation'), contains('제품 표시를 확인한 뒤'));
+    final body = holdBody('needs_confirmation', {'details': {'issues': <Object>[]}}, isParent: true, allergyUnknown: true);
+    expect(body, contains('내 가족에서 알레르기를'));
+  });
+
+  // #438 4번: 재료는 모두 있는데 뺀 재료 때문에 메뉴가 없으면 장보기 대신 다른 메뉴를 고르도록 안내한다
+  test('뺀 재료 때문에 메뉴가 없으면 다른 메뉴를 고르도록 안내한다', () {
+    final excluded = {
+      'details': {'presence': {'ing_a': true, 'ing_b': true}},
+    };
+    final missing = {
+      'details': {'presence': {'ing_a': true, 'ing_b': false}},
+    };
+    expect(holdNothingMissing(excluded), isTrue);
+    expect(holdNothingMissing(missing), isFalse);
+    expect(holdNothingMissing(null), isFalse);
+    expect(holdBody('no_safe_menu', excluded, isParent: true), contains('다른 메뉴를 골라 주세요'));
+    expect(holdBody('no_safe_menu', missing, isParent: true), isNot(contains('다른 메뉴를 골라 주세요')));
+  });
 }

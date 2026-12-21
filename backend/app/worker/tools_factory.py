@@ -18,7 +18,7 @@ from app.db.label_declarations import read_label_context
 from app.db.meal_records import enqueue_meal_photo_cleanup, refresh_dinner_balance, save_meal_record
 from app.db.school_meals import enqueue_schedule_photo_cleanup, save_school_meals
 from app.jobs.worker_claim import ClaimedJob
-from app.planning.catalog import Catalog, load_catalog, load_dinner_catalog
+from app.planning.catalog import Catalog, load_catalog, load_dinner_catalog, same_food
 from app.planning.menu_tools import R3MenuTools
 from app.planning.school_meal import build_school_meal
 from app.tools.alternative_agents_ai import OpenAIAlternativeAgents
@@ -88,17 +88,22 @@ class DinnerPlanTools(R3MenuTools):
 
     def load_household_stock(self, ingredient_ids: list[str]) -> dict[str, Any]:
         """Supply registered stock hints to A5 for the claimed household."""
-        requested = set(ingredient_ids)
         try:
             with open_mysql() as connection:
                 entries = read_stock(connection, self.household_id)
         except (MySQLError, OSError, KeyError, ValueError):
             return {"stock_status": "unavailable", "items": {}}
         now = datetime.now(UTC)
+        # The parent's own row for an ID first, else a row for the same food (달걀 for 계란).
+        own = {entry.ingredient_id: entry for entry in entries}
+        same: dict[str, Any] = {}
+        for entry in sorted(entries, key=lambda e: e.checked_at):
+            same[same_food(entry.ingredient_id)] = entry
+        found = {i: own.get(i) or same.get(same_food(i)) for i in ingredient_ids}
         return {
             "stock_status": "ok" if entries else "empty",
             "items": {
-                entry.ingredient_id: {
+                ingredient_id: {
                     "state": entry.state_at(now),
                     "present": entry.present,
                     "checked_at": entry.checked_at.isoformat(),
@@ -109,8 +114,8 @@ class DinnerPlanTools(R3MenuTools):
                         else {}
                     ),
                 }
-                for entry in entries
-                if entry.ingredient_id in requested
+                for ingredient_id, entry in found.items()
+                if entry is not None
             },
         }
 
@@ -392,12 +397,27 @@ class MonthlyReportTools(R3MenuTools):
 
 @lru_cache(maxsize=1)
 def _stock_names() -> dict[str, str]:
-    """Seed dictionary only (#352, R5 2026-12-10). Imported ``fs_*`` ingredients have
-    unreviewed allergens and food groups, so a photo never maps to them yet."""
+    """Seed dictionary, searched first for a photo or video name (#352)."""
     # The seed catalog, not the dinner one: with ONEEAT_DINNER_REVIEWED_MENUS=on the
     # dinner catalog adds converted names and a photo name would match several (#375).
     return {
         ingredient_id: item["name"] for ingredient_id, item in load_catalog().ingredients.items()
+    }
+
+
+@lru_cache(maxsize=1)
+def _extra_stock_names() -> dict[str, str]:
+    """Imported ingredients the stock API also accepts (``PUT /stock/{id}``).
+
+    Used only when the seed has no exact match, so a plainly read name such as
+    "마늘" is offered as read. The parent still confirms every row before saving,
+    and allergen checks run on menu ingredients, not on stock rows.
+    """
+    seed = _stock_names()
+    return {
+        ingredient_id: item["name"]
+        for ingredient_id, item in load_catalog(include_imported=True).ingredients.items()
+        if ingredient_id not in seed
     }
 
 
@@ -416,7 +436,7 @@ class StockScanTools:
         return self.photos.list_visible_ingredients(image_id)
 
     def map_scanned_items(self, items: list[dict]) -> dict[str, list[dict]]:
-        return map_scanned_items(items, _stock_names())
+        return map_scanned_items(items, _stock_names(), _extra_stock_names())
 
 
 class StockVideoTools:
@@ -453,7 +473,7 @@ class StockVideoTools:
         self.reader.discard(video_ids)
 
     def map_scanned_items(self, items: list[dict]) -> dict[str, list[dict]]:
-        return map_scanned_items(items, _stock_names())
+        return map_scanned_items(items, _stock_names(), _extra_stock_names())
 
 
 def tools_for_job(job: ClaimedJob) -> Any:

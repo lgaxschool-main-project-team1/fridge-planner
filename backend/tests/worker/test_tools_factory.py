@@ -263,8 +263,11 @@ def test_stock_scan_adapter_maps_vision_names_with_stock_api_names(monkeypatch):
     tools = tools_factory.tools_for_job(job)
     assert isinstance(tools, tools_factory.StockScanTools)
     monkeypatch.setattr(tools_factory, "_stock_names", lambda: {"onion": "양파"})
-    assert tools.map_scanned_items([{"name": "양파", "status": "confirmed"}])["recognized"] == [
-        {"ingredient_id": "onion", "name": "양파", "seen_as": "양파", "status": "confirmed"}
+    monkeypatch.setattr(tools_factory, "_extra_stock_names", lambda: {"fs_garlic": "마늘"})
+    items = [{"name": "양파", "status": "confirmed"}, {"name": "마늘", "status": "confirmed"}]
+    assert tools.map_scanned_items(items)["recognized"] == [
+        {"ingredient_id": "onion", "name": "양파", "seen_as": "양파", "status": "confirmed"},
+        {"ingredient_id": "fs_garlic", "name": "마늘", "seen_as": "마늘", "status": "confirmed"},
     ]
     with pytest.raises(ValueError):
         tools_factory.StockScanTools(ClaimedJob(str(uuid4()), str(uuid4()), "stock_scan", 1, {}))
@@ -357,3 +360,28 @@ def test_meal_tools_keep_a_skipped_or_unknown_plan_without_a_challenge(monkeypat
     tools, _, _, _ = _meal_tools(monkeypatch, _challenge("브로콜리", "2026-12-01"), source)
 
     assert tools.load_current_challenge("2026-12-17") is None
+
+
+def test_registered_egg_answers_a_recipe_that_says_the_other_name(monkeypatch):
+    """The fridge says 달걀, the recipe 계란: do not ask again, but the own row wins."""
+    from contextlib import nullcontext
+    from datetime import UTC, datetime, timedelta
+
+    from app.db.households.stock import StockEntry
+
+    tools = tools_factory.DinnerPlanTools(
+        claimed_job("dinner_plan"), tools_factory._dinner_catalog()
+    )
+    now = datetime.now(UTC)
+    egg = StockEntry("egg", True, now - timedelta(hours=1), 1)
+    rows = [egg]
+    monkeypatch.setattr(tools_factory, "open_mysql", lambda: nullcontext(Mock()))
+    monkeypatch.setattr(tools_factory, "read_stock", lambda *_: rows)
+
+    items = tools.load_household_stock(["fs_01622928ec", "tofu"])["items"]
+    assert items.keys() == {"fs_01622928ec"}
+    assert items["fs_01622928ec"]["present"] is True
+
+    rows.append(StockEntry("fs_01622928ec", False, now - timedelta(hours=2), 1))
+    items = tools.load_household_stock(["fs_01622928ec"])["items"]
+    assert items["fs_01622928ec"]["present"] is False

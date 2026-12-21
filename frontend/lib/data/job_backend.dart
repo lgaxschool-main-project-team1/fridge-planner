@@ -194,16 +194,29 @@ List<String> holdIssueTexts(Json? result) {
 }
 
 /// 보류 카드 본문: 사유 안내 + 세부 사유. 세부 사유가 없는 구성원에게는 부모 확인이 필요하다고 알린다(08 명세 작업 조회).
-String holdBody(String? reason, Json? result, {required bool isParent}) {
+///
+/// - [allergyUnknown]: 알레르기 '모름' 가족이 있으면 '표시 확인했어요'를 고를 수 없어 다시 해도 보류된다 → 알레르기를 정하도록 안내(#438 1번)
+/// - 재료가 모두 있는데 뺀 재료 때문에 메뉴가 없으면 장보기 대신 다른 메뉴를 고르도록 안내(#438 4번)
+String holdBody(String? reason, Json? result, {required bool isParent, bool allergyUnknown = false}) {
   final issues = holdIssueTexts(result);
-  final base = holdText(reason);
+  final base = holdText(reason, allergyUnknown: allergyUnknown, nothingMissing: holdNothingMissing(result));
   if (issues.isNotEmpty) return [base, for (final t in issues) '· $t'].join('\n');
   return isParent ? base : '$base 자세한 내용은 부모 확인이 필요해요.';
 }
 
-String holdText(String? reason) => switch (reason) {
+/// 보류 결과의 재료 확인이 모두 '있어요'인지(빠진 재료가 없는데 메뉴가 없으면, 뺀 재료 때문이다)
+bool holdNothingMissing(Json? result) {
+  final details = result?['details'];
+  final presence = details is Map ? details['presence'] : null;
+  return presence is Map && presence.isNotEmpty && presence.values.every((v) => v == true);
+}
+
+String holdText(String? reason, {bool allergyUnknown = false, bool nothingMissing = false}) => switch (reason) {
       'no_candidate' => '오늘 조건에 맞는 메뉴를 찾지 못했어요. 같은 조건으로는 다시 추천하지 않아요. 가족 조건을 확인한 뒤 새로 시작해 주세요.',
+      'needs_confirmation' when allergyUnknown =>
+        "알레르기가 '모름'인 가족이 있어 승인하지 않았어요. 내 가족에서 알레르기를 '있어요' 또는 '없어요'로 정한 뒤 새로 시작해 주세요.",
       'needs_confirmation' => '아직 확인이 필요한 성분이나 알레르기가 있어서 승인하지 않았어요. 제품 표시를 확인한 뒤 새로 시작해 주세요.',
+      'no_safe_menu' when nothingMissing => '뺀 재료 없이 만들 수 있는 메뉴가 없어요. 새로 시작해서 다른 메뉴를 골라 주세요.',
       'validation_failed' => '안전 확인을 통과하지 못해 보류했어요. 가족 조건을 확인한 뒤 새로 시작해 주세요.',
       'alternative_declined' => '대체 메뉴를 고르지 않아 오늘 계획을 멈췄어요.',
       'service_consent_required' => '저녁 계획을 이용하려면 서비스 이용에 동의해 주세요.',

@@ -42,9 +42,12 @@ def test_a_new_spicy_ingredient_never_reaches_a_child_unreviewed(home):
 
 
 def test_gochujang_spoon_over_the_school_limit_waits(home):
-    """Both use 1.5작은술 for 4; 농진청 더덕생채 고추장 8g(1작은술) makes it 3g each, over 2g."""
+    """Both use 1.5작은술 for 4; 농진청 더덕생채 고추장 8g(1작은술) makes it 3g each, over 2g.
+    Both are offered only as their reviewed split (version 2; M00001 reviewed 12/20)."""
     status = {c["combo_id"]: child_split_status(c) for c in home}
-    assert (status["M00001"], status["M00495"]) == ("pending", "pending")
+    assert (status["M00001"], status["M00495"]) == ("split", "split")
+    catalog = load_catalog(include_imported=True)
+    assert {child_split_status(catalog.get(cid, 1)) for cid in ("M00001", "M00495")} == {"pending"}
 
 
 def test_blanched_green_beans_go_into_the_pan(home):

@@ -20,6 +20,7 @@ import datetime as dt
 import hashlib
 import json
 import os
+import re
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -123,6 +124,18 @@ _FAMILY_TERMS = {
 
 DATA_DIR = Path(__file__).parent / "data"
 
+# Products mixed from several ingredients: what is inside differs by brand, so our list of
+# known allergens cannot be complete. Plain 간장·된장·치즈·식초 are left to the usual label check.
+MIXED_PRODUCT = re.compile(
+    r"소스|육수|국물(?!용)|다시물|장국|스톡|다시다|다시팩|조미료|맛선생|시즈닝|가람마살라|"
+    r"머스[타터]|연겨자|드레싱|드래싱|케첩|케찹|마요|쌈장|두반장|해선장|양념|맛간장|어간장|"
+    r"노두유|카레|^커리|햄|소시지|베이컨|살라미|스팸|어묵|맛살(?!조개)|크래미|만두|춘권피|족발|"
+    r"장조림|장아찌|젓|잼|쨈|땅콩버터|빵|바게트|크루통|크러스트|떡(?!갈비)|증편|김치|김칫|묵은지|"
+    r"석박지|동치미|겉절이|락교|쌈무|피클|절임물|통조림|캔|참치|훈제|[스수]프$|튀김가루|부침가루|"
+    r"허브소금|맛소금|마늘소금|미숫가루|또띠|라면|맛술|미림|미향|요리당|데미글라스|화이트크림|"
+    r"발사믹크[림레]|콩고기|생선살|다짐육|건포도|말린 자두|건조체리|크[랜렌]베리"
+)
+
 DINNER_REVIEWED_MENUS_ENV = "ONEEAT_DINNER_REVIEWED_MENUS"
 # Marks a challenge option added by ``challenge_defaults`` rather than the menu data.
 SHARED_CHALLENGE_SOURCE = "shared_separate_on_plate"
@@ -142,8 +155,186 @@ PANTRY = frozenset(
         "gochujang",
         "gochugaru",
         "garlic",
+        # The same seasonings under the imported recipes' names (후추 → 후춧가루).
+        "fs_a305125e39",  # 후춧가루
+        "fs_dfb363998a",  # 다진마늘
+        "fs_8fa0b84c3f",  # 마늘다진것
+        "fs_6308e121ef",  # 간 마늘
+        "fs_152e3c8c93",  # 간장
+        "fs_d8b0fdb76b",  # 굵은 고춧가루
+        "fs_f3348edb1f",  # 고운 고춧가루
+        "fs_a07e7f34e6",  # 고운고춧가루
+        "fs_0b271859c0",  # 고운 소금
+        "fs_dd36686435",  # 굵은소금
+        "fs_1b44ba3f65",  # 찬물
+        "fs_c83861e42f",  # 저염간장
+        "fs_b73e18e764",  # 저염 간장
+        "fs_cc08c46feb",  # 저염진간장
+        "fs_1ffb656232",  # 흰후추
+        "fs_62f57db114",  # 흰 후추
+        "fs_d5852e438d",  # 흰 후춧가루
+        "fs_a4f3461e67",  # 흰후춧가루
+        "fs_54cad159ef",  # 백후추
+        "fs_186368973b",  # 백후춧가루
+        "fs_8217f9a973",  # 통후추
+        "fs_62cc4428bb",  # 부순 통후추
+        "fs_b38ef37237",  # 황설탕
+        "fs_37e8d44952",  # 흑설탕
+        "fs_51c457a79e",  # 저염소금
+        "fs_0bcedef7ba",  # 볶은소금
+        "fs_3fa60df698",  # 맛소금
+        # Kitchen seasonings, sauces, oils and coating powders a fridge photo does not
+        # show (#501 R2): counted, they let a menu with few rows win the stock share.
+        "fs_ef7f61f28e",  # 식초
+        "fs_fc61a61311",  # 발사믹식초
+        "fs_766fcde813",  # 통깨
+        "fs_55a185a41a",  # 깨소금
+        "fs_faa27f14e2",  # 참깨
+        "fs_77db475980",  # 깨
+        "fs_747fb2b569",  # 검은깨
+        "fs_fb9bbebbd9",  # 올리고당
+        "fs_ee4b13ad86",  # 물엿
+        "fs_0f686b5833",  # 꿀
+        "fs_c827d8b0cb",  # 맛술
+        "fs_a0be9ba253",  # 미림
+        "fs_d2f2130615",  # 청주
+        "fs_4f48154fcd",  # 정종
+        "fs_cd25e42cd2",  # 매실액
+        "fs_641e9ce9fc",  # 매실청
+        "fs_06687ce599",  # 맛간장
+        "fs_e5f9525e32",  # 함초소금
+        "fs_5ab8e986ca",  # 들기름
+        "fs_5cb86da04f",  # 튀김기름
+        "fs_15d4748979",  # 콩기름
+        "fs_08ec136a44",  # 굴소스
+        "fs_c24465c47c",  # 토마토케첩
+        "fs_679cd7b192",  # 케첩
+        "fs_7fd81b7ebb",  # 마요네즈
+        "fs_8eea9ae90e",  # 머스터드
+        "fs_c56d79d568",  # 연겨자
+        "fs_a15a2872a6",  # 파슬리가루
+        "fs_7ba0bfa9a5",  # 전분
+        "fs_7af46212bc",  # 녹말
+        "fs_db0766e604",  # 녹말가루
+        "fs_c742643359",  # 감자전분
+        "fs_0c112edd85",  # 물전분
+        "fs_4cadbb6031",  # 튀김가루
+        "fs_3c424036cb",  # 부침가루
+        "fs_f5feb9a8d6",  # 빵가루
+        "fs_225daa3344",  # 국물용 멸치
+        "fs_5d7e124165",  # 다시마
+        "fs_f317532b30",  # 실고추
     }
 )
+
+# The same food under another recipe ID, for matching the parent's fridge only: the
+# parent registers 달걀, many recipes say 계란. Only spelling or cutting differs and the
+# allergens are equal; allergy, label and recipe IDs stay as they are.
+SAME_FOOD = {
+    "fs_01622928ec": "egg",  # 계란 → 달걀
+    "fs_a7b16986fb": "fs_bb59b3a988",  # 쇠고기 → 소고기
+    "fs_4cbc9d0de6": "fs_800f37ab97",  # 다진소고기 → 다진 소고기
+    "fs_1060d8e4f3": "fs_800f37ab97",  # 다진쇠고기 → 다진 소고기
+    "fs_7f1feab0ed": "fs_800f37ab97",  # 다진 쇠고기 → 다진 소고기
+    "fs_be42b49a86": "fs_800f37ab97",  # 갈은 소고기 → 다진 소고기
+    "fs_0cd0f26f0f": "fs_800f37ab97",  # 간 쇠고기 → 다진 소고기
+    "fs_fbd05cfc3a": "fs_e860b18e27",  # 다진돼지고기 → 다진 돼지고기
+    "fs_bc065ef1ef": "fs_e860b18e27",  # 갈은 돼지고기 → 다진 돼지고기
+    "fs_fb3ee291d1": "fs_e860b18e27",  # 간 돼지고기 → 다진 돼지고기
+    "fs_4b2aa41cc6": "fs_26cfa6b52c",  # 닭고기살 → 닭고기
+    "fs_2a96a4c86c": "fs_26cfa6b52c",  # 닭살 → 닭고기
+    "fs_11b04a9b24": "onion",  # 양파다진것 → 양파
+    "fs_1ac051a054": "onion",  # 다진양파 → 양파
+    "fs_b8011ffa90": "onion",  # 다진 양파 → 양파
+    "fs_a367777982": "onion",  # 깐양파 → 양파
+    "fs_c4c579d4a0": "onion",  # 채 썬 양파 → 양파
+    "fs_e780d14a3b": "carrot",  # 다진 당근 → 당근
+    "fs_2eb29fa3be": "green_onion",  # 깐대파 → 대파
+    "fs_74a8c9251d": "green_onion",  # 다진 대파 → 대파
+    "fs_c9880322fb": "green_onion",  # 다진대파 → 대파
+    "fs_4c537d1314": "green_onion",  # 파 → 대파
+    "fs_00ca01814f": "green_onion",  # 다진파 → 대파
+    "fs_6eb927a3da": "green_onion",  # 다진 파 → 대파
+    "fs_61afdba036": "green_onion",  # 파다진것 → 대파
+    "fs_729784d5de": "scallion",  # 다진 쪽파 → 쪽파
+    "fs_32a3ea829f": "fs_4e3319d7ac",  # 다진 실파 → 실파
+    "fs_acbd18d3eb": "zucchini",  # 다진 애호박 → 애호박
+    "fs_047aba7588": "tofu",  # 으깬 두부 → 두부
+    "fs_bc26a27590": "tofu",  # 으깬두부 → 두부
+    "fs_54bbbac76d": "tofu",  # 단단한 두부 → 두부
+    "fs_d6b78a8b44": "tofu",  # 부침두부 → 두부
+    "fs_c079d19d7c": "broccoli",  # 브로컬리 → 브로콜리
+    "fs_db05c5f4cc": "broccoli",  # 다진 브로콜리 → 브로콜리
+    "fs_16d0a2861e": "button_mushroom",  # 양송이 → 양송이버섯
+    "fs_673beca5a7": "king_oyster_mushroom",  # 새송이 → 새송이버섯
+    "fs_d350e3a6d5": "shiitake",  # 표고 → 표고버섯
+    "fs_6eb8ecd0e0": "shiitake",  # 생 표고버섯 → 표고버섯
+    "fs_2fab44fc00": "oyster_mushroom",  # 느타리 → 느타리버섯
+    "fs_9151baf767": "celery",  # 샐러리 → 셀러리
+    "fs_5f99118476": "celery",  # 샐러리다진것 → 셀러리
+    "fs_751b295036": "fs_6a3a59f254",  # 다진 청피망 → 청피망
+    "fs_c2733c9f94": "fs_f136fa4ff3",  # 다진 홍피망 → 홍피망
+    "fs_c190277c69": "paprika",  # 다진 파프리카 → 파프리카
+    "fs_649ac3a53d": "fs_7a83acced4",  # 통마늘 → 마늘
+    "fs_311e1c5e1a": "fs_7a83acced4",  # 깐마늘 → 마늘
+    "fs_461f49cd3b": "fs_7a83acced4",  # 알마늘 → 마늘
+    "fs_189eb14b02": "fs_7a83acced4",  # 납작 썬 마늘 → 마늘
+    "fs_679cd7b192": "fs_c24465c47c",  # 케첩 → 토마토케첩
+    "fs_7af46212bc": "fs_7ba0bfa9a5",  # 녹말 → 전분
+    "fs_db0766e604": "fs_7ba0bfa9a5",  # 녹말가루 → 전분
+    "fs_6d517a7a8a": "fs_7ba0bfa9a5",  # 전분가루 → 전분
+    "fs_00d0861e7c": "fs_e29435ae92",  # 올리브유 → 올리브오일
+    "fs_99585df0fb": "fs_8ca534dba1",  # 멥쌀 → 쌀
+    "fs_7e0d3138c5": "fs_8ca534dba1",  # 불린 쌀 → 쌀
+    "fs_6a53250b77": "fs_8ca534dba1",  # 불린쌀 → 쌀
+    "fs_9b4bb52cd7": "fs_1283cbaee7",  # 쌀밥 → 밥
+    "fs_861ce58151": "fs_1283cbaee7",  # 찬밥 → 밥
+    "fs_08d27760d1": "fs_73559c5bc0",  # 모차렐라치즈 → 모짜렐라치즈
+    "fs_b4aff44b72": "fs_73559c5bc0",  # 모차렐라 치즈 → 모짜렐라치즈
+    # #501 R2: a fridge photo reads the plain name.
+    "fs_3af544df5c": "hr_7ce6ef68d5",  # 돼지갈비 → 갈비 (both 돼지고기)
+    "fs_1cceba0f0f": "fs_6fe7c1bf61",  # 청고추 → 풋고추
+    "fs_e5c05adf80": "fs_8f6841cb52",  # 생강즙 → 생강
+    "fs_72af904e38": "fs_8f6841cb52",  # 다진생강 → 생강
+    "fs_f56b7e1815": "fs_8f6841cb52",  # 다진 생강 → 생강
+    "fs_ed1970e738": "fs_61569786db",  # 배즙 → 배
+}
+
+
+# A cut the parent registered stands for the plain ingredient a recipe asks for, one way
+# only: 돼지고기 앞다리살 in the fridge means 돼지고기 is there, not the reverse.
+PART_OF = {
+    "pork_shoulder": "fs_68e53dd432",  # 돼지고기 앞다리살 → 돼지고기
+    "mackerel": "fs_95aff2e2e2",  # 고등어 순살 → 고등어
+    "chicken_thigh": "fs_26cfa6b52c",  # 닭다리살 → 닭고기
+    "beef_brisket": "fs_bb59b3a988",  # 소고기 양지 → 소고기
+    "beef_sirloin": "fs_bb59b3a988",  # 소고기 등심 → 소고기
+}
+
+
+@lru_cache(maxsize=1)
+def _spacing_alias() -> dict[str, str]:
+    """IDs whose names differ only by spaces (닭 가슴살·닭가슴살, 83 pairs) are one food.
+    The seed ID wins, else the smallest ID."""
+    groups: dict[str, list[str]] = {}
+    for path in (DATA_DIR / "ingredients.json", IMPORTED[1], IMPORTED_HOME[1]):
+        if path.exists():
+            for row in json.loads(path.read_text("utf-8")):
+                key = "".join(row["name"].split())
+                groups.setdefault(key, []).append(row["ingredient_id"])
+    alias = {}
+    for ids in groups.values():
+        if len(set(ids)) > 1:
+            keep = next((i for i in ids if not i.startswith(("fs_", "hr_"))), min(ids))
+            alias.update({i: keep for i in ids if i != keep})
+    return alias
+
+
+def same_food(ingredient_id: str) -> str:
+    first = SAME_FOOD.get(ingredient_id, ingredient_id)
+    first = _spacing_alias().get(first, first)
+    return SAME_FOOD.get(first, first)
+
 
 # Appliance codes accepted from conditions, mapped to the names in the seed.
 APPLIANCES: dict[str, str] = {
@@ -327,6 +518,15 @@ class Catalog:
         item = self.ingredients.get(ingredient_id) or {}
         codes = allergens.normalize_all(item.get("label_check_allergens", []))
         return sorted(allergens.ALLERGENS[code] for code in codes)
+
+    def label_look_for(self, ingredient_id: str, avoid: Iterable[str]) -> list[str]:
+        """What the parent looks for on this label: known variations, plus the family's own
+        allergies when the product is a mix (``MIXED_PRODUCT``). Never used to filter (#257)."""
+        names = self.label_check_allergens(ingredient_id)
+        item = self.ingredients.get(ingredient_id)
+        if item is None or MIXED_PRODUCT.search(item["name"]):
+            names += sorted(allergens.ALLERGENS[code] for code in avoid)
+        return list(dict.fromkeys(names))
 
     def food_group(self, ingredient_id: str) -> str | None:
         item = self.ingredients.get(ingredient_id)
@@ -516,6 +716,9 @@ def load_catalog(
 
     # After display_fixes: a guide matches the step text as served.
     recipe_guides.apply_recipe_guides(combos)
+    from app.planning import child_guides
+
+    child_guides.apply_child_guides(combos, child_guides.load_records())
     ingredients = {}
     for item in master:
         ingredient_id = item["ingredient_id"]

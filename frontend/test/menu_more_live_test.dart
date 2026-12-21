@@ -42,6 +42,8 @@ final _menus = [
   _menu('M2', '닭고기 채소볶음', 'main', split: 'split', method: '볶음'),
   _menu('M3', '간장 불고기', 'main', needs: ['label_unconfirmed']),
   _menu('M4', '제육덮밥', 'main', split: 'pending', role: 'one_dish'),
+  _menu('M5', '떡국', 'main', method: '국·탕', role: 'one_dish'),
+  _menu('M6', '채소볶음밥', 'main', method: '볶음', role: 'one_dish'),
   _menu('S1', '시금치나물', 'side', keep: true),
   _menu('S2', '애호박볶음', 'side'),
   // 서버는 찌개를 사이드 코스·국 종류로 둔다(#339). 분류 탭에서는 국·탕·찌개·전골(#456)
@@ -242,6 +244,37 @@ void main() {
     expect(find.textContaining('외부 서비스(Google)'), findsNothing);
   });
 
+  // #413: 확인할 재료만 레시피 맨 위에(product_checks로 고르고 check_allergens는 성분 안내). 레시피는 그대로 보인다.
+  testWidgets('제품 표시 확인 재료가 있으면 레시피 맨 위에 그 재료만 안내한다', (tester) async {
+    final (_, store) = await _pump(tester);
+    store.basket.add('M3');
+    await tester.pumpWidget(MaterialApp(home: MoreCookScreen(store: store, readAloud: false)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('먼저 확인해 주세요'), findsOneWidget);
+    expect(find.text('불고기 양념: 포장에서 대두·밀 표시를 확인해 주세요'), findsOneWidget);
+    // 확인 대상이 아닌 재료(닭고기·간장)는 안내에 넣지 않는다
+    expect(find.textContaining('닭고기:'), findsNothing);
+    expect(find.textContaining('간장:'), findsNothing);
+    expect(tester.getTopLeft(find.text('먼저 확인해 주세요')).dy, lessThan(tester.getTopLeft(find.text('필요한 재료')).dy));
+
+    // 음성 모드 준비 화면도 같은 안내를 맨 위에 둔다
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(MaterialApp(home: MoreCookScreen(store: store, readAloud: true)));
+    await tester.pumpAndSettle();
+    expect(find.text('불고기 양념: 포장에서 대두·밀 표시를 확인해 주세요'), findsOneWidget);
+    expect(find.text('요리 시작'), findsOneWidget);
+  });
+
+  testWidgets('확인할 재료가 없으면 레시피 위 안내 없이 바로 보여 준다', (tester) async {
+    final (_, store) = await _pump(tester);
+    store.basket.add('M1');
+    await tester.pumpWidget(MaterialApp(home: MoreCookScreen(store: store, readAloud: false)));
+    await tester.pumpAndSettle();
+    expect(find.text('먼저 확인해 주세요'), findsNothing);
+    expect(find.text('필요한 재료'), findsOneWidget);
+  });
+
   testWidgets('서버 음성 옵션을 켠 레시피는 요리 시작 전에 외부 서비스 안내를 표시한다', (tester) async {
     final (_, store) = await _pump(tester);
     store.basket.add('M1');
@@ -281,6 +314,25 @@ void main() {
     await _tap(tester, find.text('미리 만들어 두는 반찬'));
     expect(server.lists.last['keep'], ['true']);
     expect(find.text('애호박볶음'), findsNothing);
+  });
+
+  _t('한 끼 요리 탭의 국·탕 칩은 분류를 유지하면서 조리법으로 메뉴를 거른다(#489)', (tester) async {
+    final (server, store) = await _pump(tester);
+    await _tap(tester, find.text('한 끼 요리').first);
+    expect(find.text('떡국'), findsOneWidget);
+    expect(find.text('채소볶음밥'), findsOneWidget);
+
+    await _tap(tester, find.text('국·탕').first);
+    expect(store.tab, 'one_dish');
+    expect(server.lists.last['category'], ['one_dish']);
+    expect(server.lists.last['cooking_method'], ['국·탕']);
+    expect(find.text('떡국'), findsOneWidget);
+    expect(find.text('채소볶음밥'), findsNothing);
+
+    await _tap(tester, find.text('모든 조리법'));
+    expect(server.lists.last['category'], ['one_dish']);
+    expect(server.lists.last.containsKey('cooking_method'), isFalse);
+    expect(find.text('채소볶음밥'), findsOneWidget);
   });
 
   _t('저장할 수 있는 메뉴는 재료를 보고 검수하면 서버에 가족 확인을 저장하고 담는다', (tester) async {

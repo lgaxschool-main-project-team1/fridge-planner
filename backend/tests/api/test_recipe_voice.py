@@ -54,6 +54,8 @@ def test_step_voice_reads_the_server_sentence_and_supports_etag(voice_api):
     client, path, detail, spoken, _ = voice_api
     sentences = recipe_step_sentences(detail["steps"])
     assert sentences
+    # The app shows the beginner guide, so the voice reads that text, not the source step.
+    assert detail["steps"]["guide"]["steps"]["common"][0]["text"][:8] in sentences[0]
 
     result = client.get(f"{path}/steps/1/voice", params={"version": detail["version"]})
 

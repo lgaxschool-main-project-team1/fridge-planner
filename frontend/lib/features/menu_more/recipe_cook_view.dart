@@ -12,6 +12,7 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../data/recipe_guide.dart';
 import 'menu_more_data.dart';
+import 'recipe_check_card.dart';
 import 'recipe_narration.dart';
 import 'recipe_voice_audio.dart';
 import 'recipe_voice_commands.dart';
@@ -331,6 +332,11 @@ class _RecipeVoiceCookState extends State<RecipeVoiceCook> with SingleTickerProv
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                 children: [
+                  // #413: 확인할 재료만 맨 위에(기본 레시피 화면과 같은 카드)
+                  if (RecipeCheckCard.needed(menu, widget.store.needsOf(menu))) ...[
+                    RecipeCheckCard(menu: menu, needs: widget.store.needsOf(menu)),
+                    const SizedBox(height: 12),
+                  ],
                   _card(
                     padding: const EdgeInsets.fromLTRB(8, 8, 8, 22),
                     child: Column(
@@ -466,7 +472,15 @@ class _RecipeVoiceCookState extends State<RecipeVoiceCook> with SingleTickerProv
             Expanded(
               child: Padding(
                 padding: EdgeInsets.only(top: 2, bottom: last ? 0 : 16),
-                child: _stepText(step, T.s(16, 24, c: _ink)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (step.title case final title?) Text(title, style: T.s(16, 24, w: FontWeight.w700, c: _ink)),
+                    _stepText(step, T.s(16, 24, c: _ink)),
+                    for (final cue in step.cues) Text(cue, style: T.s(14, 20, w: FontWeight.w700, c: _ink)),
+                    for (final term in step.terms) Text(term, style: T.s(14, 20, c: _sub)),
+                  ],
+                ),
               ),
             ),
           ],
