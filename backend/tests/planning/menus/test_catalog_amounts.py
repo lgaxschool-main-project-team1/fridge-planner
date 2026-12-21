@@ -152,3 +152,14 @@ def test_a_weighed_liquid_reads_in_ml():
 
     assert household_reading("저염간장", "g", 30, 30) == "약 2큰술 (30ml)"
     assert household_reading("설탕", "g", 10, 10) == "약 2작은술 (10g)"
+
+
+def test_sauce_steps_name_what_goes_in(monkeypatch):
+    # #517: the source's groups ("고기 밑간 설탕(1.5g) / ...") come back into the steps.
+    monkeypatch.setenv("ONEEAT_DINNER_REVIEWED_MENUS", "on")
+    menus = {c["combo_id"]: c for c in load_dinner_catalog().combos}
+    steps = " ".join(s["text"] for s in menus["F0252"]["common_steps"])
+    assert "고기 밑간(설탕, 저염간장, 배, 양파)에" in steps
+    assert "소스1은 발사믹식초, 매실청, 올리브유, 소스2는 마요네즈, 연겨자" in steps
+    sauce = " ".join(s["text"] for s in menus["F0255"]["common_steps"])
+    assert "녹말가루를 제외한 소스(마늘," in sauce  # held back, so not listed

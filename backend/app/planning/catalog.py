@@ -900,6 +900,175 @@ def _drop_to_taste_words(combos: list[dict[str, Any]]) -> None:
             step["text"] = new
 
 
+_SAY_DIGIT = "영일이삼사오육칠팔구"
+
+
+def _eun(word: str) -> str:
+    last = _SAY_DIGIT[int(word[-1])] if word[-1].isdigit() else word[-1]
+    code = ord(last) - 0xAC00
+    return "는" if not 0 <= code < 11172 or code % 28 == 0 else "은"
+
+
+_MAIN_GROUPS = frozenset(
+    {"주재료", "필수 재료", "필수재료", "추가 재료", "재료", "가정 간편식 재료", "간편식 재료"}
+    | {"곁들임채소", "곁들이채소", "곁들임", "장식", "고명"}
+)
+
+
+def _group_label(group: str | None) -> str | None:
+    """The importer's group as a step would name it: "... [소스소개] 밑간양념" → 밑간양념."""
+    if not group:
+        return None
+    if "소스소개" in group:
+        group = re.split(r"소스소개\s*\]?", group)[-1]
+    group = group.strip(" []")
+    if not group or group in _MAIN_GROUPS or re.search(r"\d\s*g", group):
+        return None
+    return group if _mixed(group) else None
+
+
+def _mixed(label: str) -> bool:
+    """A label for something mixed in a step (소스, 밑간), not a dish part (주먹밥) or 다진."""
+    return bool(re.search(r"소스|양념|밑간|드레싱|장|물|육수|국물|반죽|소$|무침|초|즙", label))
+
+
+def _said(name: str, text: str) -> bool:
+    return _mentioned(name, text) or _mentioned(name.split()[-1], text)
+
+
+def _source_groups(combo: dict[str, Any], draft: dict[str, Any]) -> list[tuple[str, list[str]]]:
+    """[("고기 밑간", ["설탕", "저염간장", ...]), ...] from the 식품안전나라 lines: a label
+    ("고기 밑간 설탕(1.5g)", "- 양념 : 간장 10g", or the importer's group) opens a group."""
+    names = {r["name"].replace(" ", ""): r["name"] for r in combo["ingredients"]}
+    groups: list[tuple[str, list[str]]] = []
+    last_group = None
+    for item in draft["ingredients"]:
+        parts = re.split(r"\s+-\s*([^:]+?)\s*:\s*", item["raw"])
+        if item["group"] != last_group:
+            last_group = item["group"]
+            if label := _group_label(item["group"]):
+                groups.append((label, []))
+            elif groups:
+                groups.append(("재료", []))
+        for k, part in enumerate(parts):
+            if k % 2:  # a "- 양념 :" label
+                groups.append((part.strip() if _mixed(part) else "재료", []))
+                continue
+            # "간장 10g" → 간장; "소스1 발사믹식초(5g)" keeps its label's number.
+            words = re.split(r"\(|(?<![가-힣])\d|\s\d", part)[0].split()
+            for cut in range(min(3, len(words) - 1), -1, -1):
+                rest = "".join(words[cut:])
+                if rest in names:
+                    if cut and not _mixed(" ".join(words[:cut])):
+                        continue
+                    if cut:
+                        groups.append((" ".join(words[:cut]), []))
+                    if groups and names[rest] not in groups[-1][1]:
+                        groups[-1][1].append(names[rest])
+                    break
+    return [(label, rows) for label, rows in groups if label != "재료" and rows]
+
+
+def _label_at(label: str, text: str) -> re.Match[str] | None:
+    """The label in a step, spaces optional ("고기밑간" = "고기 밑간"), not already followed by
+    its list."""
+    chars = r"\s*".join(map(re.escape, label.replace(" ", "")))
+    # Followed by a particle or a break, so 양념 is not caught inside 양념장 or 양념하고.
+    return re.search(chars + r"(?=[\s,.)을를이가은는에과와로으의도만]|$)(?!\s*\()", text)
+
+
+def _spoonable(name: str) -> bool:
+    from app.planning.measures import _spoonable as spoonable
+
+    return spoonable(name)
+
+
+def _spell_out_groups(combos: list[dict[str, Any]]) -> None:
+    """#517: "고기 밑간에 재운다", "3가지 소스를 만든다" say what goes in, from the source's own
+    ingredient groups (the importer kept the names but dropped the group labels)."""
+    path = DATA_DIR / "imports" / "foodsafety_drafts.json"
+    drafts = {f"F{int(d['source']['rcp_seq']):04d}": d for d in json.loads(path.read_text("utf-8"))}
+    for combo in combos:
+        draft = drafts.get(combo["combo_id"]) or {"ingredients": []}
+        guide = (combo.get("guide") or {}).get("steps", {})
+        plain = [*combo["common_steps"], *(s for v in combo["finishes"].values() for s in v)]
+        guided = [g for rows in guide.values() for g in rows]
+        for rows, polite in ((plain, False), (guided, True)):
+            unsaid: list[tuple[str, list[str]]] = []
+            for label, names in _source_groups(combo, draft) if draft["ingredients"] else []:
+                listed = "(" + ", ".join(names) + ")"
+                step = next((x for x in rows if _label_at(label, x["text"])), None)
+                if step is None:
+                    unsaid.append((label, names))
+                    continue
+                if all(_said(n, step["text"]) for n in names):
+                    continue
+                # "녹말가루를 제외한 소스": the list leaves out what the step holds back.
+                kept = [
+                    n
+                    for n in names
+                    if not re.search(re.escape(n) + r"[을를]?\s*(?:제외|뺀|빼고)", step["text"])
+                ]
+                listed = "(" + ", ".join(kept) + ")"
+                at = _label_at(label, step["text"])
+                if not polite:
+                    step.setdefault("source_text", step["text"])
+                step["text"] = step["text"][: at.end()] + listed + step["text"][at.end() :]
+            # No group in the source: seasonings no step names go to the step that says
+            # "양념장을 끓인다" (the only place they can be used).
+            said = " ".join(x["text"] for x in rows)
+            loose = [
+                r["name"]
+                for r in combo["ingredients"]
+                if r.get("role") != "challenge"
+                and _spoonable(r["name"])
+                and not _said(r["name"], said)
+            ]
+            sauce_word = (
+                r"(양념장|초간장|소스|드레싱|양념)"
+                r"(?=[\s,.)을를이가은는에과와로으의도만]|$)(?!\s*\()"
+            )
+            bought = {r["name"].replace(" ", "") for r in combo["ingredients"]}
+            sauce, at = None, None
+            for x in rows:  # a sauce the step makes, not a bought 굴소스
+                for m in re.finditer(r"[가-힣]*" + sauce_word, x["text"]):
+                    if m.group(0).replace(" ", "") not in bought and re.search(
+                        r"만든|만들|섞|끓|졸", x["text"]
+                    ):
+                        sauce, at = x, m
+                        break
+                if sauce:
+                    break
+            loose = list(dict.fromkeys(loose))
+            if len(loose) >= 3 and sauce and not unsaid:
+                if not polite:
+                    sauce.setdefault("source_text", sauce["text"])
+                sauce["text"] = (
+                    sauce["text"][: at.end()]
+                    + "("
+                    + ", ".join(loose)
+                    + ")"
+                    + sauce["text"][at.end() :]
+                )
+            # 소스1·소스2 the steps call "3가지 소스": one sentence on the step naming 소스.
+            numbered = [(label, n) for label, n in unsaid if label[-1].isdigit()]
+            for base in {re.sub(r"\s*\d+$", "", label) for label, _ in numbered}:
+                same = [
+                    (label, n) for label, n in numbered if re.sub(r"\s*\d+$", "", label) == base
+                ]
+                step = next(
+                    (x for x in rows if base.replace(" ", "") in x["text"].replace(" ", "")), None
+                )
+                if step is None:
+                    continue
+                parts = [f"{label}{_eun(label)} {', '.join(n)}" for label, n in same]
+                last = same[-1][1][-1]
+                verb = "섞어 만들어요." if polite else "섞어 만든다."
+                if not polite:
+                    step.setdefault("source_text", step["text"])
+                step["text"] += " " + ", ".join(parts) + _eul(last) + " " + verb
+
+
 def _explain_unmeasured(combos: list[dict[str, Any]]) -> None:
     """#517: a row shown by name only must still be told in the steps how it is used."""
     for combo in combos:
@@ -1073,6 +1242,7 @@ def load_catalog(
     child_guides.apply_child_guides(combos, child_guides.load_records())
     if combos_path is None:
         # Last: guides match the step text before this note is added.
+        _spell_out_groups(combos)
         _explain_unmeasured(combos)
         _drop_to_taste_words(combos)
         _keep_pepper_adult(combos)
