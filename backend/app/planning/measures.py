@@ -28,6 +28,8 @@ SPOON_ENDINGS = (
     *("유", "기름", "오일", "간장", "소금", "설탕", "식초", "즙", "액젓", "소스", "가루"),
     *("깨", "버터", "크림", "마요네즈", "꿀", "물엿", "올리고당", "요리당", "조청", "청"),
     *("후추", "케첩", "된장", "고추장", "쌈장", "춘장", "맛술", "청주", "미림", "전분"),
+    # #517: 매실액·두반장·딸기잼·요리술·메이플시럽·토마토페이스트·머스터드 read in spoons too.
+    *("액", "장", "잼", "술", "시럽", "페이스트", "머스터드", "머스타드", "액기스", "미소"),
 )
 # Dry seasonings under ¼작은술 read as "한 꼬집" (no official grams; display only).
 DRY_ENDINGS = ("소금", "후추", "가루", "설탕")
@@ -72,14 +74,29 @@ WHOLE = frozenset(
 
 
 def _grams(value: float) -> str:
-    """Whole grams: nobody weighs 37.5g at home. ``min``/``max`` keep the exact value."""
+    """Round grams for display while keeping positive sub-gram amounts visible."""
+    if 0 < value < 1:
+        # One decimal (0.5g × 2/3인분 → 0.3g, not 0.333333g); below 0.05g shows no grams.
+        tenth = round(value, 1)
+        return f"{tenth:g}g" if tenth else ""
     return f"{math.floor(value + 0.5)}g"
 
 
-def _with_grams(text: str, low: float, high: float) -> str:
-    if high < 1:  # "한 꼬집" says it; a kitchen scale cannot show 0.3g
+# Liquids the source weighs read in ml, like 물 next to them: 간장 30g is "약 2큰술 (30ml)".
+LIQUID_ENDINGS = (
+    *("간장", "액젓", "식초", "즙", "맛술", "청주", "미림", "요리술", "정종", "와인"),
+    *("물엿", "올리고당", "요리당", "조청", "기름", "오일", "식용유", "매실청", "액", "술"),
+    *("시럽", "액기스", "유"),  # 올리브유·포도씨유·우유
+)
+
+
+def _with_grams(text: str, low: float, high: float, name: str = "") -> str:
+    lo, hi = _grams(low), _grams(high)
+    if not hi:
         return text
-    grams = _grams(low) if _grams(low) == _grams(high) else f"{_grams(low)}~{_grams(high)}"
+    grams = hi if lo in (hi, "") else f"{lo}~{hi}"
+    if name.endswith(LIQUID_ENDINGS):
+        grams = grams.replace("g", "ml")
     return f"{text} ({grams})"
 
 
@@ -167,12 +184,20 @@ def challenge_reading(
 
 def household_reading(name: str, unit: str, low: float | None, high: float | None) -> str | None:
     """'약 2작은술 반 (12g)', '약 반 개 (80g)', '한 꼬집', '300ml' or None to show as is."""
-    if unit in {"약간", "적당량"}:
+    if unit == "적당량":
+        return ""  # #517: to-taste seasoning shows its name only; the steps say how to add it
+    if unit == "약간":
         return unit
     if low is None or high is None:
         return None
     if unit == "ml" or (unit == "g" and _is_water(name)):
         lo, hi = math.floor(low + 0.5), math.floor(high + 0.5)
+        if 0 < low < 1:
+            start, top = round(low, 1), round(high, 1)
+            if not top:
+                return "약간"
+            end = f"{top:g}" if high < 1 else str(hi)
+            return f"{end}ml" if not start or start == top else f"{start:g}~{end}ml"
         ml = f"{lo}ml" if lo == hi else f"{lo}~{hi}ml"
         if low == high and hi <= LARGEST_SPOON_G and (spoons := _spoons(low)):
             return f"약 {spoons} ({ml})"  # 1큰술 = 15ml
@@ -194,17 +219,17 @@ def household_reading(name: str, unit: str, low: float | None, high: float | Non
         if low == int(low) and high == int(high):
             return None
         if high < 1:
-            return "조금"
+            return _with_grams("조금", low, high)
         return "약 " + (
             _grams(low) if _grams(low) == _grams(high) else f"{_grams(low)}~{_grams(high)}"
         )
     lo, hi = _spoons(low), _spoons(high)
     small = "한 꼬집" if name.endswith(DRY_ENDINGS) else "약간"  # under ¼작은술
     if hi is None:
-        return _with_grams(small, low, high)
+        return _with_grams(small, low, high, name)
     if lo is None:
-        return _with_grams(f"{small}~약 {hi}", low, high)
-    return _with_grams(f"약 {hi if lo == hi else f'{lo}~{hi}'}", low, high)
+        return _with_grams(f"{small}~약 {hi}", low, high, name)
+    return _with_grams(f"약 {hi if lo == hi else f'{lo}~{hi}'}", low, high, name)
 
 
 FRACTIONS = {
@@ -261,7 +286,12 @@ def kitchen_amounts(rows, combo, factor):
         amount = item["amount"]
         if amount["unit"] == "g" and "fixed" in amount:
             key = item["ingredient_id"]
-            weights[key] = amount["fixed"]["min"] if key not in weights else None
+            # A source-based replacement must keep its metric unit after scaling.
+            weights[key] = (
+                amount["fixed"]["min"]
+                if key not in weights and "amount_basis" not in item
+                else None
+            )
     for row in rows:
         name, unit, low = row["name"], row["unit"], row["min"]
         if low is None or low != row["max"] or low <= 0 or precision:

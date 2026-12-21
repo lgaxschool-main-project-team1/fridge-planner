@@ -195,9 +195,9 @@ void main() {
 
           await _pumpPhone(tester, model, size: size, textScale: scale, page: PlanScreen(plan: DinnerPlanDetail.fromJson(saved)));
           await tester.pump();
-          expect(find.text('브로콜리 $amount'), findsOneWidget);
+          expect(find.text(amount), findsOneWidget);
           expect(tester.takeException(), isNull);
-          final pillText = find.text('브로콜리 $amount');
+          final pillText = find.text(amount);
           final pp = tester.renderObject<RenderParagraph>(pillText);
           expect(pp.didExceedMaxLines, isFalse);
           expect(tester.getRect(pillText).right, lessThanOrEqualTo(size.width - 20));

@@ -678,6 +678,527 @@ def attach_reviews(combos: list[dict[str, Any]], records: list[dict[str, Any]]) 
         combo["servings_basis"] = {"adults": servings, "children": 0}
 
 
+def _apply_recipe_amounts(combos: list[dict[str, Any]]) -> None:
+    # Keep imported source rows intact for the importer and the review hashes.
+    data = json.loads((DATA_DIR / "recipe_amounts.json").read_text("utf-8"))
+    amounts = data["amounts"]
+    for combo in combos:
+        servings = sum(combo["servings_basis"].values())
+        for index, row in enumerate(combo["ingredients"]):
+            patch = amounts.get(combo["combo_id"], {}).get(str(index))
+            if (
+                patch
+                and row["amount"]["unit"] == "적당량"
+                and row["name"] == display_fixes._fix_typos(patch["name"])
+                and servings == patch["servings"]
+            ):
+                row.update(
+                    amount=copy.deepcopy(patch["amount"]), amount_basis=patch["amount_basis"]
+                )
+        # Blanching water the steps already name is not an ingredient to measure.
+        drops = set(data["drops"].get(combo["combo_id"], ()))
+        if drops:
+            combo["ingredients"] = [
+                row
+                for index, row in enumerate(combo["ingredients"])
+                if index not in drops or row["amount"]["unit"] != "적당량"
+            ]
+
+
+def _ro(word: str) -> str:
+    """로/으로 after ``word`` (ㄹ batchim and no batchim take 로)."""
+    code = ord(word[-1]) - 0xAC00
+    return "로" if not 0 <= code < 11172 or code % 28 in (0, 8) else "으로"
+
+
+def _eul(word: str) -> str:
+    code = ord(word[-1]) - 0xAC00
+    return "를" if not 0 <= code < 11172 or code % 28 == 0 else "을"
+
+
+def _mentioned(name: str, text: str) -> bool:
+    flat = name.replace(" ", "")
+    keys = {flat, flat[:2]}
+    if "후추" in flat or "후춧" in flat:
+        keys.update(("후추", "후춧"))
+    if "깨" in flat:
+        keys.add("깨")
+    if flat.endswith(("기름", "식용유", "오일")) and flat not in ("참기름", "들기름", "고추기름"):
+        keys.add("기름")
+    return any(key in text for key in keys)
+
+
+_PEPPER = "{names}{eul} 조금 뿌린다."
+_POLITE = (
+    ("간한다.", "간해요."),
+    ("넣는다.", "넣어요."),
+    ("맞춘다.", "맞춰요."),
+    ("마무리한다.", "마무리해요."),
+    ("한다.", "해요."),
+    ("쓴다.", "써요."),
+    ("뿌린다.", "뿌려요."),
+)
+
+
+_PEP = (
+    r"(?<![가-힣])(?:흰\s?|백|굵은\s?|검은\s?)?(?:통후추|후춧가루|후추가루|후추)"
+    r"(?:\s*\([^)]*\))?(?:\s*(?:약간|조금|살짝))?"
+)
+_LINK = r"(?:\s*[,·]\s*|(?<=[가-힣)])(?:와|과|및|이나|나|또는)\s+|\s+(?:및|또는)\s+)"
+_PEP_AFTER = re.compile(
+    r"(\S+?)" + _LINK + _PEP + r"(으로|로|을|를|과|와|이나|나)?(?=[\s,.)만도에]|$)"
+)
+_PEP_BEFORE = re.compile(_PEP + r"(?:\s*[,·]\s*|(?:와|과|및|이나|나)\s+)")
+_PEP_ALONE = re.compile(_PEP)
+
+
+def _after(word: str, particle: str | None) -> str:
+    """Re-attach the particle the removed pepper carried to the word before it."""
+    if not particle:
+        return word
+    bare = re.sub(r"\([^)]*\)$", "", word)  # 소금(5g) takes 소금's particle
+    code = ord(bare[-1]) - 0xAC00 if bare else -1
+    batchim = 0 <= code < 11172 and code % 28 != 0
+    pick = {
+        "로": "으로" if batchim and code % 28 != 8 else "로",
+        "을": "을" if batchim else "를",
+        "와": "과" if batchim else "와",
+        "나": "이나" if batchim else "나",
+    }
+    base = {
+        "으로": "로",
+        "로": "로",
+        "을": "을",
+        "를": "을",
+        "과": "와",
+        "와": "와",
+        "이나": "나",
+        "나": "나",
+    }
+    return word + pick[base[particle]]
+
+
+def _no_pepper(text: str, shared: bool) -> tuple[str, bool]:
+    """Pepper out of a step the child eats. Returns the text and whether pepper was taken out
+    (so the adult share gets it back at the end) rather than kept as "어른 몫만"."""
+    if not _PEP_ALONE.search(text) or "어른 몫" in text:
+        return text, False
+    new = _PEP_AFTER.sub(lambda m: _after(m.group(1), m.group(2)), text)
+    new = _PEP_BEFORE.sub("", new)
+    # "후춧가루를 넣고 끓인다" loses the clause; "후춧가루를 뿌려 밑간한다" keeps it (below).
+    new = re.sub(
+        _PEP + r"(?:을|를)\s*(?:넣고|넣어|뿌리고|뿌려)\s+(?!밑간|간|마리네이드|재)(?=\S)", "", new
+    )
+    if not _PEP_ALONE.search(new):
+        return new, True
+    if shared:  # pepper alone on food both shares eat: only the adult share gets it
+        return _PEP_ALONE.sub(lambda m: "어른 몫만 " + m.group(0), new, count=1), False
+    sentences = [x for x in re.split(r"(?<=[.])\s+", new) if not _PEP_ALONE.search(x)]
+    return " ".join(sentences) or re.sub(_PEP + r"\S*\s*", "", new), True
+
+
+def _liquid_ml(text: str) -> str:
+    """#517: "올리브유(10g)", "물 50g" in a step read in ml, like the ingredient list."""
+    from app.planning.measures import LIQUID_ENDINGS, WATER
+
+    names = "|".join(sorted({*LIQUID_ENDINGS, *WATER, "국물"}, key=len, reverse=True))
+    return re.sub(rf"((?:{names})\s*\(?\s*\d+(?:\.\d+)?)\s*g(?![A-Za-z가-힣])", r"\1ml", text)
+
+
+def _liquids_in_ml(combos: list[dict[str, Any]]) -> None:
+    for combo in combos:
+        guide = (combo.get("guide") or {}).get("steps", {})
+        plain = [*combo["common_steps"], *(s for v in combo["finishes"].values() for s in v)]
+        for step in [*plain, *(g for rows in guide.values() for g in rows)]:
+            new = _liquid_ml(step["text"])
+            if new != step["text"]:
+                if any(step is x for x in plain):
+                    step.setdefault("source_text", step["text"])
+                step["text"] = new
+
+
+def _keep_pepper_adult(combos: list[dict[str, Any]]) -> None:
+    """#517: no pepper in the 아이 몫 — neither its own steps nor the steps both shares eat."""
+    for combo in combos:
+        if "child" not in combo["finishes"]:
+            continue
+        pepper = next(
+            (r["name"] for r in combo["ingredients"] if re.search("후추|후춧", r["name"])), None
+        )
+        guide = (combo.get("guide") or {}).get("steps", {})
+        adult = combo["finishes"].get("adult") or []
+        # The plain steps and the beginner guide are fixed apart, so the menu is the same
+        # with or without a guide; each gets the adult pepper note only if it lost pepper.
+        for view, scopes in (("plain", None), ("guide", guide)):
+            moved = False
+            for scope in ("common", "child"):
+                if view == "plain":
+                    rows = (
+                        combo["common_steps"] if scope == "common" else combo["finishes"]["child"]
+                    )
+                else:
+                    rows = scopes.get(scope, [])
+                for step in rows:
+                    new, took = _no_pepper(step["text"], scope == "common")
+                    if new != step["text"]:
+                        if view == "plain":
+                            step.setdefault("source_text", step["text"])
+                        step["text"] = new
+                        moved |= took and scope == "common"
+            if view == "plain":
+                pool = adult or combo["common_steps"]
+            else:
+                pool = guide.get("adult" if adult else "common", [])
+            if not (moved and pepper and pool):
+                continue
+            target = pool[-1]
+            said = "".join(s["text"] for s in [*pool[:-1], target]) if adult else target["text"]
+            if view == "guide":
+                said += "".join(
+                    g["text"] for rows in guide.values() for g in rows if "어른 몫" in g["text"]
+                )
+            if _PEP_ALONE.search(said):
+                continue
+            note = (
+                " "
+                + ("" if adult else "어른 몫에는 ")
+                + _PEPPER.format(names=pepper, eul=_eul(pepper)).replace(
+                    "통후추를 조금", "통후추를 갈아 조금"
+                )
+            )
+            if view == "plain":
+                target.setdefault("source_text", target["text"])
+                target["text"] += note
+            else:
+                target["text"] += note.replace("뿌린다.", "뿌려요.")
+
+
+def _drop_to_taste_words(combos: list[dict[str, Any]]) -> None:
+    """#517: the steps never say 적당량; they name the amount the ingredient list holds."""
+    for combo in combos:
+        water = next(
+            (
+                r["amount"]["fixed"]["min"]
+                for r in combo["ingredients"]
+                if r["name"] == "물"
+                and r["amount"].get("unit") in ("ml", "g")
+                and r["amount"].get("fixed")
+            ),
+            None,
+        )
+        guide = [g for rows in (combo.get("guide") or {}).get("steps", {}).values() for g in rows]
+        steps = [*combo["common_steps"], *(s for v in combo["finishes"].values() for s in v)]
+        for step in [*steps, *guide]:
+            if "적당량" not in step["text"]:
+                continue
+            new = re.sub(r"적당량\((\d+\s*g)\)", r"\1", step["text"])
+            if water is not None:  # fixed water is per batch, so the number holds at any headcount
+                new = new.replace("물을 적당량", f"물 {water:g}ml를")
+                new = new.replace("적당량의 물을", f"물 {water:g}ml를")
+            if any(step is s for s in steps):
+                step.setdefault("source_text", step["text"])
+            step["text"] = new
+
+
+_SAY_DIGIT = "영일이삼사오육칠팔구"
+
+
+def _eun(word: str) -> str:
+    last = _SAY_DIGIT[int(word[-1])] if word[-1].isdigit() else word[-1]
+    code = ord(last) - 0xAC00
+    return "는" if not 0 <= code < 11172 or code % 28 == 0 else "은"
+
+
+_MAIN_GROUPS = frozenset(
+    {"주재료", "필수 재료", "필수재료", "추가 재료", "재료", "가정 간편식 재료", "간편식 재료"}
+    | {"곁들임채소", "곁들이채소", "곁들임", "장식", "고명"}
+)
+
+
+def _group_label(group: str | None) -> str | None:
+    """The importer's group as a step would name it: "... [소스소개] 밑간양념" → 밑간양념."""
+    if not group:
+        return None
+    if "소스소개" in group:
+        group = re.split(r"소스소개\s*\]?", group)[-1]
+    group = group.strip(" []")
+    if not group or group in _MAIN_GROUPS or re.search(r"\d\s*g", group):
+        return None
+    return group if _mixed(group) else None
+
+
+def _mixed(label: str) -> bool:
+    """A label for something mixed in a step (소스, 밑간), not a dish part (주먹밥) or 다진."""
+    return bool(re.search(r"소스|양념|밑간|드레싱|장|물|육수|국물|반죽|소$|무침|초|즙", label))
+
+
+def _said(name: str, text: str) -> bool:
+    return _mentioned(name, text) or _mentioned(name.split()[-1], text)
+
+
+def _source_groups(combo: dict[str, Any], draft: dict[str, Any]) -> list[tuple[str, list[str]]]:
+    """[("고기 밑간", ["설탕", "저염간장", ...]), ...] from the 식품안전나라 lines: a label
+    ("고기 밑간 설탕(1.5g)", "- 양념 : 간장 10g", or the importer's group) opens a group."""
+    names = {r["name"].replace(" ", ""): r["name"] for r in combo["ingredients"]}
+    groups: list[tuple[str, list[str]]] = []
+    last_group = None
+    for item in draft["ingredients"]:
+        parts = re.split(r"\s+-\s*([^:]+?)\s*:\s*", item["raw"])
+        if item["group"] != last_group:
+            last_group = item["group"]
+            if label := _group_label(item["group"]):
+                groups.append((label, []))
+            elif groups:
+                groups.append(("재료", []))
+        for k, part in enumerate(parts):
+            if k % 2:  # a "- 양념 :" label
+                groups.append((part.strip() if _mixed(part) else "재료", []))
+                continue
+            # "간장 10g" → 간장; "소스1 발사믹식초(5g)" keeps its label's number.
+            words = re.split(r"\(|(?<![가-힣])\d|\s\d", part)[0].split()
+            for cut in range(min(3, len(words) - 1), -1, -1):
+                rest = "".join(words[cut:])
+                if rest in names:
+                    if cut and not _mixed(" ".join(words[:cut])):
+                        continue
+                    if cut:
+                        groups.append((" ".join(words[:cut]), []))
+                    if groups and names[rest] not in groups[-1][1]:
+                        groups[-1][1].append(names[rest])
+                    break
+    return [(label, rows) for label, rows in groups if label != "재료" and rows]
+
+
+def _label_at(label: str, text: str) -> re.Match[str] | None:
+    """The label in a step, spaces optional ("고기밑간" = "고기 밑간"), not already followed by
+    its list."""
+    chars = r"\s*".join(map(re.escape, label.replace(" ", "")))
+    # Followed by a particle or a break, so 양념 is not caught inside 양념장 or 양념하고.
+    return re.search(chars + r"(?=[\s,.)을를이가은는에과와로으의도만]|$)(?!\s*\()", text)
+
+
+def _spoonable(name: str) -> bool:
+    from app.planning.measures import _spoonable as spoonable
+
+    return spoonable(name)
+
+
+def _spell_out_groups(combos: list[dict[str, Any]]) -> None:
+    """#517: "고기 밑간에 재운다", "3가지 소스를 만든다" say what goes in, from the source's own
+    ingredient groups (the importer kept the names but dropped the group labels)."""
+    path = DATA_DIR / "imports" / "foodsafety_drafts.json"
+    drafts = {f"F{int(d['source']['rcp_seq']):04d}": d for d in json.loads(path.read_text("utf-8"))}
+    for combo in combos:
+        draft = drafts.get(combo["combo_id"]) or {"ingredients": []}
+        guide = (combo.get("guide") or {}).get("steps", {})
+        plain = [*combo["common_steps"], *(s for v in combo["finishes"].values() for s in v)]
+        guided = [g for rows in guide.values() for g in rows]
+        for rows, polite in ((plain, False), (guided, True)):
+            unsaid: list[tuple[str, list[str]]] = []
+            for label, names in _source_groups(combo, draft) if draft["ingredients"] else []:
+                listed = "(" + ", ".join(names) + ")"
+                step = next((x for x in rows if _label_at(label, x["text"])), None)
+                if step is None:
+                    unsaid.append((label, names))
+                    continue
+                if all(_said(n, step["text"]) for n in names):
+                    continue
+                # "녹말가루를 제외한 소스": the list leaves out what the step holds back.
+                kept = [
+                    n
+                    for n in names
+                    if not re.search(re.escape(n) + r"[을를]?\s*(?:제외|뺀|빼고)", step["text"])
+                ]
+                listed = "(" + ", ".join(kept) + ")"
+                at = _label_at(label, step["text"])
+                if not polite:
+                    step.setdefault("source_text", step["text"])
+                step["text"] = step["text"][: at.end()] + listed + step["text"][at.end() :]
+            # No group in the source: seasonings no step names go to the step that says
+            # "양념장을 끓인다" (the only place they can be used).
+            said = " ".join(x["text"] for x in rows)
+
+            loose = [
+                r["name"]
+                for r in combo["ingredients"]
+                if r.get("role") != "challenge"
+                and (_spoonable(r["name"]) or r["name"].startswith("다진"))
+                and not r["name"].endswith("식용유")
+                and not re.search("고추|고춧", r["name"])  # never guessed into a shared step
+                and not _said(r["name"], said)
+            ]
+            sauce_word = (
+                r"(양념장|초간장|소스|드레싱|양념)"
+                r"(?=[\s,.)을를이가은는에과와로으의도만]|$)(?!\s*\()"
+            )
+            bought = {r["name"].replace(" ", "") for r in combo["ingredients"]}
+            sauce, at = None, None
+            for x in rows:  # a sauce the step makes, not a bought 굴소스
+                for m in re.finditer(r"[가-힣]*" + sauce_word, x["text"]):
+                    if m.group(0).replace(" ", "") not in bought and re.search(
+                        r"만든|만들|섞|끓|졸|볶|양념하|재우|재워", x["text"]
+                    ):
+                        sauce, at = x, m
+                        break
+                if sauce:
+                    break
+            loose = list(dict.fromkeys(loose))
+            if len(loose) >= 3 and sauce and not unsaid:
+                if not polite:
+                    sauce.setdefault("source_text", sauce["text"])
+                sauce["text"] = (
+                    sauce["text"][: at.end()]
+                    + "("
+                    + ", ".join(loose)
+                    + ")"
+                    + sauce["text"][at.end() :]
+                )
+            # 소스1·소스2 the steps call "3가지 소스": one sentence on the step naming 소스.
+            numbered = [(label, n) for label, n in unsaid if label[-1].isdigit()]
+            for base in {re.sub(r"\s*\d+$", "", label) for label, _ in numbered}:
+                same = [
+                    (label, n) for label, n in numbered if re.sub(r"\s*\d+$", "", label) == base
+                ]
+                step = next(
+                    (x for x in rows if base.replace(" ", "") in x["text"].replace(" ", "")), None
+                )
+                if step is None:
+                    continue
+                parts = [f"{label}{_eun(label)} {', '.join(n)}" for label, n in same]
+                last = same[-1][1][-1]
+                verb = "섞어 만들어요." if polite else "섞어 만든다."
+                if not polite:
+                    step.setdefault("source_text", step["text"])
+                step["text"] += " " + ", ".join(parts) + _eul(last) + " " + verb
+
+
+def _explain_unmeasured(combos: list[dict[str, Any]]) -> None:
+    """#517: a row shown by name only must still be told in the steps how it is used."""
+    for combo in combos:
+        scoped = [("common", s) for s in combo["common_steps"]] + [
+            (scope, s) for scope, rows in combo["finishes"].items() for s in rows
+        ]
+        text = "".join(step["text"] for _, step in scoped).replace(" ", "")
+        missing = list(
+            dict.fromkeys(
+                row["name"]
+                for row in combo["ingredients"]
+                if row["amount"].get("unit") == "적당량" and not _mentioned(row["name"], text)
+            )
+        )
+        if not missing:
+            continue
+        guide = {
+            (scope, g["no"]): g
+            for scope, rows in (combo.get("guide") or {}).get("steps", {}).items()
+            for g in rows
+        }
+
+        guide_text = "".join(g["text"] for g in guide.values()).replace(" ", "")
+
+        def add(scope: str, step: dict[str, Any], names: list[str], template: str) -> None:
+            if scope == "child":  # 아이 몫 gets no pepper note
+                names = [n for n in names if "후추" not in n and "후춧" not in n]
+            if not names:
+                return
+            sentence = " " + template.format(
+                names="·".join(names), ro=_ro(names[-1]), eul=_eul(names[-1])
+            ).replace("통후추를 조금", "통후추를 갈아 조금")  # whole peppercorns (Codex rv5)
+            step.setdefault("source_text", step["text"])
+            step["text"] += sentence
+            # The beginner guide often spells out "분량의 양념" already: say only the rest.
+            unsaid = [n for n in names if not _mentioned(n, guide_text)]
+            if (scope, step["no"]) in guide and unsaid:  # the beginner guide speaks in 해요체
+                polite = " " + template.format(
+                    names="·".join(unsaid), ro=_ro(unsaid[-1]), eul=_eul(unsaid[-1])
+                ).replace("통후추를 조금", "통후추를 갈아 조금")
+                for plain, soft in _POLITE:
+                    polite = polite.replace(plain, soft)
+                guide[(scope, step["no"])]["text"] += polite
+
+        oils = [
+            n
+            for n in missing
+            if n.replace(" ", "").endswith(("기름", "식용유", "오일"))
+            and n.replace(" ", "") != "참기름"
+        ]
+        if oils:
+            scope, step = next(
+                (
+                    (c, s)
+                    for c, s in scoped
+                    if re.search("튀기|튀겨|튀긴|기름|굽|구워|볶|지지|부치", s["text"])
+                ),
+                scoped[0],
+            )
+            add(scope, step, oils, "기름은 {names}{eul} 쓴다.")
+        finish = [n for n in missing if n not in oils]
+        pepper = [n for n in finish if "후추" in n or "후춧" in n]
+        salt = [n for n in finish if n not in pepper and not re.search("참기름|깨", n)]
+        garnish = [n for n in finish if n not in pepper and n not in salt]
+        adult_pepper = pepper if "child" in combo["finishes"] else []
+        if adult_pepper:  # 아이 몫 gets no pepper: only the adult finish says it, last.
+            finish = [n for n in finish if n not in pepper]
+            pepper = []
+        done: set[tuple[int, str]] = set()
+
+        def once(scope: str, step: dict[str, Any], names: list[str], template: str) -> None:
+            if (id(step), template) not in done:
+                done.add((id(step), template))
+                add(scope, step, names, template)
+
+        # Each 몫 reads the shared steps plus its own, so each gets its own note.
+        tracks = [(scope, rows) for scope, rows in combo["finishes"].items() if rows] or [
+            ("common", [])
+        ]
+        cooks = re.compile("볶|굽|구워|섞|버무|무치|무쳐|조려|조린|졸|찌|쪄|부쳐|지져|비벼|끓")
+        for track, rows in tracks if finish else []:
+            view = [("common", s) for s in combo["common_steps"]] + [(track, s) for s in rows]
+            seasoned = next(
+                ((c, s) for c, s in view if re.search(r"간하|간해|간을|간\s*맞", s["text"])), None
+            )
+            sauce = next(((c, s) for c, s in view if re.search("양념(?!된)", s["text"])), None)
+            if sauce and not seasoned:
+                once(*sauce, finish, "양념에는 {names}도 함께 넣는다.")
+                continue
+            left_salt, left_pepper = salt, pepper
+            if seasoned:
+                named = re.search(r"\S+(?:으로|로)\s*(?:간하|간을|간\s*맞)", seasoned[1]["text"])
+                if salt:
+                    once(
+                        *seasoned,
+                        salt,
+                        "{names}{ro}도 간한다." if named else "간은 {names}{ro} 한다.",
+                    )
+                if pepper:
+                    once(*seasoned, pepper, "{names}도 조금 넣는다.")
+                left_salt = left_pepper = []
+            last = view[-1]
+            cooking = next(((c, s) for c, s in reversed(view) if cooks.search(s["text"])), last)
+            if left_salt:
+                baked = (
+                    re.search("굽|구워|오븐|지져|부쳐", cooking[1]["text"])
+                    and "끓" not in cooking[1]["text"]
+                )
+                once(
+                    *cooking,
+                    left_salt,
+                    "굽기 전에 {names}{ro} 간한다." if baked else "{names}{ro} 간을 맞춘다.",
+                )
+            if left_pepper:
+                once(*last, left_pepper, _PEPPER)
+            if garnish:
+                once(*last, garnish, "{names}{eul} 조금 뿌려 마무리한다.")
+        if adult_pepper:
+            adult = combo["finishes"].get("adult") or combo["common_steps"]
+            add(
+                "adult" if combo["finishes"].get("adult") else "common",
+                adult[-1],
+                adult_pepper,
+                _PEPPER if combo["finishes"].get("adult") else "어른 몫에는 " + _PEPPER,
+            )
+
+
 def load_catalog(
     combos_path: Path | None = None,
     ingredients_path: Path | None = None,
@@ -713,6 +1234,8 @@ def load_catalog(
         # Last: the reviews above match on the stored text.
         display_fixes.apply(combos[seed_count:], imported_master, master)
         master = [i for i in master if i["ingredient_id"] not in display_fixes.SAME_INGREDIENTS]
+    if combos_path is None:
+        _apply_recipe_amounts(combos)
     from app.planning import recipe_guides  # imports this module
 
     # After display_fixes: a guide matches the step text as served.
@@ -720,6 +1243,13 @@ def load_catalog(
     from app.planning import child_guides
 
     child_guides.apply_child_guides(combos, child_guides.load_records())
+    if combos_path is None:
+        # Last: guides match the step text before this note is added.
+        _spell_out_groups(combos)
+        _explain_unmeasured(combos)
+        _drop_to_taste_words(combos)
+        _keep_pepper_adult(combos)
+        _liquids_in_ml(combos)
     ingredients = {}
     for item in master:
         ingredient_id = item["ingredient_id"]

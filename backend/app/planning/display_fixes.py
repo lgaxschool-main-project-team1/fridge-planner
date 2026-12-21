@@ -201,6 +201,14 @@ HELD |= dict.fromkeys(
     """.split(),
     "원문에 주재료 양이 없음",
 )
+# Rows no public recipe gives an amount for (#517: no 적당량 left on screen).
+HELD |= {
+    row["combo_id"]: f"{row['name']}: {row['reason']}"
+    for row in json.loads(
+        (Path(__file__).parent / "data" / "recipe_amounts.json").read_text("utf-8")
+    )["unresolved"]
+    if row["combo_id"] not in HELD and row["combo_id"] not in DUPLICATES
+}
 HIDDEN = DUPLICATES.keys() | HELD.keys()
 
 # Per-menu repairs with the source each rests on: rows no step uses, rows the steps need,

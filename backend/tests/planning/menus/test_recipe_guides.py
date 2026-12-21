@@ -150,9 +150,15 @@ def test_stored_guides_match_their_menus_and_pass_the_checks():
         assert rg.record_problems(record, CUES) == []
         assert record["steps_sha256"] == rg.steps_hash(combo)
         if record["steps"] is not None:
-            words = _recipe_words(combo, drafts.get(record["combo_id"]))
+            # A guide is checked against the steps before the #517 notes and adult-only pepper.
+            steps = {
+                scope: [{**x, "text": x.get("source_text", x["text"])} for x in rows]
+                for scope, rows in rg.steps_of(combo).items()
+            }
+            source = {**combo, "common_steps": steps["common"]}
+            source["finishes"] = {k: steps[k] for k in combo["finishes"] if k in steps}
+            words = _recipe_words(source, drafts.get(record["combo_id"]))
             foreign = foreign_names(names, words)
-            steps = rg.steps_of(combo)
             assert (
                 rg.rewrite_problems(steps, record["steps"], words, foreign, own_names(combo)) == []
             )
@@ -212,7 +218,8 @@ def test_vague_sauce_steps_name_only_the_recipes_own_ingredients():
     menu = load_catalog(include_imported=True).get("F0372", 1)
     text = menu["guide"]["steps"]["common"][0]["text"]
     names = {i["name"] for i in menu["ingredients"]}
-    for name in ("블루베리잼", "다진마늘", "포도주", "올리고당", "흰후추", "볶은소금"):
+    # 흰후추 goes to the adult share only (#517), so the shared step no longer names it.
+    for name in ("블루베리잼", "다진마늘", "포도주", "올리고당", "볶은소금"):
         assert name in text and name in names
 
 

@@ -2,6 +2,7 @@
 
 import json
 from collections import Counter
+from pathlib import Path
 
 import pytest
 from conftest import base_conditions
@@ -25,6 +26,11 @@ STATUSES = ("candidate", "testing", "verified")
 @pytest.fixture(scope="module")
 def catalog():
     return load_catalog(include_imported=True)
+
+
+DROPS = json.loads(
+    (Path(__file__).parents[3] / "app/planning/data/recipe_amounts.json").read_text("utf-8")
+)["drops"]
 
 
 def _reviewed(catalog, **kwargs):
@@ -51,7 +57,7 @@ def test_a_hidden_duplicate_is_not_listed_but_still_opens(catalog):
     tools = R3MenuTools(catalog, reviewed_menus=True)
     for hidden, kept in DUPLICATES.items():
         assert hidden not in listed
-        assert kept in listed
+        assert kept in listed or kept in HELD  # #517: the kept copy may itself be held
         menu = catalog.get(hidden, catalog.latest_version(hidden))
         if menu["menu_class"]["course"] == "main":
             # A dinner job waiting with the hidden menu can still finish.
@@ -64,7 +70,7 @@ def test_a_recipe_that_cannot_be_finished_is_not_listed_but_still_opens(catalog)
     for held in HELD:
         assert held not in listed
         menu = catalog.get(held, catalog.latest_version(held))
-        if menu["menu_class"]["course"] == "main":
+        if menu.get("menu_class", {}).get("course") == "main":
             assert tools._current_combo(held, menu["version"])
 
 
@@ -95,7 +101,11 @@ def test_every_repair_shows_in_the_menu_and_loses_no_allergen(catalog):
         rows, key = menu["ingredients"], repair["combo_id"]
         assert repair["why"] and repair["evidence"], key
         assert not {r["name"] for r in rows} & set(repair.get("drop", [])), key
-        assert {a["name"] for a in repair.get("add", [])} <= {r["name"] for r in rows}, key
+        # #517: blanching water the steps size themselves is dropped after the repair.
+        dropped = {"물"} if key in DROPS else set()
+        assert {a["name"] for a in repair.get("add", [])} <= {r["name"] for r in rows} | dropped, (
+            key
+        )
         for fix in repair.get("steps", []):
             fixed = catalog.get(key, fix["version"])
             scope = (
@@ -103,7 +113,7 @@ def test_every_repair_shows_in_the_menu_and_loses_no_allergen(catalog):
                 if fix["scope"] == "common"
                 else fixed["finishes"][fix["scope"]]
             )
-            assert fix["text"] in [s["text"] for s in scope], key
+            assert fix["text"] in [s.get("source_text", s["text"]) for s in scope], key
         assert codes(stored[key]["ingredients"]) <= codes(rows), key
 
 

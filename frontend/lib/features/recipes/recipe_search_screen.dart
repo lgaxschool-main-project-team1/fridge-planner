@@ -242,7 +242,7 @@ class _RecipeDetailScreenState extends State<_RecipeDetailScreen> {
     final amount = ingredient['amount'] as Json?;
     if (amount == null) {
       final unit = ingredient['unit'];
-      return unit == '약간' || unit == '적당량' ? '$unit' : '분량 미확인';
+      return unit == '약간' ? '약간' : unit == '적당량' ? '' : '분량 미확인';
     }
     final min = amount['min'];
     final max = amount['max'];

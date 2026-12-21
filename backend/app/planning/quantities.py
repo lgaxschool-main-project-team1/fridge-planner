@@ -74,6 +74,8 @@ def merge_amounts(
             out["min"] = round(out["min"] + lo, 2)
             out["max"] = round(out["max"] + hi, 2)
         out["optional"] = out["optional"] and bool(row.get("optional"))
+        if row.get("amount_basis"):
+            out["estimated"] = True  # #517: public-recipe estimate, never an exact stock use
         if recipe_servings and not qualitative:
             # PM (#261): shown as "가족 인원 기준 예상 분량", never as a nutrition target.
             out["amount_basis"] = "household_estimate"
@@ -98,6 +100,8 @@ def combine_dinner_ingredients(
         if previous is None:
             rows[ingredient_id] = dict(row)
             continue
+        if row.get("estimated"):  # one estimated part makes the sum an estimate (#517)
+            previous["estimated"] = True
         if previous["unit"] != row["unit"]:
             units = {previous["unit"], row["unit"]}
             if units & QUALITATIVE_UNITS:
@@ -147,6 +151,7 @@ def exact_recipe_stock_amounts(
             not ingredient_id
             or counts[ingredient_id] != 1
             or row.get("to_buy")
+            or row.get("estimated")
             or unit not in {"g", "개"}
             or type(lo) not in (int, float)
             or not isfinite(lo)

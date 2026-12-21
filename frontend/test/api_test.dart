@@ -161,8 +161,9 @@ void main() {
     expect(ProfileAllergy('c', 'unknown', ['우유']).toJson()['ingredients'], isEmpty);
   });
 
-  test('계획 재료 수량이 null이면 적당량으로 보여 준다(#211)', () {
-    expect(PlanIngredient('soy', '간장', '큰술', null, null, true, false).amountText, '적당량');
+  test('계획 재료 수량이 null이면 양 칸을 비우고 이름만 보여 준다(#517)', () {
+    expect(PlanIngredient('soy', '간장', '큰술', null, null, true, false).amountText, '');
+    expect(PlanIngredient('soy', '간장', '큰술', null, null, true, false).chipText, '간장');
     expect(PlanIngredient('egg', '달걀', '개', 2, 3, true, false).amountText, '2~3개');
     expect(
       PlanIngredient.fromJson({

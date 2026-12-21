@@ -170,7 +170,11 @@ def steps_of(combo: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
 
 def steps_hash(combo: dict[str, Any]) -> str:
     """sha256 of the served step texts, the only thing a guide rewrites."""
-    body = {s: [[x["no"], x["text"]] for x in rows] for s, rows in steps_of(combo).items()}
+    # source_text: the step before catalog._explain_unmeasured adds its how-to sentence.
+    body = {
+        s: [[x["no"], x.get("source_text", x["text"])] for x in rows]
+        for s, rows in steps_of(combo).items()
+    }
     raw = json.dumps(body, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return "sha256:" + hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
