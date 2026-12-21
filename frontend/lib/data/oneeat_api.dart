@@ -26,7 +26,7 @@ class AuthTokens {
 
 /// 운영 OpenAPI의 업무 경로. 기본 URL은 `https://oneeat.duckdns.org/api`(Nginx가 `/api`를 떼고 FastAPI `/v1`로 전달).
 class OneEatApi {
-  OneEatApi(this.c, this.keys, {SharedPreferences? stockPreferences}) : _stockPreferences = stockPreferences;
+  OneEatApi(this.c, this.keys, {this._stockPreferences});
   final ApiClient c;
   final IdempotencyKeys keys;
   final SharedPreferences? _stockPreferences;
