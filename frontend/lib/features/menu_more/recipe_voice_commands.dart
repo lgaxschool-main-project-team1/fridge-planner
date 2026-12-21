@@ -87,7 +87,7 @@ class RecipeVoiceCommands extends ChangeNotifier {
         notifyListeners();
         final retry = Completer<void>();
         _retry = retry;
-        _retryTimer = Timer(Duration(milliseconds: 300 + quickEmpty.clamp(0, 4) * 400), () {
+        _retryTimer = Timer(Duration(milliseconds: 100 + quickEmpty.clamp(0, 4) * 300), () {
           if (!retry.isCompleted) retry.complete();
         });
         await retry.future;
