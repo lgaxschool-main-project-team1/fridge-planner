@@ -189,3 +189,24 @@ def test_meal_views_reject_foreign_children_invalid_dates_and_store_failures(
     unavailable = client.get(path, params={"child_id": child, **date_params})
     assert unavailable.status_code == 503
     assert unavailable.headers["Cache-Control"] == "no-store"
+
+
+def test_weekly_balance_message_names_every_food_group(records_api, monkeypatch):
+    """단백질 1끼·채소 1끼가 같으면 둘 다 말한다 (APK 7354 시험에서 채소가 빠졌다)."""
+    client, hid, child, _ = records_api
+    record = build_meal_record(
+        household_id=hid,
+        child_id=child,
+        meal_date=date(2024, 2, 5),
+        plan_id="plan",
+        ate=True,
+        food_groups=["단백질", "채소"],
+    )
+    monkeypatch.setattr(meal_records, "read_meal_records", Mock(return_value=[record]))
+    monkeypatch.setattr(meal_records, "read_child_meal_source", Mock(return_value=(1, None)))
+    response = client.get(
+        f"/v1/households/{hid}/weekly-balance",
+        params={"child_id": child, "week_start": "2024-02-05"},
+    )
+    assert response.status_code == 200
+    assert "확인된 저녁의 단백질 1끼·채소 1끼" in response.json()["message"]
