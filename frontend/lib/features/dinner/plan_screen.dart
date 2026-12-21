@@ -63,7 +63,8 @@ class PlanScreen extends StatelessWidget {
                   if (ings.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     Wrap(spacing: 6, runSpacing: 6, children: [
-                      for (final i in ings) Pill('${i.name} ${i.amountText}', kind: i.toBuy ? ChipKind.warn : ChipKind.plain),
+                      for (final i in ings)
+                        Pill('${i.name} ${i.amountText}', kind: i.toBuy ? ChipKind.warn : ChipKind.plain, multiline: true),
                     ]),
                   ],
                   if (plan.childTip != null) ...[

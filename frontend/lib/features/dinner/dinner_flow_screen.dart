@@ -1172,7 +1172,7 @@ class _ApproveView extends StatelessWidget {
                   child: Row(children: [
                     Expanded(child: Text(i.name, style: T.t16)),
                     if (i.toBuy) ...[const Pill('사야 해요', kind: ChipKind.warn, height: 24, fontSize: 12), const SizedBox(width: 8)],
-                    Text(i.amountText, style: T.c13m),
+                    Expanded(child: Text(i.amountText, style: T.c13m, textAlign: TextAlign.end)),
                   ]),
                 ),
             ]),

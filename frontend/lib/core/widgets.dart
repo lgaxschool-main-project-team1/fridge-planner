@@ -103,11 +103,12 @@ enum ChipKind { plain, good, info, warn, fresh, pend, white }
 
 /// HTML `.chip`
 class Pill extends StatelessWidget {
-  const Pill(this.text, {super.key, this.kind = ChipKind.plain, this.height = 30, this.fontSize = 13});
+  const Pill(this.text, {super.key, this.kind = ChipKind.plain, this.height = 30, this.fontSize = 13, this.multiline = false});
   final String text;
   final ChipKind kind;
   final double height;
   final double fontSize;
+  final bool multiline;
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = switch (kind) {
@@ -118,16 +119,18 @@ class Pill extends StatelessWidget {
       ChipKind.white => (Colors.white, C.ink),
       _ => (C.subtle, C.ink),
     };
+    final label = Text(text, style: T.s(fontSize, fontSize * 1.3, w: FontWeight.w600, c: fg));
     return Container(
-      height: height,
-      padding: EdgeInsets.symmetric(horizontal: height < 28 ? 9 : 12),
+      height: multiline ? null : height,
+      constraints: multiline ? BoxConstraints(minHeight: height) : null,
+      padding: EdgeInsets.symmetric(horizontal: height < 28 ? 9 : 12, vertical: multiline ? 4 : 0),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         if (kind == ChipKind.good) ...[
           Container(width: 7, height: 7, decoration: const BoxDecoration(color: C.good, shape: BoxShape.circle)),
           const SizedBox(width: 6),
         ],
-        Text(text, style: T.s(fontSize, fontSize * 1.3, w: FontWeight.w600, c: fg)),
+        if (multiline) Flexible(child: label) else label,
       ]),
     );
   }
