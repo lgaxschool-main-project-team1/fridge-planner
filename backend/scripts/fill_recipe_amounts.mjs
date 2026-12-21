@@ -218,7 +218,10 @@ const sourceAmount = (row, name) => {
 
 const samples = new Map();
 const seenRecipes = new Set();
-function addSamples(id, name, type, servings, rows) {
+// #517 review: deep-frying oil and the oil a pan is coated with are different amounts.
+const OIL = /(?:기름|오일|식용유|올리브유|포도씨유|카놀라유|대두유|채종유|해바라기씨유|옥수수유)$/;
+const deepFries = (steps) => steps.some((step) => /튀기|튀겨|튀긴|튀김/.test(step.text));
+function addSamples(id, name, type, servings, rows, fried = false) {
   if (!(servings > 0)) return;
   const fingerprint = JSON.stringify([compact(name), servings, [...rows].sort()]);
   if (seenRecipes.has(fingerprint)) return;
@@ -229,7 +232,7 @@ function addSamples(id, name, type, servings, rows) {
   }
   for (const [ingredient, total] of totals) {
     if (!samples.has(ingredient)) samples.set(ingredient, []);
-    samples.get(ingredient).push({ id, dish: compact(name), type, value: total / servings });
+    samples.get(ingredient).push({ id, dish: compact(name), type, fried, value: total / servings });
   }
 }
 
@@ -242,7 +245,7 @@ for (const draft of drafts) {
       : null;
     return [name, sourceAmount(row, name) ?? step ?? null];
   });
-  addSamples(fsId(draft), draft.name, draft.suggested_cooking_type, fsServings(draft), rows);
+  addSamples(fsId(draft), draft.name, draft.suggested_cooking_type, fsServings(draft), rows, deepFries(draft.steps));
 }
 for (const combo of mafra) {
   const rows = combo.ingredients.map((row) => {
@@ -256,7 +259,7 @@ for (const combo of mafra) {
       : null;
     return [name, amount ?? step ?? null];
   });
-  addSamples(combo.combo_id, combo.name, combo.cooking_type, mafraServings(combo), rows);
+  addSamples(combo.combo_id, combo.name, combo.cooking_type, mafraServings(combo), rows, deepFries(combo.common_steps));
 }
 
 function median(values) {
@@ -281,7 +284,9 @@ function evidence(combo, name, steps, servings, allowDirect) {
       if (amount !== null) return [amount, `source_ingredient:${sourceId(combo.combo_id)}`];
     }
   }
-  const all = (samples.get(ingredientKey(name)) ?? []).filter((row) => row.id !== combo.combo_id);
+  const fried = deepFries(steps);
+  const all = (samples.get(ingredientKey(name)) ?? []).filter((row) => row.id !== combo.combo_id
+    && (!OIL.test(ingredientKey(name)) || row.fried === fried));
   const same = all.filter((row) => row.dish === compact(combo.name));
   if (same.length) {
     return [median(same) * servings, `same_dish:${same.map((row) => sourceId(row.id)).join(", ")}`];
@@ -439,9 +444,12 @@ function ratioWater(rows, sentences, filledRows) {
 // 「2020 한국인 영양소 섭취기준」 (생선 70g, 조개류 80g, 대두 20g).
 const KDRI = "serving_size:2020 한국인 영양소 섭취기준 1인1회 분량";
 const ROW_DECISIONS = {
-  "M00337/청정원맛선생": "name", "F0849/이탈리안 시즈닝": "name", "F0979/케이엔페퍼": "name",
+  "M00337/청정원맛선생": "name",  // kept (not dropped) so its 밀·대두·우유·쇠고기 label check stays "F0849/이탈리안 시즈닝": "name", "F0979/케이엔페퍼": "name",
   "F0993/팔각": "name", "F0788/다진 타임": "name", "F0919/다진 타임": "name",
-  "F0078/레시틴가루": "name", "F0795/베이킹 파우더": "name", "F0795/체리": "name",
+  // 원문 "0.5" lacks only its unit; with 물 100ml that is 0.5g (레시틴 거품 통상 0.5~1%).
+  "F0078/레시틴가루": { total: 0.5, unit: "g", basis: "source_step:원문 0.5(물 100ml에 0.5%)" },
+  // 베이킹파우더: 밀가루 100g에 1작은술(약 4g) 통상 배합, 밀가루 35g.
+  "F0795/베이킹 파우더": { total: 1.5, unit: "g", basis: "ratio:베이킹파우더 밀가루 무게의 4%" }, "F0795/체리": "name",
   "F0795/청포도": "name", "F0915/자두": "name", "F0940/된장소스": "name", "F0940/참깨소스": "name",
   "F0805/래디쉬": "name", "F0808/래디쉬": "name", "F0888/래디쉬": "name", "F0819/유자": "name",
   "F0750/깍두기": "name", "F0859/소고기육수": "name", "F3207/파프리카 피클": "name",
@@ -533,6 +541,9 @@ for (const combo of [...seed, ...mafra, ...foodsafety]) {
     const key = ingredientKey(row.name);
     // To-taste seasonings keep no amount: the list shows the name, the steps say how much.
     if (toTaste.has(key)) continue;
+    // A salty seasoning the steps use "to season" (간을 맞춘다) is to taste, like 소금.
+    if (/간장$|액젓$|새우젓$|^소금/.test(key) && steps.some((step) => step.text.includes(row.name.replace(/\s/g, "").slice(0, 2))
+      && /간을|간하|간 맞|간맞|간이\s*맞|기호에|입맛에/.test(step.text))) continue;
     const waterDecision = waterLike.test(key) || key === "생수" ? WATER_DECISIONS[id] : undefined;
     if (waterDecision?.base) {
       let total = 0;
