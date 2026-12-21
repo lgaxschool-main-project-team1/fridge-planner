@@ -32,6 +32,7 @@ from app.planning.menu_class import (
     CUISINES,
     MAIN_INGREDIENTS,
     ROLES,
+    SIDE_PART,
     ingredient_kinds,
     is_staple_soup,
     vegetable_forms,
@@ -258,6 +259,7 @@ def _slot_order(eligible, recent):
 # them; 감자·고구마 are in the same kind but sit in the vegetable drawer.
 _DRY_KINDS = frozenset({"곡류·면·떡", "양념·기름"})
 _DRAWER = frozenset({"potato", "fs_383ba0d564"})  # 감자, 고구마
+_DISH_WORDS = frozenset({"김밥", "국수", "만두", "냉면", "주먹", "비빔"})
 _PROTEIN = frozenset({"육류", "가공육", "생선", "해산물", "어묵", "달걀", "두부·콩"})
 
 
@@ -281,8 +283,22 @@ def _core_ingredient(combo, main):
             or kinds.get(row["ingredient_id"]) not in _DRY_KINDS | {"물·육수"}
         )
     ]
-    named = [row for row in rows if row["name"][:2] in combo["name"]]
     protein = [row for row in rows if kinds.get(row["ingredient_id"]) in _PROTEIN]
+    # A named protein first, then the earliest named row. One letter only for a protein
+    # (닭), and never the dish word: 새싹참치김밥 is 참치, not 새싹채소, 김 or 김밥용김.
+    # Only the dish part (토마토를 곁들인 마늘밥 → 마늘밥), and not a sauce (참치두부쌈장).
+    dish = "".join(SIDE_PART.split(combo["name"])[-1].split())
+    named = sorted(
+        (
+            row
+            for row in rows
+            if (len(row["name"].replace(" ", "")) >= 2 or row in protein)
+            and row["name"][:2] not in _DISH_WORDS
+            and row["name"][:2] in dish
+            and not re.search(re.escape(row["name"][:2]) + r"[가-힣]{0,4}(소스|드레싱|쌈장)", dish)
+        ),
+        key=lambda row: (row not in protein, dish.index(row["name"][:2])),
+    )
     return (named or protein or [{"ingredient_id": main}])[0]["ingredient_id"]
 
 

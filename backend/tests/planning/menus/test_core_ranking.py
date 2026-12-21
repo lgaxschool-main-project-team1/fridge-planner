@@ -88,3 +88,20 @@ def test_at_most_two_shown_menus_share_their_core_ingredient():
 
 def test_an_egg_only_fridge_still_gets_egg_dishes():
     assert top("달걀")[:2] == ["M00097", "M00115"]  # 계란말이, 오믈렛
+
+
+@pytest.mark.parametrize(
+    ("menu_id", "core"),
+    [
+        ("F0227", "참치"),  # 새싹참치김밥: not 김 (one letter, and part of 김밥)
+        ("F0923", "시금치"),  # 시금치 배 미음: not 배 (one letter)
+        ("M195428", "두부"),  # 누드김밥: 김밥용김 is the dish word, so its protein
+        ("F0666", "돼지고기 안심"),  # 오이냉국을 곁들인 오색쌈밥: 오이 is the side
+        ("F1067", "양배추"),  # 양배추롤&참치두부쌈장: 참치·두부 are in the sauce
+        ("M00272", "닭"),  # 닭고기콩나물덮밥: a one-letter protein still counts
+    ],
+)
+def test_a_name_match_is_not_a_look_alike(menu_id, core):
+    combo = menu(menu_id)
+    picked = _core_ingredient(combo, combo["menu_class"]["main_ingredient_id"])
+    assert next(r["name"] for r in combo["ingredients"] if r["ingredient_id"] == picked) == core
