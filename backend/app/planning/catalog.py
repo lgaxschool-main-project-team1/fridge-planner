@@ -301,8 +301,39 @@ SAME_FOOD = {
 }
 
 
+# A cut the parent registered stands for the plain ingredient a recipe asks for, one way
+# only: 돼지고기 앞다리살 in the fridge means 돼지고기 is there, not the reverse.
+PART_OF = {
+    "pork_shoulder": "fs_68e53dd432",  # 돼지고기 앞다리살 → 돼지고기
+    "mackerel": "fs_95aff2e2e2",  # 고등어 순살 → 고등어
+    "chicken_thigh": "fs_26cfa6b52c",  # 닭다리살 → 닭고기
+    "beef_brisket": "fs_bb59b3a988",  # 소고기 양지 → 소고기
+    "beef_sirloin": "fs_bb59b3a988",  # 소고기 등심 → 소고기
+}
+
+
+@lru_cache(maxsize=1)
+def _spacing_alias() -> dict[str, str]:
+    """IDs whose names differ only by spaces (닭 가슴살·닭가슴살, 83 pairs) are one food.
+    The seed ID wins, else the smallest ID."""
+    groups: dict[str, list[str]] = {}
+    for path in (DATA_DIR / "ingredients.json", IMPORTED[1], IMPORTED_HOME[1]):
+        if path.exists():
+            for row in json.loads(path.read_text("utf-8")):
+                key = "".join(row["name"].split())
+                groups.setdefault(key, []).append(row["ingredient_id"])
+    alias = {}
+    for ids in groups.values():
+        if len(set(ids)) > 1:
+            keep = next((i for i in ids if not i.startswith(("fs_", "hr_"))), min(ids))
+            alias.update({i: keep for i in ids if i != keep})
+    return alias
+
+
 def same_food(ingredient_id: str) -> str:
-    return SAME_FOOD.get(ingredient_id, ingredient_id)
+    first = SAME_FOOD.get(ingredient_id, ingredient_id)
+    first = _spacing_alias().get(first, first)
+    return SAME_FOOD.get(first, first)
 
 
 # Appliance codes accepted from conditions, mapped to the names in the seed.

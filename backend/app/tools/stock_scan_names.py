@@ -24,6 +24,8 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 from unicodedata import normalize
 
+from app.planning.catalog import same_food
+
 MAX_SUGGESTIONS = 3
 
 
@@ -78,6 +80,8 @@ def map_scanned_items(
         seen_as, status = item["name"], item["status"]
         key = name_key(seen_as)
         ids = index.get(key) or extra_index.get(key, [])
+        if len(ids) > 1 and len({same_food(i) for i in ids}) == 1:
+            ids = ids[:1]  # spacing-only twins (닭 가슴살·닭가슴살) are one food, not a choice
         if len(ids) != 1:
             previous = unmatched.get(key)
             if previous is None:
