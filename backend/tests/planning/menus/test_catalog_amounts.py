@@ -130,3 +130,13 @@ def test_the_added_pepper_note_never_reaches_the_child_share(monkeypatch):
             if ("후추" in note or "후춧" in note) and (scope == "child" or shared):
                 leaks.append((combo["combo_id"], scope, step["no"]))
     assert leaks == []
+
+
+def test_no_served_step_says_to_taste_amount(monkeypatch):
+    monkeypatch.setenv("ONEEAT_DINNER_REVIEWED_MENUS", "on")
+    said = []
+    for combo in load_dinner_catalog().combos:
+        steps = [*combo["common_steps"], *(s for v in combo["finishes"].values() for s in v)]
+        guide = [g for v in (combo.get("guide") or {}).get("steps", {}).values() for g in v]
+        said += [combo["combo_id"] for s in [*steps, *guide] if "적당량" in s["text"]]
+    assert said == []

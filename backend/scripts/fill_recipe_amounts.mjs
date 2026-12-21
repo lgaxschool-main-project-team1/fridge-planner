@@ -457,7 +457,9 @@ function ratioWater(rows, sentences, filledRows) {
 // 「2020 한국인 영양소 섭취기준」 (생선 70g, 조개류 80g, 대두 20g).
 const KDRI = "serving_size:2020 한국인 영양소 섭취기준 1인1회 분량";
 const ROW_DECISIONS = {
-  "M00337/청정원맛선생": "name",  // kept (not dropped) so its 밀·대두·우유·쇠고기 label check stays "F0849/이탈리안 시즈닝": "name", "F0979/케이엔페퍼": "name",
+  "M00337/청정원맛선생": "name",  // kept (not dropped) so its 밀·대두·우유·쇠고기 label check stays
+  "F0849/이탈리안 시즈닝": "name",
+  "F0979/케이엔페퍼": "name",
   "F0993/팔각": "name", "F0788/다진 타임": "name", "F0919/다진 타임": "name",
   // 원문 "0.5" lacks only its unit; with 물 100ml that is 0.5g (레시틴 거품 통상 0.5~1%).
   "F0078/레시틴가루": { total: 0.5, unit: "g", basis: "source_step:원문 0.5(물 100ml에 0.5%)" },

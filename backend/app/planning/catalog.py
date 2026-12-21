@@ -739,6 +739,29 @@ _POLITE = (
 )
 
 
+_TO_TASTE_WORDS = (
+    (re.compile(r"적당량\((\d+\s*g)\)"), r"\1"),
+    (re.compile("물을 적당량"), "물을 재료 목록의 양만큼"),
+    (re.compile("적당량의 물"), "재료 목록의 양만큼 물"),
+)
+
+
+def _drop_to_taste_words(combos: list[dict[str, Any]]) -> None:
+    """#517: the steps never say 적당량; the ingredient list already holds the amount."""
+    for combo in combos:
+        guide = [g for rows in (combo.get("guide") or {}).get("steps", {}).values() for g in rows]
+        steps = [*combo["common_steps"], *(s for v in combo["finishes"].values() for s in v)]
+        for step in [*steps, *guide]:
+            if "적당량" not in step["text"]:
+                continue
+            new = step["text"]
+            for pattern, repl in _TO_TASTE_WORDS:
+                new = pattern.sub(repl, new)
+            if step in steps:
+                step.setdefault("source_text", step["text"])
+            step["text"] = new
+
+
 def _explain_unmeasured(combos: list[dict[str, Any]]) -> None:
     """#517: a row shown by name only must still be told in the steps how it is used."""
     for combo in combos:
@@ -909,6 +932,7 @@ def load_catalog(
     if combos_path is None:
         # Last: guides match the step text before this note is added.
         _explain_unmeasured(combos)
+        _drop_to_taste_words(combos)
     ingredients = {}
     for item in master:
         ingredient_id = item["ingredient_id"]
