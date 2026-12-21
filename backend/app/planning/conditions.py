@@ -53,6 +53,8 @@ class Conditions:
     facts: dict[str, ProductFacts] = field(default_factory=dict)
     # Menu ID -> version this family confirmed under its current profile (#386).
     confirmed_menus: dict[str, int] = field(default_factory=dict)
+    # Each child's age from the profile (4~8); picks the child's-portion guide band.
+    child_ages: tuple[int, ...] = ()
 
 
 def _label_codes(label: Any) -> frozenset[str] | None:
@@ -251,6 +253,11 @@ def parse(raw: Any, catalog: Catalog) -> Conditions:
                 facts[ingredient_id] = parsed_fact
 
     confirmed = raw.get("confirmed_menus")  # any other shape counts as no record
+    # Display only (the child's-portion guide band): a bad value falls back to the
+    # youngest band instead of blocking the plan like ``invalid_fields`` would.
+    ages = raw.get("child_ages")
+    if not (isinstance(ages, list) and all(type(a) is int and 0 <= a <= 18 for a in ages)):
+        ages = None
     return Conditions(
         avoid=frozenset(avoid),
         excluded_ids=frozenset(excluded),
@@ -266,4 +273,5 @@ def parse(raw: Any, catalog: Catalog) -> Conditions:
         invalid_fields=tuple(invalid),
         facts=facts,
         confirmed_menus=dict(confirmed) if isinstance(confirmed, dict) else {},
+        child_ages=tuple(ages or ()),
     )

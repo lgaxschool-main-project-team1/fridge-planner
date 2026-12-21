@@ -9,15 +9,17 @@ from fractions import Fraction
 from itertools import groupby
 from typing import Any
 
-from app.planning import allergens, child_notes
+from app.planning import allergens, child_guides, child_notes
 from app.planning.catalog import (
     PANTRY,
+    PART_OF,
     Catalog,
     dinner_reviewed_menus_enabled,
     is_data_reviewed,
     is_offerable,
     load_catalog,
     offerable_menus,
+    same_food,
 )
 from app.planning.child_split import STATUSES as CHILD_SPLIT_STATUSES
 from app.planning.child_split import child_split_status
@@ -30,6 +32,7 @@ from app.planning.menu_class import (
     CUISINES,
     MAIN_INGREDIENTS,
     ROLES,
+    SIDE_PART,
     ingredient_kinds,
     is_staple_soup,
     vegetable_forms,
@@ -178,6 +181,20 @@ ALMOST_GAP = 2  # #348: "재료 1~2개만 사거나 확인하면 되는 메뉴"
 STOCK_MODES = ("bonus", "ready_only")
 
 
+def _stock_of(fridge, ingredient_id):
+    """The parent's own answer for this ID, else the answer for the same food."""
+    value = fridge.get(ingredient_id)
+    if value is not None:
+        return value
+    food = same_food(ingredient_id)
+    answers = {v for i, v in fridge.items() if same_food(i) == food} - {None}
+    if answers:
+        return max(answers)
+    # A registered cut (돼지고기 앞다리살) is the plain ingredient (돼지고기), one way only.
+    parts = {v for i, v in fridge.items() if i in PART_OF and same_food(PART_OF[i]) == food}
+    return True if True in parts else None
+
+
 def _stock_index(rows):
     """ingredient_id → True (in the fridge) / False (not there) / None (unknown)."""
     stock = {}
@@ -194,12 +211,17 @@ def _stock_index(rows):
 def _stock_split(combo, cond, fridge):
     """Seasoning and optional garnish rows are left out; the challenge row counts."""
     split = {"have": [], "missing": [], "unknown": []}
+    seen = set()
     for row in active_rows(combo, cond):
         if row["ingredient_id"] in PANTRY or (
             row.get("optional") and row["name"] != cond.challenge_vegetable
         ):
             continue
-        value = fridge.get(row["ingredient_id"])
+        # One food counts once: 제육볶음's 다진파·다진파·대파 is one 대파, not 3 of 6.
+        if same_food(row["ingredient_id"]) in seen:
+            continue
+        seen.add(same_food(row["ingredient_id"]))
+        value = _stock_of(fridge, row["ingredient_id"])
         split["unknown" if value is None else "have" if value else "missing"].append(
             row["ingredient_id"]
         )
@@ -233,22 +255,113 @@ def _slot_order(eligible, recent):
     return selected
 
 
-def _stock_priority(item):
-    stock = item["stock"]
-    return -_stock_share(item), len(stock["missing"]), len(stock["unknown"])
+# Rice, flour, noodles and seasoning are kept outside the fridge, so a photo cannot show
+# them; 감자·고구마 are in the same kind but sit in the vegetable drawer.
+_DRY_KINDS = frozenset({"곡류·면·떡", "양념·기름"})
+_DRAWER = frozenset({"potato", "fs_383ba0d564"})  # 감자, 고구마
+_DISH_WORDS = frozenset({"김밥", "국수", "만두", "냉면", "주먹", "비빔"})
+_PROTEIN = frozenset({"육류", "가공육", "생선", "해산물", "어묵", "달걀", "두부·콩"})
 
 
-def _stock_order(eligible, recent, ingredients, yesterday=frozenset()):
+def _core_ingredient(combo, main):
+    """The ingredient that makes the dish, for "주재료가 냉장고에 없으면 뒤로" (#501).
+
+    ``main`` is the heaviest row (menu_class). When that is rice, flour or noodles, the
+    dish is judged by the row its name carries (쇠고기덮밥 → 쇠고기, 참치죽 → 참치통조림,
+    감자수제비 → 감자), else by its protein, else by ``main`` itself.
+    """
+    kinds = ingredient_kinds()
+    if main is None or kinds.get(main) not in _DRY_KINDS or same_food(main) in _DRAWER:
+        return main
+    rows = [
+        row
+        for row in combo["ingredients"]
+        if row["ingredient_id"] not in PANTRY
+        and not row.get("optional")
+        and (
+            same_food(row["ingredient_id"]) in _DRAWER
+            or kinds.get(row["ingredient_id"]) not in _DRY_KINDS | {"물·육수"}
+        )
+    ]
+    protein = [row for row in rows if kinds.get(row["ingredient_id"]) in _PROTEIN]
+    # A named protein first, then the earliest named row. One letter only for a protein
+    # (닭), and never the dish word: 새싹참치김밥 is 참치, not 새싹채소, 김 or 김밥용김.
+    # Only the dish part (토마토를 곁들인 마늘밥 → 마늘밥), and not a sauce (참치두부쌈장).
+    dish = "".join(SIDE_PART.split(combo["name"])[-1].split())
+    named = sorted(
+        (
+            row
+            for row in rows
+            if (len(row["name"].replace(" ", "")) >= 2 or row in protein)
+            and row["name"][:2] not in _DISH_WORDS
+            and row["name"][:2] in dish
+            and not re.search(re.escape(row["name"][:2]) + r"[가-힣]{0,4}(소스|드레싱|쌈장)", dish)
+        ),
+        key=lambda row: (row not in protein, dish.index(row["name"][:2])),
+    )
+    return (named or protein or [{"ingredient_id": main}])[0]["ingredient_id"]
+
+
+def _stock_priority(item, cores=None):
+    """A menu whose core ingredient (``_core_ingredient``) is not confirmed in the
+    fridge, or that matches nothing in it, goes after the others (#501 R2: 새우죽
+    without 새우 won at 2/3). Then menus whose ingredients are all there and everyday
+    home dishes come first: a rare dish with few ingredients must not win on a partial
+    match, but one that uses at least three fridge ingredients and half of its own
+    (단호박닭꼬치 3/6) is not pushed behind a home dish that uses one."""
+    stock, share = item["stock"], _stock_share(item)
+    core = (cores or {}).get(item["menu_id"])
+    off = {same_food(i) for i in [*stock["missing"], *stock["unknown"]]}
+    main_off = share == 0 or (core is not None and same_food(core) in off)
+    first = (
+        share == 1
+        or (share > 0 and not _not_home(item))
+        or (share >= Fraction(1, 2) and len(stock["have"]) >= 3)
+    )
+    return main_off, not first, -share, len(stock["missing"]), len(stock["unknown"])
+
+
+def _varied(ordered, cores, limit):
+    """At most two of the shown menus share a core ingredient (계란말이·시금치계란말이·
+    계란찜 → the third is the next other dish). Only the repeat is skipped, and the menu
+    taking its place must be as good on the first stock keys (core in the fridge, a full
+    or home-dish match) and family check; otherwise the repeat stays (달걀만)."""
+    shown, skipped, count = [], [], Counter()
+    for item in ordered:
+        if len(shown) == limit:
+            break
+        core = (cores or {}).get(item["menu_id"])
+        key = core and same_food(core)
+        if key is not None and count[key] >= 2:
+            skipped.append(item)
+            continue
+        if skipped and (
+            _stock_priority(item, cores)[:2] != (False, False)
+            or item["family_confirmed"] < skipped[0]["family_confirmed"]
+        ):
+            break
+        shown.append(item)
+        count[key] += key is not None
+    picked = {id(item) for item in shown}
+    for item in ordered:  # places left: the skipped repeats, in order
+        if len(picked) >= limit:
+            break
+        picked.add(id(item))
+    top = [item for item in ordered if id(item) in picked]
+    return top + [item for item in ordered if id(item) not in picked]
+
+
+def _stock_order(eligible, recent, ingredients, yesterday=frozenset(), cores=None):
     """Apply preference slots only within equal family and stock groups (#459).
 
     Yesterday's dinner (#464) comes after every other menu whatever its stock, and its
     ``stock_tier`` is above all the others'. The graph keeps it last by sorting on
     yesterday first (R2 #475), since its family re-sort would otherwise lift it.
     """
-    priorities = sorted({_stock_priority(item) for item in eligible})
+    priorities = sorted({_stock_priority(item, cores) for item in eligible})
     tiers = {priority: i for i, priority in enumerate(priorities)}
     for item in eligible:
-        item["stock_tier"] = tiers[_stock_priority(item)] + (
+        item["stock_tier"] = tiers[_stock_priority(item, cores)] + (
             len(priorities) if item["menu_id"] in yesterday else 0
         )
 
@@ -259,8 +372,9 @@ def _stock_order(eligible, recent, ingredients, yesterday=frozenset()):
     selected = []
     for _, group in groupby(eligible, key):
         selected.extend(_slot_order(list(group), recent))
-        if len(selected) >= CANDIDATE_LIMIT:
-            break
+    # Yesterday's dinner stays last (#464): only today's menus are varied.
+    today = [item for item in selected if item["menu_id"] not in yesterday]
+    selected = _varied(today, cores, CANDIDATE_LIMIT) + selected[len(today) :]
     for item in selected[:CANDIDATE_LIMIT]:
         stock = item["stock"]
         item["stock_summary"] = {
@@ -427,10 +541,12 @@ class R3MenuTools:
         fill places the other candidates leave empty; with ``stock`` they get a
         ``stock_tier`` above every other candidate's.
 
-        ``challenge_success`` (#309, off until the graph passes it) is
+        ``challenge_success`` (#309) is
         ``meal_records.challenge_success_rates`` (all households). When given, each
         candidate gets ``challenge_success`` (``tasted``/``recorded``/``rate``, or
-        ``None`` with no shared record). Only the score uses it, never the filters.
+        ``None`` with no shared record). It only orders, never filters: the score adds
+        it, and the legacy order puts a higher rate first among menus equal on recent
+        dinners, confirmation questions and food group.
         """
         if score_version is not None and score_version != SCORE_VERSION:
             raise ValueError(f"unsupported score_version {score_version!r}")
@@ -546,7 +662,16 @@ class R3MenuTools:
             )
             eligible = [item for item in eligible if not _stock_gap(item)]
         if fridge is not None and stock_mode == "bonus":
-            selected = _stock_order(eligible, recent, self.catalog.ingredients, yesterday)
+            cores = {
+                item["menu_id"]: _core_ingredient(
+                    self._latest(item["menu_id"]),
+                    (self._latest(item["menu_id"]).get("menu_class") or {}).get(
+                        "main_ingredient_id"
+                    ),
+                )
+                for item in eligible
+            }
+            selected = _stock_order(eligible, recent, self.catalog.ingredients, yesterday, cores)
         else:
             # #392: without stock priority, preserve family order inside each slot.
             eligible.sort(key=lambda item: not item["family_confirmed"])
@@ -579,7 +704,7 @@ class R3MenuTools:
             }
         photo_targets = [row for iid, row in targets.items() if iid not in PANTRY][:PHOTO_LIMIT]
         return {
-            "child_tip": _child_tip(combo) if cond.servings["children"] else None,
+            "child_tip": _child_tip(combo, cond) if cond.servings["children"] else None,
             # Team cooked this version (verified); False for data-reviewed menus the
             # #375 switch adds, so A4·A7 can mark them "조리 확인 전".
             "cooking_confirmed": _cooking_confirmed(combo),
@@ -796,7 +921,7 @@ class R3MenuTools:
 
         cond = self._conditions(conditions, excluded_ingredient_ids)
         result.update(_served(combo, cond))
-        result["child_tip"] = _child_tip(combo) if cond.servings["children"] else None
+        result["child_tip"] = _child_tip(combo, cond) if cond.servings["children"] else None
         amounts = merge_amounts(
             active_rows(combo, cond), cond.servings, combo.get("recipe_servings"), combo=combo
         )
@@ -1630,13 +1755,28 @@ class R3MenuTools:
             )
         split = combo.get("split")
         finishes = combo.get("finishes") or {}
+        guide = combo.get("guide")
+        if combo.get("child_guide") and cond.servings["children"]:
+            # The age-band steps go after the child's own steps, in the text the app
+            # shows (the beginner guide when there is one), numbered after every step.
+            texts = guide["steps"] if guide else {"child": finishes.get("child") or []}
+            served = [*(combo.get("common_steps") or []), *(finishes.get("adult") or [])]
+            last = max((x["no"] for x in [*served, *texts["child"]]), default=0)
+            child = [
+                *texts["child"],
+                *child_guides.child_steps(combo["child_guide"], cond.child_ages, last + 1),
+            ]
+            if guide:
+                guide = {**guide, "steps": {**guide["steps"], "child": child}}
+            else:
+                finishes = {**finishes, "child": child}
         steps = {
             "common": combo.get("common_steps") or [],
             "adult": finishes.get("adult") or [],
             "child": finishes.get("child") or [],
             "split": split,
             # Beginner guide next to the original steps (recipe_guides.py); null when none.
-            "guide": combo.get("guide"),
+            "guide": guide,
         }
         return {
             **item,
@@ -1916,19 +2056,22 @@ def _challenge_success(rows, menu_id, vegetable):
     }
 
 
-def _child_tip(combo):
+def _child_tip(combo, cond=None):
     """One line for the child's portion: the split instruction, or the tip of a no-split
     menu. None while the split is pending (#309): the common tip would be wrong there.
     A person-confirmed line (#341: choking prep, salt timing) replaces either, only
-    while the split state is the one its reviewers saw (#347)."""
+    while the split state is the one its reviewers saw (#347). The age-band guide
+    (``child_guides``) replaces the common no-split tip and follows a split instruction."""
     if child_split_status(combo) == "pending":
         return None
     if child_notes.note_applies(combo):
         return combo["child_note"]["child_tip"]
     split = combo.get("split")
+    guide = combo.get("child_guide")
+    tip = guide[child_guides.band_for(cond and cond.child_ages)]["tip"] if guide else None
     if split:
-        return split["instruction"]
-    return combo.get("child_tip")
+        return f"{split['instruction']} {tip}" if tip else split["instruction"]
+    return tip or combo.get("child_tip")
 
 
 def _not_home(item):
@@ -1938,7 +2081,8 @@ def _not_home(item):
 
 def _legacy_order(recent: Counter, counts: dict[str, int]):
     """Pre-#247 order (#239 demo contract): fewer recent dinners, no confirmation
-    question, less-served food group, familiar before new, home dishes, then menu ID."""
+    question, less-served food group, challenge vegetable tasted by more households
+    (#309, when given), familiar before new, home dishes, then menu ID."""
     most = max(counts.values(), default=0)
 
     def group_count(group):
@@ -1950,6 +2094,7 @@ def _legacy_order(recent: Counter, counts: dict[str, int]):
         recent[item["menu_id"]],
         bool(item["needs_confirmation"]),
         group_count(item["main_food_group"]),
+        -(item.get("challenge_success") or {}).get("rate", 0),
         item["is_new"],
         _not_home(item),
         item["menu_id"],

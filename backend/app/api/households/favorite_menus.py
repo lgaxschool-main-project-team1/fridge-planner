@@ -34,6 +34,10 @@ class FavoriteMenus(BaseModel):
     menu_ids: list[MenuID]
 
 
+class FavoriteMenusWithNames(FavoriteMenus):
+    menu_names: dict[MenuID, str]
+
+
 class FavoriteMenusUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -59,10 +63,30 @@ def _reviewed_menu_ids() -> frozenset[str]:
     )
 
 
-def _menu_unavailable() -> JSONResponse:
+def _menu_unavailable(menu_ids: list[str], unavailable: set[str]) -> JSONResponse:
     return api_error(
-        422, "FAVORITE_MENU_UNAVAILABLE", "검수된 메뉴를 다시 선택해 주세요.", no_store=True
+        422,
+        "FAVORITE_MENU_UNAVAILABLE",
+        "저장할 수 없는 메뉴를 빼고 다시 저장해 주세요.",
+        no_store=True,
+        fields=[
+            {"loc": ["body", "menu_ids", index], "type": "favorite_menu_unavailable"}
+            for index, menu_id in enumerate(menu_ids)
+            if menu_id in unavailable
+        ],
     )
+
+
+@cache
+def _catalog_names() -> dict[str, str]:
+    # Names only, including saved menus later hidden or excluded. This does not expose
+    # recipe details or make those menus eligible for recommendations.
+    latest = {}
+    for menu in load_catalog(include_imported=True).combos:
+        key = menu["combo_id"]
+        if key not in latest or menu["version"] > latest[key]["version"]:
+            latest[key] = menu
+    return {key: menu["name"] for key, menu in latest.items()}
 
 
 def _household_not_found() -> JSONResponse:
@@ -93,8 +117,14 @@ def _bad_data() -> JSONResponse:
     )
 
 
-@router.get("", response_model=FavoriteMenus, responses=documented_errors(401, 404, 500, 503))
-def get_favorite_menus(hid: UUID, response: Response, user: User) -> FavoriteMenus | JSONResponse:
+@router.get(
+    "",
+    response_model=FavoriteMenus | FavoriteMenusWithNames,
+    responses=documented_errors(401, 404, 500, 503),
+)
+def get_favorite_menus(
+    hid: UUID, response: Response, user: User, include_names: bool = False
+) -> FavoriteMenus | FavoriteMenusWithNames | JSONResponse:
     household_id = str(hid)
     if error := _access_error(household_id, user):
         return error
@@ -102,6 +132,13 @@ def get_favorite_menus(hid: UUID, response: Response, user: User) -> FavoriteMen
         with open_mysql() as connection:
             version, menu_ids = read_favorite_menus(connection, household_id)
         result = FavoriteMenus(version=version, menu_ids=menu_ids)
+        if include_names:
+            names = _catalog_names() if menu_ids else {}
+            result = FavoriteMenusWithNames(
+                version=version,
+                menu_ids=menu_ids,
+                menu_names={key: names[key] for key in menu_ids if key in names},
+            )
     except (MySQLError, OSError):
         return _store_error()
     except (KeyError, TypeError, ValueError):
@@ -111,7 +148,9 @@ def get_favorite_menus(hid: UUID, response: Response, user: User) -> FavoriteMen
 
 
 @router.put(
-    "", response_model=FavoriteMenus, responses=documented_errors(401, 403, 404, 409, 500, 503)
+    "",
+    response_model=FavoriteMenus,
+    responses=documented_errors(401, 403, 404, 409, 500, 503),
 )
 def put_favorite_menus(
     hid: UUID, request: FavoriteMenusUpdate, response: Response, user: User
@@ -124,7 +163,7 @@ def put_favorite_menus(
         return _parent_required()
     try:
         if request.menu_ids and not _reviewed_menu_ids().issuperset(request.menu_ids):
-            return _menu_unavailable()
+            return _menu_unavailable(request.menu_ids, set(request.menu_ids) - _reviewed_menu_ids())
         with open_mysql() as connection:
             version, menu_ids = replace_favorite_menus(
                 connection,
@@ -137,8 +176,8 @@ def put_favorite_menus(
         result = FavoriteMenus(version=version, menu_ids=menu_ids)
     except ProfileNotFound:
         return _household_not_found()
-    except FavoriteMenuHidden:
-        return _menu_unavailable()
+    except FavoriteMenuHidden as error:
+        return _menu_unavailable(request.menu_ids, set(error.menu_ids))
     except ProfileForbidden:
         return _parent_required()
     except FavoriteMenuVersionConflict:

@@ -712,7 +712,7 @@ class _RecipeVoiceCookState extends State<RecipeVoiceCook> with SingleTickerProv
               child: Padding(
                 padding: EdgeInsets.only(bottom: last ? 0 : 20),
                 child: Tap(
-                  label: '${i + 1}단계 ${reading ? '읽기 멈추기' : '읽어주기'}: ${step.text}',
+                  label: '${i + 1}단계 ${reading ? '읽기 멈추기' : '읽어주기'}: ${step.spokenText}',
                   selected: now,
                   excludeChild: true,
                   onTap: () => _tapStep(i),
@@ -730,12 +730,24 @@ class _RecipeVoiceCookState extends State<RecipeVoiceCook> with SingleTickerProv
                         Expanded(
                           child: Padding(
                             padding: EdgeInsets.only(top: now ? 3 : 0),
-                            child: _stepText(
-                              step,
-                              now
-                                  ? T.s(27, 37, w: FontWeight.w700, c: _ink, ls: -0.6)
-                                  : T.s(16, 22, w: FontWeight.w500, c: done ? _sub : const Color(0xFF2E343B)),
-                              keepWords: true,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _stepText(
+                                  step,
+                                  now
+                                      ? T.s(27, 37, w: FontWeight.w700, c: _ink, ls: -0.6)
+                                      : T.s(16, 22, w: FontWeight.w500, c: done ? _sub : const Color(0xFF2E343B)),
+                                  keepWords: true,
+                                ),
+                                if (now && step.cues.isNotEmpty) ...[
+                                  const SizedBox(height: 8),
+                                  Text('익힘 기준', style: T.s(13, 19, w: FontWeight.w600, c: _sub)),
+                                  for (final cue in step.cues)
+                                    Text(cue, style: T.s(16, 24, w: FontWeight.w600, c: _ink)),
+                                ],
+                              ],
                             ),
                           ),
                         ),

@@ -34,10 +34,14 @@ class RecipeNarration extends ChangeNotifier {
   /// [audio]가 있으면 서버 음성을 먼저 쓰고, 받지 못하면 기기 목소리로 읽는다.
   Future<void> read(int index, List<RecipeGuideStep> steps, {RecipeStepAudio? audio}) async {
     if (index < 0 || index >= steps.length) return;
+    final step = steps[index];
+    final text = stepSentence(index, step.spokenText);
     await say(
-      stepSentence(index, steps[index].spokenText),
+      text,
       step: index,
-      recorded: audio == null ? null : () => audio.fileFor(index),
+      recorded: audio == null
+          ? null
+          : () => audio.fileFor(index, cueSentence: step.cues.isEmpty ? null : spokenText(text)),
     );
   }
 

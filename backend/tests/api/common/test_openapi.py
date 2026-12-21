@@ -132,6 +132,11 @@ def test_household_and_auth_openapi_matches_success_and_errors(route, method, su
 
     if success in {"204", "307"}:
         assert "content" not in responses[success]
+    elif route == "/households/{hid}/favorite-menus" and method == "get":
+        assert responses[success]["content"]["application/json"]["schema"]["anyOf"] == [
+            {"$ref": "#/components/schemas/FavoriteMenus"},
+            {"$ref": "#/components/schemas/FavoriteMenusWithNames"},
+        ]
     else:
         assert "$ref" in responses[success]["content"]["application/json"]["schema"]
     for status in (*errors, 422):

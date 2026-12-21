@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -45,7 +47,7 @@ class _Audio implements RecipeStepAudio {
   final asked = <int>[];
 
   @override
-  Future<String?> fileFor(int index) async {
+  Future<String?> fileFor(int index, {String? cueSentence}) async {
     asked.add(index);
     return path;
   }
@@ -57,6 +59,41 @@ void main() {
   tearDown(() => temp.deleteSync(recursive: true));
 
   group('서버 단계 음성', () {
+    test('익힘 기준을 읽은 문장 해시가 일치할 때만 새 음성을 저장한다', () async {
+      const sentence = '일단계. 고기를 익혀요.\n속까지 완전히 익혀요.';
+      final digest = sha256.convert(utf8.encode(sentence)).toString();
+      var count = 0;
+      final audio = ServerRecipeStepAudio(
+        _api(),
+        'h1',
+        'F1',
+        1,
+        client: MockClient((_) async {
+          count++;
+          return http.Response.bytes(_wav, 200, headers: {'x-recipe-voice-sentence-sha256': digest});
+        }),
+        folder: () async => temp,
+      );
+      final old = await audio.fileFor(0);
+      final withCue = await audio.fileFor(0, cueSentence: sentence);
+      expect(withCue, isNotNull);
+      expect(withCue, isNot(old));
+      expect(await audio.fileFor(0, cueSentence: sentence), withCue);
+      expect(count, 2);
+    });
+
+    test('익힘 기준 음성을 지원하지 않는 서버의 음성 대신 기기 읽기로 넘어간다', () async {
+      final audio = ServerRecipeStepAudio(
+        _api(),
+        'h1',
+        'F1',
+        1,
+        client: MockClient((_) async => http.Response.bytes(_wav, 200)),
+        folder: () async => temp,
+      );
+      expect(await audio.fileFor(0, cueSentence: '일단계. 고기를 익혀요.\n속까지 익혀요.'), isNull);
+    });
+
     test('받은 음성을 저장하고 다음에는 서버에 묻지 않는다', () async {
       final requests = <http.Request>[];
       final audio = ServerRecipeStepAudio(

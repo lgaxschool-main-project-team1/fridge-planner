@@ -1,8 +1,14 @@
 """Map ingredient names read from a fridge photo to catalog ingredient IDs.
 
-Rules from #352 (R5, 2026-12-10): seed dictionary only, exact match after the
-same normalization as the stock search API (NFKC, case-folded, spaces removed).
-No LLM, similarity or partial match decides an ID.
+Rules from #352 (R5, 2026-12-10): exact match after the same normalization as
+the stock search API (NFKC, case-folded, spaces removed). No LLM, similarity or
+partial match decides an ID.
+
+The seed dictionary is searched first. A name it does not have is looked up in
+``extra`` (the imported ingredients the stock API also accepts), so a plainly
+read name such as "마늘" or "닭고기" is offered as read instead of being dropped.
+Seed first keeps names that exist in both from becoming ``multiple`` (#375).
+Nothing is stored until the parent confirms the row in the app.
 
 - One ID matches: a recognized row the parent still has to confirm.
 - Several IDs match: no automatic pick. The row goes to ``unmatched`` with all
@@ -17,6 +23,8 @@ R3's reviewed aliases (#352) can feed ``names`` later without changing the shape
 from collections.abc import Iterable, Mapping
 from typing import Any
 from unicodedata import normalize
+
+from app.planning.catalog import same_food
 
 MAX_SUGGESTIONS = 3
 
@@ -52,20 +60,28 @@ def _suggestions(key: str, names: Mapping[str, str], index: dict[str, list[str]]
 def map_scanned_items(
     items: Iterable[Mapping[str, Any]],
     names: Mapping[str, str],
+    extra: Mapping[str, str] | None = None,
 ) -> dict[str, list[dict]]:
     """``items``: ``[{"name", "status"}]`` from Vision. ``names``: seed ``{id: name}``.
+    ``extra``: other ``{id: name}`` the stock API accepts, used only when the seed has
+    no exact match. IDs already in ``names`` are ignored there.
 
     Returns ``{"recognized": [{ingredient_id, name, seen_as, status}],
     "unmatched": [{name, status, reason, suggestions: [{ingredient_id, name}]}]}``.
     One row per ingredient ID or reading; a ``confirmed`` reading wins over ``uncertain``.
     """
     index = _index(names)
+    extra_names = {i: n for i, n in (extra or {}).items() if i not in names}
+    extra_index = _index(extra_names)
+    all_names = {**extra_names, **names}
     recognized: dict[str, dict] = {}
     unmatched: dict[str, dict] = {}
     for item in items:
         seen_as, status = item["name"], item["status"]
         key = name_key(seen_as)
-        ids = index.get(key, [])
+        ids = index.get(key) or extra_index.get(key, [])
+        if len(ids) > 1 and len({same_food(i) for i in ids}) == 1:
+            ids = ids[:1]  # spacing-only twins (닭 가슴살·닭가슴살) are one food, not a choice
         if len(ids) != 1:
             previous = unmatched.get(key)
             if previous is None:
@@ -74,9 +90,10 @@ def map_scanned_items(
                     "status": status,
                     "reason": "multiple" if ids else "not_in_dictionary",
                     "suggestions": (
-                        [_row(ingredient_id, names) for ingredient_id in ids]
+                        [_row(ingredient_id, all_names) for ingredient_id in ids]
                         if ids
                         else _suggestions(key, names, index)
+                        or _suggestions(key, extra_names, extra_index)
                     ),
                 }
             elif previous["status"] == "uncertain" and status == "confirmed":
@@ -86,7 +103,7 @@ def map_scanned_items(
         previous = recognized.get(ingredient_id)
         if previous is None or (previous["status"] == "uncertain" and status == "confirmed"):
             recognized[ingredient_id] = {
-                **_row(ingredient_id, names),
+                **_row(ingredient_id, all_names),
                 "seen_as": seen_as,
                 "status": status,
             }

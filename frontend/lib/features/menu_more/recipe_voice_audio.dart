@@ -2,9 +2,11 @@
 // API 키는 서버에만 있다. 앱은 단계 번호만 보내고, 읽을 문장은 서버가 검수된 조리 단계로 만든다.
 // 받지 못하면 null을 돌려주고, 읽기는 기기의 한국어 목소리로 넘어간다.
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
@@ -12,7 +14,7 @@ import '../../core/api.dart';
 
 /// 단계 음성 파일 경로. 받을 수 없으면 null(기기 목소리로 읽는다).
 abstract class RecipeStepAudio {
-  Future<String?> fileFor(int index);
+  Future<String?> fileFor(int index, {String? cueSentence});
 }
 
 /// `GET /v1/households/{hid}/menus/{menu_id}/steps/{n}/voice?version=`
@@ -42,11 +44,14 @@ class ServerRecipeStepAudio implements RecipeStepAudio {
   final _failed = <int>{};
 
   @override
-  Future<String?> fileFor(int index) async {
+  Future<String?> fileFor(int index, {String? cueSentence}) async {
     if (index < 0) return null;
     try {
       final dir = Directory('${(await _folder()).path}${Platform.pathSeparator}recipe_voice');
-      final file = File('${dir.path}${Platform.pathSeparator}${menuId}_v${version}_${index + 1}.wav');
+      // 익힘 기준을 읽는 음성은 문장 해시로 구분해 이전 버전의 음성을 재사용하지 않는다.
+      final cueHash = cueSentence == null ? null : sha256.convert(utf8.encode(cueSentence)).toString();
+      final suffix = cueHash == null ? '' : '_cue_$cueHash';
+      final file = File('${dir.path}${Platform.pathSeparator}${menuId}_v${version}_${index + 1}$suffix.wav');
       if (await file.exists() && await file.length() > 44) return file.path;
       if (_off || _failed.contains(index)) return null;
 
@@ -69,6 +74,11 @@ class ServerRecipeStepAudio implements RecipeStepAudio {
         } else {
           _failed.add(index);
         }
+        return null;
+      }
+      // 익힘 기준을 아직 읽지 않는 서버나 문장이 다른 경우 기기 음성으로 같은 단계를 읽는다.
+      if (cueHash != null && res.headers['x-recipe-voice-sentence-sha256'] != cueHash) {
+        _failed.add(index);
         return null;
       }
 
