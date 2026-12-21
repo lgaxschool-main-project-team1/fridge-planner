@@ -104,11 +104,11 @@ void main() {
     final (backend, runner, flow) = await _pump(tester, _stockPending());
 
     expect(find.text('계란'), findsOneWidget);
-    expect(find.text('등록한 재료로 확인 · 오늘 확인'), findsOneWidget);
-    expect(find.text('3일 전 확인했어요 · 지금도 있나요?'), findsOneWidget);
-    expect(find.text('오늘 · 사진에서 본 적 있어요 · 지금도 있나요?'), findsOneWidget);
-    expect(find.text("어제 '없어요'로 등록했어요 · 지금은 있나요?"), findsOneWidget);
-    expect(find.text('사진 없이 확인해요'), findsOneWidget, reason: '등록 근거가 없는 재료는 일반 질문');
+    expect(find.text('등록한 재료로 확인 · 오늘 확인'), findsNothing);
+    expect(find.text('3일 전 확인했어요 · 지금도 있나요?'), findsNothing);
+    expect(find.text('오늘 · 사진에서 본 적 있어요 · 지금도 있나요?'), findsNothing);
+    expect(find.text("어제 '없어요'로 등록했어요 · 지금은 있나요?"), findsNothing);
+    expect(find.text('사진 없이 확인해요'), findsNothing);
     expect(find.text('확인된 재료 1 / 5', findRichText: true), findsOneWidget, reason: '등록 재료는 확인된 것으로 센다');
     expect(find.text('사진 확인 전'), findsNothing);
     expect(find.text('냉장고 사진을 먼저 확인해 주세요'), findsNothing, reason: '사진 없이 바로 진행');
@@ -169,7 +169,7 @@ void main() {
       'items': [_item('tofu', '두부'), _item('radish', '무')],
     });
     expect(find.text('등록한 재료를 불러오지 못했어요'), findsOneWidget);
-    expect(find.text('사진 없이 확인해요'), findsNWidgets(2));
+    expect(find.text('사진 없이 확인해요'), findsNothing);
     expect(find.text('냉장고 사진으로 확인하기'), findsNothing);
     expect(find.text('확인된 재료 0 / 2', findRichText: true), findsOneWidget);
     runner.dispose();
@@ -197,7 +197,7 @@ void main() {
         {'ingredient_id': 'radish', 'name': '무', 'source': 'photo', 'pantry': false, 'status': 'not_seen'},
       ],
     });
-    expect(find.text('사진에서 찾지 못했어요'), findsOneWidget);
+    expect(find.text('사진에서 찾지 못했어요'), findsNothing);
     expect(find.text('냉장고 사진으로 확인하기'), findsNothing);
     expect(find.text('등록한 재료를 불러오지 못했어요'), findsNothing);
     expect(find.text('등록한 재료가 아직 없어요'), findsNothing);

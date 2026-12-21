@@ -187,7 +187,7 @@ void main() {
     await tester.ensureVisible(without);
     await tester.tap(without);
     await tester.pump();
-    expect(find.text('이 재료 없이 추천받아요'), findsOneWidget);
+    expect(find.textContaining("무 없이 추천받을게요."), findsOneWidget);
     expect(find.text('다시 고르기'), findsOneWidget);
 
     final soy = find.byKey(const ValueKey('ingredient-present:soy_sauce'));
@@ -240,7 +240,7 @@ void main() {
     await tester.pump();
 
     expect(backend.sent, isEmpty);
-    expect(find.text('없어요로 답했어요'), findsOneWidget);
+    expect(find.text('없어요로 답했어요'), findsNothing);
     expect(find.textContaining('직접 확인해 주세요'), findsOneWidget);
     expect(_presentOn(tester, 'soy_sauce'), isTrue, reason: '빈칸이던 간장만 있어요로 채운다');
     expect(find.widgetWithText(Btn, '확인이 필요한 재료가 남았어요'), findsOneWidget);

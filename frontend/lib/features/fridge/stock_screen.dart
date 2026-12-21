@@ -8,6 +8,7 @@ import '../../data/models.dart';
 import '../../data/oneeat_api.dart';
 import '../../data/stock_check.dart';
 import '../dinner/photo_picker.dart';
+import '../family/allergen_catalog.dart';
 import 'stock_scan.dart';
 import 'stock_video.dart';
 
@@ -24,7 +25,12 @@ bool showStockVideo = const bool.fromEnvironment('ONEEAT_STOCK_VIDEO');
 enum StockStart { none, photo, manual }
 
 class StockScreen extends StatefulWidget {
-  const StockScreen({super.key, required this.api, required this.householdId, this.start = StockStart.none});
+  const StockScreen({
+    super.key,
+    required this.api,
+    required this.householdId,
+    this.start = StockStart.none,
+  });
 
   final OneEatApi api;
   final String householdId;
@@ -117,28 +123,177 @@ class _StockScreenState extends State<StockScreen> {
 
   Widget _actions(Json ingredient) {
     final name = ingredientLabelOf(ingredient);
-    final estimatedEmpty = ingredient['state'] == 'estimated' && ingredient['quantity'] == 0;
-    return Wrap(
-      spacing: 8,
+    final estimatedEmpty =
+        ingredient['state'] == 'estimated' && ingredient['quantity'] == 0;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        for (final (present, label) in [(true, '있어요'), (false, '없어요')])
-          Tooltip(
-            message: '$name $label',
-            child: ChoiceChip(
-              label: Text(label),
-              selected: !estimatedEmpty && ingredient['present'] == present,
-              onSelected: _saving ? null : (_) => estimatedEmpty && present
-                  ? _editQuantity(ingredient)
-                  : _mark(ingredient, present),
-            ),
-          ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (present, label) in [(true, '있어요'), (false, '없어요')])
+              Padding(
+                padding: EdgeInsets.only(left: present ? 0 : 6),
+                child: Tooltip(
+                  message: '$name $label',
+                  child: ChoiceChip(
+                    label: Text(label),
+                    showCheckmark: false,
+                    backgroundColor: const Color(0xFFEEF0F3),
+                    selectedColor: const Color(0xFFFF4237),
+                    labelStyle: T
+                        .s(
+                          14,
+                          18,
+                          w: FontWeight.w700,
+                          c: !estimatedEmpty && ingredient['present'] == present
+                              ? Colors.white
+                              : C.sub,
+                        )
+                        .copyWith(
+                          fontFamily: Theme.of(context)
+                              .textTheme
+                              .bodyMedium
+                              ?.fontFamily,
+                        ),
+                    shape: const StadiumBorder(),
+                    side: BorderSide.none,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 6,
+                    ),
+                    selected:
+                        !estimatedEmpty && ingredient['present'] == present,
+                    onSelected: _saving
+                        ? null
+                        : (_) => estimatedEmpty && present
+                              ? _editQuantity(ingredient)
+                              : _mark(ingredient, present),
+                  ),
+                ),
+              ),
+          ],
+        ),
         TextButton(
+          style: TextButton.styleFrom(
+            foregroundColor: C.mute,
+            textStyle: T.s(12, 17, w: FontWeight.w700).copyWith(
+              fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          ),
           onPressed: _saving ? null : () => _editQuantity(ingredient),
           child: const Text('양 기록'),
         ),
       ],
     );
   }
+
+  /// 장식용 그림만 고른다. 재료 ID·알레르기·재고 상태 판정에는 사용하지 않는다.
+  Widget _ingredientIcon(String name) {
+    final normalized = name.replaceAll(' ', '');
+    const aliases = {
+      '달걀': 'egg',
+      '계란': 'egg',
+      '두부': 'soy',
+      '콩나물': 'soy',
+      '쇠고기': 'beef',
+      '삼겹살': 'pork',
+      '목살': 'pork',
+      '양파': 'garlic',
+      '대파': 'fennel',
+      '애호박': 'pumpkin',
+      '브로콜리': 'parsley',
+    };
+    String? asset;
+    var length = 0;
+    for (final item in allergenItems) {
+      final key = item.value.replaceAll(' ', '');
+      if (key.isNotEmpty && key.length > length && normalized.contains(key)) {
+        asset = item.asset;
+        length = key.length;
+      }
+    }
+    for (final entry in aliases.entries) {
+      if (entry.key.length > length && normalized.contains(entry.key)) {
+        asset = 'assets/allergens/${entry.value}.webp';
+        length = entry.key.length;
+      }
+    }
+    const fallback = Icon(Icons.kitchen_outlined, color: C.mute, size: 30);
+    return ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: 36,
+        child: asset == null
+            ? fallback
+            : Image.asset(
+                asset,
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => fallback,
+              ),
+      ),
+    );
+  }
+
+  Widget _ingredientCard({
+    required String name,
+    required Json ingredient,
+    Widget? details,
+  }) => Padding(
+    padding: const EdgeInsets.only(top: 10),
+    child: Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: Color(0xFFEEEFF1)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final info = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    _ingredientIcon(name),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(name, style: T.s(16, 22, w: FontWeight.w700)),
+                    ),
+                  ],
+                ),
+                if (details != null) ...[const SizedBox(height: 8), details],
+              ],
+            );
+            if (constraints.maxWidth < 280 ||
+                MediaQuery.textScalerOf(context).scale(14) > 19) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  info,
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: _actions(ingredient),
+                  ),
+                ],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: info),
+                const SizedBox(width: 8),
+                _actions(ingredient),
+              ],
+            );
+          },
+        ),
+      ),
+    ),
+  );
 
   /// 냉장고 사진 1장 → 재료 제안 → 부모가 고른 재료만 등록(#329).
   Future<void> _scan(Map<String, Json> registered) async {
@@ -148,17 +303,26 @@ class _StockScreenState extends State<StockScreen> {
       note: '냉장고 안이 잘 보이게 찍어 주세요. 사람 얼굴은 나오지 않게 해 주세요.',
     );
     if (file == null || !mounted) return;
-    await _runScan(registered, () => scanFridgePhoto(widget.api, widget.householdId, file));
+    await _runScan(
+      registered,
+      () => scanFridgePhoto(widget.api, widget.householdId, file),
+    );
   }
 
   /// 오래 걸린 사진 인식 작업의 결과를 같은 작업으로 다시 확인한다(새 Vision 호출 없음).
   Future<void> _resumeScan(Map<String, Json> registered) async {
     final jobId = _pendingScanJob;
     if (jobId == null || _saving || _scanning) return;
-    await _runScan(registered, () => waitStockScan(widget.api, widget.householdId, jobId));
+    await _runScan(
+      registered,
+      () => waitStockScan(widget.api, widget.householdId, jobId),
+    );
   }
 
-  Future<void> _runScan(Map<String, Json> registered, Future<Json> Function() scan) async {
+  Future<void> _runScan(
+    Map<String, Json> registered,
+    Future<Json> Function() scan,
+  ) async {
     setState(() => _scanning = true);
     Json result;
     try {
@@ -173,7 +337,9 @@ class _StockScreenState extends State<StockScreen> {
     if (!mounted) return;
     setState(() {
       _scanning = false;
-      _pendingScanJob = result['status'] == 'pending' ? result['job_id'] as String? : null;
+      _pendingScanJob = result['status'] == 'pending'
+          ? result['job_id'] as String?
+          : null;
     });
     if (result['status'] != 'ok') {
       _notify(stockScanProblem(result));
@@ -210,22 +376,37 @@ class _StockScreenState extends State<StockScreen> {
           '남은 원본에는 업로드 후 1일 만료 정책이 적용돼요.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('동의하고 분석하기')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('취소'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('동의하고 분석하기'),
+          ),
         ],
       ),
     );
     if (!mounted || approved != true) return;
-    await _runVideos(registered, () => importFridgeVideos(widget.api, widget.householdId, files));
+    await _runVideos(
+      registered,
+      () => importFridgeVideos(widget.api, widget.householdId, files),
+    );
   }
 
   Future<void> _resumeVideos(Map<String, Json> registered) async {
     final jobId = _pendingVideoJob;
     if (jobId == null || _busy) return;
-    await _runVideos(registered, () => waitStockScan(widget.api, widget.householdId, jobId, maxPolls: 150));
+    await _runVideos(
+      registered,
+      () => waitStockScan(widget.api, widget.householdId, jobId, maxPolls: 150),
+    );
   }
 
-  Future<void> _runVideos(Map<String, Json> registered, Future<Json> Function() read) async {
+  Future<void> _runVideos(
+    Map<String, Json> registered,
+    Future<Json> Function() read,
+  ) async {
     setState(() => _importing = true);
     Json result;
     try {
@@ -240,7 +421,9 @@ class _StockScreenState extends State<StockScreen> {
     if (!mounted) return;
     setState(() {
       _importing = false;
-      _pendingVideoJob = result['status'] == 'pending' ? result['job_id'] as String? : null;
+      _pendingVideoJob = result['status'] == 'pending'
+          ? result['job_id'] as String?
+          : null;
     });
     if (result['status'] != 'ok') {
       _notify(stockVideoProblem(result));
@@ -269,7 +452,14 @@ class _StockScreenState extends State<StockScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('냉장고 재고')),
+    backgroundColor: const Color(0xFFFAF8F6),
+    appBar: AppBar(
+      title: Text('냉장고 재고', style: T.s(20, 28, w: FontWeight.w700)),
+      centerTitle: true,
+      backgroundColor: const Color(0xFFFAF8F6),
+      surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
+    ),
     body: FutureBuilder<List<Json>>(
       future: _stock,
       builder: (context, snapshot) {
@@ -292,7 +482,9 @@ class _StockScreenState extends State<StockScreen> {
         final registered = {
           for (final item in items) item['ingredient_id'] as String: item,
         };
-        if (widget.start == StockStart.photo && showStockScan && !_autoStarted) {
+        if (widget.start == StockStart.photo &&
+            showStockScan &&
+            !_autoStarted) {
           _autoStarted = true;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) _scan(registered);
@@ -303,36 +495,61 @@ class _StockScreenState extends State<StockScreen> {
           children: [
             if (showStockVideo) ...[
               CardBox(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    Expanded(child: Text('냉장고 영상 가져오기', style: T.t18)),
-                    const SourceBadge(SourceKind.pending, text: 'LG 연계 제안'),
-                  ]),
-                  const SizedBox(height: 4),
-                  Text('냉장고에 넣고 꺼내는 영상을 골라 주세요(최대 5개, 30초 이내). 넣은 재료와 꺼낸 재료를 찾아 드려요.', style: T.c13m),
-                  const SizedBox(height: 4),
-                  Text('냉장고에 카메라가 있다면 영상이 자동으로 들어와 이 버튼은 필요 없어요. 지금은 휴대폰 영상으로 보여 드려요.', style: T.c12m),
-                  const SizedBox(height: 12),
-                  Btn(
-                    _importing ? '영상에서 재료를 찾고 있어요' : '냉장고 영상 가져오기',
-                    busy: _importing,
-                    height: 48,
-                    fontSize: 15,
-                    radius: 14,
-                    onTap: _busy ? null : () => _importVideos(registered),
-                  ),
-                  if (_pendingVideoJob != null && !_importing)
-                    TextButton.icon(
-                      onPressed: _busy ? null : () => _resumeVideos(registered),
-                      icon: const Icon(Icons.refresh),
-                      label: const Text('영상 결과 다시 보기'),
+                color: const Color(0xFFFFE9E3),
+                radius: 24,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(child: Text('냉장고 영상 가져오기', style: T.t18)),
+                        const SourceBadge(SourceKind.pending, text: 'LG 연계 제안'),
+                      ],
                     ),
-                ]),
+                    const SizedBox(height: 4),
+                    Text(
+                      '냉장고에 넣고 꺼내는 영상을 골라 주세요(최대 5개, 30초 이내). 넣은 재료와 꺼낸 재료를 찾아 드려요.',
+                      style: T.c13m,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '냉장고에 카메라가 있다면 영상이 자동으로 들어와 이 버튼은 필요 없어요. 지금은 휴대폰 영상으로 보여 드려요.',
+                      style: T.c12m,
+                    ),
+                    const SizedBox(height: 12),
+                    Btn(
+                      _importing ? '영상에서 재료를 찾고 있어요' : '냉장고 영상 가져오기',
+                      busy: _importing,
+                      height: 48,
+                      fontSize: 15,
+                      radius: 14,
+                      color: const Color(0xFFF2564B),
+                      onTap: _busy ? null : () => _importVideos(registered),
+                    ),
+                    if (_pendingVideoJob != null && !_importing)
+                      TextButton.icon(
+                        onPressed: _busy
+                            ? null
+                            : () => _resumeVideos(registered),
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('영상 결과 다시 보기'),
+                      ),
+                  ],
+                ),
               ),
               const SizedBox(height: 12),
             ],
             if (showStockScan) ...[
               OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFFAD554B),
+                  backgroundColor: Colors.white,
+                  minimumSize: const Size.fromHeight(46),
+                  side: const BorderSide(color: Color(0xFFE4C8C1)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
                 onPressed: _busy ? null : () => _scan(registered),
                 icon: _scanning
                     ? const SizedBox(
@@ -363,6 +580,27 @@ class _StockScreenState extends State<StockScreen> {
               decoration: InputDecoration(
                 labelText: '등록할 재료 이름',
                 counterText: '',
+                filled: true,
+                fillColor: Colors.white,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 16,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: const BorderSide(color: Color(0xFFE8E6E3)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: const BorderSide(color: Color(0xFFE8E6E3)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: const BorderSide(
+                    color: Color(0xFFF2564B),
+                    width: 1.5,
+                  ),
+                ),
                 suffixIcon: IconButton(
                   tooltip: '재료 검색',
                   onPressed: _saving ? null : _findIngredients,
@@ -390,12 +628,11 @@ class _StockScreenState extends State<StockScreen> {
                   return Column(
                     children: [
                       for (final ingredient in matches.requireData)
-                        ListTile(
-                          title: Text(ingredientLabelOf(ingredient)),
-                          subtitle: _actions(
-                            registered[ingredient['ingredient_id']] ??
-                                ingredient,
-                          ),
+                        _ingredientCard(
+                          name: ingredientLabelOf(ingredient),
+                          ingredient:
+                              registered[ingredient['ingredient_id']] ??
+                              ingredient,
                         ),
                     ],
                   );
@@ -406,9 +643,10 @@ class _StockScreenState extends State<StockScreen> {
             if (_saving) const LinearProgressIndicator(),
             if (items.isEmpty) const ListTile(title: Text('등록한 재료가 없어요')),
             for (final item in items)
-              ListTile(
-                title: Text(ingredientLabelOf(item)),
-                subtitle: Column(
+              _ingredientCard(
+                name: ingredientLabelOf(item),
+                ingredient: item,
+                details: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
@@ -426,14 +664,14 @@ class _StockScreenState extends State<StockScreen> {
                         )
                         case final amount?)
                       Text(
-                        item['quantity_estimated'] == true || item['state'] == 'estimated'
+                        item['quantity_estimated'] == true ||
+                                item['state'] == 'estimated'
                             ? '예상 잔량 $amount'
                             : '등록 수량 $amount',
                         style: T.c13m,
                       ),
                     if (item['state'] == 'estimated' && item['quantity'] == 0)
                       const Text('다 썼나요? 남아 있다면 수량을 다시 적어 주세요.'),
-                    _actions(item),
                   ],
                 ),
               ),
