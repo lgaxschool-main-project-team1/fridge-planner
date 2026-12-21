@@ -147,17 +147,16 @@ void main() {
     expect(allergies[members.last]!['status'], 'absent');
   });
 
-  testWidgets('새 가족: 보호자 등록에서 받은 이름·알레르기를 아이와 함께 저장해 가족 알레르기가 모두 정해진다', (tester) async {
+  testWidgets('새 가족: 보호자와 아이의 기본 없음 선택을 그대로 저장한다', (tester) async {
     final server = _Server(_profile(1, [], []));
     final (s, m) = await _live(server);
-    final adult = AdultDraft()..allergy.status = 'absent';
+    final adult = AdultDraft();
     adult.name.text = '엄마';
     addTearDown(adult.dispose);
     await _pumpKid(tester, s, m, (_) {}, adult: adult);
     expect(find.text('보호자(나) 알레르기'), findsNothing, reason: '보호자 알레르기는 ② 보호자 등록에서 받는다');
 
     await tester.enterText(find.byType(TextField).first, '하린');
-    await tester.tap(find.text('없어요').first); // 아이
     await tester.pump();
     await tester.tap(find.text('아이 등록 완료'));
     await _settle(tester);
@@ -179,6 +178,19 @@ void main() {
     await _settle(tester);
     final allergies = {for (final a in server.patches.single['allergies'] as List) (a as Map)['member_id']: a};
     expect(allergies['a1']!['ingredients'], ['우유']);
+  });
+
+  testWidgets('신규 기본 없음이 이미 저장된 보호자 알레르기를 덮지 않는다', (tester) async {
+    final server = _Server(_existing);
+    final (s, m) = await _live(server);
+    final adult = AdultDraft();
+    addTearDown(adult.dispose);
+    await _pumpKid(tester, s, m, (_) {}, adult: adult);
+    await tester.enterText(find.byType(TextField).first, '하린');
+    await tester.tap(find.text('아이 등록 완료'));
+    await _settle(tester);
+    final allergies = {for (final a in server.patches.single['allergies'] as List) (a as Map)['member_id']: a};
+    expect(allergies['a1'], {'member_id': 'a1', 'status': 'present', 'ingredients': ['우유']});
   });
 
   group('코치마크 도전 채소 단계는 고를 수 없으면 막지 않는다', () {

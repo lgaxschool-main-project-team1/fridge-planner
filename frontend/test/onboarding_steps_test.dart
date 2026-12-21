@@ -82,6 +82,7 @@ void main() {
     expect(find.textContaining('별명을 입력해도'), findsNothing);
     expect(find.text('나이'), findsOneWidget);
     expect(find.text('알레르기 부모만 수정할 수 있어요'), findsOneWidget);
+    expect(d.allergy.status, 'absent');
     await tester.enterText(find.byType(TextField).first, '엄마');
     await tester.pump();
     expect(find.text('나 엄마'), findsOneWidget);
@@ -150,7 +151,7 @@ void main() {
     expect(names, ['민준', '서연']);
   });
 
-  testWidgets('아이 알레르기: 아직 몰라요·있어요·없어요 순서로 하나만 고르고, 있어요일 때만 분류 탭·검색·재료 목록을 쓴다', (tester) async {
+  testWidgets('아이 알레르기: 있어요·없어요·아직 몰라요 순서와 기본 없음, 있어요일 때만 재료 목록을 쓴다', (tester) async {
     await _pump(tester, KidRegisterStep(demo: true, onDone: (_) {}));
     tester.view.physicalSize = const Size(412, 6000);
     await tester.pumpAndSettle();
@@ -158,10 +159,10 @@ void main() {
     expect(find.textContaining('저녁 승인 전에 한 번 더'), findsNothing);
     expect(find.textContaining('도전 채소는 가족 모두'), findsNothing);
     expect(find.text('모름'), findsNothing, reason: "'아직 몰라요'로 바꿨다");
-    expect(tester.getTopLeft(find.text('아직 몰라요')).dx < tester.getTopLeft(find.text('있어요')).dx, isTrue);
     expect(tester.getTopLeft(find.text('있어요')).dx < tester.getTopLeft(find.text('없어요')).dx, isTrue);
+    expect(tester.getTopLeft(find.text('없어요')).dx < tester.getTopLeft(find.text('아직 몰라요')).dx, isTrue);
     Tap status(String t) => tester.widget<Tap>(find.widgetWithText(Tap, t));
-    expect(status('아직 몰라요').selected, isTrue, reason: '기본은 아직 몰라요(모름)');
+    expect(status('없어요').selected, isTrue, reason: '신규 입력의 기본은 없어요');
     // 아직 몰라요·없어요일 때 탭·검색은 흐리게 눌리지 않고, 재료 목록은 펼치지 않는다
     expect(find.text('우유'), findsNothing);
     await tester.tap(find.widgetWithText(Tap, '전체'), warnIfMissed: false);
@@ -172,7 +173,7 @@ void main() {
     expect(status('없어요').selected, isTrue);
     await tester.tap(find.text('있어요'));
     await tester.pump();
-    // 위에서부터: 아직 몰라요·있어요·없어요 → 분류 탭 → 검색 → 재료 목록
+    // 위에서부터: 있어요·없어요·아직 몰라요 → 분류 탭 → 검색 → 재료 목록
     final ySeg = tester.getTopLeft(find.text('있어요')).dy;
     final yTab = tester.getTopLeft(find.text('전체')).dy;
     final yInput = tester.getTopLeft(find.widgetWithText(TextField, '재료나 음식 이름 (예: 치즈)')).dy;
@@ -280,12 +281,12 @@ void main() {
     tester.view.physicalSize = const Size(412, 4000);
     await tester.pumpAndSettle();
     Color? bg(String t) => (tester.widget<Container>(find.descendant(of: find.widgetWithText(Tap, t), matching: find.byType(Container)).first).decoration! as BoxDecoration).color;
-    expect(bg('아직 몰라요'), C.ink);
-    await tester.tap(find.text('없어요'));
+    expect(bg('없어요'), C.ink);
+    await tester.tap(find.text('아직 몰라요'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
-    expect(bg('없어요'), C.ink);
-    expect(bg('아직 몰라요'), Colors.transparent);
+    expect(bg('아직 몰라요'), C.ink);
+    expect(bg('없어요'), Colors.transparent);
     await tester.tap(find.text('만 6세'));
     await tester.pump();
     expect(bg('만 6세'), C.ink);

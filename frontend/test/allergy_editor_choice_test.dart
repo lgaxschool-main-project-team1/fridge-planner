@@ -14,6 +14,7 @@ void main() {
     final big = tester.widgetList<OptBtn>(find.byType(OptBtn)).map((b) => b.label).toList();
     expect(big, ['있어요', '없어요']);
     expect(find.text('아직 몰라요'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('아직 몰라요')).dy, greaterThan(tester.getTopLeft(find.text('없어요')).dy));
 
     await tester.tap(find.text('아직 몰라요'));
     await tester.pump();

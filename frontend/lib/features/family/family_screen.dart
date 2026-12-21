@@ -716,7 +716,7 @@ class _MemberEditorState extends State<_MemberEditor> {
     final p = SessionScope.read(context).profile!;
     final a = p.allergyOf(widget.member.memberId);
     _opened = ProfileAllergy(a.memberId, a.status, [...a.ingredients]);
-    _al = AllergyDraft(a.status, a.ingredients);
+    _al = AllergyDraft(widget.isNew ? 'absent' : a.status, a.ingredients);
   }
 
   static bool _sameAllergy(ProfileAllergy a, ProfileAllergy b) =>
@@ -871,7 +871,9 @@ class _MemberEditorState extends State<_MemberEditor> {
         final allergies = [
           for (final mem in members)
             // 알레르기를 고치지 않았으면 최신 값을 그대로 보낸다
-            mem.memberId == updated.memberId && _alEdited ? ProfileAllergy(mem.memberId, _al.status, _al.ingredients) : p.allergyOf(mem.memberId),
+            mem.memberId == updated.memberId && (_alEdited || widget.isNew)
+                ? ProfileAllergy(mem.memberId, _al.status, _al.ingredients)
+                : p.allergyOf(mem.memberId),
         ];
         sent = members;
         await s.api.patchProfile(s.householdId!, {

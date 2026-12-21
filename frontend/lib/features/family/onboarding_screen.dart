@@ -174,8 +174,8 @@ class _OnboardingFormState extends State<OnboardingForm> {
   int _age = 5;
   String _aff = 'kindergarten';
   bool _tos = false, _pp = false, _sen = false;
-  final _kidAllergy = AllergyDraft('unknown', const []);
-  final _parentAllergy = AllergyDraft('unknown', const []);
+  final _kidAllergy = AllergyDraft('absent', const []);
+  final _parentAllergy = AllergyDraft('absent', const []);
   bool _busy = false;
   String? _err;
   bool _kidNameErr = false;

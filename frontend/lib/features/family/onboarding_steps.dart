@@ -786,11 +786,6 @@ class _MemberAllergyPickerState extends State<MemberAllergyPicker> {
         padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(color: const Color(0xFFF2F3F5), borderRadius: BorderRadius.circular(16)),
         child: Row(children: [
-          _segment('아직 몰라요', d.status == 'unknown' && !_has, () => _change(() {
-                _listing = false;
-                d.ingredients.clear();
-                d.status = 'unknown';
-              })),
           _segment('있어요', _has, () => _change(() {
                 _listing = true;
                 if (d.status == 'absent') d.status = 'unknown';
@@ -798,7 +793,12 @@ class _MemberAllergyPickerState extends State<MemberAllergyPicker> {
           _segment('없어요', d.status == 'absent', () => _change(() {
                 _listing = false;
                 d.ingredients.clear();
-                d.status = d.status == 'absent' ? 'unknown' : 'absent';
+                d.status = 'absent';
+              })),
+          _segment('아직 몰라요', d.status == 'unknown' && !_has, () => _change(() {
+                _listing = false;
+                d.ingredients.clear();
+                d.status = 'unknown';
               })),
         ]),
       ),
@@ -888,7 +888,9 @@ class AdultDraft {
 
   /// 연령대(20대~60대 이상). 서버가 어른 나이를 아직 받지 않아(아이만 만 4~8세) 지금은 화면에만 둔다.
   String? ageBand;
-  final allergy = AllergyDraft('unknown', const []);
+  final allergy = AllergyDraft('absent', const []);
+  /// 새 입력의 기본값으로 이미 저장된 보호자 알레르기를 덮지 않도록 실제 편집을 구분한다.
+  bool allergyEdited = false;
   void dispose() => name.dispose();
 }
 
@@ -953,7 +955,10 @@ class _AdultRegisterStepState extends State<AdultRegisterStep> {
               ),
               const SizedBox(height: 33),
               onboardLabel('알레르기', hint: '부모만 수정할 수 있어요'),
-              if (widget.sensitive) MemberAllergyPicker(draft: d.allergy, onChanged: () => setState(() {})) else allergyOffNote(),
+              if (widget.sensitive)
+                MemberAllergyPicker(draft: d.allergy, onChanged: () => setState(() => d.allergyEdited = true))
+              else
+                allergyOffNote(),
             ]),
           ),
           Padding(
@@ -981,7 +986,7 @@ class KidDraft {
   final String id;
   final name = TextEditingController();
   int age = 7;
-  final allergy = AllergyDraft('unknown', const []);
+  final allergy = AllergyDraft('absent', const []);
   String kind = 'elementary_school';
   SchoolSummary? school;
   final institution = TextEditingController();
@@ -1394,7 +1399,7 @@ class _KidRegisterStepState extends State<KidRegisterStep> {
         if (k.id == x.memberId) return ProfileAllergy(k.id, k.allergy.status, [...k.allergy.ingredients]);
       }
       final saved = prof.allergyOf(x.memberId);
-      if (x.memberId == _parentId && me != null && me.allergy.status != 'unknown') {
+      if (x.memberId == _parentId && me != null && me.allergy.status != 'unknown' && (adult == null || me.allergyEdited)) {
         return ProfileAllergy(x.memberId, me.allergy.status, [...me.allergy.ingredients]);
       }
       return saved;
