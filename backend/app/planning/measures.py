@@ -80,11 +80,20 @@ def _grams(value: float) -> str:
     return f"{math.floor(value + 0.5)}g"
 
 
-def _with_grams(text: str, low: float, high: float) -> str:
+# Liquids the source weighs read in ml, like 물 next to them: 간장 30g is "약 2큰술 (30ml)".
+LIQUID_ENDINGS = (
+    *("간장", "액젓", "식초", "즙", "맛술", "청주", "미림", "요리술", "정종", "와인"),
+    *("물엿", "올리고당", "요리당", "조청", "기름", "오일", "식용유", "매실액", "매실청"),
+)
+
+
+def _with_grams(text: str, low: float, high: float, name: str = "") -> str:
     lo, hi = _grams(low), _grams(high)
     if not hi:
         return text
     grams = hi if lo in (hi, "") else f"{lo}~{hi}"
+    if name.endswith(LIQUID_ENDINGS):
+        grams = grams.replace("g", "ml")
     return f"{text} ({grams})"
 
 
@@ -214,10 +223,10 @@ def household_reading(name: str, unit: str, low: float | None, high: float | Non
     lo, hi = _spoons(low), _spoons(high)
     small = "한 꼬집" if name.endswith(DRY_ENDINGS) else "약간"  # under ¼작은술
     if hi is None:
-        return _with_grams(small, low, high)
+        return _with_grams(small, low, high, name)
     if lo is None:
-        return _with_grams(f"{small}~약 {hi}", low, high)
-    return _with_grams(f"약 {hi if lo == hi else f'{lo}~{hi}'}", low, high)
+        return _with_grams(f"{small}~약 {hi}", low, high, name)
+    return _with_grams(f"약 {hi if lo == hi else f'{lo}~{hi}'}", low, high, name)
 
 
 FRACTIONS = {

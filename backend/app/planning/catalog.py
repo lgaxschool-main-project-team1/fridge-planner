@@ -740,6 +740,119 @@ _POLITE = (
 )
 
 
+_PEP = (
+    r"(?<![가-힣])(?:흰\s?|백|굵은\s?|검은\s?)?(?:통후추|후춧가루|후추가루|후추)"
+    r"(?:\s*\([^)]*\))?(?:\s*(?:약간|조금|살짝))?"
+)
+_LINK = r"(?:\s*[,·]\s*|(?<=[가-힣)])(?:와|과|및|이나|나|또는)\s+|\s+(?:및|또는)\s+)"
+_PEP_AFTER = re.compile(
+    r"(\S+?)" + _LINK + _PEP + r"(으로|로|을|를|과|와|이나|나)?(?=[\s,.)만도에]|$)"
+)
+_PEP_BEFORE = re.compile(_PEP + r"(?:\s*[,·]\s*|(?:와|과|및|이나|나)\s+)")
+_PEP_ALONE = re.compile(_PEP)
+
+
+def _after(word: str, particle: str | None) -> str:
+    """Re-attach the particle the removed pepper carried to the word before it."""
+    if not particle:
+        return word
+    bare = re.sub(r"\([^)]*\)$", "", word)  # 소금(5g) takes 소금's particle
+    code = ord(bare[-1]) - 0xAC00 if bare else -1
+    batchim = 0 <= code < 11172 and code % 28 != 0
+    pick = {
+        "로": "으로" if batchim and code % 28 != 8 else "로",
+        "을": "을" if batchim else "를",
+        "와": "과" if batchim else "와",
+        "나": "이나" if batchim else "나",
+    }
+    base = {
+        "으로": "로",
+        "로": "로",
+        "을": "을",
+        "를": "을",
+        "과": "와",
+        "와": "와",
+        "이나": "나",
+        "나": "나",
+    }
+    return word + pick[base[particle]]
+
+
+def _no_pepper(text: str, shared: bool) -> tuple[str, bool]:
+    """Pepper out of a step the child eats. Returns the text and whether pepper was taken out
+    (so the adult share gets it back at the end) rather than kept as "어른 몫만"."""
+    if not _PEP_ALONE.search(text) or "어른 몫" in text:
+        return text, False
+    new = _PEP_AFTER.sub(lambda m: _after(m.group(1), m.group(2)), text)
+    new = _PEP_BEFORE.sub("", new)
+    # "후춧가루를 넣고 끓인다" loses the clause; "후춧가루를 뿌려 밑간한다" keeps it (below).
+    new = re.sub(
+        _PEP + r"(?:을|를)\s*(?:넣고|넣어|뿌리고|뿌려)\s+(?!밑간|간|마리네이드|재)(?=\S)", "", new
+    )
+    if not _PEP_ALONE.search(new):
+        return new, True
+    if shared:  # pepper alone on food both shares eat: only the adult share gets it
+        return _PEP_ALONE.sub(lambda m: "어른 몫만 " + m.group(0), new, count=1), False
+    sentences = [x for x in re.split(r"(?<=[.])\s+", new) if not _PEP_ALONE.search(x)]
+    return " ".join(sentences) or re.sub(_PEP + r"\S*\s*", "", new), True
+
+
+def _keep_pepper_adult(combos: list[dict[str, Any]]) -> None:
+    """#517: no pepper in the 아이 몫 — neither its own steps nor the steps both shares eat."""
+    for combo in combos:
+        if "child" not in combo["finishes"]:
+            continue
+        pepper = next(
+            (r["name"] for r in combo["ingredients"] if re.search("후추|후춧", r["name"])), None
+        )
+        guide = (combo.get("guide") or {}).get("steps", {})
+        adult = combo["finishes"].get("adult") or []
+        # The plain steps and the beginner guide are fixed apart, so the menu is the same
+        # with or without a guide; each gets the adult pepper note only if it lost pepper.
+        for view, scopes in (("plain", None), ("guide", guide)):
+            moved = False
+            for scope in ("common", "child"):
+                if view == "plain":
+                    rows = (
+                        combo["common_steps"] if scope == "common" else combo["finishes"]["child"]
+                    )
+                else:
+                    rows = scopes.get(scope, [])
+                for step in rows:
+                    new, took = _no_pepper(step["text"], scope == "common")
+                    if new != step["text"]:
+                        if view == "plain":
+                            step.setdefault("source_text", step["text"])
+                        step["text"] = new
+                        moved |= took and scope == "common"
+            if view == "plain":
+                pool = adult or combo["common_steps"]
+            else:
+                pool = guide.get("adult" if adult else "common", [])
+            if not (moved and pepper and pool):
+                continue
+            target = pool[-1]
+            said = "".join(s["text"] for s in [*pool[:-1], target]) if adult else target["text"]
+            if view == "guide":
+                said += "".join(
+                    g["text"] for rows in guide.values() for g in rows if "어른 몫" in g["text"]
+                )
+            if _PEP_ALONE.search(said):
+                continue
+            note = (
+                " "
+                + ("" if adult else "어른 몫에는 ")
+                + _PEPPER.format(names=pepper, eul=_eul(pepper)).replace(
+                    "통후추를 조금", "통후추를 갈아 조금"
+                )
+            )
+            if view == "plain":
+                target.setdefault("source_text", target["text"])
+                target["text"] += note
+            else:
+                target["text"] += note.replace("뿌린다.", "뿌려요.")
+
+
 def _drop_to_taste_words(combos: list[dict[str, Any]]) -> None:
     """#517: the steps never say 적당량; they name the amount the ingredient list holds."""
     for combo in combos:
@@ -942,6 +1055,7 @@ def load_catalog(
         # Last: guides match the step text before this note is added.
         _explain_unmeasured(combos)
         _drop_to_taste_words(combos)
+        _keep_pepper_adult(combos)
     ingredients = {}
     for item in master:
         ingredient_id = item["ingredient_id"]

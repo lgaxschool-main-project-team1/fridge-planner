@@ -116,22 +116,6 @@ def test_every_name_only_row_is_explained_in_the_steps(monkeypatch):
     assert missing == []
 
 
-def test_the_added_pepper_note_never_reaches_the_child_share(monkeypatch):
-    monkeypatch.setenv("ONEEAT_DINNER_REVIEWED_MENUS", "on")
-    leaks = []
-    for combo in load_dinner_catalog().combos:
-        has_child = "child" in combo["finishes"]
-        scoped = [("common", s) for s in combo["common_steps"]] + [
-            (scope, s) for scope, rows in combo["finishes"].items() for s in rows
-        ]
-        for scope, step in scoped:
-            note = step["text"][len(step.get("source_text", step["text"])) :]
-            shared = scope == "common" and has_child and "어른 몫에는" not in note
-            if ("후추" in note or "후춧" in note) and (scope == "child" or shared):
-                leaks.append((combo["combo_id"], scope, step["no"]))
-    assert leaks == []
-
-
 def test_no_served_step_says_to_taste_amount(monkeypatch):
     monkeypatch.setenv("ONEEAT_DINNER_REVIEWED_MENUS", "on")
     said = []
@@ -140,3 +124,31 @@ def test_no_served_step_says_to_taste_amount(monkeypatch):
         guide = [g for v in (combo.get("guide") or {}).get("steps", {}).values() for g in v]
         said += [combo["combo_id"] for s in [*steps, *guide] if "적당량" in s["text"]]
     assert said == []
+
+
+def test_the_child_share_never_gets_pepper(monkeypatch):
+    # #517: steps the child eats (shared and its own) name pepper only as "어른 몫".
+    import re
+
+    monkeypatch.setenv("ONEEAT_DINNER_REVIEWED_MENUS", "on")
+    pepper = re.compile("후추|후춧")
+    leaks = []
+    for combo in load_dinner_catalog().combos:
+        if "child" not in combo["finishes"]:
+            continue
+        guide = (combo.get("guide") or {}).get("steps", {})
+        for scope in ("common", "child"):
+            rows = combo["common_steps"] if scope == "common" else combo["finishes"]["child"]
+            for step in [*rows, *guide.get(scope, [])]:
+                for sentence in re.split(r"(?<=[.])\s+", step["text"]):
+                    shared_adult = scope == "common" and "어른 몫" in sentence
+                    if pepper.search(sentence) and not shared_adult:
+                        leaks.append((combo["combo_id"], scope, sentence))
+    assert leaks == []
+
+
+def test_a_weighed_liquid_reads_in_ml():
+    from app.planning.measures import household_reading
+
+    assert household_reading("저염간장", "g", 30, 30) == "약 2큰술 (30ml)"
+    assert household_reading("설탕", "g", 10, 10) == "약 2작은술 (10g)"

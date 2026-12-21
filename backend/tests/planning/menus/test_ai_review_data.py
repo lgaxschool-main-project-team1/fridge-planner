@@ -117,6 +117,9 @@ def test_changed_content_drops_the_review(full):
         if row.pop("amount_basis", None):
             row["amount"] = {"unit": "적당량"}
     combo["servings_basis"] = {"adults": 2, "children": 1}  # as the importer wrote it
+    for step in [*combo["common_steps"], *(s for v in combo["finishes"].values() for s in v)]:
+        if "source_text" in step:  # #517 step notes and the adult-only pepper come after hashing
+            step["text"] = step.pop("source_text")
     assert content_hash(combo) == record["content_sha256"]
     changed = copy.deepcopy(combo)
     changed["common_steps"][0]["text"] += " "
