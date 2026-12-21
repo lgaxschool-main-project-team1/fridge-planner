@@ -181,3 +181,34 @@ def test_group_labels_and_pepper_note_fit_the_step(monkeypatch):
         for step in [*menu["common_steps"], *(s for v in menu["finishes"].values() for s in v)]:
             if run_on.search(step["text"]):
                 assert run_on.search(step.get("source_text", "")), step["text"]
+
+
+def test_a_listed_pepper_is_told_and_only_to_the_adult_share(monkeypatch):
+    """#517: a step rewrite must not drop the pepper row's instruction or hand it to the child."""
+    monkeypatch.setenv("ONEEAT_DINNER_REVIEWED_MENUS", "on")
+    pep = re.compile("후추|후춧")
+    adult_only = re.compile(r"어른 ?몫(?:에는|만|에만|용|의|은| 소스| 반죽| 양념)|어른용")
+    for menu in load_dinner_catalog().combos:
+        if "child" not in menu["finishes"] or not any(
+            pep.search(r["name"]) for r in menu["ingredients"]
+        ):
+            continue
+        plain = {"common": menu["common_steps"], **menu["finishes"]}
+        for view in (plain, (menu.get("guide") or {}).get("steps", {})):
+            if not view:
+                continue
+            said = " ".join(s["text"] for rows in view.values() for s in rows)
+            assert pep.search(said), menu["combo_id"]
+            for scope in ("common", "child"):
+                for step in view.get(scope, []):
+                    for sentence in re.split(r"(?<=[.!?])\s+", step["text"]):
+                        if pep.search(sentence):
+                            assert adult_only.search(sentence), (menu["combo_id"], sentence)
+
+
+def test_a_liquid_in_grams_reads_in_ml_before_a_particle_too():
+    from app.planning.catalog import _liquid_ml
+
+    said = _liquid_ml("국물 50g을 덜어 참기름 3g으로 무친다. 물(70g)과 소금 2g을 넣는다.")
+    assert said == "국물 50ml를 덜어 참기름 3ml로 무친다. 물(70ml)과 소금 2g을 넣는다."
+    assert _liquid_ml("물 300g에 넣는다.") == "물 300ml에 넣는다."

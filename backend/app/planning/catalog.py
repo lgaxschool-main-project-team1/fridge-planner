@@ -802,7 +802,14 @@ def _liquid_ml(text: str) -> str:
     from app.planning.measures import LIQUID_ENDINGS, WATER
 
     names = "|".join(sorted({*LIQUID_ENDINGS, *WATER, "국물"}, key=len, reverse=True))
-    return re.sub(rf"((?:{names})\s*\(?\s*\d+(?:\.\d+)?)\s*g(?![A-Za-z가-힣])", r"\1ml", text)
+    # "국물 50g을" too, with the particle that follows 밀리리터 instead of 그램.
+    swap = {"을": "를", "이": "가", "과": "와", "은": "는", "으로": "로"}
+    unit = r"\s*g(으로|[을이과은](?![가-힣])|(?=$|[^A-Za-z가-힣]|[에의도만]))"
+    return re.sub(
+        rf"((?:{names})\s*\(?\s*\d+(?:\.\d+)?){unit}",
+        lambda m: m[1] + "ml" + swap.get(m[2], m[2]),
+        text,
+    )
 
 
 def _liquids_in_ml(combos: list[dict[str, Any]]) -> None:
@@ -847,9 +854,13 @@ def _keep_pepper_adult(combos: list[dict[str, Any]]) -> None:
                         moved |= took and scope == "common"
             if view == "plain":
                 pool = adult or combo["common_steps"]
+                every = [combo["common_steps"], *combo["finishes"].values()]
             else:
                 pool = guide.get("adult" if adult else "common", [])
-            if not (moved and pepper and pool):
+                every = list(guide.values())
+            # A listed pepper no step mentions at all still needs telling how it is used.
+            unsaid = not any(_PEP_ALONE.search(s["text"]) for rows in every for s in rows)
+            if not ((moved or unsaid) and pepper and pool):
                 continue
             target = pool[-1]
             said = "".join(s["text"] for s in [*pool[:-1], target]) if adult else target["text"]

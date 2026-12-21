@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from conftest import base_conditions
 
-from app.planning.catalog import DATA_DIR, is_data_reviewed, load_catalog
+from app.planning.catalog import DATA_DIR, _liquid_ml, is_data_reviewed, load_catalog
 from app.planning.display_fixes import (
     CUT_WORDS,
     DUPLICATES,
@@ -86,7 +86,8 @@ def test_a_step_fix_shows_in_the_recipe_and_its_guide(catalog):
             if c["combo_id"] == combo_id
             for s in c["common_steps"] + c["finishes"]["adult"] + c["finishes"]["child"]
         )
-        assert all(right in text for _, right in fixes), combo_id
+        # Served steps read a liquid in ml ("물 3g에" -> "물 3ml에").
+        assert all(_liquid_ml(right) in text for _, right in fixes), combo_id
         assert menu["guide"], combo_id
 
 
