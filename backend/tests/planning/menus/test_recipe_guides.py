@@ -152,7 +152,11 @@ def test_stored_guides_match_their_menus_and_pass_the_checks():
         if record["steps"] is not None:
             words = _recipe_words(combo, drafts.get(record["combo_id"]))
             foreign = foreign_names(names, words)
-            steps = rg.steps_of(combo)
+            # A guide is checked against the steps before the #517 how-to note.
+            steps = {
+                scope: [{**x, "text": x.get("source_text", x["text"])} for x in rows]
+                for scope, rows in rg.steps_of(combo).items()
+            }
             assert (
                 rg.rewrite_problems(steps, record["steps"], words, foreign, own_names(combo)) == []
             )

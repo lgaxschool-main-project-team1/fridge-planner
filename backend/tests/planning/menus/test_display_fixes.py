@@ -113,7 +113,7 @@ def test_every_repair_shows_in_the_menu_and_loses_no_allergen(catalog):
                 if fix["scope"] == "common"
                 else fixed["finishes"][fix["scope"]]
             )
-            assert fix["text"] in [s["text"] for s in scope], key
+            assert fix["text"] in [s.get("source_text", s["text"]) for s in scope], key
         assert codes(stored[key]["ingredients"]) <= codes(rows), key
 
 

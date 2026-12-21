@@ -473,6 +473,8 @@ const ROW_DECISIONS = {
   "F0886/조갯살": { per_serving: 80, unit: "g", basis: `${KDRI} 조개류 80g` },
   "F0832/대두": { per_serving: 20, unit: "g", basis: `${KDRI} 대두 20g` },
   "F0442/삼색분말": { total: 30, unit: "g", basis: "source_step:원문 삼색 가루 각 10g" },
+  // 나물 무침 국간장: 공공 레시피 M00324·F0682·F0678 모두 채소 100g당 5ml (콩나물·숙주·미나리 60g → 3ml).
+  "M00001/국간장": { total: 3, unit: "ml", basis: "ratio:나물 무침 국간장 채소 100g당 5ml(M00324·F0682·F0678)" },
   // Water in a few-gram sauce only sets its thickness, like seasoning to taste.
   "F3572/물": "name", "F0631/물": "name", "F3081/물": "name", "F0656/물": "name", "F0618/물": "name",
   "F0941/물": "drop",  // blanching water; the 물전분 has its own measured row
@@ -557,8 +559,18 @@ for (const combo of [...seed, ...mafra, ...foodsafety]) {
     // A salty seasoning used only "to season" (간을 맞춘다) is to taste, like 소금.
     const said = steps.flatMap((step) => step.text.split(/[.!?\n]/))
       .filter((sentence) => sentence.replace(/\s/g, "").includes(row.name.replace(/\s/g, "")));
-    if (/간장$|액젓$|새우젓$/.test(key) && said.length
+    if (/간장$|액젓$|새우젓$/.test(key) && said.length && !ROW_DECISIONS[`${id}/${row.name}`]
       && said.every((sentence) => /간을|간하|간\s*맞|간이\s*맞|기호에|입맛에/.test(sentence))) continue;
+    // Garnish (장식·고명·곁들임) the source leaves unmeasured: name only; the steps say how to use it.
+    // The garnish word must follow this ingredient in its own clause (not "밥을 담고 … 고추장을 곁들인다").
+    const garnish = (sentence) => {
+      const flat = sentence.replace(/\s/g, "");
+      const after = flat.slice(flat.indexOf(row.name.replace(/\s/g, "")));
+      const clause = after.split(/담고|담은|올리고|넣고|굽고|찍어|바르고|뿌린뒤|썰어/)[0];
+      return /장식|고명|곁들|띄워/.test(clause.slice(0, 25));
+    };
+    if (said.length && said.every(garnish)
+      && !ROW_DECISIONS[`${id}/${row.name}`]) continue;
     // Deep-frying oil depends on the pot and is not eaten: name only (like F3363).
     if (OIL.test(key) && !/참기름|들기름|고추기름/.test(key) && deepFries(steps)) continue;
     const waterDecision = waterLike.test(key) || key === "생수" ? WATER_DECISIONS[id] : undefined;

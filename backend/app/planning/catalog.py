@@ -705,6 +705,115 @@ def _apply_recipe_amounts(combos: list[dict[str, Any]]) -> None:
             ]
 
 
+def _ro(word: str) -> str:
+    """로/으로 after ``word`` (ㄹ batchim and no batchim take 로)."""
+    code = ord(word[-1]) - 0xAC00
+    return "로" if not 0 <= code < 11172 or code % 28 in (0, 8) else "으로"
+
+
+def _eul(word: str) -> str:
+    code = ord(word[-1]) - 0xAC00
+    return "를" if not 0 <= code < 11172 or code % 28 == 0 else "을"
+
+
+def _mentioned(name: str, text: str) -> bool:
+    flat = name.replace(" ", "")
+    keys = {flat, flat[:2]}
+    if "후추" in flat or "후춧" in flat:
+        keys.update(("후추", "후춧"))
+    if "깨" in flat:
+        keys.add("깨")
+    if flat.endswith(("기름", "식용유", "오일")) and flat not in ("참기름", "들기름", "고추기름"):
+        keys.add("기름")
+    return any(key in text for key in keys)
+
+
+_POLITE = (
+    ("간한다.", "간해요."),
+    ("넣는다.", "넣어요."),
+    ("맞춘다.", "맞춰요."),
+    ("마무리한다.", "마무리해요."),
+    ("쓴다.", "써요."),
+)
+
+
+def _explain_unmeasured(combos: list[dict[str, Any]]) -> None:
+    """#517: a row shown by name only must still be told in the steps how it is used."""
+    for combo in combos:
+        scoped = [("common", s) for s in combo["common_steps"]] + [
+            (scope, s) for scope, rows in combo["finishes"].items() for s in rows
+        ]
+        text = "".join(step["text"] for _, step in scoped).replace(" ", "")
+        missing = list(
+            dict.fromkeys(
+                row["name"]
+                for row in combo["ingredients"]
+                if row["amount"].get("unit") == "적당량" and not _mentioned(row["name"], text)
+            )
+        )
+        if not missing:
+            continue
+        guide = {
+            (scope, g["no"]): g
+            for scope, rows in (combo.get("guide") or {}).get("steps", {}).items()
+            for g in rows
+        }
+
+        def add(scope: str, step: dict[str, Any], names: list[str], template: str) -> None:
+            if scope == "child":  # 아이 몫 gets no pepper note
+                names = [n for n in names if "후추" not in n and "후춧" not in n]
+            if not names:
+                return
+            sentence = " " + template.format(
+                names="·".join(names), ro=_ro(names[-1]), eul=_eul(names[-1])
+            )
+            step.setdefault("source_text", step["text"])
+            step["text"] += sentence
+            if (scope, step["no"]) in guide:  # the beginner guide speaks in 해요체
+                polite = sentence
+                for plain, soft in _POLITE:
+                    polite = polite.replace(plain, soft)
+                guide[(scope, step["no"])]["text"] += polite
+
+        oils = [
+            n
+            for n in missing
+            if n.replace(" ", "").endswith(("기름", "식용유", "오일"))
+            and n.replace(" ", "") != "참기름"
+        ]
+        if oils:
+            scope, step = next(
+                (
+                    (c, s)
+                    for c, s in scoped
+                    if re.search("튀기|튀겨|튀긴|기름|굽|구워|볶|지지|부치", s["text"])
+                ),
+                scoped[0],
+            )
+            add(scope, step, oils, "기름은 {names}{eul} 쓴다.")
+        finish = [n for n in missing if n not in oils]
+        season = [n for n in finish if not re.search("참기름|깨", n)]
+        garnish = [n for n in finish if n not in season]
+        seasoned = next(
+            ((c, s) for c, s in scoped if re.search(r"간하|간을|간\s*맞|간이", s["text"])), None
+        )
+        sauce = next(((c, s) for c, s in scoped if c == "common" and "양념" in s["text"]), None)
+        if season and seasoned:
+            add(*seasoned, season, "{names}{ro}도 간한다.")
+            season = []
+        elif sauce and finish:
+            add(*sauce, finish, "양념에는 {names}도 함께 넣는다.")
+            continue
+        tracks = [(scope, rows) for scope, rows in combo["finishes"].items() if rows] or [
+            ("common", combo["common_steps"])
+        ]
+        for scope, rows in tracks:
+            if season:
+                add(scope, rows[-1], season, "{names}{ro} 간을 맞춘다.")
+            if garnish:
+                add(scope, rows[-1], garnish, "{names}{eul} 조금 넣어 마무리한다.")
+
+
 def load_catalog(
     combos_path: Path | None = None,
     ingredients_path: Path | None = None,
@@ -749,6 +858,9 @@ def load_catalog(
     from app.planning import child_guides
 
     child_guides.apply_child_guides(combos, child_guides.load_records())
+    if combos_path is None:
+        # Last: guides match the step text before this note is added.
+        _explain_unmeasured(combos)
     ingredients = {}
     for item in master:
         ingredient_id = item["ingredient_id"]

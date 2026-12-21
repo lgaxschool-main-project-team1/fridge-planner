@@ -97,3 +97,20 @@ def test_batter_and_rice_water_follow_the_usual_ratio(monkeypatch):
         water = next(r for r in catalog.get(combo_id, 1)["ingredients"] if r["name"] == "물")
         assert water["amount"]["unit"] == "ml"
         assert use in water["amount_basis"]
+
+
+def test_every_name_only_row_is_explained_in_the_steps(monkeypatch):
+    # #517: a seasoning or garnish shown without an amount must still be told how to use.
+    from app.planning.catalog import _mentioned
+
+    monkeypatch.setenv("ONEEAT_DINNER_REVIEWED_MENUS", "on")
+    missing = []
+    for combo in load_dinner_catalog().combos:
+        steps = [*combo["common_steps"], *(s for v in combo["finishes"].values() for s in v)]
+        text = "".join(step["text"] for step in steps).replace(" ", "")
+        missing += [
+            (combo["combo_id"], row["name"])
+            for row in combo["ingredients"]
+            if row["amount"].get("unit") == "적당량" and not _mentioned(row["name"], text)
+        ]
+    assert missing == []
