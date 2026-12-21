@@ -266,6 +266,8 @@ def test_shipped_menus_with_an_unweighed_protein_use_the_ai_pick():
         ("F0255", "동태포"),  # 검은콩피시볼조림: a whole bean is not the dish
         ("F1067", "밥"),  # 양배추롤&참치두부쌈장: 참치·두부 are in the sauce
         ("F0018", "새송이버섯"),  # 버섯 두유 소스 볶음: 두유 is the sauce
+        ("F0247", "다진 쇠고기"),  # 쇠고기표고찜: "다진" is the cut, not the 달걀
+        ("F0798", "다진 쇠고기"),  # 쇠고기와 검은콩 요리: not the 토마토 side dish
     ],
 )
 def test_the_protein_a_dish_is_named_after_is_its_main_ingredient(menu_id, main):
