@@ -1017,11 +1017,14 @@ def _spell_out_groups(combos: list[dict[str, Any]]) -> None:
             # No group in the source: seasonings no step names go to the step that says
             # "양념장을 끓인다" (the only place they can be used).
             said = " ".join(x["text"] for x in rows)
+
             loose = [
                 r["name"]
                 for r in combo["ingredients"]
                 if r.get("role") != "challenge"
-                and _spoonable(r["name"])
+                and (_spoonable(r["name"]) or r["name"].startswith("다진"))
+                and not r["name"].endswith("식용유")
+                and not re.search("고추|고춧", r["name"])  # never guessed into a shared step
                 and not _said(r["name"], said)
             ]
             sauce_word = (
@@ -1033,7 +1036,7 @@ def _spell_out_groups(combos: list[dict[str, Any]]) -> None:
             for x in rows:  # a sauce the step makes, not a bought 굴소스
                 for m in re.finditer(r"[가-힣]*" + sauce_word, x["text"]):
                     if m.group(0).replace(" ", "") not in bought and re.search(
-                        r"만든|만들|섞|끓|졸", x["text"]
+                        r"만든|만들|섞|끓|졸|볶|양념하|재우|재워", x["text"]
                     ):
                         sauce, at = x, m
                         break
