@@ -55,6 +55,7 @@ Future<void> openStockAdd(BuildContext context, AppModel m) async {
   }
   await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => StockScreen(api: m.session.api, householdId: hid, start: start)));
   await m.stockList?.load();
+  if (m.tab == 0) await m.refreshRecommendations(stockOnly: true);
 }
 
 class _AddOption extends StatelessWidget {

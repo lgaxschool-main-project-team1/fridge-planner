@@ -33,7 +33,7 @@ class Session extends ChangeNotifier {
             onUnauthorized: _onUnauthorized,
             refresher: _refreshAccess,
             client: client),
-        keys);
+        keys, stockPreferences: prefs);
   }
 
   /// [client]는 테스트에서 응답 순서를 제어할 때만 넣는다.

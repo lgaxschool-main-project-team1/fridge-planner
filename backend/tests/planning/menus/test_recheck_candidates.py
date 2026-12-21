@@ -137,3 +137,30 @@ def test_a_menu_held_after_the_first_list_is_dropped(tools):
         "issues": [],
         "needs_confirmation": [],
     } in result["dropped"]
+
+
+def test_recheck_updates_stock_summary_for_new_challenge_and_preserves_order(tools):
+    stock = [{"ingredient_id": "broccoli", "present": True}]
+    other_ids = [combo["combo_id"] for combo in tools.catalog.combos if combo["combo_id"] != "C001"]
+    saved = tools.rank_menus(cond(tools), stock=stock, shown_menu_ids=other_ids)["candidates"]
+    today = cond(tools, challenge={"vegetable": "브로콜리"})
+    old = next(c for c in saved if c["menu_id"] == "C001")
+    restored = tools.recheck_candidates(today, saved, stock=stock)["candidates"]
+    current = next(c for c in restored if c["menu_id"] == "C001")
+    ranked = next(
+        c
+        for c in tools.rank_menus(today, stock=stock, shown_menu_ids=other_ids)["candidates"]
+        if c["menu_id"] == "C001"
+    )
+    assert (old["stock_summary"]["have"], old["stock_summary"]["total"]) == (0, 3)
+    assert (current["stock_summary"]["have"], current["stock_summary"]["total"]) == (1, 4)
+    assert current["stock_summary"] == ranked["stock_summary"]
+    assert current["stock"] == ranked["stock"]
+    assert ids(restored) == [item for item in ids(saved) if item in ids(restored)]
+    assert "stock_tier" not in current
+    for no_stock in (None, [], [{"ingredient_id": "broccoli", "present": None}]):
+        cleared = tools.recheck_candidates(today, restored, stock=no_stock)["candidates"]
+        assert all(
+            not ({"stock", "stock_ready", "stock_tier", "stock_summary"} & c.keys())
+            for c in cleared
+        )

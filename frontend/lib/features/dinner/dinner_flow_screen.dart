@@ -507,36 +507,6 @@ class _CheckViewState extends State<CheckView> {
     final isAsked = asking && asked.any((a) => a['ingredient_id'] == id);
     final ans = _ans[id];
     final (fb, fc) = ingredientColors(name);
-    final stock = StockInfo.from(it['stock']);
-    // 부모가 이미 고른 재료는 고른 답으로 안내한다('아직 확인하지 않았어요'가 남지 않게, #328 R2 V1)
-    final answered = isAsked
-        ? switch (ans) {
-            'y' => '있어요로 확인했어요',
-            'n' => '없어요로 답했어요',
-            'w' => '이 재료 없이 추천받아요',
-            _ => null,
-          }
-        : null;
-    final String status;
-    if (answered != null) {
-      status = answered;
-    } else if (known.contains(id)) {
-      status = stockKnownText(stock, DateTime.now());
-    } else if (photoConfirmed.contains(id)) {
-      status = '사진에서 확인했어요';
-    } else if (!asking) {
-      status = '사진 확인 전';
-    } else if (stock != null) {
-      status = stockAskText(stock, DateTime.now());
-    } else if (it['source'] == 'manual') {
-      status = it['pantry'] == true ? '기본 양념' : '사진 없이 확인해요';
-    } else {
-      status = switch (it['status']) {
-        'uncertain' => '사진에서 잘 안 보여요',
-        'not_seen' => '사진에서 찾지 못했어요',
-        _ => '아직 확인하지 않았어요',
-      };
-    }
     final now = isAsked && id == current;
     return Container(
       // 지금 확인할 재료는 다홍 테두리와 옅은 바탕으로 강조한다
@@ -559,12 +529,11 @@ class _CheckViewState extends State<CheckView> {
             ],
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                // 이름 옆 작은 '확인 필요' 표시, 아래에 근거(재고·사진·답)를 작은 회색으로
+                // 미응답 상태는 이름 옆 '확인 필요'로 표시한다.
                 Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, children: [
                   Text(name, style: T.s(compact ? 15 : 16, 22, w: FontWeight.w700)),
                   if (ans == null || ans == 'u') Text('확인 필요', style: T.s(12, 17, w: FontWeight.w700, c: C.redDeep)),
                 ]),
-                if (!compact) Text(status, style: T.s(12.5, 18, c: C.mute)),
               ]),
             ),
             const SizedBox(width: 6),
@@ -598,7 +567,6 @@ class _CheckViewState extends State<CheckView> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(name, style: T.s(compact ? 15 : 16, 22, w: FontWeight.w700)),
-                if (!compact) Text(status, style: T.s(12.5, 18, c: C.mute)),
               ]),
             ),
             if (photoConfirmed.contains(id) || known.contains(id))
@@ -1172,7 +1140,7 @@ class _ApproveView extends StatelessWidget {
                   child: Row(children: [
                     Expanded(child: Text(i.name, style: T.t16)),
                     if (i.toBuy) ...[const Pill('사야 해요', kind: ChipKind.warn, height: 24, fontSize: 12), const SizedBox(width: 8)],
-                    Text(i.amountText, style: T.c13m),
+                    Expanded(child: Text(i.amountText, style: T.c13m, textAlign: TextAlign.end)),
                   ]),
                 ),
             ]),

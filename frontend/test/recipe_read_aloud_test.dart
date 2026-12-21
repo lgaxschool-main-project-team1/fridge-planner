@@ -423,7 +423,7 @@ void main() {
     expect(device.read, [_sentence(0)]);
     expect(find.text(_count(0)), findsOneWidget);
     await device.finish(tester);
-    expect(find.text('듣고 있어요'), findsOneWidget);
+    expect(find.text('다음 명령을 기다리고 있어요'), findsOneWidget);
 
     await mic.say(tester, '다음');
     expect(find.text(_count(1)), findsOneWidget);
@@ -443,6 +443,21 @@ void main() {
     expect(find.text(_count(1)), findsOneWidget);
 
     await mic.say(tester, '다시');
+    expect(device.read.last, _sentence(0), reason: '미리 들은 마지막 단계를 다시 읽는다');
+    await device.finish(tester);
+    await mic.say(tester, '다시 읽어줘');
+    expect(device.read.last, _sentence(0));
+    await device.finish(tester);
+    await mic.say(tester, '지금 단계 다시 읽어줘');
+    expect(device.read.last, _sentence(1));
+    await device.finish(tester);
+    await mic.say(tester, '3단계');
+    expect(device.read.last, _sentence(2));
+    await device.finish(tester);
+    await mic.say(tester, '멈춰');
+    expect(find.text('잠시 쉬고 있어요'), findsNothing);
+    expect(find.text('다음 명령을 기다리고 있어요'), findsOneWidget);
+    await mic.say(tester, '2단계 읽어줘');
     expect(device.read.last, _sentence(1));
 
     // 끄면 듣기를 멈춘다.

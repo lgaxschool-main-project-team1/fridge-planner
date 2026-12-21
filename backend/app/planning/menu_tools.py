@@ -208,6 +208,20 @@ def _stock_index(rows):
     return stock
 
 
+def _confirmed_stock_index(rows):
+    fridge = None if rows is None else _stock_index(rows)
+    return fridge if fridge and any(value is not None for value in fridge.values()) else None
+
+
+def _stock_summary(stock, ingredients):
+    return {
+        "have": len(stock["have"]),
+        "total": sum(map(len, stock.values())),
+        "missing_names": [ingredients[iid]["name"] for iid in stock["missing"]],
+        "unknown_count": len(stock["unknown"]),
+    }
+
+
 def _stock_split(combo, cond, fridge):
     """Seasoning and optional garnish rows are left out; the challenge row counts."""
     split = {"have": [], "missing": [], "unknown": []}
@@ -261,6 +275,7 @@ _DRY_KINDS = frozenset({"곡류·면·떡", "양념·기름"})
 _DRAWER = frozenset({"potato", "fs_383ba0d564"})  # 감자, 고구마
 _DISH_WORDS = frozenset({"김밥", "국수", "만두", "냉면", "주먹", "비빔"})
 _PROTEIN = frozenset({"육류", "가공육", "생선", "해산물", "어묵", "달걀", "두부·콩"})
+_MEAT = frozenset({"육류", "가공육", "생선", "해산물"})
 
 
 def _core_ingredient(combo, main):
@@ -302,13 +317,15 @@ def _core_ingredient(combo, main):
     return (named or protein or [{"ingredient_id": main}])[0]["ingredient_id"]
 
 
-def _stock_priority(item, cores=None):
+def _stock_priority(item, cores=None, meat=False):
     """A menu whose core ingredient (``_core_ingredient``) is not confirmed in the
     fridge, or that matches nothing in it, goes after the others (#501 R2: 새우죽
     without 새우 won at 2/3). Then menus whose ingredients are all there and everyday
     home dishes come first: a rare dish with few ingredients must not win on a partial
     match, but one that uses at least three fridge ingredients and half of its own
-    (단호박닭꼬치 3/6) is not pushed behind a home dish that uses one."""
+    (단호박닭꼬치 3/6) is not pushed behind a home dish that uses one. When the fridge
+    has meat or fish (``meat``), menus built on it come before the rest, so 계란말이 2/2
+    does not top a fridge with 돼지고기."""
     stock, share = item["stock"], _stock_share(item)
     core = (cores or {}).get(item["menu_id"])
     off = {same_food(i) for i in [*stock["missing"], *stock["unknown"]]}
@@ -318,7 +335,8 @@ def _stock_priority(item, cores=None):
         or (share > 0 and not _not_home(item))
         or (share >= Fraction(1, 2) and len(stock["have"]) >= 3)
     )
-    return main_off, not first, -share, len(stock["missing"]), len(stock["unknown"])
+    lag = meat and ingredient_kinds().get(core) not in _MEAT
+    return main_off, lag, not first, -share, len(stock["missing"]), len(stock["unknown"])
 
 
 def _varied(ordered, cores, limit):
@@ -336,7 +354,7 @@ def _varied(ordered, cores, limit):
             skipped.append(item)
             continue
         if skipped and (
-            _stock_priority(item, cores)[:2] != (False, False)
+            _stock_priority(item, cores)[:3] != (False, False, False)
             or item["family_confirmed"] < skipped[0]["family_confirmed"]
         ):
             break
@@ -351,12 +369,16 @@ def _varied(ordered, cores, limit):
     return top + [item for item in ordered if id(item) not in picked]
 
 
-def _stock_order(eligible, recent, ingredients, yesterday=frozenset(), cores=None):
+def _stock_order(eligible, recent, ingredients, yesterday=frozenset(), cores=None, meat=False):
     """Apply preference slots only within equal family and stock groups (#459).
 
     Yesterday's dinner (#464) comes after every other menu whatever its stock, and its
     ``stock_tier`` is above all the others'. The graph keeps it last by sorting on
     yesterday first (R2 #475), since its family re-sort would otherwise lift it.
+
+    ``meat`` (#506): when the fridge has meat or fish, the best menu built on it takes
+    first place; the other places keep the stock order, so a menu with everything in the
+    fridge (계란말이 2/2) still shows beside it (R2 review).
     """
     priorities = sorted({_stock_priority(item, cores) for item in eligible})
     tiers = {priority: i for i, priority in enumerate(priorities)}
@@ -374,15 +396,23 @@ def _stock_order(eligible, recent, ingredients, yesterday=frozenset(), cores=Non
         selected.extend(_slot_order(list(group), recent))
     # Yesterday's dinner stays last (#464): only today's menus are varied.
     today = [item for item in selected if item["menu_id"] not in yesterday]
+    if meat and today:
+        lead = next(
+            (
+                item
+                for item in today
+                if item["family_confirmed"] == today[0]["family_confirmed"]
+                and _stock_priority(item, cores, meat)[:2] == (False, False)
+            ),
+            None,
+        )
+        if lead is not None and lead is not today[0]:
+            today.remove(lead)
+            lead["stock_tier"] = today[0]["stock_tier"]  # the graph re-sorts on the tier
+            today.insert(0, lead)
     selected = _varied(today, cores, CANDIDATE_LIMIT) + selected[len(today) :]
     for item in selected[:CANDIDATE_LIMIT]:
-        stock = item["stock"]
-        item["stock_summary"] = {
-            "have": len(stock["have"]),
-            "total": sum(map(len, stock.values())),
-            "missing_names": [ingredients[iid]["name"] for iid in stock["missing"]],
-            "unknown_count": len(stock["unknown"]),
-        }
+        item["stock_summary"] = _stock_summary(item["stock"], ingredients)
     return selected
 
 
@@ -557,9 +587,7 @@ class R3MenuTools:
         unavailable = frozenset(unavailable_ingredient_ids)
         if unavailable - self.catalog.ingredients.keys():
             raise ValueError("unknown unavailable ingredient")
-        fridge = None if stock is None else _stock_index(stock)
-        if fridge is not None and not any(v is not None for v in fridge.values()):
-            fridge = None  # nothing confirmed either way: keep today's order (#351 R5)
+        fridge = _confirmed_stock_index(stock)
         recent_list = list(recent_menu_ids)
         yesterday = frozenset(yesterday_menu_ids)
         favorites, recent, tried, shown = (
@@ -671,7 +699,11 @@ class R3MenuTools:
                 )
                 for item in eligible
             }
-            selected = _stock_order(eligible, recent, self.catalog.ingredients, yesterday, cores)
+            kinds = ingredient_kinds()
+            meat = any(v and kinds.get(i) in _MEAT for i, v in fridge.items())
+            selected = _stock_order(
+                eligible, recent, self.catalog.ingredients, yesterday, cores, meat
+            )
         else:
             # #392: without stock priority, preserve family order inside each slot.
             eligible.sort(key=lambda item: not item["family_confirmed"])
@@ -732,6 +764,7 @@ class R3MenuTools:
         *,
         excluded_ingredient_ids: Iterable[str] = (),
         require_resolved_labels: bool = False,
+        stock: Iterable[Mapping[str, Any]] | None = None,
     ) -> dict[str, Any]:
         """Recheck saved candidates for "처음 목록으로" without ranking again (#247, #110).
 
@@ -742,7 +775,8 @@ class R3MenuTools:
         dropped as ``invalid_saved_candidate``. Kept candidates keep their saved
         identity and ``is_new``; ``child_tip``, ``photo_targets``,
         ``manual_ingredients`` and ``needs_confirmation`` are rebuilt for today's
-        conditions, as ``rank_menus`` would. Every ``dropped`` entry has ``menu_id``,
+        conditions, as ``rank_menus`` would. Stock fields are rebuilt from the latest
+        confirmed rows without changing the saved order. Every ``dropped`` entry has ``menu_id``,
         ``reason``, ``issues`` and ``needs_confirmation``. Shown-menu history is not
         touched here.
 
@@ -751,6 +785,7 @@ class R3MenuTools:
         ``allergy_status_unknown``, so the reason stays visible.
         """
         cond = self._conditions(conditions, excluded_ingredient_ids)
+        fridge = _confirmed_stock_index(stock)
         allowed = () if require_resolved_labels else A8_CONFIRMATIONS
         kept, dropped = [], []
         for saved in candidates:
@@ -790,13 +825,20 @@ class R3MenuTools:
                     }
                 )
                 continue
-            kept.append(
-                {
-                    **saved,
-                    "cooking_confirmed": _cooking_confirmed(combo),
-                    **self._condition_fields(combo, cond, confirm),
-                }
-            )
+            candidate = {
+                **saved,
+                **self._condition_fields(combo, cond, confirm),
+            }
+            # Tier is relative to the previous ranking. It must not reorder a restored list.
+            for key in ("stock", "stock_ready", "stock_tier", "stock_summary"):
+                candidate.pop(key, None)
+            if fridge is not None:
+                candidate["stock"] = _stock_split(combo, cond, fridge)
+                candidate["stock_ready"] = not _stock_gap(candidate)
+                candidate["stock_summary"] = _stock_summary(
+                    candidate["stock"], self.catalog.ingredients
+                )
+            kept.append(candidate)
         return {"candidates": kept, "dropped": dropped}
 
     def _score(self, combo, cond, confirm, favorites, recent, counts, last, success):

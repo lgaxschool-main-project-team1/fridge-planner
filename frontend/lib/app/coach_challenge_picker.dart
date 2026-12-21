@@ -7,6 +7,7 @@ import '../core/widgets.dart';
 import '../features/challenge/challenge_screen.dart' show vegOf;
 import '../features/challenge/challenge_store.dart';
 import '../features/challenge/veggies.dart';
+import '../features/challenge/vegetable_art.dart';
 import 'app_model.dart';
 
 const _red = Color(0xFFFF4237);
@@ -85,18 +86,19 @@ class _CoachChallengePickerState extends State<CoachChallengePicker> {
             selected: c.draft.contains(v.id),
             onTap: c.saving ? null : () => c.pick(v.id),
             child: Container(
-              height: 36,
+              height: 44,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(
                 color: c.draft.contains(v.id) ? _red : Colors.white,
                 borderRadius: BorderRadius.circular(999),
                 border: Border.all(color: c.draft.contains(v.id) ? _red : C.dashed),
               ),
-              child: Center(
-                widthFactor: 1,
-                child: Text('${v.emoji} ${v.name}',
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                VegetableArt(v, size: 28),
+                const SizedBox(width: 6),
+                Text(v.name,
                     style: T.s(13.5, 19, w: FontWeight.w600, c: c.draft.contains(v.id) ? Colors.white : C.ink)),
-              ),
+              ]),
             ),
           ),
       ]),

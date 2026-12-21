@@ -147,6 +147,12 @@ internal class RecipeVoiceRecognizer(
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ko-KR")
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS,
+                        arrayListOf("다음", "이전", "멈춰", "다시", "다시 읽어줘").apply {
+                            for (step in 1..30) { add("${step}단계"); add("${step}단계 읽어줘") }
+                        })
+                }
             }
             mainThread.postDelayed(timeout, 8_000L)
             service.startListening(intent)
@@ -185,6 +191,6 @@ internal class RecipeVoiceRecognizer(
     private companion object {
         const val REQUEST_MICROPHONE = 7724
         val STOP = Regex("그만|멈춰|멈춤|정지|스톱")
-        val NAVIGATE = Regex("다음|이전|뒤로")
+        val NAVIGATE = Regex("다음|이전|뒤로|다시|읽어|[0-9일이삼사오육칠팔구십]+\\s*단계")
     }
 }

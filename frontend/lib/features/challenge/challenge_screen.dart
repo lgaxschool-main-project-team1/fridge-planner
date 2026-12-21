@@ -16,6 +16,7 @@ import '../today/today_screen.dart' show StampRow;
 import 'challenge_share_button.dart';
 import 'challenge_store.dart';
 import 'veggies.dart';
+import 'vegetable_art.dart';
 
 const _goodBgL = Color(0xFFE6F6EE);
 
@@ -399,12 +400,7 @@ class _FirstEntryState extends State<_FirstEntry> {
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Opacity(
                 opacity: v.selectable ? 1 : .55,
-                child: Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(color: Color(v.bg), borderRadius: BorderRadius.circular(14)),
-                  child: Center(child: SvgArt(v.svg)),
-                ),
+                child: VegetableArt(v),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -488,8 +484,7 @@ void showVegDetail(BuildContext context, ChallengeStore c, String id) {
         child: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Container(
-                  width: 54, height: 54, decoration: BoxDecoration(color: Color(v.bg), borderRadius: BorderRadius.circular(18)), child: Center(child: SvgArt(v.svg))),
+              VegetableArt(v, size: 54),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -129,6 +129,7 @@ R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/plan
 
 A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `approve_substitute`, `submit_fridge_image`, `confirm_ingredients`, `choose_alternative`, `resolve_ingredients`, `approve_plan`이다(입력 형식은 `contracts/state.md` 6절). A10 장보기 연결·A11 오븐 예열은 대기 종류가 아니라 승인 후 별도 API다(확정: 2026-11-30 R2 결정·2안, R6 동의 #143).
 
+- A4 메뉴 선택 전 부모는 같은 `choose_menu` 응답에 `data: {"refresh": "stock"|"next"|"restore"}`를 보낼 수 있다. 재고 저장 후 홈 진입 시 `stock`으로 최신 재고·가족 조건을 반영하고, 부모의 당겨 새로고침은 `next`로 이미 보여 준 메뉴를 제외해서 한 번 순위를 계산한다. 미노출 후보가 소진되면 `refresh_exhausted: true`를 반환하고, 마지막 목록이 부적격이어도 최초 목록 복원 안내를 유지한다. `restore`는 최초 후보를 최신 가족 조건과 재고로 재검사하고 최초 목록이 모두 부적격이면 이전에 표시했던 적격 후보를 순서대로 복원한다. 저장 후보가 모두 무효화됐으면 명시적인 새 조건 추천을 안내한다. 성공하지 않은 재고 저장은 자동 호출하지 않는다. 선택 이후·승인된 작업은 변경하지 않으며 기존 작업 버전·멱등성·부모 권한 검사를 유지한다.
 - 사전 검증(급식 겹침·알레르기)을 통과한 후보만 `choose_menu`에 담는다. 반려 후보는 내보내지 않는다.
 - `choose_menu` 후보와 `choose_alternative`의 메뉴 선택지에는 `cooking_confirmed`가 있다. 메뉴 목록과 같은 기준으로 팀 직접 조리 확인(`verified`)이면 `true`, 데이터 검수만 마친 메뉴(#375 스위치)면 `false`이고 앱은 '조리 확인 전'으로 표시한다.
 - 같은 후보·선택지에 `family_confirmed`가 있다(#386 PM 결정, R3 구현, 화면은 R4). 오늘 조건에서 남은 확인 항목(알레르기 모름·미등록, 성분 미확인 등 `needs_confirmation`)이 없으면 `true`(일반 추천)다. 등록된 알레르기 재료가 든 메뉴는 이 값과 관계없이 후보에서 빠진다. `false`이거나 값이 없으면(`null`, 이 필드 전에 시작한 작업) '확인 필요 후보'로 표시하고 A8의 부모 확인·재검사를 거친다. `cooking_confirmed`(팀 조리 확인)와는 다른 값이다. `true`인 후보가 없으면 일반 추천은 0개다.

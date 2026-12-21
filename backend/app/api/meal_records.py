@@ -242,10 +242,12 @@ def get_weekly_balance(
             ("확인된 저녁", dinner["food_groups"]),
         ):
             if groups:
-                group = max(groups, key=groups.__getitem__)
-                highlights.append(f"{label}의 {group} {groups[group]}끼")
+                # Every group, most first: a tie (단백질 1·채소 1) must not hide one.
+                ranked = sorted(groups, key=lambda g: -groups[g])
+                counts = "·".join(f"{group} {groups[group]}끼" for group in ranked)
+                highlights.append(f"{label}의 {counts}")
         if highlights:
-            message = f"기록된 끼니 기준으로 {'·'.join(highlights)}를 확인했어요."
+            message = f"기록된 끼니 기준으로 {', '.join(highlights)}를 확인했어요."
         else:
             message = "아직 식품군을 확인할 수 있는 끼니가 없어요."
         result = WeeklyBalance(

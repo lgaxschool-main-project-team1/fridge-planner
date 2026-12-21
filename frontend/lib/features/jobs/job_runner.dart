@@ -267,6 +267,19 @@ class DinnerFlow extends ChangeNotifier {
     _notify();
   }
 
+  /// A4에서만 서버 추천을 갱신한다. 응답 버전 검사가 다른 기기의 메뉴 선택도 보호한다.
+  Future<bool> refreshCandidates(String mode) async {
+    final r = runner;
+    final s = r?.snap;
+    if (r == null || s == null || s.pendingType != 'choose_menu' || plan != null || r.sending) return false;
+    final ok = await r.respond('choose_menu', {'refresh': mode}, onlyVersion: s.version);
+    if (ok && runner == r) {
+      selectedCandidate = null;
+      _notify();
+    }
+    return ok && runner == r;
+  }
+
   Future<void> loadPlan(String planId) async {
     final gen = _gen;
     loadingPlan = true;
