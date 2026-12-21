@@ -1,7 +1,8 @@
 {
   "amounts": {
     "M00004": {
-      "7": {"name":"고춧가루","servings":4,"amount":{"unit":"g","fixed":{"min":20,"max":20}},"amount_basis":"all_median:53건"}
+      "7": {"name":"고춧가루","servings":4,"amount":{"unit":"g","fixed":{"min":20,"max":20}},"amount_basis":"all_median:53건"},
+      "11": {"name":"물","servings":4,"amount":{"unit":"ml","fixed":{"min":480,"max":480}},"amount_basis":"ratio:밥물 쌀 부피 기준"}
     },
     "M00021": {
       "3": {"name":"식용유","servings":4,"amount":{"unit":"ml","fixed":{"min":55,"max":55}},"amount_basis":"all_median:20건"}
@@ -35,6 +36,7 @@
       "14": {"name":"물","servings":2,"amount":{"unit":"ml","fixed":{"min":900,"max":900}},"amount_basis":"cooking_type_median:국 38건"}
     },
     "M00108": {
+      "6": {"name":"물","servings":4,"amount":{"unit":"ml","fixed":{"min":600,"max":600}},"amount_basis":"ratio:부침·튀김 반죽 밀가루 부피 기준"},
       "7": {"name":"식용유","servings":4,"amount":{"unit":"ml","fixed":{"min":55,"max":55}},"amount_basis":"all_median:20건"}
     },
     "M00109": {
@@ -224,7 +226,8 @@
       "6": {"name":"국간장","servings":4,"amount":{"unit":"ml","fixed":{"min":25,"max":25}},"amount_basis":"cooking_type_median:기타 4건"},
       "7": {"name":"다진파","servings":4,"amount":{"unit":"g","fixed":{"min":15,"max":15}},"amount_basis":"cooking_type_median:기타 12건"},
       "8": {"name":"다진마늘","servings":4,"amount":{"unit":"g","fixed":{"min":15,"max":15}},"amount_basis":"cooking_type_median:기타 27건"},
-      "11": {"name":"설탕","servings":4,"amount":{"unit":"g","fixed":{"min":15,"max":15}},"amount_basis":"cooking_type_median:기타 17건"}
+      "11": {"name":"설탕","servings":4,"amount":{"unit":"g","fixed":{"min":15,"max":15}},"amount_basis":"cooking_type_median:기타 17건"},
+      "17": {"name":"물","servings":4,"amount":{"unit":"ml","fixed":{"min":960,"max":960}},"amount_basis":"ratio:밥물 쌀 부피 기준"}
     },
     "M00003": {
       "6": {"name":"청고추","servings":4,"amount":{"unit":"g","fixed":{"min":20,"max":20}},"amount_basis":"cooking_type_median:기타 4건"},
@@ -432,7 +435,11 @@
       "6": {"name":"다진마늘","servings":2,"amount":{"unit":"g","fixed":{"min":8,"max":8}},"amount_basis":"cooking_type_median:기타 27건"},
       "7": {"name":"다진파","servings":2,"amount":{"unit":"g","fixed":{"min":8,"max":8}},"amount_basis":"cooking_type_median:기타 12건"}
     },
+    "M00348": {
+      "5": {"name":"물","servings":2,"amount":{"unit":"ml","fixed":{"min":90,"max":90}},"amount_basis":"ratio:부침·튀김 반죽 밀가루·튀김가루 무게 기준"}
+    },
     "M00190": {
+      "7": {"name":"물","servings":2,"amount":{"unit":"ml","fixed":{"min":600,"max":600}},"amount_basis":"ratio:밥물 멥쌀·찹쌀 부피 기준"},
       "8": {"name":"식용유","servings":2,"amount":{"unit":"ml","fixed":{"min":40,"max":40}},"amount_basis":"cooking_type_median:기타 8건"}
     },
     "M00397": {
@@ -478,6 +485,7 @@
       "8": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":3,"max":3}},"amount_basis":"step:F0144 조리 1단계"}
     },
     "F0216": {
+      "9": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":110,"max":110}},"amount_basis":"ratio:밥물 쌀 무게 기준"},
       "10": {"name":"식용유","servings":1,"amount":{"unit":"ml","fixed":{"min":15,"max":15}},"amount_basis":"cooking_type_median:볶음 5건"}
     },
     "F0219": {
@@ -489,8 +497,14 @@
       "14": {"name":"물","servings":3,"amount":{"unit":"ml","fixed":{"min":30,"max":30}},"amount_basis":"step:F0222 조리 4단계"},
       "15": {"name":"식용유","servings":3,"amount":{"unit":"ml","fixed":{"min":45,"max":45}},"amount_basis":"cooking_type_median:볶음 5건"}
     },
+    "F0226": {
+      "17": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":85,"max":85}},"amount_basis":"ratio:밥물 멥쌀 무게 기준"}
+    },
     "F0228": {
       "18": {"name":"식용유","servings":1,"amount":{"unit":"ml","fixed":{"min":20,"max":20}},"amount_basis":"cooking_type_median:기타 8건"}
+    },
+    "F0230": {
+      "14": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":110,"max":110}},"amount_basis":"ratio:밥물 쌀 무게 기준"}
     },
     "F0231": {
       "16": {"name":"식용유","servings":1,"amount":{"unit":"ml","fixed":{"min":15,"max":15}},"amount_basis":"all_median:20건"}
@@ -610,6 +624,9 @@
     "F0468": {
       "14": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":50,"max":50}},"amount_basis":"cooking_type_median:구이 3건"}
     },
+    "F0478": {
+      "16": {"name":"물","servings":2,"amount":{"unit":"ml","fixed":{"min":180,"max":180}},"amount_basis":"ratio:부침·튀김 반죽 밀가루 무게 기준"}
+    },
     "F0482": {
       "13": {"name":"식용유","servings":1,"amount":{"unit":"ml","fixed":{"min":15,"max":15}},"amount_basis":"cooking_type_median:볶음 5건"}
     },
@@ -620,7 +637,8 @@
       "15": {"name":"식용유","servings":2,"amount":{"unit":"ml","fixed":{"min":40,"max":40}},"amount_basis":"cooking_type_median:기타 8건"}
     },
     "F0492": {
-      "11": {"name":"정종","servings":1,"amount":{"unit":"ml","fixed":{"min":4,"max":4}},"amount_basis":"equivalent_name:14건"}
+      "11": {"name":"정종","servings":1,"amount":{"unit":"ml","fixed":{"min":4,"max":4}},"amount_basis":"equivalent_name:14건"},
+      "12": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":140,"max":140}},"amount_basis":"ratio:밥물 쌀 무게 기준"}
     },
     "F0494": {
       "26": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":450,"max":450}},"amount_basis":"cooking_type_median:국 38건"}
@@ -639,6 +657,9 @@
     },
     "F0538": {
       "15": {"name":"튀김기름","servings":3,"amount":{"unit":"ml","fixed":{"min":55,"max":55}},"amount_basis":"cooking_type_median:기타 8건"}
+    },
+    "F0547": {
+      "14": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":15,"max":15}},"amount_basis":"ratio:물녹말 녹말가루 무게 기준"}
     },
     "F0551": {
       "20": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":450,"max":450}},"amount_basis":"cooking_type_median:국 38건"}
@@ -944,6 +965,9 @@
     "F0826": {
       "0": {"name":"아몬드","servings":3,"amount":{"unit":"g","fixed":{"min":15,"max":15}},"amount_basis":"catalog_median:14건"}
     },
+    "F0827": {
+      "7": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":45,"max":45}},"amount_basis":"ratio:부침·튀김 반죽 밀가루 무게 기준"}
+    },
     "F0829": {
       "4": {"name":"식용유","servings":1,"amount":{"unit":"ml","fixed":{"min":20,"max":20}},"amount_basis":"cooking_type_median:기타 8건"}
     },
@@ -970,7 +994,8 @@
       "2": {"name":"식용유","servings":1,"amount":{"unit":"ml","fixed":{"min":20,"max":20}},"amount_basis":"cooking_type_median:기타 8건"}
     },
     "F0839": {
-      "0": {"name":"저나트륨 청국장","servings":1,"amount":{"unit":"g","fixed":{"min":8,"max":8}},"amount_basis":"catalog_median:청국장 3건"}
+      "0": {"name":"저나트륨 청국장","servings":1,"amount":{"unit":"g","fixed":{"min":8,"max":8}},"amount_basis":"catalog_median:청국장 3건"},
+      "9": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":5,"max":5}},"amount_basis":"ratio:부침·튀김 반죽 밀가루 무게 기준"}
     },
     "F0849": {
       "0": {"name":"닭가슴살","servings":1,"amount":{"unit":"g","fixed":{"min":55,"max":55}},"amount_basis":"few_records_median:4건"},
@@ -1300,6 +1325,7 @@
       "16": {"name":"식용유","servings":3,"amount":{"unit":"ml","fixed":{"min":40,"max":40}},"amount_basis":"all_median:20건"}
     },
     "F1080": {
+      "15": {"name":"물","servings":2,"amount":{"unit":"ml","fixed":{"min":15,"max":15}},"amount_basis":"ratio:물녹말 전분 무게 기준"},
       "16": {"name":"식용유","servings":2,"amount":{"unit":"ml","fixed":{"min":30,"max":30}},"amount_basis":"cooking_type_median:볶음 5건"}
     },
     "F1082": {
@@ -1307,6 +1333,9 @@
     },
     "F2952": {
       "10": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":450,"max":450}},"amount_basis":"cooking_type_median:국 38건"}
+    },
+    "F2953": {
+      "10": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":45,"max":45}},"amount_basis":"ratio:부침·튀김 반죽 메밀가루 무게 기준"}
     },
     "F2955": {
       "10": {"name":"물","servings":3,"amount":{"unit":"ml","fixed":{"min":600,"max":600}},"amount_basis":"cooking_type_median:기타 21건"}
@@ -1326,6 +1355,7 @@
       "7": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":450,"max":450}},"amount_basis":"cooking_type_median:국 38건"}
     },
     "F2964": {
+      "6": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":10,"max":10}},"amount_basis":"ratio:부침·튀김 반죽 밀가루·찹쌀가루 무게 기준"},
       "7": {"name":"식용유","servings":1,"amount":{"unit":"ml","fixed":{"min":15,"max":15}},"amount_basis":"all_median:20건"}
     },
     "F2967": {
@@ -1359,6 +1389,9 @@
     "F3008": {
       "14": {"name":"식용유","servings":3,"amount":{"unit":"ml","fixed":{"min":55,"max":55}},"amount_basis":"cooking_type_median:기타 8건"}
     },
+    "F3017": {
+      "16": {"name":"물","servings":3,"amount":{"unit":"ml","fixed":{"min":110,"max":110}},"amount_basis":"ratio:밥물 쌀·현미·현미찹쌀 무게 기준"}
+    },
     "F3066": {
       "15": {"name":"들기름","servings":1,"amount":{"unit":"ml","fixed":{"min":4,"max":4}},"amount_basis":"same_use_median:참기름 39건"}
     },
@@ -1374,9 +1407,15 @@
     "F3084": {
       "12": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":200,"max":200}},"amount_basis":"cooking_type_median:기타 21건"}
     },
+    "F3085": {
+      "9": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":5,"max":5}},"amount_basis":"ratio:부침·튀김 반죽 튀김가루 무게 기준"}
+    },
     "F3087": {
       "5": {"name":"콩기름","servings":1,"amount":{"unit":"ml","fixed":{"min":15,"max":15}},"amount_basis":"same_use_median:식용유 20건"},
       "6": {"name":"얼음","servings":1,"amount":{"unit":"g","fixed":{"min":65,"max":65}},"amount_basis":"catalog_median:1건"}
+    },
+    "F3090": {
+      "6": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":10,"max":10}},"amount_basis":"ratio:부침·튀김 반죽 부침가루·튀김가루 무게 기준"}
     },
     "F3095": {
       "6": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":225,"max":225}},"amount_basis":"all_median:90건"}
@@ -1417,7 +1456,8 @@
       "22": {"name":"식용유","servings":2,"amount":{"unit":"ml","fixed":{"min":25,"max":25}},"amount_basis":"all_median:20건"}
     },
     "F3267": {
-      "15": {"name":"식용유","servings":2,"amount":{"unit":"ml","fixed":{"min":25,"max":25}},"amount_basis":"all_median:20건"}
+      "15": {"name":"식용유","servings":2,"amount":{"unit":"ml","fixed":{"min":25,"max":25}},"amount_basis":"all_median:20건"},
+      "16": {"name":"물","servings":2,"amount":{"unit":"ml","fixed":{"min":30,"max":30}},"amount_basis":"ratio:부침·튀김 반죽 찹쌀가루 부피 기준"}
     },
     "F3270": {
       "8": {"name":"바게트","servings":2,"amount":{"unit":"g","fixed":{"min":40,"max":40}},"amount_basis":"catalog_median:1건"}
@@ -1464,29 +1504,18 @@
   },
   "drops": {"M00113":[14],"M00035":[8],"M00036":[5],"M00114":[8],"M00395":[11],"M00425":[9],"M00489":[12],"M00495":[8],"M00451":[10],"M00269":[9],"M00467":[11],"F0039":[4],"F0113":[7],"F0127":[10],"F0237":[9],"F0262":[7],"F0278":[22],"F0375":[14],"F0406":[11],"F0454":[18],"F0495":[14],"F0541":[9],"F0545":[8],"F0585":[9],"F0641":[6],"F0657":[10],"F0660":[11],"F0661":[10],"F0663":[8],"F1085":[9],"F1087":[10],"F1090":[6],"F2984":[6],"F3092":[12],"F3234":[13],"F3569":[7],"F3576":[20],"F3770":[18]},
   "unresolved": [
-    {"combo_id":"M00004","menu":"콩나물밥","row":11,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
-    {"combo_id":"M00108","menu":"부추전","row":6,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"M00337","menu":"계란찜","row":9,"name":"청정원맛선생","reason":"같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음"},
     {"combo_id":"M00074","menu":"알탕","row":17,"name":"다진마늘","reason":"같은 재료가 다른 단위로 이미 있어 합칠 수 없음"},
     {"combo_id":"M00074","menu":"알탕","row":18,"name":"다진파","reason":"같은 재료가 다른 단위로 이미 있어 합칠 수 없음"},
-    {"combo_id":"M00001","menu":"나물비빔밥","row":17,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"M00138","menu":"버섯덮밥","row":12,"name":"육수","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"M00408","menu":"단호박구이","row":5,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"M00336","menu":"치킨수프","row":11,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
-    {"combo_id":"M00348","menu":"단호박튀김","row":5,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
-    {"combo_id":"M00190","menu":"영양돌솥밥","row":7,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F0078","menu":"깻잎향을 입힌 관자 샐러드","row":6,"name":"레시틴가루","reason":"원문 0.5에 계량 단위 없음"},
-    {"combo_id":"F0216","menu":"닭고기볶음밥","row":9,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
-    {"combo_id":"F0226","menu":"참치비빔밥롤","row":17,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
-    {"combo_id":"F0230","menu":"닭가슴살청포묵비빔밥","row":14,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F0238","menu":"꽁치채소말이","row":12,"name":"쌀뜨물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F0413","menu":"더덕비트물김치","row":9,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F0442","menu":"황태탕수육","row":4,"name":"삼색분말","reason":"원문은 각 10g이며 한 행에 합산할 분말 종류가 특정되지 않음"},
-    {"combo_id":"F0478","menu":"삼색딤섬","row":16,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
-    {"combo_id":"F0492","menu":"토마토덮밥","row":12,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F0494","menu":"떡갈비통치미국수","row":25,"name":"소금물","reason":"같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음"},
     {"combo_id":"F0537","menu":"단호박소고기롤","row":20,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
-    {"combo_id":"F0547","menu":"들깨칼국수","row":14,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F0554","menu":"겨자소스를 곁들인 새우롤과 전복샐러드","row":10,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F0566","menu":"삼계치킨","row":15,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F0617","menu":"단호박생채","row":10,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
@@ -1505,10 +1534,8 @@
     {"combo_id":"F0805","menu":"새싹 비빔밥","row":15,"name":"래디쉬","reason":"같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음"},
     {"combo_id":"F0808","menu":"감자냉채","row":13,"name":"래디쉬","reason":"같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음"},
     {"combo_id":"F0819","menu":"수삼 냉채","row":9,"name":"유자","reason":"같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음"},
-    {"combo_id":"F0827","menu":"고추 장떡","row":7,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F0832","menu":"도토리묵 콩국","row":0,"name":"대두","reason":"같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음"},
     {"combo_id":"F0836","menu":"두부 튀김 조림","row":12,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
-    {"combo_id":"F0839","menu":"청국장 시래기전","row":9,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F0849","menu":"닭고기 바비큐","row":2,"name":"이탈리안 시즈닝","reason":"같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음"},
     {"combo_id":"F0857","menu":"쇠고기 감자찜","row":3,"name":"육수","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F0859","menu":"양송이버섯과 포도주스를 가미한 등심구이","row":15,"name":"소고기육수","reason":"같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음"},
@@ -1526,28 +1553,21 @@
     {"combo_id":"F0993","menu":"시금치 돼지고기 볶음","row":9,"name":"팔각","reason":"같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음"},
     {"combo_id":"F1065","menu":"먹골배 카레주먹밥","row":8,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F1071","menu":"곤약 백김치 말이","row":8,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
-    {"combo_id":"F1080","menu":"시금치 볶음 쌀국수","row":15,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F1084","menu":"오! 푸룻한 뿌리채소","row":11,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
-    {"combo_id":"F2953","menu":"제주도 빙떡, 귤간장소스","row":10,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
-    {"combo_id":"F2964","menu":"단호박 마전","row":6,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F2968","menu":"삼색나물, 토마토양념장","row":11,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F2981","menu":"비타 오이 물김치","row":10,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F2995","menu":"삼색 꽃 화전","row":7,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F3001","menu":"소고기 들깨 알토란탕","row":12,"name":"쌀뜨물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F3003","menu":"알록달록화전, 멸치두부전","row":10,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F3008","menu":"단호박 생선탕수, 키위소스","row":13,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
-    {"combo_id":"F3017","menu":"채소초밥","row":16,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F3080","menu":"구기자모듬장조림","row":11,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F3081","menu":"매실입은가지닭볶음탕","row":11,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
-    {"combo_id":"F3085","menu":"알록달록연근튀김","row":9,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
-    {"combo_id":"F3090","menu":"바지락매생이전","row":6,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F3094","menu":"삼색계란찜","row":7,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F3097","menu":"낙지모듬초말이","row":9,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F3099","menu":"흑마늘견과류조림","row":11,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F3174","menu":"오이파프리카새콤무침","row":5,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F3180","menu":"고구마순들깨나물","row":5,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F3207","menu":"새우게살 파프리카롤","row":14,"name":"파프리카 피클","reason":"같은 재료의 환산·인분 근거와 해당 메뉴의 조리 단계 수치 없음"},
-    {"combo_id":"F3267","menu":"라이스페이퍼 수제소시지","row":16,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F3363","menu":"생선까스&타르타르소스","row":14,"name":"식용유","reason":"같은 재료가 다른 단위로 이미 있어 합칠 수 없음"},
     {"combo_id":"F3572","menu":"참나물 매콤함박스테이크","row":12,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"},
     {"combo_id":"F3768","menu":"떠먹는 송편","row":20,"name":"물","reason":"물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음"}

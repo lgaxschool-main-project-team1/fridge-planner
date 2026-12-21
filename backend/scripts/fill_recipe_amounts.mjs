@@ -337,6 +337,53 @@ function sourceStepEvidence(combo, name, rows) {
   return [amount, `source_step:${sourceId(combo.combo_id)} 조리 ${step}단계`];
 }
 
+// #517: rice, batter, dough and starch water follow the usual ratio to the grain or flour
+// the same menu already measures. Rice: 농촌진흥청 "맛있는 밥 짓기" (쌀 무게 1.3~1.5배,
+// 부피 약 1.2배); batter: median of 9 public recipes here (0.9 by weight, ~1:1 by volume);
+// dough 2:1 flour to water; 물녹말 starch 1:1~2 water.
+const VOLUME_ML = { ml: 1, 컵: 200, 큰술: 15, 작은술: 5 };
+const WATER_RATIOS = [
+  {
+    use: "밥물", cue: /밥을?\s*짓|밥물|안쳐|앉혀|안친|앉힌|취사|밥솥|쌀.{0,10}(?:위로|잠기)/,
+    base: /^(?:불린)?(?:쌀|멥쌀|백미|찹쌀|현미|현미찹쌀|발아현미|흑미|잡곡|보리)$/,
+    ratio: (name, volume) => /^불린/.test(name) ? (volume ? 1 : 1.2)
+      : /현미|흑미|잡곡|보리/.test(name) ? (volume ? 1.4 : 1.6) : (volume ? 1.2 : 1.4),
+  },
+  {
+    use: "물녹말", cue: /녹말|전분/,
+    base: /^(?:감자|고구마|옥수수)?(?:녹말|전분)(?:가루)?$/, ratio: () => 1.5,
+  },
+  {
+    use: "밀가루 반죽", cue: /반죽.*(?:치대|뜯|떼|밀어|밀대|수제비|칼국수|만두피)|(?:수제비|칼국수|만두피).*반죽/,
+    base: /^(?:밀가루|중력분|강력분)$/, ratio: (name, volume) => volume ? null : 0.55,
+  },
+  {
+    use: "부침·튀김 반죽", cue: /반죽|튀김옷|부침/,
+    base: /^(?:밀가루|중력분|박력분|부침가루|튀김가루|찹쌀가루|쌀가루|메밀가루)$/,
+    ratio: (name, volume) => volume ? 1 : 0.9,
+  },
+];
+
+function ratioWater(rows, sentences) {
+  // Every remaining water sentence must be the same one use, or the row stays unresolved.
+  const kinds = new Set(sentences.map((s) => WATER_RATIOS.find((kind) => kind.cue.test(s))));
+  if (kinds.size !== 1) return null;
+  const [kind] = kinds;
+  if (!kind) return null;
+  const bases = rows.filter((row) => kind.base.test(row.name.replace(/\s/g, "")));
+  if (!bases.length || bases.some((row) => !row.amount.fixed)) return null;
+  const volume = bases.every((row) => row.amount.unit in VOLUME_ML);
+  if (!volume && !bases.every((row) => row.amount.unit === "g")) return null;
+  let total = 0;
+  for (const row of bases) {
+    const ratio = kind.ratio(row.name.replace(/\s/g, ""), volume);
+    if (ratio == null) return null;
+    total += row.amount.fixed.max * (volume ? VOLUME_ML[row.amount.unit] : 1) * ratio;
+  }
+  const names = bases.map((row) => row.name).join("·");
+  return [total, `ratio:${kind.use} ${names} ${volume ? "부피" : "무게"} 기준`, "ml"];
+}
+
 const unresolvedReasons = {
   "F0038/표고버섯 기둥": "원문에서 육수에 쓴 표고버섯 기둥을 건지는 단계이며 별도 중량 없음",
   "F0078/레시틴가루": "원문 0.5에 계량 단위 없음",
@@ -420,6 +467,22 @@ for (const combo of [...seed, ...mafra, ...foodsafety]) {
       );
       const soupType = ["국", "찌개"].includes(combo.cooking_type) && !uses.every(discarded);
       const broth = brothStep || (soupType && !uses.some(mixed));
+      // Blanching water and "국물 없이" are not the row's use; rice water may reuse blanching water.
+      const rice = WATER_RATIOS[0].cue;
+      let ratioUses = uses.filter((s) => rice.test(s)
+        || (!discarded(s) && !/끓는\s*물에/.test(s) && !/국물\s*없이/.test(s)));
+      if (!ratioUses.length) ratioUses = text.split(/[.!?]/).filter((s) => rice.test(s));
+      const ratioFound = !broth && plain ? ratioWater(rows, ratioUses) : null;
+      if (ratioFound) {
+        const [total, ratioBasis] = ratioFound;
+        const rounded = Math.max(5, Math.round(total / 5) * 5);
+        (result.amounts[id] ??= {})[index] = {
+          name: row.name, servings, amount: { unit: "ml", fixed: { min: rounded, max: rounded } },
+          amount_basis: ratioBasis,
+        };
+        changes.push([combo.name, row.name, `${rounded}ml`, ratioBasis]);
+        continue;
+      }
       if (!broth) {
         if (plain && uses.length && uses.every(discarded) && !uses.some(mixed)) {
           (result.drops[id] ??= []).push(index);

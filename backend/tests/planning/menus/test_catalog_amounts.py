@@ -88,3 +88,12 @@ def test_an_estimated_side_amount_keeps_the_merged_row_out_of_stock():
 
     rows, _ = combine_dinner_ingredients([item(100), item(30, estimated=True)])
     assert rows[0]["estimated"] is True
+
+
+def test_batter_and_rice_water_follow_the_usual_ratio(monkeypatch):
+    monkeypatch.setenv("ONEEAT_DINNER_REVIEWED_MENUS", "on")
+    catalog = load_dinner_catalog()
+    for combo_id, ml, use in (("M00108", 600, "반죽"), ("M00190", 600, "밥물")):
+        water = next(r for r in catalog.get(combo_id, 1)["ingredients"] if r["name"] == "물")
+        assert water["amount"]["unit"] == "ml"
+        assert use in water["amount_basis"]
