@@ -9,7 +9,7 @@ import 'theme.dart';
 class Btn extends StatefulWidget {
   const Btn(this.label,
       {super.key, this.onTap, this.sec = false, this.height = 56, this.radius = 16, this.icon, this.busy = false,
-      this.color, this.fontSize = 17, this.shadow = false});
+      this.color, this.fontSize = 17, this.shadow = false, this.wrapLabel = false});
   final String label;
   final VoidCallback? onTap;
   final bool sec;
@@ -20,6 +20,7 @@ class Btn extends StatefulWidget {
   final Color? color;
   final double fontSize;
   final bool shadow;
+  final bool wrapLabel;
 
   @override
   State<Btn> createState() => _BtnState();
@@ -53,7 +54,9 @@ class _BtnState extends State<Btn> {
         onTap: enabled ? widget.onTap : null,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
-          height: widget.height,
+          height: widget.wrapLabel ? null : widget.height,
+          constraints: widget.wrapLabel ? BoxConstraints(minHeight: widget.height) : null,
+          padding: widget.wrapLabel ? const EdgeInsets.symmetric(horizontal: 12, vertical: 12) : null,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: bg,
@@ -71,8 +74,8 @@ class _BtnState extends State<Btn> {
                   Flexible(
                     child: Text(widget.label,
                         textAlign: TextAlign.center,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        maxLines: widget.wrapLabel ? null : 1,
+                        overflow: widget.wrapLabel ? TextOverflow.visible : TextOverflow.ellipsis,
                         style: T.s(widget.fontSize, widget.fontSize * 1.4, w: FontWeight.w600, c: fg)),
                   ),
                 ]),
@@ -119,15 +122,15 @@ class Pill extends StatelessWidget {
       _ => (C.subtle, C.ink),
     };
     return Container(
-      height: height,
-      padding: EdgeInsets.symmetric(horizontal: height < 28 ? 9 : 12),
+      constraints: BoxConstraints(minHeight: height),
+      padding: EdgeInsets.symmetric(horizontal: height < 28 ? 9 : 12, vertical: (height - fontSize * 1.3).clamp(0, height) / 2),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         if (kind == ChipKind.good) ...[
           Container(width: 7, height: 7, decoration: const BoxDecoration(color: C.good, shape: BoxShape.circle)),
           const SizedBox(width: 6),
         ],
-        Text(text, style: T.s(fontSize, fontSize * 1.3, w: FontWeight.w600, c: fg)),
+        Flexible(child: Text(text, style: T.s(fontSize, fontSize * 1.3, w: FontWeight.w600, c: fg))),
       ]),
     );
   }
