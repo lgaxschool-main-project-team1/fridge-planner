@@ -200,9 +200,18 @@ def _squash(text: str) -> str:
     return "".join(text.split())
 
 
+# How a recipe row names the food it cuts, not a different food: "다진 쇠고기" is the
+# 쇠고기 of 쇠고기표고찜, and 소고기·쇠고기 are one word (표준국어대사전 복수 표준어).
+_CUT_PREFIX = re.compile(r"^(다진|갈은|곱게다진)")
+
+
+def _food_word(text: str) -> str:
+    return _CUT_PREFIX.sub("", _squash(text)).replace("쇠고기", "소고기")
+
+
 def _in_name(combo: dict[str, Any], iid: str) -> bool:
     row = next((r for r in combo["ingredients"] if r["ingredient_id"] == iid), None)
-    return bool(row) and _squash(row["name"]) in _squash(combo["name"])
+    return bool(row) and _food_word(row["name"]) in _food_word(combo["name"])
 
 
 def _named_protein(combo: dict[str, Any], kinds: dict[str, str]) -> str | None:
@@ -210,9 +219,9 @@ def _named_protein(combo: dict[str, Any], kinds: dict[str, str]) -> str | None:
     the heavier 계란 of its batter and sauce). Korean dish names are 주재료 + 조리법
     (한식 메뉴 외국어 표기 길라잡이, 한식재단·문화체육관광부 2014). A protein only in a
     sauce (참치두부쌈장, 두유소스), a cooking liquid or a whole bean does not count."""
-    full, found = _squash(combo["name"]), []
+    full, found = _food_word(combo["name"]), []
     for row in combo["ingredients"]:
-        iid, name = row["ingredient_id"], _squash(row["name"])
+        iid, name = row["ingredient_id"], _food_word(row["name"])
         if (
             KIND_GROUPS.get(kinds.get(iid)) not in PROTEIN_GROUPS
             or row["name"] in LIQUIDS
