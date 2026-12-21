@@ -51,6 +51,7 @@ class AppModel extends ChangeNotifier {
   int tab = 0;
   int _handledStockRevision = 0;
   bool _refreshingCandidates = false;
+  int _candidateRefreshRequests = 0;
   bool _disposed = false;
   String get _stockRecommendationKey => 'stockRecommendationRevision:${session.householdId}';
 
@@ -85,27 +86,49 @@ class AppModel extends ChangeNotifier {
     if (tab == 0) unawaited(refreshRecommendations(stockOnly: true));
   }
 
+  /// 당겨 새로고침 중 복원 알림이 이미 재고 갱신을 시작했다면 다음 후보를 또 요청하지 않는다.
+  Future<void> refreshHomeRecommendations() async {
+    final flow = dinner;
+    if (_refreshingCandidates || flow.runner?.sending == true) return;
+    if (flow.snap?.inProgress == true) {
+      await flow.runner?.refresh();
+      return;
+    }
+    final before = _candidateRefreshRequests;
+    await flow.restore();
+    if (!_disposed && identical(flow, dinner) && before == _candidateRefreshRequests) {
+      await refreshRecommendations();
+    }
+  }
+
   /// 한 화면에서 여러 재고를 저장하더라도 홈 진입 시 한 번만 새 추천을 요청한다.
   Future<void> refreshRecommendations({bool stockOnly = false}) async {
     if (_disposed || isDemo || !session.isParent || _refreshingCandidates) return;
-    final revision = session.api.stockRevision(session.householdId!);
+    final hid = session.householdId!;
+    final revision = session.api.stockRevision(hid);
     final stockChanged = revision != _handledStockRevision;
     if (stockOnly && !stockChanged) return;
     final flow = dinner;
     final s = flow.snap;
     if (s?.pendingType != 'choose_menu' || dinner.plan != null) {
-      if (!flow.starting && s?.inProgress != true) _rememberStockRevision(revision);
+      // A failed first lookup can still be an A4 job. Keep the revision until state is known.
+      if (flow.plan != null || (s != null && !s.inProgress && !flow.starting)) {
+        _rememberStockRevision(revision);
+      }
       return;
     }
     if (dinner.runner?.sending == true) return;
     final exhausted = s!.pending?['refresh_exhausted'] == true;
     final restored = s.pending?['refresh_restored'] == true;
-    if (!stockChanged && exhausted && restored) {
+    final noOptions = (s.pending?['options'] as List? ?? const []).isEmpty;
+    if (!stockChanged && exhausted && restored && !noOptions) {
       if (!stockOnly) showToast('새 추천을 모두 봤어요.');
       return;
     }
-    final mode = stockChanged ? 'stock' : exhausted ? 'restore' : 'next';
+    // If even the saved list is no longer valid, an explicit pull can rank the new conditions.
+    final mode = stockChanged || (exhausted && restored && noOptions) ? 'stock' : exhausted ? 'restore' : 'next';
     _refreshingCandidates = true;
+    _candidateRefreshRequests++;
     try {
       final sent = await flow.refreshCandidates(mode);
       if (_disposed || !identical(flow, dinner)) return;
@@ -117,6 +140,11 @@ class AppModel extends ChangeNotifier {
       }
     } finally {
       _refreshingCandidates = false;
+      // A save may have completed while the request (or its reconciliation) was in flight.
+      // Only a newer revision triggers another attempt; never retry the same failed input here.
+      if (!_disposed && tab == 0 && identical(flow, dinner) && session.api.stockRevision(hid) != revision) {
+        unawaited(refreshRecommendations(stockOnly: true));
+      }
     }
   }
 

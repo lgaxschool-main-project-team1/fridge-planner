@@ -80,8 +80,7 @@ class TodayScreen extends StatelessWidget {
               showToast('가족 정보를 새로 불러오지 못했어요. ${e.userMessage}');
             }
             m.ensureToday();
-            if (m.dinner.runner?.sending != true) await m.dinner.restore();
-            await m.refreshRecommendations();
+            await m.refreshHomeRecommendations();
             final err = m.dinner.error;
             if (err != null) showToast('오늘 저녁 정보를 새로 불러오지 못했어요. ${err.userMessage}');
           },
@@ -396,7 +395,16 @@ class _Hero extends StatelessWidget {
     }
     if (s.pendingType == 'choose_menu') {
       final opts = [for (final o in (s.pending!['options'] as List? ?? const [])) Json.from(o as Map)];
-      if (opts.isEmpty) return const SizedBox.shrink();
+      if (opts.isEmpty) {
+        if (s.pending!['refresh_exhausted'] != true) return const SizedBox.shrink();
+        final restored = s.pending!['refresh_restored'] == true;
+        return NoticeCard(
+          title: '가족 조건이 변경됐어요',
+          body: restored ? '이전 메뉴를 사용할 수 없어요. 최신 조건으로 다시 추천해 주세요.' : '마지막 추천을 다시 확인할 수 없어요. 처음 추천을 다시 확인해 보세요.',
+          action: restored ? '새 조건으로 추천받기' : '처음 추천 목록 보기',
+          onAction: () => m.refreshRecommendations(),
+        );
+      }
       // 화면에 실제로 보이는 후보의 ID를 보낸다(이전 선택이 새 목록에 없으면 첫 후보).
       final idx = visibleCandidateIndex(opts, d.selectedCandidate);
       final o = opts[idx];
@@ -782,6 +790,7 @@ class _Top3 extends StatelessWidget {
     final d = m.dinner;
     final s = d.snap!;
     final opts = [for (final o in (s.pending!['options'] as List? ?? const [])) Json.from(o as Map)];
+    if (opts.isEmpty && s.pending!['refresh_exhausted'] == true) return const SizedBox.shrink();
     final sel = opts.isEmpty ? null : '${opts[visibleCandidateIndex(opts, d.selectedCandidate)]['candidate_id']}';
     final challenge = s.pending!['challenge_status'] as Map?;
     final repeated = repeatedChildTips(opts);

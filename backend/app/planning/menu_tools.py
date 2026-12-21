@@ -208,6 +208,20 @@ def _stock_index(rows):
     return stock
 
 
+def _confirmed_stock_index(rows):
+    fridge = None if rows is None else _stock_index(rows)
+    return fridge if fridge and any(value is not None for value in fridge.values()) else None
+
+
+def _stock_summary(stock, ingredients):
+    return {
+        "have": len(stock["have"]),
+        "total": sum(map(len, stock.values())),
+        "missing_names": [ingredients[iid]["name"] for iid in stock["missing"]],
+        "unknown_count": len(stock["unknown"]),
+    }
+
+
 def _stock_split(combo, cond, fridge):
     """Seasoning and optional garnish rows are left out; the challenge row counts."""
     split = {"have": [], "missing": [], "unknown": []}
@@ -376,13 +390,7 @@ def _stock_order(eligible, recent, ingredients, yesterday=frozenset(), cores=Non
     today = [item for item in selected if item["menu_id"] not in yesterday]
     selected = _varied(today, cores, CANDIDATE_LIMIT) + selected[len(today) :]
     for item in selected[:CANDIDATE_LIMIT]:
-        stock = item["stock"]
-        item["stock_summary"] = {
-            "have": len(stock["have"]),
-            "total": sum(map(len, stock.values())),
-            "missing_names": [ingredients[iid]["name"] for iid in stock["missing"]],
-            "unknown_count": len(stock["unknown"]),
-        }
+        item["stock_summary"] = _stock_summary(item["stock"], ingredients)
     return selected
 
 
@@ -557,9 +565,7 @@ class R3MenuTools:
         unavailable = frozenset(unavailable_ingredient_ids)
         if unavailable - self.catalog.ingredients.keys():
             raise ValueError("unknown unavailable ingredient")
-        fridge = None if stock is None else _stock_index(stock)
-        if fridge is not None and not any(v is not None for v in fridge.values()):
-            fridge = None  # nothing confirmed either way: keep today's order (#351 R5)
+        fridge = _confirmed_stock_index(stock)
         recent_list = list(recent_menu_ids)
         yesterday = frozenset(yesterday_menu_ids)
         favorites, recent, tried, shown = (
@@ -732,6 +738,7 @@ class R3MenuTools:
         *,
         excluded_ingredient_ids: Iterable[str] = (),
         require_resolved_labels: bool = False,
+        stock: Iterable[Mapping[str, Any]] | None = None,
     ) -> dict[str, Any]:
         """Recheck saved candidates for "처음 목록으로" without ranking again (#247, #110).
 
@@ -742,7 +749,8 @@ class R3MenuTools:
         dropped as ``invalid_saved_candidate``. Kept candidates keep their saved
         identity and ``is_new``; ``child_tip``, ``photo_targets``,
         ``manual_ingredients`` and ``needs_confirmation`` are rebuilt for today's
-        conditions, as ``rank_menus`` would. Every ``dropped`` entry has ``menu_id``,
+        conditions, as ``rank_menus`` would. Stock fields are rebuilt from the latest
+        confirmed rows without changing the saved order. Every ``dropped`` entry has ``menu_id``,
         ``reason``, ``issues`` and ``needs_confirmation``. Shown-menu history is not
         touched here.
 
@@ -751,6 +759,7 @@ class R3MenuTools:
         ``allergy_status_unknown``, so the reason stays visible.
         """
         cond = self._conditions(conditions, excluded_ingredient_ids)
+        fridge = _confirmed_stock_index(stock)
         allowed = () if require_resolved_labels else A8_CONFIRMATIONS
         kept, dropped = [], []
         for saved in candidates:
@@ -790,13 +799,20 @@ class R3MenuTools:
                     }
                 )
                 continue
-            kept.append(
-                {
-                    **saved,
-                    "cooking_confirmed": _cooking_confirmed(combo),
-                    **self._condition_fields(combo, cond, confirm),
-                }
-            )
+            candidate = {
+                **saved,
+                **self._condition_fields(combo, cond, confirm),
+            }
+            # Tier is relative to the previous ranking. It must not reorder a restored list.
+            for key in ("stock", "stock_ready", "stock_tier", "stock_summary"):
+                candidate.pop(key, None)
+            if fridge is not None:
+                candidate["stock"] = _stock_split(combo, cond, fridge)
+                candidate["stock_ready"] = not _stock_gap(candidate)
+                candidate["stock_summary"] = _stock_summary(
+                    candidate["stock"], self.catalog.ingredients
+                )
+            kept.append(candidate)
         return {"candidates": kept, "dropped": dropped}
 
     def _score(self, combo, cond, confirm, favorites, recent, counts, last, success):

@@ -25,14 +25,14 @@ Map<String, Object?> _challenge(String vegetable) => {
     };
 
 /// 저장된 토큰으로 복원한 부모 실연동 세션. [challengeGate]가 있으면 도전 조회 응답을 그때까지 붙잡는다.
-Future<Session> _liveSession({required String vegetable, Completer<void>? challengeGate, Map<String, List<Map<String, Object?>>>? plates, http.Response? Function(http.Request)? overrideRequest}) async {
+Future<Session> _liveSession({required String vegetable, Completer<void>? challengeGate, Map<String, List<Map<String, Object?>>>? plates, FutureOr<http.Response?> Function(http.Request)? overrideRequest}) async {
   final exp = DateTime.now().add(const Duration(minutes: 10)).millisecondsSinceEpoch;
   SharedPreferences.setMockInitialValues({'mode': 'live'});
   FlutterSecureStorage.setMockInitialValues({'oneeat_access_token': 'T1', 'oneeat_access_token_exp': '$exp'});
   return Session.create(
     client: MockClient((req) async {
       final path = req.url.path;
-      final overridden = overrideRequest?.call(req);
+      final overridden = await overrideRequest?.call(req);
       if (overridden != null) return overridden;
       if (path.endsWith('/v1/me')) {
         return _json({
@@ -90,6 +90,151 @@ Future<void> _pumpHome(WidgetTester tester, AppModel m) async {
 }
 
 void main() {
+  testWidgets('첫 작업 조회 실패 후 A4를 복원하면 미반영 재고로 자동 추천한다', (tester) async {
+    var lookups = 0, version = 1;
+    final refreshes = <String>[];
+    Map<String, Object?> snapshot() => {
+      'job_id': 'j1', 'graph': 'dinner_plan', 'status': 'needs_input', 'version': version,
+      'pending_input': {'type': 'choose_menu'}, 'result_status': null, 'result': null,
+    };
+    final session = await _liveSession(vegetable: '브로콜리', overrideRequest: (req) {
+      if (req.url.path.endsWith('/jobs/j1')) {
+        lookups++;
+        return lookups == 1 ? _json({}, 503) : _json(snapshot());
+      }
+      if (req.url.path.endsWith('/jobs/j1/responses')) {
+        refreshes.add(jsonDecode(req.body)['data']['refresh'] as String);
+        version++;
+        return _json(snapshot(), 202);
+      }
+      return null;
+    });
+    final today = DateTime.now().toUtc().add(const Duration(hours: 9)).toIso8601String().substring(0, 10);
+    await session.prefs.setString('dinnerJob:H:$today', 'j1');
+    await session.prefs.setInt('stockRevision:H', 1);
+    final m = AppModel(session);
+    addTearDown(m.dispose);
+    await tester.pump();
+    expect(session.prefs.getInt('stockRecommendationRevision:H'), isNull);
+    await m.dinner.runner!.refresh();
+    await tester.pumpAndSettle();
+    expect(refreshes, ['stock']);
+    expect(session.prefs.getInt('stockRecommendationRevision:H'), 1);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('요청 중 추가 저장이 겹쳐 응답 시간 초과 조정 뒤 최신 revision도 반영한다', (tester) async {
+    final gate = Completer<void>();
+    var version = 1;
+    final refreshes = <String>[];
+    Map<String, Object?> snapshot() => {
+      'job_id': 'j1', 'graph': 'dinner_plan', 'status': 'needs_input', 'version': version,
+      'pending_input': {'type': 'choose_menu'}, 'result_status': null, 'result': null,
+    };
+    final session = await _liveSession(vegetable: '브로콜리', overrideRequest: (req) async {
+      if (req.method == 'POST' && req.url.path.endsWith('/dinner-plans')) return _json({'job_id': 'j1'}, 202);
+      if (req.url.path.endsWith('/jobs/j1')) return _json(snapshot());
+      if (req.url.path.endsWith('/jobs/j1/responses')) {
+        refreshes.add(jsonDecode(req.body)['data']['refresh'] as String);
+        if (refreshes.length == 1) {
+          await gate.future;
+          version++;
+          throw http.ClientException('connection lost after acceptance');
+        }
+        version++;
+        return _json(snapshot(), 202);
+      }
+      if (req.method == 'PUT' && req.url.path.contains('/stock/')) return _json({});
+      return null;
+    });
+    final m = AppModel(session);
+    addTearDown(m.dispose);
+    await tester.pump();
+    await m.dinner.start();
+    m.setTab(1);
+    await session.api.putStock('H', 'pork', true, 0);
+    m.setTab(0);
+    await tester.pump();
+    expect(refreshes, ['stock']);
+    m.setTab(1);
+    await session.api.putStock('H', 'tofu', true, 0);
+    m.setTab(0);
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(refreshes, ['stock', 'stock']);
+    expect(session.prefs.getInt('stockRecommendationRevision:H'), 2);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('수동 당겨 새로고침 중 자동 재고 갱신이 먼저 끝나도 다음 추천을 보내지 않는다', (tester) async {
+    Completer<void>? planGate;
+    var version = 1;
+    final refreshes = <String>[];
+    Map<String, Object?> snapshot() => {
+      'job_id': 'j1', 'graph': 'dinner_plan', 'status': 'needs_input', 'version': version,
+      'pending_input': {'type': 'choose_menu'}, 'result_status': null, 'result': null,
+    };
+    final session = await _liveSession(vegetable: '브로콜리', overrideRequest: (req) async {
+      if (req.method == 'POST' && req.url.path.endsWith('/dinner-plans')) return _json({'job_id': 'j1'}, 202);
+      if (req.method == 'GET' && req.url.path.endsWith('/dinner-plans') && planGate != null) await planGate.future;
+      if (req.url.path.endsWith('/jobs/j1')) return _json(snapshot());
+      if (req.url.path.endsWith('/jobs/j1/responses')) {
+        refreshes.add(jsonDecode(req.body)['data']['refresh'] as String);
+        version++;
+        return _json(snapshot(), 202);
+      }
+      if (req.method == 'PUT' && req.url.path.contains('/stock/')) return _json({});
+      return null;
+    });
+    final m = AppModel(session);
+    addTearDown(m.dispose);
+    await tester.pump();
+    await m.dinner.start();
+    m.setTab(1);
+    await session.api.putStock('H', 'pork', true, 0);
+    m.tab = 0; // the pending revision is first observed by the pull's restore notification
+    planGate = Completer<void>();
+    final pull = m.refreshHomeRecommendations();
+    await tester.pumpAndSettle();
+    expect(refreshes, ['stock']);
+    planGate.complete();
+    await pull;
+    expect(refreshes, ['stock']);
+    await m.refreshHomeRecommendations();
+    expect(refreshes, ['stock', 'next']);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('소진된 마지막 추천이 비어도 홈에서 최초 추천 복원 버튼이 표시된다', (tester) async {
+    var restored = false;
+    Map<String, Object?> snapshot() => {
+      'job_id': 'j1', 'graph': 'dinner_plan', 'status': 'needs_input', 'version': restored ? 2 : 1,
+      'pending_input': {'type': 'choose_menu', 'refresh_exhausted': true,
+        'refresh_restored': restored, 'options': restored ? [{'candidate_id': 'C001', 'name': '두부볶음', 'family_confirmed': true}] : []},
+      'result_status': null, 'result': null,
+    };
+    final session = await _liveSession(vegetable: '브로콜리', overrideRequest: (req) {
+      if (req.method == 'POST' && req.url.path.endsWith('/dinner-plans')) return _json({'job_id': 'j1'}, 202);
+      if (req.url.path.endsWith('/jobs/j1')) return _json(snapshot());
+      if (req.url.path.endsWith('/jobs/j1/responses')) {
+        expect(jsonDecode(req.body)['data']['refresh'], 'restore');
+        restored = true;
+        return _json(snapshot(), 202);
+      }
+      return null;
+    });
+    final m = AppModel(session);
+    addTearDown(m.dispose);
+    await tester.pump();
+    await m.dinner.start();
+    await _pumpHome(tester, m);
+    expect(find.text('처음 추천 목록 보기'), findsOneWidget);
+    await tester.tap(find.text('처음 추천 목록 보기'));
+    await tester.pumpAndSettle();
+    expect(restored, isTrue);
+    expect(find.text('두부볶음'), findsWidgets);
+    await tester.pump(const Duration(seconds: 3));
+  });
   testWidgets('재고 저장 후 홈은 A4만 자동 갱신하고 직접 새로고침은 다음 추천을 요청한다', (tester) async {
     var version = 1;
     var pending = 'choose_menu';

@@ -60,6 +60,15 @@ CHOICE_FIELDS = (
 )
 
 
+def _candidate_history(previous: list[dict], candidates: list[dict]) -> list[dict]:
+    fields = ("candidate_id", "menu_id", "version", "name", "is_new", "main_food_group")
+    history = {}
+    for candidate in [*previous, *candidates]:
+        menu_id = candidate.get("menu_id") or candidate["candidate_id"]
+        history.setdefault(menu_id, {key: candidate[key] for key in fields if key in candidate})
+    return list(history.values())
+
+
 def yesterday_of(state: dict[str, Any]) -> list[str]:
     """Yesterday's confirmed dinner menu IDs kept at A1 (#464); empty for older jobs."""
     return list(state.get("yesterday_menu_ids") or [])
@@ -222,13 +231,14 @@ class MenuChoiceTools(Protocol):
         ``challenge_success`` (#309, optional): tasting rates of all consenting
         households; only the order of the same passed candidates changes."""
 
-    def recheck_candidates(self, conditions: dict, candidates: list[dict]) -> dict:
+    def recheck_candidates(self, conditions: dict, candidates: list[dict], *, stock=None) -> dict:
         """Revalidate saved candidates against the current household conditions (R3)."""
 
 
 class MenuChoiceState(CommonState, total=False):
     refresh_mode: str | None
     shown_menu_ids: list[str]
+    shown_candidates: list[dict[str, Any]]
     initial_candidates: list[dict[str, Any]]
     refresh_exhausted: bool
     refresh_restored: bool
@@ -373,15 +383,6 @@ def add_menu_choice_nodes(
 
     def propose_candidates(state: MenuChoiceState) -> dict:
         mode = state.get("refresh_mode")
-        if mode == "restore":
-            restored = tools.recheck_candidates(state["conditions"], state["initial_candidates"])
-            return {
-                "stage": "propose_candidates",
-                "refresh_mode": None,
-                "refresh_restored": True,
-                "candidates": restored["candidates"],
-                "hold_reason": None if restored["candidates"] else "no_candidate",
-            }
         # Registered stock (#329, ONEEAT_STOCK_RANKING, default off): still one
         # rank_menus call; stock only reorders the candidates that passed the filters.
         # Stock is only an ordering hint: any failure here ranks as without stock.
@@ -390,6 +391,24 @@ def add_menu_choice_nodes(
             stock = load_stock() if load_stock is not None else None
         except Exception:  # noqa: BLE001
             stock = None
+        if mode == "restore":
+            restored = tools.recheck_candidates(
+                state["conditions"], state["initial_candidates"], stock=stock
+            )["candidates"]
+            if not restored:
+                # The first list may have become invalid while an earlier page is still eligible.
+                history = state.get("shown_candidates") or state.get("candidates") or []
+                restored = tools.recheck_candidates(state["conditions"], history, stock=stock)[
+                    "candidates"
+                ][:3]
+            return {
+                "stage": "propose_candidates",
+                "refresh_mode": None,
+                "refresh_restored": True,
+                "candidates": restored,
+                # A fresh ranking, not a saved-version recheck, decides that no candidates exist.
+                "hold_reason": None,
+            }
         ranked = tools.rank_menus(
             state["conditions"],
             favorite_menu_ids=state["favorite_menu_ids"],
@@ -414,11 +433,13 @@ def add_menu_choice_nodes(
             "refresh_mode": None,
         }
         if mode == "next" and ranked.get("exhausted"):
-            current = tools.recheck_candidates(state["conditions"], state["candidates"])
+            current = tools.recheck_candidates(
+                state["conditions"], state["candidates"], stock=stock
+            )
+            # exhausted means some eligible menus were already shown. A stale last page must
+            # not prevent the parent from restoring the first list.
             update.update(
-                candidates=current["candidates"],
-                refresh_exhausted=True,
-                hold_reason=None if current["candidates"] else "no_candidate",
+                candidates=current["candidates"], refresh_exhausted=True, hold_reason=None
             )
             return update
         planner = getattr(tools, "menu_planner", None)
@@ -453,6 +474,9 @@ def add_menu_choice_nodes(
             update["refresh_exhausted"] = False
             update["refresh_restored"] = False
         previously_shown = state.get("shown_menu_ids", []) if mode == "next" else []
+        update["shown_candidates"] = _candidate_history(
+            state.get("shown_candidates", []) if mode == "next" else [], candidates
+        )
         update["shown_menu_ids"] = list(
             dict.fromkeys(
                 [
@@ -520,6 +544,11 @@ def add_menu_choice_nodes(
                 "stage": "choose_menu",
                 "refresh_mode": mode,
                 "shown_menu_ids": seen if mode != "stock" else [],
+                "shown_candidates": _candidate_history(
+                    state.get("shown_candidates", []), candidates
+                )
+                if mode != "stock"
+                else [],
                 "initial_candidates": state.get("initial_candidates") or candidates,
             }
         if answer.get("cannot_cook") is True:
