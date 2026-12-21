@@ -31,6 +31,7 @@ class _Server {
     this.savedNames = const {},
     this.excluded = const {},
     this.unavailableIndices = const [0],
+    this.reloadFailures = 0,
   });
   final List<Map<String, Object?>> menus;
   List<String> saved;
@@ -45,6 +46,8 @@ class _Server {
   final Map<String, String> savedNames;
   final Set<String> excluded;
   final List<int> unavailableIndices;
+  int reloadFailures;
+  bool afterRejection = false;
   final puts = <Map<String, dynamic>>[];
   final listQueries = <Map<String, String>>[];
 
@@ -61,6 +64,7 @@ class _Server {
       if (saveGate case final wait?) await wait;
       if (unavailableOnce) {
         unavailableOnce = false;
+        afterRejection = true;
         if (changedMeanwhile) {
           saved = ['m2'];
           version += 1;
@@ -81,6 +85,10 @@ class _Server {
     }
     if (path.endsWith('/menus')) {
       final q = r.url.queryParameters;
+      if (q['favorite_only'] == 'true' && afterRejection && reloadFailures > 0) {
+        reloadFailures--;
+        return _json({'error':{'code':'TEMPORARY_ERROR','message':'잠시 뒤 다시 시도해 주세요.'}},503);
+      }
       listQueries.add(q);
       if (searchGates[q['q']] case final wait?) await wait;
       var items = [
@@ -135,6 +143,36 @@ Future<void> _drain(WidgetTester tester) async {
 }
 
 void main() {
+  for (final changed in [false,true]) {
+    testWidgets('422 복구 조회가 실패한 뒤 재시도: 다른 부모 변경 $changed', (tester) async {
+      final server=_Server(menus:[_menu('m1','카레라이스'),_menu('m2','두부조림')],version:2,
+        unavailableOnce:true,changedMeanwhile:changed,reloadFailures:1);
+      await _open(tester,LiveFavoriteMenus(await _api(server),'home'));
+      await tester.tap(find.widgetWithText(FilterChip,'카레라이스'));
+      await tester.pump();
+      await tester.tap(find.text('저장하기'));
+      await tester.pumpAndSettle();
+      expect(find.text('단골 메뉴를 불러오지 못했어요'),findsOneWidget);
+      await tester.tap(find.text('다시 시도'));
+      await tester.pumpAndSettle();
+      expect(server.puts,hasLength(1),reason:'자동 재저장하지 않는다');
+      expect(find.widgetWithText(InputChip,changed?'두부조림':'카레라이스'),findsOneWidget);
+      if (changed) {
+        expect(find.widgetWithText(InputChip,'카레라이스'),findsNothing);
+        await tester.tap(find.widgetWithText(FilterChip,'카레라이스'));
+      } else {
+        expect(find.text('저장할 수 없어요 · 이 메뉴를 빼 주세요'),findsOneWidget);
+        await tester.tap(find.byTooltip('카레라이스 빼기'));
+        await tester.tap(find.widgetWithText(FilterChip,'두부조림'));
+      }
+      await tester.pump();
+      await tester.tap(find.text('저장하기'));
+      await tester.pumpAndSettle();
+      expect(server.puts.last,{'expected_version':changed?3:2,'menu_ids':changed?['m2','m1']:['m2']});
+      await _drain(tester);
+    });
+  }
+
   for (final size in [const Size(320,568),const Size(360,640)]) {
     for (final scale in [1.0,1.5,2.0]) {
       testWidgets('작은 화면 ${size.width}·글자 $scale: 제외 단골 이름과 삭제·저장 버튼 접근', (tester) async {

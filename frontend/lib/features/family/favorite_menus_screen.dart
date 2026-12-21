@@ -175,6 +175,7 @@ class _FavoriteMenusScreenState extends State<FavoriteMenusScreen> {
   Set<String> _blocked = {};
   List<String>? _rejectedPicked;
   String? _saveIssue;
+  bool _keepPickedOnRetry = false;
   int _version = 0;
   List<String> _initial = const [];
   List<String> _picked = [];
@@ -211,6 +212,8 @@ class _FavoriteMenusScreenState extends State<FavoriteMenusScreen> {
 
   /// 저장된 단골과 첫 목록을 함께 읽는다. 사용자가 고르던 내용은 [keepPicked]일 때만 남긴다.
   Future<void> _load({bool keepPicked = false}) async {
+    final before = _version;
+    _keepPickedOnRetry = keepPicked;
     _searchRequest++;
     setState(() {
       _loading = true;
@@ -222,13 +225,14 @@ class _FavoriteMenusScreenState extends State<FavoriteMenusScreen> {
       final saved = await _src.saved();
       final page = await _src.page(_query, 0);
       if (!mounted) return;
+      final changed = keepPicked && version != before;
       setState(() {
         _remember(saved);
         _remember(page.items);
         _unavailable = {for (final menu in saved) if (!menu.available) menu.id};
         _version = version;
         _initial = ids;
-        if (!keepPicked) {
+        if (!keepPicked || changed) {
           _picked = [...ids];
           _blocked = {};
           _rejectedPicked = null;
@@ -237,7 +241,9 @@ class _FavoriteMenusScreenState extends State<FavoriteMenusScreen> {
         _items = page.items;
         _status = page.status;
         _next = page.nextOffset;
+        _keepPickedOnRetry = false;
       });
+      if (changed) showToast('다른 곳에서 단골이 먼저 바뀌었어요. 최신 목록을 확인하고 다시 저장해 주세요');
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.userMessage);
     } finally {
@@ -325,15 +331,7 @@ class _FavoriteMenusScreenState extends State<FavoriteMenusScreen> {
         final before = _version;
         await _load(keepPicked: true);
         // 그사이 다른 부모가 단골을 바꿨으면, 고르던 내용을 새 버전으로 저장해 덮어쓰지 않게 최신 단골을 보여 준다(#373 리뷰).
-        if (mounted && _version != before) {
-          setState(() {
-            _picked = [..._initial];
-            _blocked = {};
-            _rejectedPicked = null;
-            _saveIssue = null;
-          });
-          showToast('다른 곳에서 단골이 먼저 바뀌었어요. 최신 목록을 확인하고 다시 저장해 주세요');
-        } else if (mounted) {
+        if (mounted && _version == before) {
           setState(() {
             _blocked = blocked;
             _rejectedPicked = submitted;
@@ -375,7 +373,8 @@ class _FavoriteMenusScreenState extends State<FavoriteMenusScreen> {
   List<Widget> _body() {
     if (_loading) return const [Padding(padding: EdgeInsets.only(top: 60), child: Center(child: CircularProgressIndicator()))];
     if (_error != null) {
-      return [NoticeCard(title: '단골 메뉴를 불러오지 못했어요', body: _error, action: '다시 시도', onAction: _load)];
+      return [NoticeCard(title: '단골 메뉴를 불러오지 못했어요', body: _error, action: '다시 시도',
+          onAction: () => _load(keepPicked: _keepPickedOnRetry))];
     }
     return [
       Text('자주 해 먹는 저녁 메뉴를 골라 주세요', style: T.t18),

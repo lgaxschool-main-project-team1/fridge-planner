@@ -706,6 +706,11 @@ def get_favorites():
 
 assert get_favorites().model_dump() == {"version": 0, "menu_ids": []}
 assert set_favorites(0, ["F3065"]).model_dump() == {"version": 1, "menu_ids": ["F3065"]}
+named_favorites = favorite_menus.get_favorite_menus(
+    home, Response(), menu_parent, include_names=True
+)
+assert set(named_favorites.menu_names) == {"F3065"}
+assert isinstance(named_favorites.menu_names["F3065"], str) and named_favorites.menu_names["F3065"]
 assert set_favorites(1, ["F3065"]).version == 1
 assert set_favorites(1, ["C001"]).status_code == 422
 assert get_favorites().menu_ids == ["F3065"]

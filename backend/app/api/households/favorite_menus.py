@@ -32,7 +32,10 @@ MenuID = Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9_-]{1,64}$")]
 class FavoriteMenus(BaseModel):
     version: int
     menu_ids: list[MenuID]
-    menu_names: dict[MenuID, str] | None = None
+
+
+class FavoriteMenusWithNames(FavoriteMenus):
+    menu_names: dict[MenuID, str]
 
 
 class FavoriteMenusUpdate(BaseModel):
@@ -116,27 +119,26 @@ def _bad_data() -> JSONResponse:
 
 @router.get(
     "",
-    response_model=FavoriteMenus,
-    response_model_exclude_none=True,
+    response_model=FavoriteMenus | FavoriteMenusWithNames,
     responses=documented_errors(401, 404, 500, 503),
 )
 def get_favorite_menus(
     hid: UUID, response: Response, user: User, include_names: bool = False
-) -> FavoriteMenus | JSONResponse:
+) -> FavoriteMenus | FavoriteMenusWithNames | JSONResponse:
     household_id = str(hid)
     if error := _access_error(household_id, user):
         return error
     try:
         with open_mysql() as connection:
             version, menu_ids = read_favorite_menus(connection, household_id)
-        names = _catalog_names() if include_names and menu_ids else {}
-        result = FavoriteMenus(
-            version=version,
-            menu_ids=menu_ids,
-            menu_names={key: names[key] for key in menu_ids if key in names}
-            if include_names
-            else None,
-        )
+        result = FavoriteMenus(version=version, menu_ids=menu_ids)
+        if include_names:
+            names = _catalog_names() if menu_ids else {}
+            result = FavoriteMenusWithNames(
+                version=version,
+                menu_ids=menu_ids,
+                menu_names={key: names[key] for key in menu_ids if key in names},
+            )
     except (MySQLError, OSError):
         return _store_error()
     except (KeyError, TypeError, ValueError):
@@ -148,7 +150,6 @@ def get_favorite_menus(
 @router.put(
     "",
     response_model=FavoriteMenus,
-    response_model_exclude_none=True,
     responses=documented_errors(401, 403, 404, 409, 500, 503),
 )
 def put_favorite_menus(
