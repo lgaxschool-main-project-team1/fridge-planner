@@ -165,3 +165,15 @@ def test_sauce_steps_name_what_goes_in(monkeypatch):
     rows = [*fish["common_steps"], *(s for v in fish["finishes"].values() for s in v)]
     sauce = " ".join(s["text"] for s in rows)
     assert "녹말가루를 제외한 소스(마늘," in sauce  # held back, so not listed
+
+
+def test_group_labels_and_pepper_note_fit_the_step(monkeypatch):
+    monkeypatch.setenv("ONEEAT_DINNER_REVIEWED_MENUS", "on")
+    menus = {(c["combo_id"], c["version"]): c for c in load_dinner_catalog().combos}
+    # The source's 소스 group is the yogurt sauce, not the 간장소스 the step also names.
+    assert "간장소스(" not in menus[("F0489", 2)]["common_steps"][3]["text"]
+    # The note joins a 해요체 step in 해요체, and a step left without a full stop gets one.
+    assert menus[("F0519", 2)]["finishes"]["adult"][-1]["text"].endswith(
+        "요. 후춧가루를 조금 뿌려요."
+    )
+    assert "완성한다. 어른 몫에는 흰후추를" in menus[("F0432", 1)]["common_steps"][-1]["text"]

@@ -866,11 +866,15 @@ def _keep_pepper_adult(combos: list[dict[str, Any]]) -> None:
                     "통후추를 조금", "통후추를 갈아 조금"
                 )
             )
+            # Same voice as the step it joins (some plain steps are already 해요체), and a
+            # step the source left without a full stop gets one first.
+            text = target["text"].rstrip()
+            if view == "guide" or text.endswith(("요.", "요")):
+                note = note.replace("뿌린다.", "뿌려요.")
+            text += "" if text.endswith((".", "!", "?")) else "."
             if view == "plain":
                 target.setdefault("source_text", target["text"])
-                target["text"] += note
-            else:
-                target["text"] += note.replace("뿌린다.", "뿌려요.")
+            target["text"] = text + note
 
 
 def _drop_to_taste_words(combos: list[dict[str, Any]]) -> None:
@@ -974,7 +978,10 @@ def _label_at(label: str, text: str) -> re.Match[str] | None:
     its list."""
     chars = r"\s*".join(map(re.escape, label.replace(" ", "")))
     # Followed by a particle or a break, so 양념 is not caught inside 양념장 or 양념하고.
-    return re.search(chars + r"(?=[\s,.)을를이가은는에과와로으의도만]|$)(?!\s*\()", text)
+    # Not the tail of a longer word either: the 소스 group is not 간장소스 (F0489).
+    return re.search(
+        r"(?<![가-힣])" + chars + r"(?=[\s,.)을를이가은는에과와로으의도만]|$)(?!\s*\()", text
+    )
 
 
 def _spoonable(name: str) -> bool:
