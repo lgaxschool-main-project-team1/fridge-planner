@@ -13,10 +13,10 @@ from app.planning.measures import household_reading
         ("포도씨유", 12, 12, "약 2작은술 반 (12g)"),
         ("간장", 30, 30, "약 2큰술 (30g)"),
         ("설탕", 7.4, 7.4, "약 1작은술 반 (7g)"),
-        ("후춧가루", 0.27, 0.27, "한 꼬집 (0.27g)"),
+        ("후춧가루", 0.27, 0.27, "한 꼬집 (0.3g)"),
         ("소금", 1.24, 1.24, "한 꼬집 (1g)"),
         ("소금", 1.25, 1.25, "약 반 작은술 (1g)"),  # ¼작은술 boundary rounds up
-        ("소금", 0.04, 0.04, "한 꼬집 (0.04g)"),
+        ("소금", 0.04, 0.04, "한 꼬집"),
         ("다진 마늘", 5, 10, "약 1작은술~2작은술 (5g~10g)"),
         ("참기름", 1, 5, "약간~약 1작은술 (1g~5g)"),  # liquid: no pinch
         ("설탕", 1, 5, "한 꼬집~약 1작은술 (1g~5g)"),
@@ -90,7 +90,22 @@ def test_listed_menus_only_show_decimals_for_amounts_below_one_unit():
                 shown.append(text or f"{low:g}~{high:g}{unit}")
     assert len(shown) > 9000
     # Quantities below one gram or ml need a decimal to stay visible.
-    assert [text for text in shown if "." in re.sub(r"(?<!\d)0\.\d+(?=g|ml|~)", "", text)] == []
+    assert [text for text in shown if "." in re.sub(r"(?<!\d)0\.\d(?=g|ml|~)", "", text)] == []
+
+
+@pytest.mark.parametrize(
+    ("name", "unit", "value"),
+    [
+        ("소금", "g", 0.5 * 2 / 3),
+        ("후춧가루", "g", 0.04),
+        ("참기름", "ml", 0.5 * 2 / 3),
+        ("참기름", "ml", 0.04),
+    ],
+)
+def test_sub_gram_amounts_show_at_most_one_decimal(name, unit, value):
+    """#517 현진님 리뷰: 인분 배율로 0.333333g 같은 긴 소수가 나오지 않는다."""
+    text = household_reading(name, unit, value, value)
+    assert text and not re.search(r"\.\d\d", text) and "(0g)" not in text and " 0ml" not in text
 
 
 @pytest.mark.parametrize(
