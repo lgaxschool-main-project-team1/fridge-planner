@@ -220,7 +220,9 @@ const samples = new Map();
 const seenRecipes = new Set();
 // #517 review: deep-frying oil and the oil a pan is coated with are different amounts.
 const OIL = /(?:기름|오일|식용유|올리브유|포도씨유|카놀라유|대두유|채종유|해바라기씨유|옥수수유)$/;
-const deepFries = (steps) => steps.some((step) => /튀기|튀겨|튀긴|튀김/.test(step.text));
+// Real deep-frying only: not "튀기듯 지지다" nor a mere 튀김가루 batter.
+const FRY = /튀기(?!듯)|튀겨|튀긴다|기름에\s*튀/;
+const deepFries = (steps) => steps.some((step) => FRY.test(step.text));
 function addSamples(id, name, type, servings, rows, fried = false) {
   if (!(servings > 0)) return;
   const fingerprint = JSON.stringify([compact(name), servings, [...rows].sort()]);
@@ -232,7 +234,7 @@ function addSamples(id, name, type, servings, rows, fried = false) {
   }
   for (const [ingredient, total] of totals) {
     if (!samples.has(ingredient)) samples.set(ingredient, []);
-    samples.get(ingredient).push({ id, dish: compact(name), type, fried, value: total / servings });
+    samples.get(ingredient).push({ id, dish: compact(name), type, fried, total, value: total / servings });
   }
 }
 
@@ -287,6 +289,17 @@ function evidence(combo, name, steps, servings, allowDirect) {
   const fried = deepFries(steps);
   const all = (samples.get(ingredientKey(name)) ?? []).filter((row) => row.id !== combo.combo_id
     && (!OIL.test(ingredientKey(name)) || row.fried === fried));
+  // Pan oil coats one pan, so it does not grow with servings: the per-serving median, at most
+  // the per-recipe median (a 1인분 stays small, a 4인분 gets no 4 pans' worth).
+  if (OIL.test(ingredientKey(name)) && !fried) {
+    const pan = all.filter((row) => row.type === combo.cooking_type);
+    const pool = pan.length >= 3 ? pan : all;
+    if (pool.length >= 3) {
+      const where = pan.length >= 3 ? `cooking_type_median:${combo.cooking_type}` : "all_median:";
+      const value = Math.min(median(pool) * servings, median(pool.map((row) => ({ value: row.total }))));
+      return [value, `${where} 팬 기름 ${pool.length}건`];
+    }
+  }
   const same = all.filter((row) => row.dish === compact(combo.name));
   if (same.length) {
     return [median(same) * servings, `same_dish:${same.map((row) => sourceId(row.id)).join(", ")}`];
@@ -541,9 +554,13 @@ for (const combo of [...seed, ...mafra, ...foodsafety]) {
     const key = ingredientKey(row.name);
     // To-taste seasonings keep no amount: the list shows the name, the steps say how much.
     if (toTaste.has(key)) continue;
-    // A salty seasoning the steps use "to season" (간을 맞춘다) is to taste, like 소금.
-    if (/간장$|액젓$|새우젓$|^소금/.test(key) && steps.some((step) => step.text.includes(row.name.replace(/\s/g, "").slice(0, 2))
-      && /간을|간하|간 맞|간맞|간이\s*맞|기호에|입맛에/.test(step.text))) continue;
+    // A salty seasoning used only "to season" (간을 맞춘다) is to taste, like 소금.
+    const said = steps.flatMap((step) => step.text.split(/[.!?\n]/))
+      .filter((sentence) => sentence.replace(/\s/g, "").includes(row.name.replace(/\s/g, "")));
+    if (/간장$|액젓$|새우젓$/.test(key) && said.length
+      && said.every((sentence) => /간을|간하|간\s*맞|간이\s*맞|기호에|입맛에/.test(sentence))) continue;
+    // Deep-frying oil depends on the pot and is not eaten: name only (like F3363).
+    if (OIL.test(key) && !/참기름|들기름|고추기름/.test(key) && deepFries(steps)) continue;
     const waterDecision = waterLike.test(key) || key === "생수" ? WATER_DECISIONS[id] : undefined;
     if (waterDecision?.base) {
       let total = 0;
