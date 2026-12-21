@@ -15,10 +15,16 @@ from app.db.connection import open_mysql
 from app.db.households.challenge import read_challenge
 from app.db.households.stock import read_stock
 from app.db.label_declarations import read_label_context
-from app.db.meal_records import enqueue_meal_photo_cleanup, refresh_dinner_balance, save_meal_record
+from app.db.meal_records import (
+    enqueue_meal_photo_cleanup,
+    read_shared_taste_records,
+    refresh_dinner_balance,
+    save_meal_record,
+)
 from app.db.school_meals import enqueue_schedule_photo_cleanup, save_school_meals
 from app.jobs.worker_claim import ClaimedJob
 from app.planning.catalog import Catalog, load_catalog, load_dinner_catalog, same_food
+from app.planning.meal_records import challenge_success_rates
 from app.planning.menu_tools import R3MenuTools
 from app.planning.school_meal import build_school_meal
 from app.tools.alternative_agents_ai import OpenAIAlternativeAgents
@@ -139,6 +145,18 @@ class DinnerPlanTools(R3MenuTools):
             for entry in entries
             if entry.origin == "parent" and entry.state_at(now) == "recent"
         ]
+
+    def load_challenge_success(self) -> list[dict[str, Any]]:
+        """A1 (#309): tasting rates of all consenting households for ``rank_menus``.
+
+        Only the aggregate leaves here. A store error returns no rates, so the
+        recommendation runs as without them.
+        """
+        try:
+            with open_mysql() as connection:
+                return challenge_success_rates(read_shared_taste_records(connection))
+        except (MySQLError, OSError, KeyError, ValueError):
+            return []
 
     def load_menu_context(self, household_id: str, meal_date: str) -> dict[str, Any]:
         self._require_household(household_id)
