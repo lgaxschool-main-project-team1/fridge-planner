@@ -70,3 +70,21 @@ def test_estimated_amounts_are_not_deducted_from_stock():
     row = {"ingredient_id": "onion", "unit": "g", "need_min": 30, "need_max": 30}
     assert exact_recipe_stock_amounts([row]) == {"onion": (Decimal("30"), "g")}
     assert exact_recipe_stock_amounts([{**row, "estimated": True}]) == {}
+
+
+def test_an_estimated_side_amount_keeps_the_merged_row_out_of_stock():
+    from app.planning.quantities import combine_dinner_ingredients
+
+    def item(amount, **extra):
+        return {
+            "ingredient_id": "ing_x",
+            "name": "x",
+            "unit": "g",
+            "need_min": amount,
+            "need_max": amount,
+            "to_buy": False,
+            **extra,
+        }
+
+    rows, _ = combine_dinner_ingredients([item(100), item(30, estimated=True)])
+    assert rows[0]["estimated"] is True

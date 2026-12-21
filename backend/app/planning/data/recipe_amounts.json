@@ -249,7 +249,6 @@
     },
     "M195428": {
       "4": {"name":"어린잎채소","servings":3,"amount":{"unit":"g","fixed":{"min":150,"max":150}},"amount_basis":"few_records_median:1건"},
-      "8": {"name":"맛소금","servings":3,"amount":{"unit":"g","fixed":{"min":8,"max":8}},"amount_basis":"same_use_median:소금 27건"},
       "14": {"name":"식용유","servings":3,"amount":{"unit":"ml","fixed":{"min":55,"max":55}},"amount_basis":"cooking_type_median:기타 8건"}
     },
     "M00128": {
@@ -736,7 +735,6 @@
       "12": {"name":"식용유","servings":3,"amount":{"unit":"ml","fixed":{"min":40,"max":40}},"amount_basis":"all_median:20건"}
     },
     "F0678": {
-      "11": {"name":"죽염","servings":1,"amount":{"unit":"g","fixed":{"min":3,"max":3}},"amount_basis":"same_use_median:소금 27건"},
       "12": {"name":"얼음","servings":1,"amount":{"unit":"g","fixed":{"min":65,"max":65}},"amount_basis":"catalog_median:1건"}
     },
     "F0683": {
@@ -1226,7 +1224,6 @@
       "10": {"name":"버터","servings":3,"amount":{"unit":"g","fixed":{"min":45,"max":45}},"amount_basis":"all_median:10건"}
     },
     "F1012": {
-      "1": {"name":"굵은소금","servings":1,"amount":{"unit":"g","fixed":{"min":3,"max":3}},"amount_basis":"same_use_median:소금 27건"},
       "12": {"name":"식용유","servings":1,"amount":{"unit":"ml","fixed":{"min":15,"max":15}},"amount_basis":"cooking_type_median:볶음 5건"}
     },
     "F1015": {
@@ -1383,9 +1380,6 @@
     },
     "F3095": {
       "6": {"name":"물","servings":1,"amount":{"unit":"ml","fixed":{"min":225,"max":225}},"amount_basis":"all_median:90건"}
-    },
-    "F3174": {
-      "6": {"name":"굵은 소금","servings":1,"amount":{"unit":"g","fixed":{"min":3,"max":3}},"amount_basis":"same_use_median:소금 27건"}
     },
     "F3210": {
       "1": {"name":"청경채","servings":3,"amount":{"unit":"g","fixed":{"min":40,"max":40}},"amount_basis":"few_records_median:2건"},

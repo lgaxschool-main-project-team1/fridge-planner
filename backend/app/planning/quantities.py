@@ -100,6 +100,8 @@ def combine_dinner_ingredients(
         if previous is None:
             rows[ingredient_id] = dict(row)
             continue
+        if row.get("estimated"):  # one estimated part makes the sum an estimate (#517)
+            previous["estimated"] = True
         if previous["unit"] != row["unit"]:
             units = {previous["unit"], row["unit"]}
             if units & QUALITATIVE_UNITS:

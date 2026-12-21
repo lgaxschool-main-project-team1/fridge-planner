@@ -90,7 +90,7 @@ const equivalentKeys = new Map(equivalentNames.flatMap(
   (names) => names.map((name) => [ingredientKey(name), [...new Set(names.map(ingredientKey))]]),
 ));
 const toTaste = new Set([
-  "소금", "참기름", "깨소금",
+  "소금", "참기름", "깨소금", "맛소금", "죽염", "굵은소금", "천일염", "꽃소금",
   ...equivalentKeys.get(ingredientKey("후춧가루")), ...equivalentKeys.get(ingredientKey("흰후춧가루")),
   ...equivalentKeys.get(ingredientKey("참깨")),
 ].map(ingredientKey));
