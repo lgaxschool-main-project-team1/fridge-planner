@@ -228,6 +228,9 @@ class PlanIngredient {
     }
     return '${f(value)}$unit';
   }
+
+  /// 이름과 양을 한 칩에. 도전 채소처럼 양 문구에 이름이 이미 있으면('데친 브로콜리 송이 2~3개') 양만 쓴다.
+  String get chipText => amountText.contains(name) ? amountText : '$name $amountText';
 }
 
 class DinnerPlanItem {
