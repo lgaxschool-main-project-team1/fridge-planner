@@ -2,6 +2,7 @@
 
 import json
 import re
+from decimal import Decimal
 
 from app.planning.catalog import DATA_DIR, load_dinner_catalog
 from app.planning.measures import household_reading
@@ -30,7 +31,8 @@ def test_catalog_amounts_match_the_generated_data(monkeypatch):
                 assert row["amount"]["unit"] in {"g", "ml"}
                 limits = row["amount"]["fixed"]
                 assert 0 < limits["min"] == limits["max"]
-    assert unresolved == {(item["combo_id"], item["row"]) for item in data["unresolved"]}
+    # To-taste seasonings (소금·후추·참기름·깨) also keep 적당량 on purpose: name only on screen.
+    assert {(item["combo_id"], item["row"]) for item in data["unresolved"]} <= unresolved
     assert applied == {
         (menu_id, int(index)) for menu_id, rows in data["amounts"].items() for index in rows
     }
@@ -40,15 +42,12 @@ def test_pork_ribs_have_measured_seasonings_and_water(monkeypatch):
     monkeypatch.setenv("ONEEAT_DINNER_REVIEWED_MENUS", "on")
     combo = load_dinner_catalog().get("M00240", 1)
     rows = {row["name"]: row for row in combo["ingredients"]}
-    for name, unit in {
-        "참기름": "ml",
-        "후춧가루": "g",
-        "깨소금": "g",
-        "식용유": "ml",
-        "물": "ml",
-    }.items():
+    for name, unit in {"식용유": "ml", "물": "ml"}.items():
         assert rows[name]["amount"]["unit"] == unit
         assert rows[name]["amount_basis"]
+    for name in ("참기름", "후춧가루", "깨소금"):  # to taste: the list shows the name only
+        assert rows[name]["amount"]["unit"] == "적당량"
+        assert household_reading(name, "적당량", None, None) == ""
 
 
 def test_subunit_amounts_show_the_number_and_unit():
@@ -62,3 +61,12 @@ def test_pork_ramen_counts_each_quantified_water_addition(monkeypatch):
     (row,) = (row for row in combo["ingredients"] if row["name"] == "물")
     assert row["amount"] == {"unit": "ml", "fixed": {"min": 900, "max": 900}}
     assert row["amount_basis"].startswith("step:")
+
+
+def test_estimated_amounts_are_not_deducted_from_stock():
+    """#517 review: an amount filled from public-recipe medians is never an exact stock use."""
+    from app.planning.quantities import exact_recipe_stock_amounts
+
+    row = {"ingredient_id": "onion", "unit": "g", "need_min": 30, "need_max": 30}
+    assert exact_recipe_stock_amounts([row]) == {"onion": (Decimal("30"), "g")}
+    assert exact_recipe_stock_amounts([{**row, "estimated": True}]) == {}

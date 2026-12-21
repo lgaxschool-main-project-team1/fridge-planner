@@ -87,8 +87,10 @@ def test_listed_menus_only_show_decimals_for_amounts_below_one_unit():
             for row in rows:
                 name, unit, low, high = (row[k] for k in ("name", "unit", "min", "max"))
                 text = row.get("reading") or household_reading(name, unit, low, high)
+                if text == "":
+                    continue  # to-taste seasoning: name only
                 shown.append(text or f"{low:g}~{high:g}{unit}")
-    assert len(shown) > 9000
+    assert len(shown) > 8000  # to-taste seasonings show no amount (#517)
     # Quantities below one gram or ml need a decimal to stay visible.
     assert [text for text in shown if "." in re.sub(r"(?<!\d)0\.\d(?=g|ml|~)", "", text)] == []
 
@@ -153,7 +155,7 @@ def test_source_counts_and_spoons_survive_household_scaling():
     assert by_name["연두부"]["min"] == 187.5
     assert by_name["연두부"]["reading"] == "약 2모 (188g)"
     assert by_name["시금치"]["reading"] == "약 8줄기 (25g)"
-    assert household_reading("소금", "적당량", None, None) == "적당량"
+    assert household_reading("소금", "적당량", None, None) == ""  # #517: name only
     assert household_reading("양파", "개", 0.5, 0.5) == "반 개"
 
 

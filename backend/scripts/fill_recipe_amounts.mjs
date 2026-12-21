@@ -89,6 +89,11 @@ const sameUse = {
 const equivalentKeys = new Map(equivalentNames.flatMap(
   (names) => names.map((name) => [ingredientKey(name), [...new Set(names.map(ingredientKey))]]),
 ));
+const toTaste = new Set([
+  "소금", "참기름", "깨소금",
+  ...equivalentKeys.get(ingredientKey("후춧가루")), ...equivalentKeys.get(ingredientKey("흰후춧가루")),
+  ...equivalentKeys.get(ingredientKey("참깨")),
+].map(ingredientKey));
 const waterLike = /^(?:물|끓는물|냉수|온수|미지근한물|쌀뜨물)$|육수$/;
 const liquid = /(?:기름|오일|식용유|올리브유|포도씨유|카놀라유|대두유|채종유|해바라기씨유|옥수수유|우유|두유|생크림|간장|식초|액젓|국물|주스|즙|맛술|청주|미림|정종|와인|매실액|매실청|시럽|올리고당|물엿|꿀)$/;
 const unitFor = (name) => waterLike.test(name) || liquid.test(name) ? "ml" : "g";
@@ -378,6 +383,8 @@ for (const combo of [...seed, ...mafra, ...foodsafety]) {
   for (const [index, row] of rows.entries()) {
     if (row.amount.unit !== "적당량") continue;
     const key = ingredientKey(row.name);
+    // To-taste seasonings keep no amount: the list shows the name, the steps say how much.
+    if (toTaste.has(key)) continue;
     const allowDirect = rows.filter((other) => ingredientKey(other.name) === key).length === 1;
     const found = evidence(combo, row.name, steps, servings, allowDirect)
       ?? additionalEvidence(combo, row.name, servings)
@@ -394,26 +401,36 @@ for (const combo of [...seed, ...mafra, ...foodsafety]) {
       continue;
     }
     const [value, basis, unit] = found;
-    // #517 review: water's use differs by dish, so a median only stands in for soup water.
-    const text = steps.map((step) => step.text).join(" ");
-    // #517 review: water's use differs by dish. A median stands in only for water eaten as
-    // broth or sauce; water the steps size themselves (데치기·불리기·밥물) is dropped, and
-    // water mixed into batter or dressing holds the menu.
-    if (waterLike.test(key) && /^(?:cooking_type|all|few_records)_median/.test(basis)
-      && !["국", "찌개", "찜", "조림"].includes(combo.cooking_type) && !/국물/.test(text)) {
-      const uses = text.split(/[.!?]/).filter((sentence) => /(?<!소금)물(?!기)/.test(sentence));
-      const mixed = (s) => /물(?:을|과|에)?\s*(?:넣|섞|풀|타|부어|붓)/.test(s)
-        && /반죽|식초|단촛물|양념|소스|드레싱|가루/.test(s);
-      // Only plain water can go: a broth row may be a product whose label A8 must check.
-      if (uses.some(mixed) || !/^(?:물|끓는물|냉수|온수|미지근한물|찬물|생수)$/.test(key)) {
-        result.unresolved.push({
-          combo_id: id, menu: combo.name, row: index, name: row.name,
-          reason: "반죽·양념에 넣는 물이라 다른 요리의 물 양을 쓸 수 없음",
-        });
-      } else {
-        (result.drops[id] ??= []).push(index);
+    // #517 review: water's use differs by dish. A median stands in only for broth (poured in
+    // and boiled or braised, not batter/sauce/rice water); plain water the steps use only to
+    // blanch, soak or rinse is dropped; anything else holds the menu.
+    if (waterLike.test(key) && /^(?:cooking_type|all|few_records)_median/.test(basis)) {
+      const text = steps.map((step) => step.text).join(" ");
+      const uses = text.split(/[.!?]/).filter(
+        (sentence) => /(?<!소금)(?<!해)(?<!핏)(?<!나)물(?![기엿총])/.test(sentence),
+      );
+      const discarded = (s) => /데치|데쳐|데친|삶|불리|불려|불린|헹|씻|해감|담가|담근/.test(s) && !/육수|국물/.test(s);
+      // Water made into batter, dressing, a sauce or rice water (not 후춧가루·양념한 고기).
+      // "반죽을 (얇게) 뜯어 넣는다" adds dough to broth; the water is still the broth.
+      const mixed = (s) => /반죽(?!을\s*(?:얇게\s*)?(?:뜯|떼))|단촛물|드레싱|밥을\s*짓|밥물|취사|소스를\s*만|양념장을\s*만|식초와\s*물|물과\s*식초/.test(s);
+      const plain = /^(?:물|끓는물|냉수|온수|미지근한물|찬물|생수)$/.test(key);
+      // The steps decide; the dish type only when no step mentions water (types are noisy).
+      const brothStep = uses.some(
+        (s) => !discarded(s) && !mixed(s) && /붓|부어|넣|부은|붓는/.test(s) && /끓|졸|조리|조린|조려|익히|우려|국물|육수/.test(s),
+      );
+      const soupType = ["국", "찌개"].includes(combo.cooking_type) && !uses.every(discarded);
+      const broth = brothStep || (soupType && !uses.some(mixed));
+      if (!broth) {
+        if (plain && uses.length && uses.every(discarded) && !uses.some(mixed)) {
+          (result.drops[id] ??= []).push(index);
+        } else {
+          result.unresolved.push({
+            combo_id: id, menu: combo.name, row: index, name: row.name,
+            reason: "물이 국물이 아니라 반죽·양념·밥물 등에 쓰여 다른 요리의 물 양을 쓸 수 없음",
+          });
+        }
+        continue;
       }
-      continue;
     }
     // #517 review: a second unit for an ingredient the menu already measures cannot be merged.
     const newUnit = unit ?? unitFor(key);

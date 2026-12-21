@@ -172,7 +172,9 @@ def challenge_reading(
 
 def household_reading(name: str, unit: str, low: float | None, high: float | None) -> str | None:
     """'약 2작은술 반 (12g)', '약 반 개 (80g)', '한 꼬집', '300ml' or None to show as is."""
-    if unit in {"약간", "적당량"}:
+    if unit == "적당량":
+        return ""  # #517: to-taste seasoning shows its name only; the steps say how to add it
+    if unit == "약간":
         return unit
     if low is None or high is None:
         return None
