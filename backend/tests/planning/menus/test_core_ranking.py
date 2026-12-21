@@ -7,7 +7,13 @@ import pytest
 from conftest import base_conditions
 
 from app.planning.catalog import load_catalog, same_food
-from app.planning.menu_tools import R3MenuTools, _core_ingredient, _stock_of, _stock_split
+from app.planning.menu_tools import (
+    R3MenuTools,
+    _core_ingredient,
+    _stock_of,
+    _stock_split,
+    ingredient_kinds,
+)
 from app.tools.stock_scan_names import map_scanned_items
 
 CATALOG = load_catalog(include_imported=True)
@@ -105,3 +111,19 @@ def test_a_name_match_is_not_a_look_alike(menu_id, core):
     combo = menu(menu_id)
     picked = _core_ingredient(combo, combo["menu_class"]["main_ingredient_id"])
     assert next(r["name"] for r in combo["ingredients"] if r["ingredient_id"] == picked) == core
+
+
+@pytest.mark.parametrize(
+    "names",
+    [
+        ("계란", "양파", "마늘", "무", "당근", "감자", "대파", "돼지고기", "콩나물", "애호박"),
+        ("계란", "고등어", "무", "양파", "대파", "두부", "시금치", "당근"),
+        ("계란", "소고기", "양파", "당근", "시금치", "콩나물", "대파"),
+    ],
+)
+def test_meat_or_fish_in_the_fridge_comes_before_egg_dishes(names):
+    """계란말이 2/2 topped every fridge that also had 돼지고기·고등어·소고기."""
+    kinds = ingredient_kinds()
+    first = top(*names)[0]
+    core = _core_ingredient(menu(first), menu(first)["menu_class"]["main_ingredient_id"])
+    assert kinds.get(core) in {"육류", "가공육", "생선", "해산물"}, (first, core)
