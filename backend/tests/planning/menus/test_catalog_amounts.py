@@ -161,5 +161,7 @@ def test_sauce_steps_name_what_goes_in(monkeypatch):
     steps = " ".join(s["text"] for s in menus["F0252"]["common_steps"])
     assert "고기 밑간(설탕, 저염간장, 배, 양파)에" in steps
     assert "소스1은 발사믹식초, 매실청, 올리브유, 소스2는 마요네즈, 연겨자" in steps
-    sauce = " ".join(s["text"] for s in menus["F0255"]["common_steps"])
+    fish = menus["F0255"]
+    rows = [*fish["common_steps"], *(s for v in fish["finishes"].values() for s in v)]
+    sauce = " ".join(s["text"] for s in rows)
     assert "녹말가루를 제외한 소스(마늘," in sauce  # held back, so not listed
