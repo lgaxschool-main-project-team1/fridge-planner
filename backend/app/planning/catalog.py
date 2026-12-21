@@ -183,6 +183,47 @@ PANTRY = frozenset(
         "fs_51c457a79e",  # 저염소금
         "fs_0bcedef7ba",  # 볶은소금
         "fs_3fa60df698",  # 맛소금
+        # Kitchen seasonings, sauces, oils and coating powders a fridge photo does not
+        # show (#501 R2): counted, they let a menu with few rows win the stock share.
+        "fs_ef7f61f28e",  # 식초
+        "fs_fc61a61311",  # 발사믹식초
+        "fs_766fcde813",  # 통깨
+        "fs_55a185a41a",  # 깨소금
+        "fs_faa27f14e2",  # 참깨
+        "fs_77db475980",  # 깨
+        "fs_747fb2b569",  # 검은깨
+        "fs_fb9bbebbd9",  # 올리고당
+        "fs_ee4b13ad86",  # 물엿
+        "fs_0f686b5833",  # 꿀
+        "fs_c827d8b0cb",  # 맛술
+        "fs_a0be9ba253",  # 미림
+        "fs_d2f2130615",  # 청주
+        "fs_4f48154fcd",  # 정종
+        "fs_cd25e42cd2",  # 매실액
+        "fs_641e9ce9fc",  # 매실청
+        "fs_06687ce599",  # 맛간장
+        "fs_e5f9525e32",  # 함초소금
+        "fs_5ab8e986ca",  # 들기름
+        "fs_5cb86da04f",  # 튀김기름
+        "fs_15d4748979",  # 콩기름
+        "fs_08ec136a44",  # 굴소스
+        "fs_c24465c47c",  # 토마토케첩
+        "fs_679cd7b192",  # 케첩
+        "fs_7fd81b7ebb",  # 마요네즈
+        "fs_8eea9ae90e",  # 머스터드
+        "fs_c56d79d568",  # 연겨자
+        "fs_a15a2872a6",  # 파슬리가루
+        "fs_7ba0bfa9a5",  # 전분
+        "fs_7af46212bc",  # 녹말
+        "fs_db0766e604",  # 녹말가루
+        "fs_c742643359",  # 감자전분
+        "fs_0c112edd85",  # 물전분
+        "fs_4cadbb6031",  # 튀김가루
+        "fs_3c424036cb",  # 부침가루
+        "fs_f5feb9a8d6",  # 빵가루
+        "fs_225daa3344",  # 국물용 멸치
+        "fs_5d7e124165",  # 다시마
+        "fs_f317532b30",  # 실고추
     }
 )
 
@@ -250,6 +291,13 @@ SAME_FOOD = {
     "fs_861ce58151": "fs_1283cbaee7",  # 찬밥 → 밥
     "fs_08d27760d1": "fs_73559c5bc0",  # 모차렐라치즈 → 모짜렐라치즈
     "fs_b4aff44b72": "fs_73559c5bc0",  # 모차렐라 치즈 → 모짜렐라치즈
+    # #501 R2: a fridge photo reads the plain name.
+    "fs_3af544df5c": "hr_7ce6ef68d5",  # 돼지갈비 → 갈비 (both 돼지고기)
+    "fs_1cceba0f0f": "fs_6fe7c1bf61",  # 청고추 → 풋고추
+    "fs_e5c05adf80": "fs_8f6841cb52",  # 생강즙 → 생강
+    "fs_72af904e38": "fs_8f6841cb52",  # 다진생강 → 생강
+    "fs_f56b7e1815": "fs_8f6841cb52",  # 다진 생강 → 생강
+    "fs_ed1970e738": "fs_61569786db",  # 배즙 → 배
 }
 
 
@@ -637,6 +685,9 @@ def load_catalog(
 
     # After display_fixes: a guide matches the step text as served.
     recipe_guides.apply_recipe_guides(combos)
+    from app.planning import child_guides
+
+    child_guides.apply_child_guides(combos, child_guides.load_records())
     ingredients = {}
     for item in master:
         ingredient_id = item["ingredient_id"]

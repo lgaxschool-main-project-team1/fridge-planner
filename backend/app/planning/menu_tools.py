@@ -9,7 +9,7 @@ from fractions import Fraction
 from itertools import groupby
 from typing import Any
 
-from app.planning import allergens, child_notes
+from app.planning import allergens, child_guides, child_notes
 from app.planning.catalog import (
     PANTRY,
     Catalog,
@@ -244,26 +244,37 @@ def _slot_order(eligible, recent):
     return selected
 
 
-def _stock_priority(item):
-    """Everyday home dishes that use something from the fridge come first, with menus
-    whose ingredients are all there: a rare dish with few ingredients must not win on a
-    partial match."""
+# Rice is on hand in most homes and a fridge photo does not show it.
+_STAPLES = frozenset({"fs_8ca534dba1", "fs_1283cbaee7"})  # 쌀, 밥
+
+
+def _stock_priority(item, mains=None):
+    """A menu whose main ingredient is not confirmed in the fridge goes after the
+    others (#501 R2: 새우죽 without 새우 won at 2/3). Then everyday home dishes that use
+    something from the fridge come first, with menus whose ingredients are all there:
+    a rare dish with few ingredients must not win on a partial match."""
     stock, share = item["stock"], _stock_share(item)
+    main = (mains or {}).get(item["menu_id"])
+    main_off = (
+        main is not None
+        and same_food(main) not in _STAPLES
+        and main in [*stock["missing"], *stock["unknown"]]
+    )
     first = share == 1 or (share > 0 and not _not_home(item))
-    return not first, -share, len(stock["missing"]), len(stock["unknown"])
+    return main_off, not first, -share, len(stock["missing"]), len(stock["unknown"])
 
 
-def _stock_order(eligible, recent, ingredients, yesterday=frozenset()):
+def _stock_order(eligible, recent, ingredients, yesterday=frozenset(), mains=None):
     """Apply preference slots only within equal family and stock groups (#459).
 
     Yesterday's dinner (#464) comes after every other menu whatever its stock, and its
     ``stock_tier`` is above all the others'. The graph keeps it last by sorting on
     yesterday first (R2 #475), since its family re-sort would otherwise lift it.
     """
-    priorities = sorted({_stock_priority(item) for item in eligible})
+    priorities = sorted({_stock_priority(item, mains) for item in eligible})
     tiers = {priority: i for i, priority in enumerate(priorities)}
     for item in eligible:
-        item["stock_tier"] = tiers[_stock_priority(item)] + (
+        item["stock_tier"] = tiers[_stock_priority(item, mains)] + (
             len(priorities) if item["menu_id"] in yesterday else 0
         )
 
@@ -561,7 +572,13 @@ class R3MenuTools:
             )
             eligible = [item for item in eligible if not _stock_gap(item)]
         if fridge is not None and stock_mode == "bonus":
-            selected = _stock_order(eligible, recent, self.catalog.ingredients, yesterday)
+            mains = {
+                item["menu_id"]: (self._latest(item["menu_id"]).get("menu_class") or {}).get(
+                    "main_ingredient_id"
+                )
+                for item in eligible
+            }
+            selected = _stock_order(eligible, recent, self.catalog.ingredients, yesterday, mains)
         else:
             # #392: without stock priority, preserve family order inside each slot.
             eligible.sort(key=lambda item: not item["family_confirmed"])
@@ -594,7 +611,7 @@ class R3MenuTools:
             }
         photo_targets = [row for iid, row in targets.items() if iid not in PANTRY][:PHOTO_LIMIT]
         return {
-            "child_tip": _child_tip(combo) if cond.servings["children"] else None,
+            "child_tip": _child_tip(combo, cond) if cond.servings["children"] else None,
             # Team cooked this version (verified); False for data-reviewed menus the
             # #375 switch adds, so A4·A7 can mark them "조리 확인 전".
             "cooking_confirmed": _cooking_confirmed(combo),
@@ -811,7 +828,7 @@ class R3MenuTools:
 
         cond = self._conditions(conditions, excluded_ingredient_ids)
         result.update(_served(combo, cond))
-        result["child_tip"] = _child_tip(combo) if cond.servings["children"] else None
+        result["child_tip"] = _child_tip(combo, cond) if cond.servings["children"] else None
         amounts = merge_amounts(
             active_rows(combo, cond), cond.servings, combo.get("recipe_servings"), combo=combo
         )
@@ -1645,13 +1662,28 @@ class R3MenuTools:
             )
         split = combo.get("split")
         finishes = combo.get("finishes") or {}
+        guide = combo.get("guide")
+        if combo.get("child_guide") and cond.servings["children"]:
+            # The age-band steps go after the child's own steps, in the text the app
+            # shows (the beginner guide when there is one), numbered after every step.
+            texts = guide["steps"] if guide else {"child": finishes.get("child") or []}
+            served = [*(combo.get("common_steps") or []), *(finishes.get("adult") or [])]
+            last = max((x["no"] for x in [*served, *texts["child"]]), default=0)
+            child = [
+                *texts["child"],
+                *child_guides.child_steps(combo["child_guide"], cond.child_ages, last + 1),
+            ]
+            if guide:
+                guide = {**guide, "steps": {**guide["steps"], "child": child}}
+            else:
+                finishes = {**finishes, "child": child}
         steps = {
             "common": combo.get("common_steps") or [],
             "adult": finishes.get("adult") or [],
             "child": finishes.get("child") or [],
             "split": split,
             # Beginner guide next to the original steps (recipe_guides.py); null when none.
-            "guide": combo.get("guide"),
+            "guide": guide,
         }
         return {
             **item,
@@ -1931,19 +1963,22 @@ def _challenge_success(rows, menu_id, vegetable):
     }
 
 
-def _child_tip(combo):
+def _child_tip(combo, cond=None):
     """One line for the child's portion: the split instruction, or the tip of a no-split
     menu. None while the split is pending (#309): the common tip would be wrong there.
     A person-confirmed line (#341: choking prep, salt timing) replaces either, only
-    while the split state is the one its reviewers saw (#347)."""
+    while the split state is the one its reviewers saw (#347). The age-band guide
+    (``child_guides``) replaces the common no-split tip and follows a split instruction."""
     if child_split_status(combo) == "pending":
         return None
     if child_notes.note_applies(combo):
         return combo["child_note"]["child_tip"]
     split = combo.get("split")
+    guide = combo.get("child_guide")
+    tip = guide[child_guides.band_for(cond and cond.child_ages)]["tip"] if guide else None
     if split:
-        return split["instruction"]
-    return combo.get("child_tip")
+        return f"{split['instruction']} {tip}" if tip else split["instruction"]
+    return tip or combo.get("child_tip")
 
 
 def _not_home(item):
