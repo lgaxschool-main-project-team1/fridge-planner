@@ -462,6 +462,29 @@ const ROW_DECISIONS = {
   "F3768/물": { total: 55, unit: "ml", basis: "ratio:익반죽 멥쌀가루 무게의 0.3배" },
 };
 
+// #517 review (Codex, b3622a8): water rows whose steps the rules above misread, per menu.
+// "median": broth/porridge/braising water the dish keeps (the rules had dropped it).
+// {base, ratio}: water as a multiple of a grain/flour/egg row of the same menu.
+const RICE = "ratio:밥물 농촌진흥청 쌀 무게의 1.3~1.5배";
+const WATER_DECISIONS = {
+  M00036: "median", F0113: "median", F0278: "median", F0606: "median", F2962: "median",
+  F3569: "median", F0547: "median",  // 칼국수: the water is mostly the broth
+  F0545: { base: /^쌀$/, ratio: 6, basis: "ratio:죽 쌀 무게의 6배(쌀:물 1:6 통상)" },
+  F0585: { base: /^찹쌀$/, ratio: 6, basis: "ratio:죽 찹쌀 무게의 6배(쌀:물 1:6 통상)" },
+  F0749: { base: /^누룽지$/, ratio: 6, basis: "ratio:죽 누룽지 무게의 6배(쌀:물 1:6 통상)" },
+  F0661: { base: /^보리$/, ratio: 5, basis: "source_step:원문 보리의 5배 물" },
+  F0406: { base: /^쌀$/, ratio: 1.4, basis: RICE },
+  F1065: { base: /^쌀$/, ratio: 1.4, basis: RICE },
+  F0216: { base: /^쌀$/, ratio: 1, basis: "source_step:원문 쌀과 동량의 물" },
+  F0125: { base: /^(?:현미|찹쌀)$/, ratio: 1.5, basis: RICE },
+  F0478: { base: /^밀가루$/, ratio: 0.55, basis: "ratio:만두피 반죽 밀가루 무게의 0.55배(2:1 통상)" },
+  F0794: { base: /^밀가루$/, ratio: 0.55, basis: "ratio:만두피 반죽 밀가루 무게의 0.55배(2:1 통상)" },
+  F3003: { base: /^찹쌀가루$/, ratio: 0.9, basis: "ratio:부침·튀김 반죽 찹쌀가루 무게 기준" },
+  F2958: { base: /^계란$/, ratio: 1 / 3, basis: "ratio:달걀말이 육수 달걀 무게의 1/3(다시마키 통상 배합)" },
+  // Sauce water only sets thickness (like F3572 etc.); steaming, dipping and a second curry row are not eaten.
+  F2955: "name", F0891: "name", F2959: "name", M00008: "drop", F0245: "drop", F3267: "drop",
+};
+
 const unresolvedReasons = {
   "F0038/표고버섯 기둥": "원문에서 육수에 쓴 표고버섯 기둥을 건지는 단계이며 별도 중량 없음",
   "F0078/레시틴가루": "원문 0.5에 계량 단위 없음",
@@ -510,7 +533,26 @@ for (const combo of [...seed, ...mafra, ...foodsafety]) {
     const key = ingredientKey(row.name);
     // To-taste seasonings keep no amount: the list shows the name, the steps say how much.
     if (toTaste.has(key)) continue;
-    const decision = ROW_DECISIONS[`${id}/${row.name}`];
+    const waterDecision = waterLike.test(key) || key === "생수" ? WATER_DECISIONS[id] : undefined;
+    if (waterDecision?.base) {
+      let total = 0;
+      for (const [at, other] of rows.entries()) {
+        if (!waterDecision.base.test(other.name.replace(/\s/g, ""))) continue;
+        const amount = baseAmount(other, result.amounts[id]?.[at]?.amount);
+        if (amount?.fixed && amount.unit === "g") total += amount.fixed.max * waterDecision.ratio;
+      }
+      if (total) {
+        const value = Math.max(5, Math.round(total / 5) * 5);
+        (result.amounts[id] ??= {})[index] = {
+          name: row.name, servings, amount: { unit: "ml", fixed: { min: value, max: value } },
+          amount_basis: waterDecision.basis,
+        };
+        changes.push([combo.name, row.name, `${value}ml`, waterDecision.basis]);
+        continue;
+      }
+    }
+    const decision = typeof waterDecision === "string" && waterDecision !== "median"
+      ? waterDecision : ROW_DECISIONS[`${id}/${row.name}`];
     if (decision === "name") continue;
     if (decision === "drop") {
       (result.drops[id] ??= []).push(index);
@@ -544,7 +586,8 @@ for (const combo of [...seed, ...mafra, ...foodsafety]) {
     // #517 review: water's use differs by dish. A median stands in only for broth (poured in
     // and boiled or braised, not batter/sauce/rice water); plain water the steps use only to
     // blanch, soak or rinse is dropped; anything else holds the menu.
-    if (waterLike.test(key) && /^(?:cooking_type|all|few_records)_median/.test(basis)) {
+    if (waterLike.test(key) && waterDecision !== "median"
+      && /^(?:cooking_type|all|few_records)_median/.test(basis)) {
       const text = steps.map((step) => step.text).join(" ");
       const uses = text.split(/[.!?]/).filter(
         (sentence) => /(?<!소금)(?<!해)(?<!핏)(?<!나)(?<!계란)(?<!달걀)(?<!김치\s*국)물(?![기엿총밤])/.test(sentence)
