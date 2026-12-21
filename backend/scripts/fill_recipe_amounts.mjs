@@ -358,31 +358,109 @@ const WATER_RATIOS = [
     base: /^(?:밀가루|중력분|강력분)$/, ratio: (name, volume) => volume ? null : 0.55,
   },
   {
-    use: "부침·튀김 반죽", cue: /반죽|튀김옷|부침/,
+    use: "부침·튀김 반죽", cue: /반죽|튀김옷|부침|믹서에\s*간/,
     base: /^(?:밀가루|중력분|박력분|부침가루|튀김가루|찹쌀가루|쌀가루|메밀가루)$/,
     ratio: (name, volume) => volume ? 1 : 0.9,
   },
 ];
 
-function ratioWater(rows, sentences) {
-  // Every remaining water sentence must be the same one use, or the row stays unresolved.
-  const kinds = new Set(sentences.map((s) => WATER_RATIOS.find((kind) => kind.cue.test(s))));
-  if (kinds.size !== 1) return null;
-  const [kind] = kinds;
-  if (!kind) return null;
-  const bases = rows.filter((row) => kind.base.test(row.name.replace(/\s/g, "")));
-  if (!bases.length || bases.some((row) => !row.amount.fixed)) return null;
-  const volume = bases.every((row) => row.amount.unit in VOLUME_ML);
-  if (!volume && !bases.every((row) => row.amount.unit === "g")) return null;
-  let total = 0;
-  for (const row of bases) {
-    const ratio = kind.ratio(row.name.replace(/\s/g, ""), volume);
-    if (ratio == null) return null;
-    total += row.amount.fixed.max * (volume ? VOLUME_ML[row.amount.unit] : 1) * ratio;
-  }
-  const names = bases.map((row) => row.name).join("·");
-  return [total, `ratio:${kind.use} ${names} ${volume ? "부피" : "무게"} 기준`, "ml"];
+const POWDER_PASTE = {
+  // 겨자·카레가루는 같은 양의 물에 개는 것이 통상 비율이다.
+  use: "가루 개기", cue: /개어|개서|갠다|(?:겨자|카레)가루.{0,12}물/,
+  base: /^(?:겨자가루|연겨자가루|카레가루)$/, ratio: () => 1,
+};
+const VINEGAR_MIX = {
+  // 단촛물·초절이 물은 식초와 같은 양(식초:설탕:물 1:1:1)이 통상 비율이다.
+  use: "단촛물", cue: /단촛물|초절이|식초.{0,6}물.{0,12}(?:섞|만들)|물.{0,6}식초.{0,12}(?:섞|만들)/,
+  base: /^(?:식초|현미식초|사과식초|양조식초)$/, ratio: () => 1,
+};
+const KINDS = [...WATER_RATIOS.slice(0, 2), POWDER_PASTE, VINEGAR_MIX, ...WATER_RATIOS.slice(2)];
+
+function baseAmount(row, filled) {
+  // A base the same menu filled from an estimate counts too (the water stays an estimate).
+  return row.amount.fixed ? row.amount : filled ?? null;
 }
+
+function statedRatio(rows, filledRows, sentence) {
+  // "물과 저염간장을 2:1 비율로": the step itself gives water's share of a measured partner.
+  const match = sentence.match(/([가-힣\s,]+?)(?:을|를)\s*(\d+(?:\s*:\s*\d+)+)\s*(?:의\s*)?비율/);
+  if (!match) return null;
+  const names = match[1].replace(/^.*(?:에|에서|는|은)\s+/, "").trim().split(/\s*,\s*|(?<=[가-힣])(?:와|과)\s+/).map((n) => n.replace(/\s/g, ""));
+  const parts = match[2].split(":").map(Number);
+  if (names.length !== parts.length) return null;
+  const waterAt = names.indexOf("물");
+  if (waterAt < 0) return null;
+  for (const [k, name] of names.entries()) {
+    if (k === waterAt) continue;
+    const at = rows.findIndex((row) => row.name.replace(/\s/g, "") === name);
+    const amount = at >= 0 ? baseAmount(rows[at], filledRows?.[at]?.amount) : null;
+    if (!amount?.fixed) continue;
+    const ml = amount.unit in VOLUME_ML ? amount.fixed.max * VOLUME_ML[amount.unit]
+      : amount.unit === "g" ? amount.fixed.max : null;
+    if (ml != null) return [ml * parts[waterAt] / parts[k], `조리 단계 비율 ${match[2].replace(/\s/g, "")} (${rows[at].name})`];
+  }
+  return null;
+}
+
+function ratioWater(rows, sentences, filledRows) {
+  // Each remaining water sentence must be a known use; the row covers their sum.
+  if (!sentences.length) return null;
+  let total = 0;
+  const notes = [];
+  for (const sentence of sentences) {
+    const stated = statedRatio(rows, filledRows, sentence);
+    if (stated) {
+      total += stated[0];
+      notes.push(stated[1]);
+      continue;
+    }
+    const kind = KINDS.find((candidate) => candidate.cue.test(sentence));
+    if (!kind) return null;
+    if (notes.some((note) => note.startsWith(kind.use))) continue;  // one use, several sentences
+    const bases = rows.map((row, at) => [row, baseAmount(row, filledRows?.[at]?.amount)])
+      .filter(([row]) => kind.base.test(row.name.replace(/\s/g, "")));
+    if (!bases.length || bases.some(([, amount]) => !amount?.fixed)) return null;
+    const volume = bases.every(([, amount]) => amount.unit in VOLUME_ML);
+    if (!volume && !bases.every(([, amount]) => amount.unit === "g")) return null;
+    for (const [row, amount] of bases) {
+      const ratio = kind.ratio(row.name.replace(/\s/g, ""), volume);
+      if (ratio == null) return null;
+      total += amount.fixed.max * (volume ? VOLUME_ML[amount.unit] : 1) * ratio;
+    }
+    notes.push(`${kind.use} ${bases.map(([row]) => row.name).join("·")} ${volume ? "부피" : "무게"} 기준`);
+  }
+  return [total, `ratio:${notes.join(", ")}`, "ml"];
+}
+
+// #517: rows the public recipe leaves unmeasured, decided one by one.
+// "name": shown by name only, like 소금·후추 (seasoning, garnish, a dip the eater picks, optional fruit).
+// "drop": not part of the dish (a soaking brine; a second row of an ingredient the menu already measures).
+// {per_serving}: the main fish/shellfish/bean of the dish, at the 1인1회 분량 of 보건복지부
+// 「2020 한국인 영양소 섭취기준」 (생선 70g, 조개류 80g, 대두 20g).
+const KDRI = "serving_size:2020 한국인 영양소 섭취기준 1인1회 분량";
+const ROW_DECISIONS = {
+  "M00337/청정원맛선생": "name", "F0849/이탈리안 시즈닝": "name", "F0979/케이엔페퍼": "name",
+  "F0993/팔각": "name", "F0788/다진 타임": "name", "F0919/다진 타임": "name",
+  "F0078/레시틴가루": "name", "F0795/베이킹 파우더": "name", "F0795/체리": "name",
+  "F0795/청포도": "name", "F0915/자두": "name", "F0940/된장소스": "name", "F0940/참깨소스": "name",
+  "F0805/래디쉬": "name", "F0808/래디쉬": "name", "F0888/래디쉬": "name", "F0819/유자": "name",
+  "F0750/깍두기": "name", "F0859/소고기육수": "name", "F3207/파프리카 피클": "name",
+  "F3363/식용유": "name",  // deep-frying oil; the batter's 5g row stays measured
+  "F0494/소금물": "drop", "M00074/다진마늘": "drop", "M00074/다진파": "drop",
+  "F0876/금태": { per_serving: 70, unit: "g", basis: `${KDRI} 생선 70g` },
+  "F0878/꽁치": { per_serving: 70, unit: "g", basis: `${KDRI} 생선 70g` },
+  "F0886/조갯살": { per_serving: 80, unit: "g", basis: `${KDRI} 조개류 80g` },
+  "F0832/대두": { per_serving: 20, unit: "g", basis: `${KDRI} 대두 20g` },
+  "F0442/삼색분말": { total: 30, unit: "g", basis: "source_step:원문 삼색 가루 각 10g" },
+  // Water in a few-gram sauce only sets its thickness, like seasoning to taste.
+  "F3572/물": "name", "F0631/물": "name", "F3081/물": "name", "F0656/물": "name", "F0618/물": "name",
+  "F0941/물": "drop",  // blanching water; the 물전분 has its own measured row
+  // 조림장 물:간장 2:1 as stated in 식약처 F3080 구기자모듬장조림 (간장 2g → 4ml).
+  "F0836/물": { total: 4, unit: "ml", basis: "ratio:조림장 물:간장 2:1 (F3080 구기자모듬장조림 조리 단계)" },
+  "F3099/물": { total: 4, unit: "ml", basis: "ratio:조림장 물:간장 2:1 (F3080 구기자모듬장조림 조리 단계)" },
+  // 익반죽: 쌀가루 무게의 약 0.3배 끓는 물 (멥쌀가루 180g).
+  "F3768/물": { total: 55, unit: "ml", basis: "ratio:익반죽 멥쌀가루 무게의 0.3배" },
+};
 
 const unresolvedReasons = {
   "F0038/표고버섯 기둥": "원문에서 육수에 쓴 표고버섯 기둥을 건지는 단계이며 별도 중량 없음",
@@ -432,6 +510,21 @@ for (const combo of [...seed, ...mafra, ...foodsafety]) {
     const key = ingredientKey(row.name);
     // To-taste seasonings keep no amount: the list shows the name, the steps say how much.
     if (toTaste.has(key)) continue;
+    const decision = ROW_DECISIONS[`${id}/${row.name}`];
+    if (decision === "name") continue;
+    if (decision === "drop") {
+      (result.drops[id] ??= []).push(index);
+      continue;
+    }
+    if (decision) {
+      const value = decision.total ?? decision.per_serving * servings;
+      (result.amounts[id] ??= {})[index] = {
+        name: row.name, servings, amount: { unit: decision.unit, fixed: { min: value, max: value } },
+        amount_basis: decision.basis,
+      };
+      changes.push([combo.name, row.name, `${value}${decision.unit}`, decision.basis]);
+      continue;
+    }
     const allowDirect = rows.filter((other) => ingredientKey(other.name) === key).length === 1;
     const found = evidence(combo, row.name, steps, servings, allowDirect)
       ?? additionalEvidence(combo, row.name, servings)
@@ -454,16 +547,18 @@ for (const combo of [...seed, ...mafra, ...foodsafety]) {
     if (waterLike.test(key) && /^(?:cooking_type|all|few_records)_median/.test(basis)) {
       const text = steps.map((step) => step.text).join(" ");
       const uses = text.split(/[.!?]/).filter(
-        (sentence) => /(?<!소금)(?<!해)(?<!핏)(?<!나)물(?![기엿총])/.test(sentence),
+        (sentence) => /(?<!소금)(?<!해)(?<!핏)(?<!나)(?<!계란)(?<!달걀)(?<!김치\s*국)물(?![기엿총밤])/.test(sentence)
+          || (key !== "물" && sentence.replace(/\s/g, "").includes(key)),
       );
-      const discarded = (s) => /데치|데쳐|데친|삶|불리|불려|불린|헹|씻|해감|담가|담근/.test(s) && !/육수|국물/.test(s);
+      const discarded = (s) => /데치|데쳐|데친|삶|불리|불려|불린|부린|헹|씻|해감|담가|담갔|담근|담그|담궈|담군|담구|얼음물|끓는\s*물에|물에\s*절|깔고|김이\s*오른|찜통/.test(s) && !/육수|국물/.test(s);
       // Water made into batter, dressing, a sauce or rice water (not 후춧가루·양념한 고기).
       // "반죽을 (얇게) 뜯어 넣는다" adds dough to broth; the water is still the broth.
       const mixed = (s) => /반죽(?!을\s*(?:얇게\s*)?(?:뜯|떼))|단촛물|드레싱|밥을\s*짓|밥물|취사|소스를\s*만|양념장을\s*만|식초와\s*물|물과\s*식초/.test(s);
       const plain = /^(?:물|끓는물|냉수|온수|미지근한물|찬물|생수)$/.test(key);
       // The steps decide; the dish type only when no step mentions water (types are noisy).
       const brothStep = uses.some(
-        (s) => !discarded(s) && !mixed(s) && /붓|부어|넣|부은|붓는/.test(s) && /끓|졸|조리|조린|조려|익히|우려|국물|육수/.test(s),
+        (s) => !discarded(s) && !mixed(s) && ((/붓|부어|넣|부은|붓는/.test(s)
+          && /조리|조린|조려|익히|국물|육수|자작/.test(s)) || /끓|졸|우려|우린|다시물|국물을\s*만들/.test(s)),
       );
       const soupType = ["국", "찌개"].includes(combo.cooking_type) && !uses.every(discarded);
       const broth = brothStep || (soupType && !uses.some(mixed));
@@ -472,7 +567,8 @@ for (const combo of [...seed, ...mafra, ...foodsafety]) {
       let ratioUses = uses.filter((s) => rice.test(s)
         || (!discarded(s) && !/끓는\s*물에/.test(s) && !/국물\s*없이/.test(s)));
       if (!ratioUses.length) ratioUses = text.split(/[.!?]/).filter((s) => rice.test(s));
-      const ratioFound = !broth && plain ? ratioWater(rows, ratioUses) : null;
+      const ratioFound = !broth
+        ? ratioWater(rows, ratioUses, result.amounts[id]) : null;
       if (ratioFound) {
         const [total, ratioBasis] = ratioFound;
         const rounded = Math.max(5, Math.round(total / 5) * 5);
@@ -484,7 +580,7 @@ for (const combo of [...seed, ...mafra, ...foodsafety]) {
         continue;
       }
       if (!broth) {
-        if (plain && uses.length && uses.every(discarded) && !uses.some(mixed)) {
+        if ((plain || key === "쌀뜨물") && uses.length && uses.every(discarded) && !uses.some(mixed)) {
           (result.drops[id] ??= []).push(index);
         } else {
           result.unresolved.push({
