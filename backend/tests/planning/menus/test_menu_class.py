@@ -251,8 +251,34 @@ def test_shipped_menus_with_an_unweighed_protein_use_the_ai_pick():
             and r["ingredient_id"] not in facts["stock_only_ids"]
             for r in combo["ingredients"]
         )
-        if unweighed:
-            assert facts["main_ingredient_basis"] == "ai_estimate", combo["combo_id"]
+        if unweighed:  # or the protein the dish is named after (삼치튀김)
+            assert facts["main_ingredient_basis"] in ("ai_estimate", "name"), combo["combo_id"]
+
+
+@pytest.mark.parametrize(
+    ("menu_id", "main"),
+    [
+        ("F2969", "삼치"),  # 삼치튀김, 타르타르소스: not the heavier 계란
+        ("F0259", "아귀"),  # 아귀나가사키조림: not 새우
+        ("F0518", "소고기"),  # 삼색소고기만두: not 달걀
+        ("F0448", "홍합"),  # 홍합죽: not 쌀
+        ("M00452", "새우"),  # 새우죽: not 쌀
+        ("F0255", "동태포"),  # 검은콩피시볼조림: a whole bean is not the dish
+        ("F1067", "밥"),  # 양배추롤&참치두부쌈장: 참치·두부 are in the sauce
+        ("F0018", "새송이버섯"),  # 버섯 두유 소스 볶음: 두유 is the sauce
+        ("F0247", "다진 쇠고기"),  # 쇠고기표고찜: "다진" is the cut, not the 달걀
+        ("F0798", "다진 쇠고기"),  # 쇠고기와 검은콩 요리: not the 토마토 side dish
+    ],
+)
+def test_the_protein_a_dish_is_named_after_is_its_main_ingredient(menu_id, main):
+    catalog = catalog_module.load_catalog(include_imported=True)
+    combo = catalog.get(menu_id, catalog.latest_version(menu_id))
+    row = next(
+        r
+        for r in combo["ingredients"]
+        if r["ingredient_id"] == combo["menu_class"]["main_ingredient_id"]
+    )
+    assert row["name"] == main
 
 
 def _check(check_kind, status="confirmed", **over):
@@ -437,3 +463,9 @@ def test_a_whole_bean_salad_is_a_side_but_tofu_salad_stays_main():
     combo, record = _combo("물파래콩전", "반찬", [("chickpea", 50)])
     combo["ingredients"][0]["name"] = "노란콩"
     assert menu_class.classify(combo, record, kinds)["course"] == "main"
+
+
+def test_a_pickled_side_stays_a_side_even_when_named_after_a_protein():
+    catalog = catalog_module.load_catalog(include_imported=True)
+    combo = catalog.get("F2961", catalog.latest_version("F2961"))  # 유부초절임
+    assert combo["menu_class"]["course"] == "side"

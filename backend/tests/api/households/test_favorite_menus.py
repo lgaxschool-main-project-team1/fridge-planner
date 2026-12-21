@@ -40,6 +40,48 @@ def test_initial_favorites_visible_to_member(favorites_api, monkeypatch):
     read.assert_called_once_with(None, hid)
 
 
+def test_saved_names_only_describe_this_households_saved_ids(favorites_api, monkeypatch):
+    client, hid, _ = favorites_api
+    monkeypatch.setattr(favorite_menus, "read_favorite_menus", lambda *_: (4, ["old", "gone"]))
+    monkeypatch.setattr(
+        favorite_menus, "_catalog_names", lambda: {"old": "새우볶음", "other": "두부조림"}
+    )
+    path = f"/v1/households/{hid}/favorite-menus"
+    assert client.get(path).json() == {"version": 4, "menu_ids": ["old", "gone"]}
+    response = client.get(path, params={"include_names": True})
+    assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-store"
+    assert response.json() == {
+        "version": 4,
+        "menu_ids": ["old", "gone"],
+        "menu_names": {"old": "새우볶음"},
+    }
+    assert (
+        client.get(
+            f"/v1/households/{uuid4()}/favorite-menus", params={"include_names": True}
+        ).status_code
+        == 404
+    )
+
+
+def test_unavailable_error_identifies_only_rejected_input_positions(favorites_api, monkeypatch):
+    client, hid, _ = favorites_api
+    monkeypatch.setattr(favorite_menus, "_reviewed_menu_ids", lambda: frozenset({"ok"}))
+    save = Mock()
+    monkeypatch.setattr(favorite_menus, "replace_favorite_menus", save)
+    response = client.put(
+        f"/v1/households/{hid}/favorite-menus",
+        json={"expected_version": 0, "menu_ids": ["ok", "gone", "held"]},
+    )
+    assert response.status_code == 422
+    assert response.headers["Cache-Control"] == "no-store"
+    assert response.json()["error"]["fields"] == [
+        {"loc": ["body", "menu_ids", 1], "type": "favorite_menu_unavailable"},
+        {"loc": ["body", "menu_ids", 2], "type": "favorite_menu_unavailable"},
+    ]
+    save.assert_not_called()
+
+
 def test_favorite_write_validates_catalog_and_input(favorites_api, monkeypatch):
     client, hid, uid = favorites_api
     save = Mock(return_value=(1, ["F3065"]))
@@ -96,6 +138,9 @@ def test_a_hidden_menu_stays_a_favorite_but_is_not_added(favorites_api, monkeypa
     added = put(["F3065", hidden])
     assert added.status_code == 422
     assert added.json()["error"]["code"] == "FAVORITE_MENU_UNAVAILABLE"
+    assert added.json()["error"]["fields"] == [
+        {"loc": ["body", "menu_ids", 1], "type": "favorite_menu_unavailable"}
+    ]
     connection.commit.assert_not_called()
 
     saved = [hidden]

@@ -12,7 +12,10 @@ class RecipeGuideStep {
   /// 식약처 등 국내 자료의 익힘 기준 문장
   final List<String> cues;
 
-  String get spokenText => label == null ? text : '$label. $text';
+  String get spokenText => [
+        label == null ? text : '$label. $text',
+        ...cues,
+      ].join('\n');
 }
 
 /// 서버가 제공한 조리 문장만 순서대로 사용한다. 처음 요리하는 사람용 안내(`steps.guide`)가 있으면 그 문장을 쓴다.
@@ -78,7 +81,7 @@ class RecipeGuide {
           cues: [
             if (entry['cues'] case final List cues)
               for (final cue in cues)
-                if (cue is String) cue,
+                if (cue is String && cue.trim().isNotEmpty) cue.trim(),
           ],
           terms: [
             if (entry['terms'] case final List terms)

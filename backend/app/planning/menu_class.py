@@ -91,7 +91,7 @@ KIND_GROUPS = {
 }
 PROTEIN_GROUPS = frozenset({"고기", "해산물", "달걀·두부"})
 NOT_MAIN_KINDS = frozenset({"양념·기름", "물·육수"})
-KEEP = re.compile(r"장조림|자반|장아찌|젓갈|멸치.*볶음|진미채|부각|무말랭이")
+KEEP = re.compile(r"장조림|자반|장아찌|절임|젓갈|멸치.*볶음|진미채|부각|무말랭이")
 # 매실장아찌와 과메기구이 is 과메기구이: KEEP reads only the dish after "와 "·"곁들인 ".
 SIDE_PART = re.compile(r"와 |곁들인 ")
 # Cooking liquids, like 물·육수: 오렌지주스 200 g is not the main of 닭가슴살 스테이크.
@@ -175,10 +175,12 @@ def main_ingredient(
         elif "fixed" in row["amount"] or KIND_GROUPS.get(kinds.get(iid)) in PROTEIN_GROUPS:
             unweighed = True
     rows = rows or liquids  # a liquid only when nothing else is weighed (감자냉채)
+    named = _named_protein(combo, kinds)
     if (unweighed or not rows) and record.get("main_ingredient_id"):
-        return record["main_ingredient_id"], "ai_estimate"
+        main = record["main_ingredient_id"]
+        return (named, "name") if named and not _in_name(combo, main) else (main, "ai_estimate")
     if not rows:
-        return None, "none"
+        return (named, "name") if named else (None, "none")
     totals: dict[str, float] = {}
     for weight, iid in rows:
         if KIND_GROUPS.get(kinds.get(iid)) in PROTEIN_GROUPS:
@@ -190,7 +192,47 @@ def main_ingredient(
     top = next(iid for sc, iid in scored if sc == best)
     kind = kinds.get(top)
     same = [(w, iid) for w, iid in rows if kind in totals and kinds.get(iid) == kind]
-    return (max(same, key=lambda r: r[0])[1] if same else top), "weight"
+    main = max(same, key=lambda r: r[0])[1] if same else top
+    return (named, "name") if named and not _in_name(combo, main) else (main, "weight")
+
+
+def _squash(text: str) -> str:
+    return "".join(text.split())
+
+
+# How a recipe row names the food it cuts, not a different food: "다진 쇠고기" is the
+# 쇠고기 of 쇠고기표고찜, and 소고기·쇠고기 are one word (표준국어대사전 복수 표준어).
+_CUT_PREFIX = re.compile(r"^(다진|갈은|곱게다진)")
+
+
+def _food_word(text: str) -> str:
+    return _CUT_PREFIX.sub("", _squash(text)).replace("쇠고기", "소고기")
+
+
+def _in_name(combo: dict[str, Any], iid: str) -> bool:
+    row = next((r for r in combo["ingredients"] if r["ingredient_id"] == iid), None)
+    return bool(row) and _food_word(row["name"]) in _food_word(combo["name"])
+
+
+def _named_protein(combo: dict[str, Any], kinds: dict[str, str]) -> str | None:
+    """The protein the dish is named after, earliest in the name (삼치튀김 → 삼치, not
+    the heavier 계란 of its batter and sauce). Korean dish names are 주재료 + 조리법
+    (한식 메뉴 외국어 표기 길라잡이, 한식재단·문화체육관광부 2014). A protein only in a
+    sauce (참치두부쌈장, 두유소스), a cooking liquid or a whole bean does not count."""
+    full, found = _food_word(combo["name"]), []
+    for row in combo["ingredients"]:
+        iid, name = row["ingredient_id"], _food_word(row["name"])
+        if (
+            KIND_GROUPS.get(kinds.get(iid)) not in PROTEIN_GROUPS
+            or row["name"] in LIQUIDS
+            or name == "두유"
+            or name not in full
+            or _is_whole_bean(combo, iid, kinds)
+            or re.search(re.escape(name) + r"[가-힣]{0,4}(소스|드레싱|쌈장)", full)
+        ):
+            continue
+        found.append((full.index(name), iid))
+    return min(found)[1] if found else None
 
 
 def _is_whole_bean(combo: dict[str, Any], iid: str | None, kinds: dict[str, str]) -> bool:

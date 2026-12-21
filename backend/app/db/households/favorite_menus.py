@@ -16,6 +16,10 @@ class FavoriteMenuVersionConflict(Exception):
 class FavoriteMenuHidden(Exception):
     """A menu taken off the list can stay a favorite but not become one."""
 
+    def __init__(self, menu_ids: Collection[str] = ()):
+        super().__init__("A hidden menu cannot be newly selected")
+        self.menu_ids = tuple(menu_ids)
+
 
 def read_favorite_menus(connection: Connection, household_id: str) -> tuple[int, list[str]]:
     with closing(connection.cursor()) as cursor:
@@ -57,8 +61,9 @@ def replace_favorite_menus(
             version, current = read_favorite_menus(connection, household_id)
             if version != expected_version:
                 raise FavoriteMenuVersionConflict
-            if set(menu_ids).intersection(hidden_ids) - set(current):
-                raise FavoriteMenuHidden
+            blocked = set(menu_ids).intersection(hidden_ids) - set(current)
+            if blocked:
+                raise FavoriteMenuHidden(blocked)
             if current != menu_ids:
                 version += 1
                 cursor.execute(

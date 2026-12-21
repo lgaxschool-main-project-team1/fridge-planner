@@ -197,6 +197,8 @@ A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `approve_substi
 - 상세의 `steps`는 검수된 최신 레시피 버전의 조리 단계다. `common`, `adult`, `child`는 각각 `{no, text}` 목록이고, 분리 안내가 있으면 `split: {after_step, instruction}`을 준다. 단계가 없는 구간은 빈 목록이다. 공통 단계 뒤의 어른·아이 마무리는 각 대상별로 표시한다. 실제 조리 확인 여부는 기존 `cooking_confirmed`로 구분한다. 상세 조회는 A4 후보·대기를 변경하지 않는다. `steps.guide`는 요리를 처음 하는 사람용 안내이고 없으면 `null`이다. `{tools[], before_start[], steps: {common|adult|child: [{no, title, text, cues[], terms[{word, text}]}]}, tip, rewritten, method, sources[{name, url}]}`이며, 원래 `text`는 바꾸지 않는다. `text`는 원문 단계를 AI가 쉬운 문장으로 다시 쓴 것으로 숫자·불 세기·재료·도구가 원문과 같은지 규칙 검사를 통과한 경우에만 들어가고, 아니면 원문이 들어간다(`rewritten: false`, `title: null`). `cues`(익힘 신호)·`terms`(용어 뜻)·`before_start`(손 씻기 등)는 식약처·정책브리핑·식품안전나라 DB·표준국어대사전 문장만 쓰며 출처는 `sources`에 한 번 적는다. 사람 검수 전이다(`method`). 앱과 단계 음성은 `guide`가 있으면 그 `text`를 쓰고, `title`·`cues`·`terms`·`tip`도 화면에 보여 준다.
 - 읽기 전용 상세 조회에서 `version`을 생략하면 같은 가구 조건을 통과하는 최신 검수 버전을 반환한다. 앱은 목록 카드 버전이 바뀐 경우 목록을 갱신하고 해당 메뉴 상세를 최신 버전으로 다시 조회한다. 가족 확인 저장에는 계속 명시적인 버전이 필요하다.
 
+- 단계 음성 `GET /households/{hid}/menus/{menu_id}/steps/{step}/voice?version=…`는 표시 중인 단계 문장 뒤에 같은 단계의 `cues`를 이어서 읽는다. 단계 번호와 아이 몫 분리 순서는 유지한다. 성공 응답은 실제 읽는 문장의 SHA-256을 `X-Recipe-Voice-Sentence-Sha256` 헤더로 제공한다. 앱은 익힘 기준이 있는 단계의 문장 해시를 확인하고, 이전 서버이거나 문장이 다르면 기기 음성으로 읽으며 기존 단계 음성 캐시를 재사용하지 않는다.
+
 #### 가족별 확인 저장
 
 - `PUT /households/{hid}/menus/{menu_id}/confirmation`은 UUID `Idempotency-Key`와 본문 `menu_version`, `expected_profile_version`, `expected_version`, `product_answers[]`를 받는다. `expected_version`은 해당 가구·메뉴 확인 기록 버전이며 최초에는 0이다. `product_answers[]`의 각 항목은 `ingredient_id`, `product_id`, `label_hash`와 상세가 요청한 코드별 `observations[]: {code, declared}`를 받는다. `declared`는 불리언이다. 요청된 코드를 재료별로 정확히 한 번씩 답한다. 제품 확인 항목이 없는 경우 빈 배열을 보낸다. 현재 운영 제품 근거가 연결되기 전에는 제품별 답변을 수락하지 않는다.
@@ -207,7 +209,9 @@ A의 확인 종류 제안은 `choose_menu`, `choose_substitute`, `approve_substi
 #### 단골과 그래프 A 연결
 
 - 활성 구성원의 `GET .../favorite-menus`는 정해 둔 순서의 `menu_ids`와 `version`을 조회한다. 최초 값은 `{"menu_ids":[],"version":0}`이다. 부모의 `PUT`은 `expected_version`과 중복 없는 `menu_ids`(최대 20개)로 목록을 교체한다. 빈 배열은 저장된 목록을 모두 비운다. 화면에서 건너뛰면 저장 요청 없이 진행한다.
+- `GET .../favorite-menus?include_names=true`는 현재 저장된 ID의 이름만 `menu_names: {메뉴ID: 이름}`으로 추가한다(#373). 조건 변경·목록 숨김 이후에도 삭제할 단골을 이름으로 구분하기 위한 표시 정보이며, 현재 메뉴 후보·상세·추천 안전 필터는 우회하지 않는다. 카탈로그에서 사라진 ID는 이름 사전에 없을 수 있다. 쿼리를 생략하면 기존 응답을 유지한다. 앱은 이름이 없는 구 서버에서도 저장 항목을 구별할 수 있는 대체 문구와 현재 추천 목록에 없다는 안내를 표시한다.
 - `PUT`은 최신 팀 검수 메뉴 ID만 받는다. 검수 메뉴가 아닌 ID는 `422 FAVORITE_MENU_UNAVAILABLE`이다. 목록에서 뺀 메뉴(`display_fixes.HIDDEN`)는 이미 단골이면 유지·삭제할 수 있고, 새로 등록하면 같은 `422`다. 버전 불일치는 `409 VERSION_CONFLICT`다. 현재 버전에서 목록과 순서가 같으면 버전을 유지한다. 조회·저장에 `Cache-Control: no-store`가 적용된다. 단골은 목록에서 표시되며 그래프 A의 기존 선호 입력으로 전달된다. 가족 확인과 최신 추천·알레르기 검사 규칙은 별도로 적용한다.
+- `FAVORITE_MENU_UNAVAILABLE`의 `error.fields[]`는 거절한 입력 위치를 `loc: ["body", "menu_ids", 인덱스]`, `type: "favorite_menu_unavailable"`로 제공한다. 앱은 해당 메뉴를 표시하고 제거 전 저장을 막는다. 위치 정보가 없는 구 서버에서는 선택 수정 후 재시도하도록 안내하며 동일 선택의 반복 전송을 막는다. 422 재조회 중 다른 부모가 버전을 바꿨으면 최신 단골로 되돌리고, 자동 재저장은 하지 않는다.
 - '추천 메뉴에 담기'는 가족 확인 결과를 다음 추천에 적용하는 흐름이다. '오늘 이걸로 만들기'로 별도 메뉴를 시작하는 경로와 기존 대기 작업의 종료·교체 규칙은 R2 그래프 계약이 필요하다. 현재 `choose_menu`는 그 작업이 제시한 `candidate_id`만 선택한다.
 - #247의 `refresh: true`·`restore_initial: true`는 R2의 대기·소진 계약을 연결한 뒤 엔드포인트에 추가한다. 공개 값은 `pending_input.refresh_exhausted`이며 `menu_round`는 원장·체크포인트에서만 쓴다. 새로고침은 기존 요청 버전·멱등성·부모 권한을 따르고, 복원은 최신 자격 검사 뒤 최초 후보를 표시한다. 복원이 구현되기 전에는 앱의 재료 확인 화면 '다른 메뉴 고르기'가 새 작업을 시작해 후보 목록을 다시 받는다. 이전 작업은 대기로 남았다가 기한에 만료된다(R5 승인 2026-12-14, #399).
 

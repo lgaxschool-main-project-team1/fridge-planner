@@ -64,6 +64,43 @@ def test_face_rejection_never_reserves_or_uploads(client, monkeypatch):
     s3_client.assert_not_called()
 
 
+@pytest.mark.parametrize(
+    ("image_type", "accepted"), [("fridge", True), ("plate_after", False), ("meal_schedule", False)]
+)
+def test_only_fridge_photos_use_the_fridge_face_threshold(
+    client, monkeypatch, image_type, accepted
+):
+    # Sliced pork scored 0.66 on YuNet: a fridge photo passes, a plate photo stays strict.
+    image_id = str(uuid4())
+    reserve = Mock(return_value=ImageUploadReservation(image_id, "uploading", "fixture/original"))
+    s3 = Mock()
+    monkeypatch.setattr(household_images, "reserve_image_upload", reserve)
+    monkeypatch.setattr(household_images, "mark_image_stored", Mock(return_value=True))
+    monkeypatch.setattr(household_images, "_s3_client", lambda: s3)
+
+    response = client.post(
+        f"/v1/households/{uuid4()}/images",
+        headers={"Idempotency-Key": str(uuid4())},
+        data={"image_type": image_type},
+        files={
+            "file": (
+                "fridge.jpg",
+                (FIXTURES / "fridge_meat_without_face.jpg").read_bytes(),
+                "image/jpeg",
+            )
+        },
+    )
+
+    if accepted:
+        assert response.status_code == 201
+        s3.put_object.assert_called_once()
+    else:
+        assert response.status_code == 422
+        assert response.json()["error"]["code"] == "FACE_DETECTED"
+        reserve.assert_not_called()
+        s3.put_object.assert_not_called()
+
+
 @pytest.mark.parametrize("image_type", ["meal_schedule", "fridge", "plate_after"])
 def test_bright_original_schedule_uses_document_policy_only(client, monkeypatch, image_type):
     image_id = str(uuid4())

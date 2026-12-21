@@ -235,3 +235,26 @@ def test_stock_never_brings_back_a_filtered_menu(two_menus, mode):
 def test_bad_input_is_refused(two_menus, rows, mode):
     with pytest.raises(ValueError):
         rank(two_menus, rows, stock_mode=mode)
+
+
+def test_a_menu_without_its_main_ingredient_goes_after():
+    """#501 R2: 새우죽 (새우 unknown) won on 2/3 over 불고기 with fewer counted rows."""
+    from app.planning.menu_tools import _stock_order
+
+    def candidate(name, have, unknown):
+        return {
+            "menu_id": name,
+            "family_confirmed": True,
+            "is_new": True,
+            "stock": {"have": have, "unknown": unknown, "missing": []},
+        }
+
+    items = [
+        candidate("shrimp_porridge", ["onion", "carrot"], ["shrimp"]),
+        candidate("bulgogi", ["beef", "onion"], ["pear", "zucchini"]),
+        candidate("rice_dish", ["egg"], ["fs_8ca534dba1"]),  # 쌀 is not its core (달걀 is)
+    ]
+    cores = {"shrimp_porridge": "shrimp", "bulgogi": "beef", "rice_dish": "egg"}
+    order = ids(_stock_order(items, set(), {}, cores=cores))
+    # Without the rule 새우죽 (2/3) would be first; the rice dish stays among the others.
+    assert order[-1] == "shrimp_porridge" and set(order[:2]) == {"bulgogi", "rice_dish"}

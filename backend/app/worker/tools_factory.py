@@ -415,12 +415,27 @@ class MonthlyReportTools(R3MenuTools):
 
 @lru_cache(maxsize=1)
 def _stock_names() -> dict[str, str]:
-    """Seed dictionary only (#352, R5 2026-12-10). Imported ``fs_*`` ingredients have
-    unreviewed allergens and food groups, so a photo never maps to them yet."""
+    """Seed dictionary, searched first for a photo or video name (#352)."""
     # The seed catalog, not the dinner one: with ONEEAT_DINNER_REVIEWED_MENUS=on the
     # dinner catalog adds converted names and a photo name would match several (#375).
     return {
         ingredient_id: item["name"] for ingredient_id, item in load_catalog().ingredients.items()
+    }
+
+
+@lru_cache(maxsize=1)
+def _extra_stock_names() -> dict[str, str]:
+    """Imported ingredients the stock API also accepts (``PUT /stock/{id}``).
+
+    Used only when the seed has no exact match, so a plainly read name such as
+    "마늘" is offered as read. The parent still confirms every row before saving,
+    and allergen checks run on menu ingredients, not on stock rows.
+    """
+    seed = _stock_names()
+    return {
+        ingredient_id: item["name"]
+        for ingredient_id, item in load_catalog(include_imported=True).ingredients.items()
+        if ingredient_id not in seed
     }
 
 
@@ -439,7 +454,7 @@ class StockScanTools:
         return self.photos.list_visible_ingredients(image_id)
 
     def map_scanned_items(self, items: list[dict]) -> dict[str, list[dict]]:
-        return map_scanned_items(items, _stock_names())
+        return map_scanned_items(items, _stock_names(), _extra_stock_names())
 
 
 class StockVideoTools:
@@ -476,7 +491,7 @@ class StockVideoTools:
         self.reader.discard(video_ids)
 
     def map_scanned_items(self, items: list[dict]) -> dict[str, list[dict]]:
-        return map_scanned_items(items, _stock_names())
+        return map_scanned_items(items, _stock_names(), _extra_stock_names())
 
 
 def tools_for_job(job: ClaimedJob) -> Any:

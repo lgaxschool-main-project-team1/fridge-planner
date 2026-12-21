@@ -142,11 +142,15 @@ def test_photo_and_consent_are_checked_again_before_provider_call(
     s3 = Mock()
     s3.get_object.return_value = {"Body": BytesIO(b"fixture")}
     monkeypatch.setattr(fridge, "photo_s3_client", lambda: s3)
-    monkeypatch.setattr(fridge, "inspect_image", Mock(return_value=b"cleaned-jpeg"))
+    inspect = Mock(return_value=b"cleaned-jpeg")
+    monkeypatch.setattr(fridge, "inspect_image", inspect)
     provider = Mock()
     monkeypatch.setattr("app.tools.fridge_vision._response_text", provider)
 
     assert configured.check_photo_quality(image_id)["ok"] is True
+    inspect.assert_called_once_with(
+        b"fixture", face_score_threshold=fridge.FRIDGE_FACE_SCORE_THRESHOLD
+    )
     with pytest.raises(VisionUnavailable, match="consent"):
         configured.recognize_ingredients(image_id, [{"ingredient_id": "egg", "name": "달걀"}])
     assert key.call_count == (1 if consent_revoked else 2)

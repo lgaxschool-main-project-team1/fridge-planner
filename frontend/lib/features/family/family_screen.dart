@@ -14,6 +14,7 @@ import '../lunch/lunch_screen.dart';
 import '../lunch/school_meal_screens.dart';
 import 'allergy_editor.dart';
 import 'docs.dart';
+import 'favorite_menus_screen.dart';
 import '../../app/coach_challenge_picker.dart';
 import '../challenge/challenge_screen.dart' show vegOf;
 import 'member_photo.dart';
@@ -160,8 +161,8 @@ class _FamilyScreenState extends State<FamilyScreen> {
                 () => !m.isDemo && !s.isParent ? showToast('급식 출처는 부모가 정해요') : _openMealSource(context, m)),
             _link('menu', '급식 보기·등록', 'NEIS나 식단표 사진으로 가져와 부모가 확인해요', const Color(0xFFE6F0FA), C.info,
                 () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AppScope(model: m, child: const LunchScreen())))),
-            _link('heart', '우리 집 단골 메뉴', '단골 메뉴 설정 API 준비 중', const Color(0xFFFDE7EF), const Color(0xFFC2185B),
-                () => showToast('단골 메뉴 설정은 준비 중이에요')),
+            _link('heart', '우리 집 단골 메뉴', '자주 해 먹는 저녁 메뉴를 골라 추천에 먼저 보여요', const Color(0xFFFDE7EF), const Color(0xFFC2185B),
+                () => _openFavorites(context, m)),
             _link('fam', '가족 초대', m.isDemo ? '초대 코드로 가족을 초대해요' : '초대 코드를 만들어 가족에게 보내요', C.goodBg2, C.good,
                 () => m.isDemo ? showToast('시연에서는 초대 코드를 만들지 않아요') : _invite(context, m)),
           ]),
@@ -549,6 +550,17 @@ class _FamilyScreenState extends State<FamilyScreen> {
     if (kid == null || !context.mounted) return;
     await Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => AppScope(model: m, child: MealSourceScreen(childId: kid.id, childName: kid.name))));
+  }
+
+  /// 우리 집 단골 메뉴(기획서 10쪽 1번). 저장은 부모만 할 수 있다.
+  void _openFavorites(BuildContext context, AppModel m) {
+    final s = m.session;
+    if (!m.isDemo && (!s.isParent || s.householdId == null)) {
+      showToast('단골 메뉴는 부모가 정해요');
+      return;
+    }
+    final source = m.isDemo ? DemoFavoriteMenus() : LiveFavoriteMenus(s.api, s.householdId!);
+    Navigator.of(context).push(MaterialPageRoute<bool>(builder: (_) => FavoriteMenusScreen(source: source)));
   }
 
   /// 오븐 상태만 읽어 연결을 확인한다. 예열은 오늘 저녁 계획 화면에서 부모가 요청한다.

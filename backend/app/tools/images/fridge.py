@@ -16,6 +16,7 @@ from app.tools.fridge_scan import list_fridge_ingredients
 from app.tools.fridge_vision import recognize_fridge
 from app.tools.images.storage import photo_s3_client
 from app.tools.images.validation import (
+    FRIDGE_FACE_SCORE_THRESHOLD,
     MAX_IMAGE_BYTES,
     ImageInspectionUnavailable,
     ImageRejected,
@@ -67,7 +68,7 @@ class FridgePhotoTools:
             body = photo_s3_client().get_object(Bucket=self.bucket, Key=key)["Body"]
             with closing(body):
                 content = body.read(MAX_IMAGE_BYTES + 1)
-            jpeg = inspect_image(content)
+            jpeg = inspect_image(content, face_score_threshold=FRIDGE_FACE_SCORE_THRESHOLD)
         except ImageRejected as error:
             return {"ok": False, "reason": error.code.lower()}
         except (BotoCoreError, ClientError, OSError, ImageInspectionUnavailable):
