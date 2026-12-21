@@ -91,7 +91,7 @@ KIND_GROUPS = {
 }
 PROTEIN_GROUPS = frozenset({"고기", "해산물", "달걀·두부"})
 NOT_MAIN_KINDS = frozenset({"양념·기름", "물·육수"})
-KEEP = re.compile(r"장조림|자반|장아찌|젓갈|멸치.*볶음|진미채|부각|무말랭이")
+KEEP = re.compile(r"장조림|자반|장아찌|절임|젓갈|멸치.*볶음|진미채|부각|무말랭이")
 # 매실장아찌와 과메기구이 is 과메기구이: KEEP reads only the dish after "와 "·"곁들인 ".
 SIDE_PART = re.compile(r"와 |곁들인 ")
 # Cooking liquids, like 물·육수: 오렌지주스 200 g is not the main of 닭가슴살 스테이크.

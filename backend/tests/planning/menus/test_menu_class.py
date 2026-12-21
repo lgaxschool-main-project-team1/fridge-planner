@@ -461,3 +461,9 @@ def test_a_whole_bean_salad_is_a_side_but_tofu_salad_stays_main():
     combo, record = _combo("물파래콩전", "반찬", [("chickpea", 50)])
     combo["ingredients"][0]["name"] = "노란콩"
     assert menu_class.classify(combo, record, kinds)["course"] == "main"
+
+
+def test_a_pickled_side_stays_a_side_even_when_named_after_a_protein():
+    catalog = catalog_module.load_catalog(include_imported=True)
+    combo = catalog.get("F2961", catalog.latest_version("F2961"))  # 유부초절임
+    assert combo["menu_class"]["course"] == "side"
