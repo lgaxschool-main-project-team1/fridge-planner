@@ -251,8 +251,32 @@ def test_shipped_menus_with_an_unweighed_protein_use_the_ai_pick():
             and r["ingredient_id"] not in facts["stock_only_ids"]
             for r in combo["ingredients"]
         )
-        if unweighed:
-            assert facts["main_ingredient_basis"] == "ai_estimate", combo["combo_id"]
+        if unweighed:  # or the protein the dish is named after (삼치튀김)
+            assert facts["main_ingredient_basis"] in ("ai_estimate", "name"), combo["combo_id"]
+
+
+@pytest.mark.parametrize(
+    ("menu_id", "main"),
+    [
+        ("F2969", "삼치"),  # 삼치튀김, 타르타르소스: not the heavier 계란
+        ("F0259", "아귀"),  # 아귀나가사키조림: not 새우
+        ("F0518", "소고기"),  # 삼색소고기만두: not 달걀
+        ("F0448", "홍합"),  # 홍합죽: not 쌀
+        ("M00452", "새우"),  # 새우죽: not 쌀
+        ("F0255", "동태포"),  # 검은콩피시볼조림: a whole bean is not the dish
+        ("F1067", "밥"),  # 양배추롤&참치두부쌈장: 참치·두부 are in the sauce
+        ("F0018", "새송이버섯"),  # 버섯 두유 소스 볶음: 두유 is the sauce
+    ],
+)
+def test_the_protein_a_dish_is_named_after_is_its_main_ingredient(menu_id, main):
+    catalog = catalog_module.load_catalog(include_imported=True)
+    combo = catalog.get(menu_id, catalog.latest_version(menu_id))
+    row = next(
+        r
+        for r in combo["ingredients"]
+        if r["ingredient_id"] == combo["menu_class"]["main_ingredient_id"]
+    )
+    assert row["name"] == main
 
 
 def _check(check_kind, status="confirmed", **over):
