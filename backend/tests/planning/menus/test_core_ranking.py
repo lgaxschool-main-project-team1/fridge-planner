@@ -127,3 +127,11 @@ def test_meat_or_fish_in_the_fridge_comes_before_egg_dishes(names):
     first = top(*names)[0]
     core = _core_ingredient(menu(first), menu(first)["menu_class"]["main_ingredient_id"])
     assert kinds.get(core) in {"육류", "가공육", "생선", "해산물"}, (first, core)
+
+
+def test_a_tuna_can_counts_as_the_tuna_recipes_use():
+    """참치캔 in the photo was not the 참치 (통조림) of 참치죽: only egg dishes came out."""
+    assert same_food("fs_048ecca29e") == same_food("fs_b6555d8ecf")
+    first = top("참치캔", "김치", "양파", "대파", "달걀")[0]
+    core = _core_ingredient(menu(first), menu(first)["menu_class"]["main_ingredient_id"])
+    assert same_food(core) == same_food("fs_b6555d8ecf"), first
