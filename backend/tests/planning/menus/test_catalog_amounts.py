@@ -176,4 +176,8 @@ def test_group_labels_and_pepper_note_fit_the_step(monkeypatch):
     assert menus[("F0519", 2)]["finishes"]["adult"][-1]["text"].endswith(
         "요. 후춧가루를 조금 뿌려요."
     )
-    assert "완성한다. 어른 몫에는 흰후추를" in menus[("F0432", 1)]["common_steps"][-1]["text"]
+    run_on = re.compile(r"[가-힣] 어른 몫에는|요\.[^.]* 조금 뿌린다\.$")
+    for menu in menus.values():
+        for step in [*menu["common_steps"], *(s for v in menu["finishes"].values() for s in v)]:
+            if run_on.search(step["text"]):
+                assert run_on.search(step.get("source_text", "")), step["text"]

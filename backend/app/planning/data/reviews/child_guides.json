@@ -44,7 +44,7 @@
  {
   "combo_id": "M00411",
   "version": 1,
-  "steps_sha256": "sha256:85a148ccb5ce0a25861d3d1becd42f34d53336147ffa3b81312d89058a9d9bfc",
+  "steps_sha256": "sha256:83ea23e41057b571ab5c52d1f8a454f50e435f266aa54ec7c9f66f83532f8219",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -90,7 +90,7 @@
  {
   "combo_id": "M00097",
   "version": 1,
-  "steps_sha256": "sha256:826ee7e8dd9437690ee6f9240bb61855105f61c7483f4176c40732c5edf20d53",
+  "steps_sha256": "sha256:a4d9301ccbc9ebb584bf30c263a282855665521c46f7598fda2fcfaa895de5f9",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -128,7 +128,7 @@
  {
   "combo_id": "M00004",
   "version": 2,
-  "steps_sha256": "sha256:89b1643d896f111c75a27890757813eb3b367525e9d9850f59236a1b772dbccf",
+  "steps_sha256": "sha256:474fd7157b8249f4e4e7a36c204031691d4e79079479e66a191df17c1396f940",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -162,7 +162,7 @@
  {
   "combo_id": "M00429",
   "version": 2,
-  "steps_sha256": "sha256:5f8cbe7970302c9d1523f2f1f23a3dfcdd6bb8b818f3958549a9dd40467ef3f4",
+  "steps_sha256": "sha256:2ee8e1cb97591ac6393453010805d99c9c6cc08e157f600bd9b5beab57af4ae2",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -200,7 +200,7 @@
  {
   "combo_id": "M00431",
   "version": 2,
-  "steps_sha256": "sha256:b2f094f4cf7978bbe2de66709db633b7969a496bcd829f41b1e657582896905b",
+  "steps_sha256": "sha256:dd6c29ebe4fc4192779c349608c84a480992aa40027543f5a8d92f2d988c4715",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -238,7 +238,7 @@
  {
   "combo_id": "M00156",
   "version": 2,
-  "steps_sha256": "sha256:614c69ac3e7ae47b372e5b3aad5ef7ce2d2273069d9e65a0abf065ade9246c53",
+  "steps_sha256": "sha256:e020cc01b0813f0abe5583cd05923433a4890bc186853b8312371c637b2dc2f7",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -276,7 +276,7 @@
  {
   "combo_id": "M00039",
   "version": 2,
-  "steps_sha256": "sha256:03ff230ee1d77ea53be93aae95aa8345ccb7212da6fa7f0babf5e28b81e75650",
+  "steps_sha256": "sha256:14a759e5d5537e6d3e1d035d5e60670a61a5a9705d0f0b45dd161a2a896833bf",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -356,7 +356,7 @@
  {
   "combo_id": "M00414",
   "version": 1,
-  "steps_sha256": "sha256:5cf80adda5ed1cc6b3351830cb304c8cead12bbd60a1881e59bfd4d7ff77ad87",
+  "steps_sha256": "sha256:76cf821007f4afead7e58d442a14124ff608ac233121b21ab05d87b4ee326cec",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -398,7 +398,7 @@
  {
   "combo_id": "M00240",
   "version": 2,
-  "steps_sha256": "sha256:cfe8a95e79fdc9042df5a26df7cad15011c01e5eb99611f40b54787c3763ffaa",
+  "steps_sha256": "sha256:f1363bc143ad914766eafefb5c8a63784700fa35d3665555861ca824c87ae712",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -436,7 +436,7 @@
  {
   "combo_id": "M00242",
   "version": 2,
-  "steps_sha256": "sha256:b6f9334a1423061c5564d5cf5c3bed69762b3a9c727adae8cebd2c07f58041e2",
+  "steps_sha256": "sha256:a7c235316c1f30df4f1afca702809120115670e86f125d3851f939b16745320b",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -474,7 +474,7 @@
  {
   "combo_id": "M00003",
   "version": 2,
-  "steps_sha256": "sha256:5c2c8fd0f7fac3cdd36546f090f7f8b53d3319c3e7d2b5a9ccfe7863e3bf5306",
+  "steps_sha256": "sha256:89c9c3731eced59a619b0d588d160552e17e37713a4526018a55931a92add500",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -512,7 +512,7 @@
  {
   "combo_id": "M00407",
   "version": 2,
-  "steps_sha256": "sha256:879a42b6ea9f890712ac9efcc2cb8caa4f75e5c93aac1c3243e850a7f508a115",
+  "steps_sha256": "sha256:ba3d0b2546f1e4c132600ba99ea7095e0a7e9fa1718045051ab165559ac7885d",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -584,7 +584,7 @@
  {
   "combo_id": "F0028",
   "version": 1,
-  "steps_sha256": "sha256:c6cb9acda0eeda66aa308a40d243cb204ba99766b2da8d25ae3cf7374f5b972d",
+  "steps_sha256": "sha256:3a21b5b086280f6b8e1204904c99afef14554553d6c790a63d187fec395e4d87",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -760,7 +760,7 @@
  {
   "combo_id": "F0078",
   "version": 1,
-  "steps_sha256": "sha256:1555f39d0594db95ebb32c4afc4c144ca63b41ae77d6a616a373e945fa16c4db",
+  "steps_sha256": "sha256:54d7bd72cd6b58b4ebf618b2dd6d005e98f22bc0517e0db4b095e1bb0911851c",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -810,7 +810,7 @@
  {
   "combo_id": "F0111",
   "version": 1,
-  "steps_sha256": "sha256:1408a81872bad6dced6bcf574c0e4728b897ba4ab88fe758019b335abc498fa7",
+  "steps_sha256": "sha256:32207732e24fbc5b92801b6ea259425d9999c08acf03ff8e472b533bf546e98e",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -860,7 +860,7 @@
  {
   "combo_id": "F0113",
   "version": 1,
-  "steps_sha256": "sha256:60750783c7c04c53c9cf688c3d32f70e7ddfddadd598b9d4784adb39be8f76b9",
+  "steps_sha256": "sha256:bb2c5637d4dd76928e2c80b24f69af7954087961a3f0fafb8388c4ee6716021d",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -906,7 +906,7 @@
  {
   "combo_id": "F0121",
   "version": 1,
-  "steps_sha256": "sha256:267f17dc77a6acadbedb079d13c31eae764fe9f5d284e854132ca8365c790955",
+  "steps_sha256": "sha256:70bf387d46143b984674a886f3efa1109102a9d4a99beca17468329bdd36f481",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -948,7 +948,7 @@
  {
   "combo_id": "F0124",
   "version": 1,
-  "steps_sha256": "sha256:241525795ca299f8ea32d7175f4f3dd64a8ed24c6c36a563fd672251f77d31ed",
+  "steps_sha256": "sha256:a866046c4d3849f252b217b48a4ab51ba2866d0b6ddd29e5df5b73af2b4b4683",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -998,7 +998,7 @@
  {
   "combo_id": "F0131",
   "version": 2,
-  "steps_sha256": "sha256:4011fc51400ef0a393f2d5869b37c9bbbaa8a8cb9ef97ec75e1a4bf48b565ff1",
+  "steps_sha256": "sha256:d5b5d3eaa35def221f40c59f14c39eaa6a81b610911035c847b885b923696d56",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -1040,7 +1040,7 @@
  {
   "combo_id": "F0161",
   "version": 1,
-  "steps_sha256": "sha256:3112d1c18b317654e04f17bc239a0886011b557f7d6f83822e2c603286403f28",
+  "steps_sha256": "sha256:31b1eb86b7506bd3eef09baad83b8a1a2e06c938ffce1d9b2c4c560790232510",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -1090,7 +1090,7 @@
  {
   "combo_id": "F0172",
   "version": 1,
-  "steps_sha256": "sha256:59c627162a303f247d3088a1c33181118171685f4e41ff5a49d935b81a679241",
+  "steps_sha256": "sha256:f121b5a63922c181168ddb5b6c3109f05572d0e2ed7931a5a5df2d1c2d7f8534",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -1140,7 +1140,7 @@
  {
   "combo_id": "F0215",
   "version": 1,
-  "steps_sha256": "sha256:3e989c8d3d3dd7f6474aeb79050347bebcecb620bb5eb6053823a6d71ba280dc",
+  "steps_sha256": "sha256:927c90509c921f430b0c56148f81e5158347f8a2e1911049ff3649923bf84690",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -1182,7 +1182,7 @@
  {
   "combo_id": "F0216",
   "version": 1,
-  "steps_sha256": "sha256:5ee539d512b8a387020da05e2e40adc1286c2027d99a3383c1381932fc82c9e7",
+  "steps_sha256": "sha256:c90f2ff409f298b743d79c0bcc7c9edeb146313a44f4b1b9927303696d279a1f",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -1278,7 +1278,7 @@
  {
   "combo_id": "F0221",
   "version": 1,
-  "steps_sha256": "sha256:49736f5fd045a67f8497ec3ea78dfc6dd8331ea7ab2f125f0b10d69b029524dd",
+  "steps_sha256": "sha256:81fd5dba55eea2f4588a5f46719202f34f781e751dc42f7e44230ce95845f04a",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -1320,7 +1320,7 @@
  {
   "combo_id": "F0223",
   "version": 1,
-  "steps_sha256": "sha256:395276d6d91cd8c6d4753cce599bc4e13974784351cb2f5a696d1e0e5c5d2872",
+  "steps_sha256": "sha256:760507a0a37bbf12a9435e6d36befa0a54fd9b9a0e1981e5fed974b6700fa946",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -1412,7 +1412,7 @@
  {
   "combo_id": "F0227",
   "version": 1,
-  "steps_sha256": "sha256:062a1d95afea4eb3417cf687a0109ac0e5a5df860aad7f11a66a2f561287cc58",
+  "steps_sha256": "sha256:9caecf56deb8d4cba98551940d0534dc279d5a4ded8ae052eab565d0e42331d1",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -1462,7 +1462,7 @@
  {
   "combo_id": "F0228",
   "version": 1,
-  "steps_sha256": "sha256:98d36b072773ac9838822c4f5e5c8ed4b13354b4e64fd7210bdbb6c2ddc6eb82",
+  "steps_sha256": "sha256:3bd6c5d6da8a7d152e40080bb8df5bdb5294af7bef08af2e5a4c6dfa99c13bbb",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -1512,7 +1512,7 @@
  {
   "combo_id": "F0229",
   "version": 1,
-  "steps_sha256": "sha256:53707c8977bffc0a49cbcfcfc50a741efdcfca94974fbc9fb42f4fb6f225db68",
+  "steps_sha256": "sha256:f60cf40bb22071e6dc262c22be01329eadfacfa1eec62e122fa2932d3ca6aedd",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -1554,7 +1554,7 @@
  {
   "combo_id": "F0230",
   "version": 1,
-  "steps_sha256": "sha256:5c53f403e27cc49bc4613a8e4a2b7ef40dc5618f880cb615b894a29571f8c0f1",
+  "steps_sha256": "sha256:7d6f6d968bd4859e7711fed4f6acf7aadac922b500b0879734ec70f71ab141b9",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -1596,7 +1596,7 @@
  {
   "combo_id": "F0231",
   "version": 1,
-  "steps_sha256": "sha256:c1d74379f525f83317adbf1647b43d85e8011299479f8a4f39bcda14ae8fe9c9",
+  "steps_sha256": "sha256:eaeecac0f6f10b9e28540b961050eb6639dd888dd8cf1ef7c84fc35f37d4219c",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -1722,7 +1722,7 @@
  {
   "combo_id": "F0234",
   "version": 1,
-  "steps_sha256": "sha256:8bc9378845e021a16e3ec1b63a57899fddeda734f6712ea21f5dfbb4205cd9f7",
+  "steps_sha256": "sha256:d0e605d949ec08bc799976341193f5c347464c6a646a87bf145ead8f22e97def",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -1818,7 +1818,7 @@
  {
   "combo_id": "F0237",
   "version": 1,
-  "steps_sha256": "sha256:d16540449dbcb834ffb8396792e02347fc72f6ad8ed49ce4f60e246171e2f1b3",
+  "steps_sha256": "sha256:92bcd4d61ca15407d7b2a7c77231197d9056c10166d85ec71bded304921ea026",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -1868,7 +1868,7 @@
  {
   "combo_id": "F0238",
   "version": 1,
-  "steps_sha256": "sha256:3079fccfd942354731f5bc99aa5b4eca6632cbdcf6f75c550140928422551796",
+  "steps_sha256": "sha256:94b7b256a62ff2dc71ba0f0051850474fc63d2e4688e595f2e455e46cc78416f",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -1918,7 +1918,7 @@
  {
   "combo_id": "F0239",
   "version": 1,
-  "steps_sha256": "sha256:515ccce9e92ac706e7cd96de6dac02288d348606543aff8a51734d9006ca5dd6",
+  "steps_sha256": "sha256:c393d9c668b72ff7cce00f83c1d3fbe0d378acf9f3dd07530c0656d5f7053c55",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -2002,7 +2002,7 @@
  {
   "combo_id": "F0241",
   "version": 2,
-  "steps_sha256": "sha256:65e6ae2dbfc1fc7d0f0d5a681cdb2e5c6e4ed825ee598995a036a2e8a2dc8407",
+  "steps_sha256": "sha256:4e0d51d88a5574c96e3e3e87b06549348310c3119b1952796d938838bef82e43",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -2086,7 +2086,7 @@
  {
   "combo_id": "F0244",
   "version": 1,
-  "steps_sha256": "sha256:4c4d5084b74219f712ff268a5e05581c77f2a43ad18833f9637592a6d30eeb39",
+  "steps_sha256": "sha256:ca82f34f28f162fbc3a21621be3dd0832467eccbff66ec0ef3d1f58535dc8f9b",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -2136,7 +2136,7 @@
  {
   "combo_id": "F0245",
   "version": 2,
-  "steps_sha256": "sha256:0ba11120ee6b8ddcd80a92494cc74d610a8a46f62c480fd7a53584b13425c6f3",
+  "steps_sha256": "sha256:4faacc61c5146e3b1fdb8988a0a9847684eeb51e6029c13be1cd17776d1e1f2e",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -2228,7 +2228,7 @@
  {
   "combo_id": "F0247",
   "version": 1,
-  "steps_sha256": "sha256:83b9166875eb1b2848a952835147137da1d7ecc781575bb5e2cf6d77465d1347",
+  "steps_sha256": "sha256:d463f41d9fe7c2f6e647ef59827dd0ddd417fd360eec136ec4e1c762c4072233",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -2378,7 +2378,7 @@
  {
   "combo_id": "F0250",
   "version": 2,
-  "steps_sha256": "sha256:818029d14d6a24868f7b8e383886b050923c4254b6215295d2f353256330337b",
+  "steps_sha256": "sha256:8f3f4147c28aa34c3f0cbc08ac80c41715a03568a12e396bc636a77efb08568a",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -2412,7 +2412,7 @@
  {
   "combo_id": "F0253",
   "version": 2,
-  "steps_sha256": "sha256:73e8d2092feda75abcb274f90761e2784aa41f2318192936e326aa09b1486e7d",
+  "steps_sha256": "sha256:c1fe4edee1e3698d71e6208ae3c278f468a3559ffa868548f421c11a467e7d14",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -2454,7 +2454,7 @@
  {
   "combo_id": "F0254",
   "version": 2,
-  "steps_sha256": "sha256:a809ffdb1e6d538442cee5925f971a2da519b6c1a7aca0144a455ccc607fe17c",
+  "steps_sha256": "sha256:1e5bd79aaf84149390abb2b7997a9884a7c155334524dd2df9c56631b79a86e5",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -2488,7 +2488,7 @@
  {
   "combo_id": "F0256",
   "version": 1,
-  "steps_sha256": "sha256:eaf4c900aa523fffd08e8903940c98bfd73328dd8883e2426c80a5bdff3cae94",
+  "steps_sha256": "sha256:216aaa8d351e0d6eb68b9e519c5c8052592914056552b50fc50b3643140f5f84",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -2538,7 +2538,7 @@
  {
   "combo_id": "F0261",
   "version": 1,
-  "steps_sha256": "sha256:b4ac9e203f80c0909a1b740a1362f7eed2a6d92e9b6da0db43cfe7b21412db46",
+  "steps_sha256": "sha256:405998447862760a338777922af65c9d99d816e86e23f71198d9d524eb06b430",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -2622,7 +2622,7 @@
  {
   "combo_id": "F0296",
   "version": 1,
-  "steps_sha256": "sha256:02aa8e0922d018ff0cb6f0b95d7d9fe749d689d432bdebe3a22de5e5655724af",
+  "steps_sha256": "sha256:b98d40e4eabb0a5d591dcffab6be9c38077adb2cac0c7f54904e5640926afcbd",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -2672,7 +2672,7 @@
  {
   "combo_id": "F0297",
   "version": 1,
-  "steps_sha256": "sha256:962123989cff4b66f554d59c3829b6bb66ec2fa51ec96e1e557d6d67655f9a29",
+  "steps_sha256": "sha256:beb56c7843abba416481865d1162d7b74f2fd3fcb8dba75a7d53b5fc1d2f3faa",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -2722,7 +2722,7 @@
  {
   "combo_id": "F0299",
   "version": 1,
-  "steps_sha256": "sha256:1667f9c8afdc1d00571833bfacc8df8736a6d83ea526be70a4c5a496e962bc78",
+  "steps_sha256": "sha256:cd6ae65ba64d016e9fd5a374999c764fb9ada55c9ecc840da52e71f1d5cfcae4",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -2772,7 +2772,7 @@
  {
   "combo_id": "F0300",
   "version": 1,
-  "steps_sha256": "sha256:e99c12b38176d1cf33b8aa2e953f3af3239992422c73b0fe634dab63c849eeac",
+  "steps_sha256": "sha256:965af38b315e433597abab76ecc545a774123f60aa69363070afc3f32773ff7e",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -2822,7 +2822,7 @@
  {
   "combo_id": "F0302",
   "version": 1,
-  "steps_sha256": "sha256:52fb972f26b563ffe413f527f292a7038f43b1e2b299053cce878fffd050fb67",
+  "steps_sha256": "sha256:e8f8637c823c20afc5ff4e5d7c58a1003060f5e52d885eaa962142d284f6b045",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -2864,7 +2864,7 @@
  {
   "combo_id": "F0303",
   "version": 2,
-  "steps_sha256": "sha256:50df0ac635937c352a2b679235eed4a1f1ade072ef2b896f3ca1d925e69142f7",
+  "steps_sha256": "sha256:85d6469841d718ae3b0f300cb0f91ce68d47f358341f900a4c0aa601ae33df00",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -2898,7 +2898,7 @@
  {
   "combo_id": "F0304",
   "version": 2,
-  "steps_sha256": "sha256:7a5556d168d67384d0e0f4f1c134f223b67cc8429d8c8a6d284cf316f1778205",
+  "steps_sha256": "sha256:9d678c4d89a4a6e3c7bbf602313a948219db6adf0977118d971a346d5251c418",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -2940,7 +2940,7 @@
  {
   "combo_id": "F0306",
   "version": 2,
-  "steps_sha256": "sha256:e7915f1d3b67dd9c50144c29ad35c763180b1f9c8e1dac29a1e8b8e877080e90",
+  "steps_sha256": "sha256:c80082f462ecfa1305e79386620f797091b9f1d47b45a5b5a457b250669120da",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -2974,7 +2974,7 @@
  {
   "combo_id": "F0308",
   "version": 1,
-  "steps_sha256": "sha256:1aa0a399d3926efe2ab928819e3c5ac4c5ce5cd4bb977e48e31326063a2ec749",
+  "steps_sha256": "sha256:bcd0b5c29f572c9079316f7ce26ead2cd0c45f89080e2bbc57e0d62ffd1d65c7",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -3016,7 +3016,7 @@
  {
   "combo_id": "F0309",
   "version": 1,
-  "steps_sha256": "sha256:63b5235a6f6886e3122769ee9037e810ff4f11d17b0f61a13e1fe751dd48c259",
+  "steps_sha256": "sha256:b7eee830f1b94c53437e968e002124b2416a207385f903fed61f5dd62846f619",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -3134,7 +3134,7 @@
  {
   "combo_id": "F0312",
   "version": 1,
-  "steps_sha256": "sha256:761436e42e63fd9039ba21df220bc6c742672e2b0b6301c4df623f18bebe9f4a",
+  "steps_sha256": "sha256:8460476e162c828d575fea0c3d6d9ef16c8546d75c8af36b9bd73a000c8926e4",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -3184,7 +3184,7 @@
  {
   "combo_id": "F0314",
   "version": 1,
-  "steps_sha256": "sha256:c62bb5a8894f35b250494e03ba78f6da663c3ea54e1888a02568ae95f753b9ab",
+  "steps_sha256": "sha256:cc627332a0293146f0b73dffb1de43c5138f4c70bd258a3874a789c92c7098a9",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -3226,7 +3226,7 @@
  {
   "combo_id": "F0321",
   "version": 1,
-  "steps_sha256": "sha256:ac3f9368d2f300ef8f2fcb004b29c052b59bfa1cb07c56f82b6b2fbf7502db70",
+  "steps_sha256": "sha256:846c5b6900e85ccdba0fd814368ebcd873fe909ffd845f5fd17f1c579667458a",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -3276,7 +3276,7 @@
  {
   "combo_id": "F0322",
   "version": 2,
-  "steps_sha256": "sha256:0aab16249b06cc0f5500c2276ebbd274ce68e7e00b6547b3b02d41ffa134df52",
+  "steps_sha256": "sha256:84741fa3ae46099ed012991626fe19a3ff0e6eb1090178cec85438489bd8272e",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -3310,7 +3310,7 @@
  {
   "combo_id": "F0326",
   "version": 1,
-  "steps_sha256": "sha256:6782ca2f8bf034c8539e63979275daa8184463675be09b514ec572c1eb43a86a",
+  "steps_sha256": "sha256:7012bbe6db040c2261f5af8bd6e0b35fd69918dc259659183bbebdd8de8751dd",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -3352,7 +3352,7 @@
  {
   "combo_id": "F0329",
   "version": 1,
-  "steps_sha256": "sha256:843a669b2e7cac55311c8029e84270b371f7757538d1e19de685c381e2be3d55",
+  "steps_sha256": "sha256:45a226c8467209d4eaff5f94d0ea9f6644edd1816271eb79103aa54dbb4a7275",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -3394,7 +3394,7 @@
  {
   "combo_id": "F0332",
   "version": 2,
-  "steps_sha256": "sha256:4ea8f851ce1f545882d39d29bdd049adc038ed9016b5ac09d01d451589103055",
+  "steps_sha256": "sha256:1c971f408956e3e489607ba267586224e3209931b6b156961d0a64d16a8801bf",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -3428,7 +3428,7 @@
  {
   "combo_id": "F0338",
   "version": 1,
-  "steps_sha256": "sha256:38bf0b18d4e5ab5ba8fd82ab4f6843ef8f76105706a09665ae63ba2e92119c80",
+  "steps_sha256": "sha256:410db05905641e0b06dece54650dc1a69b7bebff5ade901e79a728ab9c6e3641",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -3470,7 +3470,7 @@
  {
   "combo_id": "F0339",
   "version": 1,
-  "steps_sha256": "sha256:2fb017549bea71e933a59a045608f381363870b8b1179d5994e032a1437e21d0",
+  "steps_sha256": "sha256:7623be6db7d75521cb0079763d55b8195c1fc7804065cf88a55fc923f510ed6e",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -3512,7 +3512,7 @@
  {
   "combo_id": "F0342",
   "version": 2,
-  "steps_sha256": "sha256:54f4ed21c3b9fe8f33279fe991ad216c7acfb57ace157c3d43892fb286f0fd43",
+  "steps_sha256": "sha256:07d6be8db13bfa393b698d0d3badb27593c58ec9ce51f2ef9d9ffaf15e75e656",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -3546,7 +3546,7 @@
  {
   "combo_id": "F0344",
   "version": 1,
-  "steps_sha256": "sha256:977522e623be5b56874785e27aa707940cb9e77fbc641d6841bc7db5c65da88b",
+  "steps_sha256": "sha256:192362f3ade921249586e8f40475a3c4a970a6989c498093f1a5c5efd4c2d458",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -3588,7 +3588,7 @@
  {
   "combo_id": "F0345",
   "version": 1,
-  "steps_sha256": "sha256:72ac186065f4f1668d857dcc1ddf78d60e39543e061c2573cdec00edd8423916",
+  "steps_sha256": "sha256:327147e25bf392fd9a3cf021d29066d835322c76fdcf51bb0e9a505ae8886f0a",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -3706,7 +3706,7 @@
  {
   "combo_id": "F0350",
   "version": 1,
-  "steps_sha256": "sha256:4b46e1f482e4ef19e9e63123a6ea4f172b38775880365d630669847f382b8680",
+  "steps_sha256": "sha256:80b7df257410ee5c27dfad1999da64f5299d15ecce05820c09879ffd4a76cbcd",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -3748,7 +3748,7 @@
  {
   "combo_id": "F0351",
   "version": 1,
-  "steps_sha256": "sha256:e4ee153095a36a75ae838645b730385747842f9c6cb26b29dfd75c6a38e2518e",
+  "steps_sha256": "sha256:209aa3a4a63b024ab7f019af7c441e56b65ce92b4eadb6aa8301aa80e133a6ca",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -3790,7 +3790,7 @@
  {
   "combo_id": "F0352",
   "version": 1,
-  "steps_sha256": "sha256:9907242a622222ead2d4049b597bb74d7df71c49cda68db5bf7434b26b51e0b9",
+  "steps_sha256": "sha256:40ba13dedecbbfe13ac51a32afa95959f72e677ec7155c75ba00b70c6a4cba98",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -3832,7 +3832,7 @@
  {
   "combo_id": "F0355",
   "version": 1,
-  "steps_sha256": "sha256:ce362e633e8c723a4287fff05975c63e5d9da0602afa9ed64f28e783809883a0",
+  "steps_sha256": "sha256:281b13f1230217bf4b991d4a157bb9290d1e8d6a2ea8702046beb41da3383901",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -3874,7 +3874,7 @@
  {
   "combo_id": "F0361",
   "version": 1,
-  "steps_sha256": "sha256:37a40a6f711ab655ca78899264ddc387682257a702c86d1454fcc431f74c8a43",
+  "steps_sha256": "sha256:136db790a3c1480d86337dbd0f93d09ff162d54bfff4edda9755fa5810cafe1c",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -3916,7 +3916,7 @@
  {
   "combo_id": "F0363",
   "version": 2,
-  "steps_sha256": "sha256:034473b5e2b281a9df1f9a8f2c4302a00fe5095876f4df3070bbeea7d4358376",
+  "steps_sha256": "sha256:4a237e02f86aa1818c450fad27cc4fab757fb0d7404fe4f5a23706732c85e1ee",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -3950,7 +3950,7 @@
  {
   "combo_id": "F0366",
   "version": 2,
-  "steps_sha256": "sha256:a9ab21901f0c68107e4060d836fb7c5d9556df96ff2afbb7d18c2947a12c1e95",
+  "steps_sha256": "sha256:a54cc8106ca9601e1e7a5feca201c22e45f3936bc38913855b91030973de085b",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -3992,7 +3992,7 @@
  {
   "combo_id": "F0367",
   "version": 1,
-  "steps_sha256": "sha256:f680069302fdf85905690f2d756341af90d0e4ecf53b0151f6e1d2162e626f50",
+  "steps_sha256": "sha256:6e7732e6361ea7812d30c1608d553b124ce40f2aa031beda3552d14638bf496c",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -4034,7 +4034,7 @@
  {
   "combo_id": "F0372",
   "version": 1,
-  "steps_sha256": "sha256:b0fea7dc2b06bc248c47b85ff910d25cb3d36a63bd8cf0fa09197ce3ef168960",
+  "steps_sha256": "sha256:e544fc26a1ce039b48b4354cf993b77d0f795c9667483be17beb67540393a36f",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -4076,7 +4076,7 @@
  {
   "combo_id": "F0373",
   "version": 1,
-  "steps_sha256": "sha256:45eae930f2f475d89d39aaa5a4ea5b94a30bc88478018d734cc1d6d2a44668e2",
+  "steps_sha256": "sha256:54cf21e6ab06a4c5f9be21d3fa2a9b8277a9c59e66c211e578086773bc39624a",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -4118,7 +4118,7 @@
  {
   "combo_id": "F0375",
   "version": 1,
-  "steps_sha256": "sha256:39e8ecf36f94522f368dc5b220721e951e8a6d0610379e6481bcb9f162084f63",
+  "steps_sha256": "sha256:aa1358546de1114853330391590e3ee46e31a47d3cb51e3a2fbb52d533a256d3",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -4160,7 +4160,7 @@
  {
   "combo_id": "F0378",
   "version": 1,
-  "steps_sha256": "sha256:6e629358b71af66a9c1339992cae4dec4d9db2810feac0aaccd4c86333561a3b",
+  "steps_sha256": "sha256:74b00906e644526b576b72751dddf7f7df9eba79b2872afcc1b41aba3252f57d",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -4202,7 +4202,7 @@
  {
   "combo_id": "F0382",
   "version": 1,
-  "steps_sha256": "sha256:b444bfbb4b4dc9fe5467e9217fafe021ebc887778966edcb5435e2cdd70aad0a",
+  "steps_sha256": "sha256:9b153819378560f8643ad3bc92aa7b527df9ca0698466d20caf3bad10188156d",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -4244,7 +4244,7 @@
  {
   "combo_id": "F0383",
   "version": 2,
-  "steps_sha256": "sha256:06738cb00d7064d6556c2ca35708fb6707543c86cf61b8400fbf958ba95058f2",
+  "steps_sha256": "sha256:e8ca96342c4fd2676afd4bd48422bebd03c73c08b68c5928ae2ac103b3ae35d3",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -4286,7 +4286,7 @@
  {
   "combo_id": "F0385",
   "version": 1,
-  "steps_sha256": "sha256:0fcec0b2270c5c0bacd18242297f5c1fb4ed549d4344b925f6e789161a4b20dc",
+  "steps_sha256": "sha256:05041b5c2dede44f390aad24c2f0add90bd2a0784ffada821d841b00361e743f",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -4328,7 +4328,7 @@
  {
   "combo_id": "F0386",
   "version": 1,
-  "steps_sha256": "sha256:4a49899eff62dc3a55750d268364cf8c3d73575892257e2533d5e2e0727f68f8",
+  "steps_sha256": "sha256:cc80aae139d697de9a1a26ec471c19c11865080e03e66b141d4279ce92edd0dc",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -4370,7 +4370,7 @@
  {
   "combo_id": "F0387",
   "version": 2,
-  "steps_sha256": "sha256:34730adf3c09f135c459019705fe2e21731a82695687acd46fe0c93924be27d0",
+  "steps_sha256": "sha256:0c243db79f60568fe11d618a80eadecc6322e44f20ec1f6bfd7ec65aaa40375b",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -4408,7 +4408,7 @@
  {
   "combo_id": "F0389",
   "version": 1,
-  "steps_sha256": "sha256:86ee9ca1b2991f2e14df461b4736721871dddfa18b2a6e500cec70ec3d936f9a",
+  "steps_sha256": "sha256:4f0ef789bc64c3fb46cf6cd1add2fb60e28d13f4f47eb71c91716944b2b28265",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -4450,7 +4450,7 @@
  {
   "combo_id": "F0390",
   "version": 2,
-  "steps_sha256": "sha256:5bea8943b9c2938ee55c14da2de0d66a0599c832c7040d04053ea15aca6fa673",
+  "steps_sha256": "sha256:20573fdecfde032f8546fa0f6ca90843158e36c850405a7a721e8645aba1df88",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -4492,7 +4492,7 @@
  {
   "combo_id": "F0392",
   "version": 1,
-  "steps_sha256": "sha256:89e423ebb73b8d9478d95c4c8853092fbda5df8e9e55dd629f1035da504348ea",
+  "steps_sha256": "sha256:18d628f215946dc35e860c0d830afa911b0273c1aedb7986a855e49605b9fb5a",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -4534,7 +4534,7 @@
  {
   "combo_id": "F0393",
   "version": 1,
-  "steps_sha256": "sha256:cf3b3f490547d6a9b7810f2b2b097082dd34e55b07be902dd5f918ba0999a202",
+  "steps_sha256": "sha256:07cd01e1c720a5ec93b5f6a3c03345f31638aa1f63df2d7e3576fbdefa97a2b7",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -4618,7 +4618,7 @@
  {
   "combo_id": "F0395",
   "version": 1,
-  "steps_sha256": "sha256:f1ccf69e68b5b7469099cd3af6a6824158fa09005c1b5be84cf42c82a00d028b",
+  "steps_sha256": "sha256:f2d14c49c4154257222a075ae387c777767aebbf38aefbdffb3123438965652e",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -4660,7 +4660,7 @@
  {
   "combo_id": "F0396",
   "version": 1,
-  "steps_sha256": "sha256:eb070c8324b854d058d02b8aee827b5fcf8eb7901e664bd5971deca60313b331",
+  "steps_sha256": "sha256:e0f2b71f76212b705e6555bfedad7a129550fce0ed4b6f1e3d9fa9a672b1724a",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -4702,7 +4702,7 @@
  {
   "combo_id": "F0402",
   "version": 1,
-  "steps_sha256": "sha256:b8e44c17248958d789b22675394d6f1d384ecd6ec1a7b920ae15a14341e41ccc",
+  "steps_sha256": "sha256:5fb394e2ac4946aa7d42a973c17afd5b6ba0fd6640ad50b5951afac4533bd6e1",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -4744,7 +4744,7 @@
  {
   "combo_id": "F0405",
   "version": 2,
-  "steps_sha256": "sha256:337344d3eb52900eaa9141bb8c55256df1ce7554a2cc3f9fde78dd0699e55728",
+  "steps_sha256": "sha256:9186a153e6bbaaef41d86426a206c2e7322396629c62e62fac791fd103c3c2c3",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -4786,7 +4786,7 @@
  {
   "combo_id": "F0412",
   "version": 2,
-  "steps_sha256": "sha256:4ea180d3012b4203eeca2dd0c1c0d079a8eb2d1f180017cf50d836161dd272fe",
+  "steps_sha256": "sha256:26ac4505cc43b832ce5d8cea82c7b97c65a5191677a7a948703f2fbf5309cf53",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -4862,7 +4862,7 @@
  {
   "combo_id": "F0416",
   "version": 2,
-  "steps_sha256": "sha256:7ee9bc4d07484a0c5dc8195938c95f9d7d9db9e805314992d868ba28c1697dd2",
+  "steps_sha256": "sha256:052c0a509fead5c83706927070e048af194b70d05b293c963d549f96990a6c0f",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -4904,7 +4904,7 @@
  {
   "combo_id": "F0420",
   "version": 2,
-  "steps_sha256": "sha256:b8124b05ba6355c16717565cb785e3a9398c4dd64512cfee8029725cd5006d7e",
+  "steps_sha256": "sha256:51d460b87a3b80675486a5798d8e8c67c4715dfeb6c98724804d805233cf639f",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -4946,7 +4946,7 @@
  {
   "combo_id": "F0421",
   "version": 2,
-  "steps_sha256": "sha256:0d1164cfe25f5acc1227bbba5a7248ef8b1dadc802a7c61912a7105fae4bbaca",
+  "steps_sha256": "sha256:387a1b0637305af30daae36ff96b14ab3c9714359bf3f254736cda91646e0033",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -4980,7 +4980,7 @@
  {
   "combo_id": "F0428",
   "version": 2,
-  "steps_sha256": "sha256:ca9607921107a5b960010a23b59609b8f6b493f010bc2775fc2a92321beca031",
+  "steps_sha256": "sha256:5f74ec87b73ed01c867addfdc9d72e7f5bb04a599798db8ab3c4c414ef796d57",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -5022,7 +5022,7 @@
  {
   "combo_id": "F0430",
   "version": 2,
-  "steps_sha256": "sha256:95fa03fd4a687bb82aa7cdff127588c8a7dc97fb24690709b22f612265bcfba3",
+  "steps_sha256": "sha256:cf1daad6fed12b69bcf8cfa5d3fc625062b003429ae3d523ab0d2193374bab5e",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -5064,7 +5064,7 @@
  {
   "combo_id": "F0432",
   "version": 1,
-  "steps_sha256": "sha256:a12c93161e055f75c7b3ca5b1a06d1fea9966a574764874450d151358d2ddf11",
+  "steps_sha256": "sha256:1a0deb9cc0a91d9680d71b8459da73b6668308d172f2b4f9a77378100f5fb34e",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -5148,7 +5148,7 @@
  {
   "combo_id": "F0435",
   "version": 1,
-  "steps_sha256": "sha256:5edea9688613d52d5612e70826d53f5a2eac1f7f13e0012727fbe1898068c2a1",
+  "steps_sha256": "sha256:6e3c2af2da5998aeddea68228d993326de3306c1f12453bf97b90b541322af33",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -5190,7 +5190,7 @@
  {
   "combo_id": "F0436",
   "version": 2,
-  "steps_sha256": "sha256:9477c41f5ea57d568bd5dca64a27156946054dfbb71b2a68898c649e5d2b7370",
+  "steps_sha256": "sha256:8f261a48318e8f3ff457b6a521ae4a5afbdf3908451008bd5b9726d2c7042bb1",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -5224,7 +5224,7 @@
  {
   "combo_id": "F0438",
   "version": 1,
-  "steps_sha256": "sha256:479f14c08324431ce4a0ab49306ea65b1ea5204597c97c3634be37a6fa1333c9",
+  "steps_sha256": "sha256:cd1556f63c303303ece0ef059b4cc410f1c1b6da9dea0ef1f95254f84dbe9887",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -5266,7 +5266,7 @@
  {
   "combo_id": "F0439",
   "version": 1,
-  "steps_sha256": "sha256:6d8b04b177d5153f906b85ddb199a764cdf90dbe2618b33500de02e7f1d4edc5",
+  "steps_sha256": "sha256:e587be0d71fca615452b7c5aa7939bdd06a7db90379f23e5654bf0b8410fd2cf",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -5308,7 +5308,7 @@
  {
   "combo_id": "F0440",
   "version": 1,
-  "steps_sha256": "sha256:9e0a484b3bafac7ec98ed9c8a61b64d16beddca3352eb8f74a295fce72d27ffa",
+  "steps_sha256": "sha256:27c33db6759026cb83f41b47a2355fbe2cc0192817cbb10072f2ddb37ec5124c",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -5350,7 +5350,7 @@
  {
   "combo_id": "F0443",
   "version": 1,
-  "steps_sha256": "sha256:c867d68b11b0353b4cab311b41acdb891aa47ba1a11f4d9d6feba19227905b40",
+  "steps_sha256": "sha256:7291572cf6151272785b2628cb4431e487371e08c957602eee11a614cead60fd",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -5476,7 +5476,7 @@
  {
   "combo_id": "F0447",
   "version": 1,
-  "steps_sha256": "sha256:757aab70389930f382dac84452ab28e2f9d7b9a16d03c1be6cfd4ce81c0aa58e",
+  "steps_sha256": "sha256:b93a9ad510c425e2dde6b72d75d73042cbac56ecaf628a451009122c83f6b70a",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -5518,7 +5518,7 @@
  {
   "combo_id": "F0448",
   "version": 1,
-  "steps_sha256": "sha256:0262c141848e56beb99ddc98a171f9dfa26ba0089d178a6a625a7f3e9b5e73b2",
+  "steps_sha256": "sha256:f835238a40059c6eb3d2b1f28915d401ba5b2138495045e3ebfe145b92d3f1b0",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -5560,7 +5560,7 @@
  {
   "combo_id": "F0449",
   "version": 1,
-  "steps_sha256": "sha256:c2bd43d3fd8c8172b67ae66a156c20c5551af213eaa13e657b92f85682051dff",
+  "steps_sha256": "sha256:27e75e62273cae367c7694c5305380d700f1e2b4b080e8f023c113c3addc5ffa",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -5602,7 +5602,7 @@
  {
   "combo_id": "F0451",
   "version": 2,
-  "steps_sha256": "sha256:09632ec448624a157172cc0a96b2d202ef10d3afccfc89019a720eb02ed0b743",
+  "steps_sha256": "sha256:2a0914aa24d28922dfd62dbd484ef40dca7f50d0383aeec54d8ef775a0e7bd6f",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -5644,7 +5644,7 @@
  {
   "combo_id": "F0452",
   "version": 1,
-  "steps_sha256": "sha256:14ca2795dc59c2e91d55d1d7312479210575d77d7fb1b9dcd4b1c5581e023ef8",
+  "steps_sha256": "sha256:3edf0de57a2ad7ee36c1335df150ad0a01d2055cd134ae79d2729435f7af7721",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -5686,7 +5686,7 @@
  {
   "combo_id": "F0454",
   "version": 1,
-  "steps_sha256": "sha256:41119257576c04c07f4ab2a32993163c10b5a7b204a76ab59473a8aa20cb623f",
+  "steps_sha256": "sha256:c267cdb4fd7a7ffe12354026e306fbef136fe2715249003fa90c65700c05a0d5",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -5728,7 +5728,7 @@
  {
   "combo_id": "F0455",
   "version": 1,
-  "steps_sha256": "sha256:6ea34c101a0cd6a54b729c005aae8389681c0ab1470ef4f9d433e67adf7649cf",
+  "steps_sha256": "sha256:ace078d6fcd158e7bf4ace51e8d01a0c4f4656f91c5c3be8d2743c38d32e598b",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -5770,7 +5770,7 @@
  {
   "combo_id": "F0458",
   "version": 2,
-  "steps_sha256": "sha256:484da86ad5ebbcdbb609be45c8bb502ff6df9d878392912c96f863cf31f1a26a",
+  "steps_sha256": "sha256:219affdcb479359269d0770b867ece65410a79c255a88d3375ab204790d14b70",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -5804,7 +5804,7 @@
  {
   "combo_id": "F0460",
   "version": 2,
-  "steps_sha256": "sha256:7f0209b202807ac90e98569ad659771b030dff1e502f47701230a0a6258a2c90",
+  "steps_sha256": "sha256:c67f147db45ef47435a1ec19fda6b4ae1f0887dc312aa0dd3762c2d077912825",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -5846,7 +5846,7 @@
  {
   "combo_id": "F0461",
   "version": 2,
-  "steps_sha256": "sha256:349578b30fc84bf3490ebc88335033bf04b806c471d6d66e157538d9203380f7",
+  "steps_sha256": "sha256:959870836ef3321f83cfd29ffaed5688f4dc477826f690b3fb07e40360f1427f",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -5888,7 +5888,7 @@
  {
   "combo_id": "F0462",
   "version": 2,
-  "steps_sha256": "sha256:0d041dc597e613c2619a90b5dbb0e2e3fe93988b9717efe53d5b7b06d07891a2",
+  "steps_sha256": "sha256:055f8e2b3c5bf415cdc43974967ebb9e8b697871bf5447b66edd52a642308f93",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -5922,7 +5922,7 @@
  {
   "combo_id": "F0464",
   "version": 2,
-  "steps_sha256": "sha256:f1af9bc9a0714c757aba9f70416a1ca492331688a2b3c112f5bb8ed6ab5c51fe",
+  "steps_sha256": "sha256:c1bd84e9818e710ed437116aef33c85627a0f1b605eb8e108ff12d7e37636ab3",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -5956,7 +5956,7 @@
  {
   "combo_id": "F0466",
   "version": 1,
-  "steps_sha256": "sha256:a4a9a425dd23f64d4975b502cb87114d48dc9fff996e4f69f63f702e10d54953",
+  "steps_sha256": "sha256:5dd4e0dd44092830c6393044f87caae5c8e8f5524c78617304f6e7e36fe3d4f7",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -5998,7 +5998,7 @@
  {
   "combo_id": "F0467",
   "version": 1,
-  "steps_sha256": "sha256:4b3a23fb14af91e7ba8ac7e4e7469904b45af1d809a11f32f09407fb765d7e59",
+  "steps_sha256": "sha256:e7ceb124aadcee048fdb4e7fc6e2d699b10b549f6f82aa15406c8f61ead61a3d",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -6040,7 +6040,7 @@
  {
   "combo_id": "F0468",
   "version": 1,
-  "steps_sha256": "sha256:a9643f7eafda4c9b69d0210576251477d70770d193afc6b73658429bd5d71241",
+  "steps_sha256": "sha256:0e68a969cfc6b0feefca47f1d8c8be0ee888b37803f70fde700716b3e1540be7",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -6116,7 +6116,7 @@
  {
   "combo_id": "F0472",
   "version": 1,
-  "steps_sha256": "sha256:a7382a68c2b58512bcabd4a70c8f30306a0518a3ce2eeffdb87c78c664918176",
+  "steps_sha256": "sha256:dc29ee2db52bc5dae89b52857be3f780a859a8ccc54c0ee9dfa9d18abc28537f",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -6158,7 +6158,7 @@
  {
   "combo_id": "F0473",
   "version": 1,
-  "steps_sha256": "sha256:249cecf2ba7add4b5cbe7b032aa2ad894845e3ef3db10c1b09288426fd2e8e63",
+  "steps_sha256": "sha256:c66e438787470aa07e12eda6e04537e0a25fa8679c652de68367665f76be4135",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -6200,7 +6200,7 @@
  {
   "combo_id": "F0474",
   "version": 1,
-  "steps_sha256": "sha256:64600dcf0cef8dd6fa649dab8daf30489c3c7289561961032dfcac1037a2e8e2",
+  "steps_sha256": "sha256:641b54c4fbd39a8ff0b82502477b95c21ebfe881b5863af33c644a1e8c15b356",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -6242,7 +6242,7 @@
  {
   "combo_id": "F0476",
   "version": 1,
-  "steps_sha256": "sha256:f0ecb4b123932d94e19e8e3f31ec9217fd71e49dd76cca85cb51710698ac557f",
+  "steps_sha256": "sha256:00b5899e260d0c67f0e065851b3417f62199c75d3fff0a4795812ff7278fb699",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -6284,7 +6284,7 @@
  {
   "combo_id": "F0477",
   "version": 1,
-  "steps_sha256": "sha256:4eef352c1de6b58513d6be4f6916467a7b2b960b91adc9e41c53bb6015fcae4a",
+  "steps_sha256": "sha256:015ddda5a3bce139dc10c6485588abb9ea9e568751a6b6672a5ff50cc0bac2be",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -6326,7 +6326,7 @@
  {
   "combo_id": "F0478",
   "version": 1,
-  "steps_sha256": "sha256:680885ed2a2edfbc71baf02cb051781195f66592123164078fb6f26a81d4ac02",
+  "steps_sha256": "sha256:9f9b118be66319c000877ad27637bc59ec432860f935292abe86c380c46295e8",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -6368,7 +6368,7 @@
  {
   "combo_id": "F0479",
   "version": 2,
-  "steps_sha256": "sha256:727b5c078252c742f22f628cd6c3e41bffcc53cb95e61410d2c1cb1b7ed4874b",
+  "steps_sha256": "sha256:538e6dfbde46fe649875a82ed9cf491191aeb89c414faa33638d855adf3b2b49",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -6410,7 +6410,7 @@
  {
   "combo_id": "F0481",
   "version": 2,
-  "steps_sha256": "sha256:468ca4597cb0f2939e0c174e3423d816e318ed838cd929a2f82097a975671948",
+  "steps_sha256": "sha256:5370fa4df32362ed8293841ac2b25d562b9193407fcfc7a0c32700b9a8043b99",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -6444,7 +6444,7 @@
  {
   "combo_id": "F0482",
   "version": 1,
-  "steps_sha256": "sha256:a5583c7911641f38daf6bc035ace320685ea7a9acb4dc337508e00032fa79dae",
+  "steps_sha256": "sha256:2a10e38533d4152a4d53163fdc0b28163d0a011409fccea8df00f572053b0b4a",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -6486,7 +6486,7 @@
  {
   "combo_id": "F0485",
   "version": 1,
-  "steps_sha256": "sha256:89910d68161776fa953a31827db910c5f158f5dc5047dc8dcf8dde25d0c0155e",
+  "steps_sha256": "sha256:a0f38d8289e291cf2d3f27eb071758d82fcd4c175b2c97e79a09b0220c4ba12e",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -6528,7 +6528,7 @@
  {
   "combo_id": "F0486",
   "version": 2,
-  "steps_sha256": "sha256:5a79a33c2f7e28175587ca08c07f0ce3186524879f2c58b68c4325a588607a53",
+  "steps_sha256": "sha256:221bd9f038092fa7a351f5a1807d8d8fcbdb91d66b00ce93cd7a9ec172ab9bf1",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -6562,7 +6562,7 @@
  {
   "combo_id": "F0487",
   "version": 1,
-  "steps_sha256": "sha256:348b54d04db60f0826fd2bf5e78744cacd94b52e03e09e52e1df25bc1e529b47",
+  "steps_sha256": "sha256:ac2888c1419ff39946a5fecc008d4483a23a8f5f30434d6931c8483a29a03e8b",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -6604,7 +6604,7 @@
  {
   "combo_id": "F0489",
   "version": 2,
-  "steps_sha256": "sha256:a6eb3a68b7a473b8b246c5ddc3353701d5b96e37cf91a2dd5a2802869d243ccf",
+  "steps_sha256": "sha256:4bae9a9e8f316cd576b98a05f7dd9337caa0e6441e0e19a1b385c9cd653e55c1",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -6646,7 +6646,7 @@
  {
   "combo_id": "F0490",
   "version": 1,
-  "steps_sha256": "sha256:7de930ee6d84655a1ef8663eac02f85bf3aa0ec627196266e05bb530f6b54396",
+  "steps_sha256": "sha256:e303b4f640b7d6278889da6c6740befdc15d65e8caae9ff4c34a4737547b900c",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -6688,7 +6688,7 @@
  {
   "combo_id": "F0492",
   "version": 1,
-  "steps_sha256": "sha256:8fecb5d96e4104f50c8d0af6b30ffa4c3fe798ebea6d0bc30485e6deea405007",
+  "steps_sha256": "sha256:49012eb238d1f02814c15e5265ecfb9dab351897cf01e5e25d87af75d34aeb70",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -6730,7 +6730,7 @@
  {
   "combo_id": "F0493",
   "version": 1,
-  "steps_sha256": "sha256:6ece6bd4d48e607fdc7ea2656b28edc26d2ce6960e59b0967d9d61979a60648a",
+  "steps_sha256": "sha256:42bb6ad2bf1c0a216a3771eb452274670d421b39a22d372dd885bdb208726671",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -6772,7 +6772,7 @@
  {
   "combo_id": "F0494",
   "version": 1,
-  "steps_sha256": "sha256:4da60aa832656ce15f65ce9eef46a87e5e3d3896970fcadf129a3042e765cc50",
+  "steps_sha256": "sha256:0d8de3af636dbec9018b65e64c0d1dfa6859760dea64a6955530cd994e2d373b",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -6856,7 +6856,7 @@
  {
   "combo_id": "F0497",
   "version": 1,
-  "steps_sha256": "sha256:e4691c1e91283a4a6cab36d9d2707e353a4ce2cdf5899161503a60e9bd635f72",
+  "steps_sha256": "sha256:433a1371774fea822c2df31266f263285de5cfcaff34461414fcdde3c6fcf19c",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -6940,7 +6940,7 @@
  {
   "combo_id": "F0500",
   "version": 1,
-  "steps_sha256": "sha256:c9bd01aa901a30abcfe58baad706e2bd6963b5abdb915ee3c23ab8a01b368b13",
+  "steps_sha256": "sha256:f666bccaa558a48c23c92d2580bf108d16ce9ac63976212d4f959062a19047c6",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -6982,7 +6982,7 @@
  {
   "combo_id": "F0501",
   "version": 1,
-  "steps_sha256": "sha256:8d6937748bcdebb8f56ca847b6602875746597d915356802c37af3a228b97fe3",
+  "steps_sha256": "sha256:65a7154662f37e1209be4886e8295cb45d2fb6c43a5e64b762de589897fc8c76",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -7024,7 +7024,7 @@
  {
   "combo_id": "F0503",
   "version": 2,
-  "steps_sha256": "sha256:158cf7fbcca4270808cf0cbc80aa22986b9e3bc08d5d677b1a34a5bfc2a247c9",
+  "steps_sha256": "sha256:ebb705f7158b409b7c6241516404222b04e8a0b9fd769c578c64ad7c3cf93bf4",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -7058,7 +7058,7 @@
  {
   "combo_id": "F0505",
   "version": 1,
-  "steps_sha256": "sha256:c176829e705a004dc7e4381099d6716c5ece8530d217c21ecacf11812f30ed7d",
+  "steps_sha256": "sha256:f0064701184e3db3ecf5d435f770039e3d5ae31938a010ec63c87bb48cc0f1aa",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -7100,7 +7100,7 @@
  {
   "combo_id": "F0506",
   "version": 1,
-  "steps_sha256": "sha256:ea96fca1e6c6b8d6e65b8ea4f0a50b7019f4844693776c1ac01d790f7b1a06b1",
+  "steps_sha256": "sha256:55079adcd1bf2bd5ba00e5badefa50dd26d6f0c56706fbc3b4b091b2f423d748",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -7142,7 +7142,7 @@
  {
   "combo_id": "F0507",
   "version": 2,
-  "steps_sha256": "sha256:7943ef324c286690ecd03994f29558b4921a399b96c31467f9ed038bda90cafe",
+  "steps_sha256": "sha256:7d07cde4be434bec0dc92264eee3d7321817f6639c8bddd6479d749395bdafcb",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -7218,7 +7218,7 @@
  {
   "combo_id": "F0511",
   "version": 1,
-  "steps_sha256": "sha256:37a605c05ec2017d01b2d1c0a4667506cbc62da16e6beecc3c8b1215afcb5284",
+  "steps_sha256": "sha256:78f51003efebdf1644867ed3914d4faf6f58c2c32cbe66bf731cc06f2c73fb8b",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -7302,7 +7302,7 @@
  {
   "combo_id": "F0518",
   "version": 1,
-  "steps_sha256": "sha256:4499a641fc88acebb428684d05c3e4fdd8e686581dcbdb4bb7823e78062a5788",
+  "steps_sha256": "sha256:244086f7cf5ea2cbeb7981c99c838837af5b16245e9f37ecb1bb6ba6d5c37efd",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -7344,7 +7344,7 @@
  {
   "combo_id": "F0519",
   "version": 2,
-  "steps_sha256": "sha256:b6362ba6eb6f7188c53dc694dc0ec5fc6fe321f21ba27c55fc60ae324f0e7ddf",
+  "steps_sha256": "sha256:ea805d054ff982e0691e8ddcd9cc40dd79056aace58d00429d4589c4aa9f05a6",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -7420,7 +7420,7 @@
  {
   "combo_id": "F0525",
   "version": 1,
-  "steps_sha256": "sha256:0f06f20eba6f2caeae1112d7e08f16f6b0943a28bebddb69c691d45bcfa396c8",
+  "steps_sha256": "sha256:1be2258fb68a729242c10c84587e295a60a31e3d749cb58d8b1aa9a8cbac7643",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -7462,7 +7462,7 @@
  {
   "combo_id": "F0526",
   "version": 1,
-  "steps_sha256": "sha256:62bf9158a527d2abda938a971814189aca3d0a92308d8a78f72f514d7dfe991c",
+  "steps_sha256": "sha256:1f8f274f759407a8a56d61cc02f3db85384478027e1ebef07d4d381b73a6b3bd",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -7504,7 +7504,7 @@
  {
   "combo_id": "F0527",
   "version": 1,
-  "steps_sha256": "sha256:b18ec6331829ff147cd0fae337206afd57d8aa8996dc1617eea5b1b85cc57261",
+  "steps_sha256": "sha256:bd469387cc09e088550f60f90ab620b5b35e2acd410b1dc74e47f08cc4f1b326",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -7546,7 +7546,7 @@
  {
   "combo_id": "F0528",
   "version": 1,
-  "steps_sha256": "sha256:60cff48164e736810f9b26b393589ff10b3a1b3a185647706414b1dffbc98fa6",
+  "steps_sha256": "sha256:67f341bcd1784753b14b96744a40e2880adf62c635fa68913721febb68107b09",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -7630,7 +7630,7 @@
  {
   "combo_id": "F0540",
   "version": 2,
-  "steps_sha256": "sha256:ac646a971fb3b671aa6f02466b2267e1ef8c9d9ea5ba406ba3da9ada4a6aafa6",
+  "steps_sha256": "sha256:25073c7123f5a17040875e288fef8aa605ee1ead4fd9d0d7d25476c19d1d84af",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -7664,7 +7664,7 @@
  {
   "combo_id": "F0545",
   "version": 1,
-  "steps_sha256": "sha256:8e3d66f251f5119ec8070c0665d2f9a68daad26f8b1f0e9cbd3a44a536599f93",
+  "steps_sha256": "sha256:0c39cd44e547b846ae6e489411035d80401382509ee3a7c272b2b7841c6f83bf",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -7706,7 +7706,7 @@
  {
   "combo_id": "F0550",
   "version": 2,
-  "steps_sha256": "sha256:b9847b7c3cb96eaadca0bdca0e6de2e0984ef2c0dc806fda1629749b417dd487",
+  "steps_sha256": "sha256:fbb59b4f8df4d9f50f98ac0cc4bdadaafecc245c558cf38570131622114744af",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -7740,7 +7740,7 @@
  {
   "combo_id": "F0557",
   "version": 2,
-  "steps_sha256": "sha256:161144f16c5848a3683b5c3cba2d8a20f7daad575ca4543dacdec4403cf1ce9d",
+  "steps_sha256": "sha256:a5f7ac7314d069a92a2ce5b5a921f3be11c2294abb2a8637877978dc3bc73865",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -7774,7 +7774,7 @@
  {
   "combo_id": "F0560",
   "version": 1,
-  "steps_sha256": "sha256:8bbdd199f3374ad8b011e46112101ce0c562692d0b2149fb901ee159fa0f478a",
+  "steps_sha256": "sha256:1fac3f1f0d09c228a0299867094fc21f5f9d976da1a07cf17a7dfa77fa3a3e49",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -7816,7 +7816,7 @@
  {
   "combo_id": "F0562",
   "version": 1,
-  "steps_sha256": "sha256:6d7943a46fbb0dbb87e92698299d1f920f853b364d6e4eeccfdf22a7c6aa37c8",
+  "steps_sha256": "sha256:0d5ddfb26ffc144a2623fb9c0a6487e0bafa48a0f674c88733cd857e7eecc883",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -7858,7 +7858,7 @@
  {
   "combo_id": "F0563",
   "version": 1,
-  "steps_sha256": "sha256:91e0b981963a7484c4a192f615a8b1c55a3fab14cfb0967a5405cb1342ed8849",
+  "steps_sha256": "sha256:6c27554e8626fe8d62dc777206c42e06a2feccf6d2ef5a35572a4458ebe98cde",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -7900,7 +7900,7 @@
  {
   "combo_id": "F0566",
   "version": 1,
-  "steps_sha256": "sha256:c88eeefcaaa66a10ddb8db02ebd9815afe8e678ede9f8865bd51e2d023e50650",
+  "steps_sha256": "sha256:25c1b762ae6f9892e51b88670d130b38e403a293ae1aa887000e81eea883bc86",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -7942,7 +7942,7 @@
  {
   "combo_id": "F0567",
   "version": 1,
-  "steps_sha256": "sha256:0e12ecbbffb419f785bd95204c3619a71339f8705502199de779b6ccd790aa8e",
+  "steps_sha256": "sha256:81aa072aebaddb6a39016bc591731c1a64c738a26eec90820e5a8481085f8133",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -8026,7 +8026,7 @@
  {
   "combo_id": "F0572",
   "version": 1,
-  "steps_sha256": "sha256:c02a62a5c78f6a43cad2f6ccc4d8b9208d2dab00bb442bbd9e1a7836102d5744",
+  "steps_sha256": "sha256:81cd86f7eed8a8a1988f5c3ad1b7bbb2090d4b0b39d8ab971e5b3612c57b9e61",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -8068,7 +8068,7 @@
  {
   "combo_id": "F0575",
   "version": 2,
-  "steps_sha256": "sha256:82f63005c7cf1440edbbb767cb92807729e000eadded449d0f70d598923be847",
+  "steps_sha256": "sha256:f420e7114748303261e3f90bb1e9af1e849a1fdf3dcfb802e197023ff2d08c9d",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -8110,7 +8110,7 @@
  {
   "combo_id": "F0577",
   "version": 1,
-  "steps_sha256": "sha256:accdfc0c8abefe5f4015cd74a7c274a9e2fb828bcbb28f2c1886ecfbf1dc39a4",
+  "steps_sha256": "sha256:04f5b2f40d320a87d6b0bf9964667c74553e0f17fd3d621a40a176f0628bfe84",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -8152,7 +8152,7 @@
  {
   "combo_id": "F0580",
   "version": 1,
-  "steps_sha256": "sha256:b955f34413f62e826be210f498d9b3ffa6394338f9184f73969bd3bf4a774711",
+  "steps_sha256": "sha256:b43a8555036c72b1f69f2a2900d1f8c3fd69081a758ef22043cba1437c58c463",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -8194,7 +8194,7 @@
  {
   "combo_id": "F0583",
   "version": 1,
-  "steps_sha256": "sha256:b16c3731e4381d13d56a4fa5837d4bf12bafc03fb1f731006a5303d8defb783d",
+  "steps_sha256": "sha256:3846e4d09b819b7c602c88e147f80dfdc60b746eb8eefd6f91f9da1b2c1624c1",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -8236,7 +8236,7 @@
  {
   "combo_id": "F0584",
   "version": 1,
-  "steps_sha256": "sha256:c5784c86aaae4e9ec077b06e26de116f2835fa678900a4c39e56a6d968755090",
+  "steps_sha256": "sha256:a20adf4c2bbc3edfa9457827fd1dc2b34a22d08e79fd26cc552e3d3dbdeb1348",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -8278,7 +8278,7 @@
  {
   "combo_id": "F0585",
   "version": 1,
-  "steps_sha256": "sha256:3685be1378799529eb496f5d4082ad99404842c4bbf7c5200d619fb115ec2a86",
+  "steps_sha256": "sha256:518ad1c066d7bbf06e8baf5f1c27b34aa00062e52c27acb261e7de7c1af8908b",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -8320,7 +8320,7 @@
  {
   "combo_id": "F0593",
   "version": 1,
-  "steps_sha256": "sha256:a1a7971f28de0adfef82586ad63eb0d8f9a3db35e4c0bcaad287f376d948348b",
+  "steps_sha256": "sha256:b86cae12f4d85a454e3cf49e477e909ef8ef69b85f096b03b7ff9fceb177251e",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -8362,7 +8362,7 @@
  {
   "combo_id": "F0595",
   "version": 1,
-  "steps_sha256": "sha256:653c842ac70778aca81afdbb8562f90eca66191bbc79273476fdf5df4c466d30",
+  "steps_sha256": "sha256:b456951e396ae572a324f55432c0da0010b6236c8f3c3817a5833d95efd0b78f",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -8404,7 +8404,7 @@
  {
   "combo_id": "F0601",
   "version": 2,
-  "steps_sha256": "sha256:cf9f09b5d2d4558dd24ffbed0b8962b953ea2211591b2a19e9d08f30b36ec424",
+  "steps_sha256": "sha256:f13ef82ddf3bc62d39aae42cbeee1b0b85adeb12c750cb0da906760b202f9f2a",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -8488,7 +8488,7 @@
  {
   "combo_id": "F0605",
   "version": 1,
-  "steps_sha256": "sha256:e4ee9dc47475a69eaac88f77a7e5bf2d2e2ca884f11001921b665b3976ea83da",
+  "steps_sha256": "sha256:81584190e48ca914200dee0a49a88886fef3df845ce1d9edfd0fbe6a295bec0f",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -8530,7 +8530,7 @@
  {
   "combo_id": "F0612",
   "version": 2,
-  "steps_sha256": "sha256:9f92b946a2a223c71ef6244087158910cd0a2ed658a752a139b22545a9eb90aa",
+  "steps_sha256": "sha256:7e3b0d8dd5047b61e9424c776cca05f58533619cfd7880426b26beb2b2f08c05",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -8572,7 +8572,7 @@
  {
   "combo_id": "F0615",
   "version": 1,
-  "steps_sha256": "sha256:5c74f475f143af0d0df1852bbf41d3a05f8e1b1c4a4db091a7482dc1d04f73fa",
+  "steps_sha256": "sha256:7fc4ba8fd2807de5ad90d1489c41571fa26fa9b245a623f0d429b2dfe01fbaea",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -8614,7 +8614,7 @@
  {
   "combo_id": "F0618",
   "version": 1,
-  "steps_sha256": "sha256:a4f2b526309be808c3e02f3561cc8e6f855dd09de73b330d1e25a31c48ad9fbc",
+  "steps_sha256": "sha256:3288d8ddb17c6b9c7a7c1ff3dbc15c7ed2a6b0ab388fcd4170ab4e1b14e12775",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -8656,7 +8656,7 @@
  {
   "combo_id": "F0621",
   "version": 1,
-  "steps_sha256": "sha256:3b7356fa44039c511717308201d46d2fbe41790d6c33277436df2715d66826b4",
+  "steps_sha256": "sha256:830f53775ff2689bf097bf3ec2cd02f8739add1cf3721d4c4eca5523b08ac201",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -8698,7 +8698,7 @@
  {
   "combo_id": "F0622",
   "version": 2,
-  "steps_sha256": "sha256:227c69328e5f4ad60026d5ab58d8692a409ae548012da7378a4b6e7b3bbcaf74",
+  "steps_sha256": "sha256:d2ae1531f0b306949f46315b788b228be83939d3e9253a3598ada25c21d32d2e",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -8782,7 +8782,7 @@
  {
   "combo_id": "F0635",
   "version": 1,
-  "steps_sha256": "sha256:80f0546f0704e8799638ec513078cf830f4e165472cf4e992fda14b2cb48cd82",
+  "steps_sha256": "sha256:ab607e0de51b1f349bd8189bbe714c7b2572200d934f4b383ec9af2795f91aec",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -8824,7 +8824,7 @@
  {
   "combo_id": "F0639",
   "version": 1,
-  "steps_sha256": "sha256:ed48288a86f49213c45d4ede102dd509d9b2407435bf8eedad7c28b712c99d0e",
+  "steps_sha256": "sha256:6c2fb1ce87fb55f7a735d258bcc140b3b5887fed464b183d3c9871e9b49f3d28",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -8866,7 +8866,7 @@
  {
   "combo_id": "F0641",
   "version": 1,
-  "steps_sha256": "sha256:d05b94beee13a371a6c6a02f3ea6329b1eeb446aa12f6233699d1b4071ca57d7",
+  "steps_sha256": "sha256:b613a9a44a5b37664328227d4b6f799e133a99edacbb334675f92ec61dc3ddf6",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -8908,7 +8908,7 @@
  {
   "combo_id": "F0651",
   "version": 1,
-  "steps_sha256": "sha256:825fe5493e6069e55b37e3a918e755b811f05144b741c4dcd0d346b75fe7c3b5",
+  "steps_sha256": "sha256:08f6054951271ffb05e6724aafcf06489f3ec0d05aafcf1a7ad3432f8763af47",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -8950,7 +8950,7 @@
  {
   "combo_id": "F0655",
   "version": 1,
-  "steps_sha256": "sha256:85ebb3273bcabe295ed6f7a809a9bdc583a90e11b44c91f3eff5a31e2970819d",
+  "steps_sha256": "sha256:44c5a3d24a7945b9556b6fc0fa8deceeffaf8d409ca7deb6fe6012ecd42d5928",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -8992,7 +8992,7 @@
  {
   "combo_id": "F0658",
   "version": 1,
-  "steps_sha256": "sha256:98ad6de56075209855511ba22fe6524a4469d7e4a54b59368e7f7407f8d5b337",
+  "steps_sha256": "sha256:02c7c8e2871c7e798b2437d56bc041a4b309933179bed17ad1bf6ed955b82fe6",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -9034,7 +9034,7 @@
  {
   "combo_id": "F0660",
   "version": 1,
-  "steps_sha256": "sha256:7805646061a3c0fdd2e42ba217883c108783f03ffc93e920172a10ce4bc78236",
+  "steps_sha256": "sha256:2d4fa1f8a18fd12b4c6f71cda0b56fe09af654412ce75429e12cad4eff17ac6a",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -9076,7 +9076,7 @@
  {
   "combo_id": "F0661",
   "version": 1,
-  "steps_sha256": "sha256:122fda2ae5f42a2b7d3deec2fc130e2ed2cc68db331303bc99f6d6c9c08ffea6",
+  "steps_sha256": "sha256:8a447308722585797d26b3a1e8b216d335e19c6d7b53364b47306efc20a1a85b",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -9118,7 +9118,7 @@
  {
   "combo_id": "F0664",
   "version": 2,
-  "steps_sha256": "sha256:65c0e8f39633d96d6bc62e30e43dcdd5548816953709e7356e68c40481849e89",
+  "steps_sha256": "sha256:81bf399c2b2707c88724cd0d60144b5bf0cd86ad612d68d0e67096814c7764ce",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -9160,7 +9160,7 @@
  {
   "combo_id": "F0666",
   "version": 2,
-  "steps_sha256": "sha256:70e6990fc1543a18d52adbd9f53db46d5b4866249272da254994448b314b8b91",
+  "steps_sha256": "sha256:157d019e256029354c8110b01671392ef9b2378cf16fb02d5fcc236c8b4a1ec0",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -9202,7 +9202,7 @@
  {
   "combo_id": "F0673",
   "version": 1,
-  "steps_sha256": "sha256:3771c264a8515d1a41706b49a01449f650a91d284b06f0619061172f279622dc",
+  "steps_sha256": "sha256:67160ac751e11179301951235c6c175e6fcece52f5b5f3c436da8a709d44f944",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -9244,7 +9244,7 @@
  {
   "combo_id": "F0680",
   "version": 1,
-  "steps_sha256": "sha256:14ec93e20b537904eb33f16d077aeaf2343e495b48e558928ec1c3e67e9fa810",
+  "steps_sha256": "sha256:b5addeedd508e9ed615aa6a3129a71d053ef1211ae0674bcd4f9bda4d1094ea1",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -9328,7 +9328,7 @@
  {
   "combo_id": "F0694",
   "version": 1,
-  "steps_sha256": "sha256:1b72f8b8a12d30f518be53b102945fdc62734339d2970e6280d44cfd7b335b42",
+  "steps_sha256": "sha256:95fc142e2c819089a5e057460511c8e36a7b7268a5f7080c1d04eb8fcef8ae34",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -9370,7 +9370,7 @@
  {
   "combo_id": "F0696",
   "version": 1,
-  "steps_sha256": "sha256:f924487d50ef4a319fcd74766b0a141e5209f98a2097c2fdd906c80a380c46b3",
+  "steps_sha256": "sha256:33c1ddd29927fac8556422c40002a4875be7891e64363c3a8f0c14601dcb6fb8",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -9412,7 +9412,7 @@
  {
   "combo_id": "F0699",
   "version": 1,
-  "steps_sha256": "sha256:9481c3c60c3232a115c32f9e691ef0085f75c62f18f2dd37c76be6ede4491d70",
+  "steps_sha256": "sha256:bda6ba0a33af869f3e1bfd2a8340bf8ad9c1814bc7a90ba10b2258dabffd00d0",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -9454,7 +9454,7 @@
  {
   "combo_id": "F0700",
   "version": 1,
-  "steps_sha256": "sha256:4b4b5921ffc57837489f74ecfa4b45b8530f5d2d5f4a8b8505d0ec8eaf463b12",
+  "steps_sha256": "sha256:72319409a557bf3cd5967f555497e5dc25d19f385bc7d4be05f250bf0283352a",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -9538,7 +9538,7 @@
  {
   "combo_id": "F0711",
   "version": 2,
-  "steps_sha256": "sha256:4ffa2a77a40e8a206b33b62c11e05a6ddd51dc1163cef2b89865259e9e82d922",
+  "steps_sha256": "sha256:f2eba251b0fb3a6b2719eea2474f0524262203b6531ef7b78ed004a6ebb2a707",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -9580,7 +9580,7 @@
  {
   "combo_id": "F0713",
   "version": 1,
-  "steps_sha256": "sha256:9480b5515b1bd0d6e927981c296fd2c36c4aa184965049de3b2db8df2a538641",
+  "steps_sha256": "sha256:bcee8a16a3c4b95cf53fc816f58377738de400afc7608004811e888386288afd",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -9622,7 +9622,7 @@
  {
   "combo_id": "F0715",
   "version": 1,
-  "steps_sha256": "sha256:1f8d48f4f70330b757ee9e837a2ca15ae375990b96f97f08189f79cd9094ee94",
+  "steps_sha256": "sha256:d2dd4e3e45b9c902178adbf76ab94d906d871b535a49c50ee8cbd3ab3b1e6406",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -9664,7 +9664,7 @@
  {
   "combo_id": "F0717",
   "version": 2,
-  "steps_sha256": "sha256:78086a79e02655ffa3c30c624c1d3b0dc2939ecf5b88c391bac60c091c4e5e00",
+  "steps_sha256": "sha256:cb964dcbee6dbf93bd64c54210a31828bcdc10ed01d19d518c490b20e374d659",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -9748,7 +9748,7 @@
  {
   "combo_id": "F0723",
   "version": 2,
-  "steps_sha256": "sha256:988754cf2ac24e6a255371a8c1bdadba6b6265bae7ec000d55dfaf7e4d5417d8",
+  "steps_sha256": "sha256:5a888770aff52a084f4637c87165e8e16b8695200de529f98c87667ae8eb0e99",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -9790,7 +9790,7 @@
  {
   "combo_id": "F0732",
   "version": 1,
-  "steps_sha256": "sha256:ceb4c773364ad1df6ad243a916cac7435dfabfebd06b1eca445430679d889a66",
+  "steps_sha256": "sha256:f1a46277801d81a9f44be15ee11088aa5f2dd1d4023eec1ca8323792bbf9c41a",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -9874,7 +9874,7 @@
  {
   "combo_id": "F0740",
   "version": 2,
-  "steps_sha256": "sha256:87d8f86c2ebc58a20948482bee15188c1b7f7b18a734c1912a5d7c6511620d67",
+  "steps_sha256": "sha256:20ff6678cf799588da3480b87638734c4ec3afed646970a430f7f62a81bf97d7",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -9916,7 +9916,7 @@
  {
   "combo_id": "F0743",
   "version": 1,
-  "steps_sha256": "sha256:d9499d89f570bf73d442321204539f3dd7ebdcdc3e71689c0b032c29201c58df",
+  "steps_sha256": "sha256:b4c4bd2a1564646805ed6250af37fc534e570b1536db201423b39b283f5beb40",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -9958,7 +9958,7 @@
  {
   "combo_id": "F0745",
   "version": 2,
-  "steps_sha256": "sha256:7e2a3f42a64186e28a49a048bce96c7ab4513a6127735a184ff924e54927bb9f",
+  "steps_sha256": "sha256:abba462e08c800d3e1a105ebd2f6e865203348340cc0495acc91a6eb091b8a4d",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -10000,7 +10000,7 @@
  {
   "combo_id": "F0751",
   "version": 1,
-  "steps_sha256": "sha256:589709e2d8dc9d0440feea218f920d495b87915711ea6198a0b2e890d1beaeb3",
+  "steps_sha256": "sha256:4a4e90d2aa9e879c421f9ffb4d51c1d8b14a473f31d223a3565348c073352f8a",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -10042,7 +10042,7 @@
  {
   "combo_id": "F0752",
   "version": 2,
-  "steps_sha256": "sha256:3b1a4eceedac801c1aa8b7065bbbd36d639715626ab3083baff036109eb18cc1",
+  "steps_sha256": "sha256:3546f3a464d2a9c3ba352d4b3d9b6b0b545f774336941abd3af2926fc28c57e6",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -10210,7 +10210,7 @@
  {
   "combo_id": "F0764",
   "version": 1,
-  "steps_sha256": "sha256:b5cafd7403096f49e2039e6a27b91444752ac3562b26aa0b6a7ecdb78d37eaa3",
+  "steps_sha256": "sha256:8ca0bb7ded60cae38b2b9c139bbe7e301729325ba7d55d2a34c1dabb83bc593d",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -10252,7 +10252,7 @@
  {
   "combo_id": "F0765",
   "version": 2,
-  "steps_sha256": "sha256:fc1f90a0a2a0343c9ac3cd707fd632c613b682b063d60b0c65e5637306de1991",
+  "steps_sha256": "sha256:5e021e0c2b4375978ab36995658829d88f8fd5974e11c4cbbe6ec91aad01c51f",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -10294,7 +10294,7 @@
  {
   "combo_id": "F0766",
   "version": 2,
-  "steps_sha256": "sha256:1ad6f7d10ea80ce8bc96053cbf65af47db84ff7572b575544c6f4ca00fdd5a2d",
+  "steps_sha256": "sha256:06a0060aaae69132333e9f158ee4d0e2b71e92956b311b2f09ce90a1db84c2ba",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -10378,7 +10378,7 @@
  {
   "combo_id": "F0782",
   "version": 1,
-  "steps_sha256": "sha256:04808387840a440e65958c646b763f440dd01cdf0014cceb12972c4549b1d9e2",
+  "steps_sha256": "sha256:e02ae32cdddf786240bb54c8d9309148ff4fcb28e03aa73d9c04b03a7beea27c",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -10420,7 +10420,7 @@
  {
   "combo_id": "F0784",
   "version": 2,
-  "steps_sha256": "sha256:80f0e370f894d57f4e4f7e3d976a8f287ec8884f0a0805f7f8469aa6d5039698",
+  "steps_sha256": "sha256:91dd979bcd6ec2c2fc9d58ab39fe8a3e2d9ada79d5231e70712ee53dd65b2f8d",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -10462,7 +10462,7 @@
  {
   "combo_id": "F0785",
   "version": 1,
-  "steps_sha256": "sha256:3491c5b83189c8a14e116c1502e591e4ffa06216cf788baf981300c66707942b",
+  "steps_sha256": "sha256:e4c3322e9b7534cf28a58366c58ecb121371f9de2924886ce93ada90402faff5",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -10504,7 +10504,7 @@
  {
   "combo_id": "F0787",
   "version": 1,
-  "steps_sha256": "sha256:56a7c932613ca78b242debe498393c791212036cc4bfbba1b3a292af9ce5fd86",
+  "steps_sha256": "sha256:2fd04046d1d7d98690ebc366a843689c425eb62d2d546e6e3e4f4993f955593c",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -10546,7 +10546,7 @@
  {
   "combo_id": "F0788",
   "version": 1,
-  "steps_sha256": "sha256:a3f91ea101af638255c0373ff0f9f4cc8358678c2757220453034363af98da8a",
+  "steps_sha256": "sha256:3226893e407374661308101cf999df2fd9914b676e9daa32974632015b66b12d",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -10588,7 +10588,7 @@
  {
   "combo_id": "F0789",
   "version": 1,
-  "steps_sha256": "sha256:1936d24d2321b51924116d1a38df9d7fe625df9eb0d5ab4b4bf0050083048615",
+  "steps_sha256": "sha256:acc1f52003a627d7a873a369ddcdcf012467cb844d2325af5977c85a119371e4",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -10630,7 +10630,7 @@
  {
   "combo_id": "F0796",
   "version": 1,
-  "steps_sha256": "sha256:241b855d020dc9e01bb5a6b908c5fcdaee364c3e4d8cbf13f5cae6c3e1cf884f",
+  "steps_sha256": "sha256:b4d6aa005697dc5f6f2460ef384f85ed340aeab08c76d70115aec205c2ffce63",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -10710,7 +10710,7 @@
  {
   "combo_id": "F0820",
   "version": 1,
-  "steps_sha256": "sha256:f48d1239bfc6371c8dc75b38956b65784af22ce16cd45fd9ff97c0c4b34fd632",
+  "steps_sha256": "sha256:71d5a46fa5250db87992494cf73b07656164cd34b6abddb6a08d55ce4895ecee",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -10786,7 +10786,7 @@
  {
   "combo_id": "F0830",
   "version": 1,
-  "steps_sha256": "sha256:7e0f0d55302c2e631b0651f54f4969bd9142e3cce627c9a1ae48e2700a6c2dac",
+  "steps_sha256": "sha256:91f0a335d0292eb0a71e4d43afab7b5818001c2740f5a417b9200710648fa4ca",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -10820,7 +10820,7 @@
  {
   "combo_id": "F0836",
   "version": 1,
-  "steps_sha256": "sha256:36550f599779324d7ca73322dc4cd9dcae1aa8308fc96a51d68276eff25a526c",
+  "steps_sha256": "sha256:9549a2ae58fdd432d62a9d9b8b5a42aa66bf211ab2b4e216008385ed4764a331",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -10858,7 +10858,7 @@
  {
   "combo_id": "F0855",
   "version": 1,
-  "steps_sha256": "sha256:b6d2c2d4b75994d0d6bce64c1105ad115e1107244d6dc8526c2b5ae55dc688be",
+  "steps_sha256": "sha256:80a030909c479727a5405c35c0a58846fb6e5ff1bd01a67cb843e899c0e77d2c",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -10896,7 +10896,7 @@
  {
   "combo_id": "F0880",
   "version": 2,
-  "steps_sha256": "sha256:d4edfaa540559fd87d2dcb59ba8ec66de9d83c736c490e38bd6a8b3dd3e95689",
+  "steps_sha256": "sha256:b5e80d857e7cba5aa9f04dccec3e807106f4c53fbe21e7a771ba2f442e84061d",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -10934,7 +10934,7 @@
  {
   "combo_id": "F0915",
   "version": 1,
-  "steps_sha256": "sha256:bed66035ab632471526e78fa1b0e35a6a998d1a8291ccd7a2ed59f47dddbd8dc",
+  "steps_sha256": "sha256:073b382ddf45572ccb64c3879a66bc3fe035369a908b829b5812561207b93763",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -10972,7 +10972,7 @@
  {
   "combo_id": "F0916",
   "version": 1,
-  "steps_sha256": "sha256:37589b795d29ef7c79727542d1cc56f6918efacccc9391a3d3d8142c40160b2b",
+  "steps_sha256": "sha256:5eb43711606b9ed58480b65662260641d48a9166f2092b9c5070dc695ede1a53",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -11044,7 +11044,7 @@
  {
   "combo_id": "F0920",
   "version": 1,
-  "steps_sha256": "sha256:bb4d4e14e1f6cb6cab2e073e67552c3fdc439b0297d1ec2aa7514974d3f75439",
+  "steps_sha256": "sha256:8068ad4d030e567d046f499182cb0f489d83fa6cbb71e3917a085714052f007f",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -11082,7 +11082,7 @@
  {
   "combo_id": "F0923",
   "version": 1,
-  "steps_sha256": "sha256:0bc88193a3a91ab4ec2d5015e15e7fc7a955da377a02c17fd5dd788c6b500cae",
+  "steps_sha256": "sha256:f97e547bac70b492e1ada856d3164c298f93414be777e1dd4ba616a78cfa658a",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -11120,7 +11120,7 @@
  {
   "combo_id": "F0925",
   "version": 1,
-  "steps_sha256": "sha256:483ed6a3c4081b63da67ecf1fd1a7ec46d3a787c47e9299f37d621c3788f0d20",
+  "steps_sha256": "sha256:29cbdb1c19512b7051b24c1c6830b9ce829687f54f7152cef0eac0f19b080ea4",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -11158,7 +11158,7 @@
  {
   "combo_id": "F0927",
   "version": 1,
-  "steps_sha256": "sha256:a6fec2eaf3429a8558ecc745ff8ff35916524be1d4b7a0eb33fac49799cb1153",
+  "steps_sha256": "sha256:5c66fc3d1a54f54567758ce783bf40439dff5612977c267fc8a1fbdb43dcd761",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -11196,7 +11196,7 @@
  {
   "combo_id": "F0928",
   "version": 1,
-  "steps_sha256": "sha256:3aca6ebeb121fabd9d59cbb4040b49ee357b1734be0d93f9d537f1bcbc20b129",
+  "steps_sha256": "sha256:fb70f18875cce696cf52ec37d5ce56a1994ccc30bc6375ffa718b23944ac2345",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -11238,7 +11238,7 @@
  {
   "combo_id": "F0931",
   "version": 1,
-  "steps_sha256": "sha256:fc6b94932e1ebc775b7c06b2c507c3a12bf8e1f50af48a8107c7f75c03e48a1f",
+  "steps_sha256": "sha256:e6979c26a09c3592cb2f22f44aaf17ce5503dd06589908ac812f4e0588b8e6a9",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -11276,7 +11276,7 @@
  {
   "combo_id": "F0935",
   "version": 1,
-  "steps_sha256": "sha256:60dee417b5d747b6937578a041bf2c83639a8970ee298252b1f33b248af7b60c",
+  "steps_sha256": "sha256:15c49814701033231e6044f861ab302227d46bfefb98fe7e48c0f08d0eb2ec42",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -11310,7 +11310,7 @@
  {
   "combo_id": "F0939",
   "version": 1,
-  "steps_sha256": "sha256:682ad8d04fe9af2ed96736635cee9ef7791a9e579b5e6541e69cdee3fd471a5c",
+  "steps_sha256": "sha256:137c4a59e718e7821684bf80abb5b00387181dfd0ad8a0e64460f55ae0e6980a",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -11348,7 +11348,7 @@
  {
   "combo_id": "F0943",
   "version": 1,
-  "steps_sha256": "sha256:bdaa7a2e7789094ab55ec0018e706f22dadb1b6f61318becf60004cae5b4040d",
+  "steps_sha256": "sha256:2d3b82b77a5fd88779deccf8769bc5704b1004baad00680531e75d92b5fbcd07",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -11390,7 +11390,7 @@
  {
   "combo_id": "F0944",
   "version": 1,
-  "steps_sha256": "sha256:515a270584f6faf37199f0eab7e7492819e188149417b64d2a43a0b9ad09f8f1",
+  "steps_sha256": "sha256:db576bea6ad8f676f1d459215587eda29b1bb31bf02c13c4e98bd0b208f47958",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -11428,7 +11428,7 @@
  {
   "combo_id": "F0945",
   "version": 1,
-  "steps_sha256": "sha256:3ea1d01accdd9204194a6296601ae24b342335f5dc92e798b42a920338a018d4",
+  "steps_sha256": "sha256:4dcff2db33ede7e1623b9d670e80cd8c7329a1f8d7eda82b4f98f05484fa116e",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -11466,7 +11466,7 @@
  {
   "combo_id": "F0946",
   "version": 1,
-  "steps_sha256": "sha256:5e79c662c28c23f8284ed3f22c8ace4077dacb13009370a8fc0d988506e7403f",
+  "steps_sha256": "sha256:acc1131d7d580a28f0fab5791de5b49d984edb11f63ae9ef4d46f28e580861cb",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -11508,7 +11508,7 @@
  {
   "combo_id": "F0960",
   "version": 1,
-  "steps_sha256": "sha256:3108772622701a94b4d0e06cce50349c51a50b4f39a0ba30507f4930908b47f3",
+  "steps_sha256": "sha256:a355eda5e45a82c6ed0e008d7f2ba7ea4c6322963fc476ad3537089a00ef2e13",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -11542,7 +11542,7 @@
  {
   "combo_id": "F0961",
   "version": 2,
-  "steps_sha256": "sha256:79712461f03c29b6efe53b8227700eb25249f906508d98f5b57c5780564771e2",
+  "steps_sha256": "sha256:b1c3e4a531835988134e9580b6a146d3e89b50c2cc4962701d1bbbc6c9b14132",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -11580,7 +11580,7 @@
  {
   "combo_id": "F0962",
   "version": 1,
-  "steps_sha256": "sha256:778a05e462d1ea42f77159252144c1ce6c7b3ffba1d9a93c597a10b19b078c08",
+  "steps_sha256": "sha256:4a2c2d2229c45aeeb26f32804a998a20be0d3a02ed8a77db896d5b4b665a663a",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -11618,7 +11618,7 @@
  {
   "combo_id": "F0965",
   "version": 1,
-  "steps_sha256": "sha256:8430ea0c90cc70a0832e753ca3a4c5a0843ca8a049347fd78393ba8009efb4da",
+  "steps_sha256": "sha256:d72d09aaad19616018b7cfa47ba78c495059d035b12ea15b861a27584f9c0683",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -11656,7 +11656,7 @@
  {
   "combo_id": "F0967",
   "version": 1,
-  "steps_sha256": "sha256:e6d38012c0f771b157cfb974e15cafd3b3422b34f28674aa8e551b26d4bf1f73",
+  "steps_sha256": "sha256:4b4133f7860e4c0af277e32638017f593bacfd5bc46e68d2dd021f53650af809",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -11694,7 +11694,7 @@
  {
   "combo_id": "F0969",
   "version": 2,
-  "steps_sha256": "sha256:72d9465d1c3b368939da4a9ee44cf765b2f4c911ff7ec82b9f9f89cb5af38eb4",
+  "steps_sha256": "sha256:b847d397d60ae77c40e052f0ad0d541d64bbb27174c92d2eb776fba7fc7fc5ec",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -11732,7 +11732,7 @@
  {
   "combo_id": "F0970",
   "version": 1,
-  "steps_sha256": "sha256:3602ac4e39d18c05f613e67b687cc699cb30cec82d1d008dadc0935bed611aae",
+  "steps_sha256": "sha256:96655328cf7de1add95ebfd4186aeadebb611be81c79204b4ed22282c31d160f",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -11770,7 +11770,7 @@
  {
   "combo_id": "F0972",
   "version": 1,
-  "steps_sha256": "sha256:ea4fc99e65df29687f5b822ee2348ef74711577e8cf4d8b3795b9932da28cda2",
+  "steps_sha256": "sha256:e4b9f51f4abf68d0166d7955ee9be9f8a9f4b037cc9d567ae9612e4b5e17152e",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -11808,7 +11808,7 @@
  {
   "combo_id": "F0973",
   "version": 2,
-  "steps_sha256": "sha256:bec281f42f6079e50ed562f6bc6bd6d0e024875f8f331c311af5e2f35c572464",
+  "steps_sha256": "sha256:485eb784ceea7d8d3365dcbcfcfbb502e99cc618f20f6df39ae5d8eda68cbec5",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -11846,7 +11846,7 @@
  {
   "combo_id": "F0974",
   "version": 1,
-  "steps_sha256": "sha256:ec975c07672a82da477b59cf4f188f71e0cf7b21ba9cb50968c46352a95ca820",
+  "steps_sha256": "sha256:b7f911ef93ebfa0bb3594def31a6ff95d0befe3e9b48fcc2d48ed5fd13613947",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -11880,7 +11880,7 @@
  {
   "combo_id": "F0975",
   "version": 1,
-  "steps_sha256": "sha256:2dda59f8cf2f349cd2230f91c81d2233f8f3714a9cd6ade704ba71502f174156",
+  "steps_sha256": "sha256:6e29acea6da504079d0253c51e7c8b41671a1b0440f727633fd88cb35f4c9249",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -11918,7 +11918,7 @@
  {
   "combo_id": "F0979",
   "version": 2,
-  "steps_sha256": "sha256:850f4786056570b76c141d722e30c737bbd20b5fcbbd95c63436a4e508703961",
+  "steps_sha256": "sha256:3c765006fb87809b8f9e99907d6b95451a9d0692127265260a70acf9cc608cc2",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -11960,7 +11960,7 @@
  {
   "combo_id": "F0980",
   "version": 1,
-  "steps_sha256": "sha256:e7512334c10fe5eb6cd7334239c20331dcbfccf07e700873f1c3bd935ae8d37b",
+  "steps_sha256": "sha256:f8542ec4266cc1c63decc030e38a834a4ad43c542b50ebbab963414df20e97d7",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -11998,7 +11998,7 @@
  {
   "combo_id": "F0981",
   "version": 1,
-  "steps_sha256": "sha256:ebab3d0fc85490112902948f4cd7fcde7c39b182ad314631f0aa5aa164105c8f",
+  "steps_sha256": "sha256:c27a62e60aa36a2808a71d8a2049b37369ec1fab92898b42f2dd451e39d517c4",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -12078,7 +12078,7 @@
  {
   "combo_id": "F0993",
   "version": 1,
-  "steps_sha256": "sha256:9c12f923173a0706e7292c6b80582c244458d8bf741c69300fec3e1a61641fcb",
+  "steps_sha256": "sha256:daa72a17aeb872eb3ebdc4e46abe52294dfc1eca2a28e038077065881866c322",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -12120,7 +12120,7 @@
  {
   "combo_id": "F1006",
   "version": 1,
-  "steps_sha256": "sha256:b7a2db01aa04520471f9a5c463feb6ab99b166da61628d0be19429c4c741cf64",
+  "steps_sha256": "sha256:b3ff1b21e0db2576e747fb4f80da5eea552d14b2c40e8a2f9dc6751a442ffe42",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -12154,7 +12154,7 @@
  {
   "combo_id": "F1007",
   "version": 1,
-  "steps_sha256": "sha256:14cf50971b73cfb8431df3c70566d0dc64d627a6683a5b798791be199115ba6e",
+  "steps_sha256": "sha256:23fad65f6497a87e2ee8f17431e1251bf5880d8a46f2edc5cd42bd4231f8abf6",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -12192,7 +12192,7 @@
  {
   "combo_id": "F1012",
   "version": 1,
-  "steps_sha256": "sha256:23237c3cc95fe47a25794c9312bf4d8b49e1bd9757ddac821bd0034444d90e9b",
+  "steps_sha256": "sha256:303c9261135ea4c2cafaee378f414da58be188376df0aa9abb34eeb414fd4892",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -12234,7 +12234,7 @@
  {
   "combo_id": "F1013",
   "version": 1,
-  "steps_sha256": "sha256:74b562f71c50d140c7253f362e1d39c1134ee454b54cc342a96c46ba47326ea1",
+  "steps_sha256": "sha256:88f073593d0001500bd9c3545ce2fe41e5344b594670ecc480b52d1c151606d1",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -12272,7 +12272,7 @@
  {
   "combo_id": "F1014",
   "version": 1,
-  "steps_sha256": "sha256:c7ca70cd56f735d0e92908aafe952108beb1653e6e7bed6ac8d94b4e992378d5",
+  "steps_sha256": "sha256:b5cdb509f721e79a865c144278063e425c4aa5d49642eaae6329dd655da47639",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -12310,7 +12310,7 @@
  {
   "combo_id": "F1015",
   "version": 2,
-  "steps_sha256": "sha256:7d1a553036658725444517b0903610b6d2e4977126b7ec28130944d218afece4",
+  "steps_sha256": "sha256:530d7d7a7e09c1d636696b832053bd1c17b6f5d27b8b75f2c0e4e06780899d76",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -12352,7 +12352,7 @@
  {
   "combo_id": "F1016",
   "version": 1,
-  "steps_sha256": "sha256:8778ef83a05f91b374abed29d998205aeac808157a8494afb7f77dddb30d9f0d",
+  "steps_sha256": "sha256:9c09b99fbe6a6173a071b9af5d0e9eafc6d3f7af4980485c3f2230a9567efd58",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -12386,7 +12386,7 @@
  {
   "combo_id": "F1019",
   "version": 1,
-  "steps_sha256": "sha256:e4adc4f4006a2b90ebbb3aeda8ae6c2eec6b805d456d91ee696e69a185fa804b",
+  "steps_sha256": "sha256:796b138f38e1c811a531ff3d7ba531e3e13380f4869872c2869700d085b41b33",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -12428,7 +12428,7 @@
  {
   "combo_id": "F1020",
   "version": 1,
-  "steps_sha256": "sha256:bd0def506c8a5baf4550e4bb72b186a46cc58f5bf9ab6d278a6ddfcd9679a07e",
+  "steps_sha256": "sha256:ea552bd7449d67d4aeed1fc21f1c34485ba6b8c40cd2c24fbc3761a933abfb38",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -12466,7 +12466,7 @@
  {
   "combo_id": "F1021",
   "version": 1,
-  "steps_sha256": "sha256:6cfb8dc94ddb63fc342fa669f1456d86b3821b4f2d9735a66833783b5bb619fd",
+  "steps_sha256": "sha256:d2b8a1a59ff47d5fbd1c074572e70bf2ba5eb0c5ce3cb0e08da5ae9cc2d199da",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -12584,7 +12584,7 @@
  {
   "combo_id": "F1028",
   "version": 2,
-  "steps_sha256": "sha256:df3c4fd0c89523ab1d400bf0a5ec9ba65ecffaf1695adb55b864c59bd7b117e0",
+  "steps_sha256": "sha256:7ca51f9ca1f12ac36a90dae8198130c24d6386971ff40d816d08c83962f3cb1a",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -12622,7 +12622,7 @@
  {
   "combo_id": "F1030",
   "version": 1,
-  "steps_sha256": "sha256:fe01b31760451b52db9311f03bdafa9669afbcb9397f62f02a464dfdc449c559",
+  "steps_sha256": "sha256:804c352e28a0dfb0d9336429a9ad22264e527f4daba4fe4f64ad60e33adaa034",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -12660,7 +12660,7 @@
  {
   "combo_id": "F1036",
   "version": 2,
-  "steps_sha256": "sha256:1e63174230355d4ca36f399fcd13b02dbf3ab743efc9d12bcd1f3ae57368a6c3",
+  "steps_sha256": "sha256:b9f8cbef3b883b761652b7c4932a2d9768bde5559e704f9a110c2ae6f2dc536b",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -12698,7 +12698,7 @@
  {
   "combo_id": "F1037",
   "version": 2,
-  "steps_sha256": "sha256:8818f910e87b443e6eb31574813f96768fb34c346ef932013e2d02ecda7f49df",
+  "steps_sha256": "sha256:d75b7c8dd6270e42f54a9f2e9e977d32f35b818290a0f7991f77666f1a368b62",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -12736,7 +12736,7 @@
  {
   "combo_id": "F1040",
   "version": 1,
-  "steps_sha256": "sha256:66667e138b8b22f247cc92822f02c9008de6a98ee8a6adeba54939eb5b009431",
+  "steps_sha256": "sha256:41ed2dd8de20fe68dbb0d002360dd2b75859b7d88e259adf65ade420d243782b",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -12778,7 +12778,7 @@
  {
   "combo_id": "F1045",
   "version": 1,
-  "steps_sha256": "sha256:31d3e8e199f1984c705cd8e4c5792dcee1f13d3b15412590789e886bedc342b0",
+  "steps_sha256": "sha256:e0bbf196fa89709a4e40bf75569e6ee9229891e0c7de11ba5a2858eb50b6ae4d",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -12812,7 +12812,7 @@
  {
   "combo_id": "F1059",
   "version": 2,
-  "steps_sha256": "sha256:d51239537582c4479a540aedac13037a7672dab44ddd7d2bc57f8b7270ae1588",
+  "steps_sha256": "sha256:af8f67b1f27ffc41cb522623ddddb5aaf2cee40274a8c03400abd21ce55f3fb2",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -12846,7 +12846,7 @@
  {
   "combo_id": "F1060",
   "version": 1,
-  "steps_sha256": "sha256:a31bf75c3bae1d9087e1bc9cc4429a9cfbb3612ecd8210f6fe21a09dfdf3d2f7",
+  "steps_sha256": "sha256:dc4b5c60eb22f48b280d81504c353226c592984bbb56d00cad20b9ae686aadc1",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -12888,7 +12888,7 @@
  {
   "combo_id": "F1061",
   "version": 1,
-  "steps_sha256": "sha256:34930780bebc2398ee56f2e15e758cc1b71b82ab2ba2bfd7165bee808b0ac429",
+  "steps_sha256": "sha256:9695b26f2f66006d2f52b3bc98b80da9d796941164e9aa93cbc34535e8a3d837",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -12964,7 +12964,7 @@
  {
   "combo_id": "F1066",
   "version": 1,
-  "steps_sha256": "sha256:14b44f38696644736768fae19e52e5827818893fa6d9098233b0c5384941cdda",
+  "steps_sha256": "sha256:12072475b9d7cff1158a6e604b5995e918e14e05e473da9a2140a736dffc9c33",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -13074,7 +13074,7 @@
  {
   "combo_id": "F1070",
   "version": 2,
-  "steps_sha256": "sha256:edef47c89317b357bcf764a87cb2394edecaa27d8273a7d09c352a8484033714",
+  "steps_sha256": "sha256:c9942d7f5139a7df382d93d7457fb5b53b010073f8b2b864224062c6fb127826",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -13112,7 +13112,7 @@
  {
   "combo_id": "F1072",
   "version": 1,
-  "steps_sha256": "sha256:0d7323b2af34fb68e5590a4c700102cc1a5a19c25280dcf2a7eec92e60d5e5ec",
+  "steps_sha256": "sha256:80f355cd9326eb087de00a148f17bb4ce11892c09fa83ae5868d2275ab35aa3e",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -13150,7 +13150,7 @@
  {
   "combo_id": "F1073",
   "version": 1,
-  "steps_sha256": "sha256:9d9d7abfba243c70ec204cb3078e3626804322b23dc3a3fa1de724b819ab0624",
+  "steps_sha256": "sha256:e850a5d6def4d24cd162751fbc1d61eef2c46ebdeab9d7e6204ecd56200dd9d1",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -13184,7 +13184,7 @@
  {
   "combo_id": "F1075",
   "version": 1,
-  "steps_sha256": "sha256:1857232829caeef972666fbcd42f7ea1d1b02154c09c3acb7bb4d3c38acfca07",
+  "steps_sha256": "sha256:a31309dc756c9d6b88802862201c8148765e33922b19b9b8a3cc7f9584945bf3",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -13218,7 +13218,7 @@
  {
   "combo_id": "F1076",
   "version": 1,
-  "steps_sha256": "sha256:ae3ee4a2f72c28cab1ebb4c09cafd1332b3635739dd25439753bd14426706f7c",
+  "steps_sha256": "sha256:1a8b82db2859133abe6e8ce1b20d347892b6d6fb22fa2ca2424024d51381999a",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -13256,7 +13256,7 @@
  {
   "combo_id": "F1078",
   "version": 1,
-  "steps_sha256": "sha256:31a47041fbae033951e431606bfd8791051dd3c66be421dec51165022140c8cc",
+  "steps_sha256": "sha256:92c5970b299567687dd4541ca233bfa1baf3355f09b7c10d9ed1ba42db7099de",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -13294,7 +13294,7 @@
  {
   "combo_id": "F1080",
   "version": 2,
-  "steps_sha256": "sha256:885e77576a08b4bf7a27e82a80577a9f0e899707d33e89d3fb3fbc49c4b8ca3f",
+  "steps_sha256": "sha256:995ea76be7884980bdf9d0d4a26db4f42d211013c6d6b5997012fc7c4faa6137",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -13340,7 +13340,7 @@
  {
   "combo_id": "F1081",
   "version": 1,
-  "steps_sha256": "sha256:5f85f6a708e72cd6adb4d05174699071a96b8b47c2c9012022a6d962bb60f632",
+  "steps_sha256": "sha256:38fdee9962564956d724727d052b4a76a6bbd77d0536a193cd52751cc90b46f0",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -13386,7 +13386,7 @@
  {
   "combo_id": "F1083",
   "version": 1,
-  "steps_sha256": "sha256:6710b045d9a344a04ed5b8455b6c054097a281b632a2f6c3ecf689d1bb641654",
+  "steps_sha256": "sha256:922f218bd10600b0a1ceeff7b604a67d682f999c9f306ec1c0f3fd9b76b13124",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -13454,7 +13454,7 @@
  {
   "combo_id": "F2958",
   "version": 1,
-  "steps_sha256": "sha256:cd6c4f1fdd585873e3a658b25429fcd2b2cab525c07b66c90cd23c43582000e3",
+  "steps_sha256": "sha256:eb2a3d547ccdbe6286fb090b22a90b10ba7a2e5fb5267d8411d074c5352a9a41",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -13488,7 +13488,7 @@
  {
   "combo_id": "F2959",
   "version": 2,
-  "steps_sha256": "sha256:3d318810cf2103cb54f706576352e67e868337dae34de64cb926dbf3c644195d",
+  "steps_sha256": "sha256:b57ee1b7b5b7b5c84d7d2f3b1b4b0b9dd7350120128dbf5fc55a2e52dbd98c40",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -13526,7 +13526,7 @@
  {
   "combo_id": "F2969",
   "version": 2,
-  "steps_sha256": "sha256:40fda84bc77ad7df590ff1e5fd32fda442cc47988683cb10ae0f9bbdd8d65ff5",
+  "steps_sha256": "sha256:b1755a54e550cbbbdc80311b8608d10244112cfd8febeaa0013e9af47c00a714",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -13564,7 +13564,7 @@
  {
   "combo_id": "F2970",
   "version": 1,
-  "steps_sha256": "sha256:526b65a35b25c1fad47a2c7cf9fe82b3e97f155bf8a1a1b3227176ba5a5a8a43",
+  "steps_sha256": "sha256:699d0b951c1c175c20fdccefa42ae356db72efc67814ba8b48beda23652e1a2f",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -13602,7 +13602,7 @@
  {
   "combo_id": "F2973",
   "version": 1,
-  "steps_sha256": "sha256:59312036d433f4a34a3900309a5a79e9ee1ca877adbc681e36bc8ef59ee1a724",
+  "steps_sha256": "sha256:96b2aae9a19334249ef918aa2e4f1e67d995449e323922add71dd862941fd846",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -13640,7 +13640,7 @@
  {
   "combo_id": "F2975",
   "version": 1,
-  "steps_sha256": "sha256:d3222d7ce22cbfb29b708a991e894fcc9ff3eb01eeb34a9b6035dd4afe57064e",
+  "steps_sha256": "sha256:3d5a1bda2ea9e185415f9968001df96cc609b5fdbd4620021fed7a934da3dafe",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -13674,7 +13674,7 @@
  {
   "combo_id": "F2986",
   "version": 1,
-  "steps_sha256": "sha256:cd425d6072a9c6cffeef96796bfb3c51452a85c242af1653b99609cd8e2efa21",
+  "steps_sha256": "sha256:f4bfe06d93337dd1c3346bc1d0d05808404cdf609b80e6cf1e4296911e0f08b7",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -13712,7 +13712,7 @@
  {
   "combo_id": "F2987",
   "version": 1,
-  "steps_sha256": "sha256:afa710e5bfb9cfd2ac0761029995fa8492c59c58876b4ad674cd0ea4dd1a06ba",
+  "steps_sha256": "sha256:35320be1c6f075ce62e9a86da0ac333051cad7b48adb9cfb43a8c003a803e821",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -13750,7 +13750,7 @@
  {
   "combo_id": "F2992",
   "version": 1,
-  "steps_sha256": "sha256:5fe19dfe88f3da219d2f21f5e59756a8fa7b81d8b67a905acee4750b8b6f6279",
+  "steps_sha256": "sha256:e65dc2835c1ff0c1ff03b3db45bd41e39a82154646e640e3b7c421b95c08dc88",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -13826,7 +13826,7 @@
  {
   "combo_id": "F3002",
   "version": 2,
-  "steps_sha256": "sha256:36d3797d3f89f0ced59fdd9148b4719574a732c5f953ef77ab3abced83552cd5",
+  "steps_sha256": "sha256:171409cf64ac5d9d05e331eb9489d22ee6c5ec319b8e58fe8dbcb3f43c33293f",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -13864,7 +13864,7 @@
  {
   "combo_id": "F3003",
   "version": 1,
-  "steps_sha256": "sha256:9d46b602829baa3faa7f8c3f2d664986cbc99cef1df7632aedd5bf1d52dc9ed9",
+  "steps_sha256": "sha256:295e908d1bf8acffe9c81dce9272caf73f782dab9d527bea92a0a8e0211c20b2",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -13936,7 +13936,7 @@
  {
   "combo_id": "F3072",
   "version": 1,
-  "steps_sha256": "sha256:cb1b996e1a47148f18c98a157a2b99c474252981055def77fa69c5105d698811",
+  "steps_sha256": "sha256:b057c60e7cd0548c4171ff78758eb92264d747a1eb274cff9a88c846f3ae6ad3",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -13978,7 +13978,7 @@
  {
   "combo_id": "F3073",
   "version": 1,
-  "steps_sha256": "sha256:c7b0fff8cdf42295ed12d5a617c4a4e1d15f841656a17d513e13a46e0f6bcbe3",
+  "steps_sha256": "sha256:acb4fcd5eff32b508c606bc1bbea10538d95371cedd2c9c6568ab371a77eb213",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -14020,7 +14020,7 @@
  {
   "combo_id": "F3074",
   "version": 1,
-  "steps_sha256": "sha256:7c6f5f3664f988fae4b4da14947570f431b5c0cc2a9a876011f25d344f17d2fd",
+  "steps_sha256": "sha256:898519698f8499eddbc05029b1553c82b7d552472c39bd6e007a21423f0ecf4d",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -14058,7 +14058,7 @@
  {
   "combo_id": "F3076",
   "version": 2,
-  "steps_sha256": "sha256:924b7fe1f6da6186ccc4ce335b067a77ccd051285235d9f5975a8b10135c3e6a",
+  "steps_sha256": "sha256:7b1a00f09c844b90581f18a73fc8adcf7de3397f6445937ff8687a015a51a3ca",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -14096,7 +14096,7 @@
  {
   "combo_id": "F3077",
   "version": 1,
-  "steps_sha256": "sha256:7d1eaace70ce92ea70f867b98dd7fd1888ee515b4934fabcbd71cfc93ecb8468",
+  "steps_sha256": "sha256:92e1bc7dc34c2a843d48949cf8f04f15fd9750dc8d29ec2071936efed9183cc5",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -14134,7 +14134,7 @@
  {
   "combo_id": "F3078",
   "version": 1,
-  "steps_sha256": "sha256:bc52d15046aaa3ce84306ecc78a9c7fc5b3493c69021d1abef46bc32a05dfbf3",
+  "steps_sha256": "sha256:bd3ea7dfde939160bb8e746f4f7517ee56e80d541446131dd15cf556083158f8",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -14176,7 +14176,7 @@
  {
   "combo_id": "F3079",
   "version": 1,
-  "steps_sha256": "sha256:d90c505fb673770496509c785a852e320ac391097ef88cb5f16153254e9ea112",
+  "steps_sha256": "sha256:dc5f6fd440cc8f4276f99994a431bb1e72b5d8103a33d0b27f7a882846f86306",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -14214,7 +14214,7 @@
  {
   "combo_id": "F3081",
   "version": 1,
-  "steps_sha256": "sha256:c509410951d1f0f6b84515d68aed3ad0b991a0f9b584d80d18bfcb1225ea602e",
+  "steps_sha256": "sha256:63e0efe2966ebf10b0cd2bf283d3ceb3044e6ebece2d8a987bee657e1210f901",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -14256,7 +14256,7 @@
  {
   "combo_id": "F3082",
   "version": 2,
-  "steps_sha256": "sha256:df9845fabde50e756c2deba02ba189b19013a36f1280117e449acff0a7a12178",
+  "steps_sha256": "sha256:d51327692f45a7ae69ba5a13ac989fa97cb97747a1c6cde2eef27b6be7e5487f",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -14298,7 +14298,7 @@
  {
   "combo_id": "F3083",
   "version": 1,
-  "steps_sha256": "sha256:3a2ec773540f56e99771fea40411844bfa9092ab6330dbce680bba9ccaf9c23a",
+  "steps_sha256": "sha256:2a83d5e497a7af093af6f8a5299db5f80b279e513956e01742ce0cb6ad17977d",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -14336,7 +14336,7 @@
  {
   "combo_id": "F3084",
   "version": 1,
-  "steps_sha256": "sha256:1fb60c9dc4600138cd8c09c0aaa1cc8318172fdb9187edbfba10363fea0883cb",
+  "steps_sha256": "sha256:b7e806d1ed539b679b8f398fa4ddda59e0e3313ae660a3d953aee99c82c9e541",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -14374,7 +14374,7 @@
  {
   "combo_id": "F3086",
   "version": 1,
-  "steps_sha256": "sha256:92ce6cf4b89a789294a24735cb9f94b215b1f8207060bfbcf45f973203095856",
+  "steps_sha256": "sha256:41f5b23681d87ba10cff4192ec3a7731ec28fdfabc68b34afec4392a7679f034",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -14408,7 +14408,7 @@
  {
   "combo_id": "F3087",
   "version": 1,
-  "steps_sha256": "sha256:591b1c3a0fddee9163116521852cb0366350c49eaadb1d7a3289a5b0cfeb346e",
+  "steps_sha256": "sha256:2857a609f41e9d0ea942517e2d661ea640506fc79fc063a6475a9e6b74233cb3",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -14442,7 +14442,7 @@
  {
   "combo_id": "F3091",
   "version": 1,
-  "steps_sha256": "sha256:cb0856e10d9b998a3fa89f5baeb8c0b33d88e2029d5d9db7bcf0d014e7dcd00a",
+  "steps_sha256": "sha256:daac4fd8553b0a2345c9fc2ebac5c18fa672ab1beb059d3ba172e13084947a1e",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -14480,7 +14480,7 @@
  {
   "combo_id": "F3092",
   "version": 1,
-  "steps_sha256": "sha256:eb30f1ded01005b12354bfcfbff623012cb14ec73c6c5b040fdc62749acfd753",
+  "steps_sha256": "sha256:4c006aef01f178c1d24364f2672a023ada269f23fbfc8aaed0c0f2346cc74f33",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -14522,7 +14522,7 @@
  {
   "combo_id": "F3094",
   "version": 1,
-  "steps_sha256": "sha256:81c79f5417ed3f4aceb0453646963fb9d84ff3ba50dc894144f7a6a42b029c71",
+  "steps_sha256": "sha256:13e868f4279a79e6fe210e702b38543ba645dc706c5b753799ac3722f7876ebe",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -14598,7 +14598,7 @@
  {
   "combo_id": "F3206",
   "version": 2,
-  "steps_sha256": "sha256:ff8021cde6a213e9a26139535b0d06942b3ce9a0de8c2a739a92beae7931b36b",
+  "steps_sha256": "sha256:b501d6b416eda6bfd102da59b0499c4bf9d63354b413497fd042be3f27968c87",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -14640,7 +14640,7 @@
  {
   "combo_id": "F3208",
   "version": 1,
-  "steps_sha256": "sha256:84904e92f9407247247b1f350e5a7f7751d864087024a57a2e7c4724b16001aa",
+  "steps_sha256": "sha256:207f1dd79bed4f25d2a0f7ca76763744a8edc2570910ec1c73f62bd67dd1e771",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -14678,7 +14678,7 @@
  {
   "combo_id": "F3212",
   "version": 1,
-  "steps_sha256": "sha256:4fa4926a88e288c72aa8d975b8a45c2958b867d6b41796fa5d926f1223dc1a20",
+  "steps_sha256": "sha256:b0b89faf9d169cf28f39c9904aaeec6124ed3f6c6e73b4d3d5d608f17c067da3",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -14758,7 +14758,7 @@
  {
   "combo_id": "F3215",
   "version": 1,
-  "steps_sha256": "sha256:f08397241c6dca0eae75476a4d85378c61f07297921de42de57ee4855141cce2",
+  "steps_sha256": "sha256:2cfa3fc80e4d7b6e7c3fdcd8222dea6cc0abadf3f3b83bee2a7613984d92b38f",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -14796,7 +14796,7 @@
  {
   "combo_id": "F3216",
   "version": 2,
-  "steps_sha256": "sha256:46bfd15c93234fae91b4d37355d0b77ae5f34f1026a57c7f0c09ac89f1d68639",
+  "steps_sha256": "sha256:89ae454d9c611d233674a608606ca8eaaffef5a72377fd75f7b933c13c382173",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -14834,7 +14834,7 @@
  {
   "combo_id": "F3217",
   "version": 2,
-  "steps_sha256": "sha256:7c382c034f1952327ec2496544e997ae55525a65b022b40754fc335230b171b6",
+  "steps_sha256": "sha256:007dd12d7e986ec43f9b55bd96b995485a49b86419e98c30e476eb37d1817997",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -14910,7 +14910,7 @@
  {
   "combo_id": "F3227",
   "version": 2,
-  "steps_sha256": "sha256:3504c2b1f1930c1af2c3c83f66469fecc287ad916ca467f6450702c0be2e029a",
+  "steps_sha256": "sha256:c6f8248d65d1d69570709a395db8fd65fc45c952ad8515f494bf261d77c96262",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -14948,7 +14948,7 @@
  {
   "combo_id": "F3234",
   "version": 1,
-  "steps_sha256": "sha256:d62952e10431d46a025e9609a9808cb4e49609865365f42caf51c2ebe47ad14e",
+  "steps_sha256": "sha256:92f8d5c70a38239af94ee92ea8e6d25d724c8f3d130a52ec0dab77d55a57211b",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -14986,7 +14986,7 @@
  {
   "combo_id": "F3239",
   "version": 1,
-  "steps_sha256": "sha256:91ec835abd669fc2ea0c32ede0d2b52b2e6d09d4e28c956a870d2c76ee608c3f",
+  "steps_sha256": "sha256:307ffa6c3f547067616c824041f53ccb7500f2bfb69ce9bce3fbbad46026853c",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -15024,7 +15024,7 @@
  {
   "combo_id": "F3240",
   "version": 1,
-  "steps_sha256": "sha256:e8e5bea28e06379741b3954df7f4089d135ea2d42a1d703a21c2fd756d78f623",
+  "steps_sha256": "sha256:caa623c3ec0d6641c4cd77f867a6f1db352cbd083bf6ab5762369e93624227e8",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -15062,7 +15062,7 @@
  {
   "combo_id": "F3243",
   "version": 1,
-  "steps_sha256": "sha256:007b4017b35b4e50f5dd03e355875b0a64cdccd17f24e5a8b102f0c9981b64c0",
+  "steps_sha256": "sha256:79374445d52fe86062284dca35966c3c3cd2adc46be43398fd1bb1d1c7b21e79",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -15146,7 +15146,7 @@
  {
   "combo_id": "F3246",
   "version": 1,
-  "steps_sha256": "sha256:c8f0e124740c76532706e30c0cb1572a2a2823c50f6e4a70bc725b1bdfaa7740",
+  "steps_sha256": "sha256:dc8091ee8002bfc625e4ece355ab6ec3888c3fa16004a4c27c60c651eb37870c",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -15184,7 +15184,7 @@
  {
   "combo_id": "F3247",
   "version": 1,
-  "steps_sha256": "sha256:0e8f69b74a73978885d804b5fcb5a8e9b4e59e11a576865c530cf15b27d31730",
+  "steps_sha256": "sha256:c16a69a1b65265018c70269b77e7ffde1fb043dbe864c7f48243cef18963d37d",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -15230,7 +15230,7 @@
  {
   "combo_id": "F3248",
   "version": 2,
-  "steps_sha256": "sha256:dffa7da0aad32c3b178a58bf7c9fde8f0e775835a00a261a06f232baca66dd64",
+  "steps_sha256": "sha256:0d7fcda021cd7cb76e4adce322557d751f67d97faa0565c73c7fb5fb16af2449",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -15268,7 +15268,7 @@
  {
   "combo_id": "F3266",
   "version": 1,
-  "steps_sha256": "sha256:1271fb5196b5990e92eed78cd30fb43bf8f26bff71155c05e7ccf672adc69809",
+  "steps_sha256": "sha256:4b92abb56e618356e98b3f933c4abee0976555fe458ac2283f9a5cfde57aa3f5",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -15314,7 +15314,7 @@
  {
   "combo_id": "F3267",
   "version": 2,
-  "steps_sha256": "sha256:946a2ce158e7dd84222b915325874a7b368a1fd5140a8759d6a01835a8bf49e4",
+  "steps_sha256": "sha256:567efa531e99637d5bda3b665832adef7a24f088a6f7d0276393a551838e62d3",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -15356,7 +15356,7 @@
  {
   "combo_id": "F3268",
   "version": 1,
-  "steps_sha256": "sha256:76d67f3eb584153760ac133a330c9495f2ea885e2c6dcfd0fc8b2c01fb197dbb",
+  "steps_sha256": "sha256:1c1d2b4302497d6525ece5859b9b9c4029ea40ff167d96d23517777fb8943737",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -15398,7 +15398,7 @@
  {
   "combo_id": "F3270",
   "version": 1,
-  "steps_sha256": "sha256:d28b1ff5d73107d763b72b5505a631669c086e7044f0ad04a11d597d60b7bc6e",
+  "steps_sha256": "sha256:b407ab6e32b07e0dd75cc19558152a43829b97cd1f6260c143028c26c5896c79",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -15490,7 +15490,7 @@
  {
   "combo_id": "F3281",
   "version": 1,
-  "steps_sha256": "sha256:d4ae1a9cdce3083cb0298a8d5e839e641042d66180a370777d148c768dcc622b",
+  "steps_sha256": "sha256:10e9819c4da0ba5011d4cfaebfb49adcd35c1dd406ece1b1935dcbe820c0e6f5",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -15532,7 +15532,7 @@
  {
   "combo_id": "F3291",
   "version": 1,
-  "steps_sha256": "sha256:fa795babd14f9b1d7f36dc474f0b1d574fb4586080554bbec87cd06bfe7638a8",
+  "steps_sha256": "sha256:d6134c69b5d9c8975b25303ece3bb8ab7c5bfc627dedda42c0ba0632dadc2af5",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -15574,7 +15574,7 @@
  {
   "combo_id": "F3363",
   "version": 2,
-  "steps_sha256": "sha256:681c226e8fcf49835ce0c8d9aef203062c60f06037a3a09d5d445b490423582d",
+  "steps_sha256": "sha256:fd1040d28eaa2b2d1722a6ee4c0dc884f08d1f14134798323532c11f3e58062a",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -15616,7 +15616,7 @@
  {
   "combo_id": "F3367",
   "version": 2,
-  "steps_sha256": "sha256:fa26782685adff4bb62e3dfea5fae5d32e03c4b9b71829682b504b5b5103d616",
+  "steps_sha256": "sha256:318253158b4f2ec153d240cb9da600431fa41752f4190348bd221a73a0ea7734",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -15654,7 +15654,7 @@
  {
   "combo_id": "F3459",
   "version": 2,
-  "steps_sha256": "sha256:449b0dafbe3ec379b4bebd3c10ae5659ba59a2274f844af96e22dfe508cfac6f",
+  "steps_sha256": "sha256:5ecd26add13f5a2c03cf9c6499c2cdb277fb3dbd57d46248e26d9aefd6ce2690",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -15692,7 +15692,7 @@
  {
   "combo_id": "F3463",
   "version": 1,
-  "steps_sha256": "sha256:3ebdc5817e0a490f9195ba98037ed1ba8d7a16a1f609a3b688b1985e5c765cb0",
+  "steps_sha256": "sha256:235d438dcfe3f8167a7b2a7d30eeebbc6a879b4acd71d1b241df05e3b60f2d02",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -15734,7 +15734,7 @@
  {
   "combo_id": "F3464",
   "version": 1,
-  "steps_sha256": "sha256:608a355260e49d0214005b1eaf5069041b3b24b99661e94514395277387bbda4",
+  "steps_sha256": "sha256:21d375850a4c86f2e0bf635464af769639a632c8637eb32b3e5064c56786dd16",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -15780,7 +15780,7 @@
  {
   "combo_id": "F3467",
   "version": 1,
-  "steps_sha256": "sha256:3b569a34cdf3c878b572e98dd67f22213c6633b4d7724f694adc3916b2cfc01d",
+  "steps_sha256": "sha256:829ceb8d1f08af830cabc93136a3a3a64c117effbdfb3a61ae767b4c42a29ff2",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -15818,7 +15818,7 @@
  {
   "combo_id": "F3569",
   "version": 1,
-  "steps_sha256": "sha256:90e9f9750f53dcfce0bfe31190130a11390a5ba96211bf47aac71ae66d266dcf",
+  "steps_sha256": "sha256:90553259ad08e9d0101f1a43840adafcce035d033bcc793f2aeba7ea4b9f5ac1",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -15898,7 +15898,7 @@
  {
   "combo_id": "F3573",
   "version": 1,
-  "steps_sha256": "sha256:dd6543e64789c1855ebc930ad74163197c602c31e7842131db3b6418c0750aad",
+  "steps_sha256": "sha256:26a3475005f9f379ad12854d0db283d6e8c647ea95bec019d8e6657e86c160ed",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -15982,7 +15982,7 @@
  {
   "combo_id": "F3575",
   "version": 2,
-  "steps_sha256": "sha256:fd2946b9f72fb55949a51055f8da6de07ed3e934ea91d1596a0df1af982f358f",
+  "steps_sha256": "sha256:cb081c849883b94054a3e826b670a872a5a23a2d89580896de650aba90834f70",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -16020,7 +16020,7 @@
  {
   "combo_id": "F3763",
   "version": 1,
-  "steps_sha256": "sha256:dd4b13f8f6dec2a9be1c8ebc88f1c78fe69ecf689d3d7cc471bcee92765c358c",
+  "steps_sha256": "sha256:be6188884a693f73f741ffd9c3ab113067e20357471754311ef6bb48a400cc76",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -16058,7 +16058,7 @@
  {
   "combo_id": "F3764",
   "version": 2,
-  "steps_sha256": "sha256:0a6e2ce042dc2e6708e4ebf97bf9703640b05bbc164a3533a940b5fd8a6a3aad",
+  "steps_sha256": "sha256:b24c1701b9d058d1057b6452e490ec76e2fb33b612b02c241744ca01888ab964",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -16146,7 +16146,7 @@
  {
   "combo_id": "F3769",
   "version": 1,
-  "steps_sha256": "sha256:eb40c44ccfa7494edefe7cf7795949db387b22632d0e01c127c021a8d84605c7",
+  "steps_sha256": "sha256:7f90caa14ca8d5a52cb42974dcf7f477c12e23c1a90757ce925c51945e840e11",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -16192,7 +16192,7 @@
  {
   "combo_id": "F3770",
   "version": 2,
-  "steps_sha256": "sha256:e21f4a28bc8113c89591671ab4c552c35678bb9d27b5f9c13ec9f07dea5b6f36",
+  "steps_sha256": "sha256:2d3f2ac78c54367bf87aad2e86bd8f074f3d64d1879644bd16ae985b65a05a68",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -16230,7 +16230,7 @@
  {
   "combo_id": "F3771",
   "version": 2,
-  "steps_sha256": "sha256:fcd0ea2af67c9210dc3b7adb8fb282de30d28e815e1c8ae50fd20a866b007271",
+  "steps_sha256": "sha256:b9fb4fa8a23a7a75a5eee0896a41f57e74fc8abc60e960af4fce686962f679af",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -16310,7 +16310,7 @@
  {
   "combo_id": "M00009",
   "version": 1,
-  "steps_sha256": "sha256:824aaa0700d352c7dc35d65212403b1b4a396c5ff7c8bc9a64e5c4b702b8085d",
+  "steps_sha256": "sha256:512853ce4b1c504592d50621a779438af7e7744462133187d352a85a65ce985e",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -16348,7 +16348,7 @@
  {
   "combo_id": "M00010",
   "version": 2,
-  "steps_sha256": "sha256:45f124fd3a0baa9f23916e170b6ff8ba4803bb549f80c14a13be9cbfe3f617de",
+  "steps_sha256": "sha256:17d1c9d866bb1ce558117b4118e01446adbe49387fb0ebb34ee778bb1e674c49",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -16390,7 +16390,7 @@
  {
   "combo_id": "M00040",
   "version": 1,
-  "steps_sha256": "sha256:6168ee630d6160589235b3ff8f0711834cb43f97eab67ded337b15b105f59e71",
+  "steps_sha256": "sha256:66822465bad0842c5eca7d6f93bf8cfe9bd0a1d233fd08ab0a80a35cdf7106fd",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -16428,7 +16428,7 @@
  {
   "combo_id": "M00044",
   "version": 1,
-  "steps_sha256": "sha256:f9b911a67df3cba20c068bcbd8aded795e6a8eddb7f79692e9ddde1644606f30",
+  "steps_sha256": "sha256:bf2005c85a7d98fe0f055f4b60769faa58f223f7f552764fab728cd36e8f0e1d",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -16474,7 +16474,7 @@
  {
   "combo_id": "M00046",
   "version": 2,
-  "steps_sha256": "sha256:b9558e90c8c41dc4c86a8aa38616ccbbc488303a9e411dec37827ffdfd6ba781",
+  "steps_sha256": "sha256:1e1a9776375ae9612e8843cb7c3c322fdad0603d03d4484f9f5a3a6b6eab3991",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -16512,7 +16512,7 @@
  {
   "combo_id": "M00049",
   "version": 1,
-  "steps_sha256": "sha256:7321f8e17d3d47817b99ff25c965e601a39683b11557b78602b15ee3f7da179a",
+  "steps_sha256": "sha256:3d38b297c5801224c6d7276c0433dfb5ef31a0dde8f44f68afe3f28e7d8f9869",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -16550,7 +16550,7 @@
  {
   "combo_id": "M00080",
   "version": 2,
-  "steps_sha256": "sha256:d40006265a5972caf416905330a34db9344e6d5a33037d2350db2f83961a1012",
+  "steps_sha256": "sha256:0da23fcd8a28d4f6032c5170bcc2e067f28d92dd3a0fe8790221f8ea538505ab",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -16592,7 +16592,7 @@
  {
   "combo_id": "M00105",
   "version": 1,
-  "steps_sha256": "sha256:a5f0fa07e9860cfcfe07f70101ce18b1c46565d9971f11648d4871e2bfe659f6",
+  "steps_sha256": "sha256:1ea62dfae7c212afdf59b47423b82e651b68750bc31cc69b108adeb65abc93bd",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -16634,7 +16634,7 @@
  {
   "combo_id": "M00109",
   "version": 1,
-  "steps_sha256": "sha256:1ee267aba166a90b587ec221905081b032670d26d17777d9ac53ac471e6aaf95",
+  "steps_sha256": "sha256:06a1895c1c0fe932af1f9d5477d4a0e3b279b81f47b3f4016efe5d34c58c2496",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -16680,7 +16680,7 @@
  {
   "combo_id": "M00111",
   "version": 2,
-  "steps_sha256": "sha256:2b6a28bf0e65a0f19f04a3fc5ce0baf4653fecf6ece3d4b94cf729ad1d8c570e",
+  "steps_sha256": "sha256:ed87c5419b17441eca04ac775ed1e9e147d0c496ced479c745c19e5ffa776ffb",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -16722,7 +16722,7 @@
  {
   "combo_id": "M00113",
   "version": 2,
-  "steps_sha256": "sha256:bd4212efca3864d3a996dc4b90c1873ff6fb92e75a04b17523cae593c11eaef1",
+  "steps_sha256": "sha256:063c29912d0534b68ca6336a2cf364c5d0862a3fcaf96bbe744bcd555fdc405a",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -16798,7 +16798,7 @@
  {
   "combo_id": "M00120",
   "version": 2,
-  "steps_sha256": "sha256:0f7fde2ce741258cda9b3157f39cecf5f8cffb85a038e0abaf147653f0710388",
+  "steps_sha256": "sha256:06bef83b5743d355d2934a552992a0f3fc55e1e78da9dd907adb4d76f72ec0b1",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -16844,7 +16844,7 @@
  {
   "combo_id": "M00130",
   "version": 2,
-  "steps_sha256": "sha256:106b942fce1e5b8991558dac75a61f7930464a97105c08f902b87bde4daa778d",
+  "steps_sha256": "sha256:84517af9fdad87a1182f22d067bd7c12850e6e8b17c25d25482eec7d285715f3",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -16882,7 +16882,7 @@
  {
   "combo_id": "M00138",
   "version": 2,
-  "steps_sha256": "sha256:80fe28e56ad96d4ee6c0b2efb61734bd980eee476202590daa3e5d46b77ec6af",
+  "steps_sha256": "sha256:5e7999223310e526d91ffb9fc3b0f7bea4b71f3144aa02c158adb61d7f989668",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -16920,7 +16920,7 @@
  {
   "combo_id": "M00144",
   "version": 1,
-  "steps_sha256": "sha256:56fa9aeebdaa9a963860a1b508be9684dce2a3ff49aaa2058200708a94cb0bc9",
+  "steps_sha256": "sha256:cb29c0b78edfa6aad173635cb6bbe4ec4d62b56bf4d1faff85f68a00e8d04bcb",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -16966,7 +16966,7 @@
  {
   "combo_id": "M00162",
   "version": 2,
-  "steps_sha256": "sha256:ac5d746e880e6a3e64a4a21ad380839d29dccf83b0d428d99696c606b427ebca",
+  "steps_sha256": "sha256:834cbee3d4b8b20d1917aab7d55933e68beab34e50661311b54f111ace4df616",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -17008,7 +17008,7 @@
  {
   "combo_id": "M00169",
   "version": 1,
-  "steps_sha256": "sha256:cd6e9d95fdf132b3bacc00afffa954a69ad03e7ec736cb706a8e6dd67ea77d56",
+  "steps_sha256": "sha256:b8992c9c2bc3420d43c22f1926420f1b797dc60e53db905879bfaf18beccf565",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -17046,7 +17046,7 @@
  {
   "combo_id": "M00177",
   "version": 1,
-  "steps_sha256": "sha256:c88bc5f531602f449e97ade81601cd37f85518e3fefd0a61df8304d2f47155d1",
+  "steps_sha256": "sha256:dde90caa71b1c3f2dda41a836c418318491a927104ae44684cd4ebf8ca6e2dba",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -17084,7 +17084,7 @@
  {
   "combo_id": "M00190",
   "version": 1,
-  "steps_sha256": "sha256:294ff49b302db02720cd75aca360aa929ab6a011f7077523ad096fafc9707e80",
+  "steps_sha256": "sha256:94c197ed99abd181da16a8fde90b2300936df5b63cff759da66237240e3e4f3e",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -17130,7 +17130,7 @@
  {
   "combo_id": "M00216",
   "version": 1,
-  "steps_sha256": "sha256:34f007594de9c3fcc58bc16150ed3fc763f20c3290826701a855ccf7368ba7b6",
+  "steps_sha256": "sha256:73dc6caf8a65ced8af313b490105986edc03e7d926692b1cb65189ce67cbce6b",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -17168,7 +17168,7 @@
  {
   "combo_id": "M00227",
   "version": 2,
-  "steps_sha256": "sha256:2367160757089dc8d0ed6af9d3c9ff293aae6abf349959d595d773c8bb6a1bca",
+  "steps_sha256": "sha256:8078be9b2c48607ef1b49689ceb67daff2e7165fa282ea9840fa9cbeb006060e",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -17210,7 +17210,7 @@
  {
   "combo_id": "M00272",
   "version": 2,
-  "steps_sha256": "sha256:ef283b18c48cf99b7027fb282cfcd36476bdd970ebaafea86dbc69260c42e737",
+  "steps_sha256": "sha256:c6d97842b307cd24ff9d5bd257180f9be140ac385cdb9bf01698656b61e89409",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -17248,7 +17248,7 @@
  {
   "combo_id": "M00276",
   "version": 1,
-  "steps_sha256": "sha256:6c8f9a446ae6780687e6217bb344ddde912337ff09faa4ee8c7acb8792cfcfb9",
+  "steps_sha256": "sha256:b0298546371b5427c9b0eed8640e4d76662569f2f89f9b4f5e2f898fd95eb2eb",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -17340,7 +17340,7 @@
  {
   "combo_id": "M00284",
   "version": 1,
-  "steps_sha256": "sha256:7862d5bfc65a569347e7ad4de3682f2c915b0c060e2d0d35b63559a7871262e7",
+  "steps_sha256": "sha256:01a9d14cfdf2071e572db352147e0b7e337deaf95e82e7756f88dc7171fcd9ef",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -17378,7 +17378,7 @@
  {
   "combo_id": "M00286",
   "version": 1,
-  "steps_sha256": "sha256:62e5780b6a984e3d8832032ab9b9c5893e743e6f6c1f63bda314f89392aabf06",
+  "steps_sha256": "sha256:516a4c40a37d3c64eb2f1bbfe6dd4728955d853955500be7ea6a4a2d1dd2123a",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -17416,7 +17416,7 @@
  {
   "combo_id": "M00288",
   "version": 1,
-  "steps_sha256": "sha256:543b17cd5d07ff7cda3d195a608a57b438247a3831a4b2ea2e5da415070df559",
+  "steps_sha256": "sha256:2041d09598125358b34acef7ab15ba3bb0cc8d667a3aefce27355ff7c50ce196",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -17454,7 +17454,7 @@
  {
   "combo_id": "M00292",
   "version": 2,
-  "steps_sha256": "sha256:6602ab486cdc9935eb488af1ae13f4bde4d9551baaee2a946ae3f6e20be5a34e",
+  "steps_sha256": "sha256:fb3eec170e6a77c65f825aa40cc35bcb51091eea2903f84aa12cb1bee9f91852",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -17492,7 +17492,7 @@
  {
   "combo_id": "M00293",
   "version": 1,
-  "steps_sha256": "sha256:21f88ab619f0f4c572551f03664a87c147331e3f2db35f5ab2420ea9219cc362",
+  "steps_sha256": "sha256:d2a834e4515b60d1d3e6e2a538885814ee0693592c2532313f9ceba2865f6fa8",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -17530,7 +17530,7 @@
  {
   "combo_id": "M00294",
   "version": 2,
-  "steps_sha256": "sha256:abffaa07cc385a90a143c513e213eead1f82b00e3914e8755a8740f0028925f8",
+  "steps_sha256": "sha256:30c3913733e375b04cc4ebda8a69b97f418c99f445d2911eadfc8645913c1697",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -17576,7 +17576,7 @@
  {
   "combo_id": "M00309",
   "version": 2,
-  "steps_sha256": "sha256:aad27c50e391bdb7fac919458274d4de959fc5fea5b42b842f06184c9ff032a3",
+  "steps_sha256": "sha256:a160dc48984c646aba5a862350a4622e28d2ff0e106a41058e95d47aa4fed867",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -17614,7 +17614,7 @@
  {
   "combo_id": "M00322",
   "version": 1,
-  "steps_sha256": "sha256:9c8fe47770c788f3b32895953f0111b2af0acdc81ab2b19bd168d6798e0f66d2",
+  "steps_sha256": "sha256:343112904e1c1432cdcc9299cb52b1ce6de4b1919d851bee7ca97c88480217a0",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -17656,7 +17656,7 @@
  {
   "combo_id": "M00325",
   "version": 1,
-  "steps_sha256": "sha256:f5c9dfa8be2ed82633951f7f39d2e8ab96eea747000f15cbe3f1be6a7e0aeef1",
+  "steps_sha256": "sha256:4d80fc6984b63e5de6540859006564ba63e1dfafd376616a193c27932d364137",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -17694,7 +17694,7 @@
  {
   "combo_id": "M00327",
   "version": 2,
-  "steps_sha256": "sha256:6ee80ec3fd88edc844519050e0969591bd26ea2d1f7a5dab6da3da66af9a45dd",
+  "steps_sha256": "sha256:f483c83598050ee07e751f26aa965b5aefec8ae3ee106102bf6dbfeea43008ba",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -17732,7 +17732,7 @@
  {
   "combo_id": "M00334",
   "version": 1,
-  "steps_sha256": "sha256:0d63286df288365ed74807dfae364a63c355c17966907d9380dae374cc94fa84",
+  "steps_sha256": "sha256:85a9f5a18b3558c2c54782e3c3612f7930ff1fd4f9b9b96919814cf1d75c8a0a",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -17766,7 +17766,7 @@
  {
   "combo_id": "M00336",
   "version": 1,
-  "steps_sha256": "sha256:4ccb7c723f3454a78836ea4f073113301e41bb2206bf579b087d50e24bb3e6b3",
+  "steps_sha256": "sha256:ba5160b825b1049522c246a2bd5d3d704f79ed13b1e7aaddb93d2905ed66385b",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -17808,7 +17808,7 @@
  {
   "combo_id": "M00337",
   "version": 1,
-  "steps_sha256": "sha256:2cd0bf3cef038c2d3781481a692fe3241e61bedf92a10904e653db165125e91c",
+  "steps_sha256": "sha256:29bc548cc476e0b67a028e6606216834b9612f541ecce3fbb8ce230539b618eb",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -17846,7 +17846,7 @@
  {
   "combo_id": "M00349",
   "version": 1,
-  "steps_sha256": "sha256:a27682bec95bae95650160d85362ebd0a0ce9c2cb37cac4bbe9cb9e21795f89b",
+  "steps_sha256": "sha256:7b452f30b43a1f04b2b9dbb886b8b0318ee9705c665591de362f773e4916a9cd",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -17892,7 +17892,7 @@
  {
   "combo_id": "M00353",
   "version": 2,
-  "steps_sha256": "sha256:cd1d7e7d70fce4ae2d1af0fc9ec71628ccb92bd9a84350cb5876323acb0d3f59",
+  "steps_sha256": "sha256:23e41bfa2857be73fe8799010aee5e0639084cd1ea9515d29fec97cf963812e0",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -17930,7 +17930,7 @@
  {
   "combo_id": "M00389",
   "version": 1,
-  "steps_sha256": "sha256:d67cedbef67d6ccce33bee63d120fe6be67f53c38505ddd9a810d95038a60fd3",
+  "steps_sha256": "sha256:13e63dfd3924b19575e748756a24ff2876c102fe372afb6c42315f67da361516",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -17968,7 +17968,7 @@
  {
   "combo_id": "M00395",
   "version": 2,
-  "steps_sha256": "sha256:ee170ffd3adeca6bd4ff59e6e4ebcc03ee3fde916cde98fa583580fd8c64e7b3",
+  "steps_sha256": "sha256:5692c68cae9dcbd19541a1618463d466050574b4f716e951a44c8a7892091a45",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -18006,7 +18006,7 @@
  {
   "combo_id": "M00417",
   "version": 1,
-  "steps_sha256": "sha256:a5dbc1474ed3d96eabd7741fcb3f9d812ab31f33f391f0f5f4dd0c1aa3e6f2a0",
+  "steps_sha256": "sha256:20e9a33d686277ee0558cc8000f94b2955e28775f61dd7aa7b29e815a5eb49f0",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -18044,7 +18044,7 @@
  {
   "combo_id": "M00419",
   "version": 2,
-  "steps_sha256": "sha256:32f3e2b20650763aced79d7c896c705e0ab6cb980cef491589fd58602c40cff8",
+  "steps_sha256": "sha256:3086e204374bf9c0de6daf83cc94a7ba8ae763300f73963016a4da4bc73b03b6",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -18082,7 +18082,7 @@
  {
   "combo_id": "M00430",
   "version": 1,
-  "steps_sha256": "sha256:b90eb3d1b67e295d6bb121ab0af48356edac70f42a0976f18a9311295bcdadf5",
+  "steps_sha256": "sha256:1c77329c550f6ae02cad3eb19cfff8cabf641e895a5b4e760b414ceab9c4e6c7",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -18120,7 +18120,7 @@
  {
   "combo_id": "M00450",
   "version": 1,
-  "steps_sha256": "sha256:91c6a9dd88e07c90953c6b07cf1653ac561062b46cc5a0db44bf31f6bfe7362a",
+  "steps_sha256": "sha256:beb20277bb82ae244abb5b97e24fec04eeec15574eb842af88a0f85375a700c0",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -18196,7 +18196,7 @@
  {
   "combo_id": "M00467",
   "version": 1,
-  "steps_sha256": "sha256:e3e50ecb08f174cd37f7f63b40cf8d631507222b7a1e7211ffe4ed2c662e9ce3",
+  "steps_sha256": "sha256:b398595b37e4a560ffc6e6b849a172a73a3d2d38d408921cedbfca71d6761f6a",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -18234,7 +18234,7 @@
  {
   "combo_id": "M00475",
   "version": 2,
-  "steps_sha256": "sha256:77a8bd0402fc5600fd438923ce06dcbdec5d53a196bcd54f1edab3f64c100267",
+  "steps_sha256": "sha256:031ee1bd3eb84d9af0a707a91784b47c002202e38700c87946d9fa8e7ac50f21",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -18310,7 +18310,7 @@
  {
   "combo_id": "M00482",
   "version": 2,
-  "steps_sha256": "sha256:f1bb3ec7f85100efe4d64b83747d40f490c7479806d95a35823f2176c0242a00",
+  "steps_sha256": "sha256:ddb5fc673cc7982f64bd276c6c73f5dd6af0801c4b4c90af127de508566a8b77",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -18344,7 +18344,7 @@
  {
   "combo_id": "M00495",
   "version": 2,
-  "steps_sha256": "sha256:f0fc7c1d4b5d48bb7c7f134c1fec1730cf1dba23edf1def272ffc1c0cb509a7a",
+  "steps_sha256": "sha256:6b26ce286df6c13a085cbaf8c91cf4794bd96d42f620b9bc60523c85ec244483",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -18470,7 +18470,7 @@
  {
   "combo_id": "M90881",
   "version": 1,
-  "steps_sha256": "sha256:362d3ffae96fbad53b41dbb3753dbe89b8fbb6dce033cc5973b122e721136a49",
+  "steps_sha256": "sha256:d299379e4e976e6a355d900f18501e23e884ef8f927ef0b90527674c2f0f7f24",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -18508,7 +18508,7 @@
  {
   "combo_id": "M00382",
   "version": 1,
-  "steps_sha256": "sha256:271a6fd024362ddeec53b30842654ce3f0cb4d8142533551236403e8040705b3",
+  "steps_sha256": "sha256:cb4dd7da326fac6d1a15920a3fc87943c8169c2c57a7de0d8314c25853068040",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -18588,7 +18588,7 @@
  {
   "combo_id": "F0259",
   "version": 2,
-  "steps_sha256": "sha256:0dd4fcfe7a84ca7a1c35ffd6da7bf493888769c0d3f04e528654e79992c14221",
+  "steps_sha256": "sha256:1160ddd638f41e0e0a59c60e2b16234a891de9e52dd6e0b46ab09bfbbf4ded24",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -18656,7 +18656,7 @@
  {
   "combo_id": "F0305",
   "version": 2,
-  "steps_sha256": "sha256:51e2602be097618a5c522c8e68af5ea01a2261b502865aac3ca2ce49375bce05",
+  "steps_sha256": "sha256:43bbb70b75f75fafe9b0b03718471edd3b31df914df7f731df9264bb7b4edf17",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -18690,7 +18690,7 @@
  {
   "combo_id": "F0317",
   "version": 2,
-  "steps_sha256": "sha256:2814e6aeb2bc31d3824a957ad7d042d7f846a9f425d711cdca855bee560bf524",
+  "steps_sha256": "sha256:3f1c702c171cdaf6f2133ebc7e0dd4fa3b82f0b12bed2d94fb0a9ff2d2bad034",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -18724,7 +18724,7 @@
  {
   "combo_id": "F0319",
   "version": 2,
-  "steps_sha256": "sha256:e1d3f0d83bfb61555cf4454e6aa104aadd7a38b181c8947045aacc985268a575",
+  "steps_sha256": "sha256:d2ffed14e83465b5f3a5e395efd1af96608c2b14af14ee9134a80ba4c2e77e1f",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -18758,7 +18758,7 @@
  {
   "combo_id": "F0327",
   "version": 2,
-  "steps_sha256": "sha256:0ec22f284889d0219ddc7c9adc553d0c3a280752e910b4ea578649994ef2d5fa",
+  "steps_sha256": "sha256:3e409082e1db23a11c4123eb092b0e6bad84fd222a9f114880ea60034faf196d",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -18792,7 +18792,7 @@
  {
   "combo_id": "F0331",
   "version": 2,
-  "steps_sha256": "sha256:945a8191921d4ffaeb806dc42f61a56ed54ebe39d34826691d028e1ba84df941",
+  "steps_sha256": "sha256:9cffd88bdf24c96bd2c5e6869129a789641beb20abf6ee6fec05610937ee88bf",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -18826,7 +18826,7 @@
  {
   "combo_id": "F0335",
   "version": 2,
-  "steps_sha256": "sha256:4c9de735fede3942c2ec5acb23277f30bf0846183822610c39a57c8c39297c16",
+  "steps_sha256": "sha256:f22879a6afb36ab8dfb538ede6e26bc109b655a0bf701df7969499ad9fb6573c",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -18894,7 +18894,7 @@
  {
   "combo_id": "F0524",
   "version": 2,
-  "steps_sha256": "sha256:1f0804ab6b07dfa5d3efddd48fb6bebaf42372336d0f88a803c6e1b0322e733f",
+  "steps_sha256": "sha256:6b43370dd609749331c44a655db9cab501c1dfad1c21d412ee467b1fc022be5b",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -18928,7 +18928,7 @@
  {
   "combo_id": "F0541",
   "version": 2,
-  "steps_sha256": "sha256:9323dd9a07efdeddaa3d4a3c2607ee3f0bee7276f5942ffbcf7190c7c0755534",
+  "steps_sha256": "sha256:cf1eecb83964280761bb5b9b63e87f40baf4ca75b2c50c532c9d2ff80eaa420c",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -18962,7 +18962,7 @@
  {
   "combo_id": "F0547",
   "version": 2,
-  "steps_sha256": "sha256:3f5ba9ac3b4a478f1d5debd6e938bc60f73b42a1a558e659ff2e82847814d953",
+  "steps_sha256": "sha256:8fad3d8397bae5468bc0314abff0f68780d5e4dafbcf4b9fcb77d099e3e1472b",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -18996,7 +18996,7 @@
  {
   "combo_id": "F0549",
   "version": 2,
-  "steps_sha256": "sha256:afc55833a64a6bbedaeddf0d99cd892906e00c7699abfb65035da1028927f622",
+  "steps_sha256": "sha256:15dd7c7931996927e2505632ea29ab75dec91ee547bb1730b6caeaf5b5cc2284",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -19030,7 +19030,7 @@
  {
   "combo_id": "F0551",
   "version": 2,
-  "steps_sha256": "sha256:d281591589e3a2af57d81785247ba35fc5417d94a3586cf9e3d9f9b2be9e858a",
+  "steps_sha256": "sha256:56f01d1e13581aafeefa5865f5d141672cdf2dc6c96609a8ccc9a823ca670087",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -19098,7 +19098,7 @@
  {
   "combo_id": "F0679",
   "version": 2,
-  "steps_sha256": "sha256:062b0edfad987b14e95556e0fe2bd2a087565becb1ab8684f2adeecb8cb34f72",
+  "steps_sha256": "sha256:bcb21809d32e922b44de5d3fc9293e61add6cf16b478ebbc41f66e16fa069a84",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -19132,7 +19132,7 @@
  {
   "combo_id": "F0681",
   "version": 2,
-  "steps_sha256": "sha256:24ff66106bc58153bada7797a03953333e56d58bb54b50850fec1d3fb2533ce8",
+  "steps_sha256": "sha256:b22cf4af6e9714e877fcc82a8dbc29c24aaf0a51fa20560b1921dffa183cdf6f",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -19166,7 +19166,7 @@
  {
   "combo_id": "F0695",
   "version": 2,
-  "steps_sha256": "sha256:3040b430a0fc61e6992857ac881d3ab92ba666f923a49d02049097ea31624bae",
+  "steps_sha256": "sha256:a4725b499331dbe22c112ba6178bc56d315d4903ca16631b233eec9317b9f4b9",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -19200,7 +19200,7 @@
  {
   "combo_id": "F0706",
   "version": 2,
-  "steps_sha256": "sha256:60a24d264582a73812258f34ed129ec6b9a0a3daf4fd52f5472628c9dd1ba48d",
+  "steps_sha256": "sha256:6137fd4f573ce28da4b640846b3aa9992274c0056d2bc61138f7a915be8b93eb",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -19234,7 +19234,7 @@
  {
   "combo_id": "F0721",
   "version": 2,
-  "steps_sha256": "sha256:eb227765cccc9766cc08100f6f99a451fe1e45bdf7b247a8abf5d0207c4d578b",
+  "steps_sha256": "sha256:2c0c02d40100144b04a2d2690b661dd57b04b9270fb3f0599a9d820f5bb3d9b0",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -19268,7 +19268,7 @@
  {
   "combo_id": "F0738",
   "version": 2,
-  "steps_sha256": "sha256:eb2061fe05926a10669946a8fce7c7e9efcfca2fe1922ef886d758d013382b29",
+  "steps_sha256": "sha256:d6c57fcb195f8d173de0613780b5181fa70d5c5b44ec873943223e6dcd4bc8bb",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -19302,7 +19302,7 @@
  {
   "combo_id": "F0805",
   "version": 2,
-  "steps_sha256": "sha256:d1dbb75af786aad6ed40c97041e0485787701cfb4836fdca5db8e487c0e292e6",
+  "steps_sha256": "sha256:288b1b089214fc2da835091e6c38f7c823ef87a0e10d49b2fd52c62bd9f753b6",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -19336,7 +19336,7 @@
  {
   "combo_id": "F0909",
   "version": 2,
-  "steps_sha256": "sha256:e9b9c50641101aa7171255112cd4ab0ef19d341b280c16ac21398fe8c3e2aebb",
+  "steps_sha256": "sha256:1f3a93b3cdb0e9715b0ec788b5ed3e2ffed6424368a2d8cfd2242d0ddb1c4eaf",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -19404,7 +19404,7 @@
  {
   "combo_id": "F0977",
   "version": 2,
-  "steps_sha256": "sha256:389a9ed248bf6c48e29eb3bd472e2b8c0022c49d18d85c3e21bdfad4dd1722ae",
+  "steps_sha256": "sha256:b6426fb071d78a68febb78cd1a954e72cc6c7c56509b55ab2a73714d01c06ef2",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -19438,7 +19438,7 @@
  {
   "combo_id": "F0991",
   "version": 2,
-  "steps_sha256": "sha256:46c263d2f3cffe098e25db882dd409958106888fa83b95c103d65f04bffb9045",
+  "steps_sha256": "sha256:cb3c0f1d17b3edf680c4fd33762ab7f8a6910da629cfc907fcbc06e51b3bc97a",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -19472,7 +19472,7 @@
  {
   "combo_id": "F3097",
   "version": 2,
-  "steps_sha256": "sha256:e8683a680db937e1196e84929134f0f73e5604768f0060ecafc8f5eb0230cca4",
+  "steps_sha256": "sha256:eee9df17f0b19c0fec8ba25a6a75db73aca80d554477a87b7377125ad01cf620",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -19506,7 +19506,7 @@
  {
   "combo_id": "F3468",
   "version": 2,
-  "steps_sha256": "sha256:1c34c4aca55c2e6c9cecd3c49fa5163fd6edb9aadf1555a7ab99fbb3cd367738",
+  "steps_sha256": "sha256:7eb04008314958c44d5f80376699663149816a53736ab59d6be1774c25e136f7",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -19540,7 +19540,7 @@
  {
   "combo_id": "F3765",
   "version": 2,
-  "steps_sha256": "sha256:b555840d0dd205c538dbe62e2eb205622889c79098dc162e562c5be510d22261",
+  "steps_sha256": "sha256:8b3c7d60727b5bca62464f53391ae1fb50771c116dd6e514b91146dca047c082",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -19574,7 +19574,7 @@
  {
   "combo_id": "F3773",
   "version": 2,
-  "steps_sha256": "sha256:476956a4d019153dc366f84571fc38eaea9f20b4ab7f5349069bac1e9d037705",
+  "steps_sha256": "sha256:0de19483e48004ab3aad1d9eba8c3d6e03db4d77a265542c868f1f7ef570de15",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -19608,7 +19608,7 @@
  {
   "combo_id": "M00001",
   "version": 2,
-  "steps_sha256": "sha256:3281fc4adb4bbc66ba3d2effbad66b8216931bb3a75d51518726f373c0e8b743",
+  "steps_sha256": "sha256:4558d1eecea98b513816acc7ae37d8958a1f7974568a7df69b8684b646c0a86d",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -19642,7 +19642,7 @@
  {
   "combo_id": "M00050",
   "version": 2,
-  "steps_sha256": "sha256:9c14843d2772a58bc2cbee84921090d6696cf40102ced6b998c8d98f531a20b6",
+  "steps_sha256": "sha256:82120b1e797614e93ca73c8cd5329c3a2496cbd4096a1e5d5b1f11df3012611f",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
@@ -19676,7 +19676,7 @@
  {
   "combo_id": "M00383",
   "version": 2,
-  "steps_sha256": "sha256:e62bcc2c3ed68b190d0265349d4d628454e5b659472dca3fea3c2d09686fd322",
+  "steps_sha256": "sha256:3cabf335eef5d62b90bdc66e37f169981d1e454ab4d0007ab2b51c03839dab67",
   "method": "AI 작성·규칙 검사(레시피 단계 기준, 나이별)",
   "bands": {
    "4-5": {
