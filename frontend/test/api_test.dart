@@ -180,6 +180,13 @@ void main() {
     expect(PlanIngredient('soy', '간장', '큰술', 2.5, 2.5, true, false).amountText, '2큰술 반');
   });
 
+  test('도전 채소 칩은 이름을 두 번 쓰지 않는다(APK 5754)', () {
+    const form = '데친 브로콜리 송이 2~3개(한 송이 3cm 안팎)';
+    expect(PlanIngredient('b', '브로콜리', 'g', 10, 20, true, false, displayAmount: form).chipText, form);
+    expect(PlanIngredient('b', '브로콜리', 'g', 20, 40, true, false, displayAmount: '아이 1명당 $form').chipText, '아이 1명당 $form');
+    expect(PlanIngredient('o', '양파', 'g', 120, 120, true, false, displayAmount: '약 3/4개 (120g)').chipText, '양파 약 3/4개 (120g)');
+  });
+
   test('Nginx 413(JSON 없음)도 10MiB 안내로 바꾼다(#209·#226)', () {
     expect(photoRejectMessage(ApiException(413)), '10MiB 이하 사진을 올려 주세요.');
     expect(photoRejectMessage(ApiException(422, code: 'FACE_DETECTED')), contains('얼굴'));
