@@ -739,25 +739,29 @@ _POLITE = (
 )
 
 
-_TO_TASTE_WORDS = (
-    (re.compile(r"적당량\((\d+\s*g)\)"), r"\1"),
-    (re.compile("물을 적당량"), "물을 재료 목록의 양만큼"),
-    (re.compile("적당량의 물"), "재료 목록의 양만큼 물"),
-)
-
-
 def _drop_to_taste_words(combos: list[dict[str, Any]]) -> None:
-    """#517: the steps never say 적당량; the ingredient list already holds the amount."""
+    """#517: the steps never say 적당량; they name the amount the ingredient list holds."""
     for combo in combos:
+        water = next(
+            (
+                r["amount"]["fixed"]["min"]
+                for r in combo["ingredients"]
+                if r["name"] == "물"
+                and r["amount"].get("unit") in ("ml", "g")
+                and r["amount"].get("fixed")
+            ),
+            None,
+        )
         guide = [g for rows in (combo.get("guide") or {}).get("steps", {}).values() for g in rows]
         steps = [*combo["common_steps"], *(s for v in combo["finishes"].values() for s in v)]
         for step in [*steps, *guide]:
             if "적당량" not in step["text"]:
                 continue
-            new = step["text"]
-            for pattern, repl in _TO_TASTE_WORDS:
-                new = pattern.sub(repl, new)
-            if step in steps:
+            new = re.sub(r"적당량\((\d+\s*g)\)", r"\1", step["text"])
+            if water is not None:  # fixed water is per batch, so the number holds at any headcount
+                new = new.replace("물을 적당량", f"물 {water:g}ml를")
+                new = new.replace("적당량의 물을", f"물 {water:g}ml를")
+            if any(step is s for s in steps):
                 step.setdefault("source_text", step["text"])
             step["text"] = new
 
