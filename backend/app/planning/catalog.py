@@ -797,6 +797,26 @@ def _no_pepper(text: str, shared: bool) -> tuple[str, bool]:
     return " ".join(sentences) or re.sub(_PEP + r"\S*\s*", "", new), True
 
 
+def _liquid_ml(text: str) -> str:
+    """#517: "올리브유(10g)", "물 50g" in a step read in ml, like the ingredient list."""
+    from app.planning.measures import LIQUID_ENDINGS, WATER
+
+    names = "|".join(sorted({*LIQUID_ENDINGS, *WATER, "국물"}, key=len, reverse=True))
+    return re.sub(rf"((?:{names})\s*\(?\s*\d+(?:\.\d+)?)\s*g(?![A-Za-z가-힣])", r"\1ml", text)
+
+
+def _liquids_in_ml(combos: list[dict[str, Any]]) -> None:
+    for combo in combos:
+        guide = (combo.get("guide") or {}).get("steps", {})
+        plain = [*combo["common_steps"], *(s for v in combo["finishes"].values() for s in v)]
+        for step in [*plain, *(g for rows in guide.values() for g in rows)]:
+            new = _liquid_ml(step["text"])
+            if new != step["text"]:
+                if any(step is x for x in plain):
+                    step.setdefault("source_text", step["text"])
+                step["text"] = new
+
+
 def _keep_pepper_adult(combos: list[dict[str, Any]]) -> None:
     """#517: no pepper in the 아이 몫 — neither its own steps nor the steps both shares eat."""
     for combo in combos:
@@ -1056,6 +1076,7 @@ def load_catalog(
         _explain_unmeasured(combos)
         _drop_to_taste_words(combos)
         _keep_pepper_adult(combos)
+        _liquids_in_ml(combos)
     ingredients = {}
     for item in master:
         ingredient_id = item["ingredient_id"]

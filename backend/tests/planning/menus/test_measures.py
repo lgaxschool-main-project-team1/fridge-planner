@@ -10,7 +10,7 @@ from app.planning.measures import household_reading
 @pytest.mark.parametrize(
     ("name", "low", "high", "shown"),
     [
-        ("포도씨유", 12, 12, "약 2작은술 반 (12g)"),
+        ("포도씨유", 12, 12, "약 2작은술 반 (12ml)"),
         ("간장", 30, 30, "약 2큰술 (30ml)"),
         ("설탕", 7.4, 7.4, "약 1작은술 반 (7g)"),
         ("후춧가루", 0.27, 0.27, "한 꼬집 (0.3g)"),
@@ -23,7 +23,7 @@ from app.planning.measures import household_reading
         ("물", 300, 300, "300ml"),
         ("멸치육수", 250, 500, "250~500ml"),
         ("우유", 200, 200, "약 200ml"),
-        ("우유", 60, 60, "약 4큰술 (60g)"),  # ml only above 4큰술
+        ("우유", 60, 60, "약 4큰술 (60ml)"),  # ml only above 4큰술
         ("감자전분", 15, 15, "약 1큰술 (15g)"),
     ],
 )
