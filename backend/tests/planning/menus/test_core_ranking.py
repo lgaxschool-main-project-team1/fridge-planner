@@ -135,3 +135,24 @@ def test_a_tuna_can_counts_as_the_tuna_recipes_use():
     first = top("참치캔", "김치", "양파", "대파", "달걀")[0]
     core = _core_ingredient(menu(first), menu(first)["menu_class"]["main_ingredient_id"])
     assert same_food(core) == same_food("fs_b6555d8ecf"), first
+
+
+def _core_of(menu_id):
+    return same_food(
+        _core_ingredient(menu(menu_id), menu(menu_id)["menu_class"]["main_ingredient_id"])
+    )
+
+
+def test_meat_takes_first_place_but_a_complete_egg_dish_still_shows():
+    """R2 #506 review: 계란말이 2/2 left the top 3 when 소고기 was in the fridge."""
+    found = top("계란", "양파", "대파", "소고기")
+    assert ingredient_kinds().get(_core_of(found[0])) in {"육류", "생선", "해산물", "가공육"}
+    assert same_food("egg") in {_core_of(menu_id) for menu_id in found}
+
+
+def test_fish_first_does_not_fill_every_place_with_thin_fish_dishes():
+    """R2 #506 review: 고등어 1/4·2/8·3/12 took all three places."""
+    found = top("계란", "양파", "당근", "시금치", "고등어")
+    cores = [_core_of(menu_id) for menu_id in found]
+    assert ingredient_kinds().get(cores[0]) == "생선"
+    assert len(set(cores)) > 1
