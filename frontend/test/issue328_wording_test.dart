@@ -51,22 +51,25 @@ Json _item(String id, String name, {String source = 'photo', String? status}) =>
     {'ingredient_id': id, 'name': name, 'source': source, 'pantry': false, 'status': status};
 
 void main() {
-  testWidgets('고른 재료 아래에는 고른 답이 보이고 "아직 확인하지 않았어요"가 남지 않는다', (tester) async {
+  testWidgets('재료 아래 상태 설명을 생략하고 미응답 여부는 확인 필요로 표시한다', (tester) async {
     await _pump(tester, {
       'type': 'confirm_ingredients',
       'final': false,
       'items': [_item('beef', '소고기 등심'), _item('onion', '양파')],
     });
-    expect(find.text('아직 확인하지 않았어요'), findsNWidgets(2));
+    expect(find.text('아직 확인하지 않았어요'), findsNothing);
+    expect(find.text('확인 필요'), findsNWidgets(2));
 
     await tester.tap(find.text('있어요').first);
     await tester.pump();
-    expect(find.text('있어요로 확인했어요'), findsOneWidget);
-    expect(find.text('아직 확인하지 않았어요'), findsOneWidget, reason: '고르지 않은 양파만 남는다');
+    expect(find.text('있어요로 확인했어요'), findsNothing);
+    expect(find.text('아직 확인하지 않았어요'), findsNothing);
+    expect(find.text('확인 필요'), findsOneWidget, reason: '고르지 않은 양파만 남는다');
 
     await tester.tap(find.text('없어요').last);
     await tester.pump();
-    expect(find.text('없어요로 답했어요'), findsOneWidget);
+    expect(find.text('없어요로 답했어요'), findsNothing);
+    expect(find.text('확인 필요'), findsNothing);
     expect(find.text('아직 확인하지 않았어요'), findsNothing);
   });
 
