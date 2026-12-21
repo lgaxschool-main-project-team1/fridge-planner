@@ -9,6 +9,7 @@ import 'package:mobile/app/app_model.dart';
 import 'package:mobile/app/launch.dart';
 import 'package:mobile/app/session.dart';
 import 'package:mobile/core/widgets.dart';
+import 'package:mobile/features/family/favorite_menus_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<Session> _pumpApp(WidgetTester tester, Map<String, Object> prefs) async {
@@ -24,6 +25,32 @@ Future<Session> _pumpApp(WidgetTester tester, Map<String, Object> prefs) async {
 }
 
 void main() {
+  testWidgets('홈에서 명시적으로 처음 상태로 되돌리면 시연 단골도 비워진다', (tester) async {
+    DemoFavoriteMenus.reset();
+    addTearDown(DemoFavoriteMenus.reset);
+    final saving = DemoFavoriteMenus().save(['M01'], 0);
+    await tester.pump(const Duration(milliseconds: 300));
+    await saving;
+    final session = await _pumpApp(tester, {
+      'mode':'demo', permissionNoticeSeenKey:true,
+      coachMarksSeenKey:true, coachSeenKey('demo'):true,
+    });
+    expect((await DemoFavoriteMenus().current()).$2,['M01']);
+    // Normal logout/demo entry keeps the session-local choices.
+    await session.signOut();
+    session.enterDemo();
+    await tester.pumpAndSettle();
+    expect((await DemoFavoriteMenus().current()).$2,['M01']);
+    await tester.tap(find.byWidgetPredicate((w)=>w is IconTap && w.label=='시연 시나리오'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('처음 상태로'));
+    await tester.pumpAndSettle();
+    final reset = await DemoFavoriteMenus().current();
+    expect(reset.$1,0);
+    expect(reset.$2,isEmpty);
+    expect(find.byType(MainShell),findsOneWidget);
+  });
+
   testWidgets('첫 설치의 첫 화면은 로그인 화면이고, 권한 안내는 로그인 전에 나오지 않는다', (tester) async {
     await _pumpApp(tester, {});
     expect(find.byType(StartScreen), findsOneWidget);

@@ -14,6 +14,7 @@ import '../dinner/dinner_flow_screen.dart';
 import '../dinner/plan_screen.dart';
 import '../lunch/lunch_screen.dart';
 import '../family/onboarding_screen.dart';
+import '../family/favorite_menus_screen.dart' show DemoFavoriteMenus;
 import '../jobs/job_runner.dart' show ymd;
 import '../menu_more/menu_more_live.dart';
 import '../menu_more/menu_more_screen.dart';
@@ -181,7 +182,11 @@ class TodayScreen extends StatelessWidget {
         row('처음 설정', '아이 정보·알레르기·동의 입력', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DemoOnboardingPreview()))),
         row('저녁 전 (메뉴 정하기)', '후보 선택 → 재료 확인 → 성분 확인 → 승인', m.demoBefore),
         row('저녁 후 (맛봄 기록)', '아이별 식사·접시 사진(선택)·맛봄 확인', m.demoAfter),
-        row('처음 상태로', '시연 데이터를 처음으로 되돌려요', () => m.session.signOut().then((_) => m.session.enterDemo())),
+        row('처음 상태로', '시연 데이터를 처음으로 되돌려요', () async {
+          DemoFavoriteMenus.reset();
+          await m.session.signOut();
+          m.session.enterDemo();
+        }),
       ]);
     });
   }
