@@ -71,6 +71,7 @@ class RecipeVoiceCook extends StatefulWidget {
 class _RecipeVoiceCookState extends State<RecipeVoiceCook> with SingleTickerProviderStateMixin {
   _Phase _phase = _Phase.prep;
   int _step = 0;
+  int? _lastRead;
   bool _voiceOn = false;
   String? _note;
   Timer? _noteTimer;
@@ -104,6 +105,7 @@ class _RecipeVoiceCookState extends State<RecipeVoiceCook> with SingleTickerProv
       _noteTimer?.cancel();
       _phase = _Phase.prep;
       _step = 0;
+      _lastRead = null;
       _note = null;
       _keys.clear();
     }
@@ -154,11 +156,6 @@ class _RecipeVoiceCookState extends State<RecipeVoiceCook> with SingleTickerProv
     await _listen();
   }
 
-  void _wake() {
-    _v?.reset();
-    unawaited(_listen());
-  }
-
   void _start() {
     if (_steps.isEmpty) return;
     setState(() {
@@ -207,6 +204,8 @@ class _RecipeVoiceCookState extends State<RecipeVoiceCook> with SingleTickerProv
   void _tapStep(int i) => _n.reading == i ? _n.stop() : _read(i);
 
   void _read(int i) {
+    if (i < 0 || i >= _steps.length) return;
+    _lastRead = i;
     _clearNote();
     unawaited(_n.read(i, _steps, audio: _audio));
   }
@@ -271,6 +270,8 @@ class _RecipeVoiceCookState extends State<RecipeVoiceCook> with SingleTickerProv
       case RecipeCommandKind.behind:
         now > 0 ? _read(now - 1) : _tell('첫 단계예요');
       case RecipeCommandKind.again:
+        _read(_lastRead ?? now);
+      case RecipeCommandKind.current:
         _read(now);
       case RecipeCommandKind.next:
         _go(now + 1);
@@ -823,15 +824,10 @@ class _RecipeVoiceCookState extends State<RecipeVoiceCook> with SingleTickerProv
                 ? '단계를 누르면 읽어드려요'
                 : v == null || v.mic == RecipeMic.blocked
                     ? '마이크가 꺼져 있어요'
-                    : listening
-                        ? '듣고 있어요'
-                        : '잠시 쉬고 있어요');
-    final sleepy = v != null && v.mic != RecipeMic.listening && !_n.speaking;
+                    : '다음 명령을 기다리고 있어요');
     final controls = _voiceOn
         ? [
-            if (sleepy)
-              _chip('다시 듣기', onTap: _wake)
-            else ...[
+            ...[
               _chip(last ? '“완료”' : '“다음”', onTap: () => _act(const RecipeCommand(RecipeCommandKind.next))),
               _chip('“다시”', onTap: () => _act(const RecipeCommand(RecipeCommandKind.again))),
               Tap(
@@ -1099,7 +1095,8 @@ class _HelpSheet extends StatelessWidget {
             _row('“다음”', '다음 단계로 넘어가서 읽어요', const RecipeCommand(RecipeCommandKind.next)),
             _row('“이전”', '이전 단계로 돌아가서 읽어요', const RecipeCommand(RecipeCommandKind.prev)),
             _row('“다음 단계 읽어줘”', '넘어가지 않고 미리 들어요', const RecipeCommand(RecipeCommandKind.ahead)),
-            _row('“지금 단계 다시 읽어줘”', '지금 단계를 한 번 더 읽어요', const RecipeCommand(RecipeCommandKind.again)),
+            _row('“다시 / 다시 읽어줘”', '마지막으로 읽은 단계를 한 번 더 읽어요', const RecipeCommand(RecipeCommandKind.again)),
+            _row('“지금 단계 다시 읽어줘”', '지금 단계를 한 번 더 읽어요', const RecipeCommand(RecipeCommandKind.current)),
             Container(
               padding: const EdgeInsets.symmetric(vertical: 12),
               decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFECEEF1)))),

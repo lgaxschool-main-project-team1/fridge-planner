@@ -38,7 +38,7 @@ final class RecipeVoiceRecognizer: NSObject, FlutterPlugin {
   private var silenceItem: DispatchWorkItem?
   private var navigateItem: DispatchWorkItem?
   private static let stop = "그만|멈춰|멈춤|정지|스톱"
-  private static let navigate = "다음|이전|뒤로"
+  private static let navigate = "다음|이전|뒤로|다시|읽어|[0-9일이삼사오육칠팔구십]+\\s*단계"
   private var tapInstalled = false
 
   static func register(with registrar: FlutterPluginRegistrar) {
@@ -134,15 +134,27 @@ final class RecipeVoiceRecognizer: NSObject, FlutterPlugin {
     do {
       // 읽어주기(스피커)와 듣기를 함께 쓴다. 수화기가 아니라 스피커로 읽게 defaultToSpeaker를 둔다.
       let session = AVAudioSession.sharedInstance()
-      try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetooth])
+      try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .allowBluetooth])
       try session.setActive(true)
 
       let speech = SFSpeechAudioBufferRecognitionRequest()
       speech.requiresOnDeviceRecognition = true
       speech.shouldReportPartialResults = true
+      speech.taskHint = .confirmation
+      speech.contextualStrings = ["다음", "이전", "멈춰", "다시", "다시 읽어줘"]
+        + (1...30).flatMap { ["\($0)단계", "\($0)단계 읽어줘"] }
       request = speech
 
       let input = audioEngine.inputNode
+      // Voice processing supplies device echo cancellation and speech-focused input.
+      if #available(iOS 13.0, *) {
+        do {
+          try input.setVoiceProcessingEnabled(true)
+        } catch {
+          // Keep recognition usable on audio routes without voice processing.
+          try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetooth])
+        }
+      }
       let format = input.outputFormat(forBus: 0)
       if format.sampleRate <= 0 || format.channelCount == 0 {
         finish(command: nil, code: "unavailable")

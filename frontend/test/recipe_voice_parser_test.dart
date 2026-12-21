@@ -30,8 +30,12 @@ void main() {
     expect(_kind('완료'), RecipeCommandKind.next);
     expect(_kind('이전'), RecipeCommandKind.prev);
     expect(_kind('다음 단계 읽어줘'), RecipeCommandKind.ahead);
-    expect(_kind('지금 단계 다시 읽어줘'), RecipeCommandKind.again);
+    expect(_kind('지금 단계 다시 읽어줘'), RecipeCommandKind.current);
     expect(_kind('다시'), RecipeCommandKind.again);
+    expect(_kind('다시 읽어줘'), RecipeCommandKind.again);
+    expect(_kind('3단계'), RecipeCommandKind.pick);
+    expect(parseRecipeCommand('삼 단계')?.step, 3);
+    expect(looksLikeEcho('3단계', normalizeSpeech('일단계 재료를 준비해요')), isFalse);
     expect(_kind('재생'), RecipeCommandKind.again);
     expect(_kind('그만'), RecipeCommandKind.stop);
     expect(_kind('멈춰'), RecipeCommandKind.stop);

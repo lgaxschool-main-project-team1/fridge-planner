@@ -67,6 +67,8 @@ enum RecipeCommandKind {
   behind,
   /// 현재 단계 다시 읽기
   again,
+  /// 화면의 현재 단계 다시 읽기(최근에 미리 들은 단계와 구분)
+  current,
   /// 읽기 멈추기
   stop,
   /// 단계를 말했지만 알아듣지 못함 → "다시 말해 주세요"
@@ -93,8 +95,12 @@ RecipeCommand? parseRecipeCommand(String raw) {
     return const RecipeCommand(RecipeCommandKind.stop);
   }
   if (n != null && ask) return RecipeCommand(RecipeCommandKind.pick, n);
+  if (RegExp(r'^\d+단계$').hasMatch(t)) return RecipeCommand(RecipeCommandKind.pick, n);
   if (t.contains('다음') && ask) return const RecipeCommand(RecipeCommandKind.ahead);
   if (RegExp('이전|전단계').hasMatch(t) && ask) return const RecipeCommand(RecipeCommandKind.behind);
+  if (RegExp(r'^(지금|현재|이번|이단계)').hasMatch(t) && (ask || t.contains('다시'))) {
+    return const RecipeCommand(RecipeCommandKind.current);
+  }
   if (RegExp(r'^(지금|현재|이번|이)?(단계)?(를)?(다시|한번더)(한번)?((읽어|들려|말해).*)?$').hasMatch(t) ||
       (RegExp('지금|현재|이번').hasMatch(t) && ask) ||
       RegExp(r'^(재생|읽어(줘|주세요)?)$').hasMatch(t)) {
@@ -119,7 +125,7 @@ RecipeCommand? parseRecipeCommand(String raw) {
 /// 앱이 읽는 동안에는 명령처럼 생긴 말만 받는다.
 bool looksLikeEcho(String heard, String spoken) {
   final t = normalizeSpeech(heard);
-  return t.isEmpty || spoken.contains(t) || !RegExp('읽어|들려|그만|멈춰|멈춤|정지|스톱|^다음|^다시|^이전|^완료|^넘겨|^뒤로').hasMatch(t);
+  return t.isEmpty || spoken.contains(t) || parseRecipeCommand(t) == null;
 }
 
 /// 앱이 읽는 동안 들은 말에서 앱이 읽은 문장([spoken], normalizeSpeech 결과)의 낱말을 뺀다.

@@ -8,8 +8,8 @@ enum RecipeMic {
   off,
   /// 듣는 중
   listening,
-  /// 인식이 끊겨 쉬는 중. '다시 듣기'로 다시 켠다.
-  asleep,
+  /// 인식 세션을 자동으로 다시 연결하며 다음 명령 대기
+  waiting,
   /// 권한 거절·기기 미지원
   blocked,
 }
@@ -26,6 +26,8 @@ class RecipeVoiceCommands extends ChangeNotifier {
   static const _device = MethodChannel('com.oneeat.mobile/recipe_voice_commands');
 
   int _run = 0;
+  Timer? _retryTimer;
+  Completer<void>? _retry;
   RecipeMic mic = RecipeMic.off;
   String? message;
 
@@ -57,7 +59,7 @@ class RecipeVoiceCommands extends ChangeNotifier {
 
   /// [visible]이 true인 동안 반복해서 듣고, 들은 말을 [onHeard]로 넘긴다.
   Future<void> listen({required bool Function() visible, required void Function(String phrase) onHeard}) async {
-    if (mic == RecipeMic.listening || mic == RecipeMic.blocked) return;
+    if (mic == RecipeMic.listening || mic == RecipeMic.waiting || mic == RecipeMic.blocked) return;
     final run = ++_run;
     mic = RecipeMic.listening;
     message = null;
@@ -66,19 +68,36 @@ class RecipeVoiceCommands extends ChangeNotifier {
     try {
       while (run == _run && visible()) {
         final started = DateTime.now();
-        final phrase = await _device.invokeMethod<String>('listen');
+        String? phrase;
+        try {
+          phrase = await _device.invokeMethod<String>('listen');
+        } on PlatformException catch (error) {
+          if (error.code == 'microphone_denied' || error.code == 'unavailable') rethrow;
+          // Busy and temporary recognizer errors recover without a manual wake button.
+        }
         if (run != _run || !visible()) return;
         if (phrase != null && phrase.trim().isNotEmpty) {
           quickEmpty = 0;
           onHeard(phrase);
           continue;
         }
-        // 인식기가 바로 끝나기를 되풀이하면 효과음이 반복되지 않게 쉰다.
+        // 빠른 빈 결과에는 재시도 간격을 늘려 효과음·호출의 반복을 줄인다.
         quickEmpty = DateTime.now().difference(started) < const Duration(seconds: 1) ? quickEmpty + 1 : 0;
-        if (quickEmpty >= 3) {
-          _sleep(run);
-          return;
+        mic = RecipeMic.waiting;
+        notifyListeners();
+        final retry = Completer<void>();
+        _retry = retry;
+        _retryTimer = Timer(Duration(milliseconds: 300 + quickEmpty.clamp(0, 4) * 400), () {
+          if (!retry.isCompleted) retry.complete();
+        });
+        await retry.future;
+        if (identical(_retry, retry)) {
+          _retryTimer = null;
+          _retry = null;
         }
+        if (run != _run || !visible()) break;
+        mic = RecipeMic.listening;
+        notifyListeners();
       }
     } on PlatformException catch (error) {
       if (run != _run) return;
@@ -88,7 +107,7 @@ class RecipeVoiceCommands extends ChangeNotifier {
             : _micDeniedText);
         return;
       }
-      _sleep(run);
+      _block('음성 인식을 사용할 수 없어요. 화면 버튼으로 조작할 수 있어요.');
       return;
     } on MissingPluginException {
       if (run == _run) _block('이 기기에서는 화면 버튼으로 조작할 수 있어요.');
@@ -100,10 +119,11 @@ class RecipeVoiceCommands extends ChangeNotifier {
     }
   }
 
-  void _sleep(int run) {
-    if (run != _run) return;
-    mic = RecipeMic.asleep;
-    notifyListeners();
+  void _cancelRetry() {
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    final retry = _retry;
+    if (retry != null && !retry.isCompleted) retry.complete();
   }
 
   /// 듣기를 멈춘다. 음성 모드를 끄거나 화면을 떠날 때 부른다.
@@ -111,6 +131,7 @@ class RecipeVoiceCommands extends ChangeNotifier {
     if (mic == RecipeMic.blocked) return;
     final wasListening = mic == RecipeMic.listening;
     _run++;
+    _cancelRetry();
     if (mic == RecipeMic.off) return;
     mic = RecipeMic.off;
     if (wasListening) unawaited(_cancelDevice());
@@ -139,6 +160,7 @@ class RecipeVoiceCommands extends ChangeNotifier {
   @override
   void dispose() {
     _run++;
+    _cancelRetry();
     if (mic == RecipeMic.listening) unawaited(_cancelDevice());
     super.dispose();
   }
