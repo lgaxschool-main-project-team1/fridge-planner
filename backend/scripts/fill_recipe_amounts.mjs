@@ -460,6 +460,15 @@ const ROW_DECISIONS = {
   "M00337/청정원맛선생": "name",  // kept (not dropped) so its 밀·대두·우유·쇠고기 label check stays
   "F0849/이탈리안 시즈닝": "name",
   "F0979/케이엔페퍼": "name",
+  // Codex rv5: garnish, wrapping leaf, steeping peel, a thin coat of butter, cooking wine for
+  // parboiling, ice — no public amount, so the name only (the steps say how to use them).
+  "F0078/식용 꽃": "name", "F0331/청주": "name", "F0583/호박잎": "name",
+  "F0915/오렌지껍질": "name", "F0915/멜론": "name", "F0915/생크림": "name",
+  "F0916/버터": "name", "F0972/계피가루": "name", "F0981/생크림": "name",
+  "F3087/얼음": "name", "F3216/어린잎채소": "name", "M00115/토마토케첩": "name",
+  "M00120/치커리": "name", "M00467/식용유": "name", "M00495/얼음": "name",
+  // Rows no step uses.
+  "F0969/다진 레몬껍질": "drop", "F1028/바질": "drop", "M00272/실파": "drop",
   "F0993/팔각": "name", "F0788/다진 타임": "name", "F0919/다진 타임": "name",
   // 원문 "0.5" lacks only its unit; with 물 100ml that is 0.5g (레시틴 거품 통상 0.5~1%).
   "F0078/레시틴가루": { total: 0.5, unit: "g", basis: "source_step:원문 0.5(물 100ml에 0.5%)" },
@@ -493,7 +502,9 @@ const ROW_DECISIONS = {
 const RICE = "ratio:밥물 농촌진흥청 쌀 무게의 1.3~1.5배";
 const WATER_DECISIONS = {
   M00036: "median", F0113: "median", F0278: "median", F0606: "median", F2962: "median",
-  F3569: "median", F0547: "median",  // 칼국수: the water is mostly the broth
+  F3569: "median",
+  // 원문 "동량의 물과 저염간장" (저염간장 30g).
+  F0621: { base: /^저염간장$/, ratio: 1, basis: "source_step:원문 물과 저염간장 동량" },
   F0545: { base: /^쌀$/, ratio: 6, basis: "ratio:죽 쌀 무게의 6배(쌀:물 1:6 통상)" },
   F0585: { base: /^찹쌀$/, ratio: 6, basis: "ratio:죽 찹쌀 무게의 6배(쌀:물 1:6 통상)" },
   F0749: { base: /^누룽지$/, ratio: 6, basis: "ratio:죽 누룽지 무게의 6배(쌀:물 1:6 통상)" },
@@ -508,6 +519,11 @@ const WATER_DECISIONS = {
   F2958: { base: /^계란$/, ratio: 1 / 3, basis: "ratio:달걀말이 육수 달걀 무게의 1/3(다시마키 통상 배합)" },
   // Sauce water only sets thickness (like F3572 etc.); steaming, dipping and a second curry row are not eaten.
   F2955: "name", F0891: "name", F2959: "name", M00008: "drop", F0245: "drop", F3267: "drop",
+  // Codex rv5: water for bean milk, dough, stock to simmer down, a dipping sauce, starch
+  // slurry, steeping or pasta water — a 국 median does not fit, so the name only.
+  F0113: "name", F0131: "name", F0547: "name", F0961: "name", F0991: "name", F2970: "name",
+  F3084: "name", F3094: "name", M00169: "name", M00349: "name", F0836: "name",
+  F0494: "drop", F0701: "drop",  // noodle-boiling water; soaking water poured away
 };
 
 const unresolvedReasons = {

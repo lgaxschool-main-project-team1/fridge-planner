@@ -728,6 +728,7 @@ def _mentioned(name: str, text: str) -> bool:
     return any(key in text for key in keys)
 
 
+_PEPPER = "{names}{eul} 조금 뿌린다."
 _POLITE = (
     ("간한다.", "간해요."),
     ("넣는다.", "넣어요."),
@@ -788,6 +789,8 @@ def _explain_unmeasured(combos: list[dict[str, Any]]) -> None:
             for g in rows
         }
 
+        guide_text = "".join(g["text"] for g in guide.values()).replace(" ", "")
+
         def add(scope: str, step: dict[str, Any], names: list[str], template: str) -> None:
             if scope == "child":  # 아이 몫 gets no pepper note
                 names = [n for n in names if "후추" not in n and "후춧" not in n]
@@ -795,11 +798,15 @@ def _explain_unmeasured(combos: list[dict[str, Any]]) -> None:
                 return
             sentence = " " + template.format(
                 names="·".join(names), ro=_ro(names[-1]), eul=_eul(names[-1])
-            )
+            ).replace("통후추를 조금", "통후추를 갈아 조금")  # whole peppercorns (Codex rv5)
             step.setdefault("source_text", step["text"])
             step["text"] += sentence
-            if (scope, step["no"]) in guide:  # the beginner guide speaks in 해요체
-                polite = sentence
+            # The beginner guide often spells out "분량의 양념" already: say only the rest.
+            unsaid = [n for n in names if not _mentioned(n, guide_text)]
+            if (scope, step["no"]) in guide and unsaid:  # the beginner guide speaks in 해요체
+                polite = " " + template.format(
+                    names="·".join(unsaid), ro=_ro(unsaid[-1]), eul=_eul(unsaid[-1])
+                ).replace("통후추를 조금", "통후추를 갈아 조금")
                 for plain, soft in _POLITE:
                     polite = polite.replace(plain, soft)
                 guide[(scope, step["no"])]["text"] += polite
@@ -839,7 +846,7 @@ def _explain_unmeasured(combos: list[dict[str, Any]]) -> None:
         tracks = [(scope, rows) for scope, rows in combo["finishes"].items() if rows] or [
             ("common", [])
         ]
-        cooks = re.compile("볶|굽|구워|구운|섞|버무|무치|무쳐|조려|조린|졸|찌|쪄|부쳐|지져|비벼|끓")
+        cooks = re.compile("볶|굽|구워|섞|버무|무치|무쳐|조려|조린|졸|찌|쪄|부쳐|지져|비벼|끓")
         for track, rows in tracks if finish else []:
             view = [("common", s) for s in combo["common_steps"]] + [(track, s) for s in rows]
             seasoned = next(
@@ -874,7 +881,7 @@ def _explain_unmeasured(combos: list[dict[str, Any]]) -> None:
                     "굽기 전에 {names}{ro} 간한다." if baked else "{names}{ro} 간을 맞춘다.",
                 )
             if left_pepper:
-                once(*last, left_pepper, "{names}{eul} 조금 뿌린다.")
+                once(*last, left_pepper, _PEPPER)
             if garnish:
                 once(*last, garnish, "{names}{eul} 조금 뿌려 마무리한다.")
         if adult_pepper:
@@ -883,9 +890,7 @@ def _explain_unmeasured(combos: list[dict[str, Any]]) -> None:
                 "adult" if combo["finishes"].get("adult") else "common",
                 adult[-1],
                 adult_pepper,
-                "{names}{eul} 조금 뿌린다."
-                if combo["finishes"].get("adult")
-                else "어른 몫에는 {names}{eul} 조금 뿌린다.",
+                _PEPPER if combo["finishes"].get("adult") else "어른 몫에는 " + _PEPPER,
             )
 
 
