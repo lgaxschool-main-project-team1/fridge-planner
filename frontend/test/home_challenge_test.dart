@@ -25,13 +25,15 @@ Map<String, Object?> _challenge(String vegetable) => {
     };
 
 /// 저장된 토큰으로 복원한 부모 실연동 세션. [challengeGate]가 있으면 도전 조회 응답을 그때까지 붙잡는다.
-Future<Session> _liveSession({required String vegetable, Completer<void>? challengeGate, Map<String, List<Map<String, Object?>>>? plates}) async {
+Future<Session> _liveSession({required String vegetable, Completer<void>? challengeGate, Map<String, List<Map<String, Object?>>>? plates, http.Response? Function(http.Request)? overrideRequest}) async {
   final exp = DateTime.now().add(const Duration(minutes: 10)).millisecondsSinceEpoch;
   SharedPreferences.setMockInitialValues({'mode': 'live'});
   FlutterSecureStorage.setMockInitialValues({'oneeat_access_token': 'T1', 'oneeat_access_token_exp': '$exp'});
   return Session.create(
     client: MockClient((req) async {
       final path = req.url.path;
+      final overridden = overrideRequest?.call(req);
+      if (overridden != null) return overridden;
       if (path.endsWith('/v1/me')) {
         return _json({
           'user_id': 'u',
@@ -88,6 +90,63 @@ Future<void> _pumpHome(WidgetTester tester, AppModel m) async {
 }
 
 void main() {
+  testWidgets('재고 저장 후 홈은 A4만 자동 갱신하고 직접 새로고침은 다음 추천을 요청한다', (tester) async {
+    var version = 1;
+    var pending = 'choose_menu';
+    final refreshes = <String>[];
+    var failStock = false;
+    Map<String, Object?> snapshot() => {
+      'job_id': 'recommend-job', 'graph': 'dinner_plan', 'status': 'needs_input',
+      'version': version, 'pending_input': {'type': pending}, 'result_status': null, 'result': null,
+    };
+    final session = await _liveSession(vegetable: '브로콜리', overrideRequest: (req) {
+      final path = req.url.path;
+      if (req.method == 'POST' && path.endsWith('/dinner-plans')) return _json({'job_id': 'recommend-job'}, 202);
+      if (path.endsWith('/jobs/recommend-job')) return _json(snapshot());
+      if (path.endsWith('/jobs/recommend-job/responses')) {
+        final data = (jsonDecode(req.body) as Map)['data'] as Map;
+        if (data['refresh'] case final String mode) {
+          refreshes.add(mode);
+        } else {
+          pending = 'submit_fridge_image';
+        }
+        version++;
+        return _json(snapshot(), 202);
+      }
+      if (req.method == 'PUT' && path.contains('/stock/')) return _json({}, failStock ? 503 : 200);
+      return null;
+    });
+    final m = AppModel(session);
+    addTearDown(m.dispose);
+    await tester.pump();
+    await m.dinner.start();
+    expect(m.dinner.snap?.pendingType, 'choose_menu');
+    m.setTab(1);
+    await session.api.putStock('H', 'pork', true, 0);
+    await session.api.putStock('H', 'tofu', true, 0);
+    m.setTab(0);
+    await tester.pumpAndSettle();
+    expect(refreshes, ['stock']);
+    expect(m.dinner.runner?.jobId, 'recommend-job');
+    await m.refreshRecommendations();
+    expect(refreshes, ['stock', 'next']);
+    m.setTab(1);
+    failStock = true;
+    await expectLater(session.api.putStock('H', 'tofu', false, 1), throwsA(anything));
+    m.setTab(0);
+    await tester.pumpAndSettle();
+    expect(refreshes, ['stock', 'next']);
+    await m.dinner.runner!.respond('choose_menu', {'candidate_id': 'C001'});
+    expect(m.dinner.snap?.pendingType, 'submit_fridge_image');
+    m.setTab(1);
+    failStock = false;
+    await session.api.putStock('H', 'pork', false, 1);
+    m.setTab(0);
+    await tester.pumpAndSettle();
+    await m.refreshRecommendations();
+    expect(refreshes, ['stock', 'next']);
+    await tester.pump(const Duration(seconds: 3));
+  });
   testWidgets('서버가 기본 8종 밖 채소(미나리)를 돌려줘도 홈 배지와 아이별 도전 카드가 보인다', (tester) async {
     final s = await _liveSession(vegetable: '미나리');
     final m = AppModel(s);

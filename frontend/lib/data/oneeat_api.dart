@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../core/api.dart';
 import 'meal_record_models.dart';
 import 'models.dart';
@@ -24,9 +26,12 @@ class AuthTokens {
 
 /// 운영 OpenAPI의 업무 경로. 기본 URL은 `https://oneeat.duckdns.org/api`(Nginx가 `/api`를 떼고 FastAPI `/v1`로 전달).
 class OneEatApi {
-  OneEatApi(this.c, this.keys);
+  OneEatApi(this.c, this.keys, {SharedPreferences? stockPreferences}) : _stockPreferences = stockPreferences;
   final ApiClient c;
   final IdempotencyKeys keys;
+  final SharedPreferences? _stockPreferences;
+  final Map<String, int> _stockRevisions = {};
+  int stockRevision(String hid) => _stockRevisions[hid] ?? _stockPreferences?.getInt('stockRevision:$hid') ?? 0;
 
   // ── 인증(#215) ──
   Future<String> kakaoChallenge() async => '${(await c.post('/v1/auth/kakao/challenge', auth: false))['nonce']}';
@@ -93,6 +98,10 @@ class OneEatApi {
   Future<void> putStock(String hid, String ingredientId, bool present, int expectedVersion, {Json? quantity}) async {
     await c.put('/v1/households/$hid/stock/$ingredientId',
         body: {'present': present, 'expected_version': expectedVersion, 'quantity': ?quantity});
+    final revision = stockRevision(hid) + 1;
+    _stockRevisions[hid] = revision;
+    // Local refresh tracking must not turn a successful server write into a failed save.
+    try { await _stockPreferences?.setInt('stockRevision:$hid', revision); } catch (_) {}
   }
 
   /// 냉장고 사진 1장으로 재료 이름을 제안받는 작업을 시작한다(#329). 같은 사진의 재시도는 같은 키.

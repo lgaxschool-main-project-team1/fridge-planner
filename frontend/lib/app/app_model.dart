@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 
+import '../core/widgets.dart' show showToast;
 import '../data/demo/demo_backend.dart';
 import '../data/demo/demo_data.dart';
 import '../data/demo/demo_school_meal.dart';
@@ -34,6 +37,7 @@ class AppModel extends ChangeNotifier {
     challenge.addListener(notifyListeners);
     challenge.load(); // 부모만 조회(구성원은 403이라 부르지 않는다)
     challenge.loadRequests(); // 목록에 없는 채소 검수 요청(#213, 부모만)
+    if (!isDemo) _handledStockRevision = session.prefs.getInt(_stockRecommendationKey) ?? 0;
     _newDinner();
   }
 
@@ -45,6 +49,16 @@ class AppModel extends ChangeNotifier {
   late final ChallengeStore challenge;
   late DinnerFlow dinner;
   int tab = 0;
+  int _handledStockRevision = 0;
+  bool _refreshingCandidates = false;
+  bool _disposed = false;
+  String get _stockRecommendationKey => 'stockRecommendationRevision:${session.householdId}';
+
+  void _rememberStockRevision(int revision) {
+    if (_handledStockRevision == revision) return;
+    _handledStockRevision = revision;
+    unawaited(session.prefs.setInt(_stockRecommendationKey, revision).then<void>((_) {}, onError: (_) {}));
+  }
   String analysisWho = 'all';
 
   /// 실연동 주간 균형 카드의 아이(member_id). 월간 리포트 미리 보기(시연 데이터) 아바타와 따로 둔다(PR 303 후속 리뷰).
@@ -62,6 +76,50 @@ class AppModel extends ChangeNotifier {
   /// 실연동 홈 급식 카드(#125). 시연 모드는 시연 데이터를 그대로 쓴다.
   late final HomeLunch? homeLunch = isDemo ? null : HomeLunch(schoolMeals.meals);
 
+  void _onDinnerChanged() {
+    // A new A1 starts with current stock, so changes before that request are covered.
+    if (!isDemo && dinner.starting && dinner.runner == null) {
+      _rememberStockRevision(session.api.stockRevision(session.householdId!));
+    }
+    notifyListeners();
+    if (tab == 0) unawaited(refreshRecommendations(stockOnly: true));
+  }
+
+  /// 한 화면에서 여러 재고를 저장하더라도 홈 진입 시 한 번만 새 추천을 요청한다.
+  Future<void> refreshRecommendations({bool stockOnly = false}) async {
+    if (_disposed || isDemo || !session.isParent || _refreshingCandidates) return;
+    final revision = session.api.stockRevision(session.householdId!);
+    final stockChanged = revision != _handledStockRevision;
+    if (stockOnly && !stockChanged) return;
+    final flow = dinner;
+    final s = flow.snap;
+    if (s?.pendingType != 'choose_menu' || dinner.plan != null) {
+      if (!flow.starting && s?.inProgress != true) _rememberStockRevision(revision);
+      return;
+    }
+    if (dinner.runner?.sending == true) return;
+    final exhausted = s!.pending?['refresh_exhausted'] == true;
+    final restored = s.pending?['refresh_restored'] == true;
+    if (!stockChanged && exhausted && restored) {
+      if (!stockOnly) showToast('새 추천을 모두 봤어요.');
+      return;
+    }
+    final mode = stockChanged ? 'stock' : exhausted ? 'restore' : 'next';
+    _refreshingCandidates = true;
+    try {
+      final sent = await flow.refreshCandidates(mode);
+      if (_disposed || !identical(flow, dinner)) return;
+      if (sent) {
+        _rememberStockRevision(revision);
+        if (stockChanged) showToast('변경된 재고로 메뉴를 다시 추천해요.');
+      } else if (stockChanged) {
+        showToast('재고가 변경됐어요. 홈을 새로고침해 주세요.');
+      }
+    } finally {
+      _refreshingCandidates = false;
+    }
+  }
+
   /// 기준일: 시연은 2026-12-01(화), 실연동은 한국 시간 오늘
   DateTime get today {
     if (isDemo) return demoToday;
@@ -75,7 +133,7 @@ class AppModel extends ChangeNotifier {
       prefs: session.prefs,
       scope: isDemo ? 'demo' : session.householdId!,
       mealDate: ymd(today),
-    )..addListener(notifyListeners);
+    )..addListener(_onDinnerChanged);
     if (isDemo) {
       // 시연은 매번 처음부터: HTML처럼 홈에서 후보가 바로 보이게 시작한다.
       session.prefs.remove('dinnerJob:demo:${ymd(today)}');
@@ -91,7 +149,7 @@ class AppModel extends ChangeNotifier {
     // 어제 시작한 계획이 아직 진행 중(queued·running·needs_input)이면 끝날 때까지 그대로 둔다(승인할 길이 사라지지 않게)
     final s = dinner.snap;
     if (s != null && !s.finished) return;
-    dinner.removeListener(notifyListeners);
+    dinner.removeListener(_onDinnerChanged);
     dinner.dispose();
     _newDinner();
     notifyListeners();
@@ -133,6 +191,7 @@ class AppModel extends ChangeNotifier {
     if (i == 0 && tab != 0) homeLunch?.invalidate();
     tab = i;
     notifyListeners();
+    if (i == 0) unawaited(refreshRecommendations(stockOnly: true));
   }
 
   /// [who]: 시연은 아바타 키(all·mom·dad·kid·kid2), 실연동은 아이 member_id
@@ -164,6 +223,7 @@ class AppModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     dinner.dispose();
     challenge.dispose();
     mealViews?.dispose();

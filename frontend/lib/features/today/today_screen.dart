@@ -80,7 +80,8 @@ class TodayScreen extends StatelessWidget {
               showToast('가족 정보를 새로 불러오지 못했어요. ${e.userMessage}');
             }
             m.ensureToday();
-            await m.dinner.restore();
+            if (m.dinner.runner?.sending != true) await m.dinner.restore();
+            await m.refreshRecommendations();
             final err = m.dinner.error;
             if (err != null) showToast('오늘 저녁 정보를 새로 불러오지 못했어요. ${err.userMessage}');
           },
@@ -410,7 +411,9 @@ class _Hero extends StatelessWidget {
       return _HeroShell(
         eyebrow: unchecked ? '확인 필요 후보 ${idx + 1}' : '추천 ${idx + 1}순위',
         title: name,
-        sub: lunchReason(o, lunch, overlapUnchecked: s.pending!['lunch_overlap_unchecked'] == true),
+        sub: s.pending!['refresh_exhausted'] == true
+            ? (s.pending!['refresh_restored'] == true ? '새 추천을 모두 봤어요. 처음 추천 목록이에요.' : '새 추천을 모두 봤어요. 새로고침하면 처음 추천을 다시 볼 수 있어요.')
+            : lunchReason(o, lunch, overlapUnchecked: s.pending!['lunch_overlap_unchecked'] == true),
         plate: paletteFor(name),
         // '확인 필요 후보'·'○○ 중심'·'조리 확인 전' 칩은 설명이 많아 큰 카드에서는 보이지 않는다.
         // 확인 필요 여부는 위 제목('확인 필요 후보 N'), TOP 3 줄의 칩, 승인 전 확인 단계로 알린다.

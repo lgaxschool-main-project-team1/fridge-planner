@@ -211,6 +211,7 @@ class MenuChoiceTools(Protocol):
         stock: list[dict[str, Any]] | None = None,
         yesterday_menu_ids: list[str] = (),
         challenge_success: list[dict[str, Any]] | None = None,
+        shown_menu_ids: list[str] = (),
     ) -> dict[str, Any]:
         """R3 ``R3MenuTools.rank_menus``: {"candidates": [...], "rejected": [...]}.
 
@@ -221,8 +222,16 @@ class MenuChoiceTools(Protocol):
         ``challenge_success`` (#309, optional): tasting rates of all consenting
         households; only the order of the same passed candidates changes."""
 
+    def recheck_candidates(self, conditions: dict, candidates: list[dict]) -> dict:
+        """Revalidate saved candidates against the current household conditions (R3)."""
+
 
 class MenuChoiceState(CommonState, total=False):
+    refresh_mode: str | None
+    shown_menu_ids: list[str]
+    initial_candidates: list[dict[str, Any]]
+    refresh_exhausted: bool
+    refresh_restored: bool
     include_sides: bool
     # #329·#351: how many recent stock rows reordered the candidates (None: not used).
     ranking_stock_count: int | None
@@ -363,6 +372,16 @@ def add_menu_choice_nodes(
         }
 
     def propose_candidates(state: MenuChoiceState) -> dict:
+        mode = state.get("refresh_mode")
+        if mode == "restore":
+            restored = tools.recheck_candidates(state["conditions"], state["initial_candidates"])
+            return {
+                "stage": "propose_candidates",
+                "refresh_mode": None,
+                "refresh_restored": True,
+                "candidates": restored["candidates"],
+                "hold_reason": None if restored["candidates"] else "no_candidate",
+            }
         # Registered stock (#329, ONEEAT_STOCK_RANKING, default off): still one
         # rank_menus call; stock only reorders the candidates that passed the filters.
         # Stock is only an ordering hint: any failure here ranks as without stock.
@@ -377,6 +396,7 @@ def add_menu_choice_nodes(
             recent_menu_ids=state["recent_menu_ids"],
             food_group_counts=state["food_group_counts"],
             tried_menu_ids=state.get("tried_menu_ids", []),
+            **({"shown_menu_ids": state["shown_menu_ids"]} if mode == "next" else {}),
             **({"stock": stock} if stock else {}),
             **(
                 {"challenge_success": success}
@@ -391,7 +411,16 @@ def add_menu_choice_nodes(
         update: dict = {
             "stage": "propose_candidates",
             "ranking_stock_count": len(stock) if stock else None,
+            "refresh_mode": None,
         }
+        if mode == "next" and ranked.get("exhausted"):
+            current = tools.recheck_candidates(state["conditions"], state["candidates"])
+            update.update(
+                candidates=current["candidates"],
+                refresh_exhausted=True,
+                hold_reason=None if current["candidates"] else "no_candidate",
+            )
+            return update
         planner = getattr(tools, "menu_planner", None)
         entry = None
         if planner is not None and candidates:
@@ -419,6 +448,19 @@ def add_menu_choice_nodes(
             state, *agent_log.a3_messages(candidates, entry)
         )
         update["candidates"] = candidates
+        if mode != "next":
+            update["initial_candidates"] = candidates
+            update["refresh_exhausted"] = False
+            update["refresh_restored"] = False
+        previously_shown = state.get("shown_menu_ids", []) if mode == "next" else []
+        update["shown_menu_ids"] = list(
+            dict.fromkeys(
+                [
+                    *previously_shown,
+                    *(c.get("menu_id") or c["candidate_id"] for c in candidates),
+                ]
+            )
+        )
         update["rejected_menus"] = ranked.get("rejected", [])
         # R2/R3: one call only. The R3 candidate list is deterministic for the same
         # input; with the planning AI on, only the order shown may differ. No
@@ -446,6 +488,8 @@ def add_menu_choice_nodes(
                     for c in candidates
                 ],
                 "cannot_cook_option": True,
+                **({"refresh_exhausted": True} if state.get("refresh_exhausted") else {}),
+                **({"refresh_restored": True} if state.get("refresh_restored") else {}),
                 **(
                     {"side_selection": True}
                     if getattr(tools, "can_offer_sides", lambda: False)()
@@ -462,6 +506,22 @@ def add_menu_choice_nodes(
                 ),
             }
         )
+        if mode := answer.get("refresh"):
+            # Older jobs may already be waiting before shown-menu history was added.
+            seen = list(
+                dict.fromkeys(
+                    [
+                        *(state.get("shown_menu_ids") or []),
+                        *(c.get("menu_id") or c["candidate_id"] for c in candidates),
+                    ]
+                )
+            )
+            return {
+                "stage": "choose_menu",
+                "refresh_mode": mode,
+                "shown_menu_ids": seen if mode != "stock" else [],
+                "initial_candidates": state.get("initial_candidates") or candidates,
+            }
         if answer.get("cannot_cook") is True:
             return {
                 "stage": "choose_menu",
@@ -489,6 +549,8 @@ def add_menu_choice_nodes(
         return exit_hold if state.get("hold_reason") else "choose_menu"
 
     def route_after_choice(state: MenuChoiceState) -> str:
+        if state.get("refresh_mode"):
+            return "load_menu_context"
         return exit_cannot_cook if state.get("cannot_cook") else exit_cook
 
     builder.add_node("load_menu_context", load_menu_context)
@@ -498,4 +560,6 @@ def add_menu_choice_nodes(
     builder.add_conditional_edges(
         "propose_candidates", route_after_propose, ["choose_menu", exit_hold]
     )
-    builder.add_conditional_edges("choose_menu", route_after_choice, [exit_cook, exit_cannot_cook])
+    builder.add_conditional_edges(
+        "choose_menu", route_after_choice, [exit_cook, exit_cannot_cook, "load_menu_context"]
+    )

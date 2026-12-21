@@ -723,3 +723,45 @@ def test_children_without_any_source_continue_without_lunch_info():
 
     assert "build_school_meal" not in dict(tools.calls)
     assert dict(tools.calls)["rank_menus"]["conditions"]["school_meal"]["status"] == "none"
+
+
+def test_stock_refresh_and_manual_refresh_keep_same_a4_job():
+    second = {**CANDIDATE, "candidate_id": "C002", "menu_id": "C002", "name": "돼지고기볶음"}
+
+    class RefreshTools(FakeTools):
+        stock = [{"ingredient_id": "tofu", "present": True}]
+
+        def load_ranking_stock(self):
+            return self.stock
+
+        def rank_menus(self, conditions, **kw):
+            self.calls.append(("rank_menus", kw))
+            ordered = [second, CANDIDATE] if len(self.stock) > 1 else [CANDIDATE, second]
+            unseen = [c for c in ordered if c["menu_id"] not in kw.get("shown_menu_ids", [])]
+            return {"candidates": unseen[:1], "rejected": [], "exhausted": not unseen}
+
+        def recheck_candidates(self, conditions, candidates):
+            return {"candidates": candidates, "dropped": []}
+
+    tools = RefreshTools()
+    runner, job = start(tools)
+    assert job.pending["options"][0]["candidate_id"] == "C001"
+    tools.stock.append({"ingredient_id": "pork", "present": True})
+    job = answer(runner, job, {"refresh": "stock"})
+    assert job.pending["kind"] == "choose_menu"
+    assert job.pending["options"][0]["candidate_id"] == "C002"
+    job = answer(runner, job, {"refresh": "next"})
+    assert job.pending["options"][0]["candidate_id"] == "C001"
+    job = answer(runner, job, {"refresh": "next"})
+    assert job.pending["refresh_exhausted"] is True
+    assert job.pending["options"][0]["candidate_id"] == "C001"
+    job = answer(runner, job, {"refresh": "restore"})
+    assert job.pending["refresh_restored"] is True
+    assert job.pending["options"][0]["candidate_id"] == "C002"
+    assert len([call for call in tools.calls if call[0] == "rank_menus"]) == 4
+    with pytest.raises(InvalidAnswer):
+        answer(runner, job, {"refresh": "next"})
+    with pytest.raises(JobForbidden):
+        answer(runner, job, {"refresh": "stock"}, role="member")
+    job = answer(runner, job, {"candidate_id": "C002"})
+    assert job.pending["kind"] == "submit_fridge_image"
