@@ -7,7 +7,13 @@ import pytest
 from conftest import base_conditions
 
 from app.planning.catalog import load_catalog, same_food
-from app.planning.menu_tools import R3MenuTools, _core_ingredient, _stock_of, _stock_split
+from app.planning.menu_tools import (
+    R3MenuTools,
+    _core_ingredient,
+    _stock_of,
+    _stock_split,
+    ingredient_kinds,
+)
 from app.tools.stock_scan_names import map_scanned_items
 
 CATALOG = load_catalog(include_imported=True)
@@ -105,3 +111,48 @@ def test_a_name_match_is_not_a_look_alike(menu_id, core):
     combo = menu(menu_id)
     picked = _core_ingredient(combo, combo["menu_class"]["main_ingredient_id"])
     assert next(r["name"] for r in combo["ingredients"] if r["ingredient_id"] == picked) == core
+
+
+@pytest.mark.parametrize(
+    "names",
+    [
+        ("계란", "양파", "마늘", "무", "당근", "감자", "대파", "돼지고기", "콩나물", "애호박"),
+        ("계란", "고등어", "무", "양파", "대파", "두부", "시금치", "당근"),
+        ("계란", "소고기", "양파", "당근", "시금치", "콩나물", "대파"),
+    ],
+)
+def test_meat_or_fish_in_the_fridge_comes_before_egg_dishes(names):
+    """계란말이 2/2 topped every fridge that also had 돼지고기·고등어·소고기."""
+    kinds = ingredient_kinds()
+    first = top(*names)[0]
+    core = _core_ingredient(menu(first), menu(first)["menu_class"]["main_ingredient_id"])
+    assert kinds.get(core) in {"육류", "가공육", "생선", "해산물"}, (first, core)
+
+
+def test_a_tuna_can_counts_as_the_tuna_recipes_use():
+    """참치캔 in the photo was not the 참치 (통조림) of 참치죽: only egg dishes came out."""
+    assert same_food("fs_048ecca29e") == same_food("fs_b6555d8ecf")
+    first = top("참치캔", "김치", "양파", "대파", "달걀")[0]
+    core = _core_ingredient(menu(first), menu(first)["menu_class"]["main_ingredient_id"])
+    assert same_food(core) == same_food("fs_b6555d8ecf"), first
+
+
+def _core_of(menu_id):
+    return same_food(
+        _core_ingredient(menu(menu_id), menu(menu_id)["menu_class"]["main_ingredient_id"])
+    )
+
+
+def test_meat_takes_first_place_but_a_complete_egg_dish_still_shows():
+    """R2 #506 review: 계란말이 2/2 left the top 3 when 소고기 was in the fridge."""
+    found = top("계란", "양파", "대파", "소고기")
+    assert ingredient_kinds().get(_core_of(found[0])) in {"육류", "생선", "해산물", "가공육"}
+    assert same_food("egg") in {_core_of(menu_id) for menu_id in found}
+
+
+def test_fish_first_does_not_fill_every_place_with_thin_fish_dishes():
+    """R2 #506 review: 고등어 1/4·2/8·3/12 took all three places."""
+    found = top("계란", "양파", "당근", "시금치", "고등어")
+    cores = [_core_of(menu_id) for menu_id in found]
+    assert ingredient_kinds().get(cores[0]) == "생선"
+    assert len(set(cores)) > 1

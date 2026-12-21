@@ -261,6 +261,7 @@ _DRY_KINDS = frozenset({"곡류·면·떡", "양념·기름"})
 _DRAWER = frozenset({"potato", "fs_383ba0d564"})  # 감자, 고구마
 _DISH_WORDS = frozenset({"김밥", "국수", "만두", "냉면", "주먹", "비빔"})
 _PROTEIN = frozenset({"육류", "가공육", "생선", "해산물", "어묵", "달걀", "두부·콩"})
+_MEAT = frozenset({"육류", "가공육", "생선", "해산물"})
 
 
 def _core_ingredient(combo, main):
@@ -302,13 +303,15 @@ def _core_ingredient(combo, main):
     return (named or protein or [{"ingredient_id": main}])[0]["ingredient_id"]
 
 
-def _stock_priority(item, cores=None):
+def _stock_priority(item, cores=None, meat=False):
     """A menu whose core ingredient (``_core_ingredient``) is not confirmed in the
     fridge, or that matches nothing in it, goes after the others (#501 R2: 새우죽
     without 새우 won at 2/3). Then menus whose ingredients are all there and everyday
     home dishes come first: a rare dish with few ingredients must not win on a partial
     match, but one that uses at least three fridge ingredients and half of its own
-    (단호박닭꼬치 3/6) is not pushed behind a home dish that uses one."""
+    (단호박닭꼬치 3/6) is not pushed behind a home dish that uses one. When the fridge
+    has meat or fish (``meat``), menus built on it come before the rest, so 계란말이 2/2
+    does not top a fridge with 돼지고기."""
     stock, share = item["stock"], _stock_share(item)
     core = (cores or {}).get(item["menu_id"])
     off = {same_food(i) for i in [*stock["missing"], *stock["unknown"]]}
@@ -318,7 +321,8 @@ def _stock_priority(item, cores=None):
         or (share > 0 and not _not_home(item))
         or (share >= Fraction(1, 2) and len(stock["have"]) >= 3)
     )
-    return main_off, not first, -share, len(stock["missing"]), len(stock["unknown"])
+    lag = meat and ingredient_kinds().get(core) not in _MEAT
+    return main_off, lag, not first, -share, len(stock["missing"]), len(stock["unknown"])
 
 
 def _varied(ordered, cores, limit):
@@ -336,7 +340,7 @@ def _varied(ordered, cores, limit):
             skipped.append(item)
             continue
         if skipped and (
-            _stock_priority(item, cores)[:2] != (False, False)
+            _stock_priority(item, cores)[:3] != (False, False, False)
             or item["family_confirmed"] < skipped[0]["family_confirmed"]
         ):
             break
@@ -351,12 +355,16 @@ def _varied(ordered, cores, limit):
     return top + [item for item in ordered if id(item) not in picked]
 
 
-def _stock_order(eligible, recent, ingredients, yesterday=frozenset(), cores=None):
+def _stock_order(eligible, recent, ingredients, yesterday=frozenset(), cores=None, meat=False):
     """Apply preference slots only within equal family and stock groups (#459).
 
     Yesterday's dinner (#464) comes after every other menu whatever its stock, and its
     ``stock_tier`` is above all the others'. The graph keeps it last by sorting on
     yesterday first (R2 #475), since its family re-sort would otherwise lift it.
+
+    ``meat`` (#506): when the fridge has meat or fish, the best menu built on it takes
+    first place; the other places keep the stock order, so a menu with everything in the
+    fridge (계란말이 2/2) still shows beside it (R2 review).
     """
     priorities = sorted({_stock_priority(item, cores) for item in eligible})
     tiers = {priority: i for i, priority in enumerate(priorities)}
@@ -374,6 +382,20 @@ def _stock_order(eligible, recent, ingredients, yesterday=frozenset(), cores=Non
         selected.extend(_slot_order(list(group), recent))
     # Yesterday's dinner stays last (#464): only today's menus are varied.
     today = [item for item in selected if item["menu_id"] not in yesterday]
+    if meat and today:
+        lead = next(
+            (
+                item
+                for item in today
+                if item["family_confirmed"] == today[0]["family_confirmed"]
+                and _stock_priority(item, cores, meat)[:2] == (False, False)
+            ),
+            None,
+        )
+        if lead is not None and lead is not today[0]:
+            today.remove(lead)
+            lead["stock_tier"] = today[0]["stock_tier"]  # the graph re-sorts on the tier
+            today.insert(0, lead)
     selected = _varied(today, cores, CANDIDATE_LIMIT) + selected[len(today) :]
     for item in selected[:CANDIDATE_LIMIT]:
         stock = item["stock"]
@@ -671,7 +693,11 @@ class R3MenuTools:
                 )
                 for item in eligible
             }
-            selected = _stock_order(eligible, recent, self.catalog.ingredients, yesterday, cores)
+            kinds = ingredient_kinds()
+            meat = any(v and kinds.get(i) in _MEAT for i, v in fridge.items())
+            selected = _stock_order(
+                eligible, recent, self.catalog.ingredients, yesterday, cores, meat
+            )
         else:
             # #392: without stock priority, preserve family order inside each slot.
             eligible.sort(key=lambda item: not item["family_confirmed"])

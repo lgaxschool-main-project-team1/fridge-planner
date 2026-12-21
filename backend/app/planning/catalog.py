@@ -232,6 +232,7 @@ PANTRY = frozenset(
 # allergens are equal; allergy, label and recipe IDs stay as they are.
 SAME_FOOD = {
     "fs_01622928ec": "egg",  # 계란 → 달걀
+    "fs_048ecca29e": "fs_b6555d8ecf",  # 참치캔 → 참치(둘 다 통조림 가공품, 참치죽의 참치통조림)
     "fs_a7b16986fb": "fs_bb59b3a988",  # 쇠고기 → 소고기
     "fs_4cbc9d0de6": "fs_800f37ab97",  # 다진소고기 → 다진 소고기
     "fs_1060d8e4f3": "fs_800f37ab97",  # 다진쇠고기 → 다진 소고기
