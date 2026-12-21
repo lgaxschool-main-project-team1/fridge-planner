@@ -127,6 +127,40 @@ def test_detail_exposes_only_public_fields(history, monkeypatch, status):
     assert store.call_args.args[1:] == (hid, row["plan_id"])
 
 
+@pytest.mark.parametrize(("children", "prefix"), [(1, ""), (2, "아이 1명당 ")])
+def test_detail_shows_saved_challenge_form_and_keeps_meat_in_grams(
+    history, monkeypatch, children, prefix
+):
+    client, hid = history
+    form = "데친 브로콜리 송이 2~3개(한 송이 3cm 안팎)"
+    ingredients = [
+        dict(
+            ingredient_id="broccoli",
+            name="브로콜리",
+            need_min=10 * children,
+            need_max=20 * children,
+        ),
+        dict(ingredient_id="pork", name="돼지갈비", need_min=300, need_max=400),
+    ]
+    ingredients = [{**item, "unit": "g", "to_buy": False} for item in ingredients]
+    row = {
+        **plan(),
+        "ingredients": ingredients,
+        "challenge_vegetable": "브로콜리",
+        "challenge_guide": {"form": form},
+        "basis_servings": {"adult": 2, "child": children},
+    }
+    monkeypatch.setattr(dinner_plans, "read_dinner_plan", Mock(return_value=row))
+
+    response = client.get(f"/v1/households/{hid}/dinner-plans/{row['plan_id']}")
+
+    assert response.status_code == 200
+    assert response.json()["ingredients"] == [
+        {**ingredients[0], "presence": None, "display_amount": prefix + form},
+        {**ingredients[1], "presence": None, "display_amount": None},
+    ]
+
+
 def test_outside_household_matches_missing_plan(history, monkeypatch):
     client, hid = history
     store = Mock(return_value=None)

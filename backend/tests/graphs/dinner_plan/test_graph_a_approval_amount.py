@@ -1,7 +1,7 @@
 """A9 shows the same amount wording as the saved plan (approval and detail screens match)."""
 
 import pytest
-from graph_a_fakes import SALT, SOY, TOFU, Tools, choose, menu, reply, seen
+from graph_a_fakes import SALT, SOY, TOFU, Tools, at_approval, choose, menu, plan_ok, reply, seen
 
 from app.api.dinner_plans import Ingredient
 from app.graphs.graph_a import PLAN_INGREDIENT_FIELDS, _approval_ingredient
@@ -55,3 +55,43 @@ def test_approve_plan_question_carries_display_amount():
         assert "display_amount" in item
         saved = Ingredient(**{k: item[k] for k in PLAN_INGREDIENT_FIELDS})
         assert item["display_amount"] == saved.display_amount
+
+
+@pytest.mark.parametrize(("children", "prefix"), [(1, ""), (2, "아이 1명당 ")])
+def test_approve_plan_shows_challenge_form_and_keeps_meat_in_grams(children, prefix):
+    form = "데친 브로콜리 송이 2~3개(한 송이 3cm 안팎)"
+    rows = [
+        dict(
+            ingredient_id="broccoli",
+            name="브로콜리",
+            need_min=10 * children,
+            need_max=20 * children,
+        ),
+        dict(ingredient_id="pork", name="돼지갈비", need_min=300, need_max=400),
+    ]
+    rows = [{**row, "unit": "g", "to_buy": False} for row in rows]
+    recheck = {
+        **plan_ok(),
+        "ingredients": rows,
+        "challenge_vegetable": "브로콜리",
+        "challenge_guide": {"form": form},
+        "basis_servings": {"adult": 2, "child": children},
+    }
+
+    _, _, job = at_approval(rechecks=[recheck])
+
+    assert job.pending["kind"] == "approve_plan"
+    assert job.pending["ingredients"] == [
+        {**rows[0], "display_amount": prefix + form},
+        {**rows[1], "display_amount": None},
+    ]
+
+
+def test_a_recipe_that_also_uses_the_vegetable_keeps_its_reading():
+    """브로콜리크림수프: the recipe's 브로콜리 merges with the bite into one larger row."""
+    from app.planning.measures import challenge_reading
+
+    form = "데친 브로콜리 송이 2~3개(한 송이 3cm 안팎)"
+    assert challenge_reading(form, 1, 10, 20) == form
+    assert challenge_reading(form, 1, 110, 120) is None
+    assert challenge_reading(form, 2, 10, 20) is None

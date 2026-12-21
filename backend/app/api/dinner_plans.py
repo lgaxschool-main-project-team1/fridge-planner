@@ -2,12 +2,12 @@
 
 import logging
 from datetime import UTC, date, datetime
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Query, Response
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, ValidationError, computed_field
+from pydantic import BaseModel, ConfigDict, ValidationError, computed_field, model_validator
 from pymysql.err import MySQLError
 
 from app.api.auth import AuthenticatedUser, get_authenticated_user
@@ -22,7 +22,7 @@ from app.jobs.meal_checks import (
     MealCheckNotFound,
     open_meal_check,
 )
-from app.planning.measures import household_reading
+from app.planning.measures import challenge_reading, household_reading
 from app.planning.oven_menus import plan_uses_oven
 
 logger = logging.getLogger(__name__)
@@ -53,12 +53,15 @@ class Ingredient(PlanResponseModel):
     need_max: float | None
     presence: bool | None = None
     to_buy: bool
+    _challenge_amount: str | None = None
 
     @computed_field
     @property
     def display_amount(self) -> str | None:
         """The same kitchen wording as the recipe screen; None shows the amount as is."""
-        return household_reading(self.name, self.unit, self.need_min, self.need_max)
+        return self._challenge_amount or household_reading(
+            self.name, self.unit, self.need_min, self.need_max
+        )
 
 
 class IngredientCheck(PlanResponseModel):
@@ -120,6 +123,19 @@ class DinnerPlanDetail(DinnerPlanItem):
     to_buy: list[str] | None = None
     product: Product | None = None
     meal_record_jobs: list[MealRecordJob]
+
+    @model_validator(mode="after")
+    def set_challenge_amount(self) -> Self:
+        if self.challenge_guide and self.basis_servings:
+            for ingredient in self.ingredients or []:
+                if ingredient.name == self.challenge_vegetable:
+                    ingredient._challenge_amount = challenge_reading(
+                        self.challenge_guide.form,
+                        self.basis_servings.child,
+                        ingredient.need_min,
+                        ingredient.need_max,
+                    )
+        return self
 
 
 ActiveUser = Annotated[AuthenticatedUser | None, Depends(get_authenticated_user)]

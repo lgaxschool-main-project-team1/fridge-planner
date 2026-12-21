@@ -146,6 +146,25 @@ def _count_reading(name: str, value: float, unit: str) -> str | None:
     return about + kitchen_number(near, unit)
 
 
+# Every challenge row is a child's 10~20g bite (all 2,665 reviewed rows).
+CHALLENGE_PORTION_G = (10, 20)
+
+
+def challenge_reading(
+    form: str | None, children: int | None, low: float | None = None, high: float | None = None
+) -> str | None:
+    """The reviewed challenge piece describes one child's portion.
+
+    Only when the row is that portion alone: a recipe that also uses the vegetable merges
+    into one larger row, which keeps its kitchen reading.
+    """
+    if not isinstance(form, str) or not form.strip() or not children:
+        return None
+    if (low, high) != tuple(g * children for g in CHALLENGE_PORTION_G):
+        return None
+    return f"아이 1명당 {form}" if children >= 2 else form
+
+
 def household_reading(name: str, unit: str, low: float | None, high: float | None) -> str | None:
     """'약 2작은술 반 (12g)', '약 반 개 (80g)', '한 꼬집', '300ml' or None to show as is."""
     if unit in {"약간", "적당량"}:
