@@ -404,7 +404,8 @@ for (const combo of [...seed, ...mafra, ...foodsafety]) {
       const uses = text.split(/[.!?]/).filter((sentence) => /(?<!소금)물(?!기)/.test(sentence));
       const mixed = (s) => /물(?:을|과|에)?\s*(?:넣|섞|풀|타|부어|붓)/.test(s)
         && /반죽|식초|단촛물|양념|소스|드레싱|가루/.test(s);
-      if (uses.some(mixed)) {
+      // Only plain water can go: a broth row may be a product whose label A8 must check.
+      if (uses.some(mixed) || !/^(?:물|끓는물|냉수|온수|미지근한물|찬물|생수)$/.test(key)) {
         result.unresolved.push({
           combo_id: id, menu: combo.name, row: index, name: row.name,
           reason: "반죽·양념에 넣는 물이라 다른 요리의 물 양을 쓸 수 없음",
@@ -412,6 +413,17 @@ for (const combo of [...seed, ...mafra, ...foodsafety]) {
       } else {
         (result.drops[id] ??= []).push(index);
       }
+      continue;
+    }
+    // #517 review: a second unit for an ingredient the menu already measures cannot be merged.
+    const newUnit = unit ?? unitFor(key);
+    const clash = rows.some((other) => other !== row && other.ingredient_id === row.ingredient_id
+      && other.amount.unit !== "적당량" && other.amount.unit !== newUnit);
+    if (clash) {
+      result.unresolved.push({
+        combo_id: id, menu: combo.name, row: index, name: row.name,
+        reason: "같은 재료가 다른 단위로 이미 있어 합칠 수 없음",
+      });
       continue;
     }
     const increment = value < 1 ? 0.5 : value < 10 ? 1 : 5;
