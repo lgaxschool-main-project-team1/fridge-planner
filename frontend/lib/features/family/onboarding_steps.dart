@@ -591,7 +591,7 @@ Widget allergyOffNote() => Container(
       ),
     );
 
-/// 알레르기 입력: 있어요·없어요·아직 몰라요 중 하나만 고른다. '있어요'일 때만 분류 탭·검색·재료 목록을 쓸 수 있다.
+/// 알레르기 입력: 아직 몰라요·있어요·없어요 중 하나만 고른다. '있어요'일 때만 분류 탭·검색·재료 목록을 쓸 수 있다.
 /// 목록은 서버가 저장하는 재료([AllergenItem.saveable])만 보인다. 분류 이름은 저장하지 않고 재료 이름을 저장한다.
 /// '있어요'를 골랐지만 재료를 고르지 않았으면 '모름'으로 저장한다(모름을 없음으로 처리하지 않는다).
 class MemberAllergyPicker extends StatefulWidget {
@@ -786,6 +786,11 @@ class _MemberAllergyPickerState extends State<MemberAllergyPicker> {
         padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(color: const Color(0xFFF2F3F5), borderRadius: BorderRadius.circular(16)),
         child: Row(children: [
+          _segment('아직 몰라요', d.status == 'unknown' && !_has, () => _change(() {
+                _listing = false;
+                d.ingredients.clear();
+                d.status = 'unknown';
+              })),
           _segment('있어요', _has, () => _change(() {
                 _listing = true;
                 if (d.status == 'absent') d.status = 'unknown';
@@ -794,11 +799,6 @@ class _MemberAllergyPickerState extends State<MemberAllergyPicker> {
                 _listing = false;
                 d.ingredients.clear();
                 d.status = d.status == 'absent' ? 'unknown' : 'absent';
-              })),
-          _segment('아직 몰라요', d.status == 'unknown' && !_has, () => _change(() {
-                _listing = false;
-                d.ingredients.clear();
-                d.status = 'unknown';
               })),
         ]),
       ),
