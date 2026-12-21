@@ -1137,11 +1137,24 @@ class _ApproveView extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
-                  child: Row(children: [
-                    Expanded(child: Text(i.name, style: T.t16)),
-                    if (i.toBuy) ...[const Pill('사야 해요', kind: ChipKind.warn, height: 24, fontSize: 12), const SizedBox(width: 8)],
-                    Expanded(child: Text(i.amountText, style: T.c13m, textAlign: TextAlign.end)),
-                  ]),
+                  child: LayoutBuilder(builder: (context, constraints) {
+                    const buyBadge = Pill('사야 해요', kind: ChipKind.warn, height: 24, fontSize: 12);
+                    if (constraints.maxWidth < 300 || MediaQuery.textScalerOf(context).scale(16) > 20) {
+                      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                          Text(i.name, style: T.t16),
+                          if (i.toBuy) buyBadge,
+                        ]),
+                        const SizedBox(height: 6),
+                        Text(i.amountText, style: T.c13m),
+                      ]);
+                    }
+                    return Row(children: [
+                      Expanded(child: Text(i.name, style: T.t16)),
+                      if (i.toBuy) ...[buyBadge, const SizedBox(width: 8)],
+                      Expanded(child: Text(i.amountText, style: T.c13m, textAlign: TextAlign.end)),
+                    ]);
+                  }),
                 ),
             ]),
           ),
@@ -1156,9 +1169,10 @@ class _ApproveView extends StatelessWidget {
         padding: EdgeInsets.fromLTRB(20, 12, 20, 12 + MediaQuery.paddingOf(context).bottom),
         child: Column(children: [
           if (!isParent) Text('승인은 부모만 할 수 있어요', style: T.c13m),
-          Btn('이 계획으로 승인하기', busy: runner.sending, onTap: isParent ? () => runner.respond('approve_plan', {'approved': true}) : null),
+          Btn('이 계획으로 승인하기', wrapLabel: true, busy: runner.sending, onTap: isParent ? () => runner.respond('approve_plan', {'approved': true}) : null),
           const SizedBox(height: 8),
           Btn('승인하지 않기',
+              wrapLabel: true,
               sec: true,
               onTap: !isParent || runner.sending
                   ? null
