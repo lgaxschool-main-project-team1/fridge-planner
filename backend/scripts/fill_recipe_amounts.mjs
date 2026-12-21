@@ -173,6 +173,8 @@ const seed = data("combos");
 const mafra = data("mafra_combos");
 const foodsafety = data("foodsafety_combos");
 const drafts = data("imports/foodsafety_drafts");
+// Researched per-serving amounts for rows no source recipe quantifies (imports/amount_research.json).
+const research = data("imports/amount_research").rows;
 const corrections = data("imports/foodsafety_corrections").menus;
 const sourceServings = data("reviews/foodsafety_servings_sources");
 const aiReviews = new Map(data("reviews/ai_review").map((review) => [review.combo_id, review]));
@@ -379,7 +381,10 @@ for (const combo of [...seed, ...mafra, ...foodsafety]) {
     const allowDirect = rows.filter((other) => ingredientKey(other.name) === key).length === 1;
     const found = evidence(combo, row.name, steps, servings, allowDirect)
       ?? additionalEvidence(combo, row.name, servings)
-      ?? sourceStepEvidence(combo, row.name, rows);
+      ?? sourceStepEvidence(combo, row.name, rows)
+      ?? (([found]) => found && [found.per_serving * servings, found.basis, found.unit])(
+        [research[`${id}/${index}`]?.name === row.name ? research[`${id}/${index}`] : null],
+      );
     if (!found) {
       result.unresolved.push({
         combo_id: id, menu: combo.name, row: index, name: row.name,
@@ -388,10 +393,10 @@ for (const combo of [...seed, ...mafra, ...foodsafety]) {
       });
       continue;
     }
-    const [value, basis] = found;
+    const [value, basis, unit] = found;
     const increment = value < 1 ? 0.5 : value < 10 ? 1 : 5;
     const rounded = Math.max(increment, Math.round(value / increment) * increment);
-    const amount = { unit: unitFor(key), fixed: { min: rounded, max: rounded } };
+    const amount = { unit: unit ?? unitFor(key), fixed: { min: rounded, max: rounded } };
     (result.amounts[id] ??= {})[index] = {
       name: row.name,
       servings,

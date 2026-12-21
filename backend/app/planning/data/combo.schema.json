@@ -169,7 +169,7 @@
           },
           "amount_basis": {
             "type": "string",
-            "pattern": "^(step|source_ingredient|same_dish|cooking_type_median|all_median|equivalent_name|few_records_median|same_use_median|source_step):.+$",
+            "pattern": "^(step|source_ingredient|same_dish|cooking_type_median|all_median|equivalent_name|few_records_median|same_use_median|catalog_median|source_step):.+$",
             "description": "원문 근거로 미정량을 보완한 기록 (내부용)"
           },
           "amount": {

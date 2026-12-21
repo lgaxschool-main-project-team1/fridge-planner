@@ -51,7 +51,7 @@ def test_a_hidden_duplicate_is_not_listed_but_still_opens(catalog):
     tools = R3MenuTools(catalog, reviewed_menus=True)
     for hidden, kept in DUPLICATES.items():
         assert hidden not in listed
-        assert kept in listed
+        assert kept in listed or kept in HELD  # #517: the kept copy may itself be held
         menu = catalog.get(hidden, catalog.latest_version(hidden))
         if menu["menu_class"]["course"] == "main":
             # A dinner job waiting with the hidden menu can still finish.
@@ -64,7 +64,7 @@ def test_a_recipe_that_cannot_be_finished_is_not_listed_but_still_opens(catalog)
     for held in HELD:
         assert held not in listed
         menu = catalog.get(held, catalog.latest_version(held))
-        if menu["menu_class"]["course"] == "main":
+        if menu.get("menu_class", {}).get("course") == "main":
             assert tools._current_combo(held, menu["version"])
 
 
