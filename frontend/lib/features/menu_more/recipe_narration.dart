@@ -23,7 +23,7 @@ class RecipeNarration extends ChangeNotifier {
   String _echo = '';
   DateTime _echoUntil = DateTime(0);
 
-  /// 읽는 중인 단계(0부터). 안내 문장을 읽거나 쉬는 중이면 null.
+  /// 읽는 중인 단계(0부터). 안내 문장을 읽거나 다음 명령을 기다리면 null.
   int? reading;
 
   /// 단계나 안내 문장을 읽는 중
