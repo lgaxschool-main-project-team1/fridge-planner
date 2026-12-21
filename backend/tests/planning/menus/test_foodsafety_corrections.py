@@ -53,7 +53,7 @@ def test_corrected_amounts_come_from_the_quote():
         for row in fix["ingredients"]:
             amount, quote = row["amount"], row["source_quote"]
             if amount is None:
-                continue  # stays 적당량: no shortage math
+                continue  # Catalog-only estimates leave the original correction intact.
             assert amount["unit"] in set(UNITS.values()) and amount["value"] > 0, (menu_id, row)
             spellings = UNIT_SPELLINGS.get(amount["unit"], (amount["unit"],))
             assert any(s in quote for s in spellings), (menu_id, row)

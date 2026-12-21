@@ -678,6 +678,24 @@ def attach_reviews(combos: list[dict[str, Any]], records: list[dict[str, Any]]) 
         combo["servings_basis"] = {"adults": servings, "children": 0}
 
 
+def _apply_recipe_amounts(combos: list[dict[str, Any]]) -> None:
+    # Keep imported source rows intact for the importer and the review hashes.
+    amounts = json.loads((DATA_DIR / "recipe_amounts.json").read_text("utf-8"))["amounts"]
+    for combo in combos:
+        servings = sum(combo["servings_basis"].values())
+        for index, row in enumerate(combo["ingredients"]):
+            patch = amounts.get(combo["combo_id"], {}).get(str(index))
+            if (
+                patch
+                and row["amount"]["unit"] == "적당량"
+                and row["name"] == display_fixes._fix_typos(patch["name"])
+                and servings == patch["servings"]
+            ):
+                row.update(
+                    amount=copy.deepcopy(patch["amount"]), amount_basis=patch["amount_basis"]
+                )
+
+
 def load_catalog(
     combos_path: Path | None = None,
     ingredients_path: Path | None = None,
@@ -713,6 +731,8 @@ def load_catalog(
         # Last: the reviews above match on the stored text.
         display_fixes.apply(combos[seed_count:], imported_master, master)
         master = [i for i in master if i["ingredient_id"] not in display_fixes.SAME_INGREDIENTS]
+    if combos_path is None:
+        _apply_recipe_amounts(combos)
     from app.planning import recipe_guides  # imports this module
 
     # After display_fixes: a guide matches the step text as served.

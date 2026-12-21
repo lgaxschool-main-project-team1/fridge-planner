@@ -167,6 +167,11 @@
             "type": "boolean",
             "description": "가공품이면 true. 사용자가 가진 제품의 성분표를 확인하기 전에는 '성분 미확인'으로 승인 차단"
           },
+          "amount_basis": {
+            "type": "string",
+            "pattern": "^(step|source_ingredient|same_dish|cooking_type_median|all_median):.+$",
+            "description": "원문 근거로 미정량을 보완한 기록 (내부용)"
+          },
           "amount": {
             "$ref": "#/$defs/amount"
           },

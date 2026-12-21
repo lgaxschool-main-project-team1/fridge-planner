@@ -72,13 +72,13 @@ WHOLE = frozenset(
 
 
 def _grams(value: float) -> str:
-    """Whole grams: nobody weighs 37.5g at home. ``min``/``max`` keep the exact value."""
+    """Round grams for display while keeping positive sub-gram amounts visible."""
+    if 0 < value < 1:
+        return f"{value:g}g"
     return f"{math.floor(value + 0.5)}g"
 
 
 def _with_grams(text: str, low: float, high: float) -> str:
-    if high < 1:  # "한 꼬집" says it; a kitchen scale cannot show 0.3g
-        return text
     grams = _grams(low) if _grams(low) == _grams(high) else f"{_grams(low)}~{_grams(high)}"
     return f"{text} ({grams})"
 
@@ -173,6 +173,9 @@ def household_reading(name: str, unit: str, low: float | None, high: float | Non
         return None
     if unit == "ml" or (unit == "g" and _is_water(name)):
         lo, hi = math.floor(low + 0.5), math.floor(high + 0.5)
+        if 0 < low < 1:
+            end = f"{high:g}" if high < 1 else str(hi)
+            return f"{low:g}ml" if low == high else f"{low:g}~{end}ml"
         ml = f"{lo}ml" if lo == hi else f"{lo}~{hi}ml"
         if low == high and hi <= LARGEST_SPOON_G and (spoons := _spoons(low)):
             return f"약 {spoons} ({ml})"  # 1큰술 = 15ml
@@ -194,7 +197,7 @@ def household_reading(name: str, unit: str, low: float | None, high: float | Non
         if low == int(low) and high == int(high):
             return None
         if high < 1:
-            return "조금"
+            return _with_grams("조금", low, high)
         return "약 " + (
             _grams(low) if _grams(low) == _grams(high) else f"{_grams(low)}~{_grams(high)}"
         )
@@ -261,7 +264,12 @@ def kitchen_amounts(rows, combo, factor):
         amount = item["amount"]
         if amount["unit"] == "g" and "fixed" in amount:
             key = item["ingredient_id"]
-            weights[key] = amount["fixed"]["min"] if key not in weights else None
+            # A source-based replacement must keep its metric unit after scaling.
+            weights[key] = (
+                amount["fixed"]["min"]
+                if key not in weights and "amount_basis" not in item
+                else None
+            )
     for row in rows:
         name, unit, low = row["name"], row["unit"], row["min"]
         if low is None or low != row["max"] or low <= 0 or precision:

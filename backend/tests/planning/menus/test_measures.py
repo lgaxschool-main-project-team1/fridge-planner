@@ -1,5 +1,7 @@
 """Kitchen wording for gram amounts (display only, 식품안전나라 1큰술 = 15g 기준)."""
 
+import re
+
 import pytest
 
 from app.planning.measures import household_reading
@@ -11,10 +13,10 @@ from app.planning.measures import household_reading
         ("포도씨유", 12, 12, "약 2작은술 반 (12g)"),
         ("간장", 30, 30, "약 2큰술 (30g)"),
         ("설탕", 7.4, 7.4, "약 1작은술 반 (7g)"),
-        ("후춧가루", 0.27, 0.27, "한 꼬집"),
+        ("후춧가루", 0.27, 0.27, "한 꼬집 (0.27g)"),
         ("소금", 1.24, 1.24, "한 꼬집 (1g)"),
         ("소금", 1.25, 1.25, "약 반 작은술 (1g)"),  # ¼작은술 boundary rounds up
-        ("소금", 0.04, 0.04, "한 꼬집"),
+        ("소금", 0.04, 0.04, "한 꼬집 (0.04g)"),
         ("다진 마늘", 5, 10, "약 1작은술~2작은술 (5g~10g)"),
         ("참기름", 1, 5, "약간~약 1작은술 (1g~5g)"),  # liquid: no pinch
         ("설탕", 1, 5, "한 꼬집~약 1작은술 (1g~5g)"),
@@ -61,14 +63,14 @@ def test_vegetables_read_in_pieces_with_the_grams_kept(name, grams, shown):
         ("우유", "ml", 133.333, "133ml"),
         ("레몬즙", "ml", 37.5, "약 2큰술 반 (38ml)"),
         ("청피망", "g", 62.5, "약 63g"),
-        ("계피", "g", 0.3, "조금"),
+        ("계피", "g", 0.3, "조금 (0.3g)"),
     ],
 )
 def test_scaled_decimals_read_as_a_person_would_say_them(name, unit, amount, shown):
     assert household_reading(name, unit, amount, amount) == shown
 
 
-def test_no_listed_menu_shows_a_decimal_amount():
+def test_listed_menus_only_show_decimals_for_amounts_below_one_unit():
     from app.planning.catalog import is_data_reviewed, load_catalog
     from app.planning.quantities import merge_amounts
 
@@ -87,7 +89,8 @@ def test_no_listed_menu_shows_a_decimal_amount():
                 text = row.get("reading") or household_reading(name, unit, low, high)
                 shown.append(text or f"{low:g}~{high:g}{unit}")
     assert len(shown) > 9000
-    assert [text for text in shown if "." in text] == []
+    # Quantities below one gram or ml need a decimal to stay visible.
+    assert [text for text in shown if "." in re.sub(r"(?<!\d)0\.\d+(?=g|ml|~)", "", text)] == []
 
 
 @pytest.mark.parametrize(

@@ -113,6 +113,9 @@ def test_changed_content_drops_the_review(full):
     del combo["data_review"], combo["recipe_servings"], combo["recipe_servings_source"]
     combo.pop("menu_class", None)  # #316 facts are attached after hashing
     combo.pop("guide", None)  # beginner guide is attached after hashing too
+    for row in combo["ingredients"]:  # public-recipe amounts replace 적당량 after hashing
+        if row.pop("amount_basis", None):
+            row["amount"] = {"unit": "적당량"}
     combo["servings_basis"] = {"adults": 2, "children": 1}  # as the importer wrote it
     assert content_hash(combo) == record["content_sha256"]
     changed = copy.deepcopy(combo)
