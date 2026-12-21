@@ -74,12 +74,17 @@ WHOLE = frozenset(
 def _grams(value: float) -> str:
     """Round grams for display while keeping positive sub-gram amounts visible."""
     if 0 < value < 1:
-        return f"{value:g}g"
+        # One decimal (0.5g × 2/3인분 → 0.3g, not 0.333333g); below 0.05g shows no grams.
+        tenth = round(value, 1)
+        return f"{tenth:g}g" if tenth else ""
     return f"{math.floor(value + 0.5)}g"
 
 
 def _with_grams(text: str, low: float, high: float) -> str:
-    grams = _grams(low) if _grams(low) == _grams(high) else f"{_grams(low)}~{_grams(high)}"
+    lo, hi = _grams(low), _grams(high)
+    if not hi:
+        return text
+    grams = hi if lo in (hi, "") else f"{lo}~{hi}"
     return f"{text} ({grams})"
 
 
@@ -174,8 +179,11 @@ def household_reading(name: str, unit: str, low: float | None, high: float | Non
     if unit == "ml" or (unit == "g" and _is_water(name)):
         lo, hi = math.floor(low + 0.5), math.floor(high + 0.5)
         if 0 < low < 1:
-            end = f"{high:g}" if high < 1 else str(hi)
-            return f"{low:g}ml" if low == high else f"{low:g}~{end}ml"
+            start, top = round(low, 1), round(high, 1)
+            if not top:
+                return "약간"
+            end = f"{top:g}" if high < 1 else str(hi)
+            return f"{end}ml" if not start or start == top else f"{start:g}~{end}ml"
         ml = f"{lo}ml" if lo == hi else f"{lo}~{hi}ml"
         if low == high and hi <= LARGEST_SPOON_G and (spoons := _spoons(low)):
             return f"약 {spoons} ({ml})"  # 1큰술 = 15ml
