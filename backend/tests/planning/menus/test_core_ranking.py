@@ -1,0 +1,90 @@
+"""Fridge ranking by the ingredient that makes the dish (#501 follow-up).
+
+Cases found by running real fridge names through the photo mapping and ``rank_menus``.
+"""
+
+import pytest
+from conftest import base_conditions
+
+from app.planning.catalog import load_catalog, same_food
+from app.planning.menu_tools import R3MenuTools, _core_ingredient, _stock_of, _stock_split
+from app.tools.stock_scan_names import map_scanned_items
+
+CATALOG = load_catalog(include_imported=True)
+TOOLS = R3MenuTools(CATALOG, reviewed_menus=True)
+SEED = {i: x["name"] for i, x in load_catalog().ingredients.items()}
+EXTRA = {i: x["name"] for i, x in CATALOG.ingredients.items() if i not in SEED}
+
+
+def menu(menu_id):
+    return CATALOG.get(menu_id, CATALOG.latest_version(menu_id))
+
+
+def photo(*names):
+    """Names as Vision reads them, mapped the way the worker does (seed first)."""
+    found = map_scanned_items([{"name": n, "status": "confirmed"} for n in names], SEED, EXTRA)
+    assert not found["unmatched"], found["unmatched"]
+    return [{"ingredient_id": r["ingredient_id"], "present": True} for r in found["recognized"]]
+
+
+def top(*names):
+    conditions = base_conditions(challenge={}, allergies=[], product_labels={})
+    found = TOOLS.rank_menus(conditions, stock=photo(*names))["candidates"]
+    return [c["menu_id"] for c in found]
+
+
+@pytest.mark.parametrize(
+    ("menu_id", "core"),
+    [
+        ("M00414", "fs_a7b16986fb"),  # 쇠고기덮밥 → 쇠고기, not 밥
+        ("M00477", "fs_b6555d8ecf"),  # 참치죽 → 참치통조림, not 불린쌀
+        ("M00452", "fs_7d680dc67a"),  # 새우죽 → 새우, not 쌀
+        ("M00010", "potato"),  # 감자수제비 → 감자, not 밀가루
+    ],
+)
+def test_a_dish_on_rice_or_flour_is_judged_by_what_it_is_named_after(menu_id, core):
+    main = menu(menu_id)["menu_class"]["main_ingredient_id"]
+    assert _core_ingredient(menu(menu_id), main) == core
+
+
+def test_a_dish_named_after_a_missing_ingredient_goes_after():
+    found = top("닭다리살", "감자", "당근", "양파", "대파")
+    assert "M00414" not in found  # 쇠고기덮밥 without 쇠고기 was 2nd
+    assert "F0461" in found  # 단호박닭꼬치 uses 3 of its 6: no longer behind 1-of-2 dishes
+
+
+def test_a_flour_dish_with_its_vegetables_comes_back_first():
+    assert top("감자", "애호박", "실파", "홍고추", "당근", "달걀", "양파")[0] == "M00010"
+
+
+def test_one_food_counts_once():
+    """제육불고기 lists 다진파 twice and 대파 once: one 대파, so 2/4 and not 4/6."""
+    fridge = {r["ingredient_id"]: True for r in photo("돼지고기", "대파")}
+    split = _stock_split(menu("M00242"), TOOLS._conditions(base_conditions(), ()), fridge)
+    keys = [same_food(i) for part in split.values() for i in part]
+    assert len(keys) == len(set(keys)) and len(split["have"]) == 2
+
+
+def test_a_registered_cut_stands_for_the_plain_ingredient_one_way():
+    assert _stock_of({"pork_shoulder": True}, "fs_68e53dd432") is True
+    assert _stock_of({"pork_shoulder": False}, "fs_68e53dd432") is None
+    assert _stock_of({"fs_68e53dd432": True}, "pork_shoulder") is None
+    assert top("고등어 순살", "무", "대파")[0] == "M00156"  # 고등어무조림
+
+
+def test_names_that_differ_only_by_spaces_are_one_food():
+    assert same_food("fs_1cc5957038") == same_food("fs_ef11bc657e")  # 닭 가슴살·닭가슴살
+    assert len(photo("닭가슴살")) == 1
+
+
+def test_at_most_two_shown_menus_share_their_core_ingredient():
+    found = top("시금치", "달걀", "당근", "양파", "어묵")
+    cores = [
+        same_food(_core_ingredient(menu(i), menu(i)["menu_class"]["main_ingredient_id"]))
+        for i in found
+    ]
+    assert max(cores.count(c) for c in cores) <= 2
+
+
+def test_an_egg_only_fridge_still_gets_egg_dishes():
+    assert top("달걀")[:2] == ["M00097", "M00115"]  # 계란말이, 오믈렛

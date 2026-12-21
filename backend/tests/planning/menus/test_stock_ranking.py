@@ -252,9 +252,9 @@ def test_a_menu_without_its_main_ingredient_goes_after():
     items = [
         candidate("shrimp_porridge", ["onion", "carrot"], ["shrimp"]),
         candidate("bulgogi", ["beef", "onion"], ["pear", "zucchini"]),
-        candidate("rice_dish", ["egg"], ["fs_8ca534dba1"]),  # 쌀: a staple, never "off"
+        candidate("rice_dish", ["egg"], ["fs_8ca534dba1"]),  # 쌀 is not its core (달걀 is)
     ]
-    mains = {"shrimp_porridge": "shrimp", "bulgogi": "beef", "rice_dish": "fs_8ca534dba1"}
-    order = ids(_stock_order(items, set(), {}, mains=mains))
+    cores = {"shrimp_porridge": "shrimp", "bulgogi": "beef", "rice_dish": "egg"}
+    order = ids(_stock_order(items, set(), {}, cores=cores))
     # Without the rule 새우죽 (2/3) would be first; the rice dish stays among the others.
     assert order[-1] == "shrimp_porridge" and set(order[:2]) == {"bulgogi", "rice_dish"}
