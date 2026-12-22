@@ -149,6 +149,20 @@
 - 음성이 외부 서버에서 처리될 수 있으므로, 쓰는 방식의 처리 위치를 확인해 알려준다.
 - 읽기, 듣기, 명령 해석을 화면 코드와 분리한다.
 
+### 원잇 구현 (2026-12-22 코드 기준)
+
+| 항목 | Android | iOS |
+|---|---|---|
+| 읽기 | `flutter_tts`(기기 TTS). 서버 Gemini TTS는 `ONEEAT_RECIPE_SERVER_VOICE` 빌드 옵션과 서버 설정이 모두 켜졌을 때만 | 같음 |
+| 알아듣기 | `RecipeVoiceRecognizer.kt` — `SpeechRecognizer.createOnDeviceSpeechRecognizer`, Android 12(API 31) 이상·기기 한국어 인식 지원 시에만 | `AppDelegate.swift` — `SFSpeechRecognizer`, `requiresOnDeviceRecognition = true` |
+| 처리 위치 | 기기 안(음성을 서버로 보내지 않음) | 기기 안 |
+| 미지원 시 | `unavailable` → "이 기기의 한국어 음성 인식을 사용할 수 없어요" 안내, 화면 버튼으로 조작 | 같음 |
+
+- iOS 소리 경로: 음성 모드에서 `.playAndRecord`를 쓰고 `.defaultToSpeaker`·`.allowBluetooth`·`.allowBluetoothA2DP`·`.allowAirPlay`를 허용한다. 평소에는 `voiceChat` 모드와 에코 제거로 읽는 소리가 인식에 섞이지 않게 한다.
+- 화면 미러링(AirPlay, 예: LG 스탠바이미 고) 중에는 `voiceChat`·에코 제거가 소리를 폰 스피커에 묶으므로 `default` 모드로 바꾸고 에코 제거를 끈다. 읽는 소리는 TV로 나가며, TV 소리가 폰 마이크에 다시 들어갈 수 있다. 음성 모드를 켜기 전에 미러링을 먼저 연결한다.
+- 음성 모드를 끄거나 화면을 떠나면 `.soloAmbient`로 되돌린다.
+- 빌드 옵션: `ONEEAT_RECIPE_READ_ALOUD`(읽기), `ONEEAT_RECIPE_VOICE_COMMANDS`(음성 명령), `ONEEAT_RECIPE_SERVER_VOICE`(서버 음성). 모두 기본 꺼짐이며 `--dart-define`으로 켠다.
+
 ## 7. 완료 확인
 
 - [ ] 음성 모드를 켜면 색과 말풍선만 바뀌고 읽지 않는다
