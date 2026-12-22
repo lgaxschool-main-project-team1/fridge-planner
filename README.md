@@ -1,14 +1,30 @@
-# 원잇 (OneEat)
+# <img src="frontend/assets/brand/oneeat_logo.png" width="44" align="top" /> 원잇 OneEat
 
 > 냉장고·접시·식단표 사진과 LangGraph 멀티 에이전트로, 만 4~8세 아이의 **저녁 메뉴 결정**과 **채소 한 입 경험**을 돕는 Flutter 모바일 서비스
 
-LG전자 AX School 실전프로젝트 1팀 **1호선**. 기준 문서는 [2026-11-26 팀 기획서](docs/planning-review/프로젝트_기획서_1호선_원잇.pdf)입니다.
+LG전자 AX School 실전프로젝트 1팀 **1호선**
 
-[![공개 상태 확인](https://img.shields.io/badge/API-oneeat.duckdns.org-blue)](https://oneeat.duckdns.org/api/health)
+## 🌐 서비스
+
+- API 서버: https://oneeat.duckdns.org/api ([상태 확인](https://oneeat.duckdns.org/api/health))
+- 앱: Flutter(Android·iOS). 첫 화면의 **시연 모드로 둘러보기**로 서버 없이 모든 화면을 볼 수 있습니다.
+
+## 📚 API 문서
+
+- [API 명세](docs/08_API명세.md) · [작업 상태 계약](docs/contracts/state.md)
+- 실행 중인 서버의 요청·응답 형식은 FastAPI OpenAPI 문서(로컬 `http://localhost:8000/docs`)
 
 ---
 
-## 1. 해결하는 고객 문제
+## 🧑‍🤝‍🧑 팀원 소개
+
+| R1 최예서 | R2 박서현 | R3 나홍주 | R4 손동현 | R5 최지훈 | R6 김현진 |
+|---|---|---|---|---|---|
+| <a href="https://github.com/yc999lab"><img src="https://github.com/yc999lab.png" width="110px" /><br/><div align="center"><sub><b>최예서</b></sub></div></a> | <a href="https://github.com/parksh4622-cell"><img src="https://github.com/parksh4622-cell.png" width="110px" /><br/><div align="center"><sub><b>박서현</b></sub></div></a> | <a href="https://github.com/nahongju1"><img src="https://github.com/nahongju1.png" width="110px" /><br/><div align="center"><sub><b>나홍주</b></sub></div></a> | <a href="https://github.com/swhy4322"><img src="https://github.com/swhy4322.png" width="110px" /><br/><div align="center"><sub><b>손동현</b></sub></div></a> | <a href="https://github.com/ChoiJiHun39"><img src="https://github.com/ChoiJiHun39.png" width="110px" /><br/><div align="center"><sub><b>최지훈</b></sub></div></a> | <a href="https://github.com/HJin-00"><img src="https://github.com/HJin-00.png" width="110px" /><br/><div align="center"><sub><b>김현진</b></sub></div></a> |
+
+---
+
+## 🍽️ 해결하는 문제
 
 맞벌이·육아 가정의 부모는 매일 저녁 이런 문제를 겪습니다.
 
@@ -18,43 +34,35 @@ LG전자 AX School 실전프로젝트 1팀 **1호선**. 기준 문서는 [2026-1
 
 원잇은 사진 몇 장과 한 탭 확인만으로 **검증을 통과한 메뉴 후보**를 주고, 아이가 **알고 자발적으로** 맛본 채소만 달력에 남깁니다.
 
-## 2. 주요 기능
-
-### 핵심 기능
+## ✨ 주요 기능
 
 | 기능 | 하는 일 |
 | --- | --- |
 | **급식 연계 저녁 추천** | NEIS 조회 또는 식단표 사진 → 부모 확인·저장 → 단골 메뉴 → 사전 검증을 통과한 후보 최대 3개 → 냉장고 사진 최대 6장과 양념 한 탭 확인 → 성분 재검사 → **부모 승인** |
-| **주간 식품군 균형** | 급식과 확인된 저녁을 구분해 식품군 균형을 한 줄로 안내합니다(칼로리·섭취량은 다루지 않음). 월간 리포트는 그래프 D로 만듭니다. |
+| **주간 식품군 균형** | 급식과 확인된 저녁을 구분해 식품군 균형을 한 줄로 안내(칼로리·섭취량은 다루지 않음). 월간 리포트는 그래프 D |
 | **채소 한 입·접시 달력** | 식후 한 탭 확인 → 선택 접시 사진 → 부모 맛봄 확인 → 멱등성 키로 한 번만 기록 → 달력·균형 갱신 |
+| 보조 | 장보기 목록, 부모 중심 가족 공간, 도전 채소·카카오톡 공유, 냉장고 재고(사진·영상), 레시피 음성 모드, 오븐 예열(**LG ThinQ 형식 팀 Mock**) |
 
-### 보조 기능
-
-- 장보기 목록(승인된 계획의 부족 재료), 외부 장보기 연결은 요청할 때만
-- 부모 중심 가족 공간: 초대·철회·동의·가족 조건(알레르기) 프로필
-- 도전 채소 설정과 카카오톡 공유
-- 냉장고 재고: 사진·영상으로 재료 있음/없음 제안, 포장 식품 정보 조회
-- 오늘의 레시피 음성 모드(기기 TTS 기본, Gemini TTS는 서버·앱 옵션으로 **기본 꺼짐**)
-- 오븐 예열: LG ThinQ Connect 문서 형식을 따른 **팀 Mock**(실제 LG 기기를 호출하지 않음, 화면에 표시)
-
-> **구현 / Mock / 제안 구분**
-> - 구현: 그래프 A~D, 재고 사진·영상 그래프, 인증·가구·동의·사진·급식·장보기·월간 리포트 API, Flutter 앱(시연 모드 포함)
-> - 팀 Mock: ThinQ 오븐(`backend/app/api/thinq_mock.py`), 월간 리포트용 가상 30일 데이터
+> **구현 / Mock / 미구현**
+> - 구현: 그래프 A~D, 재고 사진·영상 그래프, 인증·가구·동의·사진·급식·장보기·월간 리포트 API, Flutter 앱
+> - 팀 Mock: ThinQ 오븐(실제 LG 기기를 호출하지 않음), 월간 리포트용 가상 30일 데이터
 > - 기본 꺼짐: A3·A6·A7 AI 에이전트(규칙 경로가 기본), Gemini TTS
 > - 미구현(확장안): 통합 준비표, 포인트·꾸미기·커뮤니티, 월간 리포트 자동 발송·결제
 
-## 3. 전체 아키텍처
+---
+
+## 🛠️ System Architecture
 
 ![원잇 시스템 아키텍처](docs/diagrams/원잇%20시스템%20아키텍처.png)
 
-- **승인·결과·재개의 원장은 MySQL**입니다. Redis는 Broker일 뿐이며, 부모 응답을 기다릴 때는 상태를 MySQL에 저장하고 Worker 태스크를 끝냅니다. 응답이 오면 저장된 체크포인트에서 다시 시작합니다.
-- 앱은 작업을 시작하고(`POST .../dinner-plans` 등) 작업 상태(`GET .../jobs/{job_id}`)를 조회해 대기 화면을 그리며, 응답은 `POST .../jobs/{job_id}/responses`로 보냅니다. 계약: [API 명세](docs/08_API명세.md), [작업 상태 계약](docs/contracts/state.md)
-- Vision·LLM 호출은 Worker에서 하고, 레시피 음성(Gemini TTS)과 ThinQ 팀 Mock은 API 서버에서 처리합니다. 작업 재발행·식후 만료·사진 정리는 systemd 타이머로 실행합니다.
-- 서버 구성과 네트워크 규칙: [배포 설계 §1](docs/06_배포설계.md)
+- 앱이 HTTPS로 요청을 보내면 Front 서버의 Nginx가 받아 API 서버(FastAPI)로 전달합니다. API는 원잇 액세스 토큰과 가구 멤버십으로 권한을 확인한 뒤, 사진은 비공개 S3에 저장하고 오래 걸리는 일은 작업 원장(MySQL)에 기록해 Redis 큐로 보냅니다.
+- Agent 서버의 Celery Worker가 작업을 받아 LangGraph 그래프를 실행합니다. Vision·LLM 호출, NEIS 조회, 사진 검사(OpenCV·얼굴 감지)는 Worker에서 합니다.
+- 부모 응답이 필요하면 그래프 상태를 MySQL에 저장하고 Worker 태스크를 끝냅니다. 앱은 작업 상태(`GET .../jobs/{job_id}`)를 조회해 질문 화면을 그리고, 응답(`POST .../jobs/{job_id}/responses`)이 오면 저장된 체크포인트에서 다시 시작합니다. **승인·결과·재개의 원장은 MySQL**이고 Redis는 Broker입니다.
+- 레시피 음성(Gemini TTS)과 ThinQ 팀 Mock은 API 서버에서, 작업 재발행·식후 만료·사진 정리는 systemd 타이머로 실행합니다. 서버 구성: [배포 설계 §1](docs/06_배포설계.md)
 
-## 4. 멀티 에이전트 구성
+---
 
-### 에이전트와 Tool
+## 🤖 멀티 에이전트
 
 | 구성 | 역할 | 코드 |
 | --- | --- | --- |
@@ -66,7 +74,9 @@ LG전자 AX School 실전프로젝트 1팀 **1호선**. 기준 문서는 [2026-1
 
 LLM은 **검수된 메뉴와 규칙 안에서 선택과 설명**만 맡습니다. 분량·부족량·균형·집계는 Tool이 계산하고, AI가 후보를 추가하거나 규칙을 완화할 수 없습니다. A3(후보 순서)·A6(냉장고 확인 감독)·A7(대체안 조정) AI 에이전트는 실패하면 즉시 규칙 결과를 씁니다.
 
-### 그래프 요약
+LLM은 **검수된 메뉴와 규칙 안에서 선택과 설명**만 맡습니다. 분량·부족량·균형·집계는 Tool이 계산하고, AI가 후보를 추가하거나 규칙을 완화할 수 없습니다. A3(후보 순서)·A6(냉장고 확인 감독)·A7(대체안 조정) AI 에이전트는 실패하면 즉시 규칙 결과를 씁니다.
+
+### 그래프
 
 Worker는 작업 원장의 `graph` 이름으로 그래프를 고릅니다(`backend/app/graphs/registry.py`).
 
@@ -78,6 +88,8 @@ Worker는 작업 원장의 `graph` 이름으로 그래프를 고릅니다(`backe
 | **D 월간 리포트** | `monthly_report` | 집계 → 다음 달 메뉴 계획 → 검증 → 화면 생성("기록된 끼니 기준") | 없음 |
 | 재고 사진 | `stock_scan` | 냉장고 사진 → 재료 제안 | 없음 |
 | 재고 영상 | `stock_video` | 냉장고 영상 → 넣고 뺀 재료 제안 | 없음 |
+
+#### 그래프 A 저녁 계획 흐름
 
 ```mermaid
 flowchart TD
@@ -95,7 +107,9 @@ flowchart TD
     A1 -->|후보 0개| HOLD["보류"]
 ```
 
-## 5. 데이터베이스
+---
+
+## 🗂️ ERD
 
 MySQL 8, `backend/migrations/`의 번호순 SQL(001~037)로 스키마를 만듭니다. LangGraph 체크포인트 테이블은 마이그레이션이 아니라 `PyMySQLSaver.setup()`(`backend/app/db/checkpointer.py`)이 만듭니다.
 
@@ -266,19 +280,98 @@ erDiagram
 | `meal_photo_cleanup` | 접시·식단표 사진 만료 삭제 대기열 |
 | LangGraph 체크포인트 테이블 | 대기 중인 그래프 상태(`PyMySQLSaver.setup()`) |
 
-## 6. 기술 스택
+---
 
-| 영역 | 기술 |
+## 🚀 CI/CD
+
+```mermaid
+flowchart LR
+    F["작업 브랜치"] -->|PR · Squash| D["develop"]
+    D -->|배포 PR · Merge commit| M["main"]
+    F -. PR마다 .-> C1["Backend checks<br/>ruff · pytest"]
+    F -. PR마다 .-> C2["Docker build<br/>· smoke test"]
+    M -->|검사 통과| E["ECR 이미지 발행<br/>(GitHub OIDC)"]
+    E --> A1["API"] --> A2["Agent(Worker)"] --> A3["Front Nginx"]
+```
+
+- `main`·`develop`·작업 브랜치의 GitFlow 방식입니다. PR에서는 인증정보 없이 코드 검사·테스트·Docker 실행을 확인하고, 두 검사가 통과하고 팀원 1명이 승인하면 병합합니다.
+- `main`에 병합되면 이미지를 ECR에 올리고 검증된 digest로 **API → Agent(Worker) → 변경된 Front Nginx** 순서로 자동 배포합니다. Worker 교체 시 종료 유예 60초를 둡니다.
+- 리뷰어 자동 지정(`assign-reviewers.yml`)과 CodeRabbit AI 리뷰를 씁니다. 자세한 규칙: [GitHub 협업 가이드](docs/07_GitHub협업가이드.md)
+
+---
+
+## ✅ 측정 결과
+
+| 구분 | 지표 | 결과 |
+| --- | --- | --- |
+| 사진 인식 | 재료 존재 인식(고정 시험 사진 15장) | **14/14개** |
+| 사진 안전 | 얼굴 포함 사진 차단 | **5/5장** |
+| 식단표 인식 | 날짜·끼니 / 메뉴·순서 | **78/78** / **52/78** |
+| 영상 재고 | 처리 시간 · AI 호출 | 26.2초 → **15.0초** · 41회 → **9회** |
+| 영상 재고 | 품목 판정(영상 9개) | 5/9 → **9/9 정상 처리**(비식품 1건 제외 포함) |
+| 안전 시험 | 알레르기·미확인 승인(합성 765건) | **0건** |
+| 안전 시험 | 중단 후 재개 · 중복 기록 | **4/4** · **0/3** |
+| 베타 | 메뉴 확정 시간 · 재사용 의향 | **82.9% 단축** · **15/19명** |
+
+측정 조건과 아직 측정하지 않은 항목은 [평가기준 §0](docs/05_평가기준.md)에 있습니다.
+
+---
+
+## 💼 담당 업무
+
+### R1 Vision · 최예서
+- 냉장고·접시·식단표 Vision 판정 기준과 프롬프트
+- 평가셋 구성과 오류 분석
+
+### R2 감독 에이전트 · 그래프 · 박서현
+- 감독 에이전트, 그래프 A~D 설계·구현
+- Celery 작업 로직·진행 이벤트, 통합 테스트
+
+### R3 계획 · 검증 규칙 · 나홍주
+- 계획·검증 규칙과 Tool(단골·부족량·알레르기·급식 겹침·맛봄·집계)
+- 검수된 메뉴·레시피 데이터
+
+### R4 Flutter · 손동현
+- Flutter 앱 화면
+
+### R5 기획 · PM · 최지훈
+- 기획·인터뷰·베타 테스트
+- 평가셋 관리·독립 채점·발표 취합
+
+### R6 백엔드 · 인프라 · 김현진
+- API·DB·인증(카카오·아이디/비밀번호·갱신 토큰)
+- 사진 저장(비공개 S3)·OpenCV 품질·얼굴 감지·Vision 호출
+- Celery·Redis·AWS 배포·CI/CD, NEIS·ThinQ 오븐 Mock, 평가 자동화
+
+---
+
+## 🛡️ 안전 원칙
+
+- **알레르기**: 있음/없음/**모름**을 구분합니다. 등록 재료와 양념 원재료(간장 → 대두·밀)는 계획에서 제외하고, 모름·성분 미확인은 승인 전에 부모 확인을 받습니다. 알레르기 원문 번호와 알려진 플래그의 합집합으로 제외하며, 불일치·미매핑은 보류합니다. 성분 확인 기록은 제품 ID와 라벨이 모두 같을 때만 재사용합니다.
+- **얼굴 사진 거부**: 사진 처리 순서는 OpenCV 품질 → **얼굴 검사(YuNet)** → Vision LLM → JSON 검증 → 부모 확인입니다. 얼굴이 감지된 사진은 저장·외부 호출 전에 거부합니다.
+- **사진 비공개 저장**: 사진은 비공개 S3 버킷에만 두고 영구 공개 URL을 만들지 않습니다(짧은 서명 URL). 식단표 사진은 저장 성공 후 원본을 삭제하고, 접시 사진은 만료 정리 대기열로 지웁니다.
+- **판정하지 않는 것**: 재료는 존재 여부만 확인합니다. 신선도·소비기한·섭취 안전, 칼로리·실제 섭취량은 판정하지 않습니다.
+- **권한·데이터**: 승인과 알레르기 수정은 부모만 합니다. 부모 동의와 알레르기 민감정보 별도 동의를 받고, 아이는 별칭을 씁니다. 아동 데이터는 판매·타깃팅에 쓰지 않습니다. 키·토큰은 서버에만 두고 로그·프롬프트·저장소에 남기지 않습니다.
+- **기록**: 미확인 끼니는 집계에서 빼고 "기록된 끼니 기준"을 표시합니다. 같은 기록은 멱등성 키로 한 번만 반영합니다.
+- **표현**: 벌점·강요 대신 격려를 쓰고, 칼로리 대신 식품군 균형으로 말합니다.
+
+---
+
+# 🛠️ Tech Stack
+
+| 카테고리 | 기술 스택 |
 | --- | --- |
-| 앱 | Flutter(Dart), Kakao SDK(로그인·공유), flutter_secure_storage, flutter_tts |
-| API | Python 3.12, FastAPI, PyJWT, PyMySQL |
-| 에이전트 | LangGraph, langgraph-checkpoint-mysql, Celery |
-| 데이터 | MySQL(TLS), Redis(TLS), AWS S3 |
-| 이미지·AI | OpenCV, YuNet 얼굴 감지, Vision LLM(OpenAI Responses API, 모델 ID는 환경 변수), Google Gemini(TTS·영상) |
-| 외부 연계 | NEIS 급식 API, 식품안전나라 제품 조회 API, LG ThinQ Connect 형식의 팀 Mock |
-| 배포 | Docker Compose, GitHub Actions, Amazon ECR, AWS EC2 3대(서울), Nginx·Certbot·DuckDNS |
+| 📱 App | ![Flutter](https://img.shields.io/badge/Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white) ![Dart](https://img.shields.io/badge/Dart-0175C2?style=for-the-badge&logo=dart&logoColor=white) ![Kakao SDK](https://img.shields.io/badge/Kakao_SDK-FFCD00?style=for-the-badge&logo=kakaotalk&logoColor=black) |
+| 💻 Backend | ![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white) ![Celery](https://img.shields.io/badge/Celery-37814A?style=for-the-badge&logo=celery&logoColor=white) |
+| 🤖 AI · Agent | ![LangGraph](https://img.shields.io/badge/LangGraph-1C3C3C?style=for-the-badge&logo=langchain&logoColor=white) ![OpenAI](https://img.shields.io/badge/OpenAI-412991?style=for-the-badge&logo=openai&logoColor=white) ![Gemini](https://img.shields.io/badge/Gemini-8E75B2?style=for-the-badge&logo=googlegemini&logoColor=white) ![OpenCV](https://img.shields.io/badge/OpenCV-5C3EE8?style=for-the-badge&logo=opencv&logoColor=white) |
+| 🛢️ Data | ![MySQL](https://img.shields.io/badge/MySQL-4479A1?style=for-the-badge&logo=mysql&logoColor=white) ![Redis](https://img.shields.io/badge/Redis-DC382D?style=for-the-badge&logo=redis&logoColor=white) ![Amazon S3](https://img.shields.io/badge/Amazon_S3-569A31?style=for-the-badge&logo=amazons3&logoColor=white) |
+| 🔗 External API | ![NEIS](https://img.shields.io/badge/NEIS-0B5ED7?style=for-the-badge&logo=googleclassroom&logoColor=white) ![LG ThinQ Mock](https://img.shields.io/badge/LG_ThinQ_Mock-A50034?style=for-the-badge&logo=lg&logoColor=white) ![식품안전나라](https://img.shields.io/badge/%EC%8B%9D%ED%92%88%EC%95%88%EC%A0%84%EB%82%98%EB%9D%BC-2E7D32?style=for-the-badge) |
+| 🚀 Infra · CI/CD | ![AWS EC2](https://img.shields.io/badge/AWS_EC2-FF9900?style=for-the-badge&logo=amazonec2&logoColor=white) ![Amazon ECR](https://img.shields.io/badge/Amazon_ECR-FF9900?style=for-the-badge&logo=amazonaws&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white) ![Nginx](https://img.shields.io/badge/Nginx-009639?style=for-the-badge&logo=nginx&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white) |
 
-## 7. 폴더 구조
+---
+
+<details>
+<summary><b>📁 폴더 구조 · 문서 위치</b></summary>
 
 ```text
 .
@@ -300,9 +393,46 @@ erDiagram
 └── tools/github-helper/ 브랜치·커밋·PR 도우미
 ```
 
-백엔드 폴더별 담당과 테스트 위치는 [백엔드 폴더 구조](#백엔드-폴더-구조)에 있습니다.
 
-## 8. 실행 방법
+### 백엔드 폴더 구조
+
+| 경로 | 맡는 일 | 담당 |
+| --- | --- | --- |
+| `backend/app/api/` | FastAPI 앱 조립(`main.py`), 인증(`auth.py`), 작업 조회·재개(`jobs.py`·`job_responses.py`), 저녁 계획·식후 기록·급식·장보기·월간 리포트·메뉴·레시피 음성 라우터, 공통 오류(`errors.py`), 요청 ID(`request_context.py`), ThinQ 팀 Mock(`thinq_mock.py`) | R6 |
+| `backend/app/api/households/` | 가구·구성원 철회, 동의, 가족 조건 프로필, 초대, 사진, 급식 출처, 단골 메뉴, 도전 채소, 재고 라우터 | R6 |
+| `backend/app/auth/` | 카카오 ID 토큰 검증, 원잇 액세스·갱신 토큰, 로그인 nonce·가구 멤버십 조회 | R6 |
+| `backend/app/db/` | MySQL 연결(TLS), LangGraph 체크포인트, `Idempotency-Key` 기록(`idempotency.py`), 업무 저장소 | R6 |
+| `backend/app/db/households/` | 가구·동의·프로필·초대·사진·재고·메뉴 확인 저장소 | R6 |
+| `backend/app/jobs/` | 작업 원장: 생성·멱등성, 발행, Worker 선점·실행·결과 저장, 재개 접수, 만료, 사진 회수 | R6 |
+| `backend/app/worker/` | Celery 앱·설정·작업 태스크, Tool 팩토리, Worker 점검 명령 | R6 |
+| `backend/app/graphs/` | 그래프 A~D, 재고 그래프, 감독·계획 에이전트, 실행기 | R2 |
+| `backend/app/planning/` | 계획·검증 규칙과 Tool(메뉴·알레르기·급식·식후 기록 집계) | R3 |
+| `backend/app/tools/` | Vision·NEIS·TTS·오븐 Tool과 공통 오류(`errors.py`) | R1·R2·R6 |
+| `backend/app/tools/images/` | 사진 Tool: 업로드 검사(OpenCV·얼굴), 접시 달력용 자르기, 식단표 원본 삭제 | R6 |
+| `backend/migrations/` | 번호순으로 적용하는 MySQL 마이그레이션 | R6 |
+
+테스트는 `backend/tests/`에서 앱과 같은 이름의 폴더 아래에 기능별로 묶습니다. 여러 테스트가 함께 쓰는 보조 파일은 `graphs/support/`·`planning/support/`, 공용 픽스처는 `tests/conftest.py`와 `tests/fixtures/`에 있습니다. 실제 MySQL로 확인하는 CI 스모크는 `infra/tests/mysql_smoke/`에 있습니다.
+
+### 문서 위치
+
+| 문서 | 내용 |
+| --- | --- |
+| [팀 기획서](docs/planning-review/프로젝트_기획서_1호선_원잇.pdf) | 서비스 범위·기능·그래프·평가 |
+| [프로젝트 현황](docs/03_프로젝트현황.md) | 팀 결정·범위·역할·일정 |
+| [도메인 규칙](docs/02_도메인규칙.md) | 식품·알레르기·외부 데이터·ThinQ 규칙 |
+| [서비스 설계](docs/04_서비스설계.md) | 서비스 흐름·Agent 설계·사진 처리 |
+| [평가기준](docs/05_평가기준.md) | 검증 가설·시험셋·판정 기준 |
+| [배포 설계](docs/06_배포설계.md) | 서버 구성·배포·운영 상태·배포 이력 |
+| [GitHub 협업 가이드](docs/07_GitHub협업가이드.md) | 브랜치·PR·도우미 사용법 |
+| [API 명세](docs/08_API명세.md) | Flutter·백엔드 기능과 공통 작업 계약 |
+| [작업 상태 계약](docs/contracts/state.md) | 작업 원장·확인 종류·재개·멱등성 |
+| `AGENTS.md` | AI 협업 지침 |
+| `docs/references/` | 공식 안내·선택 과제 원문 |
+
+</details>
+
+<details>
+<summary><b>▶️ 실행 방법</b></summary>
 
 ### 로컬 API
 
@@ -352,87 +482,4 @@ ruff format --check .
 python -m pytest -q
 ```
 
-## 9. CI·배포
-
-`develop`·`main` 대상 PR 생성·수정, 두 브랜치에 push, 수동 실행 시 GitHub Actions가 실행됩니다.
-
-1. **Backend checks**: 코드 검사, 포맷 검사, API 테스트, 배포·복구 로직 모의 테스트
-2. **Docker build and smoke test**: CI용·배포용 Compose 검증, Nginx 설정 검사, 이미지 빌드, 컨테이너 정상 상태 대기, HTTP 확인
-
-- PR에서는 인증정보 없이 코드·테스트·Docker 실행을 검증합니다.
-- `main` push에서 검사가 통과하면 GitHub OIDC 역할로 이미지를 ECR에 올리고, 검증된 digest로 **API → Agent(Worker) → 변경된 Front Nginx** 순서로 자동 배포합니다. PR·`develop`·수동 실행에서는 배포하지 않습니다.
-- 자동 배포 정상 경로는 AWS 실서버에서 확인했습니다. **배포 실패 후 복구는 실서버 미검증**입니다.
-- Worker 교체 시 종료 유예 60초를 적용합니다.
-- 배포 runner 조건, 서버 `.env` 요구 사항, 복구 동작, 네이버 클라우드 첫 배포 이력은 [배포 설계](docs/06_배포설계.md)에 있습니다.
-
-**운영 상태**: AWS 서울 리전 Front·API·Agent 3대에서 공개 HTTPS, MySQL·Redis TLS, Worker 큐 처리, 재부팅 후 자동 기동, MySQL 암호화 백업의 S3 왕복을 확인했습니다. [공개 상태 확인](https://oneeat.duckdns.org/api/health)
-
-## 10. 협업
-
-자세한 규칙과 Windows/Mac 도우미 사용법은 [팀 GitHub 협업 가이드](docs/07_GitHub협업가이드.md)를 따릅니다.
-
-- 기능 브랜치는 최신 `develop`에서 만들고 `develop` 대상 PR을 엽니다. 기능 PR은 **Squash**로 병합합니다.
-- 배포할 때 `develop` → `main` PR을 열고 **Merge commit**으로 병합합니다. 장기 브랜치는 삭제하지 않습니다.
-- 병합 전 두 CI 검사 통과, CodeRabbit 검토, 작성자 외 팀원 1명 승인을 확인합니다. 비공개 저장소 요금제 제한으로 main 보호 규칙은 팀 규칙으로 대신합니다.
-- 리뷰어 자동 지정은 `.github/workflows/assign-reviewers.yml`, AI 리뷰는 `.coderabbit.yaml`에서 관리합니다. `pull_request_target` 워크플로는 PR 코드를 checkout하거나 실행하지 않습니다.
-- `.env`, 인증키, API 키를 커밋하지 않습니다.
-
-## 11. 팀 역할
-
-| 역할 | 이름 | GitHub | 담당 |
-| --- | --- | --- | --- |
-| R1 | 최예서 | [@yc999lab](https://github.com/yc999lab) | Vision 판정 기준·프롬프트·평가셋·오류 분석 |
-| R2 | 박서현 | [@parksh4622-cell](https://github.com/parksh4622-cell) | 감독 에이전트, 그래프 A~D, Celery 작업 로직·진행 이벤트, 통합 테스트 |
-| R3 | 나홍주 | [@nahongju1](https://github.com/nahongju1) | 계획·검증 규칙과 Tool(단골·부족량·알레르기·급식 겹침·맛봄·집계) |
-| R4 | 손동현 | [@swhy4322](https://github.com/swhy4322) | Flutter 화면 |
-| R5 | 최지훈 | [@ChoiJiHun39](https://github.com/ChoiJiHun39) | 기획·PM·인터뷰·평가셋 관리·독립 채점·발표 취합 |
-| R6 | 김현진 | [@HJin-00](https://github.com/HJin-00) | API·DB·인증·사진 저장·Celery·Redis·배포, NEIS·오븐 API, OpenCV·얼굴 감지·Vision 호출·평가 자동화 |
-
-## 12. 안전 원칙
-
-- **알레르기**: 있음/없음/**모름**을 구분합니다. 등록 재료와 양념 원재료(간장 → 대두·밀)는 계획에서 제외하고, 모름·성분 미확인은 승인 전에 부모 확인을 받습니다. 알레르기 원문 번호와 알려진 플래그의 합집합으로 제외하며, 불일치·미매핑은 보류합니다. 성분 확인 기록은 제품 ID와 라벨이 모두 같을 때만 재사용합니다.
-- **얼굴 사진 거부**: 사진 처리 순서는 OpenCV 품질 → **얼굴 검사(YuNet)** → Vision LLM → JSON 검증 → 부모 확인입니다. 얼굴이 감지된 사진은 저장·외부 호출 전에 거부합니다.
-- **사진 비공개 저장**: 사진은 비공개 S3 버킷에만 두고 영구 공개 URL을 만들지 않습니다(짧은 서명 URL). 식단표 사진은 저장 성공 후 원본을 삭제하고, 접시 사진은 만료 정리 대기열로 지웁니다.
-- **판정하지 않는 것**: 재료는 존재 여부만 확인합니다. 신선도·소비기한·섭취 안전, 칼로리·실제 섭취량은 판정하지 않습니다.
-- **권한·데이터**: 승인과 알레르기 수정은 부모만 합니다. 부모 동의와 알레르기 민감정보 별도 동의를 받고, 아이는 별칭을 씁니다. 아동 데이터는 판매·타깃팅에 쓰지 않습니다. 키·토큰은 서버에만 두고 로그·프롬프트·저장소에 남기지 않습니다.
-- **기록**: 미확인 끼니는 집계에서 빼고 "기록된 끼니 기준"을 표시합니다. 같은 기록은 멱등성 키로 한 번만 반영합니다.
-- **표현**: 벌점·강요 대신 격려를 쓰고, 칼로리 대신 식품군 균형으로 말합니다.
-
-## 부록
-
-### 백엔드 폴더 구조
-
-| 경로 | 맡는 일 | 담당 |
-| --- | --- | --- |
-| `backend/app/api/` | FastAPI 앱 조립(`main.py`), 인증(`auth.py`), 작업 조회·재개(`jobs.py`·`job_responses.py`), 저녁 계획·식후 기록·급식·장보기·월간 리포트·메뉴·레시피 음성 라우터, 공통 오류(`errors.py`), 요청 ID(`request_context.py`), ThinQ 팀 Mock(`thinq_mock.py`) | R6 |
-| `backend/app/api/households/` | 가구·구성원 철회, 동의, 가족 조건 프로필, 초대, 사진, 급식 출처, 단골 메뉴, 도전 채소, 재고 라우터 | R6 |
-| `backend/app/auth/` | 카카오 ID 토큰 검증, 원잇 액세스·갱신 토큰, 로그인 nonce·가구 멤버십 조회 | R6 |
-| `backend/app/db/` | MySQL 연결(TLS), LangGraph 체크포인트, `Idempotency-Key` 기록(`idempotency.py`), 업무 저장소 | R6 |
-| `backend/app/db/households/` | 가구·동의·프로필·초대·사진·재고·메뉴 확인 저장소 | R6 |
-| `backend/app/jobs/` | 작업 원장: 생성·멱등성, 발행, Worker 선점·실행·결과 저장, 재개 접수, 만료, 사진 회수 | R6 |
-| `backend/app/worker/` | Celery 앱·설정·작업 태스크, Tool 팩토리, Worker 점검 명령 | R6 |
-| `backend/app/graphs/` | 그래프 A~D, 재고 그래프, 감독·계획 에이전트, 실행기 | R2 |
-| `backend/app/planning/` | 계획·검증 규칙과 Tool(메뉴·알레르기·급식·식후 기록 집계) | R3 |
-| `backend/app/tools/` | Vision·NEIS·TTS·오븐 Tool과 공통 오류(`errors.py`) | R1·R2·R6 |
-| `backend/app/tools/images/` | 사진 Tool: 업로드 검사(OpenCV·얼굴), 접시 달력용 자르기, 식단표 원본 삭제 | R6 |
-| `backend/migrations/` | 번호순으로 적용하는 MySQL 마이그레이션 | R6 |
-
-테스트는 `backend/tests/`에서 앱과 같은 이름의 폴더 아래에 기능별로 묶습니다. 여러 테스트가 함께 쓰는 보조 파일은 `graphs/support/`·`planning/support/`, 공용 픽스처는 `tests/conftest.py`와 `tests/fixtures/`에 있습니다. 실제 MySQL로 확인하는 CI 스모크는 `infra/tests/mysql_smoke/`에 있습니다.
-
-### 문서 위치
-
-| 문서 | 내용 |
-| --- | --- |
-| [기획서](docs/planning-review/프로젝트_기획서_1호선_원잇.pdf) | 최우선 기준(13쪽 그래프 A, 20쪽 개정 이력, 21·22쪽 알레르기 데이터, 23쪽 NEIS 부모 확인) |
-| [프로젝트 현황](docs/03_프로젝트현황.md) | 팀 결정·범위·역할·일정 |
-| [도메인 규칙](docs/02_도메인규칙.md) | 식품·알레르기·외부 데이터·ThinQ 규칙 |
-| [서비스 설계](docs/04_서비스설계.md) | 서비스 흐름·Agent 설계·사진 처리 |
-| [평가기준](docs/05_평가기준.md) | 검증 가설·시험셋·판정 기준 |
-| [배포 설계](docs/06_배포설계.md) | 서버 구성·배포·운영 상태·배포 이력 |
-| [GitHub 협업 가이드](docs/07_GitHub협업가이드.md) | 브랜치·PR·도우미 사용법 |
-| [API 명세](docs/08_API명세.md) | Flutter·백엔드 기능과 공통 작업 계약 |
-| [작업 상태 계약](docs/contracts/state.md) | 작업 원장·확인 종류·재개·멱등성 |
-| `AGENTS.md` | AI 협업 지침 |
-| `docs/references/` | 공식 안내·선택 과제 원문 |
-
-로컬 폴더 이름은 GitHub 저장소 이름과 달라도 됩니다. 이 폴더를 저장소 루트로 사용합니다.
+</details>
