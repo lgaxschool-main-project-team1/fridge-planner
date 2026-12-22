@@ -1004,6 +1004,7 @@ class R3MenuTools:
                     "presence": present,
                     "presence_reason": reason,
                     "to_buy": present is False,
+                    **({"estimated": True} if row.get("estimated") else {}),
                 }
             )
         pending = []

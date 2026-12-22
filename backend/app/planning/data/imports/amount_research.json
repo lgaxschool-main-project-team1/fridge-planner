@@ -1,0 +1,986 @@
+{
+ "rule": "원잇 카탈로그의 다른 메뉴에서 같은 재료가 g·ml로 적힌 1인분 양의 중앙값(적당량 보완값 제외) 흰떡=가래떡, 패주=관자처럼 같은 재료의 다른 이름도 같은 재료로 본다.",
+ "rows": {
+  "M00035/5": {
+   "name": "실고추",
+   "unit": "g",
+   "per_serving": 2,
+   "basis": "catalog_median:1건",
+   "sources": [
+    "F0131"
+   ]
+  },
+  "M00495/18": {
+   "name": "얼음",
+   "unit": "g",
+   "per_serving": 66.67,
+   "basis": "catalog_median:1건",
+   "sources": [
+    "F1084"
+   ]
+  },
+  "M00130/8": {
+   "name": "실고추",
+   "unit": "g",
+   "per_serving": 2,
+   "basis": "catalog_median:1건",
+   "sources": [
+    "F0131"
+   ]
+  },
+  "M00095/6": {
+   "name": "실고추",
+   "unit": "g",
+   "per_serving": 2,
+   "basis": "catalog_median:1건",
+   "sources": [
+    "F0131"
+   ]
+  },
+  "M00269/5": {
+   "name": "실고추",
+   "unit": "g",
+   "per_serving": 2,
+   "basis": "catalog_median:1건",
+   "sources": [
+    "F0131"
+   ]
+  },
+  "M00349/13": {
+   "name": "파마산치즈",
+   "unit": "g",
+   "per_serving": 2,
+   "basis": "catalog_median:14건",
+   "sources": [
+    "F0355",
+    "F0785",
+    "F0786",
+    "F0788",
+    "F0828",
+    "F0919",
+    "F0929",
+    "F0995",
+    "F1014",
+    "F1017"
+   ]
+  },
+  "M00156/12": {
+   "name": "실고추",
+   "unit": "g",
+   "per_serving": 2,
+   "basis": "catalog_median:1건",
+   "sources": [
+    "F0131"
+   ]
+  },
+  "M00120/9": {
+   "name": "와사비",
+   "unit": "g",
+   "per_serving": 2.75,
+   "basis": "catalog_median:8건",
+   "sources": [
+    "F0165",
+    "F0376",
+    "F0475",
+    "F0540",
+    "F0662",
+    "F0664",
+    "F0853",
+    "F1090"
+   ]
+  },
+  "M00298/5": {
+   "name": "피망",
+   "unit": "g",
+   "per_serving": 10,
+   "basis": "catalog_median:17건",
+   "sources": [
+    "F0220",
+    "F0228",
+    "F0229",
+    "F0245",
+    "F0254",
+    "F0299",
+    "F0301",
+    "F0348",
+    "F0374",
+    "F0390"
+   ]
+  },
+  "F0078/3": {
+   "name": "식용 꽃",
+   "unit": "g",
+   "per_serving": 6.67,
+   "basis": "catalog_median:5건",
+   "sources": [
+    "F0124",
+    "F0570",
+    "F0643",
+    "F2995",
+    "F3003"
+   ]
+  },
+  "F0317/16": {
+   "name": "레몬껍질",
+   "unit": "g",
+   "per_serving": 3.5,
+   "basis": "catalog_median:2건",
+   "sources": [
+    "F0375",
+    "F0915"
+   ]
+  },
+  "F0354/12": {
+   "name": "파마산치즈",
+   "unit": "g",
+   "per_serving": 2,
+   "basis": "catalog_median:14건",
+   "sources": [
+    "F0355",
+    "F0785",
+    "F0786",
+    "F0788",
+    "F0828",
+    "F0919",
+    "F0929",
+    "F0995",
+    "F1014",
+    "F1017"
+   ]
+  },
+  "F0376/11": {
+   "name": "대파뿌리",
+   "unit": "g",
+   "per_serving": 3.5,
+   "basis": "catalog_median:1건",
+   "sources": [
+    "F0356"
+   ]
+  },
+  "F0377/9": {
+   "name": "파마산가루",
+   "unit": "g",
+   "per_serving": 1.5,
+   "basis": "catalog_median:1건",
+   "sources": [
+    "F0361"
+   ]
+  },
+  "F0581/15": {
+   "name": "발사믹 소스",
+   "unit": "g",
+   "per_serving": 25,
+   "basis": "catalog_median:7건",
+   "sources": [
+    "F0444",
+    "F0506",
+    "F0593",
+    "F0595",
+    "F0634",
+    "F0641",
+    "F0664"
+   ]
+  },
+  "F0621/9": {
+   "name": "요리술",
+   "unit": "g",
+   "per_serving": 5,
+   "basis": "catalog_median:2건",
+   "sources": [
+    "F0568",
+    "F0616"
+   ]
+  },
+  "F0678/12": {
+   "name": "얼음",
+   "unit": "g",
+   "per_serving": 66.67,
+   "basis": "catalog_median:1건",
+   "sources": [
+    "F1084"
+   ]
+  },
+  "F0749/1": {
+   "name": "누룽지",
+   "unit": "g",
+   "per_serving": 11.67,
+   "basis": "catalog_median:4건",
+   "sources": [
+    "F0500",
+    "F0533",
+    "F0565",
+    "F3176"
+   ]
+  },
+  "F0749/7": {
+   "name": "파래김",
+   "unit": "g",
+   "per_serving": 0.33,
+   "basis": "catalog_median:1건",
+   "sources": [
+    "F3017"
+   ]
+  },
+  "F0750/10": {
+   "name": "건멸치",
+   "unit": "g",
+   "per_serving": 8.33,
+   "basis": "catalog_median:2건",
+   "sources": [
+    "F0517",
+    "F0518"
+   ]
+  },
+  "F0779/10": {
+   "name": "전복",
+   "unit": "g",
+   "per_serving": 33.33,
+   "basis": "catalog_median:9건",
+   "sources": [
+    "F0259",
+    "F0269",
+    "F0333",
+    "F0343",
+    "F0410",
+    "F0423",
+    "F0431",
+    "F0545",
+    "F3570"
+   ]
+  },
+  "F0791/15": {
+   "name": "쌈다시마",
+   "unit": "g",
+   "per_serving": 0.5,
+   "basis": "catalog_median:1건",
+   "sources": [
+    "F0880"
+   ]
+  },
+  "F0792/7": {
+   "name": "쌀",
+   "unit": "g",
+   "per_serving": 66.67,
+   "basis": "catalog_median:47건",
+   "sources": [
+    "F0216",
+    "F0218",
+    "F0219",
+    "F0225",
+    "F0230",
+    "F0322",
+    "F0323",
+    "F0329",
+    "F0332",
+    "F0337"
+   ]
+  },
+  "F0792/8": {
+   "name": "현미찹쌀",
+   "unit": "g",
+   "per_serving": 1.67,
+   "basis": "catalog_median:1건",
+   "sources": [
+    "F3017"
+   ]
+  },
+  "F0792/11": {
+   "name": "대추",
+   "unit": "g",
+   "per_serving": 6.33,
+   "basis": "catalog_median:20건",
+   "sources": [
+    "F0172",
+    "F0216",
+    "F0217",
+    "F0246",
+    "F0247",
+    "F0278",
+    "F0338",
+    "F0348",
+    "F0465",
+    "F0477"
+   ]
+  },
+  "F0792/12": {
+   "name": "은행",
+   "unit": "g",
+   "per_serving": 7.5,
+   "basis": "catalog_median:4건",
+   "sources": [
+    "F0777",
+    "F0943",
+    "F1061",
+    "F3764"
+   ]
+  },
+  "F0795/6": {
+   "name": "달걀흰자",
+   "unit": "g",
+   "per_serving": 6,
+   "basis": "catalog_median:10건",
+   "sources": [
+    "F0255",
+    "F0443",
+    "F0543",
+    "F0937",
+    "F0969",
+    "F0970",
+    "F1026",
+    "F1040",
+    "F3213",
+    "F3465"
+   ]
+  },
+  "F0795/9": {
+   "name": "마늘가루",
+   "unit": "g",
+   "per_serving": 0.58,
+   "basis": "catalog_median:2건",
+   "sources": [
+    "F0859",
+    "F0863"
+   ]
+  },
+  "F0799/2": {
+   "name": "그린빈",
+   "unit": "g",
+   "per_serving": 10,
+   "basis": "catalog_median:1건",
+   "sources": [
+    "F0820"
+   ]
+  },
+  "F0799/5": {
+   "name": "홍파프리카",
+   "unit": "g",
+   "per_serving": 10,
+   "basis": "catalog_median:7건",
+   "sources": [
+    "F0161",
+    "F0165",
+    "F0524",
+    "F0529",
+    "F0536",
+    "F0543",
+    "F0550"
+   ]
+  },
+  "F0799/8": {
+   "name": "파슬리",
+   "unit": "g",
+   "per_serving": 1.67,
+   "basis": "catalog_median:12건",
+   "sources": [
+    "F0561",
+    "F0573",
+    "F0592",
+    "F0598",
+    "F0625",
+    "F0641",
+    "F0642",
+    "F0981",
+    "F1075",
+    "F2999"
+   ]
+  },
+  "F0804/9": {
+   "name": "파프리카",
+   "unit": "g",
+   "per_serving": 16.67,
+   "basis": "catalog_median:77건",
+   "sources": [
+    "F0163",
+    "F0215",
+    "F0227",
+    "F0229",
+    "F0238",
+    "F0241",
+    "F0246",
+    "F0249",
+    "F0252",
+    "F0253"
+   ]
+  },
+  "F0811/15": {
+   "name": "피망",
+   "unit": "g",
+   "per_serving": 10,
+   "basis": "catalog_median:17건",
+   "sources": [
+    "F0220",
+    "F0228",
+    "F0229",
+    "F0245",
+    "F0254",
+    "F0299",
+    "F0301",
+    "F0348",
+    "F0374",
+    "F0390"
+   ]
+  },
+  "F0811/16": {
+   "name": "파프리카",
+   "unit": "g",
+   "per_serving": 16.67,
+   "basis": "catalog_median:77건",
+   "sources": [
+    "F0163",
+    "F0215",
+    "F0227",
+    "F0229",
+    "F0238",
+    "F0241",
+    "F0246",
+    "F0249",
+    "F0252",
+    "F0253"
+   ]
+  },
+  "F0815/7": {
+   "name": "컬리플라워",
+   "unit": "g",
+   "per_serving": 28.33,
+   "basis": "catalog_median:2건",
+   "sources": [
+    "F0094",
+    "F3469"
+   ]
+  },
+  "F0819/5": {
+   "name": "수삼",
+   "unit": "g",
+   "per_serving": 13.33,
+   "basis": "catalog_median:6건",
+   "sources": [
+    "F0216",
+    "F0217",
+    "F0246",
+    "F0477",
+    "F0679",
+    "F0810"
+   ]
+  },
+  "F0825/8": {
+   "name": "피망",
+   "unit": "g",
+   "per_serving": 10,
+   "basis": "catalog_median:17건",
+   "sources": [
+    "F0220",
+    "F0228",
+    "F0229",
+    "F0245",
+    "F0254",
+    "F0299",
+    "F0301",
+    "F0348",
+    "F0374",
+    "F0390"
+   ]
+  },
+  "F0825/9": {
+   "name": "파프리카",
+   "unit": "g",
+   "per_serving": 16.67,
+   "basis": "catalog_median:77건",
+   "sources": [
+    "F0163",
+    "F0215",
+    "F0227",
+    "F0229",
+    "F0238",
+    "F0241",
+    "F0246",
+    "F0249",
+    "F0252",
+    "F0253"
+   ]
+  },
+  "F0825/12": {
+   "name": "겨자",
+   "unit": "g",
+   "per_serving": 1,
+   "basis": "catalog_median:5건",
+   "sources": [
+    "F0328",
+    "F0412",
+    "F0550",
+    "F0792",
+    "F0811"
+   ]
+  },
+  "F0826/0": {
+   "name": "아몬드",
+   "unit": "g",
+   "per_serving": 5,
+   "basis": "catalog_median:14건",
+   "sources": [
+    "F0077",
+    "F0089",
+    "F0111",
+    "F0241",
+    "F0297",
+    "F0456",
+    "F0501",
+    "F0511",
+    "F0655",
+    "F0972"
+   ]
+  },
+  "F0832/2": {
+   "name": "도토리묵",
+   "unit": "g",
+   "per_serving": 16.67,
+   "basis": "catalog_median:2건",
+   "sources": [
+    "F0289",
+    "F0336"
+   ]
+  },
+  "F0849/3": {
+   "name": "홍피망",
+   "unit": "g",
+   "per_serving": 5,
+   "basis": "catalog_median:15건",
+   "sources": [
+    "F0319",
+    "F0343",
+    "F0472",
+    "F0620",
+    "F0628",
+    "F0698",
+    "F0784",
+    "F0836",
+    "F0869",
+    "F0929"
+   ]
+  },
+  "F0849/4": {
+   "name": "노랑파프리카",
+   "unit": "g",
+   "per_serving": 5,
+   "basis": "catalog_median:14건",
+   "sources": [
+    "F0019",
+    "F0093",
+    "F0536",
+    "F0696",
+    "F0699",
+    "F0717",
+    "F0732",
+    "F0836",
+    "F3171",
+    "F3173"
+   ]
+  },
+  "F0853/0": {
+   "name": "소고기등심",
+   "unit": "g",
+   "per_serving": 115,
+   "basis": "catalog_median:4건",
+   "sources": [
+    "C009",
+    "F0458",
+    "F0635",
+    "F0647"
+   ]
+  },
+  "F0853/5": {
+   "name": "잣가루",
+   "unit": "g",
+   "per_serving": 1,
+   "basis": "catalog_median:1건",
+   "sources": [
+    "F0965"
+   ]
+  },
+  "F0863/2": {
+   "name": "사워크림",
+   "unit": "g",
+   "per_serving": 6.5,
+   "basis": "catalog_median:4건",
+   "sources": [
+    "F0604",
+    "F0659",
+    "F0830",
+    "F0973"
+   ]
+  },
+  "F0871/0": {
+   "name": "도미",
+   "unit": "g",
+   "per_serving": 40,
+   "basis": "catalog_median:1건",
+   "sources": [
+    "F0962"
+   ]
+  },
+  "F0872/5": {
+   "name": "곤약",
+   "unit": "g",
+   "per_serving": 33.33,
+   "basis": "catalog_median:8건",
+   "sources": [
+    "F0258",
+    "F0296",
+    "F0623",
+    "F0640",
+    "F0653",
+    "F1071",
+    "F2978",
+    "F3080"
+   ]
+  },
+  "F0872/9": {
+   "name": "당귀잎",
+   "unit": "g",
+   "per_serving": 5,
+   "basis": "catalog_median:1건",
+   "sources": [
+    "F0364"
+   ]
+  },
+  "F0874/0": {
+   "name": "골뱅이",
+   "unit": "g",
+   "per_serving": 16.67,
+   "basis": "catalog_median:1건",
+   "sources": [
+    "F0553"
+   ]
+  },
+  "F0879/0": {
+   "name": "꽃게",
+   "unit": "g",
+   "per_serving": 42.5,
+   "basis": "catalog_median:4건",
+   "sources": [
+    "F0259",
+    "F0704",
+    "F1037",
+    "F3058"
+   ]
+  },
+  "F0881/0": {
+   "name": "낙지",
+   "unit": "g",
+   "per_serving": 50,
+   "basis": "catalog_median:5건",
+   "sources": [
+    "F0715",
+    "F0880",
+    "F3060",
+    "F3097",
+    "F3570"
+   ]
+  },
+  "F0881/3": {
+   "name": "홍피망",
+   "unit": "g",
+   "per_serving": 5,
+   "basis": "catalog_median:15건",
+   "sources": [
+    "F0319",
+    "F0343",
+    "F0472",
+    "F0620",
+    "F0628",
+    "F0698",
+    "F0784",
+    "F0836",
+    "F0869",
+    "F0929"
+   ]
+  },
+  "F0882/2": {
+   "name": "소라살",
+   "unit": "g",
+   "per_serving": 24.17,
+   "basis": "catalog_median:2건",
+   "sources": [
+    "F0343",
+    "F0382"
+   ]
+  },
+  "F0883/1": {
+   "name": "마",
+   "unit": "g",
+   "per_serving": 20,
+   "basis": "catalog_median:11건",
+   "sources": [
+    "F0121",
+    "F0455",
+    "F0483",
+    "F0497",
+    "F0530",
+    "F0587",
+    "F0654",
+    "F0708",
+    "F0777",
+    "F2964"
+   ]
+  },
+  "F0885/1": {
+   "name": "불린 미역",
+   "unit": "g",
+   "per_serving": 15.17,
+   "basis": "catalog_median:2건",
+   "sources": [
+    "F0757",
+    "F3469"
+   ]
+  },
+  "F0895/3": {
+   "name": "민트",
+   "unit": "g",
+   "per_serving": 0.33,
+   "basis": "catalog_median:1건",
+   "sources": [
+    "F1046"
+   ]
+  },
+  "F0915/8": {
+   "name": "멜론",
+   "unit": "g",
+   "per_serving": 65,
+   "basis": "catalog_median:2건",
+   "sources": [
+    "F0316",
+    "F0934"
+   ]
+  },
+  "F0915/11": {
+   "name": "민트",
+   "unit": "g",
+   "per_serving": 0.33,
+   "basis": "catalog_median:1건",
+   "sources": [
+    "F1046"
+   ]
+  },
+  "F0960/9": {
+   "name": "민트",
+   "unit": "g",
+   "per_serving": 0.33,
+   "basis": "catalog_median:1건",
+   "sources": [
+    "F1046"
+   ]
+  },
+  "F0972/7": {
+   "name": "계피가루",
+   "unit": "g",
+   "per_serving": 2.92,
+   "basis": "catalog_median:4건",
+   "sources": [
+    "F0338",
+    "F0647",
+    "F0665",
+    "F0795"
+   ]
+  },
+  "F0973/15": {
+   "name": "말린 바질",
+   "unit": "g",
+   "per_serving": 1,
+   "basis": "catalog_median:1건",
+   "sources": [
+    "F0967"
+   ]
+  },
+  "F3087/6": {
+   "name": "얼음",
+   "unit": "g",
+   "per_serving": 66.67,
+   "basis": "catalog_median:1건",
+   "sources": [
+    "F1084"
+   ]
+  },
+  "F3210/5": {
+   "name": "식용 꽃",
+   "unit": "g",
+   "per_serving": 6.67,
+   "basis": "catalog_median:5건",
+   "sources": [
+    "F0124",
+    "F0570",
+    "F0643",
+    "F2995",
+    "F3003"
+   ]
+  },
+  "F3216/2": {
+   "name": "파르메산 치즈가루",
+   "unit": "g",
+   "per_serving": 5,
+   "basis": "catalog_median:1건",
+   "sources": [
+    "F0307"
+   ]
+  },
+  "F3270/8": {
+   "name": "바게트",
+   "unit": "g",
+   "per_serving": 20,
+   "basis": "catalog_median:1건",
+   "sources": [
+    "F0347"
+   ]
+  },
+  "F3299/8": {
+   "name": "크래미",
+   "unit": "g",
+   "per_serving": 10,
+   "basis": "catalog_median:1건",
+   "sources": [
+    "F3364"
+   ]
+  },
+  "M00297/4": {
+   "name": "흰떡",
+   "unit": "g",
+   "per_serving": 62.5,
+   "basis": "catalog_median:가래떡 5건",
+   "sources": [
+    "F0248",
+    "F1062",
+    "M00169",
+    "M00289",
+    "M00397"
+   ]
+  },
+  "F0038/3": {
+   "name": "표고버섯 기둥",
+   "unit": "g",
+   "per_serving": 10.0,
+   "basis": "catalog_median:표고버섯 69건",
+   "sources": [
+    "F0021",
+    "F0033",
+    "F0114",
+    "F0124",
+    "F0125",
+    "F0231",
+    "F0245",
+    "F0247",
+    "F0251",
+    "F0254"
+   ]
+  },
+  "F0786/4": {
+   "name": "물필요량",
+   "unit": "g",
+   "per_serving": 75.0,
+   "basis": "catalog_median:물 181건",
+   "sources": [
+    "F0111",
+    "F0140",
+    "F0218",
+    "F0220",
+    "F0224",
+    "F0225",
+    "F0230",
+    "F0231",
+    "F0239",
+    "F0250"
+   ]
+  },
+  "F0839/0": {
+   "name": "저나트륨 청국장",
+   "unit": "g",
+   "per_serving": 8.0,
+   "basis": "catalog_median:청국장 3건",
+   "sources": [
+    "F0235",
+    "F0303",
+    "F1059"
+   ]
+  },
+  "F0857/13": {
+   "name": "미나리잎",
+   "unit": "g",
+   "per_serving": 10.0,
+   "basis": "catalog_median:미나리 60건",
+   "sources": [
+    "F0150",
+    "F0159",
+    "F0161",
+    "F0165",
+    "F0218",
+    "F0219",
+    "F0224",
+    "F0239",
+    "F0240",
+    "F0244"
+   ]
+  },
+  "F0872/3": {
+   "name": "패주",
+   "unit": "g",
+   "per_serving": 42.5,
+   "basis": "catalog_median:관자 4건",
+   "sources": [
+    "F0249",
+    "F0263",
+    "F0361",
+    "F3260"
+   ]
+  },
+  "F0882/3": {
+   "name": "패주",
+   "unit": "g",
+   "per_serving": 42.5,
+   "basis": "catalog_median:관자 4건",
+   "sources": [
+    "F0249",
+    "F0263",
+    "F0361",
+    "F3260"
+   ]
+  },
+  "F0895/1": {
+   "name": "냉동 게살",
+   "unit": "g",
+   "per_serving": 29.38,
+   "basis": "catalog_median:게살 2건",
+   "sources": [
+    "F0785",
+    "F3247"
+   ]
+  },
+  "F0969/20": {
+   "name": "다진 레몬껍질",
+   "unit": "g",
+   "per_serving": 3.5,
+   "basis": "catalog_median:레몬껍질 2건",
+   "sources": [
+    "F0375",
+    "F0915"
+   ]
+  },
+  "F3275/11": {
+   "name": "통조림 골뱅이",
+   "unit": "g",
+   "per_serving": 16.67,
+   "basis": "catalog_median:골뱅이 1건",
+   "sources": [
+    "F0553"
+   ]
+  },
+  "F3568/7": {
+   "name": "스파게티면(건면)(5g)",
+   "unit": "g",
+   "per_serving": 36.67,
+   "basis": "catalog_median:스파게티면 4건",
+   "sources": [
+    "F0302",
+    "F1010",
+    "F3245",
+    "F3571"
+   ]
+  }
+ }
+}

@@ -99,6 +99,8 @@ PLAN_INGREDIENT_FIELDS = ("ingredient_id", "name", "unit", "need_min", "need_max
 def _approval_ingredient(row: dict, challenge_amount: str | None = None) -> dict:
     """One A9 ingredient, worded like the saved plan screen (``api/dinner_plans.py``)."""
     item = {k: row.get(k) for k in PLAN_INGREDIENT_FIELDS}
+    if row.get("estimated"):
+        item["estimated"] = True  # kept in the saved plan so stock use skips it
     item["display_amount"] = challenge_amount or household_reading(
         row.get("name") or "", row.get("unit") or "", row.get("need_min"), row.get("need_max")
     )

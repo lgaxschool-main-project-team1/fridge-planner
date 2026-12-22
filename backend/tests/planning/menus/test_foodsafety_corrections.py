@@ -3,6 +3,7 @@ per-name allergen table the importer reads. Neither is a person's review."""
 
 import json
 import re
+from pathlib import Path
 
 import pytest
 from conftest import base_conditions
@@ -37,6 +38,11 @@ def full():
     return load_catalog(include_imported=True)
 
 
+DROPS = json.loads(
+    (Path(__file__).parents[3] / "app/planning/data/recipe_amounts.json").read_text("utf-8")
+)["drops"]
+
+
 def test_every_corrected_row_quotes_its_source():
     for menu_id, fix in FIXES.items():
         source = DRAFT_BY_ID[menu_id]
@@ -53,7 +59,7 @@ def test_corrected_amounts_come_from_the_quote():
         for row in fix["ingredients"]:
             amount, quote = row["amount"], row["source_quote"]
             if amount is None:
-                continue  # stays 적당량: no shortage math
+                continue  # Catalog-only estimates leave the original correction intact.
             assert amount["unit"] in set(UNITS.values()) and amount["value"] > 0, (menu_id, row)
             spellings = UNIT_SPELLINGS.get(amount["unit"], (amount["unit"],))
             assert any(s in quote for s in spellings), (menu_id, row)
@@ -72,6 +78,9 @@ def test_fixable_corrections_are_what_the_catalog_serves(full):
         repair = repairs.get(menu_id, {})  # later, sourced changes on top
         expected = [name for name in expected if name not in repair.get("drop", [])]
         expected += [new["name"] for new in repair.get("add", [])]
+        # #517: blanching water rows the steps size themselves are dropped.
+        drops = set(DROPS.get(menu_id, ()))
+        expected = [name for index, name in enumerate(expected) if index not in drops]
         assert [r["name"] for r in combo["ingredients"]] == expected, menu_id
 
 

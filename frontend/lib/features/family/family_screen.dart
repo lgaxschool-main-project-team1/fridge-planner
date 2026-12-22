@@ -20,6 +20,40 @@ import '../challenge/challenge_screen.dart' show vegOf;
 import 'member_photo.dart';
 import 'onboarding_steps.dart' show KidRegisterStep, MemberAllergyPicker, allergyOffNote;
 
+/// 선택 표시는 한 덩어리로 줄바꿈하고, 좁거나 글자가 크면 동의 상태를 다음 줄에 둔다.
+class _OptionalConsentRow extends StatelessWidget {
+  const _OptionalConsentRow({required this.title, required this.agreed});
+  final String title;
+  final bool agreed;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        constraints: const BoxConstraints(minHeight: 52),
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
+        child: LayoutBuilder(builder: (context, constraints) {
+          final titleLabel = Wrap(spacing: 4, runSpacing: 2, children: [
+            Text(title, style: T.c13),
+            Text('(선택)', style: T.c13, softWrap: false),
+          ]);
+          final status = Row(mainAxisSize: MainAxisSize.min, children: [
+            Text(agreed ? '동의함' : '동의 안 함', softWrap: false,
+                style: T.s(13, 18, w: agreed ? FontWeight.w600 : FontWeight.w400, c: agreed ? C.good : C.disabled)),
+            const SizedBox(width: 8),
+            const Ic('chev', size: 16, color: Color(0xFFB0B5BC)),
+          ]);
+          if (constraints.maxWidth < 300 || MediaQuery.textScalerOf(context).scale(13) > 18) {
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              titleLabel,
+              const SizedBox(height: 8),
+              Align(alignment: Alignment.centerRight, child: status),
+            ]);
+          }
+          return Row(children: [Expanded(child: titleLabel), const SizedBox(width: 12), status]);
+        }),
+      );
+}
+
 /// HTML fam() — 내 가족. 실연동은 가족 프로필·동의·가구 API(#208·#214)에 연결한다.
 class FamilyScreen extends StatefulWidget {
   const FamilyScreen({super.key});
@@ -214,43 +248,30 @@ class _FamilyScreenState extends State<FamilyScreen> {
             Tap(
               label: '도전 채소 맛봄 기록을 추천에 활용하기',
               onTap: _savingPartner ? null : () => _toggleOptional(context, m, _productConsent),
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 52),
-                decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
-                child: Row(children: [
-                  Expanded(child: Text('도전 채소 맛봄 기록을 추천에 활용하기 (선택)', style: T.c13)),
-                  Text(productOn ? '동의함 ' : '동의 안 함 ',
-                      style: T.s(13, 18, w: productOn ? FontWeight.w600 : FontWeight.w400, c: productOn ? C.good : C.disabled)),
-                  const Ic('chev', size: 16, color: Color(0xFFB0B5BC)),
-                ]),
-              ),
+              child: _OptionalConsentRow(title: '도전 채소 맛봄 기록을 추천에 활용하기', agreed: productOn),
             ),
             // 선택 동의: 제휴 상품·대체 상품 표시(partner_display). 끄면 서버가 제휴 연결·대체 상품을 보여 주지 않는다(#386)
             Tap(
               label: '제휴 상품 표시 동의',
               onTap: _savingPartner ? null : () => _toggleOptional(context, m, _partnerConsent),
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 52),
-                decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
-                child: Row(children: [
-                  Expanded(child: Text('제휴 상품 표시 동의 (선택)', style: T.c13)),
-                  Text(partnerOn ? '동의함 ' : '동의 안 함 ',
-                      style: T.s(13, 18, w: partnerOn ? FontWeight.w600 : FontWeight.w400, c: partnerOn ? C.good : C.disabled)),
-                  const Ic('chev', size: 16, color: Color(0xFFB0B5BC)),
-                ]),
-              ),
+              child: _OptionalConsentRow(title: '제휴 상품 표시 동의', agreed: partnerOn),
             ),
             Container(
-              height: 52,
+              width: double.infinity,
+              constraints: const BoxConstraints(minHeight: 52),
+              padding: const EdgeInsets.symmetric(vertical: 12),
               decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
-              child: Row(children: [Expanded(child: Text('앱 버전', style: T.c13)), Text('0.1.0', style: T.s(13, 18, c: C.disabled))]),
+              child: Wrap(alignment: WrapAlignment.spaceBetween, spacing: 12, runSpacing: 6,
+                  children: [Text('앱 버전', style: T.c13), Text('0.1.0', style: T.s(13, 18, c: C.disabled))]),
             ),
             if (!m.isDemo)
               Container(
-                height: 52,
+                width: double.infinity,
+                constraints: const BoxConstraints(minHeight: 52),
+                padding: const EdgeInsets.symmetric(vertical: 12),
                 decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
-                child: Row(children: [
-                  Expanded(child: Text('동의한 약관 문구 버전', style: T.c13)),
+                child: Wrap(alignment: WrapAlignment.spaceBetween, spacing: 12, runSpacing: 6, children: [
+                  Text('동의한 약관 문구 버전', style: T.c13),
                   Text(s.consents?.policyVersion ?? '기록 전', style: T.s(13, 18, c: C.disabled)),
                 ]),
               ),
@@ -466,19 +487,25 @@ class _FamilyScreenState extends State<FamilyScreen> {
     final on = c0.product
         ? (m.isDemo ? _demoProduct : cons!.productImprovement)
         : (m.isDemo ? _demoPartner : cons!.partnerDisplay);
-    final ok = await showAppSheet<bool>(ctx, builder: (c) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    final ok = await showAppSheet<bool>(ctx, builder: (c) => SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(on ? c0.offTitle : '$name에 동의할까요?', style: T.t22),
               const SizedBox(height: 6),
               Text(
                   on ? c0.onBody : c0.offBody,
                   style: T.c13m),
               const SizedBox(height: 16),
-              Row(children: [
-                Expanded(child: OptBtn('취소', onTap: () => Navigator.pop(c, false))),
-                const SizedBox(width: 8),
-                Expanded(child: OptBtn(on ? c0.offButton : '동의하기', selected: true, onTap: () => Navigator.pop(c, true))),
-              ]),
-            ])) ??
+              LayoutBuilder(builder: (context, constraints) {
+                final cancel = OptBtn('취소', onTap: () => Navigator.pop(c, false));
+                final confirm = OptBtn(on ? c0.offButton : '동의하기', selected: true, onTap: () => Navigator.pop(c, true));
+                if (constraints.maxWidth < 300 && MediaQuery.textScalerOf(context).scale(17) > 24) {
+                  return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    cancel, const SizedBox(height: 8), confirm,
+                  ]);
+                }
+                return Row(children: [Expanded(child: cancel), const SizedBox(width: 8), Expanded(child: confirm)]);
+              }),
+            ]))) ??
         false;
     if (!ok) return;
     if (m.isDemo) {

@@ -13,7 +13,7 @@ class MoreIng {
 
   /// 서버 분량(예: '1~2개'). 시연 데이터에는 없다.
   final String? amount;
-  String get label => amount == null ? name : '$name $amount';
+  String get label => (amount ?? '').isEmpty ? name : '$name $amount';
 
   /// 제품 표시에서 확인할 알레르기 재료(서버 check_allergens)
   final List<String> check;

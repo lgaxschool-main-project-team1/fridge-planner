@@ -161,8 +161,9 @@ void main() {
     expect(ProfileAllergy('c', 'unknown', ['우유']).toJson()['ingredients'], isEmpty);
   });
 
-  test('계획 재료 수량이 null이면 적당량으로 보여 준다(#211)', () {
-    expect(PlanIngredient('soy', '간장', '큰술', null, null, true, false).amountText, '적당량');
+  test('계획 재료 수량이 null이면 양 칸을 비우고 이름만 보여 준다(#517)', () {
+    expect(PlanIngredient('soy', '간장', '큰술', null, null, true, false).amountText, '');
+    expect(PlanIngredient('soy', '간장', '큰술', null, null, true, false).chipText, '간장');
     expect(PlanIngredient('egg', '달걀', '개', 2, 3, true, false).amountText, '2~3개');
     expect(
       PlanIngredient.fromJson({
@@ -178,6 +179,13 @@ void main() {
     );
     expect(PlanIngredient('onion', '양파', '개', .25, .25, true, false).amountText, '1/4개');
     expect(PlanIngredient('soy', '간장', '큰술', 2.5, 2.5, true, false).amountText, '2큰술 반');
+  });
+
+  test('도전 채소 칩은 이름을 두 번 쓰지 않는다(APK 5754)', () {
+    const form = '데친 브로콜리 송이 2~3개(한 송이 3cm 안팎)';
+    expect(PlanIngredient('b', '브로콜리', 'g', 10, 20, true, false, displayAmount: form).chipText, form);
+    expect(PlanIngredient('b', '브로콜리', 'g', 20, 40, true, false, displayAmount: '아이 1명당 $form').chipText, '아이 1명당 $form');
+    expect(PlanIngredient('o', '양파', 'g', 120, 120, true, false, displayAmount: '약 3/4개 (120g)').chipText, '양파 약 3/4개 (120g)');
   });
 
   test('Nginx 413(JSON 없음)도 10MiB 안내로 바꾼다(#209·#226)', () {

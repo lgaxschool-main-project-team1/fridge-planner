@@ -215,9 +215,9 @@ class PlanIngredient {
 
   /// 수량이 null이면('약간'·'적당량') 숫자 대신 안내 문구(#211).
   String get amountText {
-    if (displayAmount case final text?) return text;
+    if (displayAmount case final text?) return text == '적당량' ? '' : text;
     String f(num n) => n == n.roundToDouble() ? '${n.toInt()}' : '$n';
-    if (needMin == null && needMax == null) return '적당량';
+    if (needMin == null && needMax == null) return unit == '약간' ? '약간' : '';
     if (needMin != null && needMax != null && needMin != needMax) return '${f(needMin!)}~${f(needMax!)}$unit';
     final value = (needMin ?? needMax)!;
     if (unit != 'g' && unit != 'ml') {
@@ -228,6 +228,11 @@ class PlanIngredient {
     }
     return '${f(value)}$unit';
   }
+
+  /// 이름과 양을 한 칩에. 도전 채소처럼 양 문구에 이름이 이미 있으면('데친 브로콜리 송이 2~3개') 양만 쓴다.
+  String get chipText => amountText.isEmpty
+      ? name // #517: to-taste seasoning, name only
+      : amountText.contains(name) ? amountText : '$name $amountText';
 }
 
 class DinnerPlanItem {

@@ -113,7 +113,13 @@ def test_changed_content_drops_the_review(full):
     del combo["data_review"], combo["recipe_servings"], combo["recipe_servings_source"]
     combo.pop("menu_class", None)  # #316 facts are attached after hashing
     combo.pop("guide", None)  # beginner guide is attached after hashing too
+    for row in combo["ingredients"]:  # public-recipe amounts replace 적당량 after hashing
+        if row.pop("amount_basis", None):
+            row["amount"] = {"unit": "적당량"}
     combo["servings_basis"] = {"adults": 2, "children": 1}  # as the importer wrote it
+    for step in [*combo["common_steps"], *(s for v in combo["finishes"].values() for s in v)]:
+        if "source_text" in step:  # #517 step notes and the adult-only pepper come after hashing
+            step["text"] = step.pop("source_text")
     assert content_hash(combo) == record["content_sha256"]
     changed = copy.deepcopy(combo)
     changed["common_steps"][0]["text"] += " "
@@ -189,9 +195,13 @@ def test_reviewed_menus_are_listed_for_any_household(full):
 
 def test_review_does_not_change_recommendations(seed, full):
     # Recommendations still use cooked (verified) menus only.
-    assert R3MenuTools(full).rank_menus(base_conditions()) == R3MenuTools(seed).rank_menus(
-        base_conditions()
-    )
+    # #517: imported menus held for missing amounts may be looked at and turned down on the
+    # way, so only what reaches the parent is compared.
+    full_rank = R3MenuTools(full).rank_menus(base_conditions())
+    seed_rank = R3MenuTools(seed).rank_menus(base_conditions())
+    assert {k: v for k, v in full_rank.items() if k != "rejected"} == {
+        k: v for k, v in seed_rank.items() if k != "rejected"
+    }
 
 
 def test_ai_records_are_not_human_reviews():

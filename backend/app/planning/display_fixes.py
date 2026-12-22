@@ -137,23 +137,17 @@ STEP_FIXES = {
     "F0339": [("채소와 안심을", "채소와 채끝살을")],
     "F0393": [("참치", "삼치")],
     "F0559": [("쪄낸 양배추", "데친 양상추")],
-    "F0694": [("3의 반죽", "4의 반죽")],
-    "F0696": [("4의 재료", "5의 재료")],
-    "F0699": [("2, 3의 재료", "2, 3, 4의 재료")],
     "F0722": [("원문 기준 ", "")],
-    "F0738": [("1,2의 재료", "2,3의 재료")],
+    "F0738": [("1,2의 재료", "2,3의 재료")],  # version 1; #517 rewrote version 2
     "F0752": [("원문 기준 ", "")],
     "F0762": [("냄비에 1을", "냄비에 2를")],
     "F0804": [("4에 끼얹어", "5에 끼얹어")],
     "F0889": [("2, 3의 재료", "2, 3, 4의 재료"), ("4의 오징어", "5의 오징어")],
-    "F0923": [("2를 믹서", "1을 믹서")],
     "F0932": [("2의 검은깨", "4의 검은깨")],
-    "F2959": [("계란노른자, 밀가루, 물을", "1의 소고기에 계란노른자, 밀가루, 물을")],
     "F3364": [("게살을", "크래미를")],
     "M00053": [("③을 뚝배기", "④를 뚝배기")],
     "M00289": [("①의 떡볶이를", "①의 떡볶이 양념장을")],
     "M00310": [("②의 쇠고기", "③의 쇠고기")],
-    "M00336": [("③에 물녹말", "④에 물녹말")],
 }
 
 # Menu left out of the list -> why the source recipe cannot be cooked as written. Saved
@@ -201,6 +195,14 @@ HELD |= dict.fromkeys(
     """.split(),
     "원문에 주재료 양이 없음",
 )
+# Rows no public recipe gives an amount for (#517: no 적당량 left on screen).
+HELD |= {
+    row["combo_id"]: f"{row['name']}: {row['reason']}"
+    for row in json.loads(
+        (Path(__file__).parent / "data" / "recipe_amounts.json").read_text("utf-8")
+    )["unresolved"]
+    if row["combo_id"] not in HELD and row["combo_id"] not in DUPLICATES
+}
 HIDDEN = DUPLICATES.keys() | HELD.keys()
 
 # Per-menu repairs with the source each rests on: rows no step uses, rows the steps need,
