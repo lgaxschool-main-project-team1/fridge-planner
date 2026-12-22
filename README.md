@@ -4,6 +4,8 @@
 
 LG전자 AX School 실전프로젝트 1팀 **1호선**
 
+![원잇 앱 주요 화면: 급식 확인·도전 채소 설정 → 오늘 저녁 추천 → Vision AI 재료 확인·부모 승인 → 식후 자발적 한 입 확인 → 도전 달력 기록](docs/diagrams/oneeat-app-screens.webp)
+
 ## 🌐 서비스
 
 - API 서버: https://oneeat.duckdns.org/api ([상태 확인](https://oneeat.duckdns.org/api/health))
