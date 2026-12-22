@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from conftest import base_conditions
 
-from app.planning.catalog import DATA_DIR, is_data_reviewed, load_catalog
+from app.planning.catalog import DATA_DIR, _liquid_ml, is_data_reviewed, load_catalog
 from app.planning.display_fixes import (
     CUT_WORDS,
     DUPLICATES,
@@ -18,6 +18,7 @@ from app.planning.display_fixes import (
     TYPOS,
     _fix_typos,
 )
+from app.planning.display_fixes import SAME_INGREDIENTS as SAME
 from app.planning.menu_tools import R3MenuTools
 
 STATUSES = ("candidate", "testing", "verified")
@@ -78,9 +79,15 @@ def test_a_step_fix_shows_in_the_recipe_and_its_guide(catalog):
     """A fix that matches nothing, or a guide left on the old text, is a stale record."""
     for combo_id, fixes in STEP_FIXES.items():
         menu = catalog.get(combo_id, catalog.latest_version(combo_id))
-        steps = menu["common_steps"] + menu["finishes"]["adult"] + menu["finishes"]["child"]
-        text = " ".join(s["text"] for s in steps)
-        assert all(right in text for _, right in fixes), combo_id
+        # Any version: a later step rewrite (recipe_repairs) may replace the fixed step.
+        text = " ".join(
+            s["text"]
+            for c in catalog.combos
+            if c["combo_id"] == combo_id
+            for s in c["common_steps"] + c["finishes"]["adult"] + c["finishes"]["child"]
+        )
+        # Served steps read a liquid in ml ("물 3g에" -> "물 3ml에").
+        assert all(_liquid_ml(right) in text for _, right in fixes), combo_id
         assert menu["guide"], combo_id
 
 
@@ -93,7 +100,13 @@ def test_every_repair_shows_in_the_menu_and_loses_no_allergen(catalog):
 
     def codes(rows):
         return {
-            a for r in rows for a in (*r["allergens"], *master[r["ingredient_id"]]["allergens"])
+            a
+            for r in rows
+            # A stored row may still carry the ID display_fixes merges into another.
+            for a in (
+                *r["allergens"],
+                *master[SAME.get(r["ingredient_id"], r["ingredient_id"])]["allergens"],
+            )
         }
 
     for repair in json.loads(REPAIRS.read_text("utf-8")):

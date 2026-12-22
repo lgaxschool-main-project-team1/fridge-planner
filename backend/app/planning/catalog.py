@@ -802,7 +802,14 @@ def _liquid_ml(text: str) -> str:
     from app.planning.measures import LIQUID_ENDINGS, WATER
 
     names = "|".join(sorted({*LIQUID_ENDINGS, *WATER, "국물"}, key=len, reverse=True))
-    return re.sub(rf"((?:{names})\s*\(?\s*\d+(?:\.\d+)?)\s*g(?![A-Za-z가-힣])", r"\1ml", text)
+    # "국물 50g을" too, with the particle that follows 밀리리터 instead of 그램.
+    swap = {"을": "를", "이": "가", "과": "와", "은": "는", "으로": "로"}
+    unit = r"\s*g(으로|[을이과은](?![가-힣])|(?=$|[^A-Za-z가-힣]|[에의도만]))"
+    return re.sub(
+        rf"((?:{names})\s*\(?\s*\d+(?:\.\d+)?){unit}",
+        lambda m: m[1] + "ml" + swap.get(m[2], m[2]),
+        text,
+    )
 
 
 def _liquids_in_ml(combos: list[dict[str, Any]]) -> None:
@@ -847,9 +854,13 @@ def _keep_pepper_adult(combos: list[dict[str, Any]]) -> None:
                         moved |= took and scope == "common"
             if view == "plain":
                 pool = adult or combo["common_steps"]
+                every = [combo["common_steps"], *combo["finishes"].values()]
             else:
                 pool = guide.get("adult" if adult else "common", [])
-            if not (moved and pepper and pool):
+                every = list(guide.values())
+            # A listed pepper no step mentions at all still needs telling how it is used.
+            unsaid = not any(_PEP_ALONE.search(s["text"]) for rows in every for s in rows)
+            if not ((moved or unsaid) and pepper and pool):
                 continue
             target = pool[-1]
             said = "".join(s["text"] for s in [*pool[:-1], target]) if adult else target["text"]
@@ -866,11 +877,15 @@ def _keep_pepper_adult(combos: list[dict[str, Any]]) -> None:
                     "통후추를 조금", "통후추를 갈아 조금"
                 )
             )
+            # Same voice as the step it joins (some plain steps are already 해요체), and a
+            # step the source left without a full stop gets one first.
+            text = target["text"].rstrip()
+            if view == "guide" or text.endswith(("요.", "요")):
+                note = note.replace("뿌린다.", "뿌려요.")
+            text += "" if text.endswith((".", "!", "?")) else "."
             if view == "plain":
                 target.setdefault("source_text", target["text"])
-                target["text"] += note
-            else:
-                target["text"] += note.replace("뿌린다.", "뿌려요.")
+            target["text"] = text + note
 
 
 def _drop_to_taste_words(combos: list[dict[str, Any]]) -> None:
@@ -974,7 +989,10 @@ def _label_at(label: str, text: str) -> re.Match[str] | None:
     its list."""
     chars = r"\s*".join(map(re.escape, label.replace(" ", "")))
     # Followed by a particle or a break, so 양념 is not caught inside 양념장 or 양념하고.
-    return re.search(chars + r"(?=[\s,.)을를이가은는에과와로으의도만]|$)(?!\s*\()", text)
+    # Not the tail of a longer word either: the 소스 group is not 간장소스 (F0489).
+    return re.search(
+        r"(?<![가-힣])" + chars + r"(?=[\s,.)을를이가은는에과와로으의도만]|$)(?!\s*\()", text
+    )
 
 
 def _spoonable(name: str) -> bool:
