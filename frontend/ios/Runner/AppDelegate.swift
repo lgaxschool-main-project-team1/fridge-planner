@@ -134,7 +134,11 @@ final class RecipeVoiceRecognizer: NSObject, FlutterPlugin {
     do {
       // 읽어주기(스피커)와 듣기를 함께 쓴다. 수화기가 아니라 스피커로 읽게 defaultToSpeaker를 둔다.
       let session = AVAudioSession.sharedInstance()
-      try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .allowBluetooth])
+      // 화면 미러링(AirPlay) 중이면 읽어주기 소리를 TV로 보낸다. voiceChat·에코 제거는 AirPlay로 소리를 못 보내므로 끈다.
+      let mirroring = UIScreen.screens.count > 1
+        || session.currentRoute.outputs.contains { $0.portType == .airPlay }
+      let options: AVAudioSession.CategoryOptions = [.defaultToSpeaker, .allowBluetooth, .allowBluetoothA2DP, .allowAirPlay]
+      try session.setCategory(.playAndRecord, mode: mirroring ? .default : .voiceChat, options: options)
       try session.setActive(true)
 
       let speech = SFSpeechAudioBufferRecognitionRequest()
@@ -149,10 +153,10 @@ final class RecipeVoiceRecognizer: NSObject, FlutterPlugin {
       // Voice processing supplies device echo cancellation and speech-focused input.
       if #available(iOS 13.0, *) {
         do {
-          try input.setVoiceProcessingEnabled(true)
+          try input.setVoiceProcessingEnabled(!mirroring)
         } catch {
           // Keep recognition usable on audio routes without voice processing.
-          try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetooth])
+          try session.setCategory(.playAndRecord, mode: .default, options: options)
         }
       }
       let format = input.outputFormat(forBus: 0)

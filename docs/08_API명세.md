@@ -1,10 +1,13 @@
-# 08. 원잇 API 명세 초안
+# 08. 원잇 API 명세
 
-R2·R4·R6 검토용 제안이다. 기준은 2026-11-26 팀 기획서(`docs/planning-review/프로젝트_기획서_1호선_원잇.pdf`)와 [서비스 설계](04_서비스설계.md)다. AWS에서 외부 연결을 검증한 경로는 `GET https://oneeat.duckdns.org/api/health`뿐이며, 업무 API는 아래 계약을 합의한 후 구현한다. 작업 원장·재개 규칙은 [작업 상태 계약](contracts/state.md)을 따른다.
+기준은 2026-11-26 팀 기획서(`docs/planning-review/프로젝트_기획서_1호선_원잇.pdf`)와 [서비스 설계](04_서비스설계.md)다. 아래 업무 API는 `backend/app/api/`에 구현되어 `https://oneeat.duckdns.org/api`(앞에 `/v1`)로 배포되어 있다(2026-12-22 코드 기준). 실행 중인 서버의 정확한 요청·응답 형식은 FastAPI가 만드는 OpenAPI 문서를 따르고, 이 문서는 규칙과 이유를 적는다. 작업 원장·재개 규칙은 [작업 상태 계약](contracts/state.md)을 따른다.
+
+- 표의 경로는 `/v1`을 생략해 적는다. 예: `GET /me` → `GET /v1/me`.
+- LG ThinQ 팀 Mock(`backend/app/api/thinq_mock.py`)의 `POST /devices/{device_id}/control`·`GET /devices/{device_id}/state`는 앱이 부르는 경로가 아니다. 원잇 API가 오븐 Tool에서 HTTP로 부르며, 서버 내부 토큰이 없으면 없는 경로와 같은 `404`를 돌려준다. 실제 LG 기기를 제어하지 않는다.
 
 ## 공통 규칙
 
-- Flutter 기본 URL 제안은 `https://oneeat.duckdns.org/api/v1`이다. Nginx가 외부 `/api/` 접두사를 제거하므로 예를 들어 FastAPI에는 `/v1/jobs`로 도달한다. 기존 상태 확인 경로는 `/api/health`다.
+- Flutter 기본 URL은 `https://oneeat.duckdns.org/api`(`ONEEAT_API_BASE`로 바꿀 수 있음)이고, 앱이 경로 앞에 `/v1`을 붙인다(`frontend/lib/app/session.dart`). Nginx가 외부 `/api/` 접두사를 제거하므로 예를 들어 FastAPI에는 `/v1/households/{hid}/jobs`로 도달한다. 기존 상태 확인 경로는 `/api/health`다.
 - 경로의 `{hid}`는 가구 ID다. 모든 가구 경로에서 서버가 인증된 사용자와 가구 소속·역할을 검증한다. 인증 공급자·토큰 발급 흐름은 별도 합의하며, 업무 요청은 Bearer 토큰을 전제로 한다.
 - 로그인 유지(기기별 갱신 토큰): `POST /auth/kakao`는 액세스 토큰(`expires_in` 900초)과 함께 이 기기의 `refresh_token`을 반환한다. 앱은 갱신 토큰을 보안 저장소에만 두고, 업무 요청이 `401`이면 `POST /auth/refresh`에 `{"refresh_token": "..."}`를 보내 새 `access_token`·`refresh_token`을 받은 뒤 같은 요청(같은 `Idempotency-Key`)을 한 번 다시 보낸다. 갱신 토큰은 한 번 쓰면 바뀌며, 60일 동안 쓰지 않으면 만료된다. 쓸 때마다 만료가 60일 뒤로 밀리므로 쓰는 기기에서는 로그인이 계속 유지된다. 응답이 유실돼 60초 안에 같은 토큰을 다시 보내면 같은 새 토큰을 돌려준다. 60초가 지난 뒤 이미 쓴 토큰이 다시 오면 탈취로 보고 그 기기의 세션을 끝낸다. 이미 쓴 토큰의 해시는 24시간 보관하므로, 그보다 오래된 토큰은 세션을 끝내지 않고 거부만 한다. 앱은 저장된 만료 시각이 지났으면 요청 전에 먼저 갱신한다. 거부는 `401 REFRESH_REJECTED`이며 앱은 다시 로그인하게 한다. 네트워크 오류·`429`·`5xx`는 세션을 유지한다. 로그아웃은 `POST /auth/logout`에 같은 본문을 보내 그 기기 세션만 끝내며, 액세스 토큰 없이도 동작하고 없는 토큰도 `204`다. 세 경로 모두 `Cache-Control: no-store`이고 형식 오류는 입력값을 되돌려주지 않는 `422`, 저장소 장애는 `503 AUTH_UNAVAILABLE`이다. 서버는 갱신 토큰의 SHA-256 해시만 저장하며 기기 식별자는 수집하지 않는다(마이그레이션 035). 가구 소속·역할은 지금처럼 요청마다 DB에서 확인한다.
 - ID는 문자열, 버전은 증가하는 정수, 시각은 RFC 3339 UTC, 가구 기준 날짜는 `YYYY-MM-DD`로 표현한다. 초기 가구 시간대 제안은 `Asia/Seoul`이다. 분량은 값과 단위를 함께 보내고 미확인은 `null`로 둔다.
